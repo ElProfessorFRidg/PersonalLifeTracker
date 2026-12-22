@@ -8,6 +8,7 @@ struct BLHeatmapView: View {
 
     private let cell: CGFloat = 14
     private let gap: CGFloat = 3
+    private let monthHeight: CGFloat = 14
 
     var body: some View {
         PLTScreen(title: "Carte de chaleur") {
@@ -61,18 +62,95 @@ struct BLHeatmapView: View {
         let cells: [Date: BLCell] = BilansStats.cells(facts: facts, in: interval, now: Date(), calendar: Calendar.current)
         let days: [Date] = FactPeriods.days(in: interval, calendar: Calendar.current)
         let leading: Int = BilansStats.weekdayIndex(interval.start, calendar: Calendar.current) - 1
-        if cells.isEmpty {
-            CTNote(text: "Aucune session sur cette période : la grille reste vide.")
+        summaryTile(cells)
+        PLTCard {
+            HStack(alignment: .top, spacing: Theme.Spacing.s) {
+                weekdayLabels
+                scroller(days: days, leading: leading, cells: cells, leaves: facts.leaves)
+            }
+            legend
         }
-        ScrollView(.horizontal) {
-            grid(days: days, leading: leading, cells: cells, leaves: facts.leaves)
-        }
-        legend
         if let day = selected {
             detail(day, facts: facts)
-        } else {
-            CTNote(text: "Touche une case pour le détail du jour.")
         }
+    }
+
+    @ViewBuilder
+    private func summaryTile(_ cells: [Date: BLCell]) -> some View {
+        let total: Int = cells.values.reduce(0) { $0 + minutes($1) }
+        let count: Int = cells.values.filter { minutes($0) > 0 }.count
+        if total == 0 {
+            CTNote(text: "Aucune session sur cette période.")
+        } else {
+            StatTile(label: "Total", value: Formatting.duration(minutes: total),
+                     note: bestText(cells, count: count), tone: mode == 2 ? .study : .work)
+        }
+    }
+
+    private func bestText(_ cells: [Date: BLCell], count: Int) -> String {
+        let days: String = DonneesText.plural(count, "jour", "jours")
+        guard let best = cells.max(by: { minutes($0.value) < minutes($1.value) }) else { return days }
+        let name: String = Formatting.dayTitle(best.key, calendar: Calendar.current)
+        return "\(days). Meilleur : \(name), \(Formatting.duration(minutes: minutes(best.value)))"
+    }
+
+    private var weekdayLabels: some View {
+        VStack(spacing: gap) {
+            Color.clear.frame(width: cell, height: monthHeight)
+            ForEach(0..<7, id: \.self) { index in
+                Text(BilansStats.weekdayInitials[index])
+                    .font(.system(size: 10))
+                    .foregroundStyle(palette.textTertiary)
+                    .frame(width: cell, height: cell)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// S'ouvre sur aujourd'hui : c'est la colonne visible à droite.
+    private func scroller(days: [Date], leading: Int, cells: [Date: BLCell], leaves: [LeaveFact]) -> some View {
+        let today: Date = Calendar.current.startOfDay(for: Date())
+        let index: Int = days.firstIndex(of: today) ?? max(0, days.count - 1)
+        let column: Int = (leading + index) / 7
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: gap) {
+                    monthRow(days: days, leading: leading)
+                    grid(days: days, leading: leading, cells: cells, leaves: leaves)
+                }
+            }
+            .onAppear { proxy.scrollTo(column, anchor: .trailing) }
+            .onChange(of: range) { _, _ in
+                selected = nil
+                DispatchQueue.main.async { proxy.scrollTo(column, anchor: .trailing) }
+            }
+        }
+    }
+
+    private func monthRow(days: [Date], leading: Int) -> some View {
+        let columns: Int = (leading + days.count + 6) / 7
+        return HStack(spacing: gap) {
+            ForEach(0..<columns, id: \.self) { column in
+                Text(monthName(column: column, days: days, leading: leading))
+                    .font(.system(size: 10))
+                    .foregroundStyle(palette.textTertiary)
+                    .fixedSize()
+                    .frame(width: cell, height: monthHeight, alignment: .leading)
+                    .id(column)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Nom du mois sur la colonne qui contient son premier jour.
+    private func monthName(column: Int, days: [Date], leading: Int) -> String {
+        for slot in (column * 7)..<(column * 7 + 7) {
+            let index: Int = slot - leading
+            if index < 0 || index >= days.count { continue }
+            let c: DateComponents = Calendar.current.dateComponents([.day, .month], from: days[index])
+            if c.day == 1 { return DonneesText.months[(c.month ?? 1) - 1] }
+        }
+        return ""
     }
 
     private func grid(days: [Date], leading: Int, cells: [Date: BLCell], leaves: [LeaveFact]) -> some View {
@@ -112,19 +190,20 @@ struct BLHeatmapView: View {
     private func summary(_ cells: [Date: BLCell]) -> String {
         let total: Int = cells.values.reduce(0) { $0 + minutes($1) }
         let count: Int = cells.values.filter { minutes($0) > 0 }.count
-        return "\(count) jours avec de l'activité, \(Formatting.duration(minutes: total)) au total."
+        return "\(DonneesText.plural(count, "jour", "jours")) avec de l'activité, \(Formatting.duration(minutes: total)) au total."
     }
 
     private var legend: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        let tone: Color = mode == 2 ? palette.study : palette.work
+        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(spacing: Theme.Spacing.xs) {
                 Text("0 h").font(.caption)
                 ForEach(1...4, id: \.self) { level in
-                    RoundedRectangle(cornerRadius: 3).fill(palette.work.opacity(0.25 * Double(level))).frame(width: cell, height: cell)
+                    RoundedRectangle(cornerRadius: 3).fill(tone.opacity(0.25 * Double(level))).frame(width: cell, height: cell)
                 }
                 Text("8 h et plus").font(.caption)
             }
-            CTNote(text: "Couleur taf ou cours selon le plus long. Trait : à confirmer. Pointillés : congé.")
+            CTNote(text: "Trait : à confirmer. Pointillés : congé.")
         }
         .accessibilityElement(children: .combine)
     }

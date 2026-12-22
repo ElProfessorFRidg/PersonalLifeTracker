@@ -1,10 +1,15 @@
 import SwiftUI
 
 struct HorNoticeView: View {
-    @Environment(\.palette) private var palette
     @AppStorage("plt.notice_check.days") private var days: Int = HorNoticeLaw.defaultWorkingDays
     @AppStorage("plt.notice_check.accepted") private var accepted: String = ""
-    @AppStorage("plt.notice_check.received") private var receivedRaw: Double = 0
+    /// Ancienne date unique, encore lue pour les semaines sans date à elles.
+    @AppStorage("plt.notice_check.received") private var legacyReceived: Double = 0
+    @State private var received: [String: Double] = [:]
+    @State private var editing: Date? = nil
+    @State private var draft: Date = Date()
+
+    private var calendar: Calendar { return Calendar.current }
 
     var body: some View {
         PLTScreen(title: "Délai de prévenance") {
@@ -12,69 +17,117 @@ struct HorNoticeView: View {
                 content(facts)
             }
         }
-    }
-
-    /// 0 : on prend la date à laquelle le créneau a été enregistré.
-    private func received(_ shift: ShiftFact) -> Date {
-        return receivedRaw > 0 ? Date(timeIntervalSince1970: receivedRaw) : shift.createdAt
-    }
-
-    private func short(_ facts: AppFacts) -> [ShiftFact] {
-        let ignored: Set<String> = Set(accepted.split(separator: ",").map(String.init))
-        return facts.shifts.filter { (s: ShiftFact) -> Bool in
-            return s.activity == .work && s.start > Date() && !ignored.contains(s.id.uuidString)
-                && s.source != "rotation"
-                && HorNoticeRules.workingDays(received: received(s), shiftStart: s.start, calendar: Calendar.current) < days
-        }
+        .onAppear { received = HorStores.received.load(defaultValue: [:]) }
     }
 
     @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
-        let contract: ContractFact? = facts.contract(on: Date(), calendar: Calendar.current)
-        if let contract = contract, contract.weeklyHours >= HorNoticeLaw.fullTimeWeeklyHours {
-            PLTBanner(kind: .info, title: "Ton contrat est à temps plein",
-                      message: "La règle des 7 jours vise le temps partiel. Regarde ta convention, puis règle ton délai ci-dessous si elle en prévoit un.")
+        let shifts: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start > Date() && $0.source != "rotation" }
+        let weeks: [Date] = HorNoticeRules.weeks(shifts, calendar: calendar)
+        if let contract = facts.contract(on: Date(), calendar: calendar), contract.weeklyHours >= HorNoticeLaw.fullTimeWeeklyHours {
+            PLTBanner(kind: .info, title: "Temps plein : ce délai vise le temps partiel, regarde ta convention.")
         }
-        let list: [ShiftFact] = short(facts)
-        if facts.shifts.isEmpty {
-            HorNoPlanningCard(message: "Sans planning, je n'ai aucun préavis à vérifier.")
-        } else if list.isEmpty {
-            PLTCard { Text("Aucun créneau à venir sous les \(days) jours ouvrés.").font(.headline) }
+        if weeks.isEmpty {
+            HorNoPlanningCard(message: "Aucun créneau à venir.")
         }
-        ForEach(list) { shift in
-            row(shift)
+        ForEach(weeks, id: \.self) { monday in
+            weekCard(monday, shifts: shifts)
         }
-        settingsCard
+        reference
     }
 
-    private func row(_ shift: ShiftFact) -> some View {
-        let notice: Int = HorNoticeRules.workingDays(received: received(shift), shiftStart: shift.start, calendar: Calendar.current)
-        return PLTCard {
-            Text("\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))").font(.headline)
-            Text("Annoncé \(notice) jour(s) ouvré(s) avant, ton repère est \(days). Des exceptions existent (accord, urgence, volontariat).")
-                .font(.subheadline)
-            ShareLink(item: HorNoticeRules.draft(shiftStart: shift.start, days: notice, calendar: Calendar.current)) {
-                Label("Message poli (brouillon)", systemImage: "square.and.arrow.up").frame(minHeight: 44)
+    private func receivedDate(_ monday: Date) -> Date? {
+        let raw: Double = received[HorNoticeRules.weekKey(monday, calendar: calendar)] ?? legacyReceived
+        return raw > 0 ? Date(timeIntervalSince1970: raw) : nil
+    }
+
+    // MARK: Une semaine
+
+    @ViewBuilder
+    private func weekCard(_ monday: Date, shifts: [ShiftFact]) -> some View {
+        let mine: [ShiftFact] = shifts.filter { PlanningRules.weekStart(for: $0.start, calendar: calendar) == monday }
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: HorText.week(monday))
+            PLTListGroup {
+                receptionRow(monday)
+                if let date = receivedDate(monday), editing != monday {
+                    ForEach(mine) { shift in
+                        row(shift, received: date)
+                    }
+                }
             }
-            Button("J'ai accepté volontairement") { accepted += accepted.isEmpty ? shift.id.uuidString : ",\(shift.id.uuidString)" }
-                .frame(minHeight: 44)
         }
     }
 
-    private var settingsCard: some View {
+    @ViewBuilder
+    private func receptionRow(_ monday: Date) -> some View {
+        if editing == monday {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                DatePicker("Planning reçu le", selection: $draft, in: ...Date(), displayedComponents: .date)
+                Button("Valider") { save(monday, value: draft.timeIntervalSince1970) }
+                    .buttonStyle(.pltPrimary)
+            }
+            .padding(Theme.Spacing.m)
+        } else if let date = receivedDate(monday) {
+            DOMenuRow(title: "Reçu le \(HorText.day(date))") {
+                Button("Changer la date") { edit(monday, from: date) }
+                Button("Effacer la date", role: .destructive) { save(monday, value: 0) }
+            }
+        } else {
+            PLTRow(symbol: "calendar.badge.clock", title: "Quand as-tu reçu ce planning ?", showsChevron: true, showsSeparator: false,
+                   action: { edit(monday, from: Date()) })
+        }
+    }
+
+    private func row(_ shift: ShiftFact, received date: Date) -> some View {
+        let notice: Int = HorNoticeRules.workingDays(received: date, shiftStart: shift.start, calendar: calendar)
+        let isAccepted: Bool = accepted.contains(shift.id.uuidString)
+        let isShort: Bool = notice < days && !isAccepted
+        let measure: String = DonneesText.plural(notice, "jour ouvré", "jours ouvrés")
+        let subtitle: String = isAccepted ? "Accepté" : (isShort ? "\(measure), sous ton repère de \(days)" : measure)
+        return DOMenuRow(title: "\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))", subtitle: subtitle) {
+            ShareLink(item: DonneesText.ordinal(HorNoticeRules.draft(shiftStart: shift.start, days: notice, calendar: calendar))) {
+                Label("Envoyer un message", systemImage: "square.and.arrow.up")
+            }
+            Button(isAccepted ? "Annuler « accepté »" : "J'ai accepté ce créneau") { toggleAccepted(shift) }
+        }
+    }
+
+    private func edit(_ monday: Date, from date: Date) {
+        draft = min(date, Date())
+        editing = monday
+    }
+
+    private func save(_ monday: Date, value: Double) {
+        received[HorNoticeRules.weekKey(monday, calendar: calendar)] = value
+        HorStores.received.save(received)
+        editing = nil
+    }
+
+    private func toggleAccepted(_ shift: ShiftFact) {
+        var ids: [String] = accepted.split(separator: ",").map { String($0) }
+        let id: String = shift.id.uuidString
+        if ids.contains(id) {
+            ids.removeAll { $0 == id }
+        } else {
+            ids.append(id)
+        }
+        accepted = ids.joined(separator: ",")
+    }
+
+    // MARK: Repère
+
+    private var reference: some View {
         PLTCard {
-            Stepper("Mon repère : \(days) jours ouvrés", value: $days, in: 1...30)
-            Toggle("Saisir la date de réception", isOn: Binding(get: { receivedRaw > 0 }, set: { receivedRaw = $0 ? Date().timeIntervalSince1970 : 0 }))
-            if receivedRaw > 0 {
-                DatePicker("Planning reçu le", selection: Binding(get: { Date(timeIntervalSince1970: receivedRaw) },
-                                                                  set: { receivedRaw = $0.timeIntervalSince1970 }),
-                           displayedComponents: .date)
-            }
-            Text("À vérifier : temps partiel sans accord collectif, \(HorNoticeLaw.defaultWorkingDays) jours ouvrés (L3123-31). Un accord peut descendre jusqu'à \(HorNoticeLaw.floorWorkingDays) (L3123-24). Relevé le \(HorNoticeLaw.checkedOn) sur des sources non officielles. Ce n'est pas un conseil juridique.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-            if let url = URL(string: HorNoticeLaw.sourceURL) {
-                Link("Voir la source", destination: url).frame(minHeight: 44)
+            PLTStepperRow("Mon repère", valueText: DonneesText.plural(days, "jour ouvré", "jours ouvrés"), value: $days, in: 1...30)
+            HStack {
+                DOMention(text: "À vérifier, relevé le \(HorNoticeLaw.checkedOn)",
+                          detail: "Temps partiel sans accord collectif : \(HorNoticeLaw.defaultWorkingDays) jours ouvrés (L3123-31). Un accord peut descendre à \(HorNoticeLaw.floorWorkingDays) (L3123-24). Il y a des exceptions : urgence, volontariat. Ce n'est pas un conseil juridique.")
+                if let url = URL(string: HorNoticeLaw.sourceURL) {
+                    Link("Source", destination: url)
+                        .font(.footnote.weight(.semibold))
+                        .frame(minWidth: 44, minHeight: 44)
+                }
             }
         }
     }

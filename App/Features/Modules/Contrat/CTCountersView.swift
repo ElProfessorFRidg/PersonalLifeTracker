@@ -16,10 +16,9 @@ struct CTCountersView: View {
                 rows(facts)
             }
             PLTCard {
-                Stepper("Soirée : après \(eveningHour) h", value: $eveningHour, in: 17...23)
-                Stepper(sundayLimit == 0 ? "Dimanches : pas de limite renseignée" : "Dimanches : ma limite est \(sundayLimit)",
-                        value: $sundayLimit, in: 0...52)
-                CTNote(text: "Nuit : entre 22 h et 6 h, calculé sur tes heures exactes. Ce sont des compteurs, pas des droits : vérifie ta convention.")
+                PLTStepperRow("Début de soirée", valueText: "\(eveningHour) h", value: $eveningHour, in: 17...23)
+                PLTStepperRow("Ma limite de dimanches", valueText: sundayLimit == 0 ? "Aucune" : "\(sundayLimit) par an",
+                              value: $sundayLimit, in: 0...52)
             }
         }
     }
@@ -29,15 +28,15 @@ struct CTCountersView: View {
         let year: DateInterval = FactPeriods.year(Date(), calendar: Calendar.current, offset: yearOffset)
         let c: ContratWork.Counters = ContratWork.counters(facts: facts, in: year, eveningHour: eveningHour, now: Date(), calendar: Calendar.current)
         if sundayLimit > 0 && c.sundays >= max(1, sundayLimit - 2) {
-            PLTBanner(kind: .warning, title: "\(c.sundays) dimanches sur \(sundayLimit)", message: "Tu approches de la limite que tu as saisie.")
+            PLTBanner(kind: .warning, title: "\(c.sundays) dimanches sur \(sundayLimit)")
         }
         PLTListGroup {
-            PLTRow(symbol: "sun.max", title: "Dimanches travaillés", value: "\(c.sundays)")
-            PLTRow(symbol: "flag", title: "Jours fériés travaillés", value: "\(c.holidays)")
-            PLTRow(symbol: "sunset", title: "Soirées", value: "\(c.evenings)")
-            PLTRow(symbol: "moon", title: "Nuits", value: "\(c.nights)")
-            PLTRow(symbol: "calendar", title: "Week-ends travaillés", value: "\(c.weekends)")
-            PLTRow(symbol: "repeat", title: "Plus longue série de jours", value: "\(c.longestStreak)", showsSeparator: false)
+            PLTRow(title: "Dimanches travaillés", value: "\(c.sundays)")
+            PLTRow(title: "Jours fériés travaillés", value: "\(c.holidays)")
+            PLTRow(title: "Soirées (après \(eveningHour) h)", value: "\(c.evenings)")
+            PLTRow(title: "Nuits (22 h à 6 h)", value: "\(c.nights)")
+            PLTRow(title: "Week-ends travaillés", value: "\(c.weekends)")
+            PLTRow(title: "Plus longue série de jours", value: "\(c.longestStreak)", showsSeparator: false)
         }
     }
 }

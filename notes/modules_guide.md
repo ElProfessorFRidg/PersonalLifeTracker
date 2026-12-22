@@ -1,5 +1,7 @@
 # Guide : construire les modules d'un groupe
 
+Règle prioritaire : voir « Règle d'interface » dans CLAUDE.md (pas de texte d'aide inutile, valeurs connues en grisé).
+
 Groupes dans `App/Features/Modules/<Groupe>/<Groupe>Modules.swift` : `ids`, `screen(for:)`, `nudges(...)`. C'est le SEUL branchement :
 l'onglet Outils, la fiche du module, l'Accueil (« À savoir ») et le routage s'en servent tout seuls. Ne touche ni Accueil, ni Réglages, ni RootView.
 
@@ -31,3 +33,9 @@ l'onglet Outils, la fiche du module, l'Accueil (« À savoir ») et le routage s
 Swift 5, iOS 17. Types explicites, tableaux annotés, `switch` exhaustifs, imports complets, au plus 10 vues directes par ViewBuilder, vues découpées en petites
 propriétés (le vérificateur de types échoue sur les gros corps), noms de types uniques dans tout le dépôt (`grep` avant de nommer ; préfixe par le groupe en cas de doute),
 fonctions et propriétés privées aux fichiers. Relis chaque fichier une fois écrit.
+
+## Outils communs ajoutés (passe UI du 22/12)
+- `context.saveOrReport()` au lieu de `try? context.save()` : un échec s'affiche, il n'est jamais avalé.
+- `Formatting.formatter(pattern, calendar:)` : formateur réutilisé, jamais `DateFormatter()` dans une vue.
+- Graphiques : `tone.chart(palette)` ou `palette.chartWork/chartStudy/chartErrand` (contrôlées pour les daltoniens). `palette.work/study/errand` pour texte et icônes.
+- `PLTEmptyState` : une ligne, `message` seulement si indispensable.

@@ -53,14 +53,11 @@ struct CalibrationCard: View {
                 preview(for: s)
                 zoneRow(title: "Actuelle", zone: s.current)
                 zoneRow(title: "Proposée", zone: s.proposed)
-                Text("Rien ne change sans ton accord. Tu pourras annuler juste après.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
                 Button("Appliquer") { apply(s) }
                     .buttonStyle(.pltPrimary)
                     .accessibilityLabel("Appliquer la zone proposée")
                 Button("Ignorer") { ignore(s) }
-                    .buttonStyle(.pltSecondary)
+                    .buttonStyle(.pltText)
                     .accessibilityLabel("Ignorer cette proposition")
             }
         }
@@ -120,7 +117,7 @@ struct CalibrationCard: View {
         target.latitude = zone.latitude
         target.longitude = zone.longitude
         target.radius = PlaceRules.clampRadius(zone.radius)
-        try? ctx.save()
+        ctx.saveOrReport()
         service?.refreshMonitoredPlaces()
     }
 

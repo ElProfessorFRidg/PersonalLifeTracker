@@ -7,6 +7,7 @@ struct BLMemosView: View {
     @State private var once: Bool = false
     @State private var hasExpiry: Bool = false
     @State private var expiry: Date = Date()
+    @State private var isAdding: Bool = false
     @State private var revealed: Set<UUID> = []
 
     static let store: JSONFileStore<[BLMemo]> = JSONFileStore<[BLMemo]>(fileName: "module_place_memos.json")
@@ -27,42 +28,51 @@ struct BLMemosView: View {
     private func list(_ facts: AppFacts) -> some View {
         let active: [BLMemo] = memos.filter { !$0.archived }
         let here: UUID? = facts.running?.placeID
+        let sorted: [BLMemo] = active.sorted { ($0.placeID == here ? 0 : 1) < ($1.placeID == here ? 0 : 1) }
         if active.isEmpty {
-            PLTEmptyState(symbol: "note.text", title: "Aucun mémo", message: "Code du vestiaire, truc à ramener : attache-le à un lieu ci-dessous.")
-        }
-        ForEach(active.sorted { ($0.placeID == here ? 0 : 1) < ($1.placeID == here ? 0 : 1) }) { memo in
-            PLTCard {
-                if memo.placeID == here { PLTChip("Tu y es", kind: .work) }
-                HStack {
-                    Text(facts.place(memo.placeID)?.name ?? "Lieu supprimé").font(.headline)
-                    Spacer()
-                    CTDeleteButton(what: "ce mémo") { remove(memo.id) }
-                }
-                if revealed.contains(memo.id) {
-                    Text(memo.text)
-                    if memo.once {
-                        Button("Vu, archive-le") { archive(memo.id) }.frame(minHeight: 44)
-                    }
-                } else {
-                    Button("Afficher") { revealed.insert(memo.id) }.frame(minHeight: 44)
+            CTEmpty(symbol: "note.text", title: "Aucun mémo")
+        } else {
+            PLTListGroup {
+                ForEach(sorted) { memo in
+                    row(memo, facts: facts, isHere: memo.placeID == here, isLast: memo.id == sorted.last?.id)
                 }
             }
+        }
+    }
+
+    /// Le texte reste caché tant qu'on ne touche pas la ligne.
+    private func row(_ memo: BLMemo, facts: AppFacts, isHere: Bool, isLast: Bool) -> some View {
+        let isShown: Bool = revealed.contains(memo.id)
+        let name: String = facts.place(memo.placeID)?.name ?? "Lieu supprimé"
+        return HStack(spacing: 0) {
+            PLTRow(title: isHere ? "\(name), tu y es" : name, subtitle: isShown ? memo.text : "••••••",
+                   value: isShown ? "Masquer" : "Afficher", showsSeparator: !isLast) {
+                if isShown { revealed.remove(memo.id) } else { revealed.insert(memo.id) }
+            }
+            .accessibilityLabel(isShown ? "\(name), \(memo.text), masquer" : "\(name), mémo caché, afficher")
+            if isShown && memo.once {
+                Button { archive(memo.id) } label: {
+                    Image(systemName: "checkmark").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Vu, archiver ce mémo")
+            }
+            CTDeleteButton(what: "ce mémo") { remove(memo.id) }
         }
     }
 
     @ViewBuilder
     private func form(_ facts: AppFacts) -> some View {
         if facts.places.isEmpty {
-            CTNote(text: "Ajoute d'abord un lieu dans l'onglet Lieux.")
+            CTNote(text: "Ajoute d'abord un lieu.")
         } else {
-            PLTCard {
-                Picker("Lieu", selection: $placeID) {
+            CTAddForm("Ajouter un mémo", isOpen: $isAdding) {
+                PLTPickerRow("Lieu", selection: $placeID) {
                     Text("Choisir").tag(UUID?.none)
                     ForEach(facts.places) { Text($0.name).tag(UUID?.some($0.id)) }
                 }
-                TextField("Mémo", text: $text, axis: .vertical).textFieldStyle(.roundedBorder)
-                Toggle("Une seule fois", isOn: $once)
-                Toggle("Avec une date de fin", isOn: $hasExpiry)
+                TextField("Mémo", text: $text, axis: .vertical).textFieldStyle(.plt)
+                Toggle("Une seule fois", isOn: $once).frame(minHeight: 44)
+                Toggle("Avec une date de fin", isOn: $hasExpiry).frame(minHeight: 44)
                 if hasExpiry { DatePicker("Jusqu'au", selection: $expiry, displayedComponents: .date) }
                 Button("Ajouter") { add() }
                     .buttonStyle(.pltPrimary)
@@ -77,6 +87,7 @@ struct BLMemosView: View {
         memos.append(BLMemo(placeID: place, text: text, once: once, expiry: hasExpiry ? expiry : nil))
         BLMemosView.store.save(memos)
         text = ""
+        isAdding = false
     }
 
     private func archive(_ id: UUID) {

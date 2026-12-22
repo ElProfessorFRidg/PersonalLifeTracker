@@ -96,4 +96,11 @@ final class HorairesModulesTests: XCTestCase {
         let week = HorLowWeek(monday: at(16, 0), targetMinutes: 1200, plannedMinutes: 600, leaveDays: 1, blockedDays: 0, contractEnded: false)
         XCTAssertEqual(week.shortfallMinutes, 360)
     }
+
+    func testNoticeWeeksAreMondaysWithoutDuplicates() {
+        let shifts: [ShiftFact] = [shift(24, 9, 12), shift(18, 9, 12), shift(16, 9, 12)]
+        let weeks: [Date] = HorNoticeRules.weeks(shifts, calendar: cal)
+        XCTAssertEqual(weeks, [at(16, 0), at(23, 0)])
+        XCTAssertEqual(weeks.map { HorNoticeRules.weekKey($0, calendar: cal) }, ["2026-11-16", "2026-11-23"])
+    }
 }

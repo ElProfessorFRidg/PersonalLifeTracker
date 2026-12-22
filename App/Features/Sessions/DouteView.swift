@@ -46,28 +46,14 @@ struct DouteView: View {
             PLTScreen(title: "Choisir l'heure") {
                 if startOptions.isEmpty && endOptions.isEmpty {
                     PLTEmptyState(symbol: "checkmark.circle",
-                                  title: "Rien à choisir ici.",
-                                  message: "Les heures de cette session tombent assez près d'une heure pleine, je m'en occupe tout seul.")
+                                  title: "Rien à choisir",
+                                  message: "Les heures pleines sont déjà claires.")
                 } else {
                     if !startOptions.isEmpty {
                         boundSection(kind: .start, options: startOptions, exact: session.startDate, picked: pickedStart)
                     }
                     if !endOptions.isEmpty, let end = session.endDate {
                         boundSection(kind: .end, options: endOptions, exact: end, picked: pickedEnd)
-                    }
-                    PLTCard {
-                        HStack {
-                            Text("L'heure exacte reste gardée")
-                                .font(.headline)
-                                .foregroundStyle(palette.textPrimary)
-                            Spacer(minLength: Theme.Spacing.s)
-                            Image(systemName: "lock")
-                                .foregroundStyle(palette.textSecondary)
-                                .accessibilityHidden(true)
-                        }
-                        Text("Tu choisis seulement l'heure pleine qui compte pour tes totaux. L'heure détectée reste enregistrée et affichée à côté.")
-                            .font(.subheadline)
-                            .foregroundStyle(palette.textSecondary)
                     }
                     Button("Enregistrer mon choix") { save() }
                         .buttonStyle(.pltPrimary)
@@ -100,15 +86,9 @@ struct DouteView: View {
         let placeTitle: String = session.place.map { "\(session.activity.title), \($0.name)" } ?? session.activity.title
         return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             PLTCard(isNow: true) {
-                Text("ZONE DE DOUTE")
-                    .font(.footnote.weight(.semibold))
-                    .tracking(0.6)
-                    .accessibilityHidden(true)
                 Text(title)
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text("Ça tombe entre :15 et :45, trop loin d'une heure pleine pour que je devine. C'est toi qui choisis.")
-                    .font(.subheadline)
             }
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: placeTitle)
@@ -118,7 +98,7 @@ struct DouteView: View {
                                   isLast: option.hour == options[options.count - 1].hour)
                     }
                 }
-                Text("Exact : \(SessionRules.clockWithSeconds(exact, calendar: cal)), gardé tel quel.")
+                Text("Exact : \(SessionRules.clockWithSeconds(exact, calendar: cal))")
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
             }
@@ -160,7 +140,7 @@ struct DouteView: View {
         if !endOptions.isEmpty {
             session.chosenEnd = pickedEnd
         }
-        try? context.save()
+        context.saveOrReport()
         dismiss()
     }
 }

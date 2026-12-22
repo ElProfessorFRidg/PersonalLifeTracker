@@ -14,13 +14,34 @@ struct BLRecapsView: View {
                 Text("Année").tag(true)
             }
             .pickerStyle(.segmented)
-            Stepper(title, value: $offset, in: -24...0)
+            periodRow
             FactsReader { facts in
                 content(facts)
             }
         }
         .onChange(of: yearly) { _, _ in offset = 0 }
         .onAppear { schedule() }
+    }
+
+    /// Valeurs trop longues pour une demi-largeur : en liste sous la grille.
+    private static let wide: Set<String> = ["Journée la plus longue", "Lieu principal", "Par rapport à la période d'avant"]
+    private let columns: [GridItem] = [GridItem(.flexible(), spacing: Theme.Spacing.s), GridItem(.flexible())]
+
+    private func tone(_ label: String) -> PLTTone {
+        if label == "Cours" { return .study }
+        return label == "Taf" || label == "Jours travaillés" ? .work : .neutral
+    }
+
+    private var periodRow: some View {
+        HStack {
+            PLTIconButton(systemName: "chevron.left", label: "Période précédente") { offset -= 1 }
+                .disabled(offset <= -24)
+            Spacer()
+            Text(title.capitalized).font(.headline)
+            Spacer()
+            PLTIconButton(systemName: "chevron.right", label: "Période suivante") { offset += 1 }
+                .disabled(offset >= 0)
+        }
     }
 
     private var interval: DateInterval {
@@ -39,25 +60,21 @@ struct BLRecapsView: View {
     private func content(_ facts: AppFacts) -> some View {
         let r: BLRecap = BilansStats.recap(facts: facts, in: interval, now: Date(), calendar: Calendar.current)
         if r.sessionCount < 3 {
-            PLTEmptyState(symbol: "sparkles", title: "Pas assez de données",
-                          message: "Il me faut au moins 3 sessions sur la période pour un bilan qui veut dire quelque chose.")
+            CTEmpty(symbol: "sparkles", title: "Il faut au moins 3 sessions sur la période")
         } else {
             let cards: [(String, String)] = lines(r, facts: facts)
-            TabView {
-                ForEach(Array(cards.enumerated()), id: \.offset) { item in
-                    PLTCard {
-                        Text(item.element.0).font(.subheadline)
-                        Text(item.element.1).font(.title.weight(.bold))
-                        Spacer(minLength: Theme.Spacing.l)
-                    }
-                    .padding(.horizontal, Theme.Spacing.xs)
+            LazyVGrid(columns: columns, spacing: Theme.Spacing.s) {
+                ForEach(cards.filter { !BLRecapsView.wide.contains($0.0) }, id: \.0) { item in
+                    StatTile(label: item.0, value: item.1, tone: tone(item.0))
                 }
             }
-            .tabViewStyle(.page)
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
-            .frame(height: 220)
+            PLTListGroup {
+                ForEach(cards.filter { BLRecapsView.wide.contains($0.0) }, id: \.0) { item in
+                    PLTRow(title: item.0, subtitle: item.1)
+                }
+            }
             Toggle("Masquer montants et lieux au partage", isOn: $hideSensitive)
-            ShareLink("Partager le bilan", item: shareText(cards)).frame(minHeight: 44)
+            ShareLink("Partager le bilan", item: shareText(cards)).buttonStyle(.pltSecondary)
         }
     }
 

@@ -52,12 +52,26 @@ enum Formatting {
 
     /// "lundi 16 novembre" dans le fuseau du calendrier.
     static func dayTitle(_ date: Date, calendar: Calendar) -> String {
-        let f = DateFormatter()
+        let day: Int = calendar.component(.day, from: date)
+        return formatter(day == 1 ? "EEEE d'er' MMMM" : "EEEE d MMMM", calendar: calendar).string(from: date)
+    }
+
+    private static let formatterLock: NSLock = NSLock()
+    private static var formatters: [String: DateFormatter] = [:]
+
+    /// Formateur français réutilisé : en créer un par ligne affichée coûte cher au défilement. Ne pas modifier l'objet reçu.
+    static func formatter(_ pattern: String, calendar: Calendar) -> DateFormatter {
+        let key: String = "\(pattern)|\(calendar.identifier)|\(calendar.timeZone.identifier)"
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        if let known = formatters[key] { return known }
+        let f: DateFormatter = DateFormatter()
         f.locale = Locale(identifier: "fr_FR")
         f.calendar = calendar
         f.timeZone = calendar.timeZone
-        f.dateFormat = "EEEE d MMMM"
-        return f.string(from: date)
+        f.dateFormat = pattern
+        formatters[key] = f
+        return f
     }
 }
 

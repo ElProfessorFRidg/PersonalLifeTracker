@@ -3,6 +3,7 @@ import SwiftUI
 /// Liste de contrôle remplie à la main (pas de scan). Rien n'est gardé sauf si tu l'enregistres dans le journal.
 struct CTContractCheckView: View {
     @Environment(ModuleStore.self) private var modules
+    @Environment(AppSettings.self) private var settings
     @State private var statuses: [String: String] = [:]
     @State private var rateText: String = ""
     @State private var isCDD: Bool = false
@@ -26,11 +27,12 @@ struct CTContractCheckView: View {
 
     private var rateCard: some View {
         PLTCard {
-            TextField("Taux horaire brut proposé", text: $rateText).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
+            ArgentField(label: "Taux horaire brut proposé", text: $rateText,
+                        placeholder: ArgentParse.text(cents: Int((ContratLaw.smicHourlyGross * 100).rounded())))
             if let below = ContratDocs.isBelowSmic(rate: rate) {
                 PLTBanner(kind: below ? .warning : .info,
                           title: below ? "Sous le SMIC général" : "Au moins égal au SMIC",
-                          message: "SMIC brut : \(String(format: "%.2f", ContratLaw.smicHourlyGross)) depuis le \(ContratLaw.smicSince) (hors Mayotte). Avant 18 ans ou en alternance, un autre minimum peut s'appliquer. À vérifier.")
+                          message: "\(settings.formatMoney(ContratLaw.smicHourlyGross)) brut depuis le \(ContratLaw.smicSince). Autre minimum possible avant 18 ans, en alternance ou à Mayotte.")
             }
             CTSourceLink(source: ContratLaw.smicSource)
         }
@@ -38,22 +40,23 @@ struct CTContractCheckView: View {
 
     private var trialCard: some View {
         PLTCard {
-            Toggle("C'est un CDD", isOn: $isCDD)
+            Toggle("C'est un CDD", isOn: $isCDD).frame(minHeight: 44)
             if isCDD {
                 DatePicker("Début", selection: $start, displayedComponents: .date)
                 DatePicker("Fin", selection: $end, in: start..., displayedComponents: .date)
             }
-            Stepper(trialDays == 0 ? "Essai : pas saisi" : "Essai : \(trialDays) jours", value: $trialDays, in: 0...120)
+            PLTStepperRow("Période d'essai", valueText: trialDays == 0 ? "Pas saisie" : DonneesText.plural(trialDays, "jour", "jours"),
+                          value: $trialDays, in: 0...120)
             if isCDD {
                 let maximum: Int = ContratDocs.cddTrialMaxDays(start: start, end: end, calendar: Calendar.current)
-                CTNote(text: "Repère : 1 jour par semaine, soit environ \(maximum) jours au plus pour ces dates.")
+                CTNote(text: "Repère pour ces dates : environ \(DonneesText.plural(maximum, "jour", "jours")) au plus.")
                 if trialDays > maximum {
                     PLTBanner(kind: .warning, title: "Essai plus long que le repère", message: "Pose la question avant de signer.")
                 }
-                CTNote(text: "Prime de fin de CDD : en général au moins \(ContratLaw.cddEndPercent) % du brut total, avec des exceptions (contrat saisonnier, job pendant les vacances d'étudiant, entre autres).")
+                CTNote(text: "Prime de fin : en général \(ContratLaw.cddEndPercent) % du brut, sauf saisonnier ou job de vacances.")
                 CTSourceLink(source: ContratLaw.cddEndSource)
             } else {
-                CTNote(text: "Repère CDI : 2 mois au plus pour un employé ou un ouvrier, renouvelable une fois si c'est prévu.")
+                CTNote(text: "Repère : 2 mois au plus pour un employé ou un ouvrier, renouvelable une fois si c'est prévu.")
             }
             CTSourceLink(source: ContratLaw.trialSource)
         }
@@ -81,17 +84,16 @@ struct CTContractCheckView: View {
         return PLTCard {
             Text("Questions à poser").font(.headline)
             if draft.isEmpty {
-                CTNote(text: "Tout est coché présent.")
+                CTNote(text: "Tout est présent.")
             } else {
                 Text(draft).font(.subheadline).textSelection(.enabled)
-                ShareLink("Partager le brouillon", item: draft).frame(minHeight: 44)
+                ShareLink("Partager les questions", item: draft).buttonStyle(.pltPrimary)
             }
             if modules.isActive("contract_journal") {
                 Button(saved ? "Enregistré dans le journal" : "Enregistrer dans le journal") { saveReport(draft) }
-                    .frame(minHeight: 44)
                     .disabled(saved)
             }
-            CTNote(text: "Ce n'est pas un avis juridique. Repères relevés le \(ContratLaw.checkedOn), à vérifier avec ta convention.")
+            CTNote(text: "Pas un avis juridique. Repères relevés le \(ContratLaw.checkedOn).")
         }
     }
 

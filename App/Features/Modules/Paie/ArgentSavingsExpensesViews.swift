@@ -22,6 +22,9 @@ private struct ArgentSavingsBody: View {
     @State private var hasDate: Bool = false
     @State private var date: Date = Date()
     @State private var toDelete: ArgentGoal? = nil
+    @State private var isAdding: Bool = false
+    /// Objectif dont le champ « mettre de côté » est ouvert.
+    @State private var savingTo: String? = nil
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
 
@@ -32,13 +35,12 @@ private struct ArgentSavingsBody: View {
 
     var body: some View {
         if data.goals.isEmpty {
-            ArgentNote("Ajoute un objectif : je te dirai combien d'heures de taf il représente.")
+            CTEmpty(symbol: "star", title: "Aucun objectif")
         }
         ForEach(data.goals) { (goal: ArgentGoal) in
             card(goal)
         }
         addCard
-        ArgentNote("Tout est saisi à la main, aucune connexion bancaire. Les heures sont calculées avec ton taux net estimé, sans majoration.")
             .confirmationDialog("Supprimer cet objectif ?",
                                 isPresented: Binding<Bool>(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
                                 titleVisibility: .visible) {
@@ -54,15 +56,15 @@ private struct ArgentSavingsBody: View {
         if goal.isReached { return "Objectif atteint, bravo." }
         var parts: [String] = []
         if let h = ArgentSavings.hoursNeeded(remainingCents: goal.remainingCents, netHourlyCents: netHourlyCents) {
-            parts.append("Encore \(Int(h.rounded(.up))) h de taf.")
+            parts.append("Encore ≈ \(Int(h.rounded(.up))) h de taf.")
         }
         if let d = ArgentSavings.reachDate(goal: goal, now: ctx.now, calendar: ctx.calendar) {
-            parts.append("À ce rythme, c'est bon le " + ArgentFormat.date(d, calendar: ctx.calendar) + ".")
+            parts.append("Atteint vers le " + ArgentFormat.date(d, calendar: ctx.calendar) + ".")
         }
         if let w = ArgentSavings.weeklyHoursNeeded(goal: goal, netHourlyCents: netHourlyCents, now: ctx.now, calendar: ctx.calendar) {
-            parts.append("Pour ta date : environ \(Int(w.rounded(.up))) h par semaine rien que pour ça.")
+            parts.append("Pour ta date : ≈ \(Int(w.rounded(.up))) h par semaine.")
         }
-        return parts.isEmpty ? "Je ne sais pas encore quand : ajoute ton taux ou une mise de côté par mois." : parts.joined(separator: " ")
+        return parts.isEmpty ? "Date inconnue." : parts.joined(separator: " ")
     }
 
     private func card(_ goal: ArgentGoal) -> some View {
@@ -81,11 +83,16 @@ private struct ArgentSavingsBody: View {
             Text(money.text(goal.savedCents) + " sur " + money.text(goal.targetCents))
                 .font(.body.monospacedDigit())
             ArgentNote(summary(goal))
-            if !goal.isReached {
-                ArgentField(label: "Ajouter de côté", text: $savedText)
+            if !goal.isReached && savingTo == goal.id {
+                ArgentField(label: "Montant", text: $savedText)
                 Button("Ajouter à \(goal.name)") { add(to: goal) }
                     .buttonStyle(.pltSecondary)
                     .disabled(ArgentParse.cents(savedText) == nil)
+            } else if !goal.isReached {
+                Button("Mettre de côté") {
+                    savedText = ""
+                    savingTo = goal.id
+                }
             }
         }
     }
@@ -94,15 +101,15 @@ private struct ArgentSavingsBody: View {
         guard let cents = ArgentParse.cents(savedText), let i = data.goals.firstIndex(where: { $0.id == goal.id }) else { return }
         data.goals[i].savedCents += cents
         savedText = ""
+        savingTo = nil
         save()
     }
 
     private var addCard: some View {
-        PLTCard {
-            PLTSectionHeader(title: "Nouvel objectif")
+        CTAddForm("Nouvel objectif", isOpen: $isAdding) {
             ArgentField(label: "Nom", text: $name, keyboard: .default)
             ArgentField(label: "Montant visé", text: $targetText)
-            ArgentField(label: "Mis de côté par mois (facultatif)", text: $monthlyText)
+            ArgentField(label: "Mis de côté par mois", text: $monthlyText)
             Toggle("J'ai une date cible", isOn: $hasDate).frame(minHeight: 44)
             if hasDate {
                 DatePicker("Date cible", selection: $date, displayedComponents: .date).frame(minHeight: 44)
@@ -121,6 +128,7 @@ private struct ArgentSavingsBody: View {
         targetText = ""
         monthlyText = ""
         hasDate = false
+        isAdding = false
         save()
     }
 
@@ -150,6 +158,8 @@ private struct ArgentExpensesBody: View {
     @State private var date: Date = Date()
     @State private var reimbursable: Bool = false
     @State private var toDelete: ArgentExpense? = nil
+    @State private var isAdding: Bool = false
+    @State private var addsCategory: Bool = false
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
     private var month: DateInterval { return FactPeriods.month(ctx.now, calendar: ctx.calendar) }
@@ -157,10 +167,14 @@ private struct ArgentExpensesBody: View {
     var body: some View {
         let list: [ArgentExpense] = ArgentExpenses.list(data.expenses, in: month)
         let own: Int = list.reduce(0) { $0 + $1.ownCents }
-        ArgentHeadline(label: "À ta charge ce mois-ci", value: money.text(own), note: netNote(own))
+        if list.isEmpty {
+            CTEmpty(symbol: "cart", title: "Aucun frais ce mois-ci")
+        } else {
+            ArgentHeadline(label: "À ta charge ce mois-ci", value: money.text(own), note: netNote(own))
+        }
         addCard
         categories(list)
-        entries
+        if !data.expenses.isEmpty { entries }
         export
     }
 
@@ -168,41 +182,50 @@ private struct ArgentExpensesBody: View {
         guard modules.isActive("pay"), ctx.job.hasRate else { return nil }
         let net: Int = ctx.estimate(month).netCents
         guard net > 0 else { return nil }
-        return "Net estimé moins frais : " + money.text(net - own) + " (frais : \(own * 100 / net) % du net)."
+        return "Net estimé moins frais : " + money.text(net - own) + ", soit \(own * 100 / net) % de moins."
     }
 
     private var addCard: some View {
-        PLTCard {
+        CTAddForm("Noter un frais", isOpen: $isAdding) {
             ArgentField(label: "Montant", text: $amountText)
-            Picker("Catégorie", selection: $category) {
+            PLTPickerRow("Catégorie", selection: $category) {
                 ForEach(data.categories, id: \.self) { (c: String) in
                     Text(c).tag(c)
                 }
             }
-            .frame(minHeight: 44)
+            newCategoryField
             DatePicker("Date", selection: $date, displayedComponents: .date).frame(minHeight: 44)
             Toggle("Remboursable", isOn: $reimbursable).frame(minHeight: 44)
-            Button("Noter ce frais") { create() }
+            Button("Enregistrer") { create() }
                 .buttonStyle(.pltPrimary)
                 .disabled((ArgentParse.cents(amountText) ?? 0) <= 0)
+        }
+    }
+
+    @ViewBuilder
+    private var newCategoryField: some View {
+        if addsCategory {
             ArgentField(label: "Nouvelle catégorie", text: $newCategory, keyboard: .default)
             Button("Ajouter la catégorie") {
                 if !data.categories.contains(newCategory) { data.categories.append(newCategory) }
                 category = newCategory
                 newCategory = ""
+                addsCategory = false
                 save()
             }
-            .buttonStyle(.pltSecondary)
             .disabled(newCategory.isEmpty)
+        } else {
+            Button("Nouvelle catégorie") { addsCategory = true }
         }
     }
 
     @ViewBuilder
     private func categories(_ list: [ArgentExpense]) -> some View {
-        if !list.isEmpty {
+        let totals: [ArgentCategoryTotal] = ArgentExpenses.byCategory(list)
+        if totals.count > 1 {
             PLTListGroup {
-                ForEach(ArgentExpenses.byCategory(list), id: \.category) { row in
-                    PLTRow(title: row.category, value: money.text(row.cents))
+                ForEach(totals, id: \.category) { row in
+                    PLTRow(title: row.category, value: money.text(row.cents), showsSeparator: row.category != totals.last?.category)
                 }
             }
         }
@@ -212,7 +235,7 @@ private struct ArgentExpensesBody: View {
         let recent: [ArgentExpense] = Array(data.expenses.sorted { $0.date > $1.date }.prefix(30))
         return PLTListGroup {
             ForEach(recent) { (e: ArgentExpense) in
-                expenseRow(e)
+                expenseRow(e, isLast: e.id == recent.last?.id)
             }
         }
         .confirmationDialog("Supprimer ce frais ?",
@@ -226,20 +249,18 @@ private struct ArgentExpensesBody: View {
         }
     }
 
-    private func expenseRow(_ e: ArgentExpense) -> some View {
+    private func expenseRow(_ e: ArgentExpense, isLast: Bool) -> some View {
         var status: String = ""
         if e.reimbursable { status = e.reimbursedCents >= e.cents ? ", remboursé" : ", à rembourser" }
         return HStack(spacing: 0) {
-            PLTRow(title: e.category, subtitle: ArgentFormat.date(e.date, calendar: ctx.calendar) + status, value: money.text(e.cents))
-            Menu {
+            PLTRow(title: e.category, subtitle: ArgentFormat.date(e.date, calendar: ctx.calendar) + status, value: money.text(e.cents),
+                   showsSeparator: !isLast)
+            CTRowMenu(e.category) {
                 if e.reimbursable && e.reimbursedCents < e.cents {
                     Button("Marquer remboursé") { markReimbursed(e) }
                 }
                 Button("Supprimer", role: .destructive) { toDelete = e }
-            } label: {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Actions pour \(e.category)")
         }
     }
 
@@ -247,7 +268,7 @@ private struct ArgentExpensesBody: View {
     private var export: some View {
         if !data.expenses.isEmpty {
             ShareLink("Partager le relevé (CSV)", item: ArgentExpenses.csv(data.expenses, calendar: ctx.calendar))
-                .frame(minHeight: 44)
+                .buttonStyle(.pltText)
         }
     }
 
@@ -261,6 +282,7 @@ private struct ArgentExpensesBody: View {
         guard let cents = ArgentParse.cents(amountText), cents > 0 else { return }
         data.expenses.append(ArgentExpense(date: date, cents: cents, category: category, reimbursable: reimbursable))
         amountText = ""
+        isAdding = false
         save()
     }
 

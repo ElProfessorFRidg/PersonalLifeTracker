@@ -11,8 +11,8 @@ struct CTRestView: View {
                 }
             }
             PLTCard {
-                Stepper("Me prévenir à partir de \(threshold) jours d'affilée", value: $threshold, in: 2...14)
-                CTNote(text: "Information seulement, pas un avis juridique. Ta convention peut prévoir mieux. Repères relevés le \(ContratLaw.checkedOn).")
+                PLTStepperRow("Me prévenir à partir de", valueText: "\(threshold) jours d'affilée", value: $threshold, in: 2...14)
+                CTNote(text: "Pas un avis juridique. Repères relevés le \(ContratLaw.checkedOn).")
                 CTSourceLink(source: ContratLaw.weeklyRestSource)
                 CTSourceLink(source: ContratLaw.adultSource)
             }
@@ -36,17 +36,17 @@ struct CTRestView: View {
         let recent: [CTWorkSpan] = spans.filter { $0.start > now.addingTimeInterval(-14 * 86_400) }
         let short: [(restart: Date, minutes: Int)] = ContratWork.shortRests(recent, minimumMinutes: band.dailyRestMinutes, calendar: calendar)
         StatTile(label: "Jours d'affilée (prévu compris)", value: "\(streak)",
-                 note: "\(inWeek) jour(s) travaillés cette semaine, du lundi au dimanche", tone: .work)
+                 note: "\(DonneesText.plural(inWeek, "jour travaillé", "jours travaillés")) cette semaine", tone: .work)
         if inWeek > ContratLaw.maxWorkDaysPerCalendarWeek {
             PLTBanner(kind: .warning, title: "7 jours sur 7 cette semaine",
-                      message: "Le Code du travail limite à 6 jours par semaine civile. Vérifie ton planning.")
+                      message: "Le Code du travail limite à 6 jours par semaine civile.")
         } else if streak >= threshold {
             PLTBanner(kind: .info, title: "Tu enchaînes \(streak) jours",
-                      message: "La limite légale se compte par semaine civile : une longue série à cheval sur deux semaines peut être permise.")
+                      message: "Peut être permis à cheval sur deux semaines civiles.")
         }
         if short.isEmpty {
-            CTNote(text: spans.isEmpty ? "Je ne sais pas encore : aucune session ni créneau de taf."
-                   : "Aucune reprise sous \(band.dailyRestMinutes / 60) h de repos sur les 14 derniers jours et le planning (\(band.title.lowercased())).")
+            CTNote(text: spans.isEmpty ? "Aucune session ni créneau de taf."
+                   : "Toujours au moins \(band.dailyRestMinutes / 60) h de repos depuis 14 jours, planning compris.")
         }
         ForEach(short, id: \.restart) { item in
             PLTBanner(kind: .warning, title: "Repos court : \(Formatting.duration(minutes: item.minutes))",

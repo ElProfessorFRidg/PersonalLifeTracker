@@ -1,4 +1,5 @@
-import Foundation
+import SwiftUI
+import UniformTypeIdentifiers
 
 enum EchStores {
     static var replacements: JSONFileStore<[EchReplacement]> { return JSONFileStore<[EchReplacement]>(fileName: "module_replacements.json") }
@@ -39,5 +40,38 @@ struct EchConstraints {
             result.soft += EchCalendarRules.intervals(state, hard: false)
         }
         return result
+    }
+}
+
+/// Coller et ouvrir un fichier, côte à côte. Rend le texte lu, nil si le fichier est illisible ou trop gros.
+struct EchPasteBar: View {
+    @State private var showsFiles: Bool = false
+    let onText: (String?) -> Void
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            PasteButton(payloadType: String.self) { strings in
+                onText(strings.first ?? "")
+            }
+            .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.medium))
+            .controlSize(.large)
+            Button("Ouvrir un fichier") { showsFiles = true }
+                .buttonStyle(.pltSecondary)
+        }
+        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.plainText, .commaSeparatedText, .calendarEvent]) { result in
+            open(result)
+        }
+    }
+
+    private func open(_ result: Swift.Result<URL, Error>) {
+        guard let url = try? result.get() else { return }
+        let access: Bool = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), data.count <= 1_000_000,
+              let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+            onText(nil)
+            return
+        }
+        onText(text)
     }
 }

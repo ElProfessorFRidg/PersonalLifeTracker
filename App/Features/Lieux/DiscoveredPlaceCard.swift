@@ -45,8 +45,7 @@ struct DiscoveredPlaceCard: View {
                     discovery.dismissSuggestion(current)
                     dismiss()
                 }
-                .font(.subheadline)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(.pltText)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -99,8 +98,8 @@ struct DiscoveredPlaceCard: View {
                         .font(.footnote)
                 } else if current.context?.address == nil && current.context?.name == nil {
                     Text(lookupResult == true
-                         ? "Plans n'a pas trouvé d'adresse pour cet arrêt."
-                         : "La recherche d'adresse n'a pas abouti. L'arrêt reste visible sur la carte.")
+                         ? "Pas d'adresse trouvée."
+                         : "Recherche d'adresse échouée.")
                         .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
                     if lookupResult == false {
@@ -109,9 +108,7 @@ struct DiscoveredPlaceCard: View {
                             .frame(minHeight: 44)
                     }
                 }
-                Text("Adresse et établissements proches recherchés dans Apple Plans.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+                DOMention(text: "Position envoyée à Apple Plans pour l'adresse.")
             }
         }
     }
@@ -126,17 +123,14 @@ struct DiscoveredPlaceCard: View {
         let buildings: Int = current.mergedIDs?.count ?? 1
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if buildings > 1 {
-                PLTBanner(kind: .info, title: "\(buildings) arrêts voisins réunis",
-                          message: "Ces arrêts sont à quelques dizaines de mètres les uns des autres. Je les compte comme un seul lieu, dont la zone couvre tous les bâtiments.")
+                DOMention(text: "\(buildings) arrêts voisins réunis en un lieu.")
             }
             if decision.verdict == .confident, let guess = decision.leaning {
                 PLTCard {
                     Label("\(guess.title) probable", systemImage: guess.symbolName)
                         .font(.headline)
                         .foregroundStyle(guess.tone.color(palette))
-                    Text(decision.statement)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
+                    DOMention(text: "Pourquoi", detail: decision.statement)
                     if guess == .taf && venueType == .courses && !(type == .courses && alsoWorksHere) {
                         Button("Je travaille et je fais mes courses ici") {
                             type = .courses
@@ -155,9 +149,7 @@ struct DiscoveredPlaceCard: View {
                 PLTCard {
                     Label(decision.question, systemImage: "questionmark.circle")
                         .font(.headline)
-                    Text(decision.explanation)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
+                    DOMention(text: "Pourquoi je demande", detail: decision.explanation)
                     HStack(spacing: Theme.Spacing.s) {
                         answerButton("Mon taf", isOn: type == .taf) { type = .taf; alsoWorksHere = false }
                         answerButton("Mon école", isOn: type == .cours) { type = .cours; alsoWorksHere = false }
@@ -165,9 +157,6 @@ struct DiscoveredPlaceCard: View {
                             if type == .taf || type == .cours { type = nil }
                         }
                     }
-                    Text("Ta réponse m'aide à ne plus me tromper sur les lieux de ce genre.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
                 }
             }
         }
@@ -233,13 +222,13 @@ struct DiscoveredPlaceCard: View {
 
     private var typeSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Qu'est-ce que tu y fais ?")
+            PLTSectionHeader(title: "Type et nom")
 
             PLTCard {
                 PlaceCategoryPicker(type: $type, alsoWorksHere: $alsoWorksHere)
                 TextField(currentCandidate.context?.name ?? "Nom du lieu (facultatif)", text: $name)
                     .textContentType(.organizationName)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plt)
                     .accessibilityLabel("Nom du lieu")
                     .frame(minHeight: 44)
             }
@@ -264,13 +253,12 @@ struct PlaceCategoryPicker: View {
 
     var body: some View {
         VStack(spacing: Theme.Spacing.s) {
-            Picker("Type de lieu", selection: $type) {
-                Text("Choisis un type").tag(nil as PlaceType?)
-                ForEach(PlaceType.allCases) { placeType in
+            PLTPickerRow("Type de lieu", selection: $type) {
+                Text("À choisir").tag(nil as PlaceType?)
+                ForEach(PlaceType.allCases) { (placeType: PlaceType) in
                     Label(placeType.title, systemImage: placeType.symbolName).tag(Optional(placeType))
                 }
             }
-            .frame(minHeight: 44)
             if type == .courses {
                 Toggle("J'y travaille aussi", isOn: $alsoWorksHere)
                     .tint(palette.accent)
@@ -278,10 +266,7 @@ struct PlaceCategoryPicker: View {
                     .transition(.opacity)
             }
             if let type {
-                Text(type.usageDescription(alsoWorksHere: alsoWorksHere))
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                DOMention(text: type.usageDescription(alsoWorksHere: alsoWorksHere))
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: type)
@@ -295,13 +280,13 @@ extension PlaceType {
     func usageDescription(alsoWorksHere: Bool = false) -> String {
         switch self {
         case .taf:
-            return "Les passages confirmés comptent dans tes heures de travail."
+            return "Compté dans tes heures de taf."
         case .cours:
-            return "Tes heures de cours sont suivies à part de tes heures de travail."
+            return "Compté à part du taf."
         case .courses where alsoWorksHere:
-            return "Life Tracker s'appuie sur la durée et ton planning pour distinguer tes courses de tes heures de travail."
+            return "Taf ou courses : trié selon la durée et ton planning."
         case .courses, .domicile, .sport, .sortie, .autre:
-            return "Ce lieu reste dans tes lieux perso, hors des heures de travail."
+            return "Pas compté dans tes heures."
         }
     }
 }

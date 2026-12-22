@@ -3,18 +3,13 @@ import SwiftUI
 /// Formats de dates courts pour les écrans du calendrier (français, fuseau du calendrier).
 enum CalendrierFormat {
     static func shortDay(_ date: Date, calendar: Calendar) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.dateFormat = "EEE d MMM"
-        return f.string(from: date)
+        let f: DateFormatter = Formatting.formatter("EEE d MMM", calendar: calendar)
+        return DonneesText.ordinal(f.string(from: date))
     }
 }
 
 /// Écran du calendrier scolaire (section 30) : jours fériés calculés, vacances par zone, pauses perso.
 struct CalendrierScolaireView: View {
-    @Environment(\.palette) private var palette
 
     @State private var zoneChoice: String = "none"
     @State private var userBreaks: [SchoolBreak] = []
@@ -42,6 +37,9 @@ struct CalendrierScolaireView: View {
             todayBanner(now: now)
             nextBreakSection(now: now)
             zoneSection
+            DOPeriodNav(title: String(year), previousLabel: "Année précédente", nextLabel: "Année suivante") { (delta: Int) in
+                year += delta
+            }
             breaksSection(data: data)
             holidaysSection
         }
@@ -85,9 +83,11 @@ struct CalendrierScolaireView: View {
     @ViewBuilder
     private func todayBanner(now: Date) -> some View {
         if let name = SchoolCalendarRules.holiday(on: now, calendar: calendar)?.name {
-            PLTBanner(kind: .info, title: "Aujourd'hui : \(name)", message: "C'est un jour férié.")
-        } else if let current = SchoolCalendarRules.breakCovering(now, in: allBreaks, zone: zone, calendar: calendar) {
-            PLTBanner(kind: .info, title: "Aujourd'hui : \(current.name)", message: "Pas de cours attendus pendant cette période.")
+            PLTBanner(kind: .info, title: "Férié aujourd'hui : \(name)")
+        }
+        if let current = SchoolCalendarRules.breakCovering(now, in: allBreaks, zone: zone, calendar: calendar),
+           let end = SchoolCalendarRules.parseDay(current.endDay, calendar: calendar) {
+            PLTBanner(kind: .info, title: current.name, message: "Jusqu'au \(CalendrierFormat.shortDay(end, calendar: calendar))")
         }
     }
 
@@ -107,21 +107,28 @@ struct CalendrierScolaireView: View {
                 current.zone = SchoolZone(rawValue: newValue)
             }
             .accessibilityLabel("Zone scolaire")
-            Text("Sans zone, seules les vacances communes à toutes les zones (Toussaint, Noël, été) et tes propres pauses comptent.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            if zone == nil {
+                DOMention(text: "Sans zone, les vacances d'hiver et de printemps manquent.")
+            }
         }
+    }
+
+    /// Pendant des vacances, déjà affichées en haut, on cherche les suivantes à partir du lendemain de leur fin.
+    private func searchStart(now: Date) -> Date {
+        guard let current = SchoolCalendarRules.breakCovering(now, in: allBreaks, zone: zone, calendar: calendar),
+              let end = SchoolCalendarRules.parseDay(current.endDay, calendar: calendar) else { return now }
+        return calendar.date(byAdding: .day, value: 1, to: end) ?? now
     }
 
     @ViewBuilder
     private func nextBreakSection(now: Date) -> some View {
-        if let next = SchoolCalendarRules.nextBreak(from: now, in: allBreaks, zone: zone, calendar: calendar),
+        if let next = SchoolCalendarRules.nextBreak(from: searchStart(now: now), in: allBreaks, zone: zone, calendar: calendar),
            let start = SchoolCalendarRules.parseDay(next.startDay, calendar: calendar),
            let end = SchoolCalendarRules.parseDay(next.endDay, calendar: calendar) {
             let days: Int = SchoolCalendarRules.daysBetween(now, start, calendar: calendar)
-            let range: String = SchoolCalendarRules.rangeText(start: start, end: end, calendar: calendar)
+            let range: String = DonneesText.ordinal(SchoolCalendarRules.rangeText(start: start, end: end, calendar: calendar))
             let lead: String = days == 1 ? "Demain" : "Dans \(days) jours"
-            let subtitle: String = days <= 0 ? "En cours, jusqu'au \(CalendrierFormat.shortDay(end, calendar: calendar))" : "\(lead), \(range)"
+            let subtitle: String = "\(lead), \(range)"
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: "Prochaines vacances")
                 PLTListGroup {
@@ -134,11 +141,9 @@ struct CalendrierScolaireView: View {
     private func breaksSection(data: SchoolCalendarData) -> some View {
         let list: [SchoolBreak] = SchoolCalendarRules.breaks(inYear: year, in: allBreaks, zone: zone, calendar: calendar)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            yearHeader(title: "Vacances \(year)")
+            PLTSectionHeader(title: "Vacances", actionTitle: "Ajouter", action: { editing = newDraft() })
             if list.isEmpty {
-                PLTBanner(kind: .info,
-                          title: "Pas de vacances enregistrées pour \(year)",
-                          message: "Ajoute-les toi-même avec le bouton ci-dessous.")
+                DOMention(text: "Aucune vacance connue pour \(year).")
             } else {
                 PLTListGroup {
                     ForEach(Array(list.enumerated()), id: \.element.id) { (index: Int, item: SchoolBreak) in
@@ -146,18 +151,22 @@ struct CalendrierScolaireView: View {
                     }
                 }
             }
-            Button {
-                editing = newDraft()
-            } label: {
-                Label("Ajouter une pause", systemImage: "plus")
+            sourceLinks(data)
+        }
+    }
+
+    /// Liens des sources officielles, le détail derrière un « i ».
+    private func sourceLinks(_ data: SchoolCalendarData) -> some View {
+        let found: [[String]] = DonneesText.matches("https://[^\\s,)]+", in: data.source)
+        let urls: [URL] = found.compactMap { (m: [String]) -> URL? in return URL(string: m[0]) }
+        return HStack(spacing: Theme.Spacing.m) {
+            ForEach(urls, id: \.absoluteString) { (url: URL) in
+                Link("Source : \((url.host ?? "").replacingOccurrences(of: "www.", with: ""))", destination: url)
+                    .font(.footnote)
+                    .frame(minHeight: 44)
             }
-            .buttonStyle(.pltSecondary)
-            Text("\(data.verificationNote)")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-            Text("Source : \(data.source)")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            Spacer(minLength: 0)
+            DOInfoButton(title: "Dates des vacances", message: data.verificationNote)
         }
     }
 
@@ -165,17 +174,17 @@ struct CalendrierScolaireView: View {
     private func breakRow(_ item: SchoolBreak, showsSeparator: Bool) -> some View {
         let start: Date = SchoolCalendarRules.parseDay(item.startDay, calendar: calendar) ?? Date()
         let end: Date = SchoolCalendarRules.parseDay(item.endDay, calendar: calendar) ?? Date()
-        let range: String = SchoolCalendarRules.rangeText(start: start, end: end, calendar: calendar)
+        let range: String = DonneesText.ordinal(SchoolCalendarRules.rangeText(start: start, end: end, calendar: calendar))
         let zoneText: String = item.zone == "all" ? "toutes zones" : "zone \(item.zone)"
-        let status: String = item.isCustom ? "ajouté par toi" : (item.note.isEmpty ? "officiel" : item.note)
+        let status: String = item.isCustom ? ", ajouté par toi" : (item.note.isEmpty ? "" : ", \(item.note)")
         if item.isCustom {
             PLTRow(symbol: "pencil", tone: .accent, title: item.name,
-                   subtitle: "\(range), \(zoneText), \(status)",
+                   subtitle: "\(DonneesText.capitalized(range)), \(zoneText)\(status)",
                    showsChevron: true, showsSeparator: showsSeparator,
                    action: { editing = item })
         } else {
             PLTRow(symbol: "sun.max", tone: .accent, title: item.name,
-                   subtitle: "\(range), \(zoneText), \(status)",
+                   subtitle: "\(DonneesText.capitalized(range)), \(zoneText)\(status)",
                    showsSeparator: showsSeparator)
         }
     }
@@ -183,7 +192,7 @@ struct CalendrierScolaireView: View {
     private var holidaysSection: some View {
         let list: [PublicHoliday] = SchoolCalendarRules.publicHolidays(year: year, calendar: calendar)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            yearHeader(title: "Jours fériés \(year)")
+            PLTSectionHeader(title: "Jours fériés")
             PLTListGroup {
                 ForEach(Array(list.enumerated()), id: \.element.id) { (index: Int, h: PublicHoliday) in
                     PLTRow(symbol: "flag", tone: .neutral, title: h.name,
@@ -191,30 +200,7 @@ struct CalendrierScolaireView: View {
                            showsSeparator: index < list.count - 1)
                 }
             }
-            Text("Calculés par l'app, pas besoin de mise à jour. Le lundi de Pentecôte peut être travaillé selon ton contrat (journée de solidarité).")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-        }
-    }
-
-    private func yearHeader(title: String) -> some View {
-        HStack {
-            PLTSectionHeader(title: title)
-            Spacer(minLength: Theme.Spacing.s)
-            Button {
-                year -= 1
-            } label: {
-                Image(systemName: "chevron.left")
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel("Année précédente")
-            Button {
-                year += 1
-            } label: {
-                Image(systemName: "chevron.right")
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel("Année suivante")
+            DOMention(text: "Le lundi de Pentecôte peut être travaillé selon ton contrat.")
         }
     }
 
@@ -229,7 +215,6 @@ struct CalendrierScolaireView: View {
 /// Feuille d'ajout ou de modification d'une pause de l'utilisateur.
 struct SchoolBreakEditSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.palette) private var palette
 
     private let draft: SchoolBreak
     private let isExisting: Bool

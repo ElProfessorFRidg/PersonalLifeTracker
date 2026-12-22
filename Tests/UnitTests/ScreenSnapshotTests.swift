@@ -238,7 +238,7 @@ final class ScreenSnapshotTests: XCTestCase {
     }
 
     func test21Outils() {
-        let results: [ShotResult] = shoot("21-outils", height: 3000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let results: [ShotResult] = shoot("21-outils", height: 2400, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(OutilsView())
         }
         XCTAssertEqual(results.count, 2)

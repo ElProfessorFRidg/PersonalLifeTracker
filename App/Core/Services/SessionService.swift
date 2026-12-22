@@ -54,6 +54,16 @@ struct SessionService {
         return session
     }
 
+    /// Annule un arrêt : la session repart de son début. Faux si une autre session a démarré entre-temps.
+    @discardableResult
+    func resume(_ session: WorkSession) throws -> Bool {
+        if try runningSession() != nil { return false }
+        session.endDate = nil
+        try context.save()
+        LiveActivityService.sessionDidChange()
+        return true
+    }
+
     /// Arrête la session en cours, nil s'il n'y en a pas.
     @discardableResult
     func stopRunning(now: Date = Date()) throws -> WorkSession? {

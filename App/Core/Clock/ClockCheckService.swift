@@ -91,7 +91,7 @@ enum ClockCheckService {
                     session.isConfirmed = false
                 }
             }
-            if affected > 0 { try? context.save() }
+            if affected > 0 { context.saveOrReport() }
         }
         store.saveAlert(ClockAlert(id: UUID(),
                                    detectedAt: now,

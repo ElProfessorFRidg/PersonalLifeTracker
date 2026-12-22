@@ -10,7 +10,7 @@ struct BLSearchView: View {
     var body: some View {
         PLTScreen(title: "Recherche") {
             TextField("Lieu, jour, note, employeur, outil", text: $query)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plt)
                 .autocorrectionDisabled()
                 .frame(minHeight: 44)
                 .onSubmit { remember() }
@@ -36,9 +36,7 @@ struct BLSearchView: View {
 
     @ViewBuilder
     private var recents: some View {
-        if recentList.isEmpty {
-            CTNote(text: "Essaie « samedi courses », un nom de lieu ou un mot de tes notes.")
-        } else {
+        if !recentList.isEmpty {
             PLTSectionHeader(title: "Récentes", actionTitle: "Effacer") { recentRaw = "" }
             PLTListGroup {
                 ForEach(recentList, id: \.self) { q in
@@ -59,21 +57,21 @@ struct BLSearchView: View {
         let all: [BLSearchItem] = BilansSearch.items(facts: facts, now: Date(), calendar: Calendar.current) + modules()
         let found: [BLSearchItem] = BilansSearch.search(query: query, items: all)
         if found.isEmpty {
-            PLTEmptyState(symbol: "magnifyingglass", title: "Rien trouvé", message: "Essaie un mot plus court ou un autre jour.")
-        }
-        ForEach(found) { item in
-            link(item)
+            CTEmpty(symbol: "magnifyingglass", title: "Rien trouvé")
+        } else {
+            PLTListGroup {
+                ForEach(found) { item in
+                    link(item, isLast: item.id == found.last?.id)
+                }
+            }
         }
     }
 
-    @ViewBuilder
-    private func link(_ item: BLSearchItem) -> some View {
+    private func link(_ item: BLSearchItem, isLast: Bool) -> some View {
         NavigationLink {
             destination(item)
         } label: {
-            PLTListGroup {
-                PLTRow(symbol: symbol(item.kind), title: item.title, subtitle: item.subtitle, showsChevron: true, showsSeparator: false)
-            }
+            PLTRow(symbol: symbol(item.kind), title: item.title, subtitle: item.subtitle, showsChevron: true, showsSeparator: !isLast)
         }
         .buttonStyle(.plain)
     }

@@ -24,11 +24,11 @@ enum NowCardText {
 
     static func detectedMessage(_ session: WorkSession) -> String {
         guard session.source == .gps, let place = session.place else {
-            return "Vérifie juste les heures, je m'occupe du reste."
+            return "Vérifie juste les heures."
         }
         let day: String = Calendar.current.isDateInToday(session.startDate)
             ? "" : QuoText.sentenceCase(Formatting.dayTitle(session.startDate, calendar: session.calendar)) + ". "
-        return "\(day)Je l'ai noté tout seul quand t'es entré dans la zone de \(place.name)."
+        return "\(day)Détecté à l'entrée de \(place.name)."
     }
 
     static func seen(_ session: WorkSession) -> String {
@@ -73,16 +73,14 @@ private struct NowWhySheet: View {
         let isDoubt: Bool = session.endDate != nil && session.hasUnresolvedDoubt
         return NavigationStack {
             PLTScreen(title: "Pourquoi cette carte ?") {
-                Text("Je te montre une seule chose à la fois : la plus utile maintenant.")
-                    .font(.body)
                 PLTListGroup {
-                    PLTRow(symbol: "eye", title: "Ce que j'ai vu", subtitle: NowCardText.seen(session))
-                    PLTRow(symbol: "clock", title: "Pourquoi maintenant",
+                    PLTRow(title: "Ce que j'ai vu", subtitle: NowCardText.seen(session))
+                    PLTRow(title: "Pourquoi maintenant",
                            subtitle: isDoubt
                                ? "Une heure tombe entre :15 et :45. Sans ton choix, je compte la durée exacte."
                                : "Tant que c'est pas confirmé, ta session reste marquée à vérifier.")
-                    PLTRow(symbol: "zzz", title: "Si tu l'ignores",
-                           subtitle: "Rien de grave. Je te la repropose plus tard, moins souvent.", showsSeparator: false)
+                    PLTRow(title: "Si tu l'ignores",
+                           subtitle: "Je te la repropose plus tard, moins souvent.", showsSeparator: false)
                 }
                 Button("OK, compris") { dismiss() }
                     .buttonStyle(.pltPrimary)
@@ -124,8 +122,7 @@ struct NowWaitingList: View {
         let all: [WorkSession] = waiting
         let shown: [WorkSession] = Array(all.prefix(NowWaitingList.visibleCount))
         if all.isEmpty {
-            PLTEmptyState(symbol: "checkmark.circle", title: "Rien à confirmer.",
-                          message: "Quand je détecte une arrivée ou un départ, la question arrive ici et sur l'Accueil.")
+            CTEmpty(symbol: "checkmark.circle", title: "Rien à confirmer")
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: all.count == 1 ? "1 truc à confirmer" : "\(all.count) trucs à confirmer")
@@ -153,20 +150,11 @@ struct NowWaitingList: View {
     }
 }
 
-/// Écran du module now_card : la liste, et comment marche la carte.
+/// Écran du module now_card : la liste des questions en attente.
 struct NowCardModuleView: View {
-    @Environment(\.palette) private var palette
-
     var body: some View {
         PLTScreen(title: "Carte Maintenant") {
             NowWaitingList()
-            PLTCard {
-                Text("Comment je choisis")
-                    .font(.headline)
-                Text("D'abord une arrivée à confirmer, ensuite ta session en cours, puis les heures à trancher, la plus récente en premier. « Pas maintenant » repousse la question d'1 h, puis 4 h, puis 24 h.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            }
         }
     }
 }

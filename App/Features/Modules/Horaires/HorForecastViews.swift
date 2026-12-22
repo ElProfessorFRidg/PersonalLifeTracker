@@ -15,45 +15,56 @@ struct HorEndView: View {
     @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         let samples: [HorEndSample] = HorEndRules.samples(shifts: facts.shifts, sessions: facts.sessions, now: Date(), calendar: Calendar.current)
-        let upcoming: [ShiftFact] = Array(facts.shifts.filter { $0.activity == .work && $0.end > Date() }.prefix(3))
+        let upcoming: [ShiftFact] = Array(facts.shifts.filter { $0.activity == .work && $0.end > Date() }.prefix(5))
+        let counts: [Int] = upcoming.map { comparable($0, samples: samples).count }
+        let best: Int = counts.max() ?? 0
         if upcoming.isEmpty {
-            HorNoPlanningCard(message: "Aucun créneau à venir, donc aucune fin à prévoir.")
-        }
-        ForEach(upcoming) { shift in
-            row(shift, samples: samples)
+            HorNoPlanningCard(message: "Aucun créneau à venir.")
+        } else {
+            if best < minimum { progress(best) }
+            PLTListGroup {
+                ForEach(upcoming) { shift in
+                    row(shift, samples: samples, showsMissing: best >= minimum)
+                }
+            }
+            if best >= minimum { DOMention(text: "Estimation d'après tes fins passées") }
         }
         PLTCard {
-            Stepper("Créneaux comparables exigés : \(minimum)", value: $minimum, in: 3...30)
-            Text("Calculé à partir de tes écarts passés entre fin prévue et fin réelle.")
-                .font(.footnote)
+            PLTStepperRow("Créneaux comparables exigés", valueText: "\(minimum)", value: $minimum, in: 3...30)
+        }
+    }
+
+    private func comparable(_ shift: ShiftFact, samples: [HorEndSample]) -> [HorEndSample] {
+        return HorEndRules.comparable(samples, placeID: shift.placeID, plannedMinutes: shift.minutes)
+    }
+
+    private func progress(_ count: Int) -> some View {
+        PLTCard {
+            Text("Pas encore de prévision").font(.headline)
+            ProgressView(value: Double(min(count, minimum)), total: Double(minimum))
+                .accessibilityHidden(true)
+            Text("\(count) sur \(minimum) créneaux comparables terminés")
+                .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
         }
     }
 
-    private func row(_ shift: ShiftFact, samples: [HorEndSample]) -> some View {
+    private func row(_ shift: ShiftFact, samples: [HorEndSample], showsMissing: Bool) -> some View {
         let calendar: Calendar = Calendar.current
-        let close: [HorEndSample] = HorEndRules.comparable(samples, placeID: shift.placeID, plannedMinutes: shift.minutes)
-        let prediction: HorEndPrediction? = HorEndRules.predict(close, minimum: minimum)
-        return PLTCard {
-            Text(HorText.day(shift.start)).font(.headline)
-            Text("Prévu : \(Formatting.clock(shift.end, calendar: calendar))")
-            if let p = prediction {
-                Text("Fin probable : \(Formatting.clock(shift.end.addingTimeInterval(Double(p.deltaMinutes) * 60), calendar: calendar))")
-                    .font(.title2.weight(.bold).monospacedDigit())
-                Text("\(p.samples) créneaux comparables, \(p.isStable ? "écarts réguliers" : "écarts très variables").")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
-                Text("Pas assez de données (\(close.count) sur \(minimum)).")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            }
+        let close: [HorEndSample] = comparable(shift, samples: samples)
+        let planned: String = "Prévu \(Formatting.clock(shift.end, calendar: calendar))"
+        guard let p = HorEndRules.predict(close, minimum: minimum) else {
+            let missing: String = showsMissing ? ", \(close.count) comparables sur \(minimum)" : ""
+            return PLTRow(title: HorText.day(shift.start), subtitle: planned + missing)
         }
+        let end: Date = shift.end.addingTimeInterval(Double(p.deltaMinutes) * 60)
+        let trust: String = p.isStable ? "écarts réguliers" : "écarts très variables"
+        return PLTRow(title: HorText.day(shift.start), subtitle: "\(planned), \(trust)",
+                      value: "≈ \(Formatting.clock(end, calendar: calendar))")
     }
 }
 
 struct HorLoadView: View {
-    @Environment(\.palette) private var palette
     @AppStorage("plt.load_forecast.maxHours") private var maxHours: Int = 0
     @State private var offset: Int = 1
 
@@ -71,36 +82,25 @@ struct HorLoadView: View {
         let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: offset, calendar: calendar)
         let load: HorWeekLoad = HorLoadRules.load(shifts: facts.shifts, monday: monday, calendar: calendar)
         let average: Int? = HorLoadRules.average(shifts: facts.shifts, before: monday, calendar: calendar)
-        Picker("Semaine", selection: $offset) {
-            Text("Cette semaine").tag(0)
-            Text("La prochaine").tag(1)
-            Text("Dans 2 semaines").tag(2)
-        }
-        .pickerStyle(.segmented)
+        HorWeekPicker(offset: $offset)
         if load.total == 0 {
-            HorNoPlanningCard(message: "Pas de planning connu pour cette semaine, je ne calcule rien.")
+            HorNoPlanningCard(message: "Pas de planning cette semaine-là.")
         } else {
             summary(load, average: average)
             days(load, monday: monday)
         }
         PLTCard {
-            Stepper(maxHours == 0 ? "Repère : ta moyenne" : "Maximum : \(maxHours) h", value: $maxHours, in: 0...80)
-            Text("Compte les cours et le taf prévus. Les trajets et révisions ne sont pas inclus.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            PLTStepperRow("Alerte au-dessus de", valueText: maxHours == 0 ? "Ma moyenne" : "\(maxHours) h", value: $maxHours, in: 0...80)
         }
     }
 
     private func summary(_ load: HorWeekLoad, average: Int?) -> some View {
         let heavy: Bool = HorLoadRules.isHeavy(total: load.total, average: average, maximum: maxHours > 0 ? maxHours * 60 : nil)
-        let base: String = average.map { "Moyenne passée : \(Formatting.duration(minutes: $0))." } ?? "Pas encore de moyenne."
+        let base: String = average.map { "Taf et cours, moyenne \(Formatting.duration(minutes: $0))" } ?? "Taf et cours"
         return PLTCard {
             Text(heavy ? "Semaine chargée" : "Semaine dans tes habitudes").font(.headline)
             Text(Formatting.duration(minutes: load.total)).font(.largeTitle.weight(.bold).monospacedDigit())
             Text(base).font(.subheadline)
-            if heavy {
-                Text("Pistes : décaler une révision, refuser un remplacement. C'est toi qui vois.").font(.footnote)
-            }
         }
     }
 
@@ -110,7 +110,7 @@ struct HorLoadView: View {
             ForEach(dates.indices, id: \.self) { i in
                 PLTRow(title: HorText.day(dates[i]),
                        subtitle: load.days[i] >= 600 ? "Journée de 10 h ou plus" : (load.busiest == i ? "La plus remplie" : nil),
-                       value: Formatting.duration(minutes: load.days[i]))
+                       value: load.days[i] == 0 ? "Rien" : Formatting.duration(minutes: load.days[i]))
             }
         }
     }
@@ -119,7 +119,6 @@ struct HorLoadView: View {
 struct HorLowView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
     @AppStorage("plt.low_period_alert.weeks") private var count: Int = 6
 
     var body: some View {
@@ -138,40 +137,44 @@ struct HorLowView: View {
                                                     from: next, count: count, calendar: calendar)
         if weeks.isEmpty {
             PLTCard {
-                Text("Il me faut un contrat en cours avec des heures par semaine.").font(.subheadline)
+                Text("Pas de contrat en cours avec des heures.").font(.subheadline)
                 NavigationLink { EmploiView() } label: { Text("Renseigner mon emploi") }
                     .buttonStyle(.pltPrimary)
             }
         }
-        ForEach(weeks) { week in
-            row(week, facts: facts)
+        if !weeks.isEmpty {
+            PLTListGroup {
+                ForEach(weeks) { week in
+                    PLTRow(title: HorText.week(week.monday), subtitle: detail(week, facts: facts), value: shortfall(week))
+                }
+            }
+            DOMention(text: "Estimation d'après ton planning saisi")
         }
         PLTCard {
-            Stepper("Horizon : \(count) semaines", value: $count, in: 4...8)
-            Text("Estimation à partir de ce que tu as saisi, jamais une certitude.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            PLTStepperRow("Regarder sur", valueText: "\(count) semaines", value: $count, in: 4...8)
         }
     }
 
-    private func row(_ week: HorLowWeek, facts: AppFacts) -> some View {
-        return PLTCard {
-            Text(PlanningRules.weekTitle(weekStart: week.monday, calendar: Calendar.current)).font(.headline)
-            Text(status(week)).font(.subheadline)
-            if week.leaveDays > 0 || week.blockedDays > 0 {
-                Text("Congés : \(week.leaveDays) j. Jours avec blocage : \(week.blockedDays).").font(.footnote)
-            }
-            if week.hasPlanning, week.shortfallMinutes > 0, let amount = money(week, facts: facts) {
-                Text("Environ \(settings.formatMoney(amount)) brut en moins.").font(.footnote)
-            }
+    private func shortfall(_ week: HorLowWeek) -> String? {
+        if week.contractEnded || !week.hasPlanning || week.shortfallMinutes == 0 { return nil }
+        return "- \(Formatting.duration(minutes: week.shortfallMinutes))"
+    }
+
+    private func detail(_ week: HorLowWeek, facts: AppFacts) -> String {
+        var lines: [String] = [status(week)]
+        if week.leaveDays > 0 { lines.append("Congés : \(DonneesText.plural(week.leaveDays, "jour", "jours"))") }
+        if week.blockedDays > 0 { lines.append("Bloqué : \(DonneesText.plural(week.blockedDays, "jour", "jours"))") }
+        if week.hasPlanning, week.shortfallMinutes > 0, let amount = money(week, facts: facts) {
+            lines.append("Environ \(settings.formatMoney(amount)) brut en moins")
         }
+        return lines.joined(separator: "\n")
     }
 
     private func status(_ week: HorLowWeek) -> String {
-        if week.contractEnded { return "Contrat terminé à cette date." }
-        if !week.hasPlanning { return "Pas encore de planning." }
-        if week.shortfallMinutes == 0 { return "Quota atteint sur le prévu." }
-        return "Il manquerait \(Formatting.duration(minutes: week.shortfallMinutes)) sur \(Formatting.duration(minutes: week.targetMinutes))."
+        if week.contractEnded { return "Contrat terminé" }
+        if !week.hasPlanning { return "Pas encore de planning" }
+        if week.shortfallMinutes == 0 { return "Quota atteint" }
+        return "Quota : \(Formatting.duration(minutes: week.targetMinutes))"
     }
 
     private func money(_ week: HorLowWeek, facts: AppFacts) -> Double? {

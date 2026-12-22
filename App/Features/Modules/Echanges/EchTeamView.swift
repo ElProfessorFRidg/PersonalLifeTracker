@@ -8,14 +8,20 @@ struct EchTeamView: View {
     @State private var message: String = ""
     @State private var week: Date = Date()
     @State private var feedback: String? = nil
+    @State private var isAdding: Bool = false
 
     var body: some View {
         PLTScreen(title: "Mon équipe") {
             FactsReader { facts in
                 shifts(facts)
             }
-            form
             members
+            if team.isEmpty || isAdding {
+                form
+            } else {
+                DOAddButton(title: "Ajouter des horaires") { isAdding = true }
+            }
+            if let feedback = feedback { Text(feedback).font(.footnote) }
         }
         .onAppear { team = EchStores.team.load(defaultValue: []) }
     }
@@ -23,31 +29,29 @@ struct EchTeamView: View {
     @ViewBuilder
     private func shifts(_ facts: AppFacts) -> some View {
         let upcoming: [ShiftFact] = Array(facts.shifts.filter { $0.activity == .work && $0.end > Date() }.prefix(5))
-        if team.isEmpty {
-            PLTCard { Text("Ajoute les horaires d'un ou une collègue ci-dessous pour voir avec qui tu bosses.").font(.subheadline) }
-        } else if upcoming.isEmpty {
+        if !team.isEmpty && upcoming.isEmpty {
             HorNoPlanningCard(message: "Aucun créneau à venir de ton côté.")
-        } else {
-            ForEach(upcoming) { shift in
-                card(shift)
+        } else if !team.isEmpty {
+            PLTListGroup {
+                ForEach(upcoming) { shift in
+                    row(shift)
+                }
             }
         }
     }
 
-    private func card(_ shift: ShiftFact) -> some View {
+    @ViewBuilder
+    private func row(_ shift: ShiftFact) -> some View {
         let mates: [String] = EchTeamRules.present(team, start: shift.start, end: shift.end)
         let free: [String] = EchTeamRules.free(team, on: shift.start, calendar: Calendar.current)
-        let when: String = Formatting.dayTitle(shift.start, calendar: Calendar.current)
-        return PLTCard {
-            Text("\(when), \(HorText.span(shift.start, shift.end))").font(.headline)
-            Text(mates.isEmpty ? "Personne de connu en même temps." : "Avec : \(mates.joined(separator: ", "))")
-                .font(.subheadline)
-            if !free.isEmpty {
-                Text("Pas prévus ce jour-là d'après le planning, à confirmer : \(free.joined(separator: ", "))")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-                ShareLink(item: "Salut ! Tu pourrais prendre ou échanger mon créneau du \(when), \(HorText.span(shift.start, shift.end)) ?") {
-                    Label("Demander un échange", systemImage: "square.and.arrow.up").frame(minHeight: 44)
+        let title: String = "\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))"
+        let with: String = mates.isEmpty ? "Personne de connu" : "Avec \(mates.joined(separator: ", "))"
+        if free.isEmpty {
+            PLTRow(title: title, subtitle: with)
+        } else {
+            DOMenuRow(title: title, subtitle: "\(with)\nPeut-être libre : \(free.joined(separator: ", "))") {
+                ShareLink(item: "Salut ! Tu pourrais prendre ou échanger mon créneau du \(title) ?") {
+                    Label("Demander un échange", systemImage: "square.and.arrow.up")
                 }
             }
         }
@@ -55,17 +59,17 @@ struct EchTeamView: View {
 
     private var form: some View {
         PLTCard {
-            Text("Retenir les horaires d'une personne").font(.headline)
-            TextField("Prénom ou initiales", text: $name).textFieldStyle(.roundedBorder)
+            Text("Horaires d'une personne").font(.headline)
+            TextField("Prénom ou initiales", text: $name).textFieldStyle(.plt)
             DatePicker("Semaine", selection: $week, displayedComponents: .date)
             TextField("Lundi 9h-17h, un jour par ligne", text: $message, axis: .vertical)
                 .lineLimit(3...10)
-                .textFieldStyle(.roundedBorder)
-            Button("Retenir") { add() }
+                .textFieldStyle(.plt)
+            Button("Enregistrer") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || message.isEmpty)
-            if let feedback = feedback { Text(feedback).font(.footnote) }
-            Text("Gardé sur ton iPhone seulement, jamais partagé ni exporté.")
+            if isAdding { Button("Annuler") { isAdding = false } }
+            Text("Reste sur cet iPhone, jamais exporté.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -76,9 +80,9 @@ struct EchTeamView: View {
         if !team.isEmpty {
             PLTListGroup {
                 ForEach(team) { member in
-                    PLTRow(symbol: "person.fill", tone: .neutral, title: member.name,
-                           subtitle: "\(member.slots.count) créneau(x). Touche pour effacer.",
-                           action: { remove(member) })
+                    DOMenuRow(title: member.name, subtitle: DonneesText.plural(member.slots.count, "créneau", "créneaux")) {
+                        Button("Effacer", role: .destructive) { remove(member) }
+                    }
                 }
             }
         }
@@ -101,8 +105,9 @@ struct EchTeamView: View {
         team = EchTeamRules.merging(team, name: name, monday: PlanningRules.weekStart(for: week, calendar: calendar),
                                     slots: slots, calendar: calendar)
         EchStores.team.save(team)
-        feedback = "\(slots.count) créneau(x) retenu(s), \(read.skippedLines.count) ligne(s) ignorée(s)."
+        feedback = "\(DonneesText.plural(slots.count, "créneau retenu", "créneaux retenus")), \(DonneesText.plural(read.skippedLines.count, "ligne ignorée", "lignes ignorées"))."
         message = ""
+        isAdding = false
     }
 
     private func remove(_ member: EchMember) {

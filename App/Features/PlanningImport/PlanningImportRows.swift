@@ -15,17 +15,17 @@ enum PlanningImportFormat {
     static func dayLabel(_ date: Date) -> String {
         let text = formatter("EEE d MMM").string(from: date)
         guard let first = text.first else { return text }
-        return String(first).uppercased() + String(text.dropFirst())
+        return DonneesText.ordinal(String(first).uppercased() + String(text.dropFirst()))
     }
 
     /// "23 nov."
     static func shortDay(_ date: Date) -> String {
-        return formatter("d MMM").string(from: date)
+        return DonneesText.ordinal(formatter("d MMM").string(from: date))
     }
 
     /// Pour VoiceOver : "lundi 23 novembre".
     static func spokenDay(_ date: Date) -> String {
-        return Formatting.dayTitle(date, calendar: Calendar.current)
+        return DonneesText.dayTitle(date, calendar: Calendar.current)
     }
 
     /// "18:00 à 21:00", "22:00 à 06:00 le lendemain", "Heures à saisir".
@@ -151,9 +151,11 @@ struct PlanningShiftEditor: View {
                 field(label: "Début", text: $startText)
                 field(label: "Fin", text: $endText)
             }
-            Text(error ?? "Heure au format 09:00. Si la fin est avant le début, elle tombe le lendemain.")
-                .font(.footnote)
-                .foregroundStyle(error == nil ? palette.textSecondary : palette.danger)
+            if let error = error {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(palette.danger)
+            }
             HStack(spacing: Theme.Spacing.s) {
                 Button("Enregistrer", action: onSave)
                     .buttonStyle(.pltPrimary)

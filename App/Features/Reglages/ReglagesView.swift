@@ -25,12 +25,7 @@ struct ReglagesView: View {
     var body: some View {
         PLTScreen(title: "Réglages") {
             detectionSection
-            featuresSection
-            setupSection
-            diagnosticSection
-            if modules.isActive("employment") {
-                employmentSection
-            }
+            toolsSection
             if modules.isActive("send_hours_reminder") {
                 SendHoursReminderCard()
             }
@@ -85,39 +80,32 @@ struct ReglagesView: View {
             PLTListGroup {
                 StatusRow(symbol: "location.fill",
                           title: "Localisation",
-                          subtitle: "Pour savoir quand t'arrives et quand tu pars",
                           statusSymbol: locationStatus.symbol,
                           statusText: locationStatus.text,
                           level: locationStatus.level)
                 StatusRow(symbol: "scope",
                           title: "Position exacte",
-                          subtitle: "Sans ça, je confonds le taf et le magasin d'à côté",
                           statusSymbol: preciseStatus.symbol,
                           statusText: preciseStatus.text,
                           level: preciseStatus.level)
                 StatusRow(symbol: "bell.fill",
                           title: "Notifications",
-                          subtitle: "Pour te demander de confirmer en un tap",
                           statusSymbol: notificationStatus.symbol,
                           statusText: notificationStatus.text,
                           level: notificationStatus.level)
                 StatusRow(symbol: "arrow.triangle.2.circlepath",
                           title: "Actualisation en arrière-plan",
-                          subtitle: "Pour rattraper ce qui s'est passé écran éteint",
                           statusSymbol: backgroundStatus.symbol,
                           statusText: backgroundStatus.text,
                           level: backgroundStatus.level)
                 StatusRow(symbol: "battery.50percent",
                           title: "Mode économie d'énergie",
-                          subtitle: "Quand il est actif, la détection peut avoir quelques minutes de retard",
+                          subtitle: capabilities.isLowPowerMode ? "La détection peut avoir du retard" : nil,
                           statusSymbol: capabilities.isLowPowerMode ? "info.circle" : "checkmark",
                           statusText: capabilities.isLowPowerMode ? "Actif" : "Inactif",
                           level: capabilities.isLowPowerMode ? .warn : .neutral,
                           showsSeparator: false)
             }
-            Text("Tout reste sur ton tel. Pas de compte, pas de serveur.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -176,13 +164,13 @@ struct ReglagesView: View {
     private var locationBannerMessage: String {
         switch capabilities.location {
         case .whenInUse:
-            return "Du coup je rate tes arrivées et tes départs. Passe la localisation sur « Toujours » pour que je note tes heures tout seul."
+            return "Choisis « Toujours », sinon je rate tes arrivées et tes départs."
         case .denied:
-            return "Sans localisation, je ne peux pas détecter tes arrivées et tes départs. Tu peux toujours saisir tes sessions à la main."
+            return "Tes sessions se saisissent à la main."
         case .restricted:
-            return "Une restriction de l'iPhone l'empêche. Tu peux toujours saisir tes sessions à la main."
+            return "Tes sessions se saisissent à la main."
         case .notDetermined:
-            return "Tant que tu n'as rien choisi, je ne détecte rien. Tu peux toujours saisir tes sessions à la main."
+            return "Rien n'est détecté pour l'instant."
         case .always:
             return ""
         }
@@ -194,88 +182,39 @@ struct ReglagesView: View {
         }
     }
 
-    // MARK: Assistant de configuration
+    // MARK: Fonctions, assistant, emploi, diagnostic, instantanés
 
-    private var setupSection: some View {
-        NavigationLink {
-            SetupAssistantView()
-        } label: {
-            PLTListGroup {
-                PLTRow(symbol: "wand.and.stars",
-                       title: "Assistant de configuration",
-                       subtitle: "Vérifie ce qui manque et règle-le en quelques taps",
-                       showsChevron: true,
-                       showsSeparator: false)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Assistant de configuration")
-    }
-
-    // MARK: Diagnostic et instantanés
-
-    private var diagnosticSection: some View {
-        PLTListGroup {
+    private var toolsSection: some View {
+        let counts = ModuleCatalog.counts(enabled: modules.enabledIDs)
+        return PLTListGroup {
             NavigationLink {
-                DiagnosticView()
+                FonctionnalitesView()
             } label: {
-                PLTRow(symbol: "stethoscope",
-                       title: "Diagnostic de la détection",
-                       subtitle: "Pourquoi une arrivée ou un départ a été raté",
+                PLTRow(symbol: "square.grid.2x2",
+                       title: "Fonctions",
+                       value: "\(counts.active) sur \(counts.total)",
                        showsChevron: true)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Diagnostic de la détection")
-            NavigationLink {
-                InstantanesView()
-            } label: {
-                PLTRow(symbol: "clock.arrow.circlepath",
-                       title: "Instantanés",
-                       subtitle: "Revenir à un état précédent de tes données",
-                       showsChevron: true,
-                       showsSeparator: false)
+            .accessibilityLabel("Fonctions, \(counts.active) actives sur \(counts.total)")
+            toolLink(symbol: "wand.and.stars", title: "Assistant de configuration") { SetupAssistantView() }
+            if modules.isActive("employment") {
+                toolLink(symbol: "briefcase", title: "Emploi") { EmploiView() }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Instantanés")
+            toolLink(symbol: "stethoscope", title: "Diagnostic de la détection") { DiagnosticView() }
+            toolLink(symbol: "clock.arrow.circlepath", title: "Instantanés", isLast: true) { InstantanesView() }
         }
     }
 
-    // MARK: Fonctionnalités
-
-    private var featuresSection: some View {
-        let counts = ModuleCatalog.counts(enabled: modules.enabledIDs)
-        return NavigationLink {
-            FonctionnalitesView()
-        } label: {
-            PLTListGroup {
-                PLTRow(symbol: "square.grid.2x2",
-                       title: "Fonctionnalités",
-                       subtitle: "Active seulement ce qui te sert : planning, paie, congés...",
-                       value: "\(counts.active) sur \(counts.total)",
-                       showsChevron: true,
-                       showsSeparator: false)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Fonctionnalités, \(counts.active) actives sur \(counts.total)")
-    }
-
-    // MARK: Emploi (module optionnel)
-
-    private var employmentSection: some View {
+    private func toolLink<Destination: View>(symbol: String, title: String, isLast: Bool = false,
+                                             @ViewBuilder destination: @escaping () -> Destination) -> some View {
         NavigationLink {
-            EmploiView()
+            destination()
         } label: {
-            PLTListGroup {
-                PLTRow(symbol: "briefcase",
-                       title: "Emploi",
-                       subtitle: "Ton employeur, ton contrat et sa fin",
-                       showsChevron: true,
-                       showsSeparator: false)
-            }
+            PLTRow(symbol: symbol, title: title, showsChevron: true, showsSeparator: !isLast)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Emploi")
+        .accessibilityLabel(title)
     }
 
     // MARK: Apparence
@@ -314,9 +253,6 @@ struct ReglagesView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    Text("Auto suit le réglage de ton iPhone.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
                 }
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text("Densité")
@@ -333,9 +269,6 @@ struct ReglagesView: View {
                     .font(.body)
                     .frame(minHeight: 44)
             }
-            Text("La taille du texte suit celle de ton iPhone, partout.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -345,19 +278,11 @@ struct ReglagesView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Préférences")
             PLTCard {
-                HStack {
-                    Text("Devise")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer(minLength: Theme.Spacing.s)
-                    Picker("Devise", selection: currencyBinding) {
-                        ForEach(Currency.all) { c in
-                            Text("\(c.name) (\(c.symbol))").tag(c.code)
-                        }
+                PLTPickerRow("Devise", selection: currencyBinding) {
+                    ForEach(Currency.all) { c in
+                        Text("\(c.name) (\(c.symbol))").tag(c.code)
                     }
-                    .pickerStyle(.menu)
                 }
-                .frame(minHeight: 44)
                 HStack {
                     Text("Exemple")
                         .font(.subheadline)
@@ -368,26 +293,20 @@ struct ReglagesView: View {
                         .foregroundStyle(palette.textPrimary)
                 }
                 .accessibilityElement(children: .combine)
-                HStack {
+                HStack(spacing: Theme.Spacing.s) {
                     Text("Base de calcul")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.textSecondary)
                     Spacer(minLength: Theme.Spacing.s)
-                    Picker("Base de calcul", selection: baseBinding) {
-                        ForEach(CalculationBase.allCases) { b in
-                            Text(b.title).tag(b)
-                        }
-                    }
-                    .pickerStyle(.menu)
+                    PLTIconButton(systemName: "info.circle", label: "Infos : base de calcul") { showBaseInfo = true }
                 }
-                .frame(minHeight: 44)
-                Button("Comment ça marche ?") { showBaseInfo = true }
-                    .font(.subheadline)
-                    .frame(minHeight: 44, alignment: .leading)
+                Picker("Base de calcul", selection: baseBinding) {
+                    ForEach(CalculationBase.allCases) { b in
+                        Text(b.title).tag(b)
+                    }
+                }
+                .pickerStyle(.segmented)
             }
-            Text("Ce qui compte pour tes stats et ton contrat. L'heure exacte reste toujours gardée.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -404,7 +323,7 @@ struct ReglagesView: View {
                     ShareLink(item: url) {
                         PLTRow(symbol: "square.and.arrow.up",
                                title: "Exporter en JSON",
-                               subtitle: "\(places.count) lieux et \(sessions.count) sessions dans un seul fichier")
+                               subtitle: exportSummary)
                     }
                     .buttonStyle(.plain)
                 } else {
@@ -416,15 +335,21 @@ struct ReglagesView: View {
                 PLTRow(symbol: "trash.fill",
                        tone: .danger,
                        title: "Tout supprimer",
-                       subtitle: DemoMode.shared.isOn ? "Indisponible en mode démo." : "Heures, lieux, planning, paie. Avec double confirmation.",
+                       subtitle: DemoMode.shared.isOn ? "Indisponible en mode démo" : nil,
                        showsChevron: true,
                        showsSeparator: false,
                        action: { if !DemoMode.shared.isOn { showDeleteAll = true } })
             }
-            Text("Le fichier est lisible par n'importe quel outil. Rien n'est envoyé nulle part.")
+            Text("Le fichier exporté n'est pas chiffré.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
+    }
+
+    private var exportSummary: String {
+        let lieux: String = DonneesText.plural(places.count, "lieu", "lieux")
+        let saved: String = DonneesText.plural(sessions.count, "session", "sessions")
+        return "\(lieux), \(saved)"
     }
 
     private func prepareExport() {
@@ -453,13 +378,8 @@ struct ReglagesView: View {
     // MARK: Réinitialisation et à propos
 
     private var resetSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Button("Réinitialiser les réglages") { showResetConfirm = true }
-                .buttonStyle(.pltSecondary)
-            Text("Réinitialiser remet les réglages d'origine sans toucher à tes données.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-        }
+        Button("Réinitialiser les réglages") { showResetConfirm = true }
+            .buttonStyle(.pltSecondary)
     }
 
     private var versionText: String {
@@ -478,8 +398,7 @@ struct ReglagesView: View {
                        title: "Version",
                        value: versionText)
                 PLTRow(symbol: "lock.shield.fill",
-                       title: "100\u{00A0}% local",
-                       subtitle: "Pas de compte, pas de serveur. Tes données restent sur ton tel.",
+                       title: "Sans compte ni serveur",
                        showsSeparator: false)
             }
         }
@@ -535,13 +454,13 @@ struct StatusRow: View {
     @Environment(\.palette) private var palette
     let symbol: String
     let title: String
-    let subtitle: String
+    let subtitle: String?
     let statusSymbol: String
     let statusText: String
     let level: StatusLevel
     let showsSeparator: Bool
 
-    init(symbol: String, title: String, subtitle: String, statusSymbol: String, statusText: String,
+    init(symbol: String, title: String, subtitle: String? = nil, statusSymbol: String, statusText: String,
          level: StatusLevel, showsSeparator: Bool = true) {
         self.symbol = symbol
         self.title = title
@@ -564,9 +483,11 @@ struct StatusRow: View {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.textPrimary)
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(palette.textSecondary)
+                if let subtitle = subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                }
             }
             Spacer(minLength: Theme.Spacing.xs)
             StatusPill(symbol: statusSymbol, text: statusText, level: level)

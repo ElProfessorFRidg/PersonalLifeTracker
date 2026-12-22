@@ -17,29 +17,21 @@ enum PlanningSupport {
 
     /// "lun. 16"
     static func dayShort(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.dateFormat = "EEE d"
+        let f: DateFormatter = Formatting.formatter("EEE d", calendar: calendar)
         return f.string(from: date)
     }
 
     /// "16 novembre"
     static func dayMonth(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.dateFormat = "d MMMM"
-        return f.string(from: date)
+        let f: DateFormatter = Formatting.formatter("d MMMM", calendar: calendar)
+        return DonneesText.ordinal(f.string(from: date))
     }
 
     /// Écart fait moins prévu, en phrase.
     static func differenceText(minutes: Int) -> String {
         if minutes == 0 { return "Pile comme prévu" }
-        if minutes > 0 { return "\(Formatting.duration(minutes: minutes)) de plus que prévu" }
-        return "\(Formatting.duration(minutes: -minutes)) de moins que prévu"
+        if minutes > 0 { return "\(DonneesText.glued(Formatting.duration(minutes: minutes))) de plus" }
+        return "\(DonneesText.glued(Formatting.duration(minutes: -minutes))) de moins"
     }
 
     /// "08:00 à 12:00"

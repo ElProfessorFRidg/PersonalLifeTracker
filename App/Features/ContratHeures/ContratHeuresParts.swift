@@ -55,19 +55,22 @@ struct ContratMeterView: View {
 /// Légende commune des barres.
 struct ContratLegendView: View {
     @Environment(\.palette) private var palette
-    let showsQuota: Bool
-    let quotaText: String
+    /// Faux tant que rien n'est prévu : « Prévu » n'aurait rien à désigner.
+    let showsPlanned: Bool
+    let quotaText: String?
 
-    init(showsQuota: Bool, quotaText: String) {
-        self.showsQuota = showsQuota
+    init(showsPlanned: Bool, quotaText: String? = nil) {
+        self.showsPlanned = showsPlanned
         self.quotaText = quotaText
     }
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
             legendItem(fill: true, text: "Fait")
-            legendItem(fill: false, text: "Prévu")
-            if showsQuota {
+            if showsPlanned {
+                legendItem(fill: false, text: "Prévu")
+            }
+            if let quotaText = quotaText {
                 HStack(spacing: Theme.Spacing.xs) {
                     Rectangle()
                         .fill(palette.textPrimary)
@@ -169,7 +172,9 @@ struct ContratDayBarsView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            ContratLegendView(showsQuota: false, quotaText: "")
+            if week.dayPlanned.contains(where: { (m: Int) -> Bool in m > 0 }) {
+                ContratLegendView(showsPlanned: true)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(summary)
@@ -248,7 +253,7 @@ struct ContratHistoryView: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            Text("Numéro de semaine. Trait : tes \(ContractHoursText.hours(quotaMinutes)) au contrat.")
+            Text("Trait : contrat, \(ContractHoursText.hours(quotaMinutes))")
                 .font(.caption)
                 .foregroundStyle(palette.textSecondary)
         }

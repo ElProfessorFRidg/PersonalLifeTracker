@@ -44,7 +44,6 @@ private struct EchLiveEvent: Identifiable {
 struct EchCalendarView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(\.palette) private var palette
     @State private var state: EchCalendarState = EchCalendarState()
     @State private var names: [EchCalendarName] = []
     @State private var upcoming: [EchLiveEvent] = []
@@ -65,13 +64,13 @@ struct EchCalendarView: View {
 
     private var request: some View {
         PLTCard {
-            Text("Je lis ton agenda pour éviter tes rendez-vous dans tes disponibilités et propositions. Je n'écris rien, et je ne garde que les heures.")
+            Text("Lecture seule : je garde les heures, jamais les titres.")
                 .font(.subheadline)
             if refused {
                 PLTBanner(kind: .warning, title: "Accès refusé",
-                          message: "Autorise l'accès complet au calendrier dans Réglages, rubrique Life Tracker. Sans ça, ton agenda est ignoré.")
+                          message: "Il me faut l'accès complet au calendrier.")
                 if let url = URL(string: "app-settings:") {
-                    Link("Ouvrir les réglages", destination: url).frame(minHeight: 44)
+                    Link("Ouvrir les réglages", destination: url).buttonStyle(.pltPrimary)
                 }
             } else {
                 Button("Autoriser la lecture du calendrier") { ask() }.buttonStyle(.pltPrimary)
@@ -82,13 +81,13 @@ struct EchCalendarView: View {
     @ViewBuilder
     private var eventsList: some View {
         if upcoming.isEmpty {
-            PLTCard { Text("Aucun rendez-vous pris en compte sur les 5 prochaines semaines.").font(.subheadline) }
+            PLTCard { Text("Aucun rendez-vous dans les 5 prochaines semaines.").font(.subheadline) }
         } else {
             PLTSectionHeader(title: "Prochains rendez-vous")
             PLTListGroup {
                 ForEach(upcoming) { event in
                     PLTRow(symbol: "calendar", tone: .neutral, title: event.title,
-                           subtitle: "\(Formatting.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))",
+                           subtitle: "\(DonneesText.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))",
                            value: modules.isActive("blocked_periods") ? "Bloquer" : nil,
                            action: blockAction(event))
                 }
@@ -105,13 +104,14 @@ struct EchCalendarView: View {
         PLTCard {
             Toggle("Compter les journées entières", isOn: Binding(get: { state.includesAllDay }, set: { state.includesAllDay = $0; persist() }))
             ForEach(names) { item in
+                Text(item.title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
                 Picker(item.title, selection: level(item.id)) {
                     Text("Bloque").tag(0)
                     Text("À éviter").tag(1)
                     Text("Ignoré").tag(2)
                 }
+                .pickerStyle(.segmented)
             }
-            Text("Les anniversaires sont toujours ignorés.").font(.footnote).foregroundStyle(palette.textSecondary)
         }
     }
 

@@ -91,8 +91,10 @@ enum PlanningRules {
     static func weekTitle(weekStart: Date, calendar: Calendar) -> String {
         let days: [Date] = self.days(ofWeekStarting: weekStart, calendar: calendar)
         guard let first = days.first, let last = days.last else { return "" }
-        let d1: Int = calendar.component(.day, from: first)
-        let d2: Int = calendar.component(.day, from: last)
+        let n1: Int = calendar.component(.day, from: first)
+        let d1: String = n1 == 1 ? "1er" : "\(n1)"
+        let n2: Int = calendar.component(.day, from: last)
+        let d2: String = n2 == 1 ? "1er" : "\(n2)"
         let m1: String = monthName(first, calendar: calendar)
         let m2: String = monthName(last, calendar: calendar)
         if m1 == m2 { return "Du \(d1) au \(d2) \(m2)" }
@@ -100,12 +102,7 @@ enum PlanningRules {
     }
 
     private static func monthName(_ date: Date, calendar: Calendar) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.dateFormat = "MMMM"
-        return f.string(from: date)
+        return Formatting.formatter("MMMM", calendar: calendar).string(from: date)
     }
 
     // MARK: Minutes

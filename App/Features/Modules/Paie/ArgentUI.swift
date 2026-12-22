@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// Ce qu'un écran Argent reçoit : les faits, le contrat suivi et les réglages de paie.
 struct ArgentContext {
@@ -46,9 +47,9 @@ struct ArgentScreen<Content: View>: View {
     private func inner(_ facts: AppFacts) -> some View {
         let context: ArgentContext = makeContext(facts)
         if needsRate && context.job.contract == nil {
-            ArgentSetupCard(message: "Il me faut ton contrat pour estimer quoi que ce soit.", button: "Ajouter mon contrat", toPay: false)
+            ArgentSetupCard(message: "Il me faut ton contrat.", button: "Ajouter mon contrat", toPay: false)
         } else if needsRate && !context.job.hasRate {
-            ArgentSetupCard(message: "Il me faut ton taux horaire pour chiffrer tes heures.", button: "Saisir mon taux", toPay: true)
+            ArgentSetupCard(message: "Il me faut ton taux horaire.", button: "Saisir mon taux", toPay: true)
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 content(context)
@@ -71,7 +72,8 @@ private struct ArgentSetupCard: View {
 
     var body: some View {
         PLTCard {
-            PLTEmptyState(symbol: "eurosign.circle", title: "Pas encore assez d'infos", message: message)
+            Text(message)
+                .font(.headline)
             NavigationLink {
                 if toPay {
                     PaieView()
@@ -159,11 +161,14 @@ struct ArgentField: View {
     let label: String
     @Binding var text: String
     var keyboard: UIKeyboardType
+    /// Valeur déjà connue, en grisé : estimation, taux du contrat...
+    var placeholder: String?
 
-    init(label: String, text: Binding<String>, keyboard: UIKeyboardType = .decimalPad) {
+    init(label: String, text: Binding<String>, keyboard: UIKeyboardType = .decimalPad, placeholder: String? = nil) {
         self.label = label
         self._text = text
         self.keyboard = keyboard
+        self.placeholder = placeholder
     }
 
     var body: some View {
@@ -171,15 +176,41 @@ struct ArgentField: View {
             Text(label)
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            TextField(label, text: $text)
+            TextField(placeholder ?? (keyboard == .decimalPad ? "0" : ""), text: $text)
+                .accessibilityLabel(label)
                 .keyboardType(keyboard)
-                .textFieldStyle(.roundedBorder)
-                .frame(minHeight: 44)
+                .textFieldStyle(.plt)
         }
     }
 }
 
+/// Ouvre la convention de l'employeur suivi, ou Emploi s'il n'y en a pas.
+struct ArgentConventionLink: View {
+    @Query private var employers: [Employer]
+    let employerKey: String
+
+    var body: some View {
+        NavigationLink("Voir ma convention") {
+            if let employer = employers.first(where: { $0.uid.uuidString == employerKey }) {
+                PaieConventionView(employer: employer)
+            } else {
+                EmploiView()
+            }
+        }
+        .buttonStyle(.pltPrimary)
+    }
+}
+
 enum ArgentFormat {
+    /// Heures décimales pour un champ : 65 h 30 donne "65,50".
+    static func decimalHours(minutes: Int) -> String {
+        return String(format: "%.2f", Double(minutes) / 60).replacingOccurrences(of: ".", with: ",")
+    }
+
+    static func rate(_ rate: Decimal?) -> String? {
+        return rate.map { ArgentParse.text(cents: PayMath.roundedCents($0)) }
+    }
+
     static func hours(_ seconds: Int) -> String {
         return Formatting.duration(seconds: seconds)
     }

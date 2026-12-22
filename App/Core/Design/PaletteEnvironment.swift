@@ -52,6 +52,8 @@ struct PLTThemeModifier: ViewModifier {
         let palette: Palette = Theme.palette(settings.themeChoice.themeMode(systemIsDark: systemIsDark))
         return content
             .environment(\.palette, palette)
+            // L'app est écrite en français : dates et sélecteurs aussi, quelle que soit la langue du téléphone.
+            .environment(\.locale, Locale(identifier: "fr_FR"))
             .environment(\.pltDensity, settings.density)
             .environment(\.pltReduceAnimations, settings.reduceAnimations)
             .preferredColorScheme(preferredScheme)

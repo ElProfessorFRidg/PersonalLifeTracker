@@ -28,7 +28,6 @@ struct PaieTauxView: View {
 
     var body: some View {
         PLTScreen(title: "Taux horaires") {
-            introSection
             historySection
             actionsSection
             smicSection
@@ -40,38 +39,24 @@ struct PaieTauxView: View {
             Button("Supprimer", role: .destructive) { deletePending() }
             Button("Annuler", role: .cancel) { pendingDelete = nil }
         } message: {
-            Text("Les mois qui utilisaient ce taux seront recalculés avec le taux d'avant. Aucune trace n'est gardée pour l'instant.")
+            Text("Les mois concernés seront recalculés avec le taux d'avant.")
         }
-    }
-
-    private var introSection: some View {
-        Text("Chaque taux vaut à partir de sa date. Quand ton taux change, ajoute le nouveau avec sa date : les mois passés gardent l'ancien.")
-            .font(.subheadline)
-            .foregroundStyle(palette.textSecondary)
     }
 
     private var historySection: some View {
         let list: [PayRate] = rates
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Historique")
             if deleteFailed {
-                PLTBanner(kind: .error, title: "Ça n'a pas marché", message: "Le taux n'a pas été supprimé. Réessaie ?")
+                PLTBanner(kind: .error, title: "Taux pas supprimé, réessaie")
             }
             if list.isEmpty {
-                PLTCard {
-                    Text("Aucun taux saisi pour ce contrat. Sans taux, je n'affiche aucun montant.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+                CTNote(text: "Aucun taux")
             } else {
                 PLTListGroup {
                     ForEach(0..<list.count, id: \.self) { i in
                         rateRow(list, index: i)
                     }
                 }
-                Text("Touche un taux pour le supprimer si tu t'es trompé.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -89,15 +74,22 @@ struct PaieTauxView: View {
                 change = percentText(pct)
             }
         }
-        return PLTRow(symbol: "eurosign.circle", tone: .accent,
-                      title: PaieFormat.rateText(PayMath.decimal(rate.hourlyGross), settings: settings) + " brut par heure",
-                      subtitle: subtitle,
-                      value: change,
-                      showsSeparator: i < list.count - 1,
-                      action: {
-                          pendingDelete = rate
-                          showDeleteDialog = true
-                      })
+        return HStack(spacing: 0) {
+            PLTRow(title: PaieFormat.rateText(PayMath.decimal(rate.hourlyGross), settings: settings) + " brut par heure",
+                   subtitle: subtitle,
+                   value: change,
+                   showsSeparator: i < list.count - 1)
+            Button {
+                pendingDelete = rate
+                showDeleteDialog = true
+            } label: {
+                Image(systemName: "trash")
+                    .foregroundStyle(palette.textSecondary)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Supprimer le taux du \(date)")
+        }
     }
 
     private func percentText(_ pct: Decimal) -> String {
@@ -123,23 +115,17 @@ struct PaieTauxView: View {
         let smic: (hourlyGross: Decimal, isOverride: Bool) = SmicReference.resolved(overrideValue: smicOverride > 0 ? smicOverride : nil)
         let date: String = PaieFormat.longDate(SmicReference.effectiveDate(calendar: calendar), calendar: calendar)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "SMIC de référence")
             PLTListGroup {
-                PLTRow(symbol: "checkmark.shield", tone: .neutral,
-                       title: "SMIC horaire brut",
-                       subtitle: smic.isOverride ? "Valeur modifiée par toi" : "Valeur de l'app, en vigueur au \(date)",
+                PLTRow(title: "SMIC horaire brut",
+                       subtitle: smic.isOverride ? "Modifié par toi" : "Au \(date), \(SmicReference.sourceName). À vérifier",
                        value: PaieFormat.rateText(smic.hourlyGross, settings: settings),
                        showsSeparator: smic.isOverride)
                 if smic.isOverride {
-                    PLTRow(symbol: "arrow.uturn.backward", tone: .accent,
-                           title: "Revenir à la valeur de l'app",
+                    PLTRow(title: "Revenir à la valeur de l'app",
                            showsSeparator: false,
                            action: { smicOverride = 0 })
                 }
             }
-            Text("Le SMIC change quand il est revalorisé. Valeur relevée sur \(SmicReference.sourceName) en décembre 2026. À la prochaine hausse, ajoute le nouveau taux avec sa date, je ne le change jamais en silence.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -209,7 +195,20 @@ struct PaieTauxFormView: View {
         return PayMath.decimal(PayPreferences.clampedRatio(netRatioStored))
     }
 
+    /// Taux actuel du contrat, en grisé : le garder tel quel le reprend à la nouvelle date.
+    private var knownRate: Decimal? {
+        let mine: [PayRate] = allRates.filter { $0.contractUID == request.contractUID }
+        let latest: PayRate? = mine.max(by: { $0.effectiveDate < $1.effectiveDate })
+        return latest.map { PayMath.decimal($0.hourlyGross) }
+    }
+
+    private var knownText: String? {
+        guard unit == .gross, let rate = knownRate else { return nil }
+        return PayExport.commaDecimal(PayExport.decimalText(rate))
+    }
+
     private var grossValue: Decimal? {
+        if text.isEmpty && unit == .gross { return knownRate }
         guard let v = PayCalculator.parseAmount(text) else { return nil }
         return unit == .gross ? v : PayCalculator.grossFromNet(net: v, ratio: ratioDecimal)
     }
@@ -220,7 +219,7 @@ struct PaieTauxFormView: View {
                 if request.isSmic {
                     PLTBanner(kind: .info,
                               title: "SMIC de référence",
-                              message: "Valeur relevée sur \(SmicReference.sourceName) en décembre 2026. Corrige-la ci-dessous si elle a changé. Date proposée : \(PaieFormat.longDate(date, calendar: calendar)).")
+                              message: "Relevé sur \(SmicReference.sourceName) en décembre 2026. À vérifier.")
                 }
                 rateCard
                 dateCard
@@ -235,9 +234,6 @@ struct PaieTauxFormView: View {
                 }
                 Button("Enregistrer ce taux") { save() }
                     .buttonStyle(.pltPrimary)
-                Text("Tout reste sur ton tel. Ta fiche de paie fait foi.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -253,10 +249,10 @@ struct PaieTauxFormView: View {
             Text("Taux horaire")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            TextField("Par exemple 12,02", text: $text)
+            TextField(knownText ?? "0,00", text: $text)
+                .textFieldStyle(.plt)
                 .keyboardType(.decimalPad)
                 .font(.title3.monospacedDigit())
-                .frame(minHeight: 44)
                 .accessibilityLabel("Taux horaire")
             Picker("Unité", selection: $unit) {
                 ForEach(PaieRateUnit.allCases) { u in
@@ -265,11 +261,7 @@ struct PaieTauxFormView: View {
             }
             .pickerStyle(.segmented)
             if unit == .net, let gross = grossValue {
-                Text("Soit environ \(PaieFormat.rateText(gross, settings: settings)) brut par heure, avec le ratio \(PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored))). Estimation.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
-                Text("Écris un taux comme 12,02. Le net est converti avec un ratio indicatif, affiché comme une estimation.")
+                Text("Estimation : environ \(PaieFormat.rateText(gross, settings: settings)) brut par heure, ratio \(PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored)))")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -281,7 +273,7 @@ struct PaieTauxFormView: View {
             DatePicker("À partir du", selection: $date, displayedComponents: .date)
                 .frame(minHeight: 44)
             TextField("Note (facultatif)", text: $note)
-                .frame(minHeight: 44)
+                .textFieldStyle(.plt)
                 .accessibilityLabel("Note")
         }
     }

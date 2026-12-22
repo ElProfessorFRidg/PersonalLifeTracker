@@ -78,7 +78,7 @@ enum HorDiffRules {
     }
 
     static func span(_ s: HorSnapSlot, calendar: Calendar) -> String {
-        return "\(Formatting.dayTitle(s.start, calendar: calendar)), \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock(s.end, calendar: calendar))"
+        return "\(DonneesText.dayTitle(s.start, calendar: calendar)), \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock(s.end, calendar: calendar))"
     }
 
     static func describe(_ change: HorChange, calendar: Calendar) -> String {

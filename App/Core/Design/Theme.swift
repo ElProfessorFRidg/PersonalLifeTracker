@@ -31,6 +31,10 @@ struct Palette {
     let warning: Color
     let warningSoft: Color
     let success: Color
+    /// Aplats de graphiques seulement (barres, ruban) : distincts aussi pour les daltoniens. Jamais pour du texte.
+    let chartWork: Color
+    let chartStudy: Color
+    let chartErrand: Color
 }
 
 enum Theme {
@@ -57,7 +61,10 @@ enum Theme {
         dangerSoft: Color(hex: 0xF9DEDC),
         warning: Color(hex: 0x99440A),
         warningSoft: Color(hex: 0xFAE0CC),
-        success: Color(hex: 0x146B45)
+        success: Color(hex: 0x146B45),
+        chartWork: Color(hex: 0x097144),
+        chartStudy: Color(hex: 0xB92786),
+        chartErrand: Color(hex: 0xAA7E0E)
     )
     static let dark = Palette(
         background: Color(hex: 0x0E131D),
@@ -82,7 +89,10 @@ enum Theme {
         dangerSoft: Color(hex: 0x4C201E),
         warning: Color(hex: 0xFFA465),
         warningSoft: Color(hex: 0x48290F),
-        success: Color(hex: 0x5FCD96)
+        success: Color(hex: 0x5FCD96),
+        chartWork: Color(hex: 0x25B16B),
+        chartStudy: Color(hex: 0xD7429E),
+        chartErrand: Color(hex: 0xC68A10)
     )
     static let amoled = Palette(
         background: Color(hex: 0x000000),
@@ -107,7 +117,10 @@ enum Theme {
         dangerSoft: Color(hex: 0x341514),
         warning: Color(hex: 0xFFA465),
         warningSoft: Color(hex: 0x301A09),
-        success: Color(hex: 0x5FCD96)
+        success: Color(hex: 0x5FCD96),
+        chartWork: Color(hex: 0x25B16B),
+        chartStudy: Color(hex: 0xD7429E),
+        chartErrand: Color(hex: 0xC68A10)
     )
     static func palette(_ mode: ThemeMode) -> Palette { switch mode { case .light: return light; case .dark: return dark; case .amoled: return amoled } }
     enum Radius {

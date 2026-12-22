@@ -61,10 +61,10 @@ enum HorBlockedRules {
 
     /// Brouillon de message, jamais envoyé tout seul.
     static func draft(for block: HorBlock, calendar: Calendar) -> String {
-        let first: String = Formatting.dayTitle(block.startDay, calendar: calendar)
+        let first: String = DonneesText.dayTitle(block.startDay, calendar: calendar)
         var text: String = "Bonjour, je ne suis pas disponible le \(first)"
         if !calendar.isDate(block.startDay, inSameDayAs: block.endDay) {
-            text = "Bonjour, je ne suis pas disponible du \(first) au \(Formatting.dayTitle(block.endDay, calendar: calendar))"
+            text = "Bonjour, je ne suis pas disponible du \(first) au \(DonneesText.dayTitle(block.endDay, calendar: calendar))"
         }
         if let s = block.startMinute, let e = block.endMinute {
             text += " de \(Formatting.clock(minutesFromMidnight: s)) à \(Formatting.clock(minutesFromMidnight: e))"

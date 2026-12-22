@@ -3,7 +3,6 @@ import SwiftUI
 /// Alerte nuit courte (section 33) : la prochaine nuit, puis les réglages.
 struct NuitCourteView: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
 
     @State private var threshold: Int = ShortNightSettings().thresholdMinutes
     @State private var notifyEnabled: Bool = ShortNightSettings().notifyEnabled
@@ -30,9 +29,6 @@ struct NuitCourteView: View {
         return PLTScreen(title: "Alerte nuit courte") {
             nightBanner(upcoming)
             settingsCard
-            Text("Je compare la fin de ta dernière journée (prévue ou faite) et le début de ton prochain cours ou taf. C'est un maximum de temps pour dormir, pas un conseil de santé. Ce seuil est le tien : il est distinct du repos minimal du droit du travail.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
         .task(id: "\(threshold)-\(notifyEnabled)-\(list.count)") {
             await reschedule(list)
@@ -42,24 +38,26 @@ struct NuitCourteView: View {
     @ViewBuilder
     private func nightBanner(_ upcoming: ShortNightResult?) -> some View {
         if let result = upcoming {
-            PLTBanner(kind: result.isShort ? .warning : .info,
-                      title: result.isShort ? "Prochaine nuit courte" : "Prochaine nuit",
-                      message: ShortNightRules.message(result, calendar: Calendar.current))
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                if result.isShort {
+                    PLTBanner(kind: .warning, title: "Nuit courte")
+                }
+                PLTListGroup {
+                    PLTRow(title: "Tu finis", value: Formatting.clock(result.lastEnd, calendar: Calendar.current))
+                    PLTRow(title: "Tu reprends", value: Formatting.clock(result.nextStart, calendar: Calendar.current))
+                    PLTRow(title: "Pour dormir, au plus", value: DonneesText.glued(Formatting.duration(minutes: result.restMinutes)),
+                           showsSeparator: false)
+                }
+            }
         } else {
-            PLTBanner(kind: .info, title: "Je ne sais pas encore",
-                      message: "Ajoute des créneaux à ton planning ou des cours à ton emploi du temps.")
+            PLTEmptyState(symbol: "moon.zzz", title: "Prochaine nuit inconnue", message: "Aucun créneau ni cours à venir.")
         }
     }
 
     private var settingsCard: some View {
         PLTCard {
-            Stepper(value: $threshold,
-                    in: ShortNightRules.minThresholdMinutes...ShortNightRules.maxThresholdMinutes,
-                    step: 30) {
-                Text("Seuil de repos : \(Formatting.duration(minutes: threshold))")
-                    .font(.body.monospacedDigit())
-            }
-            .frame(minHeight: 44)
+            PLTStepperRow("Me prévenir sous", valueText: Formatting.duration(minutes: threshold), value: $threshold,
+                          in: ShortNightRules.minThresholdMinutes...ShortNightRules.maxThresholdMinutes, step: 30)
             .onChange(of: threshold) { (_: Int, newValue: Int) in
                 let settings: ShortNightSettings = ShortNightSettings()
                 settings.thresholdMinutes = newValue

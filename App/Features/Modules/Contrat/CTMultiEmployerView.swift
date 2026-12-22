@@ -27,8 +27,9 @@ struct CTMultiEmployerView: View {
     @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         if facts.employers.isEmpty {
-            PLTEmptyState(symbol: "building.2", title: "Pas encore d'employeur",
-                          message: "Ajoute tes employeurs dans Réglages, Emploi. Le détail par employeur apparaîtra ici.")
+            CTEmpty(symbol: "building.2", title: "Pas encore d'employeur")
+            NavigationLink("Ajouter un employeur") { EmploiView() }
+                .buttonStyle(.pltPrimary)
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 alerts(facts)
@@ -53,11 +54,11 @@ struct CTMultiEmployerView: View {
         let week: Int = facts.minutes(in: FactPeriods.week(now, calendar: Calendar.current), activity: .work, now: now, calendar: Calendar.current)
         ForEach(overlaps.prefix(5)) { o in
             PLTBanner(kind: .warning, title: o.planned ? "Deux créneaux se chevauchent" : "Deux sessions se chevauchent",
-                      message: "\(Formatting.dayTitle(o.start, calendar: Calendar.current)) à \(Formatting.clock(o.start, calendar: Calendar.current)), pendant \(Formatting.duration(minutes: o.minutes)). Vérifie et corrige.")
+                      message: "\(Formatting.dayTitle(o.start, calendar: Calendar.current)) à \(Formatting.clock(o.start, calendar: Calendar.current)), pendant \(Formatting.duration(minutes: o.minutes)).")
         }
         if week >= ContratLaw.adultWeeklyAverageMaxHours * 60 {
             PLTBanner(kind: .warning, title: "Grosse semaine : \(Formatting.duration(minutes: week))",
-                      message: "Tous employeurs cumulés. Repères pour un adulte : \(ContratLaw.adultWeeklyMaxHours) h sur une semaine, \(ContratLaw.adultWeeklyAverageMaxHours) h en moyenne sur 12. À vérifier avec ton contrat.")
+                      message: "Repères adulte : \(ContratLaw.adultWeeklyMaxHours) h sur une semaine, \(ContratLaw.adultWeeklyAverageMaxHours) h en moyenne sur 12. À vérifier.")
             CTSourceLink(source: ContratLaw.adultSource)
         }
     }
@@ -76,34 +77,29 @@ struct CTMultiEmployerView: View {
             StatTile(label: "Tout cumulé", value: Formatting.duration(minutes: all), tone: .work)
             PLTListGroup {
                 ForEach(rows) { row in
-                    PLTRow(symbol: "building.2.fill", tone: .work, title: row.name, subtitle: grossText(row),
-                           value: Formatting.duration(minutes: row.minutes))
+                    PLTRow(title: row.name, subtitle: grossText(row),
+                           value: Formatting.duration(minutes: row.minutes), showsSeparator: row.id != rows.last?.id)
                 }
             }
         }
     }
 
     private func grossText(_ row: CTEmployerTotal) -> String {
-        guard let gross = row.gross else { return "Brut : je ne sais pas encore (pas de taux)" }
+        guard let gross = row.gross else { return "Brut inconnu, pas de taux" }
         let suffix: String = row.grossIsPartial ? " (partiel)" : ""
-        return "Brut estimé sans majoration : \(settings.formatMoney(gross))\(suffix)"
+        return "≈\u{00A0}\(settings.formatMoney(gross)) brut hors majorations\(suffix)"
     }
 
     @ViewBuilder
     private func places(_ facts: AppFacts) -> some View {
         let workPlaces: [PlaceFact] = facts.places.filter { $0.type == .taf }
         if !workPlaces.isEmpty {
-            PLTSectionHeader(title: "Quel lieu pour quel employeur")
+            PLTSectionHeader(title: "Employeur de chaque lieu")
             PLTCard {
                 ForEach(workPlaces) { place in
-                    HStack {
-                        Text(place.name)
-                        Spacer()
-                        CTEmployerPicker(employers: facts.employers, selection: binding(for: place.id))
-                            .labelsHidden()
-                    }
+                    CTEmployerPicker(employers: facts.employers, selection: binding(for: place.id),
+                                     title: place.name, noneTitle: "Automatique")
                 }
-                CTNote(text: "Sans choix, je déduis avec le contrat du lieu puis le planning.")
             }
         }
     }

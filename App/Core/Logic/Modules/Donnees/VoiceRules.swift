@@ -54,7 +54,7 @@ enum VoiceRules {
         let isEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "parti", "sorti", "debauch", "quitt", "arret"])
         let isStart: Bool = DonneesText.hasStem(words, ["commenc", "arriv", "debut", "demarr", "embauch", "attaqu"])
         guard let first = clocks.first else {
-            return .failure(isEnd || isStart ? "À quelle heure ? Redis-le avec l'heure, par exemple « à 21 h 30 »." : help)
+            return .failure(isEnd || isStart ? "À quelle heure ? Ajoute l'heure, par exemple « à 21 h 30 »." : help)
         }
         let isRange: Bool = clocks.count >= 2 && (isStart == isEnd)
         if isRange { return create(from: first, to: clocks[1], words: words, facts: facts, now: now, calendar: calendar) }
@@ -172,7 +172,7 @@ enum VoiceRules {
             end = at(b.hour * 60 + b.minute, on: next, calendar: calendar)
         }
         if end > now { return .failure("Cette session finirait dans le futur. Précise le jour, par exemple « hier ».") }
-        if !isCredible(start: start, end: end, now: now) { return .failure("Plus de 16 h d'affilée, ça me paraît faux. Redis-le avec les bonnes heures.") }
+        if !isCredible(start: start, end: end, now: now) { return .failure("Plus de 16 h d'affilée, ça me paraît faux. Vérifie les heures.") }
         if !isFree(start: start, end: end, except: nil, facts: facts, now: now) { return .failure("T'as déjà une session à ces heures-là. Corrige-la plutôt.") }
         let kind: ActivityType = AskRules.activity(words)
         return .change(VoiceChange(sessionID: nil, action: .create(start: start, end: end, activity: kind),

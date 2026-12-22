@@ -72,7 +72,7 @@ struct LieuDetailView: View {
                                                        latitude: place.latitude, longitude: place.longitude,
                                                        chosen: newValue, suggested: previous, patternKey: nil)
                 }
-                try? context.save()
+                context.saveOrReport()
             })
     }
 
@@ -90,7 +90,7 @@ struct LieuDetailView: View {
             get: { place.alsoWorksHere },
             set: { newValue in
                 place.alsoWorksHere = newValue
-                try? context.save()
+                context.saveOrReport()
             })
     }
 
@@ -170,7 +170,7 @@ struct LieuDetailView: View {
             Button("Supprimer ce lieu", role: .destructive) { deletePlace() }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Tes sessions déjà notées restent dans l'historique, juste sans ce lieu.")
+            Text("Tes sessions restent, sans ce lieu.")
         }
     }
 
@@ -194,9 +194,9 @@ struct LieuDetailView: View {
 
     private var settingsSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Réglage")
+            PLTSectionHeader(title: "Réglages", actionTitle: "Modifier", action: { showsEdit = true })
             PLTListGroup {
-                settingRow(title: "Type", subtitle: nil, showsSeparator: true) {
+                settingRow(title: "Type", subtitle: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere), showsSeparator: true) {
                     PLTChip(place.type.title, kind: placeChipKind)
                 }
                 if place.type == .courses {
@@ -206,15 +206,12 @@ struct LieuDetailView: View {
                             .foregroundStyle(palette.textPrimary)
                     }
                 }
-                settingRow(title: "Rayon", subtitle: "La zone autour de l'épingle", showsSeparator: false) {
+                settingRow(title: "Rayon", subtitle: nil, showsSeparator: false) {
                     Text("\(Int(place.radius.rounded())) m")
                         .font(.body.monospacedDigit())
                         .foregroundStyle(palette.textPrimary)
                 }
             }
-            Text(place.type.usageDescription(alsoWorksHere: place.alsoWorksHere))
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -277,24 +274,17 @@ struct LieuDetailView: View {
                 }
             }
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text("Type")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                Picker("Type", selection: typeBinding) {
-                    ForEach(PlaceType.allCases) { t in
+                PLTPickerRow("Type", selection: typeBinding) {
+                    ForEach(PlaceType.allCases) { (t: PlaceType) in
                         Text(t.title).tag(t)
                     }
                 }
-                .pickerStyle(.menu)
-                .frame(minHeight: 44)
                 if place.type == .courses {
                     Toggle("J'y travaille aussi", isOn: alsoWorksBinding)
                         .frame(minHeight: 44)
                         .tint(palette.accent)
                 }
-                Text(place.type.usageDescription(alsoWorksHere: place.alsoWorksHere))
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+                DOMention(text: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere))
             }
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 HStack {
@@ -307,14 +297,11 @@ struct LieuDetailView: View {
                         .foregroundStyle(palette.textPrimary)
                 }
                 Slider(value: radiusBinding, in: PlaceRules.minRadius...PlaceRules.maxRadius, step: 10) { editing in
-                    if !editing { try? context.save() }
+                    if !editing { context.saveOrReport() }
                 }
                 .frame(minHeight: 44)
                 .accessibilityLabel("Rayon")
                 .accessibilityValue("\(Int(place.radius.rounded())) mètres")
-                Text("La zone autour de l'épingle")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -322,7 +309,7 @@ struct LieuDetailView: View {
     private func applyName() {
         if PlaceRules.nameIssue(nameDraft, existingNames: otherNames) == nil {
             place.name = PlaceRules.cleanedName(nameDraft)
-            try? context.save()
+            context.saveOrReport()
         }
     }
 
@@ -346,11 +333,11 @@ struct LieuDetailView: View {
                     StatTile(label: "Passages GPS", value: "\(loggedVisitsThisMonth.count)",
                              note: PlaceFormat.lastVisit(loggedVisits.first?.date, now: Date(), calendar: .current),
                              tone: place.type.tone)
-                    StatTile(label: "Temps en session", value: Formatting.duration(seconds: stats.seconds),
-                             note: "Sessions enregistrées", tone: place.type.tone)
+                    StatTile(label: "Temps en session", value: DonneesText.glued(Formatting.duration(seconds: stats.seconds)),
+                             tone: place.type.tone)
                 } else {
-                    StatTile(label: "Heures", value: Formatting.duration(seconds: stats.seconds),
-                             note: stats.hasProvisional ? "Provisoire, il reste un doute à régler" : settings.calculationBase.title,
+                    StatTile(label: "Heures", value: DonneesText.glued(Formatting.duration(seconds: stats.seconds)),
+                             note: stats.hasProvisional ? "Une heure à choisir" : settings.calculationBase.title,
                              tone: place.type.tone)
                     StatTile(label: "Visites", value: "\(stats.visits)", note: lastText, tone: .neutral)
                 }
@@ -377,17 +364,11 @@ struct LieuDetailView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Derniers passages détectés")
             if recent.isEmpty {
-                PLTCard {
-                    Text("Aucun passage détecté pour l'instant.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+                DOMention(text: "Aucun passage.")
             } else {
                 PLTListGroup {
                     ForEach(recent) { visit in
-                        PLTRow(symbol: place.type.symbolName,
-                               tone: place.type.tone,
-                               title: PlaceFormat.dayLabel(visit.date, now: Date(), calendar: .current),
+                        PLTRow(title: PlaceFormat.dayLabel(visit.date, now: Date(), calendar: .current),
                                value: Formatting.clock(visit.date, calendar: .current),
                                showsSeparator: visit.id != recent.last?.id)
                     }
@@ -403,20 +384,14 @@ struct LieuDetailView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Dernières sessions")
             if recent.isEmpty {
-                PLTCard {
-                    Text("Pas encore de session enregistrée ici.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+                DOMention(text: "Aucune session.")
             } else {
                 PLTListGroup {
                     ForEach(recent) { session in
                         NavigationLink {
                             SessionDetailView(session: session)
                         } label: {
-                            PLTRow(symbol: place.type.symbolName,
-                                   tone: place.type.tone,
-                                   title: PlaceFormat.dayLabel(session.startDate, now: Date(), calendar: Calendar.current),
+                            PLTRow(title: PlaceFormat.dayLabel(session.startDate, now: Date(), calendar: Calendar.current),
                                    subtitle: sessionSubtitle(session),
                                    value: sessionValue(session),
                                    showsChevron: true,
@@ -446,7 +421,6 @@ struct LieuDetailView: View {
             PLTRow(symbol: "arrow.triangle.merge",
                    tone: .accent,
                    title: "Fusionner avec un autre lieu",
-                   subtitle: "Garde toutes les sessions, tu peux annuler",
                    showsChevron: true,
                    showsSeparator: false,
                    action: { showsMerge = true })
@@ -460,7 +434,6 @@ struct LieuDetailView: View {
             PLTRow(symbol: "trash",
                    tone: .danger,
                    title: "Supprimer ce lieu",
-                   subtitle: "Tes sessions déjà notées restent dans l'historique",
                    showsSeparator: false,
                    action: { confirmsDelete = true })
         }
@@ -473,7 +446,7 @@ struct LieuDetailView: View {
         let placeName: String = place.name
         isDeleted = true
         context.delete(place)
-        try? context.save()
+        context.saveOrReport()
         undoCenter?.register(message: "Lieu supprimé : \(placeName)") {
             try? UndoSnapshots.restorePlace(placeCopy, sessions: sessionCopies, context: ctx)
         }

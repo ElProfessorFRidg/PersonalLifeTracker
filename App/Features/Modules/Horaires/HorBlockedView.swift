@@ -13,6 +13,7 @@ struct HorBlockedView: View {
     @State private var weekday: Int = -1
     @State private var isHard: Bool = true
     @State private var reason: String = ""
+    @State private var isAdding: Bool = false
 
     var body: some View {
         PLTScreen(title: "Périodes bloquées") {
@@ -43,8 +44,15 @@ struct HorBlockedView: View {
     @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         conflictList(facts)
-        form
-        impact(facts)
+        if blocks.isEmpty || isAdding {
+            impact(facts)
+            form
+            Button("Bloquer") { add() }
+                .buttonStyle(.pltPrimary)
+            if isAdding { Button("Annuler") { isAdding = false }.buttonStyle(.pltText) }
+        } else {
+            DOAddButton(title: "Bloquer une période") { isAdding = true }
+        }
         saved
     }
 
@@ -52,8 +60,8 @@ struct HorBlockedView: View {
     private func conflictList(_ facts: AppFacts) -> some View {
         let conflicts: [ShiftFact] = HorBlockedRules.conflicts(blocks, shifts: facts.shifts, now: Date(), calendar: Calendar.current)
         if !conflicts.isEmpty {
-            PLTBanner(kind: .warning, title: "\(conflicts.count) créneau(x) prévu(s) pendant un blocage",
-                      message: "Je n'annule rien. Préviens ton employeur, pose un congé ou cherche un échange.")
+            PLTBanner(kind: .warning, title: "\(DonneesText.plural(conflicts.count, "créneau prévu", "créneaux prévus")) pendant un blocage",
+                      message: "Rien n'est annulé dans ton planning.")
             PLTListGroup {
                 ForEach(conflicts) { shift in
                     PLTRow(symbol: shift.activity.symbolName, tone: shift.activity.tone,
@@ -72,7 +80,7 @@ struct HorBlockedView: View {
                 DatePicker("De", selection: $startTime, displayedComponents: .hourAndMinute)
                 DatePicker("À", selection: $endTime, displayedComponents: .hourAndMinute)
             }
-            Picker("Jours concernés", selection: $weekday) {
+            PLTPickerRow("Jours concernés", selection: $weekday) {
                 Text("Tous").tag(-1)
                 Text("Les lundis").tag(0)
                 Text("Les mardis").tag(1)
@@ -82,9 +90,9 @@ struct HorBlockedView: View {
                 Text("Les samedis").tag(5)
                 Text("Les dimanches").tag(6)
             }
-            Toggle("Je ne peux vraiment pas", isOn: $isHard)
+            Toggle("Impossible pour moi", isOn: $isHard)
             TextField("Motif (facultatif)", text: $reason)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plt)
         }
     }
 
@@ -94,16 +102,14 @@ struct HorBlockedView: View {
             .filter { $0.activity == .work }
         let total: Int = hit.reduce(0) { $0 + $1.minutes }
         PLTCard {
-            Text(hit.isEmpty ? "Aucun créneau de taf prévu sur cette période."
-                 : "Touche \(hit.count) créneau(x), soit \(Formatting.duration(minutes: total)) de taf.")
+            Text(hit.isEmpty ? "Aucun créneau de taf touché"
+                 : "\(DonneesText.plural(hit.count, "créneau touché", "créneaux touchés")), \(Formatting.duration(minutes: total)) de taf")
                 .font(.headline)
             if let amount = gross(hit, facts: facts) {
-                Text("Si tu ne les fais pas : environ \(settings.formatMoney(amount)) brut en moins, sans majoration.")
+                Text("Environ \(settings.formatMoney(amount)) brut en moins, sans majoration")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
-            Button("Bloquer") { add() }
-                .buttonStyle(.pltPrimary)
         }
     }
 
@@ -121,21 +127,25 @@ struct HorBlockedView: View {
     private var saved: some View {
         if !blocks.isEmpty {
             PLTSectionHeader(title: "Mes blocages")
-            ForEach(blocks.sorted { $0.startDay < $1.startDay }) { block in
-                PLTCard {
-                    Text(title(block)).font(.headline)
-                    Text(block.isHard ? "Je ne peux pas" : "Je préférerais éviter")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
-                    ShareLink(item: HorBlockedRules.draft(for: block, calendar: Calendar.current)) {
-                        Label("Prévenir (brouillon)", systemImage: "square.and.arrow.up")
-                            .frame(minHeight: 44)
+            PLTListGroup {
+                ForEach(blocks.sorted { $0.startDay < $1.startDay }) { block in
+                    DOMenuRow(title: title(block), subtitle: detail(block)) {
+                        ShareLink(item: DonneesText.ordinal(HorBlockedRules.draft(for: block, calendar: Calendar.current))) {
+                            Label("Prévenir", systemImage: "square.and.arrow.up")
+                        }
+                        Button("Supprimer", role: .destructive) { remove(block) }
                     }
-                    Button("Supprimer", role: .destructive) { remove(block) }
-                        .frame(minHeight: 44)
                 }
             }
         }
+    }
+
+    private func detail(_ block: HorBlock) -> String {
+        let names: [String] = ["lundis", "mardis", "mercredis", "jeudis", "vendredis", "samedis", "dimanches"]
+        var parts: [String] = [block.isHard ? "Impossible" : "À éviter"]
+        if let day = block.weekdays.first, names.indices.contains(day) { parts.append("les \(names[day])") }
+        if !block.reason.isEmpty { parts.append(block.reason) }
+        return parts.joined(separator: ", ")
     }
 
     private func title(_ block: HorBlock) -> String {
@@ -151,6 +161,7 @@ struct HorBlockedView: View {
         blocks.append(draftBlock)
         HorStores.blocks.save(blocks)
         reason = ""
+        isAdding = false
     }
 
     private func remove(_ block: HorBlock) {

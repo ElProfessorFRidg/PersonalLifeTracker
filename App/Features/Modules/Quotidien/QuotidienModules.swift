@@ -101,6 +101,6 @@ enum QuotidienModules: ModuleGroup {
         let when: String = days == 0 ? "aujourd'hui" : (days == 1 ? "demain" : "dans \(days) jours")
         return ModuleNudge(id: "vacation_prep-\(QuoText.dayKey(departure, calendar: calendar))", moduleID: "vacation_prep", priority: 60,
                            symbol: "suitcase.fill", title: "Tu pars \(when)",
-                           message: left == 1 ? "Il reste une étape à préparer." : "Il reste \(left) étapes à préparer.")
+                           message: "\(DonneesText.plural(left, "étape", "étapes")) à préparer")
     }
 }

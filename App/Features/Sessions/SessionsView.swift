@@ -102,13 +102,8 @@ struct SessionsView: View {
                 PLTBanner(kind: actionFailed ? .error : .info, title: message)
             }
             if sessions.isEmpty {
-                PLTCard {
-                    PLTEmptyState(symbol: "clock",
-                                  title: "Aucune session pour l'instant.",
-                                  message: "Dès que t'arrives à un de tes lieux, ta session apparaît ici. Tu peux aussi en ajouter une à la main.",
-                                  actionTitle: "Ajouter une session",
-                                  action: { showAdd = true })
-                }
+                PLTEmptyState(symbol: "clock", title: "Aucune session", message: "La première s'ajoute à ta prochaine arrivée.",
+                              actionTitle: "Ajouter une session", action: { showAdd = true })
             } else {
                 filterBar
                 listContent
@@ -136,8 +131,8 @@ struct SessionsView: View {
             Button("Annuler", role: .cancel) { pendingDelete = nil }
         } message: {
             Text(undoCenter?.isEnabled == true
-                 ? "Elle disparaît de ton historique et de tes totaux. Tu pourras annuler juste après."
-                 : "Elle disparaît de ton historique et de tes totaux. Tu ne pourras pas la récupérer.")
+                 ? "Elle sort de tes totaux."
+                 : "Tu ne pourras pas la récupérer.")
         }
     }
 
@@ -145,7 +140,7 @@ struct SessionsView: View {
 
     private func confirm(_ session: WorkSession) {
         session.isConfirmed = true
-        try? context.save()
+        context.saveOrReport()
         HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
         actionFailed = false
         actionMessage = "Session confirmée."
@@ -166,7 +161,7 @@ struct SessionsView: View {
         let copy: ExportedSession = UndoSnapshots.exportedSession(session)
         let ctx: ModelContext = context
         context.delete(session)
-        try? context.save()
+        context.saveOrReport()
         undoCenter?.register(message: "Session supprimée") {
             try? UndoSnapshots.restoreSession(copy, context: ctx)
         }
@@ -227,8 +222,8 @@ struct SessionsView: View {
         let visible = SessionRules.filter(items, by: filter)
         if visible.isEmpty {
             PLTEmptyState(symbol: "line.3.horizontal.decrease.circle",
-                          title: filter == .toConfirm ? "Rien à confirmer." : "Rien dans ce filtre.",
-                          message: filter == .toConfirm ? "Toutes tes sessions sont en règle, profites-en." : "Aucune session de ce type pour l'instant.",
+                          title: filter == .toConfirm ? "Rien à confirmer" : "Rien dans ce filtre",
+                          message: filter == .toConfirm ? "Tout est à jour." : "Aucune session de ce type.",
                           actionTitle: "Tout afficher",
                           action: { filter = .all })
         } else {
@@ -273,9 +268,6 @@ struct SessionsView: View {
                     }
                 }
             }
-            Text("Appui long sur une session pour la confirmer, la dupliquer ou la supprimer. Les courses sont notées mais jamais comptées dans tes heures.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 }
@@ -299,7 +291,7 @@ private struct SessionRowView: View {
                             in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(session.activity.title)
+                Text(SessionDisplay.title(session))
                     .font(.body)
                     .foregroundStyle(palette.textPrimary)
                 Text(subtitleText)
@@ -314,8 +306,9 @@ private struct SessionRowView: View {
             if session.isOngoing {
                 PLTChip("En cours", kind: session.activity.chipKind)
             } else {
-                Text(duration)
+                Text(DonneesText.glued(duration))
                     .font(.body.monospacedDigit())
+                    .fixedSize()
                     .foregroundStyle(palette.textPrimary)
             }
             Image(systemName: "chevron.right")
@@ -337,16 +330,10 @@ private struct SessionRowView: View {
         .accessibilityLabel(accessibilityText(needs: needs, duration: duration))
     }
 
-    /// "Supérette du Canal, 17:56 à 20:38" ou "Marché du Canal, 12:20 à 12:45. Pas compté."
+    /// "17:56 à 20:38" ou "12:20 à 12:45, pas compté".
     private var subtitleText: String {
         let range: String = SessionDisplay.rangeText(session)
-        let base: String
-        if let place = session.place {
-            base = "\(place.name), \(range)"
-        } else {
-            base = range
-        }
-        return session.activity == .shopping ? base + ". Pas compté." : base
+        return session.activity == .shopping ? range + ", pas compté" : range
     }
 
     private func accessibilityText(needs: Bool, duration: String) -> String {

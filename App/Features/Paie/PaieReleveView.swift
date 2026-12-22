@@ -37,15 +37,9 @@ struct PaieReleveView: View {
         let text: String = HoursStatementBuilder.text(st, calendar: calendar)
         let key: String = "\(st.year)-\(st.month)-\(st.totalSeconds)-\(st.days.count)-\(st.sessionCount)-\(settings.calculationBase.rawValue)"
         return PLTScreen(title: "Relevé d'heures") {
-            PLTBanner(kind: .warning, title: "Estimation",
-                      message: "Relevé d'après tes sessions et les règles choisies. Ta fiche de paie fait foi. " + PaieRuleText.verifyHint)
             monthNavigator
             if st.days.isEmpty {
-                PLTCard {
-                    PLTEmptyState(symbol: "clock",
-                                  title: "Aucune session de taf ce mois-ci.",
-                                  message: "Rien à relever pour \(PaieFormat.monthTitle(monthStart, calendar: calendar)).")
-                }
+                CTEmpty(symbol: "clock", title: "Aucune session de taf ce mois-ci")
             } else {
                 flags(st)
                 daysSection(st)
@@ -94,15 +88,14 @@ struct PaieReleveView: View {
             if st.doubtSessionCount > 0 {
                 PLTBanner(kind: .warning,
                           title: PaieFormat.plural(st.doubtSessionCount, "session est dans la zone de doute", "sessions sont dans la zone de doute"),
-                          message: "Son heure exacte est comptée en attendant ton choix.")
+                          message: "Heure exacte comptée en attendant ton choix.")
             }
             if st.liveSessionCount > 0 {
-                PLTBanner(kind: .info, title: "Une session tourne", message: "Elle est comptée jusqu'à maintenant.")
+                PLTBanner(kind: .info, title: "Session en cours comptée jusqu'à maintenant")
             }
             if st.unconfirmedSessionCount > 0 {
                 PLTBanner(kind: .info,
-                          title: PaieFormat.plural(st.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"),
-                          message: "Confirme-les dans Sessions pour les compter.")
+                          title: PaieFormat.plural(st.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"))
             }
         }
     }
@@ -143,18 +136,17 @@ struct PaieReleveView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Totaux du mois")
             PLTListGroup {
-                PLTRow(symbol: "clock", tone: .work, title: "Total", subtitle: "Base : " + st.base.title,
+                PLTRow(title: "Total", subtitle: "Base : " + st.base.title,
                        value: Formatting.duration(seconds: st.totalSeconds))
                 ForEach(0..<PayCategory.allCases.count, id: \.self) { i in
                     let c: PayCategory = PayCategory.allCases[i]
                     PLTRow(title: c.title, value: Formatting.duration(seconds: st.total(c)))
                 }
                 PLTRow(title: "Dont au-delà du seuil hebdomadaire",
-                       subtitle: "Seuil de la convention ou le tien, semaines du lundi au dimanche",
                        value: Formatting.duration(seconds: st.overtimeSeconds),
                        showsSeparator: false)
             }
-            Text("Règles : " + st.packName + ". Les heures de nuit, du dimanche et fériés ne sont séparées que si la règle est renseignée.")
+            Text("Estimation selon " + st.packName + ". Ta fiche de paie fait foi.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -164,28 +156,22 @@ struct PaieReleveView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Partager")
             if exportFailed {
-                PLTBanner(kind: .error, title: "Ça n'a pas marché", message: "Je n'ai pas réussi à préparer le fichier CSV.")
+                PLTBanner(kind: .error, title: "Fichier CSV pas préparé")
             }
             PLTListGroup {
                 ShareLink(item: text) {
-                    PLTRow(symbol: "text.alignleft", tone: .accent, title: "Partager en texte",
-                           subtitle: "Pour un message ou un mail")
+                    PLTRow(title: "Partager en texte")
                 }
                 .buttonStyle(.plain)
                 if let url = csvURL {
                     ShareLink(item: url) {
-                        PLTRow(symbol: "tablecells", tone: .accent, title: "Partager en CSV",
-                               subtitle: "Un jour par ligne, ouvrable dans un tableur", showsSeparator: false)
+                        PLTRow(title: "Partager en CSV", showsSeparator: false)
                     }
                     .buttonStyle(.plain)
                 } else {
-                    PLTRow(symbol: "tablecells", tone: .neutral, title: "Partager en CSV",
-                           subtitle: "Le fichier n'est pas prêt", showsSeparator: false)
+                    PLTRow(title: "Partager en CSV", subtitle: "Pas encore prêt", showsSeparator: false)
                 }
             }
-            Text("Le fichier dit que c'est une estimation. Rien n'est envoyé nulle part. Le PDF n'est pas encore là.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 

@@ -27,8 +27,8 @@ struct AskView: View {
     private func content(_ facts: AppFacts) -> some View {
         PLTCard {
             TextField("Combien j'ai bossé en octobre ?", text: $question)
+                .textFieldStyle(.plt)
                 .submitLabel(.send)
-                .frame(minHeight: 44)
                 .onSubmit { ask(question, facts: facts) }
             Button("Demander") { ask(question, facts: facts) }
                 .buttonStyle(.pltPrimary)
@@ -38,9 +38,6 @@ struct AskView: View {
             card(item)
         }
         suggestions(facts)
-        Text("Tout se calcule sur ton téléphone, avec des règles simples. Je ne devine rien : si je ne sais pas, je le dis.")
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
     }
 
     private func card(_ item: Exchange) -> some View {
@@ -63,15 +60,7 @@ struct AskView: View {
     private func suggestions(_ facts: AppFacts) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Essaie")
-            ForEach(AskRules.suggestions, id: \.self) { (text: String) in
-                Button {
-                    ask(text, facts: facts)
-                } label: {
-                    PLTChip(text)
-                }
-                .buttonStyle(.plain)
-                .frame(minHeight: 44)
-            }
+            DOSuggestions(items: AskRules.suggestions) { ask($0, facts: facts) }
         }
     }
 
@@ -98,7 +87,7 @@ struct VoiceCorrectionsView: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        PLTScreen(title: "Corriger à la voix") {
+        PLTScreen(title: "Corriger une session") {
             FactsReader { facts in
                 content(facts)
             }
@@ -111,18 +100,25 @@ struct VoiceCorrectionsView: View {
         PLTCard {
             TextField("J'ai fini à 21 h 30 hier", text: $phrase, axis: .vertical)
                 .lineLimit(1...4)
+                .textFieldStyle(.plt)
                 .focused($isFocused)
-                .frame(minHeight: 44)
-            Button("Comprendre") { read(facts) }
-                .buttonStyle(.pltPrimary)
-                .disabled(phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Text("Touche le micro du clavier et parle. Je te montre ce que j'ai compris avant de changer quoi que ce soit.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            if !isWaitingForChoice {
+                Button("Vérifier") { read(facts) }
+                    .buttonStyle(.pltPrimary)
+                    .disabled(phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
         }
         if let message = message { PLTBanner(kind: failed ? .error : .info, title: message) }
         proposal
         examples(facts)
+    }
+
+    /// Une proposition attend un oui ou un non : son bouton devient le bouton principal.
+    private var isWaitingForChoice: Bool {
+        switch result {
+        case .some(.change), .some(.choose): return true
+        case .some(.failure), .none: return false
+        }
     }
 
     @ViewBuilder
@@ -159,16 +155,10 @@ struct VoiceCorrectionsView: View {
 
     private func examples(_ facts: AppFacts) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ce que je comprends")
-            ForEach(VoiceRules.examples, id: \.self) { (text: String) in
-                Button {
-                    phrase = text
-                    read(facts)
-                } label: {
-                    PLTChip(text)
-                }
-                .buttonStyle(.plain)
-                .frame(minHeight: 44)
+            PLTSectionHeader(title: "Exemples")
+            DOSuggestions(items: VoiceRules.examples) { (text: String) in
+                phrase = text
+                read(facts)
             }
         }
     }
@@ -187,7 +177,7 @@ struct VoiceCorrectionsView: View {
             ctx.insert(session)
             finish("Session ajoutée") {
                 ctx.delete(session)
-                try? ctx.save()
+                ctx.saveOrReport()
             }
             return
         }
@@ -219,7 +209,7 @@ struct VoiceCorrectionsView: View {
             session.chosenEnd = before.chosenEnd
             session.note = before.note
             session.activityRaw = before.activity
-            try? ctx.save()
+            ctx.saveOrReport()
         }
     }
 

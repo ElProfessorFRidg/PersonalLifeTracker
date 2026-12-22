@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct HorArchiveView: View {
-    @Environment(\.palette) private var palette
     @State private var monthOffset: Int = 0
     @State private var picked: [Date] = []
 
@@ -36,46 +35,66 @@ struct HorArchiveView: View {
     @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         let month: DateInterval = FactPeriods.month(Date(), calendar: Calendar.current, offset: monthOffset)
-        HStack {
-            Button("Mois d'avant") { monthOffset -= 1 }
-            Spacer()
-            Button("Mois d'après") { monthOffset += 1 }.disabled(monthOffset >= 0)
-        }
-        .frame(minHeight: 44)
-        PLTSectionHeader(title: monthTitle(month.start))
-        PLTListGroup {
-            ForEach(mondays(month), id: \.self) { monday in
-                PLTRow(symbol: picked.contains(monday) ? "checkmark.circle.fill" : "calendar",
-                       title: PlanningRules.weekTitle(weekStart: monday, calendar: Calendar.current),
-                       subtitle: "Prévu \(Formatting.duration(minutes: planned(monday, facts: facts))), fait \(Formatting.duration(minutes: done(monday, facts: facts)))",
-                       action: { toggle(monday) })
+        let weeks: [Date] = mondays(month).filter { !isEmpty($0, facts: facts) }
+        DOPeriodNav(title: DonneesText.capitalized(monthTitle(month.start)), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
+                    canGoForward: monthOffset < 0, move: { monthOffset += $0 })
+        if weeks.isEmpty {
+            PLTEmptyState(symbol: "calendar", title: "Rien ce mois-ci", message: "Ni planning, ni heure de taf.")
+        } else {
+            PLTListGroup {
+                ForEach(weeks, id: \.self) { monday in
+                    PLTRow(symbol: picked.contains(monday) ? "checkmark.circle.fill" : "circle",
+                           title: HorText.week(monday), subtitle: summary(monday, facts: facts),
+                           action: { toggle(monday) })
+                        .accessibilityAddTraits(picked.contains(monday) ? [.isSelected] : [])
+                }
             }
         }
-        Text("Touche deux semaines pour les comparer.")
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
+        if picked.count == 2 { comparison(facts) }
         ForEach(picked, id: \.self) { monday in
             detail(monday, facts: facts)
         }
     }
 
+    private func isEmpty(_ monday: Date, facts: AppFacts) -> Bool {
+        let week: DateInterval = FactPeriods.week(monday, calendar: Calendar.current)
+        return facts.shifts(in: week).isEmpty && done(monday, facts: facts) == 0
+    }
+
+    private func summary(_ monday: Date, facts: AppFacts) -> String {
+        let plannedMinutes: Int = planned(monday, facts: facts)
+        let doneMinutes: Int = done(monday, facts: facts)
+        var parts: [String] = []
+        if plannedMinutes > 0 { parts.append("prévu \(Formatting.duration(minutes: plannedMinutes))") }
+        if doneMinutes > 0 { parts.append("fait \(Formatting.duration(minutes: doneMinutes))") }
+        if parts.isEmpty { return "Pas de taf" }
+        return DonneesText.capitalized(parts.joined(separator: ", "))
+    }
+
+    private func comparison(_ facts: AppFacts) -> some View {
+        let sorted: [Date] = picked.sorted()
+        let gap: Int = done(sorted[1], facts: facts) - done(sorted[0], facts: facts)
+        let sign: String = gap < 0 ? "- " : "+ "
+        return StatTile(label: "Taf fait, seconde semaine contre première", value: gap == 0 ? "Pareil" : sign + Formatting.duration(minutes: abs(gap)), tone: .work)
+    }
+
     private func detail(_ monday: Date, facts: AppFacts) -> some View {
         let shifts: [ShiftFact] = facts.shifts(in: FactPeriods.week(monday, calendar: Calendar.current))
         return PLTCard {
-            Text(PlanningRules.weekTitle(weekStart: monday, calendar: Calendar.current)).font(.headline)
+            Text(HorText.week(monday)).font(.headline)
             if shifts.isEmpty { Text("Aucun créneau prévu.").font(.subheadline) }
             ForEach(shifts) { s in
                 Text("\(HorText.day(s.start)) : \(HorText.span(s.start, s.end)) (\(s.activity.title))")
                     .font(.subheadline)
             }
             ShareLink(item: export(monday, shifts: shifts, facts: facts)) {
-                Label("Partager le résumé", systemImage: "square.and.arrow.up").frame(minHeight: 44)
+                Label("Partager le résumé", systemImage: "square.and.arrow.up")
             }
         }
     }
 
     private func export(_ monday: Date, shifts: [ShiftFact], facts: AppFacts) -> String {
-        var lines: [String] = [PlanningRules.weekTitle(weekStart: monday, calendar: Calendar.current)]
+        var lines: [String] = [HorText.week(monday)]
         lines += shifts.map { "\(HorText.day($0.start)) : \(HorText.span($0.start, $0.end)) (\($0.activity.title))" }
         lines.append("Taf fait : \(Formatting.duration(minutes: done(monday, facts: facts)))")
         return lines.joined(separator: "\n")

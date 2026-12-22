@@ -8,7 +8,7 @@ struct CTInterviewView: View {
     var body: some View {
         PLTScreen(title: "Préparer un entretien") {
             Picker("Sujet", selection: $model) {
-                ForEach(ContratDocs.InterviewModel.allCases) { Text($0.title).tag($0) }
+                ForEach(ContratDocs.InterviewModel.allCases) { Text($0.shortTitle).tag($0) }
             }
             .pickerStyle(.segmented)
             FactsReader { facts in
@@ -21,9 +21,9 @@ struct CTInterviewView: View {
     private func sheet(_ facts: AppFacts) -> some View {
         let lines: [String] = ContratDocs.interviewFacts(model: model, facts: facts, now: Date(), calendar: Calendar.current)
         PLTCard {
-            Text("Des faits tirés de tes données").font(.headline)
+            Text("Tes chiffres").font(.headline)
             if lines.isEmpty {
-                CTNote(text: "Je ne sais pas encore. Ajoute un contrat et quelques sessions.")
+                CTNote(text: "Il me faut un contrat ou quelques sessions.")
             }
             ForEach(lines, id: \.self) { line in
                 Toggle(line, isOn: Binding<Bool>(get: { !excluded.contains(line) }, set: { on in
@@ -36,10 +36,9 @@ struct CTInterviewView: View {
             Text("Tes mots").font(.headline)
             TextField("Responsabilités, demande, questions", text: $mine, axis: .vertical)
                 .lineLimit(4...10)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plt)
             ShareLink("Partager la fiche", item: text(lines))
-                .frame(minHeight: 44)
-            CTNote(text: "Rien n'est envoyé tout seul et rien n'est promis : c'est une préparation.")
+                .buttonStyle(.pltPrimary)
         }
     }
 

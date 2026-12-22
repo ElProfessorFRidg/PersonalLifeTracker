@@ -12,7 +12,6 @@ struct ContratRoute: Identifiable {
 /// Tout est optionnel : sans ce module, le noyau suit les heures comme avant.
 struct EmploiView: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
     @Query(sort: \Employer.createdAt) private var employers: [Employer]
 
     @State private var showNewEmployer: Bool = false
@@ -37,8 +36,7 @@ struct EmploiView: View {
         if employers.isEmpty {
             PLTCard {
                 PLTEmptyState(symbol: "briefcase",
-                              title: "Aucun employeur pour l'instant.",
-                              message: "Ajoute ton employeur et ton contrat : je te dis combien de jours il reste et je te prépare la suite. C'est facultatif, tes heures sont suivies sans.",
+                              title: "Aucun employeur",
                               actionTitle: "Ajouter mon employeur",
                               action: { showNewEmployer = true })
             }
@@ -47,101 +45,53 @@ struct EmploiView: View {
                 EmployerBlock(employer: employer)
             }
             if modules.isActive("multi_employer") {
-                PLTListGroup {
-                    PLTRow(symbol: "plus.circle",
-                           title: "Ajouter un autre employeur",
-                           subtitle: "Utile si t'as deux jobs en même temps",
-                           showsChevron: true,
-                           showsSeparator: false,
-                           action: { showNewEmployer = true })
-                }
+                Button("Ajouter un autre employeur") { showNewEmployer = true }
+                    .buttonStyle(.pltSecondary)
             }
         }
-        if modules.isActive("contract_hours") {
-            NavigationLink {
-                ContratHeuresView()
-            } label: {
-                PLTListGroup {
-                    PLTRow(symbol: "clock",
-                           title: "Mes heures au contrat",
-                           subtitle: "Ta semaine face à ton quota, ton historique et tes compteurs",
-                           showsChevron: true,
-                           showsSeparator: false)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Mes heures au contrat")
+        if hasLinks {
+            linksGroup
         }
-        if modules.isActive("leave") {
-            NavigationLink {
-                CongesView()
-            } label: {
-                PLTListGroup {
-                    PLTRow(symbol: "sun.max",
-                           title: "Congés",
-                           subtitle: "Tes jours de congé et tes absences",
-                           showsChevron: true,
-                           showsSeparator: false)
-                }
+    }
+
+    private var hasLinks: Bool {
+        return modules.isActive("contract_hours") || modules.isActive("leave") || modules.isActive("pay")
+    }
+
+    private var linksGroup: some View {
+        PLTListGroup {
+            if modules.isActive("contract_hours") {
+                link(symbol: "clock", title: "Heures du contrat") { ContratHeuresView() }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Congés")
-        }
-        if modules.isActive("pay") {
-            NavigationLink {
-                PaieView()
-            } label: {
-                PLTListGroup {
-                    PLTRow(symbol: "eurosign.circle",
-                           title: "Paie",
-                           subtitle: "Estimation de ta paie, ta fiche de paie fait foi",
-                           showsChevron: true,
-                           showsSeparator: false)
-                }
+            if modules.isActive("leave") {
+                link(symbol: "sun.max", title: "Congés") { CongesView() }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Paie")
+            if modules.isActive("pay") {
+                link(symbol: "eurosign.circle", title: "Paie") { PaieView() }
+            }
         }
-        Text("Emploi est optionnel. Tu peux l'éteindre dans Réglages, Fonctionnalités : tes heures continuent d'être suivies.")
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
+    }
+
+    private func link<Destination: View>(symbol: String, title: String,
+                                         @ViewBuilder destination: @escaping () -> Destination) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            PLTRow(symbol: symbol, title: title, showsChevron: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     // MARK: Module désactivé
 
-    @ViewBuilder
     private var disabledContent: some View {
         PLTCard {
             PLTEmptyState(symbol: "briefcase",
-                          title: "Emploi, c'est optionnel.",
-                          message: "Tant qu'il est éteint, l'app suit tes heures sans parler de contrat, de paie ni d'employeur. Rien ne manque.",
+                          title: "Emploi est désactivé",
                           actionTitle: "Activer Emploi",
                           action: { modules.setEnabled("employment", true) })
         }
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ce que le module apporte")
-            PLTListGroup {
-                PLTRow(symbol: "doc.text",
-                       title: "Ton contrat en un coup d'oeil",
-                       subtitle: "Type, dates, heures par semaine, décompte avant la fin")
-                PLTRow(symbol: "calendar.badge.clock",
-                       title: "La fin de ton contrat",
-                       subtitle: "Rappels, papiers à demander, renouvellement ou CDI en un tap")
-                PLTRow(symbol: "eurosign.circle",
-                       title: "Estimation de paie",
-                       subtitle: "Un autre module, qui a besoin de celui-ci",
-                       showsSeparator: false)
-            }
-            Text("Pour l'allumer plus tard : Réglages, puis Fonctionnalités, puis Employeurs, contrats, fin de contrat. Tout reste sur ton tel.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-        }
-        NavigationLink {
-            FonctionnalitesView()
-        } label: {
-            Text("Voir les fonctionnalités")
-        }
-        .buttonStyle(.pltSecondary)
     }
 }
 
@@ -247,8 +197,7 @@ private struct EmployerBlock: View {
                             .foregroundStyle(palette.textPrimary)
                     }
                     PLTEmptyState(symbol: "doc.text",
-                                  title: "Pas encore de contrat.",
-                                  message: "Ajoute ton contrat pour voir le décompte et préparer la suite. Facultatif.",
+                                  title: "Pas encore de contrat",
                                   actionTitle: "Ajouter mon contrat",
                                   action: { route = ContratRoute(contract: nil, draft: nil) })
                 }
@@ -262,7 +211,6 @@ private struct EmployerBlock: View {
         let tone: PLTTone = EmployerColorChoice.tone(forKey: employer.colorHex)
         return PLTCard {
             HStack(spacing: Theme.Spacing.s) {
-                PLTChip("Taf", kind: .work)
                 PLTChip(c.kind.title)
                 PLTChip(st.title, kind: st == .endingSoon || st == .ended ? .doubt : .neutral)
             }
@@ -294,29 +242,22 @@ private struct EmployerBlock: View {
                         .accessibilityLabel("Avancement du contrat")
                         .accessibilityValue("\(Int((ratio * 100).rounded())) pour cent")
                 }
-            } else {
-                Text("Pas de date de fin pour \(ContractRules.possessive(c.kind)).")
-                    .font(.subheadline)
+            }
+            if let trial = trialText(c, now: now) {
+                Text(trial)
+                    .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
-            Text(noteText(c, now: now))
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
-    private func noteText(_ c: Contract, now: Date) -> String {
-        var text: String = "Début le \(EmploiFormat.date(c.startDate))."
+    private func trialText(_ c: Contract, now: Date) -> String? {
         let trial: TrialStatus = ContractRules.trialStatus(start: c.startDate, trialEnd: c.trialEndDate, now: now, calendar: calendar)
         switch trial {
-        case .none, .notStarted:
-            break
-        case .inProgress(let daysLeft):
-            text += " Période d'essai : encore \(EmploiFormat.days(daysLeft))."
-        case .finished:
-            text += " Période d'essai terminée."
+        case .none, .notStarted: return nil
+        case .inProgress(let daysLeft): return "Période d'essai : encore \(EmploiFormat.days(daysLeft))"
+        case .finished: return "Période d'essai terminée"
         }
-        return text
     }
 
     // MARK: Le contrat
@@ -324,29 +265,31 @@ private struct EmployerBlock: View {
     private func contractSection(_ c: Contract) -> some View {
         let edit: () -> Void = { route = ContratRoute(contract: c, draft: nil) }
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ton contrat")
+            PLTSectionHeader(title: "Ton contrat", actionTitle: "Modifier", action: edit)
             PLTListGroup {
-                PLTRow(title: "Type de contrat", value: c.kind.title, action: edit)
-                PLTRow(title: "Heures au contrat", subtitle: "Suivi semaine par semaine", value: EmploiFormat.weeklyHours(c.weeklyHours), showsChevron: true, action: edit)
-                PLTRow(title: "Date de début", value: EmploiFormat.date(c.startDate), action: edit)
-                PLTRow(title: "Date de fin",
-                       subtitle: c.endDate == nil ? nil : "Contrat à durée déterminée",
-                       value: c.endDate.map { (d: Date) -> String in EmploiFormat.date(d) } ?? "Pas de fin",
-                       action: edit)
-                PLTRow(title: "Taux horaire brut saisi",
-                       subtitle: "Facultatif, ta fiche de paie fait foi",
-                       value: c.hourlyGrossRate.map { (r: Double) -> String in settings.formatMoney(r) } ?? "Pas renseigné",
-                       showsChevron: true,
-                       action: edit)
+                PLTRow(title: "Type", value: c.kind.title, action: edit)
+                PLTRow(title: "Heures par semaine", value: hoursText(c), action: edit)
+                PLTRow(title: "Début", value: EmploiFormat.date(c.startDate), action: edit)
+                PLTRow(title: "Fin", value: c.endDate.map { (d: Date) -> String in EmploiFormat.date(d) } ?? "Aucune", action: edit)
+                PLTRow(title: "Taux horaire brut", value: rateText(c), action: edit)
                 PLTRow(title: "Lieux rattachés",
                        value: c.placeUIDs.isEmpty ? "Aucun" : "\(c.placeUIDs.count)",
                        showsSeparator: false,
                        action: edit)
             }
-            Text("Chaque ligne se corrige en deux taps. Un contrat terminé est archivé, jamais supprimé.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            Button("Ajouter un contrat") { route = ContratRoute(contract: nil, draft: nil) }
+                .buttonStyle(.pltText)
         }
+    }
+
+    private func hoursText(_ c: Contract) -> String {
+        if c.weeklyHours <= 0 { return "À renseigner" }
+        return DonneesText.glued("\(EmploiFormat.plain(c.weeklyHours)) h")
+    }
+
+    private func rateText(_ c: Contract) -> String {
+        guard let rate = c.hourlyGrossRate else { return "À renseigner" }
+        return settings.formatMoney(rate)
     }
 
     // MARK: Quand ça se termine
@@ -357,52 +300,33 @@ private struct EmployerBlock: View {
         if c.endDate != nil || st == .ended {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: "Quand ça se termine")
-                if st == .endingSoon || st == .ended {
-                    PLTBanner(kind: .info,
-                              title: st == .ended ? "Ton contrat est fini" : "Ça approche",
-                              message: endMessage(c, st))
-                }
                 PLTListGroup {
                     PLTRow(symbol: "checklist",
-                           title: "Checklist de fin de contrat",
-                           subtitle: "Papiers à demander, \(ContractRules.endChecklist.count) points",
+                           title: "Papiers à demander",
                            value: "\(checkedCount)/\(ContractRules.endChecklist.count)",
                            showsChevron: true,
                            action: { showChecklist = true })
                     PLTRow(symbol: "eurosign.arrow.circlepath",
                            tone: .neutral,
-                           title: "Indemnité de fin de contrat",
-                           subtitle: "Peut-être applicable, à vérifier",
+                           title: "Indemnité de fin",
+                           value: "À vérifier",
                            showsChevron: true,
                            showsSeparator: c.kind != .cdi,
                            action: { showIndemnity = true })
                     if c.kind != .cdi {
                         PLTRow(symbol: "arrow.triangle.2.circlepath",
                                title: "Renouveler le contrat",
-                               subtitle: "Je recopie tes infos, tu choisis les dates",
                                showsChevron: true,
                                action: { route = ContratRoute(contract: nil, draft: ContractRules.renewalDraft(from: draft(of: c), now: Date(), calendar: calendar)) })
                         PLTRow(symbol: "arrow.up.right.circle",
                                title: "Passer en CDI",
-                               subtitle: "Un CDI qui reprend tes infos, sans date de fin",
                                showsChevron: true,
                                showsSeparator: false,
                                action: { route = ContratRoute(contract: nil, draft: ContractRules.cdiDraft(from: draft(of: c), now: Date(), calendar: calendar)) })
                     }
                 }
-                Text("Les rappels (14 jours et 3 jours avant la fin) ne sont pas encore envoyés en notification. Je t'informe et je cite mes sources, mais je ne donne pas de conseil juridique : vérifie toujours ton contrat. Les règles générales vérifiées ne sont pas encore dans l'app.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
-    }
-
-    private func endMessage(_ c: Contract, _ st: ContractStatus) -> String {
-        if st == .ended {
-            return "Il est archivé, pas supprimé : tes sessions et tes stats restent là. Tu peux préparer les papiers ou créer le contrat suivant."
-        }
-        let text: String = ContractRules.countdownText(kind: c.kind, end: c.endDate, now: Date(), calendar: calendar) ?? ""
-        return "\(text). Tu peux déjà préparer les papiers, ou renouveler / passer en CDI en reprenant tes infos."
     }
 
     // MARK: Autres contrats
@@ -416,14 +340,12 @@ private struct EmployerBlock: View {
                            tone: .neutral,
                            title: "\(c.kind.title), \(EmploiFormat.date(c.startDate))",
                            subtitle: status(of: c).title,
-                           value: EmploiFormat.weeklyHours(c.weeklyHours),
+                           value: hoursText(c),
                            showsChevron: true,
                            showsSeparator: c.uid != otherContracts.last?.uid,
                            action: { route = ContratRoute(contract: c, draft: nil) })
                 }
             }
-            Button("Ajouter un contrat") { route = ContratRoute(contract: nil, draft: nil) }
-                .buttonStyle(.pltSecondary)
         }
     }
 }

@@ -54,23 +54,11 @@ struct PlannedWorkReviewSection: View {
     var body: some View {
         let items = suggestions(now: Date())
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                PLTSectionHeader(title: "Créneaux à vérifier")
-                ForEach(items) { item in
-                    PLTCard {
-                        Label(PlanningSupport.dayShort(item.interval.start), systemImage: "clock.badge.questionmark")
-                            .font(.headline)
-                        Text(PlanningSupport.range(start: item.interval.start, end: item.interval.end))
-                            .font(.subheadline.monospacedDigit())
-                        Text(item.isPartial ? "Une partie du service prévu reste à vérifier." : "Tu as travaillé sur ce créneau prévu ?")
-                            .font(.subheadline)
-                            .foregroundStyle(palette.textSecondary)
-                        Button("Vérifier et ajouter") { editing = item }
-                            .buttonStyle(.pltPrimary)
-                        Button("Je n’ai pas travaillé") { answering = item }
-                            .buttonStyle(.pltSecondary)
-                        Button("Ignorer") { dismiss(item, reason: "Ignoré") }
-                            .frame(minHeight: 44)
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Tu y étais ?")
+                PLTListGroup {
+                    ForEach(items) { (item: Suggestion) in
+                        row(item)
                     }
                 }
             }
@@ -87,6 +75,26 @@ struct PlannedWorkReviewSection: View {
                 Button("Annuler", role: .cancel) {}
             }
         }
+    }
+
+    private func row(_ item: Suggestion) -> some View {
+        let range: String = PlanningSupport.range(start: item.interval.start, end: item.interval.end)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Text("\(DonneesText.capitalized(PlanningSupport.dayShort(item.interval.start))), \(range)")
+                .font(.body.monospacedDigit())
+                .foregroundStyle(palette.textPrimary)
+            if item.isPartial {
+                DOMention(text: "Une partie du service.")
+            }
+            DOFlowLayout {
+                DOPill(title: "Oui, l'ajouter") { editing = item }
+                DOPill(title: "Non") { answering = item }
+                DOPill(title: "Ignorer") { dismiss(item, reason: "Ignoré") }
+            }
+        }
+        .padding(Theme.Spacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .bottom) { DODivider() }
     }
 
     private func dismiss(_ item: Suggestion, reason: String) {

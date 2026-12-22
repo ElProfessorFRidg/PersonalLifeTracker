@@ -20,13 +20,10 @@ struct PaieConventionView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Ta convention") {
-            Text("Choisis la convention collective de \(employer.name). Elle apporte des règles (nuit, dimanche, heures au-delà du seuil). Tu peux changer chaque valeur après. Changer de convention ne détruit rien : le calcul est refait à partir de tes sessions.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
+        PLTScreen(title: employer.name) {
             if loaded.packs.isEmpty {
                 PLTBanner(kind: .error, title: "Aucun pack de convention lisible",
-                          message: "Les fichiers de règles n'ont pas pu être chargés. Aucune majoration n'est appliquée.")
+                          message: "Aucune majoration n'est appliquée.")
             }
             if !loaded.rejected.isEmpty || !loaded.unreadableFiles.isEmpty {
                 PLTBanner(kind: .warning, title: "Certains packs ont été écartés",
@@ -57,9 +54,8 @@ struct PaieConventionView: View {
                 NavigationLink {
                     PaieConventionRulesView(employer: employer, pack: pack)
                 } label: {
-                    PLTRow(symbol: "doc.text.magnifyingglass", tone: .accent,
-                           title: pack.name,
-                           subtitle: pack.isUnverified ? "Valeurs à vérifier. " + PaieRuleText.verifyHint : "Vérifiée le " + (pack.verifiedOn ?? ""),
+                    PLTRow(title: pack.name,
+                           subtitle: pack.isUnverified ? "À vérifier" : "Vérifiée le " + (pack.verifiedOn ?? ""),
                            showsChevron: true,
                            showsSeparator: false)
                 }
@@ -70,17 +66,11 @@ struct PaieConventionView: View {
 
     private var searchSection: some View {
         PLTCard {
-            Text("Chercher")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
             TextField("Nom, secteur ou numéro IDCC", text: $query)
+                .textFieldStyle(.plt)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
-                .frame(minHeight: 44)
                 .accessibilityLabel("Chercher une convention")
-            Text("Par exemple supermarché, garage, resto, ménage, ou 2216. Les accents et les petites fautes ne gênent pas.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -90,7 +80,7 @@ struct PaieConventionView: View {
             PLTSectionHeader(title: query.isEmpty ? "Toutes les conventions" : "Résultats")
             if list.isEmpty {
                 PLTCard {
-                    Text("Aucune convention ne correspond. Essaie un autre mot, ou choisis le pack général ou personnalisé plus bas.")
+                    Text("Aucune convention trouvée")
                         .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
                 }
@@ -106,14 +96,11 @@ struct PaieConventionView: View {
 
     private func resultRow(_ pack: ConventionPack, showsSeparator: Bool) -> some View {
         let isCurrent: Bool = pack.id == currentPack.id
-        var subtitle: String = pack.summary
-        if let idcc = pack.idcc { subtitle = "IDCC " + idcc + ". " + subtitle }
         return NavigationLink {
             PaieConventionRulesView(employer: employer, pack: pack)
         } label: {
-            PLTRow(symbol: "building.2", tone: isCurrent ? .accent : .neutral,
-                   title: pack.name,
-                   subtitle: subtitle,
+            PLTRow(title: pack.name,
+                   subtitle: pack.idcc.map { "IDCC " + $0 },
                    value: isCurrent ? "Choisie" : nil,
                    showsChevron: true,
                    showsSeparator: showsSeparator)
@@ -124,27 +111,21 @@ struct PaieConventionView: View {
     private var unknownSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Je ne sais pas")
-            PLTCard {
-                Text("C'est écrit en haut de ta fiche de paie ou dans ton contrat, avec un numéro à 4 chiffres (l'IDCC). Tape-le dans la recherche. Je ne lis pas encore la fiche de paie pour le trouver.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textPrimary)
-            }
+            CTNote(text: "L'IDCC, 4 chiffres, est en haut de ta fiche de paie.")
             PLTListGroup {
-                packLink(id: ConventionCatalog.genericID, title: "Je ne trouve pas ma convention",
-                         subtitle: "Règles générales du Code du travail, valeurs à vérifier", symbol: "book.closed", last: false)
-                packLink(id: ConventionCatalog.customID, title: "Saisir mes propres règles",
-                         subtitle: "Pack personnalisé : tu règles tout toi-même", symbol: "slider.horizontal.3", last: true)
+                packLink(id: ConventionCatalog.genericID, title: "Règles générales du Code du travail", last: false)
+                packLink(id: ConventionCatalog.customID, title: "Saisir mes propres règles", last: true)
             }
         }
     }
 
     @ViewBuilder
-    private func packLink(id: String, title: String, subtitle: String, symbol: String, last: Bool) -> some View {
+    private func packLink(id: String, title: String, last: Bool) -> some View {
         if let pack = loaded.packs.first(where: { (p: ConventionPack) -> Bool in p.id == id }) {
             NavigationLink {
                 PaieConventionRulesView(employer: employer, pack: pack)
             } label: {
-                PLTRow(symbol: symbol, tone: .neutral, title: title, subtitle: subtitle, showsChevron: true, showsSeparator: !last)
+                PLTRow(title: title, showsChevron: true, showsSeparator: !last)
             }
             .buttonStyle(.plain)
         }
@@ -264,45 +245,45 @@ struct PaieConventionRulesView: View {
     private var rulesSection: some View {
         let eff: ConventionRules = effective
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ce que j'en tire")
+            PLTSectionHeader(title: "Majorations et minimum")
             PLTListGroup {
                 if let n = eff.night {
-                    PLTRow(symbol: "moon", tone: .accent, title: "Nuit " + PaieRuleText.nightWindow(n),
+                    PLTRow(title: "Nuit " + PaieRuleText.nightWindow(n),
                            subtitle: ruleNote(n.source, n.sourceDate, overridden: overrides.night != nil),
                            value: "+" + PaieRuleText.percent(n.percent))
                 } else {
-                    missingRow(symbol: "moon", title: "Majoration de nuit")
+                    missingRow(title: "Majoration de nuit")
                 }
                 if let s = eff.sunday {
-                    PLTRow(symbol: "sun.max", tone: .accent, title: "Dimanche",
+                    PLTRow(title: "Dimanche",
                            subtitle: ruleNote(s.source, s.sourceDate, overridden: overrides.sunday != nil),
                            value: "+" + PaieRuleText.percent(s.percent))
                 } else {
-                    missingRow(symbol: "sun.max", title: "Majoration du dimanche")
+                    missingRow(title: "Majoration du dimanche")
                 }
                 if let h = eff.publicHoliday {
-                    PLTRow(symbol: "calendar", tone: .accent, title: "Jours fériés, " + PaieRuleText.holidayScope(h),
+                    PLTRow(title: "Jours fériés, " + PaieRuleText.holidayScope(h),
                            subtitle: ruleNote(h.source, h.sourceDate, overridden: overrides.publicHoliday != nil),
                            value: "+" + PaieRuleText.percent(h.percent))
                 } else {
-                    missingRow(symbol: "calendar", title: "Majoration des jours fériés")
+                    missingRow(title: "Majoration des jours fériés")
                 }
                 if let o = eff.overtime {
-                    PLTRow(symbol: "clock.badge.exclamationmark", tone: .accent, title: "Heures au-delà du seuil",
+                    PLTRow(title: "Heures au-delà du seuil",
                            subtitle: PaieRuleText.overtimeSummary(o) + ". " + ruleNote(o.source, o.sourceDate, overridden: overrides.overtime != nil))
                 } else {
-                    missingRow(symbol: "clock.badge.exclamationmark", title: "Heures au-delà du seuil hebdomadaire")
+                    missingRow(title: "Heures au-delà du seuil hebdomadaire")
                 }
                 if let m = eff.minimumRate {
-                    PLTRow(symbol: "eurosign.circle", tone: .accent, title: m.label,
+                    PLTRow(title: m.label,
                            subtitle: ruleNote(m.source, m.sourceDate, overridden: overrides.minimumRate != nil),
                            value: PayExport.centsText(m.hourlyCents) + "\u{00A0}€/h",
                            showsSeparator: false)
                 } else {
-                    missingRow(symbol: "eurosign.circle", title: "Taux horaire minimal", last: true)
+                    missingRow(title: "Taux horaire minimal", last: true)
                 }
             }
-            Text("Cumul quand une heure relève de plusieurs règles : " + eff.cumulationMode.title.lowercased() + ". Tout est une estimation. " + PaieRuleText.verifyHint)
+            Text("Cumul : " + eff.cumulationMode.title.lowercased() + ". " + PaieRuleText.verifyHint)
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -314,10 +295,9 @@ struct PaieConventionRulesView: View {
         return text
     }
 
-    private func missingRow(symbol: String, title: String, last: Bool = false) -> some View {
-        return PLTRow(symbol: symbol, tone: .neutral, title: title,
-                      subtitle: "À renseigner. " + PaieRuleText.verifyHint,
-                      value: "Rien",
+    private func missingRow(title: String, last: Bool = false) -> some View {
+        return PLTRow(title: title,
+                      value: "À renseigner",
                       showsSeparator: !last)
     }
 
@@ -332,9 +312,6 @@ struct PaieConventionRulesView: View {
                             .font(.subheadline)
                             .foregroundStyle(palette.textPrimary)
                     }
-                    Text("Tant que ce n'est pas renseigné, je n'applique rien. Beaucoup de règles dépendent aussi de ton entreprise : regarde ton contrat.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
                 }
             }
         }
@@ -348,9 +325,6 @@ struct PaieConventionRulesView: View {
                 Button("Revenir aux valeurs du pack") { showResetDialog = true }
                     .buttonStyle(.pltSecondary)
             }
-            Text("Tes valeurs passent avant celles du pack. Elles restent sur ton tel.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -446,9 +420,6 @@ struct PaieRuleOverrideView: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Modifier une valeur") {
-                Text("Remplis seulement ce que ton contrat ou ta fiche de paie dit. Une règle laissée éteinte n'est pas appliquée. Une valeur qui change celle du pack est marquée \"saisie par toi\".")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
                 nightCard
                 sundayCard
                 holidayCard
@@ -480,7 +451,8 @@ struct PaieRuleOverrideView: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit())
-                .frame(width: 90, height: 44)
+                .textFieldStyle(.plt)
+                .frame(width: 90)
                 .accessibilityLabel(title)
         }
     }
@@ -509,7 +481,11 @@ struct PaieRuleOverrideView: View {
         PLTCard {
             Toggle("Majoration des jours fériés", isOn: $holidayOn).frame(minHeight: 44)
             if holidayOn {
-                Toggle("Tous les jours fériés (sinon le 1er mai seulement)", isOn: $holidayAll).frame(minHeight: 44)
+                Picker("Jours concernés", selection: $holidayAll) {
+                    Text("Tous").tag(true)
+                    Text("1er mai seulement").tag(false)
+                }
+                .pickerStyle(.segmented)
                 percentField("Majoration en %", text: $holidayPercent)
             }
         }
@@ -520,10 +496,10 @@ struct PaieRuleOverrideView: View {
             Toggle("Heures au-delà d'un seuil par semaine", isOn: $overtimeOn).frame(minHeight: 44)
             if overtimeOn {
                 hoursField("Seuil, en heures par semaine", text: $thresholdHours)
-                hoursField("Première tranche, en heures (vide = pas de tranche)", text: $band1Hours)
+                hoursField("Première tranche, en heures (facultatif)", text: $band1Hours)
                 percentField("Première tranche en %", text: $band1Percent)
                 percentField("Ensuite en %", text: $band2Percent)
-                Text("Les semaines vont du lundi au dimanche. Pour un temps partiel, mets ton nombre d'heures au contrat comme seuil.")
+                Text("Temps partiel : mets les heures de ton contrat.")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -540,7 +516,8 @@ struct PaieRuleOverrideView: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit())
-                .frame(width: 70, height: 44)
+                .textFieldStyle(.plt)
+                .frame(width: 90)
                 .accessibilityLabel(title)
         }
     }
@@ -558,11 +535,12 @@ struct PaieRuleOverrideView: View {
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(.body.monospacedDigit())
-                        .frame(width: 90, height: 44)
+                        .textFieldStyle(.plt)
+                        .frame(width: 90)
                         .accessibilityLabel("Taux horaire minimal")
                 }
                 if pack.rules.minimumRate != nil {
-                    Text("Le minimum du pack ne peut pas être retiré, seulement changé.")
+                    Text("Ce minimum peut être changé, pas retiré.")
                         .font(.footnote)
                         .foregroundStyle(palette.textSecondary)
                 }
@@ -572,10 +550,13 @@ struct PaieRuleOverrideView: View {
 
     private var cumulCard: some View {
         PLTCard {
-            Toggle("Additionner les majorations", isOn: $cumulateSum).frame(minHeight: 44)
-            Text("Éteint : quand une heure relève de plusieurs règles (dimanche de nuit par exemple), je prends la plus haute. Allumé : j'additionne.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            Text("Quand deux majorations se croisent")
+                .font(.subheadline)
+            Picker("Quand deux majorations se croisent", selection: $cumulateSum) {
+                Text("La plus haute").tag(false)
+                Text("Additionner").tag(true)
+            }
+            .pickerStyle(.segmented)
         }
     }
 

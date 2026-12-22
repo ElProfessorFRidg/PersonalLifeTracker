@@ -136,9 +136,6 @@ struct SetupAssistantView: View {
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
             } else {
-                Text("Je regarde où en est ton app et je fais ce qui peut l'être en un tap. Les noms et les chiffres de ton contrat, c'est toi qui les confirmes.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
                 Button {
                     Task { @MainActor in
                         await automation.configureEverything(modules: modules,
@@ -148,7 +145,7 @@ struct SetupAssistantView: View {
                                                              capabilities: capabilities)
                     }
                 } label: {
-                    Label(automation.isRunning ? "Je m'en occupe..." : "Tout configurer pour moi", systemImage: "wand.and.stars")
+                    Label(automation.isRunning ? "En cours..." : "Tout configurer pour moi", systemImage: "wand.and.stars")
                 }
                 .buttonStyle(.pltPrimary)
                 .disabled(automation.isRunning)
@@ -169,9 +166,6 @@ struct SetupAssistantView: View {
                            showsSeparator: line.id != automation.report.last?.id)
                 }
             }
-            Text("Si ça ne te va pas, le bouton Annuler en bas défait ce que j'ai créé.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -179,8 +173,8 @@ struct SetupAssistantView: View {
 
     private var placeDraftCard: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Comment s'appelle ton taf ?")
-            TextField("Par exemple : Supérette du Canal", text: $placeName)
+            PLTSectionHeader(title: "Nom de ton taf")
+            TextField("Nom du lieu", text: $placeName)
                 .textInputAutocapitalization(.sentences)
                 .padding(.horizontal, Theme.Spacing.m)
                 .frame(minHeight: 44)
@@ -195,7 +189,7 @@ struct SetupAssistantView: View {
                 placeError = automation.confirmPlaceName(placeName, context: context)
             }
             .buttonStyle(.pltPrimary)
-            Text("Le lieu est posé là où tu es, avec un rayon de \(Int(PlaceRules.defaultRadius)) m. Tu pourras le déplacer dans Lieux.")
+            Text("Placé là où tu es, zone de \(Int(PlaceRules.defaultRadius)) m.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -215,7 +209,7 @@ struct SetupAssistantView: View {
                 .frame(minHeight: 44)
                 .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 .accessibilityLabel("Nom de l'employeur")
-            TextField("Heures par semaine, comme sur ton contrat", text: $hoursText)
+            TextField("Heures par semaine", text: $hoursText)
                 .keyboardType(.decimalPad)
                 .padding(.horizontal, Theme.Spacing.m)
                 .frame(minHeight: 44)
@@ -234,7 +228,7 @@ struct SetupAssistantView: View {
             }
             .buttonStyle(.pltPrimary)
             if contractKind == .cdd {
-                Text("Pour un CDD, ajoute la date de fin dans Emploi.")
+                Text("La date de fin s'ajoute dans Emploi.")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -249,8 +243,14 @@ struct SetupAssistantView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             if !pending.isEmpty {
                 PLTSectionHeader(title: "Ce qui reste")
-                ForEach(pending, id: \.id) { (step: SetupStep) in
-                    stepCard(step)
+                PLTListGroup {
+                    ForEach(pending, id: \.id) { (step: SetupStep) in
+                        stepRow(step, isLast: step.id == pending.last?.id)
+                    }
+                }
+                if pending.contains(where: { (s: SetupStep) -> Bool in s.id == .firstPlace }) && canLocate {
+                    Button("Placer le lieu sur la carte") { showPlaceSheet = true }
+                        .buttonStyle(.pltText)
                 }
             }
             if !finished.isEmpty {
@@ -265,31 +265,22 @@ struct SetupAssistantView: View {
         }
     }
 
-    private func stepCard(_ step: SetupStep) -> some View {
+    private var canLocate: Bool {
+        return facts.location == .always || facts.location == .whenInUse
+    }
+
+    /// Une étape qui reste : ce qu'elle déclenche, ou la raison du blocage.
+    private func stepRow(_ step: SetupStep, isLast: Bool) -> some View {
         let blocked: Bool = (step.status == .blocked)
-        return PLTCard {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Image(systemName: blocked ? "exclamationmark.triangle.fill" : "circle")
-                    .foregroundStyle(blocked ? palette.warning : palette.textTertiary)
-                    .accessibilityHidden(true)
-                Text(step.title)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-            }
-            Text(step.why)
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            if let title = step.actionTitle, let action = step.action {
-                Button(title) { perform(action) }
-                    .buttonStyle(.pltSecondary)
-                    .disabled(automation.isRunning)
-            }
-            if step.id == .firstPlace && (facts.location == .always || facts.location == .whenInUse) {
-                Button("Placer le lieu moi-même sur la carte") { showPlaceSheet = true }
-                    .font(.subheadline)
-                    .frame(minHeight: 44)
-            }
-        }
+        return PLTRow(symbol: blocked ? "exclamationmark.triangle.fill" : "circle",
+                      tone: blocked ? .danger : .neutral,
+                      title: step.title,
+                      subtitle: blocked ? step.why : step.actionTitle,
+                      showsChevron: step.action != nil,
+                      showsSeparator: !isLast,
+                      action: { if let action = step.action { perform(action) } })
+            .disabled(automation.isRunning)
+            .accessibilityHint(step.actionTitle ?? "")
     }
 
     private func perform(_ action: SetupAction) {

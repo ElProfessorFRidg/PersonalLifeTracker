@@ -35,7 +35,6 @@ struct CongesParamsSheet: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Règles de calcul") {
-                PLTBanner(kind: .info, title: "À vérifier", message: LeaveParameters.verificationNote)
                 unitSection
                 periodSection
                 numbersSection
@@ -44,6 +43,7 @@ struct CongesParamsSheet: View {
                     .disabled(!isValid)
                 Button("Remettre les valeurs par défaut") { resetToDefaults() }
                     .buttonStyle(.pltSecondary)
+                DOMention(text: "À vérifier. Source : Code du travail, L3141-3 et L3141-4", detail: LeaveParameters.verificationNote)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -79,21 +79,12 @@ struct CongesParamsSheet: View {
 
     private var periodSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Période de référence")
             PLTCard {
-                HStack {
-                    Text("Elle commence le 1er")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer(minLength: Theme.Spacing.s)
-                    Picker("Mois de début de la période", selection: $month) {
-                        ForEach(1...12, id: \.self) { (m: Int) in
-                            Text(CongesFormat.monthName(m)).tag(m)
-                        }
+                PLTPickerRow("Début de période", selection: $month) {
+                    ForEach(1...12, id: \.self) { (m: Int) in
+                        Text("1er \(CongesFormat.monthName(m))").tag(m)
                     }
-                    .pickerStyle(.menu)
                 }
-                .frame(minHeight: 44)
             }
         }
     }
@@ -104,10 +95,10 @@ struct CongesParamsSheet: View {
             PLTCard {
                 numberRow(title: "Jours acquis par mois", placeholder: "2,5", text: $perMonthText)
                 numberRow(title: "Maximum sur la période", placeholder: "30", text: $maxText)
-                numberRow(title: "Alerte avant la fin (jours)", placeholder: "60", text: $alertText)
+                numberRow(title: "Alerte, jours avant la fin", placeholder: "60", text: $alertText)
             }
             if !isValid {
-                Text("Vérifie les chiffres : ils doivent être positifs et raisonnables.")
+                Text("Un des chiffres est vide ou hors limites.")
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
             }

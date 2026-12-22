@@ -9,14 +9,14 @@ enum EmploiFormat {
         return f
     }
 
-    /// "1 sept. 2026"
+    /// "1er sept. 2026"
     static func date(_ date: Date) -> String {
-        return frFormatter("d MMM yyyy").string(from: date)
+        return DonneesText.ordinal(frFormatter("d MMM yyyy").string(from: date))
     }
 
     /// "9 déc."
     static func shortDate(_ date: Date) -> String {
-        return frFormatter("d MMM").string(from: date)
+        return DonneesText.ordinal(frFormatter("d MMM").string(from: date))
     }
 
     /// "13" ou "13,5", sans unité (pour les champs de saisie).
@@ -28,11 +28,6 @@ enum EmploiFormat {
         f.maximumFractionDigits = 2
         f.usesGroupingSeparator = false
         return f.string(from: NSNumber(value: value)) ?? "\(value)"
-    }
-
-    /// "13 h par semaine"
-    static func weeklyHours(_ value: Double) -> String {
-        return "\(plain(value)) h par semaine"
     }
 
     /// Lit "12,02" ou "12.02". nil si vide ou illisible.

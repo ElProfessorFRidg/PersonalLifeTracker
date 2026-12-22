@@ -25,27 +25,19 @@ struct FinContratChecklistSheet: View {
 
     var body: some View {
         NavigationStack {
-            PLTScreen(title: "Fin de contrat") {
-                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    Text("Fin de contrat, les papiers")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(palette.textPrimary)
-                    Text("Coche au fur et à mesure. Chaque ligne dit à quoi ça sert.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+            PLTScreen(title: "Papiers à demander") {
                 PLTListGroup {
                     ForEach(ContractRules.endChecklist, id: \.id) { (item: EndChecklistItem) in
                         PLTRow(symbol: checked.contains(item.id) ? "checkmark.square.fill" : "square",
                                tone: checked.contains(item.id) ? .accent : .neutral,
                                title: item.title,
-                               subtitle: item.purpose,
                                showsSeparator: item.id != ContractRules.endChecklist.last?.id,
                                action: { toggle(item.id) })
+                            .accessibilityHint(item.purpose)
                             .accessibilityValue(checked.contains(item.id) ? "Coché" : "Pas coché")
                     }
                 }
-                Text("\(ContractRules.checklistDoneCount(checkedIDs: checked)) sur \(ContractRules.endChecklist.count) cochés. Cette liste t'aide à ne rien oublier, elle n'est pas un avis juridique.")
+                Text("\(ContractRules.checklistDoneCount(checkedIDs: checked)) sur \(ContractRules.endChecklist.count)")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -71,31 +63,20 @@ struct FinContratChecklistSheet: View {
     }
 }
 
-/// Feuille "Indemnité de fin de contrat". Aucun calcul : les règles vérifiées ne sont pas encore dans l'app.
+/// Feuille "Indemnité de fin de contrat". Aucun calcul ici : à vérifier sur les sites officiels.
 struct IndemniteInfoSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.palette) private var palette
 
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Indemnité de fin de contrat") {
                 PLTBanner(kind: .info,
-                          title: "Peut-être applicable, à vérifier",
-                          message: "Selon ton type de contrat et ta situation, une indemnité de fin de contrat peut t'être due. Elle ne l'est pas toujours, par exemple pour certains jobs saisonniers ou d'étudiant.")
-                PLTCard {
-                    Text("Je ne calcule rien pour l'instant")
-                        .font(.headline)
-                        .foregroundStyle(palette.textPrimary)
-                    Text("Les règles générales doivent venir d'une source officielle vérifiée, et elles ne sont pas encore dans l'app. Plutôt que de te donner un chiffre faux, je préfère ne rien afficher.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                    Text("Pour savoir, regarde ton contrat, puis service-public.fr et code.travail.gouv.fr. Ta fiche de paie finale fait foi.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
+                          title: "À vérifier",
+                          message: "Pas toujours due, par exemple pour certains jobs saisonniers ou d'étudiant. L'app ne la calcule pas ici.")
+                PLTListGroup {
+                    source("service-public.fr", address: "https://www.service-public.fr")
+                    source("code.travail.gouv.fr", address: "https://code.travail.gouv.fr")
                 }
-                Text("Je t'informe, je ne donne pas de conseil juridique.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -103,6 +84,16 @@ struct IndemniteInfoSheet: View {
                     Button("Fermer") { dismiss() }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func source(_ title: String, address: String) -> some View {
+        if let url = URL(string: address) {
+            Link(destination: url) {
+                PLTRow(symbol: "link", title: title, value: "Ouvrir")
+            }
+            .buttonStyle(.plain)
         }
     }
 }

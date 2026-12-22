@@ -13,46 +13,37 @@ struct FonctionnalitesView: View {
         let id: String
         let symbol: String
         let title: String
-        let subtitle: String
     }
 
     private let coreItems: [CoreItem] = [
-        CoreItem(id: "lieux", symbol: "mappin.and.ellipse", title: "Lieux et sessions",
-                 subtitle: "Ton taf, ta fac, tes courses, avec leurs heures"),
-        CoreItem(id: "detection", symbol: "location.fill", title: "Détection arrivée et départ",
-                 subtitle: "Dans la limite des autorisations que tu donnes"),
-        CoreItem(id: "manuel", symbol: "hand.tap.fill", title: "Saisie manuelle",
-                 subtitle: "Démarrer, arrêter ou ajouter une session à la main"),
-        CoreItem(id: "stats", symbol: "chart.bar.fill", title: "Statistiques d'heures",
-                 subtitle: "Totaux, moyennes, graphique par jour"),
-        CoreItem(id: "reglages", symbol: "gearshape.fill", title: "Réglages, export et import",
-                 subtitle: "Tes données en JSON, quand tu veux")
+        CoreItem(id: "lieux", symbol: "mappin.and.ellipse", title: "Lieux et sessions"),
+        CoreItem(id: "detection", symbol: "location.fill", title: "Arrivées et départs"),
+        CoreItem(id: "manuel", symbol: "hand.tap.fill", title: "Saisie manuelle"),
+        CoreItem(id: "stats", symbol: "chart.bar.fill", title: "Statistiques"),
+        CoreItem(id: "reglages", symbol: "gearshape.fill", title: "Réglages et export")
     ]
 
     var body: some View {
         let counts = ModuleCatalog.counts(enabled: modules.enabledIDs)
         let groups: [ModuleCatalog.Group] = ModuleCatalog.groups(query: query)
+            .map { ModuleCatalog.Group(theme: $0.theme, modules: $0.modules.filter { (m: ModuleDefinition) -> Bool in m.isAvailable }) }
+            .filter { !$0.modules.isEmpty }
         return PLTScreen(title: "Fonctionnalités") {
             searchField
-            counterLine(active: counts.active, total: counts.total)
-            if counts.active == 0 {
-                PLTBanner(kind: .info,
-                          title: "Tout est désactivé, et ça marche",
-                          message: "Il te reste l'essentiel : tes lieux, tes sessions et tes heures. Tu peux rallumer ce que tu veux quand tu veux, tes données sont gardées.")
-            }
-            if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                coreSection
-            }
+            DOMention(text: "\(DonneesText.plural(counts.active, "active", "actives")) sur \(counts.total)")
             if groups.isEmpty {
                 PLTEmptyState(symbol: "magnifyingglass",
-                              title: "Aucune fonctionnalité ne s'appelle comme ça.",
-                              message: "Essaie un mot plus court, comme « paie », « congés » ou « notes ».",
+                              title: "Rien à ce nom",
+                              message: "Essaie un mot plus court.",
                               actionTitle: "Effacer la recherche",
                               action: { query = "" })
             } else {
                 ForEach(groups) { group in
                     groupSection(group)
                 }
+            }
+            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                coreSection
             }
         }
         .sheet(item: $pending) { request in
@@ -70,7 +61,7 @@ struct FonctionnalitesView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(palette.textTertiary)
                 .accessibilityHidden(true)
-            TextField("Chercher : paie, congés, notes...", text: $query)
+            TextField("Chercher", text: $query)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
@@ -91,38 +82,18 @@ struct FonctionnalitesView: View {
         .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
     }
 
-    private func counterLine(active: Int, total: Int) -> some View {
-        let soon: Int = ModuleCatalog.comingSoonCount()
-        let plural: String = active > 1 ? "fonctionnalités actives" : "fonctionnalité active"
-        return VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-            Text("\(active) \(plural) sur \(total). Tu peux changer ça quand tu veux.")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
-            Text("\(soon) arrivent bientôt, elles ne sont pas encore utilisables.")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
-        }
-        .padding(.horizontal, Theme.Spacing.xs)
-        .accessibilityElement(children: .combine)
-    }
-
     // MARK: noyau
 
     private var coreSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Toujours là")
+            PLTSectionHeader(title: "Toujours actif")
             PLTListGroup {
                 ForEach(coreItems) { item in
                     FonCoreRow(symbol: item.symbol,
                                title: item.title,
-                               subtitle: item.subtitle,
                                showsSeparator: item.id != coreItems.last?.id)
                 }
             }
-            Text("Ça, tu ne peux pas le couper : sans ça l'app ne note rien. Tout le reste est à toi. Rien sur la paie ou l'argent n'est obligatoire.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-                .padding(.horizontal, Theme.Spacing.xs)
         }
     }
 
@@ -143,7 +114,7 @@ struct FonctionnalitesView: View {
             PLTListGroup {
                 ForEach(group.modules) { module in
                     ModuleRow(module: module,
-                              symbol: FonctionnalitesView.symbol(forTheme: group.theme),
+                              symbol: ModuleIcons.symbol(for: module.id),
                               isOn: toggleBinding(for: module),
                               showsSeparator: module.id != group.modules.last?.id)
                 }
@@ -155,19 +126,6 @@ struct FonctionnalitesView: View {
         var n: Int = 0
         for m in group.modules where m.isAvailable && modules.isEnabled(m.id) { n += 1 }
         return n
-    }
-
-    static func symbol(forTheme theme: String) -> String {
-        switch theme {
-        case "Planning": return "calendar"
-        case "Emploi et paie": return "briefcase.fill"
-        case "Études": return "book.fill"
-        case "Trajets": return "figure.walk"
-        case "Lieux et détection": return "location.fill"
-        case "Confort": return "sun.max.fill"
-        case "Sécurité et données": return "lock.shield.fill"
-        default: return "square.grid.2x2.fill"
-        }
     }
 
     private func toggleBinding(for module: ModuleDefinition) -> Binding<Bool> {
@@ -188,13 +146,12 @@ struct FonctionnalitesView: View {
     }
 }
 
-/// Ligne du noyau : tuile d'icône, titre, sous-titre, pastille "Toujours" avec cadenas.
+/// Ligne du noyau : icône, titre, cadenas.
 private struct FonCoreRow: View {
     @Environment(\.palette) private var palette
 
     let symbol: String
     let title: String
-    let subtitle: String
     let showsSeparator: Bool
 
     var body: some View {
@@ -205,23 +162,12 @@ private struct FonCoreRow: View {
                 .frame(width: 32, height: 32)
                 .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(palette.textSecondary)
-                    .lineLimit(2)
-            }
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.textPrimary)
             Spacer(minLength: Theme.Spacing.xs)
-            HStack(spacing: Theme.Spacing.xs) {
-                Image(systemName: "lock.fill")
-                    .font(.caption2)
-                Text("Toujours")
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
-            }
+            Image(systemName: "lock.fill")
+                .font(.footnote)
             .foregroundStyle(palette.textSecondary)
             .fixedSize()
             .accessibilityHidden(true)
@@ -261,6 +207,8 @@ struct ModuleRow: View {
     }
 
     var body: some View {
+        let missing: [String] = module.requires.filter { !store.isEnabled($0) }
+            .map { (id: String) -> String in return ModuleRegistry.definition(for: id).map { ModuleIcons.shortTitle(for: $0) } ?? id }
         let vertical: CGFloat = density == .compact ? Theme.Spacing.xs : Theme.Spacing.s
         return HStack(spacing: Theme.Spacing.m) {
             Image(systemName: symbol)
@@ -273,24 +221,14 @@ struct ModuleRow: View {
                 ModuleDetailView(moduleID: module.id)
             } label: {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    HStack(spacing: Theme.Spacing.s) {
-                        Text(module.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(palette.textPrimary)
-                            .multilineTextAlignment(.leading)
-                        if !module.isAvailable {
-                            PLTChip("Bientôt")
-                        }
-                    }
-                    Text(module.summary)
-                        .font(.caption)
-                        .foregroundStyle(palette.textSecondary)
+                    Text(ModuleIcons.shortTitle(for: module))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
                         .multilineTextAlignment(.leading)
-                    ForEach(module.requires, id: \.self) { reqID in
-                        let reqOn: Bool = store.isEnabled(reqID)
-                        Text("Demande : \(ModuleRegistry.definition(for: reqID)?.title ?? reqID) (\(reqOn ? "activé" : "désactivé"))")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(reqOn ? palette.textSecondary : palette.warning)
+                    if !missing.isEmpty {
+                        Text("Demande : \(missing.joined(separator: ", "))")
+                            .font(.caption)
+                            .foregroundStyle(palette.warning)
                             .multilineTextAlignment(.leading)
                     }
                 }
@@ -298,12 +236,11 @@ struct ModuleRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(module.summary)
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .disabled(!module.isAvailable)
                 .frame(minWidth: 44, minHeight: 44)
                 .accessibilityLabel(module.title)
-                .accessibilityHint(module.isAvailable ? "Active ou coupe cette fonctionnalité" : "Pas encore disponible")
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, vertical)
@@ -336,9 +273,9 @@ struct ModuleChangeSheet: View {
 
     private var explanation: String {
         if request.turnOn {
-            return "« \(moduleTitle) » a besoin de ces fonctionnalités pour marcher. Je les active avec."
+            return "« \(moduleTitle) » en a besoin."
         }
-        return "Ces fonctionnalités ont besoin de « \(moduleTitle) ». Si tu la coupes, elles s'éteignent aussi. Tes données restent gardées."
+        return "Elles dépendent de « \(moduleTitle) ». Tes données restent gardées."
     }
 
     var body: some View {
@@ -369,8 +306,6 @@ struct ModuleChangeSheet: View {
                         }
                         .buttonStyle(.pltDestructive)
                     }
-                    Button("Annuler") { dismiss() }
-                        .buttonStyle(.pltSecondary)
                 }
                 .padding(Theme.Spacing.m)
             }

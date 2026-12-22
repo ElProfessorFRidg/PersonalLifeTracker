@@ -233,6 +233,12 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(ArgentReconciliation.persistentSign(under, months: 2, thresholdMinutes: 60), 1)
         XCTAssertEqual(ArgentReconciliation.persistentSign([row(500, 600), row(400, 700)], months: 2, thresholdMinutes: 60), -1)
         XCTAssertEqual(ArgentReconciliation.persistentSign([row(700, 600), row(500, 600)], months: 2, thresholdMinutes: 60), 0)
+        // Un mois sans aucune heure dans l'app n'est pas un défaut de travail : ni écart, ni total, ni alerte.
+        let empty = row(0, 600)
+        XCTAssertFalse(empty.hasData)
+        XCTAssertNil(empty.gapMinutes)
+        XCTAssertEqual(ArgentReconciliation.totalGapMinutes([empty] + under), 200)
+        XCTAssertEqual(ArgentReconciliation.persistentSign([empty, row(0, 700)], months: 2, thresholdMinutes: 60), 0)
         // 10 h par semaine sur 31 jours : 600 x 31 / 7 = 2657 min.
         XCTAssertEqual(ArgentReconciliation.contractMinutes(weeklyHours: 10, interval: interval(d(2026, 12, 1), d(2027, 1, 1)),
                                                             start: d(2026, 1, 1), end: nil, calendar: cal), 2657)

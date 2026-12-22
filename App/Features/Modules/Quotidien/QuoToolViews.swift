@@ -15,15 +15,10 @@ struct FocusTimerView: View {
                 timerCard(now: timeline.date)
             }
             PLTCard {
-                Text("Couper les notifications")
-                    .font(.headline)
-                Text("iOS interdit à une app d'activer un mode Concentration. Dans Raccourcis, crée une automatisation « Quand j'arrive » sur ton lieu, avec l'action « Définir un mode de concentration ».")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                Button("Ouvrir Raccourcis") {
+                Button("Couper les notifications avec Raccourcis") {
                     if let url = URL(string: "shortcuts://") { openURL(url) }
                 }
-                .frame(minHeight: 44)
+                CTInfoButton(title: "Comment faire", text: "iOS interdit à une app d'activer un mode Concentration. Dans Raccourcis, crée une automatisation « Quand j'arrive » sur ton lieu, avec l'action « Définir un mode de concentration ».")
             }
         }
     }
@@ -56,7 +51,7 @@ struct FocusTimerView: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel("Temps restant")
                 .accessibilityValue(Formatting.duration(minutes: (left + 59) / 60))
-            Text("Fin à \(Formatting.clock(Date(timeIntervalSince1970: endAt), calendar: Calendar.current)). Tu peux fermer l'app, je te préviens.")
+            Text("Fin à \(Formatting.clock(Date(timeIntervalSince1970: endAt), calendar: Calendar.current)), même si tu fermes l'app.")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
             Button("Arrêter") { stop() }
@@ -82,7 +77,6 @@ struct FocusTimerView: View {
 
 /// Module rough_day (section 83). Aucun diagnostic, aucune interprétation.
 struct RoughDayView: View {
-    @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @AppStorage(RoughDayStore.lastDayKey) private var lastDay: Double = 0
     @AppStorage("plt.rough_day.showsCount") private var showsCount: Bool = false
@@ -100,9 +94,6 @@ struct RoughDayView: View {
                 PLTCard {
                     Text("Journée compliquée ?")
                         .font(.title3.weight(.semibold))
-                    Text("Marque-la en un tap. Ça reste sur ton tel, et ça n'apparaît dans aucun bilan.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
                     Button("C'était dur aujourd'hui") { mark() }
                         .buttonStyle(.pltPrimary)
                 }
@@ -133,10 +124,9 @@ struct RoughDayView: View {
                 }
             }
             TextField("Un mot, si tu veux", text: noteBinding, axis: .vertical)
+                .textFieldStyle(.plt)
                 .lineLimit(1...5)
-                .frame(minHeight: 44)
             Button("Finalement non") { unmark(index) }
-                .frame(minHeight: 44)
         }
     }
 
@@ -200,6 +190,10 @@ private struct BadgeReminderContent: View {
     private var calendar: Calendar { return Calendar.current }
     private var dayStart: Date { return calendar.startOfDay(for: day) }
     private var appMinutes: Int { return QuoBadgeRules.appMinutes(day: day, facts: facts, now: Date(), calendar: calendar) }
+    /// Rien à comparer tant que ce jour n'a pas de pointage.
+    private var hasEntry: Bool {
+        return typed != nil || data.entries.contains(where: { $0.day == dayStart })
+    }
     private var employerMinutes: Int {
         return typed ?? data.entries.first(where: { $0.day == dayStart })?.minutes ?? appMinutes
     }
@@ -227,28 +221,24 @@ private struct BadgeReminderContent: View {
 
     private func gapBanner(_ gap: Int) -> some View {
         PLTBanner(kind: .info, title: "Un écart revient souvent",
-                  message: "\(gap > 0 ? "L'app compte plus" : "Ton employeur compte plus") : environ \(Formatting.duration(minutes: abs(gap))) par jour concerné. Le pointage officiel reste la référence, mais ça vaut le coup de demander.")
+                  message: "\(gap > 0 ? "L'app compte plus" : "Ton employeur compte plus") : environ \(Formatting.duration(minutes: abs(gap))) par jour concerné. Le pointage officiel fait foi.")
     }
 
     private var compareCard: some View {
         PLTCard {
-            Text(QuoBadgeRules.comparison(app: appMinutes, employer: employerMinutes))
+            Text(hasEntry ? QuoBadgeRules.comparison(app: appMinutes, employer: employerMinutes)
+                          : "\(Formatting.duration(minutes: appMinutes)) dans l'app")
                 .font(.title3.weight(.semibold))
             DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
                 .frame(minHeight: 44)
-            Stepper(value: Binding<Int>(get: { employerMinutes }, set: { (m: Int) in typed = m }), in: 0...1440, step: 5) {
-                Text("Pointage : \(Formatting.duration(minutes: employerMinutes))")
-                    .monospacedDigit()
-            }
-            .frame(minHeight: 44)
+            PLTStepperRow("Pointage", valueText: Formatting.duration(minutes: employerMinutes),
+                          value: Binding<Int>(get: { employerMinutes }, set: { (m: Int) in typed = m }), in: 0...1440, step: 5)
+                .opacity(hasEntry ? 1 : 0.6)
             Button("Enregistrer ce pointage") {
                 data.set(day: dayStart, minutes: employerMinutes)
                 typed = nil
             }
             .buttonStyle(.pltPrimary)
-            Text("Durée exacte dans l'app, sans arrondi. Je ne suis connecté à aucune badgeuse.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -285,13 +275,14 @@ private struct BadgeReminderContent: View {
             Toggle("Me rappeler à l'arrivée", isOn: $data.remindsArrival)
                 .frame(minHeight: 44)
             if data.remindsArrival {
-                Stepper("\(data.delayMinutes) min après l'arrivée", value: $data.delayMinutes, in: 10...60, step: 5)
+                PLTStepperRow("Après l'arrivée", valueText: Formatting.duration(minutes: data.delayMinutes),
+                              value: $data.delayMinutes, in: 10...60, step: 5)
             }
             Toggle("Me rappeler au départ", isOn: $data.remindsDeparture)
                 .frame(minHeight: 44)
-            Text("Le rappel de départ marche pour les départs détectés, avec quelques minutes de retard.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            if data.remindsDeparture {
+                CTNote(text: "Seulement après un départ détecté, avec quelques minutes de retard.")
+            }
         }
     }
 }
@@ -335,9 +326,9 @@ private struct GoingHomeContent: View {
         if typedMinutes != nil { return "Durée réglée par toi." }
         let way: String = mode.title.lowercased()
         if mapMinutes != nil, let from = origin { return "Estimation de Plans depuis \(from.name) (\(way))." }
-        if lineMinutes != nil, let from = origin { return "Estimation à vol d'oiseau depuis \(from.name) (\(way)), à la louche." }
-        if home == nil { return "Ajoute ton domicile dans Lieux pour que je calcule le trajet." }
-        return "Je ne sais pas d'où tu pars : règle la durée à la main."
+        if lineMinutes != nil, let from = origin { return "Estimation à vol d'oiseau depuis \(from.name) (\(way))." }
+        if home == nil { return "Domicile inconnu." }
+        return "Départ inconnu, règle la durée."
     }
 
     var body: some View {
@@ -353,29 +344,22 @@ private struct GoingHomeContent: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             PLTCard {
                 TextField("Message", text: binding, axis: .vertical)
+                    .textFieldStyle(.plt)
                     .font(.title3.weight(.semibold))
                     .lineLimit(1...5)
-                    .frame(minHeight: 44)
                 ShareLink(item: text) {
                     Label("Envoyer à quelqu'un", systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.pltPrimary)
                 if editedText != nil {
                     Button("Revenir au message automatique") { editedText = nil }
-                        .frame(minHeight: 44)
                 }
             }
             PLTCard {
-                Stepper(value: Binding<Int>(get: { minutes }, set: { (m: Int) in setMinutes(m) }), in: 1...180) {
-                    Text("Trajet : \(Formatting.duration(minutes: minutes))")
-                        .monospacedDigit()
-                }
-                .frame(minHeight: 44)
+                PLTStepperRow("Trajet", valueText: Formatting.duration(minutes: minutes),
+                              value: Binding<Int>(get: { minutes }, set: { (m: Int) in setMinutes(m) }), in: 1...180)
                 Text(sourceText)
                     .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                Text("Rien ne part sans toi, et ta position n'est jamais dans le message.")
-                    .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
         }
@@ -429,31 +413,25 @@ private struct DelayLogContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             formCard
-            if delays.isEmpty {
-                Text("Tes retards notés s'afficheront ici. C'est une note perso datée, pas une preuve de la cause.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
-                historySection
-            }
+            if !delays.isEmpty { historySection }
         }
+        .onChange(of: cause) { (_: String, _: String) in justSaved = false }
     }
 
     private var formCard: some View {
         PLTCard {
             Text(headline)
                 .font(.title3.weight(.semibold))
-            Picker("Cause", selection: $cause) {
-                Text("Sans cause").tag("")
+            PLTPickerRow("Cause", selection: $cause) {
+                Text("Aucune").tag("")
                 ForEach(QuoDelayRules.causes, id: \.self) { (c: String) in
                     Text(c).tag(c)
                 }
             }
-            .frame(minHeight: 44)
             Toggle("Je sais quand j'arrive", isOn: $knowsArrival)
                 .frame(minHeight: 44)
             if knowsArrival {
-                Stepper("Dans \(Formatting.duration(minutes: arrivalMinutes))", value: $arrivalMinutes, in: 5...180, step: 5)
+                PLTStepperRow("J'arrive dans", valueText: Formatting.duration(minutes: arrivalMinutes), value: $arrivalMinutes, in: 5...180, step: 5)
             }
             Button(justSaved ? "Noté" : "Noter le retard") { save() }
                 .buttonStyle(.pltPrimary)
@@ -483,7 +461,7 @@ private struct DelayLogContent: View {
             PLTListGroup {
                 ForEach(delays) { (delay: QuoDelay) in
                     HStack(spacing: 0) {
-                        PLTRow(symbol: "clock.badge.exclamationmark", title: rowTitle(delay), subtitle: rowSubtitle(delay))
+                        PLTRow(title: rowTitle(delay), subtitle: rowSubtitle(delay))
                         Button { remove(delay) } label: {
                             Image(systemName: "trash")
                                 .foregroundStyle(palette.textSecondary)
@@ -541,16 +519,12 @@ private struct TravelCalibrationContent: View {
         let routes: [QuoRoute] = QuoTravelRules.routes(facts: facts).filter { facts.place($0.fromID) != nil && facts.place($0.toID) != nil }
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             if routes.isEmpty {
-                PLTEmptyState(symbol: "arrow.left.arrow.right", title: "Pas encore de trajet mesuré.",
-                              message: "Je mesure le temps entre la fin d'une session et le début de la suivante dans un autre lieu, par exemple des cours au taf.")
+                CTEmpty(symbol: "arrow.left.arrow.right", title: "Pas encore de trajet mesuré")
             } else {
                 ForEach(routes) { route in
                     routeCard(route)
                 }
             }
-            Text("Une pause en chemin compte dans la durée. Au-delà de \(QuoTravelRules.maxTripMinutes) min, j'ignore. Les trajets depuis chez toi ne sont pas mesurés : je ne crée pas de session au domicile.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -564,7 +538,7 @@ private struct TravelCalibrationContent: View {
                 .foregroundStyle(palette.textSecondary)
             Text(Formatting.duration(minutes: route.median))
                 .font(.title.weight(.bold).monospacedDigit())
-            Text(count == 1 ? "1 seul trajet mesuré, à prendre avec des pincettes."
+            Text(count == 1 ? "1 seul trajet mesuré."
                             : "\(count) trajets mesurés, de \(route.shortest) à \(route.longest) min.")
                 .font(.subheadline)
             comparison(route)
@@ -575,10 +549,9 @@ private struct TravelCalibrationContent: View {
     private func comparison(_ route: QuoRoute) -> some View {
         if let estimate = estimates[route.id] {
             if estimate < 0 {
-                Text("Plans n'a pas répondu. Réessaie avec du réseau.")
+                Text("Plans n'a pas répondu.")
                     .font(.footnote)
                 Button("Réessayer") { compare(route) }
-                    .frame(minHeight: 44)
             } else {
                 Text(differenceText(route.median - estimate, estimate: estimate))
                     .font(.subheadline)
@@ -586,7 +559,6 @@ private struct TravelCalibrationContent: View {
             }
         } else {
             Button(loading == route.id ? "Je demande à Plans" : "Comparer avec Plans") { compare(route) }
-                .frame(minHeight: 44)
                 .disabled(loading != nil)
         }
     }

@@ -6,7 +6,6 @@ import SwiftData
 struct LieuFusionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @Environment(\.palette) private var palette
     @Environment(GeofenceService.self) private var geofence
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \Place.name) private var places: [Place]
@@ -27,15 +26,12 @@ struct LieuFusionView: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Fusionner des lieux") {
-                Text("Coche les lieux qui sont en réalité le même endroit. Je garde le lieu qui a le plus de sessions et je lui rattache toutes les autres.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
                 PLTListGroup {
                     ForEach(places) { place in
                         PLTRow(symbol: selected.contains(place.uid) ? "checkmark.circle.fill" : place.type.symbolName,
                                tone: place.type.tone,
                                title: place.name,
-                               subtitle: "\(place.type.title), \(place.sessions.count) sessions",
+                               subtitle: "\(place.type.title), \(DonneesText.plural(place.sessions.count, "session", "sessions"))",
                                value: selected.contains(place.uid) ? "Choisi" : nil,
                                showsSeparator: place.id != places.last?.id,
                                action: { toggle(place.uid) })

@@ -2,7 +2,6 @@ import SwiftUI
 import SwiftData
 
 struct WeeklyReviewView: View {
-    @Environment(\.palette) private var palette
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
     @State private var week: Date
 
@@ -24,35 +23,17 @@ struct WeeklyReviewView: View {
         let pending = finished.filter(Self.needsReview)
 
         PLTScreen(title: "Revue de la semaine") {
-            HStack {
-                Button { week = PlanningRules.shiftWeek(week, by: -1, calendar: calendar) } label: {
-                    Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel("Semaine précédente")
-                Spacer()
-                Text(PlanningRules.weekTitle(weekStart: week, calendar: calendar))
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                Spacer()
-                Button { week = end } label: {
-                    Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel("Semaine suivante")
-                .disabled(end > Date())
+            DOPeriodNav(title: DonneesText.weekTitle(week, calendar: calendar), previousLabel: "Semaine précédente",
+                        nextLabel: "Semaine suivante", canGoForward: end <= Date()) { (delta: Int) in
+                week = PlanningRules.shiftWeek(week, by: delta, calendar: calendar)
             }
 
             PlannedWorkReviewSection(week: week)
 
             if pending.isEmpty {
-                PLTCard {
-                    Label(finished.isEmpty ? "Aucune session terminée" : "Sessions enregistrées vérifiées",
-                          systemImage: finished.isEmpty ? "calendar" : "checkmark.circle.fill")
-                        .font(.headline)
-                    if finished.isEmpty {
-                        Text("Les sessions à vérifier apparaîtront ici après leur fin.")
-                            .foregroundStyle(palette.textSecondary)
-                    }
-                }
+                PLTEmptyState(symbol: finished.isEmpty ? "calendar" : "checkmark.circle",
+                              title: finished.isEmpty ? "Aucune session terminée" : "Tout est vérifié",
+                              message: DonneesText.plural(finished.count, "session cette semaine-là", "sessions cette semaine-là"))
             } else {
                 PLTSectionHeader(title: pending.count == 1 ? "1 session à vérifier" : "\(pending.count) sessions à vérifier")
                 PLTListGroup {

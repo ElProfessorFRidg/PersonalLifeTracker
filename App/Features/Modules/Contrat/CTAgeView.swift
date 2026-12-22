@@ -3,16 +3,24 @@ import SwiftUI
 struct CTAgeView: View {
     /// Saisie par toi, jamais déduite. 0 : pas saisie.
     @AppStorage("plt.age_rules.birth") private var birthStamp: Double = 0
+    @State private var isTyping: Bool = false
+    @State private var draft: Date = Calendar.current.date(byAdding: .year, value: -18, to: Date()) ?? Date()
 
     var body: some View {
         PLTScreen(title: "Règles selon l'âge") {
-            if birthStamp == 0 {
-                PLTEmptyState(symbol: "birthday.cake", title: "Donne ta date de naissance",
-                              message: "Elle reste sur ton iPhone et sert seulement à choisir les bons repères.",
-                              actionTitle: "Saisir ma date") {
-                    let start: Date = Calendar.current.date(byAdding: .year, value: -18, to: Date()) ?? Date()
-                    birthStamp = start.timeIntervalSince1970
+            if birthStamp == 0 && isTyping {
+                PLTCard {
+                    DatePicker("Date de naissance", selection: $draft, in: ...Date(), displayedComponents: .date)
+                        .frame(minHeight: 44)
+                    Button("Voir mes repères") {
+                        birthStamp = draft.timeIntervalSince1970
+                        isTyping = false
+                    }
+                    .buttonStyle(.pltPrimary)
                 }
+            } else if birthStamp == 0 {
+                CTEmpty(symbol: "birthday.cake", title: "Il me faut ta date de naissance",
+                        actionTitle: "Saisir ma date") { isTyping = true }
             } else {
                 rules
                 FactsReader { facts in
@@ -33,13 +41,13 @@ struct CTAgeView: View {
 
     private var rules: some View {
         PLTCard {
-            Text("À ton âge (\(band.title.lowercased())), les repères sont :").font(.headline)
+            Text("Tes repères, \(band.title.lowercased())").font(.headline)
             ForEach(band.rules, id: \.self) { Text($0).font(.subheadline) }
-            CTNote(text: "Relevé le \(ContratLaw.checkedOn). Des dérogations existent : à vérifier avec ton contrat.")
+            CTNote(text: "À vérifier avec ton contrat. Relevé le \(ContratLaw.checkedOn).")
             CTSourceLink(source: band.source)
             CTSourceLink(source: ContratLaw.pauseSource)
             if let change = ContratAge.nextChange(birth: birth, after: Date(), calendar: Calendar.current) {
-                CTNote(text: "Ces repères changent le \(Formatting.dayTitle(change.date, calendar: Calendar.current)) (\(change.age) ans).")
+                CTNote(text: "Ça change le \(Formatting.dayTitle(change.date, calendar: Calendar.current)) (\(change.age) ans).")
             }
         }
     }
@@ -51,9 +59,9 @@ struct CTAgeView: View {
         let spans: [CTWorkSpan] = ContratWork.spans(facts: facts, now: now).filter { $0.start >= from }
         let list: [String] = ContratWork.ageAlerts(spans, band: band, calendar: Calendar.current)
         PLTCard {
-            Text("Depuis la semaine dernière, planning compris").font(.headline)
+            Text("Depuis la semaine dernière").font(.headline)
             if list.isEmpty {
-                CTNote(text: spans.isEmpty ? "Je ne sais pas encore : rien à comparer." : "Rien ne dépasse ces repères.")
+                CTNote(text: spans.isEmpty ? "Aucune heure à comparer." : "Rien ne dépasse ces repères.")
             }
             ForEach(Array(list.prefix(8).enumerated()), id: \.offset) { item in
                 Text(item.element).font(.subheadline)

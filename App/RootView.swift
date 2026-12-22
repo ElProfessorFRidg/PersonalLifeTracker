@@ -26,6 +26,7 @@ struct RootView: View {
                 .padding(.bottom, 64)
         }
         .environment(undoCenter)
+        .modifier(SaveFailureAlert())
         .modifier(SecurityOverlay())
         .pltTheme()
         .onChange(of: modules.isActive("place_discovery"), initial: true) { _, _ in

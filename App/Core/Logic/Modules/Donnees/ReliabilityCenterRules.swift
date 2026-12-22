@@ -43,20 +43,11 @@ enum CenterStatus: Equatable {
         case .fix: return "À régler"
         }
     }
-
-    var level: ReliabilityLevel {
-        switch self {
-        case .good: return .high
-        case .watch: return .mid
-        case .fix: return .low
-        }
-    }
 }
 
 enum ReliabilityCenterRules {
     static let maxActions: Int = 3
     static let oldBackupDays: Int = 7
-    static let rule: String = "À régler : la détection ne peut pas marcher (localisation ou lieu manquant). À surveiller : il reste au moins un point dans la liste. Très bonne : rien à faire."
 
     static func allActions(_ i: CenterInput) -> [CenterAction] {
         var list: [CenterAction] = []

@@ -58,19 +58,14 @@ struct OnboardingModulesStep: View {
     private var countText: String {
         let n: Int = OnboardingFlow.offeredEnabledCount(enabled: modules.enabledIDs)
         let total: Int = OnboardingFlow.offeredModuleIDs.count
-        if n == 0 { return "Seulement le noyau, rien en plus" }
-        return n == 1 ? "1 fonctionnalité en plus sur \(total)" : "\(n) fonctionnalités en plus sur \(total)"
+        return "\(DonneesText.plural(n, "active", "actives")) sur \(total)"
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            OnboardingTitle(title: "Qu'est-ce qui t'intéresse ?",
-                            lead: "Je te propose le réglage qui va à la plupart des gens. Coche ou décoche, tu pourras tout changer dans Réglages, Fonctionnalités.")
+            OnboardingTitle(title: "Qu'est-ce qui t'intéresse ?")
 
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text("Un préréglage")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.textSecondary)
                 Picker("Préréglage", selection: presetBinding) {
                     Text("Essentiel").tag(OnboardingPreset.essentiel)
                     Text("Complet").tag(OnboardingPreset.complet)
@@ -78,42 +73,6 @@ struct OnboardingModulesStep: View {
                 }
                 .pickerStyle(.segmented)
                 Text(countText)
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Toujours là")
-                PLTListGroup {
-                    HStack(spacing: Theme.Spacing.m) {
-                        Image(systemName: "lock")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(palette.accent)
-                            .frame(width: 36, height: 36)
-                            .background(palette.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            Text("Le noyau")
-                                .font(.body)
-                                .foregroundStyle(palette.textPrimary)
-                            Text("Tes lieux, la détection des arrivées et départs, tes sessions, ta journée et tes stats. Pas désactivable.")
-                                .font(.subheadline)
-                                .foregroundStyle(palette.textSecondary)
-                        }
-                        Spacer(minLength: Theme.Spacing.s)
-                        Text("Obligatoire")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(palette.accent)
-                            .padding(.horizontal, Theme.Spacing.s + Theme.Spacing.xxs)
-                            .padding(.vertical, Theme.Spacing.xs)
-                            .background(palette.accentSoft, in: Capsule())
-                    }
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .padding(.vertical, Theme.Spacing.s)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                }
-                Text("Rien lié à l'argent n'est obligatoire. Tu peux tout décocher en dessous.")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -127,19 +86,14 @@ struct OnboardingModulesStep: View {
                 PLTBanner(kind: .info, title: dependencyNote)
             }
 
-            VStack(spacing: Theme.Spacing.s) {
-                Button("Continuer", action: onContinue)
-                    .buttonStyle(.pltPrimary)
-                Text("Les étapes suivantes s'adaptent à ton choix.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
+            Button("Continuer", action: onContinue)
+                .buttonStyle(.pltPrimary)
         }
     }
 
     @ViewBuilder
     private func moduleGroup(title: String, ids: [String]) -> some View {
-        let defs: [ModuleDefinition] = ids.compactMap { ModuleRegistry.definition(for: $0) }
+        let defs: [ModuleDefinition] = ids.compactMap { ModuleRegistry.definition(for: $0) }.filter { $0.isAvailable }
         if !defs.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: title)
@@ -163,19 +117,9 @@ struct OnboardingModulesStep: View {
                     .frame(width: 36, height: 36)
                     .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    HStack(spacing: Theme.Spacing.s) {
-                        Text(name)
-                            .font(.body)
-                            .foregroundStyle(palette.textPrimary)
-                        if !def.isAvailable {
-                            PLTChip("Bientôt", kind: .neutral)
-                        }
-                    }
-                    Text(def.summary)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+                Text(name)
+                    .font(.body)
+                    .foregroundStyle(palette.textPrimary)
             }
         }
         .padding(.horizontal, Theme.Spacing.m)
@@ -189,7 +133,6 @@ struct OnboardingModulesStep: View {
                     .padding(.leading, Theme.Spacing.m)
             }
         }
-        .accessibilityHint(def.isAvailable ? "" : "Pas encore disponible, tu peux le pré-sélectionner.")
     }
 
     private func moduleBinding(_ id: String) -> Binding<Bool> {
@@ -199,9 +142,9 @@ struct OnboardingModulesStep: View {
                 let missing: Set<String> = newValue ? ModuleRules.missingRequirements(for: id, enabled: modules.enabledIDs) : []
                 let dependents: Set<String> = newValue ? [] : ModuleRules.activeDependents(of: id, enabled: modules.enabledIDs)
                 if !missing.isEmpty {
-                    dependencyNote = "J'ai aussi coché ce dont ce module a besoin (" + names(missing) + ")."
+                    dependencyNote = "Activé aussi : \(names(missing))"
                 } else if !dependents.isEmpty {
-                    dependencyNote = "Je coupe aussi ce qui en dépend (" + names(dependents) + ")."
+                    dependencyNote = "Coupé aussi : \(names(dependents))"
                 } else {
                     dependencyNote = ""
                 }

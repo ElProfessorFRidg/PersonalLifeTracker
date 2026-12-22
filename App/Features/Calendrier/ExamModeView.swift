@@ -38,14 +38,14 @@ struct ExamModeView: View {
             periodCard(period, now: now)
             skipBlock(period, now: now)
             examsSection(period, now: now)
-            effectsSection
+            quietMention
         } else {
             PLTEmptyState(symbol: "graduationcap",
                           title: "Pas de période d'examens",
-                          message: "Définis tes dates de révisions ou d'épreuves. Pendant la période, les rappels de nuit courte, de pause et de trajet se taisent.",
+                          message: "Révisions, bac blanc ou bac.",
                           actionTitle: "Définir ma période",
                           action: { showEdit = true })
-            effectsSection
+            quietMention
         }
     }
 
@@ -66,7 +66,7 @@ struct ExamModeView: View {
         }
         let name: String = period.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let range: String = SchoolCalendarRules.rangeText(start: period.startDay, end: period.endDay, calendar: calendar)
-        let rangeTitle: String = "D" + String(range.dropFirst())
+        let rangeTitle: String = DonneesText.capitalized(DonneesText.ordinal(range))
         return PLTCard {
             HStack {
                 Text(name.isEmpty ? "Période d'examens" : name)
@@ -90,16 +90,13 @@ struct ExamModeView: View {
     private func examsSection(_ period: ExamPeriod, now: Date) -> some View {
         let sorted: [ExamEntry] = period.exams.sorted { (a: ExamEntry, b: ExamEntry) -> Bool in return a.start < b.start }
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Épreuves")
+            PLTSectionHeader(title: "Épreuves", actionTitle: "Ajouter", action: { showEdit = true })
             if sorted.isEmpty {
-                Text("Aucune épreuve notée. Tu peux en ajouter en modifiant la période.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+                DOMention(text: "Aucune épreuve notée.")
             } else {
                 PLTListGroup {
                     ForEach(Array(sorted.enumerated()), id: \.element.id) { (index: Int, exam: ExamEntry) in
-                        PLTRow(symbol: "doc.text", tone: .study,
-                               title: exam.title.isEmpty ? "Épreuve" : exam.title,
+                        PLTRow(title: exam.title.isEmpty ? "Épreuve" : exam.title,
                                subtitle: ExamModeRules.examText(exam, now: now, calendar: calendar),
                                value: Formatting.clock(exam.start, calendar: calendar),
                                showsSeparator: index < sorted.count - 1)
@@ -113,12 +110,12 @@ struct ExamModeView: View {
     private func skipBlock(_ period: ExamPeriod, now: Date) -> some View {
         if ExamModeRules.periodText(period, now: now, calendar: calendar) != nil {
             if ExamModeRules.isSkipped(skippedDay: skippedDay, now: now, calendar: calendar) {
-                PLTBanner(kind: .info, title: "Rien pour aujourd'hui", actionTitle: "Remettre", action: {
+                PLTBanner(kind: .info, title: "Compte à rebours masqué aujourd'hui", actionTitle: "Remettre", action: {
                     ExamModeStore().clearSkip()
                     skippedDay = nil
                 })
             } else {
-                Button("Pas aujourd'hui") {
+                Button("Masquer le compte à rebours aujourd'hui") {
                     let store: ExamModeStore = ExamModeStore()
                     store.skipToday(now: now, calendar: calendar)
                     skippedDay = store.skippedDay
@@ -128,17 +125,9 @@ struct ExamModeView: View {
         }
     }
 
-    private var effectsSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ce que ça change")
-            PLTListGroup {
-                PLTRow(symbol: "bell.slash", tone: .neutral, title: "Moins de rappels",
-                       subtitle: "Nuit courte, pauses et trajet se taisent. Les autres réglages ne changent pas.")
-                PLTRow(symbol: "hand.raised", tone: .neutral, title: "Pas aujourd'hui",
-                       subtitle: "Cache le compte à rebours de l'Accueil pour la journée, sans conséquence.",
-                       showsSeparator: false)
-            }
-        }
+    /// Conséquence cachée de la période : des rappels ne partent plus.
+    private var quietMention: some View {
+        DOMention(text: "Pendant la période, pas de rappel de nuit courte, de pause ni de trajet.")
     }
 }
 

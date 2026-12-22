@@ -91,13 +91,13 @@ enum RecoveryApplier {
         if !session.note.contains(RecoveryText.noteMarker) {
             session.note = session.note.isEmpty ? RecoveryText.noteMarker : session.note + " " + RecoveryText.noteMarker
         }
-        try? context.save()
+        context.saveOrReport()
         store.savePending(nil)
         undo?.register(message: "Fin de session reconstituée") {
             session.endDate = previousEnd
             session.isConfirmed = previousConfirmed
             session.note = previousNote
-            try? context.save()
+            context.saveOrReport()
             store.savePending(plan)
         }
         return true

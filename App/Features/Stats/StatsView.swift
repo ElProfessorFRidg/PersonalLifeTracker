@@ -63,7 +63,7 @@ struct StatsView: View {
     var body: some View {
         let current: StatsResult = result
         return PLTScreen(title: "Statistiques", hidesNavigationBar: true) {
-            PLTRootHeader(eyebrow: periodTitle, title: "Statistiques") {
+            PLTRootHeader(eyebrow: "Tes heures", title: "Statistiques") {
                 NavigationLink {
                     ReglagesView()
                 } label: {
@@ -79,6 +79,7 @@ struct StatsView: View {
             controls
             if current.isEmpty {
                 emptySection
+                if unconfirmedCount > 0 { unconfirmedLink }
             } else {
                 totalsSection(current)
                 chartSection(current)
@@ -100,45 +101,19 @@ struct StatsView: View {
             }
             .pickerStyle(.segmented)
 
-            HStack {
-                Button {
-                    offset -= 1
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(period == .week ? "Semaine précédente" : "Mois précédent")
-                Spacer(minLength: Theme.Spacing.s)
-                Text(periodTitle)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Theme.Spacing.s)
-                Button {
-                    offset += 1
-                } label: {
-                    Image(systemName: "chevron.right")
-                        .frame(width: 44, height: 44)
-                }
-                .disabled(offset >= 0)
-                .accessibilityLabel(period == .week ? "Semaine suivante" : "Mois suivant")
+            DOPeriodNav(title: periodTitle,
+                        previousLabel: period == .week ? "Semaine précédente" : "Mois précédent",
+                        nextLabel: period == .week ? "Semaine suivante" : "Mois suivant",
+                        canGoForward: offset < 0) { (delta: Int) in
+                offset = min(0, offset + delta)
             }
-
-            Text("Base de calcul")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(palette.textSecondary)
             Picker("Base de calcul", selection: baseBinding) {
                 ForEach(CalculationBase.allCases) { b in
                     Text(b.title).tag(b)
                 }
             }
             .pickerStyle(.segmented)
-            Text(settings.calculationBase == .fullHours
-                 ? "Heures pleines : 17:56 compte comme 18:00. Ton heure exacte reste toujours gardée."
-                 : "Heure exacte : 17:56 compte comme 17:56, à la minute près.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            .accessibilityHint("En heures pleines, 17:56 compte comme 18:00")
         }
     }
 
@@ -160,57 +135,56 @@ struct StatsView: View {
                 f.dateFormat = "d"
                 let a: String = f.string(from: r.start)
                 f.dateFormat = "d MMMM"
-                return "Du \(a) au \(f.string(from: last))"
+                return DonneesText.ordinal("Du \(a) au \(f.string(from: last))")
             }
             f.dateFormat = "d MMM"
-            return "Du \(f.string(from: r.start)) au \(f.string(from: last))"
+            return DonneesText.ordinal("Du \(f.string(from: r.start)) au \(f.string(from: last))")
         }
     }
 
     // MARK: Vide
 
     private var emptySection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTCard {
-                PLTEmptyState(symbol: "chart.bar",
-                              title: "Rien à compter sur cette période.",
-                              message: "Dès une session de taf ou de cours, tes heures apparaissent ici. Pas besoin de remplir quoi que ce soit.")
-            }
-            Text("Je ne dessine aucun graphique sans vraies données. Pas de faux zéros.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-        }
+        PLTEmptyState(symbol: "chart.bar", title: "Rien sur cette période", message: "Aucune session de taf ou de cours confirmée.")
     }
 
     // MARK: Totaux
 
-    private func note(exact: Int, retained: Int) -> String {
-        if settings.calculationBase == .fullHours {
-            return "Heures pleines, exact \(Formatting.duration(seconds: exact))"
-        }
-        return "Heure exacte"
+    /// L'écart avec l'exact, seulement quand la base arrondit.
+    private func note(exact: Int) -> String? {
+        if settings.calculationBase != .fullHours { return nil }
+        return DonneesText.glued("Exact \(Formatting.duration(seconds: exact))")
     }
 
     private func totalsSection(_ r: StatsResult) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Totaux")
             HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                StatTile(label: "Taf", value: Formatting.duration(seconds: r.workSeconds),
-                         note: note(exact: r.workExactSeconds, retained: r.workSeconds), tone: .work)
-                StatTile(label: "Cours", value: Formatting.duration(seconds: r.studySeconds),
-                         note: note(exact: r.studyExactSeconds, retained: r.studySeconds), tone: .study)
+                StatTile(label: "Taf", value: DonneesText.glued(Formatting.duration(seconds: r.workSeconds)),
+                         note: note(exact: r.workExactSeconds), tone: .work)
+                StatTile(label: "Cours", value: DonneesText.glued(Formatting.duration(seconds: r.studySeconds)),
+                         note: note(exact: r.studyExactSeconds), tone: .study)
             }
-            if r.hasLive || offset == 0 {
-                PLTBanner(kind: .info,
-                          title: offset == 0 ? "Cette période n'est pas finie" : "Une session tourne",
-                          message: "Le total bouge jusqu'à la fin de tes sessions en cours.")
+            if r.hasLive {
+                DOMention(text: "Session en cours comprise.")
             }
             if r.hasProvisional {
-                PLTBanner(kind: .warning,
-                          title: "Une heure est à confirmer",
-                          message: "Une session a un début ou une fin dans la zone de doute. Son heure exacte est comptée en attendant ton choix.")
+                DOMention(text: "Une heure reste à choisir, comptée exacte en attendant.")
+            }
+            if unconfirmedCount > 0 {
+                unconfirmedLink
             }
         }
+    }
+
+    private var unconfirmedLink: some View {
+        NavigationLink {
+            SessionsView()
+        } label: {
+            PLTListGroup {
+                PLTRow(title: "Pas comptées", value: "\(unconfirmedCount) à confirmer", showsChevron: true, showsSeparator: false)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Graphique
@@ -224,12 +198,23 @@ struct StatsView: View {
                 HStack(spacing: Theme.Spacing.m) {
                     legendItem(color: palette.work, text: "Taf")
                     legendItem(color: palette.study, text: "Cours")
+                    if r.hasLive {
+                        liveLegend
+                    }
                 }
                 .accessibilityHidden(true)
-                Text("Chaque barre est à l'échelle, de 0 à \(axis) h. Une barre vide dans un contour est une session en cours.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
+        }
+    }
+
+    private var liveLegend: some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .strokeBorder(palette.textSecondary, lineWidth: 1.5)
+                .frame(width: 12, height: 12)
+            Text("En cours")
+                .font(.footnote)
+                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -250,21 +235,18 @@ struct StatsView: View {
         let workAvg: Int = StatsAggregator.averagePerActiveDay(totalSeconds: r.workSeconds, activeDays: r.workDayCount)
         let studyAvg: Int = StatsAggregator.averagePerActiveDay(totalSeconds: r.studySeconds, activeDays: r.studyDayCount)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Moyennes")
+            PLTSectionHeader(title: "Moyenne par jour")
             PLTListGroup {
                 PLTRow(symbol: ActivityType.work.symbolName, tone: .work,
-                       title: "Taf, moyenne par jour",
-                       subtitle: "\(r.workDayCount) jours avec une session",
+                       title: "Taf",
+                       subtitle: "Sur \(DonneesText.plural(r.workDayCount, "jour travaillé", "jours travaillés"))",
                        value: r.workDayCount == 0 ? "0 h" : Formatting.duration(seconds: workAvg))
                 PLTRow(symbol: ActivityType.education.symbolName, tone: .study,
-                       title: "Cours, moyenne par jour",
-                       subtitle: "\(r.studyDayCount) jours avec une session",
+                       title: "Cours",
+                       subtitle: "Sur \(DonneesText.plural(r.studyDayCount, "jour de cours", "jours de cours"))",
                        value: r.studyDayCount == 0 ? "0 h" : Formatting.duration(seconds: studyAvg),
                        showsSeparator: false)
             }
-            Text("Les jours sans session ne tirent pas la moyenne vers le bas.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -272,15 +254,16 @@ struct StatsView: View {
         let prev: StatsResult = previousResult
         let what: String = period == .week ? "la semaine d'avant" : "le mois d'avant"
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Évolution")
+            PLTSectionHeader(title: "Par rapport à \(what)")
+            if offset == 0 {
+                DOMention(text: "Période pas encore finie.")
+            }
             PLTListGroup {
                 PLTRow(symbol: ActivityType.work.symbolName, tone: .work,
                        title: "Taf",
-                       subtitle: "Par rapport à \(what)",
                        value: StatsAggregator.signedDuration(seconds: r.workSeconds - prev.workSeconds))
                 PLTRow(symbol: ActivityType.education.symbolName, tone: .study,
                        title: "Cours",
-                       subtitle: "Par rapport à \(what)",
                        value: StatsAggregator.signedDuration(seconds: r.studySeconds - prev.studySeconds),
                        showsSeparator: false)
             }
@@ -298,18 +281,10 @@ struct StatsView: View {
             if modules.isActive("share_summary") {
                 ShareLink(item: shareText) {
                     Label("Partager mes heures", systemImage: "square.and.arrow.up")
-                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
+                .buttonStyle(.pltSecondary)
                 .accessibilityLabel("Partager mes heures")
             }
-            if unconfirmedCount > 0 {
-                PLTBanner(kind: .info,
-                          title: unconfirmedCount == 1 ? "1 session à confirmer n'est pas comptée" : "\(unconfirmedCount) sessions à confirmer ne sont pas comptées",
-                          message: "Elles entrent dans les totaux dès que tu les confirmes.")
-            }
-            Text("Les courses, les trajets et le reste ne sont pas comptés dans ces totaux.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 }

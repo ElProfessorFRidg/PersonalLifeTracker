@@ -82,14 +82,10 @@ struct CongesView: View {
     private var disabledContent: some View {
         PLTCard {
             PLTEmptyState(symbol: "sun.max",
-                          title: "Congés payés, c'est optionnel.",
-                          message: "Tant que ce module est éteint, l'app ne compte pas tes congés. Rien ne manque pour suivre tes heures.",
-                          actionTitle: "Activer Congés payés",
+                          title: "Congés payés désactivés",
+                          actionTitle: "Activer",
                           action: { modules.setEnabled("leave", true) })
         }
-        Text("Ce module a besoin d'Emploi : il s'allume avec.")
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
     }
 
     // MARK: Pas de contrat
@@ -98,12 +94,14 @@ struct CongesView: View {
     private var noContractContent: some View {
         PLTCard {
             PLTEmptyState(symbol: "doc.text",
-                          title: "Pas de contrat pour l'instant.",
-                          message: "Pour estimer tes congés, j'ai besoin des dates de ton contrat. Ajoute-le dans Emploi, puis reviens ici.")
+                          title: "Pas encore de contrat")
+            NavigationLink {
+                EmploiView()
+            } label: {
+                Text("Aller dans Emploi")
+            }
+            .buttonStyle(.pltPrimary)
         }
-        Text("Les chiffres de ce module sont des estimations. Ta fiche de paie fait foi.")
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
     }
 
     // MARK: Module activé
@@ -119,42 +117,28 @@ struct CongesView: View {
         if employers.count > 1 {
             employerPicker
         }
-        balanceCard(balance: balance, employerName: employer.name)
+        balanceCard(balance: balance)
         if balance.isOverdrawn {
             PLTBanner(kind: .warning,
-                      title: "Tu as posé plus de jours que tu n'en as acquis.",
-                      message: "Dépassement estimé : \(CongesFormat.days(balance.overdrawnBy)). Compare avec ta fiche de paie, ton calcul peut différer.")
+                      title: "\(CongesFormat.days(balance.overdrawnBy)) de plus que ton acquis estimé")
         }
         if balance.risk.isAlert {
             PLTBanner(kind: .warning,
-                      title: "Ta période se termine le \(CongesFormat.longDate(balance.risk.expiryDate)).",
-                      message: "Il te resterait \(CongesFormat.days(balance.risk.daysAtRisk)) non posés. Selon ton entreprise, ils peuvent être reportés ou perdus : vérifie auprès d'elle.")
+                      title: "\(CongesFormat.days(balance.risk.daysAtRisk)) à poser avant le \(CongesFormat.longDate(balance.risk.expiryDate))",
+                      message: "Report possible ou non selon ton entreprise, à vérifier.")
         }
         listSection(list: list)
         Button("Poser un congé") { route = CongesRoute(entry: nil) }
             .buttonStyle(.pltPrimary)
-        Button("Règles de calcul") { showParams = true }
-            .buttonStyle(.pltSecondary)
-        Text("Estimation indicative, pas un droit garanti. Jours fériés non retirés, périodes assimilées à du travail non gérées. Ta fiche de paie et ta convention collective font foi.")
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
     }
 
     private var employerPicker: some View {
         PLTCard {
-            HStack {
-                Text("Employeur")
-                    .font(.body)
-                    .foregroundStyle(palette.textPrimary)
-                Spacer(minLength: Theme.Spacing.s)
-                Picker("Employeur", selection: employerBinding) {
-                    ForEach(employers) { (e: Employer) in
-                        Text(e.name).tag(e.uid)
-                    }
+            PLTPickerRow("Employeur", selection: employerBinding) {
+                ForEach(employers) { (e: Employer) in
+                    Text(e.name).tag(e.uid)
                 }
-                .pickerStyle(.menu)
             }
-            .frame(minHeight: 44)
         }
     }
 
@@ -165,29 +149,26 @@ struct CongesView: View {
         )
     }
 
-    private func balanceCard(balance: LeaveBalance, employerName: String) -> some View {
+    private func balanceCard(balance: LeaveBalance) -> some View {
         let headline: String = balance.isOverdrawn
-            ? "Tu es à \(CongesFormat.number(balance.remaining)) jours (estimation)"
+            ? "Solde : \(CongesFormat.days(balance.remaining))"
             : "Il te reste \(CongesFormat.days(balance.remaining))"
-        let periodText: String = "Période du \(CongesFormat.date(balance.period.start)) au \(CongesFormat.date(balance.period.end))"
+        let unit: String = params.unit == .ouvrable ? "jours ouvrables" : "jours ouvrés"
         return PLTCard {
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                Text(headline)
-                    .font(.title2.weight(.bold).monospacedDigit())
-                    .foregroundStyle(balance.isOverdrawn ? palette.danger : palette.textPrimary)
-                    .accessibilityLabel(headline)
-                Text("\(employerName). \(periodText). Estimation à comparer avec ta fiche de paie.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-                HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                    StatTile(label: "Acquis", value: CongesFormat.number(balance.acquired), note: "estimé", tone: .work)
-                    StatTile(label: "Pris", value: CongesFormat.number(balance.taken), note: "jusqu'à aujourd'hui", tone: .neutral)
-                    StatTile(label: "Prévus", value: CongesFormat.number(balance.planned), note: "à venir", tone: .accent)
-                }
-                Text("En \(params.unit == .ouvrable ? "jours ouvrables" : "jours ouvrés"). Règles par défaut à vérifier.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+            Text(headline)
+                .font(.title2.weight(.bold).monospacedDigit())
+                .foregroundStyle(balance.isOverdrawn ? palette.danger : palette.textPrimary)
+            Text(CongesFormat.range(start: balance.period.start, end: balance.period.end, calendar: calendar))
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
+            HStack(alignment: .top, spacing: Theme.Spacing.s) {
+                StatTile(label: "Acquis", value: CongesFormat.number(balance.acquired), tone: .work)
+                StatTile(label: "Pris", value: CongesFormat.number(balance.taken), tone: .neutral)
+                StatTile(label: "Prévus", value: CongesFormat.number(balance.planned), tone: .accent)
             }
+            DOMention(text: "Estimation en \(unit)",
+                      detail: "Jours fériés non retirés, absences assimilées à du travail non gérées. Ta fiche de paie et ta convention collective font foi.")
+            Button("Règles de calcul") { showParams = true }
         }
     }
 
@@ -198,8 +179,7 @@ struct CongesView: View {
             if list.isEmpty {
                 PLTCard {
                     PLTEmptyState(symbol: "calendar",
-                                  title: "Aucun congé posé.",
-                                  message: "Pose tes jours pris ou prévus : le solde se met à jour tout seul.")
+                                  title: "Aucun congé posé")
                 }
             } else {
                 PLTListGroup {
@@ -274,22 +254,22 @@ struct CongesView: View {
             entry.kindRaw = kind.rawValue
             entry.note = note
             if entry.employerUID == nil { entry.employerUID = employer.uid }
-            try? ctx.save()
+            ctx.saveOrReport()
             undoCenter?.register(message: "Congé modifié") {
                 entry.startDay = oldStart
                 entry.endDay = oldEnd
                 entry.kindRaw = oldKind
                 entry.note = oldNote
                 entry.employerUID = oldEmployer
-                try? ctx.save()
+                ctx.saveOrReport()
             }
         } else {
             let created: LeaveEntry = LeaveEntry(startDay: s, endDay: e, kindRaw: kind.rawValue, note: note, employerUID: employer.uid)
             ctx.insert(created)
-            try? ctx.save()
+            ctx.saveOrReport()
             undoCenter?.register(message: "Congé ajouté") {
                 ctx.delete(created)
-                try? ctx.save()
+                ctx.saveOrReport()
             }
         }
     }
@@ -305,13 +285,13 @@ struct CongesView: View {
         let employerUID: UUID? = entry.employerUID
         let createdAt: Date = entry.createdAt
         ctx.delete(entry)
-        try? ctx.save()
+        ctx.saveOrReport()
         undoCenter?.register(message: message) {
             let restored: LeaveEntry = LeaveEntry(startDay: start, endDay: end, kindRaw: kindRaw, note: note, employerUID: employerUID)
             restored.uid = uid
             restored.createdAt = createdAt
             ctx.insert(restored)
-            try? ctx.save()
+            ctx.saveOrReport()
         }
     }
 }

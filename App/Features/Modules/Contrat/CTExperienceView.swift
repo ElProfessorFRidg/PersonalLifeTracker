@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CTExperienceView: View {
     @State private var past: [CTExperience] = []
+    @State private var isAdding: Bool = false
     @State private var draft: CTExperience = CTExperience(role: "", organisation: "")
 
     private static let store: JSONFileStore<[CTExperience]> = JSONFileStore<[CTExperience]>(fileName: "module_experience_log.json")
@@ -38,48 +39,50 @@ struct CTExperienceView: View {
     private func measured(_ facts: AppFacts) -> some View {
         let lines: [String] = sentences(facts)
         if lines.isEmpty {
-            PLTEmptyState(symbol: "star", title: "Pas encore d'heures confirmées",
-                          message: "Dès que tu as des sessions de taf confirmées, je prépare une phrase de CV factuelle.")
+            CTEmpty(symbol: "star", title: "Pas encore d'heures de taf confirmées")
         } else {
             ForEach(lines, id: \.self) { line in
                 PLTCard {
                     Text(line).textSelection(.enabled)
-                    ShareLink("Partager", item: line).frame(minHeight: 44)
+                    ShareLink("Partager", item: line)
                 }
             }
         }
     }
 
+    @ViewBuilder
     private var manual: some View {
-        ForEach(past) { e in
-            PLTCard {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading) {
-                        Text("\(e.role), \(e.organisation)").font(.headline)
-                        CTNote(text: e.period)
-                        if !e.missions.isEmpty { Text(e.missions).font(.subheadline) }
-                    }
-                    Spacer()
-                    CTDeleteButton(what: "cette expérience") {
-                        past.removeAll { $0.id == e.id }
-                        CTExperienceView.store.save(past)
+        if !past.isEmpty {
+            PLTListGroup {
+                ForEach(past) { e in
+                    HStack(spacing: 0) {
+                        PLTRow(title: "\(e.role), \(e.organisation)", subtitle: detail(e), showsSeparator: e.id != past.last?.id)
+                        CTDeleteButton(what: "cette expérience") {
+                            past.removeAll { $0.id == e.id }
+                            CTExperienceView.store.save(past)
+                        }
                     }
                 }
             }
         }
+    }
+
+    private func detail(_ e: CTExperience) -> String? {
+        let parts: [String] = [e.period, e.missions].filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n")
     }
 
     private var form: some View {
-        PLTCard {
-            Text("Ajouter une expérience passée").font(.headline)
-            TextField("Poste (stage, job d'été...)", text: $draft.role).textFieldStyle(.roundedBorder)
-            TextField("Structure", text: $draft.organisation).textFieldStyle(.roundedBorder)
-            TextField("Période", text: $draft.period).textFieldStyle(.roundedBorder)
-            TextField("Missions", text: $draft.missions, axis: .vertical).textFieldStyle(.roundedBorder)
+        CTAddForm("Ajouter une expérience", isOpen: $isAdding) {
+            TextField("Poste (stage, job d'été...)", text: $draft.role).textFieldStyle(.plt)
+            TextField("Structure", text: $draft.organisation).textFieldStyle(.plt)
+            TextField("Période", text: $draft.period).textFieldStyle(.plt)
+            TextField("Missions", text: $draft.missions, axis: .vertical).textFieldStyle(.plt)
             Button("Ajouter") {
                 past.append(draft)
                 CTExperienceView.store.save(past)
                 draft = CTExperience(role: "", organisation: "")
+                isAdding = false
             }
             .buttonStyle(.pltPrimary)
             .disabled(draft.role.isEmpty || draft.organisation.isEmpty)

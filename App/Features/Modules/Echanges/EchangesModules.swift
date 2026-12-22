@@ -39,6 +39,6 @@ enum EchangesModules: ModuleGroup {
         guard let first = EchSwapRules.due(mine, now: now, days: 3, calendar: calendar).first, let due = first.dueDate else { return nil }
         return ModuleNudge(id: "shift_swaps-\(first.id.uuidString)", moduleID: "shift_swaps", priority: 70,
                            symbol: "arrow.left.arrow.right.circle", title: "Échange à rendre",
-                           message: "\(first.person) : avant le \(Formatting.dayTitle(due, calendar: calendar)).")
+                           message: "\(first.person) : avant le \(DonneesText.dayTitle(due, calendar: calendar)).")
     }
 }

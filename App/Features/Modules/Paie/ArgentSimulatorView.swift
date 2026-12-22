@@ -30,6 +30,8 @@ private struct ArgentSimulatorBody: View {
         return PayCalculator.parseAmount(rateText).map { PayMath.double($0) }
     }
 
+    private var isChanged: Bool { return !slots.isEmpty || simulatedRate != nil }
+
     private var weekStart: Date {
         return FactPeriods.week(ctx.now, calendar: ctx.calendar, offset: weekOffset).start
     }
@@ -41,9 +43,13 @@ private struct ArgentSimulatorBody: View {
         let simulatedHours: String = ArgentFormat.hours(result.simulated.seconds)
         let currentHours: String = ArgentFormat.hours(result.current.seconds)
         let gapText: String = (gap >= 0 ? "+" : "") + money.text(gap)
-        ArgentHeadline(label: "Semaine du " + ArgentPeriod.dayText(weekStart, calendar: ctx.calendar),
-                       value: money.about(result.simulated.netCents),
-                       note: "\(simulatedHours) au lieu de \(currentHours), soit \(gapText) net.")
+        let label: String = "Semaine du " + ArgentPeriod.dayText(weekStart, calendar: ctx.calendar)
+        if !isChanged && result.current.seconds == 0 {
+            ArgentHeadline(label: label, value: "Aucune heure", note: "Ajoute un créneau pour voir ce qu'il rapporte.")
+        } else {
+            ArgentHeadline(label: label, value: money.about(result.simulated.netCents),
+                           note: isChanged ? "\(simulatedHours) au lieu de \(currentHours), soit \(gapText) net." : "\(currentHours), net estimé.")
+        }
         Picker("Semaine", selection: $weekOffset) {
             Text("Cette semaine").tag(0)
             Text("La suivante").tag(1)
@@ -51,9 +57,9 @@ private struct ArgentSimulatorBody: View {
         .pickerStyle(.segmented)
         slotList
         addCard
-        breakdown(result.simulated)
-        scenarios
-        ArgentNote("Estimation indicative avant impôt. Sans les primes mensuelles ni les alertes de repos. Rien n'est ajouté à tes sessions ni à ton planning.")
+        if result.simulated.seconds > 0 { breakdown(result.simulated) }
+        if isChanged || !data.scenarios.isEmpty { scenarios }
+        ArgentNote("Estimation avant impôt, sans les primes mensuelles.")
     }
 
     @ViewBuilder
@@ -61,10 +67,16 @@ private struct ArgentSimulatorBody: View {
         if !slots.isEmpty {
             PLTListGroup {
                 ForEach(slots) { (slot: ArgentSimSlot) in
-                    PLTRow(symbol: "minus.circle", tone: .danger,
-                           title: ArgentSimulatorBody.dayNames[slot.weekday],
-                           subtitle: "De \(slot.startHour) h, pendant \(slot.hours) h. Touche pour retirer.",
-                           action: { slots.removeAll { $0.id == slot.id } })
+                    HStack(spacing: 0) {
+                        PLTRow(title: ArgentSimulatorBody.dayNames[slot.weekday],
+                               value: "\(slot.startHour) h à \((slot.startHour + slot.hours) % 24) h", showsSeparator: slot.id != slots.last?.id)
+                        Button {
+                            slots.removeAll { $0.id == slot.id }
+                        } label: {
+                            Image(systemName: "xmark").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Retirer le créneau du \(ArgentSimulatorBody.dayNames[slot.weekday].lowercased())")
+                    }
                 }
             }
         }
@@ -72,28 +84,26 @@ private struct ArgentSimulatorBody: View {
 
     private var addCard: some View {
         PLTCard {
-            Picker("Jour", selection: $weekday) {
+            PLTPickerRow("Jour", selection: $weekday) {
                 ForEach(0..<7, id: \.self) { (i: Int) in
                     Text(ArgentSimulatorBody.dayNames[i]).tag(i)
                 }
             }
-            .frame(minHeight: 44)
-            Stepper("Début à \(startHour) h", value: $startHour, in: 0...23)
-                .frame(minHeight: 44)
-            Stepper("Durée \(hours) h", value: $hours, in: 1...12)
-                .frame(minHeight: 44)
+            PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23)
+            PLTStepperRow("Durée", valueText: "\(hours) h", value: $hours, in: 1...12)
             Button("Ajouter ce créneau") {
                 slots.append(ArgentSimSlot(weekday: weekday, startHour: startHour, hours: hours))
             }
             .buttonStyle(.pltPrimary)
-            ArgentField(label: "Et avec un autre taux brut (facultatif)", text: $rateText)
+            ArgentField(label: "Taux horaire brut", text: $rateText,
+                        placeholder: ArgentFormat.rate(ctx.job.rate(on: weekStart, calendar: ctx.calendar)))
         }
     }
 
     private func breakdown(_ e: ArgentEstimate) -> some View {
         PLTListGroup {
             PLTRow(title: "Brut de base", value: money.about(e.baseGrossCents))
-            PLTRow(title: "Majorations", subtitle: ctx.config.packName, value: money.about(e.majorationCents))
+            PLTRow(title: "Majorations", value: money.about(e.majorationCents))
             PLTRow(title: "Primes par heure ou jour", value: money.about(e.premiumGrossCents + e.premiumNetCents),
                    showsSeparator: false)
         }
@@ -108,7 +118,6 @@ private struct ArgentSimulatorBody: View {
                         slots = s.slots
                         rateText = s.rate.map { String($0).replacingOccurrences(of: ".", with: ",") } ?? ""
                     }
-                    .frame(minHeight: 44)
                     Spacer()
                     Button {
                         data.scenarios.removeAll { $0.id == s.id }

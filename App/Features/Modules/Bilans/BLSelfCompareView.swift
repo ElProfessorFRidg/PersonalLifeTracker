@@ -9,7 +9,6 @@ struct BLSelfCompareView: View {
                     card(facts, activity: .education, verb: "tu as eu cours")
                 }
             }
-            CTNote(text: "Le mois en cours est comparé à la même tranche des 3 mois d'avant, sur les sessions confirmées.")
         }
     }
 
@@ -18,12 +17,12 @@ struct BLSelfCompareView: View {
         if let c = BilansStats.monthComparison(facts: facts, activity: activity, now: Date(), calendar: Calendar.current) {
             PLTCard {
                 Text(sentence(c, verb: verb)).font(.headline)
-                CTNote(text: "\(Formatting.duration(minutes: c.current)) contre \(Formatting.duration(minutes: c.average)) en moyenne sur \(c.periods) mois.")
+                CTNote(text: "\(Formatting.duration(minutes: c.current)) contre \(Formatting.duration(minutes: c.average)) en moyenne à la même date sur \(c.periods) mois.")
             }
         } else {
             PLTCard {
                 Text(activity.title).font(.headline)
-                CTNote(text: "Je ne sais pas encore : il me faut au moins 2 mois passés avec des données.")
+                CTNote(text: "Il faut au moins 2 mois passés avec des données.")
             }
         }
     }

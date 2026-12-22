@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Détail d'une fonctionnalité (prototype 71_module.html) : ce qu'elle fait, son étape, ce qu'il lui faut,
-/// ce qui en dépend, et ce qui se passe quand elle est coupée.
+/// Détail d'une fonctionnalité : ce qu'elle fait, l'interrupteur, ce qu'il lui faut et ce qui se coupe avec elle.
 struct ModuleDetailView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
@@ -21,7 +20,7 @@ struct ModuleDetailView: View {
             PLTScreen(title: "Fonctionnalité") {
                 PLTEmptyState(symbol: "questionmark.circle",
                               title: "Je ne connais pas cette fonctionnalité.",
-                              message: "Reviens à la liste et choisis-en une autre.")
+                              message: "Choisis-en une autre dans la liste.")
             }
         }
     }
@@ -52,20 +51,9 @@ struct ModuleDetailView: View {
                     .font(.body)
                     .foregroundStyle(palette.textSecondary)
                 if module.isMandatory {
-                    Text("Toujours actif, tu ne peux pas le couper.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
+                    EmptyView()
                 } else {
-                    Toggle(isOn: switchBinding(for: module)) {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            Text("Activer cette fonction")
-                                .font(.body)
-                                .foregroundStyle(palette.textPrimary)
-                            Text(module.isAvailable ? "Tu peux la couper quand tu veux." : "Pas encore disponible, elle arrive bientôt.")
-                                .font(.subheadline)
-                                .foregroundStyle(palette.textSecondary)
-                        }
-                    }
+                    Toggle("Activer", isOn: switchBinding(for: module))
                     .disabled(!module.isAvailable)
                     .frame(minHeight: 44)
                 }
@@ -73,27 +61,26 @@ struct ModuleDetailView: View {
             if !missing.isEmpty && !module.isMandatory {
                 PLTBanner(kind: .warning,
                           title: "Il lui faut : " + missing.map { $0.title }.joined(separator: ", "),
-                          message: "Sans ça, cette fonction ne sait pas sur quoi se baser. Si tu l'actives, je les active avec.")
+                          message: "Activés avec elle.")
             }
             if isOn && ModuleScreens.hasScreen(module.id) {
                 NavigationLink {
                     ModuleScreenHost(moduleID: module.id)
                 } label: {
                     PLTListGroup {
-                        PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: "Ouvrir",
-                               subtitle: ModuleIcons.shortTitle(for: module), showsChevron: true, showsSeparator: false)
+                        PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: "Ouvrir", showsChevron: true, showsSeparator: false)
                     }
                 }
                 .buttonStyle(.plain)
             }
-            infoSection(module: module)
-            relationSection(title: "Ce qu'il lui faut",
-                            empty: "Rien. Elle marche toute seule.",
-                            items: requirements)
-            relationSection(title: "Ce qui en dépend",
-                            empty: "Aucune autre fonction ne dépend d'elle.",
-                            items: dependents)
-            offSection(module: module, dependents: dependents)
+            relationSection(title: "Ce qu'il lui faut", items: requirements)
+            relationSection(title: "Se coupe avec elle", items: dependents)
+            if module.id == "place_discovery" {
+                DOMention(text: "Plans reçoit la position des arrêts pour trouver leur adresse.")
+            }
+            if !module.isMandatory {
+                DOMention(text: "La couper ne supprime aucune donnée.")
+            }
         }
         .sheet(item: $pending) { request in
             ModuleChangeSheet(request: request) {
@@ -105,7 +92,6 @@ struct ModuleDetailView: View {
 
     private func statusText(module: ModuleDefinition, isOn: Bool) -> String {
         if module.isMandatory { return "Toujours actif" }
-        if !module.isAvailable { return "Bientôt" }
         return isOn ? "Activée" : "Coupée"
     }
 
@@ -122,66 +108,19 @@ struct ModuleDetailView: View {
         )
     }
 
-    private func infoSection(module: ModuleDefinition) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ce que ça fait")
-            PLTListGroup {
-                PLTRow(symbol: "text.alignleft", tone: .neutral, title: module.summary)
-                PLTRow(symbol: "flag.checkered", tone: .neutral,
-                       title: "Étape de livraison",
-                       value: "\(module.step)",
-                       showsSeparator: false)
-            }
-            Text(module.id == "place_discovery"
-                 ? "L’historique reste sur ton iPhone. Plans reçoit la position des arrêts recherchés pour retrouver leur adresse."
-                 : "Les données de ce module sont stockées sur ton iPhone.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-        }
-    }
-
-    private func relationSection(title: String, empty: String, items: [ModuleDefinition]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: title)
-            if items.isEmpty {
-                Text(empty)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
+    @ViewBuilder
+    private func relationSection(title: String, items: [ModuleDefinition]) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: title)
                 PLTListGroup {
-                    ForEach(items) { item in
-                        PLTRow(symbol: "square.grid.2x2",
-                               tone: .neutral,
-                               title: item.title,
+                    ForEach(items) { (item: ModuleDefinition) in
+                        PLTRow(title: ModuleIcons.shortTitle(for: item),
                                value: modules.isEnabled(item.id) ? "Activée" : "Coupée",
                                showsSeparator: item.id != items.last?.id)
                     }
                 }
             }
         }
-    }
-
-    private func offSection(module: ModuleDefinition, dependents: [ModuleDefinition]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Si tu la désactives")
-            PLTCard {
-                bullet("Rien n'est supprimé. Tes données restent là, et tout revient si tu rallumes.")
-                bullet("Les écrans, boutons et notifications de cette fonction disparaissent.")
-                bullet("Plus aucun calcul en arrière-plan, plus aucune demande d'autorisation.")
-                if !dependents.isEmpty {
-                    bullet("Les fonctions qui en dépendent se coupent aussi : " + dependents.map { $0.title }.joined(separator: ", ") + ".")
-                }
-            }
-        }
-    }
-
-    private func bullet(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-            Text("•")
-                .accessibilityHidden(true)
-            Text(text)
-                .font(.subheadline)
-        }
-        .foregroundStyle(palette.textPrimary)
     }
 }

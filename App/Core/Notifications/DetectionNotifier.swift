@@ -137,7 +137,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
     private func log(_ kind: DetectionEventKind, detail: String) {
         let context: ModelContext = container.mainContext
         context.insert(DetectionEvent(kind: kind, detail: detail))
-        try? context.save()
+        context.saveOrReport()
     }
 
     private func session(with uid: UUID) -> WorkSession? {
@@ -160,7 +160,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         if actionID == DetectionNotifier.confirmActionID {
             if let s = session(with: uid) {
                 s.isConfirmed = true
-                try? container.mainContext.save()
+                container.mainContext.saveOrReport()
                 log(.arrivalConfirmed, detail: "Confirmé depuis la notification (session \(uid.uuidString))")
             }
         } else if actionID == DetectionNotifier.correctActionID

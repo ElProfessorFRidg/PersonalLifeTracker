@@ -27,23 +27,17 @@ struct PaiePrimesView: View {
 
     var body: some View {
         PLTScreen(title: "Primes") {
-            Text("Ajoute les primes et indemnités de \(employer.name) : panier, transport, 13e mois, objectifs, repas. Je les ajoute à l'estimation avec une ligne chacune, marquée \"saisie par toi\". Ta fiche de paie fait foi.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
             if loadFailed {
                 PLTBanner(kind: .error, title: "Je n'ai pas pu relire tes primes",
-                          message: "Je ne modifie rien pour ne pas les écraser. Ferme et rouvre l'écran, ou contacte le support si ça continue.")
+                          message: "Rien n'est modifié. Ferme et rouvre l'écran.")
             }
             if saveFailed {
-                PLTBanner(kind: .error, title: "Ça n'a pas marché", message: "Je n'ai pas réussi à enregistrer la prime. Réessaie ?")
+                PLTBanner(kind: .error, title: "Prime pas enregistrée, réessaie")
             }
             listSection
             Button("Ajouter une prime") { formRequest = PaiePremiumFormRequest(premium: nil) }
                 .buttonStyle(.pltPrimary)
                 .disabled(loadFailed)
-            Text("Quand ta convention suggère des primes usuelles, je te les montre \"à renseigner\" : je ne les applique jamais sans que tu les saisisses.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
         .onAppear { reload() }
         .sheet(item: $formRequest) { (request: PaiePremiumFormRequest) in
@@ -84,22 +78,14 @@ struct PaiePrimesView: View {
     private var listSection: some View {
         let list: [PayPremium] = mine
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Tes primes")
             if list.isEmpty {
-                PLTCard {
-                    Text("Aucune prime saisie. Sans prime, l'estimation ne compte que les heures et les majorations.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+                CTNote(text: "Aucune prime")
             } else {
                 PLTListGroup {
                     ForEach(0..<list.count, id: \.self) { i in
                         row(list[i], showsSeparator: i < list.count - 1)
                     }
                 }
-                Text("Touche une prime pour la modifier ou la supprimer.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -107,13 +93,13 @@ struct PaiePrimesView: View {
     private func row(_ p: PayPremium, showsSeparator: Bool) -> some View {
         var parts: [String] = [p.kind.title, p.frequency.title, p.basis.title]
         if p.frequency.supportsCondition && p.condition != .none { parts.append(p.condition.title.lowercased()) }
-        let subtitle: String = parts.joined(separator: ", ") + ". Saisie par toi."
+        let subtitle: String = parts.joined(separator: ", ")
         let value: String
         switch p.amountType {
         case .fixed: value = settings.formatMoney(PayMath.units(fromCents: p.amountCents))
         case .percentOfGross: value = PaieRuleText.percent(p.percent)
         }
-        return PLTRow(symbol: "gift", tone: .accent, title: p.name, subtitle: subtitle, value: value,
+        return PLTRow(title: p.name, subtitle: subtitle, value: value, showsChevron: true,
                       showsSeparator: showsSeparator,
                       action: { formRequest = PaiePremiumFormRequest(premium: p) })
     }
@@ -135,7 +121,6 @@ struct PaiePrimeFormView: View {
     @State private var amountText: String
     @State private var frequency: PremiumFrequency
     @State private var basis: PremiumBasis
-    @State private var subjectToContributions: Bool
     @State private var condition: PremiumCondition
     @State private var eveningStart: Date
     @State private var hasStart: Bool
@@ -168,7 +153,6 @@ struct PaiePrimeFormView: View {
         _amountText = State(initialValue: amount)
         _frequency = State(initialValue: p?.frequency ?? PremiumFrequency.monthly)
         _basis = State(initialValue: p?.basis ?? PremiumBasis.gross)
-        _subjectToContributions = State(initialValue: p?.subjectToContributions ?? true)
         _condition = State(initialValue: p?.condition ?? PremiumCondition.none)
         let eveningMinute: Int = p?.eveningStartMinute ?? (20 * 60)
         _eveningStart = State(initialValue: cal.date(bySettingHour: eveningMinute / 60, minute: eveningMinute % 60, second: 0, of: today) ?? today)
@@ -204,9 +188,6 @@ struct PaiePrimeFormView: View {
                     Button("Supprimer cette prime") { showDeleteDialog = true }
                         .buttonStyle(.pltDestructive)
                 }
-                Text("Saisie par toi, comptée dans l'estimation. Ta fiche de paie fait foi.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -226,16 +207,14 @@ struct PaiePrimeFormView: View {
 
     private var nameCard: some View {
         PLTCard {
-            TextField("Nom, par exemple Prime de panier", text: $name)
-                .frame(minHeight: 44)
+            TextField("Nom", text: $name)
+                .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de la prime")
-            Picker("Type", selection: $kind) {
+            PLTPickerRow("Type", selection: $kind) {
                 ForEach(PremiumKind.allCases, id: \.self) { (k: PremiumKind) in
                     Text(k.title).tag(k)
                 }
             }
-            .pickerStyle(.menu)
-            .frame(minHeight: 44)
         }
     }
 
@@ -250,55 +229,37 @@ struct PaiePrimeFormView: View {
             .onChange(of: amountType) { _, newValue in
                 if newValue == .percentOfGross && frequency.supportsCondition { frequency = .monthly }
             }
-            TextField(amountType == .fixed ? "Montant en euros, par exemple 5,50" : "Pourcentage du brut, par exemple 3", text: $amountText)
+            TextField(amountType == .fixed ? "Montant en euros" : "Pourcentage du brut", text: $amountText)
                 .keyboardType(.decimalPad)
+                .textFieldStyle(.plt)
                 .font(.title3.monospacedDigit())
-                .frame(minHeight: 44)
                 .accessibilityLabel("Montant")
         }
     }
 
     private var frequencyCard: some View {
         PLTCard {
-            Picker("Fréquence", selection: $frequency) {
+            PLTPickerRow("Fréquence", selection: $frequency) {
                 ForEach(availableFrequencies, id: \.self) { (f: PremiumFrequency) in
                     Text(f.title).tag(f)
                 }
             }
-            .pickerStyle(.menu)
-            .frame(minHeight: 44)
-            Text(frequencyHint)
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-        }
-    }
-
-    private var frequencyHint: String {
-        switch frequency {
-        case .perHour: return "Le montant est compté pour chaque heure travaillée."
-        case .perSession: return "Le montant est compté pour chaque session de taf."
-        case .perDay: return "Le montant est compté une fois par jour où tu as travaillé."
-        case .monthly: return "Le montant est compté chaque mois, en entier, sans prorata."
-        case .annual: return "Le montant est compté seulement le mois de versement."
-        case .oneOff: return "Le montant est compté seulement le mois de la date choisie."
+            if frequency == .monthly {
+                CTNote(text: "En entier chaque mois, sans prorata.")
+            }
         }
     }
 
     private var conditionCard: some View {
         PLTCard {
-            Picker("Condition", selection: $condition) {
+            PLTPickerRow("Condition", selection: $condition) {
                 ForEach(PremiumCondition.allCases, id: \.self) { (c: PremiumCondition) in
                     Text(c.title).tag(c)
                 }
             }
-            .pickerStyle(.menu)
-            .frame(minHeight: 44)
             if condition == .evening {
                 DatePicker("La soirée commence à", selection: $eveningStart, displayedComponents: .hourAndMinute)
                     .frame(minHeight: 44)
-                Text("Je n'ai pas d'heure de soirée par défaut : mets celle de ton contrat.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -331,12 +292,8 @@ struct PaiePrimeFormView: View {
                 }
             }
             .pickerStyle(.segmented)
-            Toggle("Soumise à cotisations (indicatif)", isOn: $subjectToContributions).frame(minHeight: 44)
-            Text("Brut : ajouté au brut, puis converti en net avec ton ratio. Net : ajouté au net seulement. La case des cotisations est une note pour toi, elle ne change pas le calcul.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
             TextField("Note (facultatif)", text: $note)
-                .frame(minHeight: 44)
+                .textFieldStyle(.plt)
                 .accessibilityLabel("Note")
         }
     }
@@ -378,7 +335,7 @@ struct PaiePrimeFormView: View {
                                  percent: percent,
                                  frequency: frequency,
                                  basis: basis,
-                                 subjectToContributions: subjectToContributions,
+                                 subjectToContributions: existing?.subjectToContributions ?? true,
                                  condition: frequency.supportsCondition ? condition : PremiumCondition.none,
                                  eveningStartMinute: (frequency.supportsCondition && condition == .evening) ? eveningMinute : nil,
                                  startDate: hasStart ? cal.startOfDay(for: startDate) : nil,

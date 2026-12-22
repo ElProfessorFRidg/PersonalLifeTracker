@@ -52,16 +52,13 @@ struct PlanningShiftEditView: View {
                             Text(a.title).tag(a)
                         }
                     }
-                    Text("Seuls Taf et Cours comptent dans les totaux prévu et fait.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
+                    if !PlanningRules.countedActivities.contains(activity) {
+                        DOMention(text: "Pas compté dans prévu et fait.")
+                    }
                 }
                 Section("Horaires") {
                     DatePicker("Début", selection: $start, displayedComponents: [.date, .hourAndMinute])
                     DatePicker("Fin", selection: $end, displayedComponents: [.date, .hourAndMinute])
-                    Text("Si ça finit après minuit, mets la date du lendemain.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
                 }
                 if validation == .endNotAfterStart {
                     Section {
@@ -74,8 +71,7 @@ struct PlanningShiftEditView: View {
                 } else if !overlaps.isEmpty {
                     Section {
                         PLTBanner(kind: .warning,
-                                  title: "Ça chevauche un autre créneau",
-                                  message: "Tu peux enregistrer quand même.")
+                                  title: "Ça chevauche un autre créneau")
                     }
                 }
                 Section("Note") {
@@ -122,14 +118,14 @@ struct PlanningShiftEditView: View {
             let created = PlannedShift(start: start, end: end, activity: activity, note: note)
             context.insert(created)
         }
-        try? context.save()
+        context.saveOrReport()
         dismiss()
     }
 
     private func delete() {
         if let s = shift {
             context.delete(s)
-            try? context.save()
+            context.saveOrReport()
         }
         dismiss()
     }

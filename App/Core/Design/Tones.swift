@@ -20,6 +20,16 @@ enum PLTTone {
         }
     }
 
+    /// Aplat de graphique (ruban, barres). `color` reste réservé au texte et aux icônes.
+    func chart(_ p: Palette) -> Color {
+        switch self {
+        case .work: return p.chartWork
+        case .study: return p.chartStudy
+        case .errand: return p.chartErrand
+        case .accent, .danger, .neutral: return color(p)
+        }
+    }
+
     func soft(_ p: Palette) -> Color {
         switch self {
         case .work: return p.workSoft

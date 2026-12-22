@@ -43,7 +43,7 @@ enum BilansModules: ModuleGroup {
             if let a = BilansStats.absence(facts: facts, minimumDays: days, now: now, calendar: calendar),
                UserDefaults.standard.double(forKey: "plt.return_recap.read") != a.end.timeIntervalSince1970 {
                 result.append(ModuleNudge(id: "return_recap-\(Int(a.end.timeIntervalSince1970))", moduleID: "return_recap", priority: 70,
-                                          symbol: "airplane.arrival", title: "De retour ?", message: "Le point sur ce qui t'attend."))
+                                          symbol: "airplane.arrival", title: "De retour ?", message: "Ce qui t'attend"))
             }
         }
         if active.contains("holiday_outlook") {
@@ -60,14 +60,14 @@ enum BilansModules: ModuleGroup {
             let memos: [BLMemo] = JSONFileStore<[BLMemo]>(fileName: "module_place_memos.json").load(defaultValue: [])
             if !BilansMemos.live(memos, placeID: running.placeID, now: now, calendar: calendar).isEmpty {
                 result.append(ModuleNudge(id: "place_memos-\(running.id.uuidString)", moduleID: "place_memos", priority: 100,
-                                          symbol: "note.text", title: "Tu as un mémo pour ce lieu", message: "Touche pour le lire."))
+                                          symbol: "note.text", title: "Tu as un mémo pour ce lieu", message: facts.place(running.placeID)?.name ?? "Tu y es"))
             }
         }
         if active.contains("recaps"), calendar.component(.day, from: now) <= 3 {
             let last: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
             if BilansStats.tracked(facts, in: last).count >= 3 {
                 result.append(ModuleNudge(id: "recaps-\(Int(last.start.timeIntervalSince1970))", moduleID: "recaps", priority: 10,
-                                          symbol: "sparkles", title: "Ton bilan du mois est prêt", message: "Un coup d'oeil sur le mois passé."))
+                                          symbol: "sparkles", title: "Ton bilan du mois est prêt", message: "Le mois passé"))
             }
         }
         return result

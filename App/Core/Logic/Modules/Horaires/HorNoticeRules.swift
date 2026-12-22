@@ -54,8 +54,20 @@ enum HorNoticeRules {
         return count
     }
 
+    /// Lundis des semaines qui ont au moins un créneau, dans l'ordre, 4 au plus.
+    static func weeks(_ shifts: [ShiftFact], calendar: Calendar) -> [Date] {
+        let mondays: Set<Date> = Set(shifts.map { PlanningRules.weekStart(for: $0.start, calendar: calendar) })
+        return Array(mondays.sorted().prefix(4))
+    }
+
+    /// Clé stable d'une semaine : la date de son lundi, « 2026-11-16 ».
+    static func weekKey(_ monday: Date, calendar: Calendar) -> String {
+        let c: DateComponents = calendar.dateComponents([.year, .month, .day], from: monday)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
     static func draft(shiftStart: Date, days: Int, calendar: Calendar) -> String {
-        let when: String = Formatting.dayTitle(shiftStart, calendar: calendar)
+        let when: String = DonneesText.dayTitle(shiftStart, calendar: calendar)
         let unit: String = days > 1 ? "jours ouvrés" : "jour ouvré"
         return "Bonjour, j'ai reçu mon créneau du \(when) avec \(days) \(unit) de préavis. Est-ce qu'on peut en parler ? Merci."
     }

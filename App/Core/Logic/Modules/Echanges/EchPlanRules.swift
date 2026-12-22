@@ -32,7 +32,6 @@ struct EchPlanRequest: Equatable {
 struct EchProposal: Equatable, Identifiable {
     var id: String { return name }
     let name: String
-    let why: String
     let slots: [EchBusy]
     var minutes: Int { return slots.reduce(0) { $0 + Int($1.end.timeIntervalSince($1.start)) / 60 } }
 }
@@ -43,17 +42,17 @@ enum EchPlanRules {
     static func proposals(_ request: EchPlanRequest, busy: [EchBusy], work: [EchBusy], blocked: [EchBusy],
                           now: Date, calendar: Calendar) -> [EchProposal] {
         if request.targetMinutes <= 0 || request.shiftMinutes <= 0 { return [] }
-        let strategies: [(String, String, [Int], Int)] = [
-            ("Début de semaine", "Remplit d'abord les premiers jours, pour garder la fin libre.", [0, 1, 2, 3, 4, 5, 6], request.shiftMinutes),
-            ("Fin de semaine", "Remplit d'abord le week-end et la fin de semaine.", [5, 6, 4, 3, 2, 1, 0], request.shiftMinutes),
-            ("Réparti", "Des créneaux plus courts, un jour sur deux d'abord.", [0, 2, 4, 1, 3, 5, 6], max(120, request.shiftMinutes * 2 / 3))
+        let strategies: [(String, [Int], Int)] = [
+            ("Début de semaine", [0, 1, 2, 3, 4, 5, 6], request.shiftMinutes),
+            ("Fin de semaine", [5, 6, 4, 3, 2, 1, 0], request.shiftMinutes),
+            ("Réparti", [0, 2, 4, 1, 3, 5, 6], max(120, request.shiftMinutes * 2 / 3))
         ]
         var result: [EchProposal] = []
         for strategy in strategies {
             var remaining: Int = request.targetMinutes
             var slots: [EchBusy] = []
-            for day in strategy.2 where remaining > 0 && !request.avoidedDays.contains(day) {
-                let minutes: Int = min(strategy.3, max(remaining, 120))
+            for day in strategy.1 where remaining > 0 && !request.avoidedDays.contains(day) {
+                let minutes: Int = min(strategy.2, max(remaining, 120))
                 guard let date = calendar.date(byAdding: .day, value: day, to: request.monday),
                       let start = calendar.date(bySettingHour: request.startHour, minute: 0, second: 0, of: date) else { continue }
                 let end: Date = start.addingTimeInterval(Double(minutes) * 60)
@@ -66,7 +65,7 @@ enum EchPlanRules {
             }
             slots.sort { $0.start < $1.start }
             if !slots.isEmpty && !result.contains(where: { $0.slots == slots }) {
-                result.append(EchProposal(name: strategy.0, why: strategy.1, slots: slots))
+                result.append(EchProposal(name: strategy.0, slots: slots))
             }
         }
         return result
@@ -137,7 +136,7 @@ enum EchAvailabilityRules {
                 let text: String = "\(band.name) (\(band.fromHour) h à \(band.toHour) h)"
                 parts.append(status == .rather ? "\(text), si besoin" : text)
             }
-            lines.append("\(Formatting.dayTitle(day, calendar: calendar)) : \(parts.isEmpty ? "pas disponible" : parts.joined(separator: " ; "))")
+            lines.append("\(DonneesText.dayTitle(day, calendar: calendar)) : \(parts.isEmpty ? "pas disponible" : parts.joined(separator: " ; "))")
         }
         return lines.joined(separator: "\n")
     }

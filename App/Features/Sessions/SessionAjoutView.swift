@@ -86,18 +86,14 @@ struct SessionAjoutView: View {
                 }
                 if saveFailed {
                     PLTBanner(kind: .error,
-                              title: "Oups, ça a pas marché.",
-                              message: "La session n'a pas été enregistrée. Réessaie ?")
+                              title: "Session pas enregistrée",
+                              message: "Réessaie.")
                 }
                 placeSection
                 whenSection
                 Button("Enregistrer la session") { save() }
                     .buttonStyle(.pltPrimary)
                     .disabled(!currentErrors.isEmpty)
-                Button("Annuler") { dismiss() }
-                    .font(.headline)
-                    .foregroundStyle(palette.accent)
-                    .frame(maxWidth: .infinity, minHeight: 44)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -110,7 +106,7 @@ struct SessionAjoutView: View {
 
     private var placeSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "C'était où et quoi ?")
+            PLTSectionHeader(title: "Lieu")
             PLTListGroup {
                 PLTRadioRow(symbol: "mappin.slash",
                             tone: .neutral,
@@ -122,7 +118,6 @@ struct SessionAjoutView: View {
                     PLTRadioRow(symbol: place.type.symbolName,
                                 tone: place.type.tone,
                                 title: place.name,
-                                subtitle: place.type.title,
                                 selected: selectedPlaceID == place.uid,
                                 showsSeparator: place.id != places.last?.id,
                                 action: {
@@ -153,9 +148,9 @@ struct SessionAjoutView: View {
             }
             .pickerStyle(.segmented)
             .frame(minHeight: 44)
-            Text("Préchoisi selon le lieu. Les courses sont notées mais pas comptées.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            if activity == .shopping {
+                DOMention(text: "Les courses ne comptent pas dans tes heures.")
+            }
         }
     }
 
@@ -167,7 +162,7 @@ struct SessionAjoutView: View {
 
     private var whenSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Quand ?")
+            PLTSectionHeader(title: "Quand")
             PLTCard {
                 DatePicker("Date", selection: $day, in: ...Date(), displayedComponents: [.date])
                     .frame(minHeight: 44)
@@ -177,13 +172,10 @@ struct SessionAjoutView: View {
                     .frame(minHeight: 44)
                 Toggle("Ça finit le lendemain", isOn: $endsNextDay)
                     .frame(minHeight: 44)
+                Text("Durée : \(durationText)")
+                    .font(.body.monospacedDigit())
+                    .foregroundStyle(palette.textPrimary)
             }
-            Text("Tu peux entrer l'heure exacte. J'applique les heures pleines après, avec toi si c'est dans la zone de doute.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-            Text("Durée : \(durationText)")
-                .font(.body.monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
         }
     }
 

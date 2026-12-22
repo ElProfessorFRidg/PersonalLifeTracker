@@ -99,14 +99,13 @@ struct ContratEditView: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: contract == nil ? "Nouveau contrat" : "Ton contrat") {
-                typeSection
                 datesSection
                 hoursSection
                 trialSection
                 placesSection
                 issuesSection
                 if saveFailed {
-                    PLTBanner(kind: .error, title: "Oups, ça a pas marché.", message: "Le contrat n'a pas été enregistré. Réessaie ?")
+                    PLTBanner(kind: .error, title: "Oups, ça a pas marché.", message: "Le contrat n'a pas été enregistré.")
                 }
                 Button("Enregistrer") { save() }
                     .buttonStyle(.pltPrimary)
@@ -114,9 +113,6 @@ struct ContratEditView: View {
                 if contract != nil {
                     Button("Supprimer ce contrat") { showDelete = true }
                         .buttonStyle(.pltDestructive)
-                    Text("À utiliser pour une erreur de saisie. Un contrat fini reste dans ta liste, il n'a pas besoin d'être supprimé.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -134,31 +130,14 @@ struct ContratEditView: View {
         }
     }
 
-    private var typeSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Type de contrat")
-            PLTCard {
-                HStack {
-                    Text("Type")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer(minLength: Theme.Spacing.s)
-                    Picker("Type de contrat", selection: $kind) {
-                        ForEach(ContractKind.allCases, id: \.self) { (k: ContractKind) in
-                            Text(k.title).tag(k)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                }
-                .frame(minHeight: 44)
-            }
-        }
-    }
-
     private var datesSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Dates")
             PLTCard {
+                PLTPickerRow("Type", selection: $kind) {
+                    ForEach(ContractKind.allCases, id: \.self) { (k: ContractKind) in
+                        Text(k.title).tag(k)
+                    }
+                }
                 DatePicker("Début", selection: $startDate, displayedComponents: .date)
                     .font(.body)
                     .frame(minHeight: 44)
@@ -172,9 +151,6 @@ struct ContratEditView: View {
                         .frame(minHeight: 44)
                 }
             }
-            Text("Un CDI n'a pas de date de fin. Tu peux en ajouter une plus tard.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -187,7 +163,7 @@ struct ContratEditView: View {
                         .font(.body)
                         .foregroundStyle(palette.textPrimary)
                     Spacer(minLength: Theme.Spacing.s)
-                    TextField("13", text: $hoursText)
+                    TextField("0", text: $hoursText)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(.body.monospacedDigit())
@@ -211,22 +187,17 @@ struct ContratEditView: View {
                 }
             }
             if rateTextUnreadable {
-                Text("Je n'arrive pas à lire ce taux. Mets par exemple 12,02.")
+                Text("Taux illisible. Exemple : 12,02")
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
-            } else {
-                Text("Le taux est facultatif. Ta fiche de paie fait foi.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
 
     private var trialSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Période d'essai")
             PLTCard {
-                Toggle("J'ai une période d'essai", isOn: $hasTrial)
+                Toggle("Période d'essai", isOn: $hasTrial)
                     .font(.body)
                     .frame(minHeight: 44)
                     .tint(palette.accent)
@@ -236,9 +207,6 @@ struct ContratEditView: View {
                         .frame(minHeight: 44)
                 }
             }
-            Text("Regarde la durée dans ton contrat. Je ne la devine pas.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -247,7 +215,7 @@ struct ContratEditView: View {
             PLTSectionHeader(title: "Où tu travailles")
             if workPlaces.isEmpty {
                 PLTCard {
-                    Text("Tu n'as pas encore de lieu de type Taf. Ajoute-en un dans l'onglet Lieux, tu pourras le rattacher ici.")
+                    Text("Aucun lieu de type Taf")
                         .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
                 }

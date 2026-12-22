@@ -466,7 +466,13 @@ struct ArgentReconciliationRow: Equatable {
     let doneMinutes: Int
     let paidMinutes: Int?
     /// Fait moins payé : positif = heures peut-être pas payées, négatif = peut-être trop payées.
-    var gapMinutes: Int? { return paidMinutes.map { doneMinutes - $0 } }
+    /// nil sans heures dans l'app : on ne sait pas si tu as travaillé, donc rien à comparer.
+    var gapMinutes: Int? {
+        guard hasData, let paid = paidMinutes else { return nil }
+        return doneMinutes - paid
+    }
+    /// Faux pour un mois où l'app n'a aucune heure : « pas de données », pas « 0 min ».
+    var hasData: Bool { return doneMinutes > 0 }
 }
 
 enum ArgentReconciliation {

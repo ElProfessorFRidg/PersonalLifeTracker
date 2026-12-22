@@ -203,7 +203,7 @@ final class PlanningImportModel {
 
     private func failReading() {
         phase = .failed(title: "J'arrive pas à lire cette photo",
-                        message: "La lecture a planté. Rien n'a été enregistré. Essaie avec une autre photo.")
+                        message: "Rien n'a été enregistré. Essaie une autre photo.")
     }
 
     private func finishReading(_ found: [OCRTextLine]) {
@@ -222,11 +222,11 @@ final class PlanningImportModel {
         switch result.failure {
         case .some(.noText):
             phase = .failed(title: "J'arrive pas à lire cette photo",
-                            message: "Je ne vois aucun texte dessus. Rien n'a été enregistré. Tu peux en reprendre une.")
+                            message: "Aucun texte dessus. Rien n'a été enregistré.")
             return
         case .some(.noHeader):
             phase = .failed(title: "Je ne retrouve pas le tableau",
-                            message: "Je ne vois pas les jours de la semaine en haut des colonnes. Rien n'a été enregistré. Cadre tout le tableau et reprends une photo.")
+                            message: "Cadre tout le tableau, jours compris. Rien n'a été enregistré.")
             return
         case .some(.nameNotFound), .none:
             break

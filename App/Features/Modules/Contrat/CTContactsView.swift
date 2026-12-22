@@ -2,61 +2,83 @@ import SwiftUI
 
 struct CTContactsView: View {
     @State private var contacts: [CTContact] = []
+    @State private var isAdding: Bool = false
     @State private var name: String = ""
     @State private var phone: String = ""
     @State private var role: String = "Responsable"
     @State private var employerID: UUID? = nil
     @State private var delay: Int = 10
+    @State private var toDelete: CTContact? = nil
 
     private static let store: JSONFileStore<[CTContact]> = JSONFileStore<[CTContact]>(fileName: "module_work_contacts.json")
     private let roles: [String] = ["Responsable", "Collègue", "RH", "Autre"]
 
     var body: some View {
         PLTScreen(title: "Contacts du taf") {
+            if contacts.isEmpty {
+                CTEmpty(symbol: "phone", title: "Aucun contact")
+            } else {
+                list
+            }
             FactsReader { facts in
-                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    list
-                    form(facts)
-                }
+                form(facts)
+            }
+            if contacts.contains(where: { !ContratDocs.dialable($0.phone).isEmpty }) {
+                lateCard
             }
         }
         .onAppear { contacts = CTContactsView.store.load(defaultValue: []) }
+        .confirmationDialog("Supprimer ce contact ?",
+                            isPresented: Binding<Bool>(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
+                            titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                if let id = toDelete?.id { remove(id) }
+                toDelete = nil
+            }
+            Button("Annuler", role: .cancel) { toDelete = nil }
+        }
     }
 
-    @ViewBuilder
     private var list: some View {
-        if contacts.isEmpty {
-            PLTEmptyState(symbol: "phone", title: "Aucun contact", message: "Ajoute ton responsable ci-dessous pour l'appeler en un tap.")
-        } else {
-            Stepper("Si je suis en retard de \(delay) min", value: $delay, in: 5...120, step: 5)
+        PLTListGroup {
             ForEach(contacts) { contact in
-                card(contact)
+                row(contact)
             }
         }
     }
 
-    private func card(_ c: CTContact) -> some View {
+    private func row(_ c: CTContact) -> some View {
         let number: String = ContratDocs.dialable(c.phone)
-        return PLTCard {
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(c.name).font(.headline)
-                    CTNote(text: "\(c.role) · \(c.phone.isEmpty ? "pas de numéro" : c.phone)")
-                }
-                Spacer()
-                CTDeleteButton(what: "ce contact") { remove(c.id) }
-            }
+        return HStack(spacing: 0) {
+            PLTRow(title: c.name, subtitle: c.phone.isEmpty ? c.role : "\(c.role) · \(c.phone)", showsSeparator: c.id != contacts.last?.id)
             if !number.isEmpty {
-                HStack(spacing: Theme.Spacing.m) {
-                    if let url = URL(string: "tel:\(number)") {
-                        Link("Appeler", destination: url).frame(minHeight: 44)
-                    }
-                    if let url = URL(string: "sms:\(number)") {
-                        Link("Message", destination: url).frame(minHeight: 44)
-                    }
-                    if let url = lateURL(number) {
-                        Link("Je suis en retard", destination: url).frame(minHeight: 44)
-                    }
+                iconLink("phone.fill", label: "Appeler \(c.name)", url: URL(string: "tel:\(number)"))
+                iconLink("message.fill", label: "Écrire à \(c.name)", url: URL(string: "sms:\(number)"))
+            }
+            Button { toDelete = c } label: {
+                Image(systemName: "trash").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Supprimer \(c.name)")
+        }
+    }
+
+    @ViewBuilder
+    private func iconLink(_ symbol: String, label: String, url: URL?) -> some View {
+        if let url = url {
+            Link(destination: url) {
+                Image(systemName: symbol).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(label)
+        }
+    }
+
+    private var lateCard: some View {
+        PLTCard {
+            PLTStepperRow("Je suis en retard", valueText: "de \(delay) min", value: $delay, in: 5...120, step: 5)
+            ForEach(contacts) { c in
+                if let url = lateURL(ContratDocs.dialable(c.phone)) {
+                    Link("Prévenir \(c.name)", destination: url)
+                        .buttonStyle(.pltText)
                 }
             }
         }
@@ -64,6 +86,7 @@ struct CTContactsView: View {
 
     /// Prépare le message : rien n'est envoyé sans que tu appuies sur envoyer.
     private func lateURL(_ number: String) -> URL? {
+        if number.isEmpty { return nil }
         let arrival: Date = Date().addingTimeInterval(TimeInterval(delay * 60))
         let text: String = ContratDocs.lateMessage(arrival: arrival, calendar: Calendar.current)
         let encoded: String = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
@@ -71,15 +94,15 @@ struct CTContactsView: View {
     }
 
     private func form(_ facts: AppFacts) -> some View {
-        PLTCard {
-            Text("Nouveau contact").font(.headline)
-            TextField("Nom", text: $name).textFieldStyle(.roundedBorder)
-            TextField("Téléphone", text: $phone).textFieldStyle(.roundedBorder).keyboardType(.phonePad)
-            Picker("Rôle", selection: $role) {
+        CTAddForm("Ajouter un contact", isOpen: $isAdding) {
+            TextField("Nom", text: $name).textFieldStyle(.plt)
+            TextField("Téléphone", text: $phone).textFieldStyle(.plt).keyboardType(.phonePad)
+            PLTPickerRow("Rôle", selection: $role) {
                 ForEach(roles, id: \.self) { Text($0).tag($0) }
             }
-            .pickerStyle(.segmented)
-            CTEmployerPicker(employers: facts.employers, selection: $employerID)
+            if !facts.employers.isEmpty {
+                CTEmployerPicker(employers: facts.employers, selection: $employerID)
+            }
             Button("Ajouter") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -91,6 +114,7 @@ struct CTContactsView: View {
         CTContactsView.store.save(contacts)
         name = ""
         phone = ""
+        isAdding = false
     }
 
     private func remove(_ id: UUID) {

@@ -59,6 +59,7 @@ struct BLHoliday: Identifiable, Equatable {
 }
 
 enum BilansStats {
+    static let weekdayInitials: [String] = ["L", "M", "M", "J", "V", "S", "D"]
     static let minimumSample: Int = 5
     static let weekdayNames: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 
@@ -246,6 +247,7 @@ enum BilansStats {
         let day: Date
         let work: Int
         let study: Int
+        let shopping: Int
         let travel: Int
         let free: Int
     }
@@ -263,8 +265,10 @@ enum BilansStats {
             let work: Int = facts.minutes(in: interval, activity: .work, now: now, calendar: calendar)
             let study: Int = facts.minutes(in: interval, activity: .education, now: now, calendar: calendar)
             let travel: Int = facts.minutes(in: interval, activity: .travel, now: now, calendar: calendar)
-            let free: Int = max(0, 1440 - sleep - work - study - travel)
-            return DayBalance(day: day, work: work, study: study, travel: travel, free: free)
+            let shopping: Int = facts.minutes(in: interval, activity: .shopping, now: now, calendar: calendar)
+            let busy: Int = work + study + shopping + travel
+            let free: Int = max(0, 1440 - sleep - busy)
+            return DayBalance(day: day, work: work, study: study, shopping: shopping, travel: travel, free: free)
         }
     }
 

@@ -35,14 +35,14 @@ struct PlanningCopyView: View {
         return NavigationStack {
             Form {
                 Section("Semaine à copier") {
-                    Text(PlanningRules.weekTitle(weekStart: sourceWeekStart, calendar: calendar))
-                    Text("\(sources.count) créneau(x)")
+                    Text(DonneesText.weekTitle(sourceWeekStart, calendar: calendar))
+                    Text(DonneesText.plural(sources.count, "créneau", "créneaux"))
                         .foregroundStyle(palette.textSecondary)
                 }
                 Section("Copier vers") {
-                    DatePicker("Un jour de la semaine cible", selection: $targetDate, displayedComponents: [.date])
+                    DatePicker("Semaine", selection: $targetDate, displayedComponents: [.date])
                         .datePickerStyle(.graphical)
-                    Text(PlanningRules.weekTitle(weekStart: targetWeekStart, calendar: calendar))
+                    Text(DonneesText.weekTitle(targetWeekStart, calendar: calendar))
                         .font(.headline)
                 }
                 if sameWeek {
@@ -50,8 +50,8 @@ struct PlanningCopyView: View {
                 } else if existing > 0 {
                     Section {
                         PLTBanner(kind: .warning,
-                                  title: "Cette semaine a déjà \(existing) créneau(x)",
-                                  message: "La copie s'ajoute, rien n'est effacé. Ensuite, tu peux tout modifier.")
+                                  title: "Déjà \(DonneesText.plural(existing, "créneau", "créneaux")) cette semaine-là",
+                                  message: "La copie s'ajoute, rien n'est effacé.")
                     }
                 }
                 Section {
@@ -85,7 +85,7 @@ struct PlanningCopyView: View {
                 context.insert(created)
             }
         }
-        try? context.save()
+        context.saveOrReport()
         dismiss()
     }
 }

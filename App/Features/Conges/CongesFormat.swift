@@ -26,22 +26,25 @@ enum CongesFormat {
         return "\(number(value)) \(unit)"
     }
 
-    /// "9 nov. 2026"
+    /// "9 nov. 2026", "1er janv. 2027"
     static func date(_ date: Date) -> String {
-        return frFormatter("d MMM yyyy").string(from: date)
+        return DonneesText.ordinal(frFormatter("d MMM yyyy").string(from: date))
     }
 
     /// "31 mai 2027"
     static func longDate(_ date: Date) -> String {
-        return frFormatter("d MMMM yyyy").string(from: date)
+        return DonneesText.ordinal(frFormatter("d MMMM yyyy").string(from: date))
     }
 
-    /// "du 9 nov. 2026 au 11 nov. 2026", ou "le 9 nov. 2026" pour un seul jour.
+    /// "9 au 11 nov. 2026", "28 déc. 2026 au 2 janv. 2027", ou "9 nov. 2026" pour un seul jour.
     static func range(start: Date, end: Date, calendar: Calendar) -> String {
-        if calendar.isDate(start, inSameDayAs: end) {
-            return "le \(date(start))"
-        }
-        return "du \(date(start)) au \(date(end))"
+        if calendar.isDate(start, inSameDayAs: end) { return date(start) }
+        let sameYear: Bool = calendar.component(.year, from: start) == calendar.component(.year, from: end)
+        let sameMonth: Bool = sameYear && calendar.component(.month, from: start) == calendar.component(.month, from: end)
+        let pattern: String = sameMonth ? "d" : (sameYear ? "d MMM" : "d MMM yyyy")
+        let first: String = frFormatter(pattern).string(from: start)
+        let last: String = frFormatter("d MMM yyyy").string(from: end)
+        return DonneesText.ordinal("\(first) au \(last)")
     }
 
     static let monthNames: [String] = [

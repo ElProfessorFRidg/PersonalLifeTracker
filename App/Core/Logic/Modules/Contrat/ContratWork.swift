@@ -297,7 +297,6 @@ struct CTExtraEntry: Identifiable, Codable, Equatable {
     var minutes: Int
     /// "yes", "no" ou "unknown" (à renseigner).
     var paid: String = "unknown"
-    var inQuota: Bool = false
 }
 
 struct CTExtraSummary: Equatable {

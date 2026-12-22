@@ -185,20 +185,19 @@ struct QuoPrepData: Codable, Equatable {
 struct QuoPrepStep: Identifiable, Equatable {
     let id: String
     let title: String
-    let detail: String
     /// Module exigé : l'étape disparaît s'il est coupé. nil : toujours là.
     let moduleID: String?
 }
 
 enum QuoPrepRules {
     static let all: [QuoPrepStep] = [
-        QuoPrepStep(id: "leave", title: "Poser tes congés", detail: "Pour que les jours soient comptés.", moduleID: "leave"),
-        QuoPrepStep(id: "blocked", title: "Bloquer la période", detail: "Pour voir ce que ça change dans ton planning.", moduleID: "blocked_periods"),
-        QuoPrepStep(id: "vacation", title: "Programmer le mode vacances", detail: "Détection et rappels en pause pendant ton absence.", moduleID: "vacation_mode"),
-        QuoPrepStep(id: "employer", title: "Prévenir ton employeur", detail: "Un message prêt, c'est toi qui l'envoies.", moduleID: nil),
-        QuoPrepStep(id: "planning", title: "Vérifier les semaines autour", detail: "Celle d'avant et celle du retour, dans l'onglet Planning.", moduleID: nil),
-        QuoPrepStep(id: "export", title: "Exporter tes données", detail: "Un fichier à garder ailleurs que sur ce tel.", moduleID: nil),
-        QuoPrepStep(id: "state", title: "Vérifier l'état de l'app", detail: "Autorisations et surveillance des lieux.", moduleID: nil)
+        QuoPrepStep(id: "leave", title: "Poser tes congés", moduleID: "leave"),
+        QuoPrepStep(id: "blocked", title: "Bloquer la période", moduleID: "blocked_periods"),
+        QuoPrepStep(id: "vacation", title: "Programmer le mode vacances", moduleID: "vacation_mode"),
+        QuoPrepStep(id: "employer", title: "Prévenir ton employeur", moduleID: nil),
+        QuoPrepStep(id: "planning", title: "Vérifier les semaines autour", moduleID: nil),
+        QuoPrepStep(id: "export", title: "Exporter tes données", moduleID: nil),
+        QuoPrepStep(id: "state", title: "Vérifier l'état de l'app", moduleID: nil)
     ]
 
     static func steps(active: Set<String>) -> [QuoPrepStep] {

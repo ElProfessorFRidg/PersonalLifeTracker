@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Étape 3 : explication avant la fenêtre iOS, puis résultat. Ne bloque jamais.
 struct OnboardingLocationStep: View {
-    @Environment(\.palette) private var palette
     let permissions: PermissionRequester
     let onContinue: () -> Void
 
@@ -30,39 +29,12 @@ struct OnboardingLocationStep: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             OnboardingHero(symbol: "location.fill")
             OnboardingTitle(title: "Détecte tes arrivées",
-                            lead: "La localisation permet de relever tes arrivées au travail ou en cours, même quand l’app est fermée.")
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                OnboardingPoint(symbol: "mappin.and.ellipse", title: "Je repère tes lieux",
-                                detail: "Life Tracker surveille tes lieux enregistrés et te propose de vérifier les nouveaux arrêts.")
-                OnboardingPoint(symbol: "figure.walk.arrival", title: "Je note arrivées et départs",
-                                detail: "iOS transmet les événements en arrière-plan. Les suggestions peuvent arriver après ton départ.")
-                OnboardingPoint(symbol: "lock.fill", title: "Historique sur ton iPhone",
-                                detail: "Quand tu consultes une adresse dans Plans, Apple reçoit la position de l’arrêt recherché.")
-            }
-            PLTCard {
-                Text("Ce qu'iOS va te demander")
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                Text("iOS commence par « Pendant l'utilisation », puis te redemande un peu plus tard. Choisis « Toujours autoriser », sinon je vois rien quand l'app est fermée.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            }
-            PLTCard {
-                Text("Et si tu refuses ?")
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                Text("Rien ne casse. Tu lances et tu arrêtes tes sessions à la main, et tu peux remettre la localisation quand tu veux.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            }
-            Button(isAsking ? "Je te demande..." : "Continuer") {
+                            lead: "Quand iOS le propose, choisis « Toujours autoriser » : sinon rien n'est noté app fermée.")
+            Button(isAsking ? "Demande en cours..." : "Continuer") {
                 ask()
             }
             .buttonStyle(.pltPrimary)
             .disabled(isAsking)
-            Text("Rien ne se passe avant que tu touches un bouton d'iOS.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -82,23 +54,9 @@ struct OnboardingLocationStep: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             OnboardingHero(symbol: heroSymbol(level), kind: heroKind(level))
             OnboardingTitle(title: resultTitle(level), lead: resultLead(level))
-            if level != .always {
-                PLTBanner(kind: level == .whenInUse ? .warning : .error,
-                          title: level == .whenInUse ? "Je te vois seulement quand l'app est ouverte" : "Sans localisation, je ne vois rien tout seul",
-                          message: level == .notDetermined ? "iOS ne t'a pas encore demandé. Tu peux le faire plus tard depuis Réglages." : nil,
-                          actionTitle: level == .notDetermined ? nil : "Ouvrir les réglages iOS",
-                          action: level == .notDetermined ? nil : { permissions.openSystemSettings() })
-                PLTCard {
-                    Text("Comment la remettre")
-                        .font(.headline)
-                        .foregroundStyle(palette.textPrimary)
-                    Text("1. Ouvre les réglages iOS de l'app, avec le bouton plus haut.\n2. Touche Position.\n3. Choisis Toujours.\n4. Laisse Position exacte activée.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                    Text("Tu peux aussi le faire plus tard, depuis Réglages.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
-                }
+            if level != .always && level != .notDetermined {
+                Button("Ouvrir les réglages iOS") { permissions.openSystemSettings() }
+                    .buttonStyle(.pltSecondary)
             }
             Button("Continuer", action: onContinue)
                 .buttonStyle(.pltPrimary)
@@ -126,18 +84,17 @@ struct OnboardingLocationStep: View {
     private func resultTitle(_ level: LocationAccessLevel) -> String {
         switch level {
         case .always: return "Localisation autorisée"
-        case .whenInUse: return "Presque, mais pas assez."
-        case .notDetermined: return "Pas encore de réponse."
-        case .denied, .restricted: return "Localisation refusée."
+        case .whenInUse: return "Je te vois seulement quand l'app est ouverte"
+        case .notDetermined: return "Pas encore de réponse"
+        case .denied, .restricted: return "Localisation refusée"
         }
     }
 
-    private func resultLead(_ level: LocationAccessLevel) -> String {
+    private func resultLead(_ level: LocationAccessLevel) -> String? {
         switch level {
-        case .always: return "L’autorisation « Toujours » permet de détecter tes passages en arrière-plan. Garde « Position exacte » activée pour distinguer les lieux proches."
-        case .whenInUse: return "Du coup je rate tes arrivées et tes départs. Passe la localisation sur « Toujours » dans les réglages iOS, ça prend dix secondes."
-        case .notDetermined: return "Tu peux continuer, je te le redemanderai quand tu voudras."
-        case .denied, .restricted: return "Je ne note plus tes arrivées. Tu peux lancer et arrêter tes sessions à la main, ou remettre la localisation quand tu veux."
+        case .always, .notDetermined: return nil
+        case .whenInUse: return "Dans les réglages iOS : Position, puis « Toujours »."
+        case .denied, .restricted: return "Tu lanceras tes sessions à la main."
         }
     }
 }

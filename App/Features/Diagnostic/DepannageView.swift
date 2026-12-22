@@ -158,10 +158,9 @@ struct DepannageView: View {
                     PLTRow(symbol: item == question ? "checkmark.circle.fill" : "circle",
                            tone: item == question ? .accent : .neutral,
                            title: item.title,
-                           subtitle: item.hint,
                            showsSeparator: index < MissQuestion.allCases.count - 1,
                            action: { question = item })
-                    .accessibilityLabel("\(item.title). \(item.hint)")
+                    .accessibilityHint(item.hint)
                     .accessibilityAddTraits(item == question ? [.isSelected] : [])
                 }
             }
@@ -174,9 +173,6 @@ struct DepannageView: View {
                 hasAnalyzed = true
             }
             .buttonStyle(.pltPrimary)
-            Text("Je relis le journal de détection de cette période. Tout reste sur ton tel et rien n'est changé sans ton tap.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -184,31 +180,29 @@ struct DepannageView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Quelle session ou quel jour ?")
             let proposed: [WorkSession] = recentSessions
-            Picker("Session ou jour", selection: $target) {
-                ForEach(proposed, id: \.uid) { (item: WorkSession) in
-                    Text(sessionLabel(item)).tag(DepannageTarget.session(item.uid))
+            PLTCard {
+                PLTPickerRow("Session", selection: $target) {
+                    ForEach(proposed, id: \.uid) { (item: WorkSession) in
+                        Text(sessionLabel(item)).tag(DepannageTarget.session(item.uid))
+                    }
+                    Text("Un jour sans session").tag(DepannageTarget.day)
                 }
-                Text("Un jour sans session").tag(DepannageTarget.day)
-            }
-            .pickerStyle(.menu)
-            .frame(minHeight: 44, alignment: .leading)
-            if target == .day {
-                DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: [.date])
-                    .frame(minHeight: 44)
-                Picker("Lieu concerné", selection: $dayPlaceUID) {
-                    Text("Je ne sais plus").tag(UUID?.none)
-                    ForEach(places, id: \.uid) { (item: Place) in
-                        Text(item.name).tag(UUID?.some(item.uid))
+                if target == .day {
+                    DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: [.date])
+                        .frame(minHeight: 44)
+                    PLTPickerRow("Lieu", selection: $dayPlaceUID) {
+                        Text("Je ne sais plus").tag(UUID?.none)
+                        ForEach(places, id: \.uid) { (item: Place) in
+                            Text(item.name).tag(UUID?.some(item.uid))
+                        }
                     }
                 }
-                .pickerStyle(.menu)
-                .frame(minHeight: 44, alignment: .leading)
             }
         }
     }
 
     private func sessionLabel(_ item: WorkSession) -> String {
-        let dayText: String = Formatting.dayTitle(item.startDate, calendar: item.calendar)
+        let dayText: String = DonneesText.dayTitle(item.startDate, calendar: item.calendar)
         let clock: String = Formatting.clock(item.startDate, calendar: item.calendar)
         let name: String = item.place?.name ?? item.activity.title
         return "\(dayText), \(clock), \(name)"
@@ -235,15 +229,15 @@ struct DepannageView: View {
         if let start = input.sessionStart {
             line = "Début à \(Formatting.clock(start, calendar: calendar))"
             if let end = input.sessionEnd {
-                line += ", fin à \(Formatting.clock(end, calendar: calendar))."
+                line += ", fin à \(Formatting.clock(end, calendar: calendar))"
             } else {
-                line += ", session encore en cours."
+                line += ", en cours"
             }
         } else {
-            line = "Pas de session : j'analyse toute la journée."
+            line = "Journée entière, sans session"
         }
         let dayDate: Date = input.sessionStart ?? input.windowStart
-        var title: String = Formatting.dayTitle(dayDate, calendar: calendar)
+        var title: String = DonneesText.dayTitle(dayDate, calendar: calendar)
         if let name = input.placeName, !name.isEmpty {
             title += ", " + name
         }
@@ -272,7 +266,7 @@ struct DepannageView: View {
             PLTSectionHeader(title: "Ce que je pense")
             PLTBanner(kind: bannerKind(for: result), title: result.bannerTitle, message: result.bannerText)
             if !result.usesHistoricalCapabilities && result.verdict != .manualSession {
-                Text("Je n'ai pas gardé l'historique de tes réglages. Ceux que je cite sont ceux d'aujourd'hui, donc ce sont des pistes et pas des certitudes.")
+                Text("D'après tes réglages d'aujourd'hui : des pistes, pas des certitudes.")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -295,27 +289,11 @@ struct DepannageView: View {
             PLTSectionHeader(title: "Autres pistes")
             PLTListGroup {
                 ForEach(Array(others.enumerated()), id: \.element.id) { index, cause in
-                    VStack(alignment: .leading, spacing: 0) {
-                        PLTRow(symbol: "questionmark.circle.fill",
-                               tone: .neutral,
-                               title: cause.title,
-                               subtitle: cause.explanation,
-                               value: nil,
-                               showsSeparator: false)
-                        Text(cause.confidence.title)
-                            .font(.footnote)
-                            .foregroundStyle(palette.textSecondary)
-                            .padding(.horizontal, Theme.Spacing.m)
-                            .padding(.bottom, Theme.Spacing.s)
-                        fixButton(cause.fix)
-                        if index < others.count - 1 {
-                            Rectangle()
-                                .fill(palette.separator)
-                                .frame(height: 0.5)
-                                .padding(.leading, Theme.Spacing.m)
-                        }
-                    }
-                    .accessibilityElement(children: .contain)
+                    PLTRow(symbol: "questionmark.circle.fill",
+                           tone: .neutral,
+                           title: cause.title,
+                           subtitle: "\(cause.explanation) \(cause.confidence.title).",
+                           showsSeparator: index < others.count - 1)
                 }
             }
         }
@@ -326,32 +304,14 @@ struct DepannageView: View {
             PLTSectionHeader(title: "Ce que j'ai vérifié")
             PLTListGroup {
                 ForEach(Array(result.checks.enumerated()), id: \.element.id) { index, check in
-                    VStack(alignment: .leading, spacing: 0) {
-                        PLTRow(symbol: symbol(for: check.id),
-                               tone: tone(for: check.status),
-                               title: check.title,
-                               subtitle: check.detail,
-                               value: check.status.title,
-                               showsSeparator: false)
+                    PLTRow(symbol: symbol(for: check.id),
+                           tone: tone(for: check.status),
+                           title: check.title,
+                           subtitle: check.status == .ok ? nil : check.detail,
+                           value: check.status.title,
+                           showsSeparator: index < result.checks.count - 1)
                         .accessibilityLabel("\(check.title), \(check.status.title). \(check.detail)")
-                        fixButton(check.fix)
-                        if index < result.checks.count - 1 {
-                            Rectangle()
-                                .fill(palette.separator)
-                                .frame(height: 0.5)
-                                .padding(.leading, Theme.Spacing.m)
-                        }
-                    }
                 }
-            }
-            if let message = actionMessage {
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
-                Text("Chaque point vient de l'état de ton tel et du journal de détection. Rien n'est changé sans ton tap.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -379,15 +339,18 @@ struct DepannageView: View {
 
     // MARK: Correctifs
 
-    /// Bouton de correctif. "Corriger la session" est géré plus bas par un lien, pas ici.
-    @ViewBuilder
-    private func fixButton(_ fix: MissFix?) -> some View {
-        if let fix = fix, fix.kind != .none, fix.kind != .correctSession {
-            Button(fix.title) { perform(fix) }
-                .buttonStyle(.pltSecondary)
-                .padding(.horizontal, Theme.Spacing.m)
-                .padding(.bottom, Theme.Spacing.s)
+    /// Correctifs des pistes et des points vérifiés, chacun une seule fois.
+    /// « Relancer le suivi » et « Corriger la session » ont déjà leur bouton.
+    private func fixes(_ result: MissResult) -> [MissFix] {
+        let all: [MissFix?] = result.causes.map { $0.fix } + result.checks.map { $0.fix }
+        var kept: [MissFix] = []
+        for item in all {
+            guard let fix = item else { continue }
+            if fix.kind == .none || fix.kind == .correctSession || fix.kind == .restartMonitoring { continue }
+            if kept.contains(where: { (k: MissFix) -> Bool in k.kind == fix.kind }) { continue }
+            kept.append(fix)
         }
+        return kept
     }
 
     private func perform(_ fix: MissFix) {
@@ -426,12 +389,22 @@ struct DepannageView: View {
     // MARK: Actions
 
     private func actionsSection(_ result: MissResult) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        let list: [MissFix] = fixes(result)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            ForEach(Array(list.enumerated()), id: \.offset) { item in
+                Button(item.element.title) { perform(item.element) }
+                    .buttonStyle(.pltSecondary)
+            }
             if result.verdict != .manualSession {
                 Button("Relancer le suivi") {
                     perform(MissFix(kind: .restartMonitoring, title: "Relancer le suivi"))
                 }
-                .buttonStyle(.pltPrimary)
+                .buttonStyle(.pltSecondary)
+            }
+            if let message = actionMessage {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
             }
             if let s = activeSession {
                 NavigationLink {
@@ -460,7 +433,6 @@ struct DepannageEntryRow: View {
             } label: {
                 PLTRow(symbol: "questionmark.bubble.fill",
                        title: "Pourquoi j'ai raté ça ?",
-                       subtitle: "Je cherche pourquoi une arrivée ou un départ n'est pas passé",
                        showsChevron: true,
                        showsSeparator: false)
             }

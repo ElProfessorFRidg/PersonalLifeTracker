@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// État vide : icône, titre, explication et bouton optionnel.
+/// État vide : icône, une ligne, bouton optionnel. `message` seulement si le titre ne suffit pas.
 struct PLTEmptyState: View {
     @Environment(\.palette) private var palette
     private let symbol: String
@@ -9,7 +9,7 @@ struct PLTEmptyState: View {
     private let actionTitle: String?
     private let action: (() -> Void)?
 
-    init(symbol: String, title: String, message: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+    init(symbol: String, title: String, message: String = "", actionTitle: String? = nil, action: (() -> Void)? = nil) {
         self.symbol = symbol
         self.title = title
         self.message = message
@@ -31,10 +31,12 @@ struct PLTEmptyState: View {
                     .foregroundStyle(palette.textPrimary)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                    .multilineTextAlignment(.center)
+                if !message.isEmpty {
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(palette.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
             }
             if let actionTitle = actionTitle, let action = action {
                 Button(actionTitle, action: action)

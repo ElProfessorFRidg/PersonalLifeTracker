@@ -205,7 +205,6 @@ struct AccueilView: View {
                         WeeklyReviewView(week: latest.endDate.map { $0 > week ? now : previousWeek } ?? now)
                     } label: {
                         PLTRow(symbol: "checklist", title: "Revoir tes sessions",
-                               subtitle: "Vérifie les horaires et les activités détectés.",
                                showsChevron: true, showsSeparator: false)
                     }
                     .buttonStyle(.plain)
@@ -215,7 +214,6 @@ struct AccueilView: View {
             if placeCount > 0 {
                 PLTListGroup {
                     PLTRow(symbol: "mappin.and.ellipse", title: placeCount == 1 ? "1 lieu à vérifier" : "\(placeCount) lieux à vérifier",
-                           subtitle: "Vérifie les arrêts détectés et choisis comment les classer.",
                            showsChevron: true, showsSeparator: false, action: onReviewPlaces)
                 }
             }
@@ -277,18 +275,14 @@ struct AccueilView: View {
                     SessionsView()
                 } label: {
                     Text("Tout voir")
-                        .font(.subheadline)
-                        .frame(minHeight: 44)
                 }
+                .buttonStyle(.pltText)
             }
             if today.isEmpty {
                 PLTCard {
                     Text("Rien de noté aujourd'hui.")
                         .font(.headline)
                         .foregroundStyle(palette.textPrimary)
-                    Text("Dès que tu démarres une session, elle apparaît ici avec ton ruban de la journée.")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
                 }
             } else {
                 PLTCard {
@@ -366,7 +360,7 @@ struct AccueilView: View {
         undoCenter?.register(message: done) {
             let all: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
             all.first(where: { $0.uid == uid })?.isConfirmed = false
-            try? context.save()
+            context.saveOrReport()
         }
     }
 

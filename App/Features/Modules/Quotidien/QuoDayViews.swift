@@ -17,8 +17,8 @@ struct QuoSessionLink: View {
                 SessionDetailView(session: session)
             } label: {
                 Text(title)
-                    .frame(minHeight: 44)
             }
+            .buttonStyle(.pltText)
         }
     }
 }
@@ -72,14 +72,13 @@ private struct MorningBriefContent: View {
                     .foregroundStyle(palette.textSecondary)
                 Text(reminder.body)
                     .font(.title3.weight(.semibold))
-                Text("Le texte est écrit à l'avance avec ton planning. Ouvre l'app après un changement pour qu'il suive.")
+                Text("Ouvre l'app après un changement de planning, sinon le brief reste l'ancien.")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
         } else {
             PLTCard {
-                PLTEmptyState(symbol: "sun.max", title: "Rien de prévu ces 7 jours.",
-                              message: "Ajoute tes créneaux dans le planning, et je te résume chaque journée le matin.")
+                CTEmpty(symbol: "sun.max", title: "Rien de prévu ces 7 jours")
                 NavigationLink {
                     PlanningImportView(week: Date())
                 } label: {
@@ -96,12 +95,13 @@ private struct MorningBriefContent: View {
                 .font(.headline)
                 .frame(minHeight: 44)
             if settings.isAutomatic {
-                Stepper("\(settings.leadMinutes) min avant ton premier créneau", value: $settings.leadMinutes, in: 15...180, step: 15)
-                Stepper("Jamais avant \(Formatting.clock(minutesFromMidnight: settings.earliestMinutes))",
-                        value: $settings.earliestMinutes, in: 300...600, step: 30)
+                PLTStepperRow("Avant ton premier créneau", valueText: Formatting.duration(minutes: settings.leadMinutes),
+                              value: $settings.leadMinutes, in: 15...180, step: 15)
+                PLTStepperRow("Jamais avant", valueText: Formatting.clock(minutesFromMidnight: settings.earliestMinutes),
+                              value: $settings.earliestMinutes, in: 300...600, step: 30)
             } else {
-                Stepper("Tous les jours à \(Formatting.clock(minutesFromMidnight: settings.fixedMinutes))",
-                        value: $settings.fixedMinutes, in: 300...720, step: 15)
+                PLTStepperRow("Tous les jours à", valueText: Formatting.clock(minutesFromMidnight: settings.fixedMinutes),
+                              value: $settings.fixedMinutes, in: 300...720, step: 15)
             }
         }
     }
@@ -174,14 +174,12 @@ struct DayAssistantView: View {
                 .font(.subheadline)
             HStack(spacing: Theme.Spacing.l) {
                 Button("C'est normal") { accept(fact.id) }
-                    .frame(minHeight: 44)
                 if let id = fact.sessionID {
                     QuoSessionLink(sessionID: id, title: "Corriger")
                 } else {
                     NavigationLink("Revoir la semaine") {
                         WeeklyReviewView(week: Date())
                     }
-                    .frame(minHeight: 44)
                 }
             }
         }
@@ -203,8 +201,6 @@ struct DayAssistantView: View {
                 Text("1 h").tag(60)
             }
             .pickerStyle(.segmented)
-            Text("Je compare à ton planning du jour. Sans planning, à tes sessions au même endroit, dès que j'en ai \(QuoDayStory.minimumSample).")
-                .font(.footnote)
         }
     }
 }
@@ -239,9 +235,6 @@ private struct EndOfDayCountdownContent: View {
                     Toggle(minutes == 60 ? "1 h avant" : "\(minutes) min avant", isOn: binding(minutes))
                         .frame(minHeight: 44)
                 }
-                Text("Seulement si je connais ta fin : planning, ou au moins \(QuoCountdownRules.habitSample) sessions pareilles le même jour de la semaine.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
         .onChange(of: enabled) { (_: Set<Int>, value: Set<Int>) in
@@ -269,12 +262,10 @@ private struct EndOfDayCountdownContent: View {
                         .foregroundStyle(palette.textSecondary)
                 }
             } else {
-                PLTEmptyState(symbol: "hourglass", title: "Je ne sais pas encore quand tu finis.",
-                              message: "Ajoute ce créneau dans ton planning et le compte à rebours démarre.")
+                CTEmpty(symbol: "hourglass", title: "Fin inconnue, ajoute ce créneau au planning")
             }
         } else {
-            PLTEmptyState(symbol: "hourglass", title: "Aucune session en cours.",
-                          message: "Le compte à rebours démarre avec ta prochaine session.")
+            CTEmpty(symbol: "hourglass", title: "Aucune session en cours")
         }
     }
 }
@@ -339,7 +330,7 @@ private struct DepartureChecklistContent: View {
     private var itemsCard: some View {
         let items: [String] = list.items(for: activity)
         if items.isEmpty {
-            PLTEmptyState(symbol: "checklist", title: "Ta liste est vide.", message: "Ajoute ce que t'oublies toujours, un tap suffit.")
+            CTEmpty(symbol: "checklist", title: "Ta liste est vide")
         } else {
             PLTCard {
                 ForEach(items, id: \.self) { (item: String) in
@@ -379,11 +370,10 @@ private struct DepartureChecklistContent: View {
         return PLTCard {
             HStack {
                 TextField("Ajouter un objet", text: $newItem)
+                    .textFieldStyle(.plt)
                     .submitLabel(.done)
                     .onSubmit { add(newItem) }
-                    .frame(minHeight: 44)
                 Button("Ajouter") { add(newItem) }
-                    .frame(minHeight: 44)
                     .disabled(newItem.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             if !missing.isEmpty {
@@ -408,7 +398,8 @@ private struct DepartureChecklistContent: View {
             Toggle("Me le rappeler avant mes créneaux", isOn: $list.remindersOn)
                 .frame(minHeight: 44)
             if list.remindersOn {
-                Stepper("\(list.leadMinutes) min avant le début", value: $list.leadMinutes, in: 15...180, step: 15)
+                PLTStepperRow("Avant le début", valueText: Formatting.duration(minutes: list.leadMinutes),
+                              value: $list.leadMinutes, in: 15...180, step: 15)
             }
         }
     }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CTJournalView: View {
     @State private var entries: [CTJournalEntry] = []
+    @State private var isAdding: Bool = false
     @State private var title: String = ""
     @State private var note: String = ""
     @State private var kind: String = "Échange"
@@ -28,27 +29,27 @@ struct CTJournalView: View {
         let all: [CTJournalEntry] = (entries + ContratDocs.contractEntries(facts: facts)).sorted { $0.date > $1.date }
         let ownIDs: Set<UUID> = Set(entries.map { $0.id })
         if all.isEmpty {
-            PLTEmptyState(symbol: "book.closed", title: "Journal vide",
-                          message: "Note ci-dessous un entretien, un avenant ou un échange important. Tes dates de contrat s'ajoutent toutes seules.")
+            CTEmpty(symbol: "book.closed", title: "Journal vide")
         } else {
-            ShareLink("Exporter en texte", item: ContratDocs.journalText(all, calendar: Calendar.current))
-                .frame(minHeight: 44)
-            ForEach(all) { e in
-                PLTCard {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                            Text(e.title).font(.headline)
-                            CTNote(text: "\(Formatting.dayTitle(e.date, calendar: Calendar.current)) · \(e.kind)\(employerName(e.employerID, facts))")
-                            if !e.note.isEmpty { Text(e.note).font(.subheadline) }
-                        }
-                        Spacer()
+            PLTListGroup {
+                ForEach(all) { e in
+                    HStack(spacing: 0) {
+                        PLTRow(title: e.title, subtitle: detail(e, facts), showsSeparator: e.id != all.last?.id)
                         if ownIDs.contains(e.id) {
                             CTDeleteButton(what: "cette entrée") { remove(e.id) }
                         }
                     }
                 }
             }
+            ShareLink("Exporter en texte", item: ContratDocs.journalText(all, calendar: Calendar.current))
+                .buttonStyle(.pltText)
         }
+    }
+
+    private func detail(_ e: CTJournalEntry, _ facts: AppFacts) -> String {
+        let day: String = PaieFormat.longDate(e.date, calendar: Calendar.current)
+        let head: String = "\(day) · \(e.kind)\(employerName(e.employerID, facts))"
+        return e.note.isEmpty ? head : "\(head)\n\(e.note)"
     }
 
     private func employerName(_ id: UUID?, _ facts: AppFacts) -> String {
@@ -57,19 +58,17 @@ struct CTJournalView: View {
     }
 
     private func form(_ facts: AppFacts) -> some View {
-        PLTCard {
-            Text("Ajouter").font(.headline)
-            TextField("Titre", text: $title).textFieldStyle(.roundedBorder)
-            Picker("Type", selection: $kind) {
+        CTAddForm("Ajouter au journal", isOpen: $isAdding) {
+            TextField("Titre", text: $title).textFieldStyle(.plt)
+            PLTPickerRow("Type", selection: $kind) {
                 ForEach(kinds, id: \.self) { Text($0).tag($0) }
             }
-            DatePicker("Date", selection: $date, displayedComponents: .date)
+            DatePicker("Date", selection: $date, displayedComponents: .date).frame(minHeight: 44)
             CTEmployerPicker(employers: facts.employers, selection: $employerID)
-            TextField("Note", text: $note, axis: .vertical).textFieldStyle(.roundedBorder)
-            Button("Ajouter au journal") { add() }
+            TextField("Note", text: $note, axis: .vertical).textFieldStyle(.plt)
+            Button("Enregistrer") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
-            CTNote(text: "Tout reste sur ton iPhone. Pas de pièces jointes pour l'instant.")
         }
     }
 
@@ -78,6 +77,7 @@ struct CTJournalView: View {
         CTJournalView.store.save(entries)
         title = ""
         note = ""
+        isAdding = false
     }
 
     private func remove(_ id: UUID) {

@@ -41,7 +41,7 @@ struct FolderBackupView: View {
             if hasFolder { statusCard } else { setupCard }
             if hasFolder { filesSection }
             importSection
-            Text("Le fichier contient tes lieux, sessions, contrats, taux, planning, congés, notes et réglages, en clair. Garde-le dans un endroit à toi.")
+            Text("Le fichier n'est pas chiffré : lieux, heures, contrats, notes et réglages y sont lisibles.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -77,11 +77,9 @@ struct FolderBackupView: View {
     }
 
     private var setupCard: some View {
-        PLTCard {
-            PLTEmptyState(symbol: "folder.badge.plus", title: "Aucun dossier choisi",
-                          message: "Choisis un dossier dans Fichiers, par exemple dans iCloud Drive. J'y mets une copie par jour, au moment où tu quittes l'app.",
-                          actionTitle: "Choisir un dossier", action: { open(.folder) })
-        }
+        PLTEmptyState(symbol: "folder.badge.plus", title: "Aucun dossier choisi",
+                      message: "Une copie par jour, quand tu quittes l'app.",
+                      actionTitle: "Choisir un dossier", action: { open(.folder) })
     }
 
     private var statusCard: some View {
@@ -89,7 +87,7 @@ struct FolderBackupView: View {
             Text(lastText)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(palette.textPrimary)
-            Text("Dossier « \(folderName) ». Une copie par jour au plus, quand tu quittes l'app.")
+            Text("Dossier « \(folderName) »")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
             Button(isBusy ? "En cours..." : "Sauvegarder maintenant") { saveNow() }
@@ -98,8 +96,6 @@ struct FolderBackupView: View {
             Button("Changer de dossier") { open(.folder) }
                 .buttonStyle(.pltSecondary)
             Button("Ne plus utiliser ce dossier") { asksForget = true }
-                .font(.subheadline)
-                .frame(maxWidth: .infinity, minHeight: 44)
         }
     }
 
@@ -119,7 +115,7 @@ struct FolderBackupView: View {
                            showsSeparator: file.id != files.last?.id, action: { load(file) })
                 }
             }
-            Text("Je garde les \(FolderBackupRules.keepRecent) dernières, puis une par mois.")
+            Text("Les \(FolderBackupRules.keepRecent) dernières sont gardées, puis une par mois.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -127,7 +123,7 @@ struct FolderBackupView: View {
 
     private var importSection: some View {
         PLTListGroup {
-            PLTRow(symbol: "square.and.arrow.down", title: "Importer un fichier", subtitle: "Un export JSON de Life Tracker",
+            PLTRow(symbol: "square.and.arrow.down", title: "Importer un export JSON",
                    showsChevron: true, showsSeparator: false, action: { open(.file) })
         }
     }
@@ -261,7 +257,7 @@ private struct BackupPreviewSheet: View {
                     PLTRow(title: "Contrats, planning, congés à ajouter", value: "\(preview.newOthers)", showsSeparator: false)
                 }
                 if !preview.changesNothing { changedCard }
-                Text("Rien de ce que tu as maintenant n'est effacé. Je garde d'abord une copie de sécurité, et tu peux annuler juste après.")
+                Text("Rien n'est effacé.")
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
                 Button(preview.addsNothing && !prefersBackup ? "Récupérer notes et réglages" : "Restaurer") {
@@ -283,7 +279,7 @@ private struct BackupPreviewSheet: View {
             Toggle("Remettre aussi les anciennes valeurs", isOn: $prefersBackup)
                 .tint(palette.accent)
                 .frame(minHeight: 44)
-            Text("\(preview.changedSessions + preview.changedOthers) élément(s) ont changé depuis cette copie. Sans cette option, je garde ta version actuelle.")
+            Text("\(DonneesText.plural(preview.changedSessions + preview.changedOthers, "élément a changé", "éléments ont changé")) depuis.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -303,7 +299,7 @@ struct ICloudView: View {
                 Text(status)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(palette.textPrimary)
-                Text("La synchro iCloud intégrée demande un compte développeur Apple payant. Cette version de l'app n'en a pas, donc je ne peux pas l'activer. À la place, je peux écrire une copie par jour dans un dossier de ton iCloud Drive.")
+                Text("Pas de synchro dans cette version : une copie par jour dans ton iCloud Drive.")
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -312,18 +308,15 @@ struct ICloudView: View {
             } label: {
                 PLTListGroup {
                     PLTRow(symbol: "folder.fill", title: folderName.isEmpty ? "Choisir un dossier iCloud Drive" : "Gérer la sauvegarde",
-                           subtitle: folderName.isEmpty ? "30 secondes, une seule fois" : "Dossier « \(folderName) »", showsChevron: true, showsSeparator: false)
+                           subtitle: folderName.isEmpty ? nil : "Dossier « \(folderName) »", showsChevron: true, showsSeparator: false)
                 }
             }
             .buttonStyle(.plain)
             if !modules.isActive("folder_backup") {
                 PLTBanner(kind: .warning, title: "La copie automatique est coupée",
-                          message: "Le module de sauvegarde dans un dossier est désactivé.",
                           actionTitle: "L'activer", action: { modules.setEnabled("folder_backup", true) })
             }
-            Text("C'est iOS qui envoie le fichier vers iCloud ensuite. Je sais quand je l'ai écrit, pas quand il est arrivé. Ce n'est pas une synchro : deux téléphones ne se mettent pas à jour tout seuls.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            DOMention(text: "iOS envoie le fichier : je ne vois pas quand il arrive.")
         }
     }
 

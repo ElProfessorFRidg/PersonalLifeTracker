@@ -11,10 +11,10 @@ struct PrivacyShieldView: View {
     var body: some View {
         PLTScreen(title: "Confidentialité") {
             PLTCard {
-                Text("Montrer l'app sans montrer ta vie")
+                Text("Mode démo")
                     .font(.headline)
                     .foregroundStyle(palette.textPrimary)
-                Text("Le mode démo remplace tes lieux, tes heures et tes montants par des exemples inventés. Tes vraies données ne bougent pas, et la détection continue. Il s'arrête quand tu le quittes ou quand l'app se ferme.")
+                Text("Affiche des exemples inventés. Tes données et la détection ne changent pas.")
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
                 Button("Lancer le mode démo") { failed = !DemoStage.enter() }
@@ -24,14 +24,14 @@ struct PrivacyShieldView: View {
                 PLTBanner(kind: .error, title: "Le mode démo n'a pas pu démarrer", message: "Ferme puis rouvre l'app et réessaie.")
             }
             PLTCard {
-                Toggle("Cacher l'app dans le sélecteur d'apps", isOn: $hidesInSwitcher)
+                Toggle("Masquer dans le sélecteur d'apps", isOn: $hidesInSwitcher)
                     .tint(palette.accent)
                     .frame(minHeight: 44)
-                Toggle("Masquer pendant un enregistrement ou une recopie d'écran", isOn: $hidesOnCapture)
+                Toggle("Masquer en enregistrement d'écran", isOn: $hidesOnCapture)
                     .tint(palette.accent)
                     .frame(minHeight: 44)
             }
-            Text("iOS ne me permet pas d'empêcher une capture d'écran simple. Pendant un enregistrement, tous les textes sont remplacés par des blocs gris, et tu peux tout remontrer en un tap.")
+            Text("Une capture d'écran simple n'est pas masquée.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -52,7 +52,7 @@ struct BiometricLockView: View {
         PLTScreen(title: "Verrouillage") {
             if !isAvailable {
                 PLTBanner(kind: .warning, title: "Ton iPhone n'a pas de code",
-                          message: "Ajoute un code dans Réglages iOS, puis reviens. Sans code, je ne verrouille rien : tu risquerais de rester dehors.")
+                          message: "Ajoute-en un dans les réglages iOS pour verrouiller l'app.")
             }
             if let message = message {
                 PLTBanner(kind: .error, title: "Rien n'a changé", message: message)
@@ -67,15 +67,14 @@ struct BiometricLockView: View {
             }
             if isOn {
                 PLTCard {
-                    Picker("Verrouiller", selection: $delay) {
+                    PLTPickerRow("Verrouiller", selection: $delay) {
                         ForEach(LockPolicy.delays, id: \.self) { (value: Int) in
                             Text(LockPolicy.title(delay: value)).tag(value)
                         }
                     }
-                    .frame(minHeight: 44)
                 }
             }
-            Text("Face ID ou Touch ID d'abord, puis le code de ton iPhone si ça ne marche pas. Tes raccourcis Siri continuent de marcher sans déverrouiller l'app.")
+            Text("Tes raccourcis Siri marchent sans déverrouiller l'app.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }

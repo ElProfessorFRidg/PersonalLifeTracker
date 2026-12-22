@@ -48,7 +48,7 @@ enum HorairesModules: ModuleGroup {
         guard let first = hit.first else { return nil }
         return ModuleNudge(id: "blocked_periods-\(first.id.uuidString)", moduleID: "blocked_periods", priority: 70,
                            symbol: "calendar.badge.exclamationmark", tone: .danger, title: "Créneau pendant un blocage",
-                           message: "\(Formatting.dayTitle(first.start, calendar: calendar)) : tu avais bloqué ce moment.")
+                           message: "\(DonneesText.dayTitle(first.start, calendar: calendar)) : tu avais bloqué ce moment.")
     }
 
     static func diffNudge(_ stored: HorSnapshot, facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
@@ -79,6 +79,6 @@ enum HorairesModules: ModuleGroup {
         guard let low = weeks.first(where: { $0.hasPlanning && $0.shortfallMinutes >= 120 }) else { return nil }
         return ModuleNudge(id: "low_period_alert-\(Int(low.monday.timeIntervalSince1970))", moduleID: "low_period_alert", priority: 40,
                            symbol: "chart.line.downtrend.xyaxis", title: "Semaine creuse en vue",
-                           message: "\(PlanningRules.weekTitle(weekStart: low.monday, calendar: calendar)) : il manquerait \(Formatting.duration(minutes: low.shortfallMinutes)).")
+                           message: "\(DonneesText.weekTitle(low.monday, calendar: calendar)) : il manquerait \(Formatting.duration(minutes: low.shortfallMinutes)).")
     }
 }

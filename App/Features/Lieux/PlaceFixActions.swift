@@ -55,7 +55,7 @@ enum PlaceFixActions {
         keeper.radius = plan.radius
         keeper.alsoWorksHere = plan.alsoWorksHere
         for place in removed { context.delete(place) }
-        try? context.save()
+        context.saveOrReport()
         PlaceKindStore.shared.recordMerge(gap: plan.largestGap)
         geofence?.refreshMonitoredPlaces()
 
@@ -91,7 +91,7 @@ enum PlaceFixActions {
                     event.placeUID = old.place
                 }
             }
-            try? context.save()
+            context.saveOrReport()
             Task { @MainActor in service?.refreshMonitoredPlaces() }
         }
         return keeper
@@ -113,7 +113,7 @@ enum PlaceFixActions {
             place.latitude = shape.latitude
             place.longitude = shape.longitude
             place.radius = PlaceRules.clampRadius(shape.radius)
-            try? context.save()
+            context.saveOrReport()
             geofence.discovery.markHandled(candidateIDs)
             geofence.refreshMonitoredPlaces()
             undo?.register(message: "Lieu agrandi : \(shape.placeName)") {
@@ -122,7 +122,7 @@ enum PlaceFixActions {
                     found.latitude = before.latitude
                     found.longitude = before.longitude
                     found.radius = before.radius
-                    try? context.save()
+                    context.saveOrReport()
                 }
                 Task { @MainActor in geofence.refreshMonitoredPlaces() }
             }
@@ -133,7 +133,7 @@ enum PlaceFixActions {
             let previousAlso: Bool = place.alsoWorksHere
             place.type = newType
             if newType != .courses { place.alsoWorksHere = false }
-            try? context.save()
+            context.saveOrReport()
             PlaceKindStore.shared.recordChoice(key: "place-" + place.uid.uuidString, latitude: place.latitude,
                                                longitude: place.longitude, chosen: newType, suggested: previous,
                                                patternKey: nil)
@@ -144,7 +144,7 @@ enum PlaceFixActions {
                 if let found = all.first(where: { (p: Place) -> Bool in return p.uid == placeID }) {
                     found.type = previous
                     found.alsoWorksHere = previousAlso
-                    try? context.save()
+                    context.saveOrReport()
                 }
                 Task { @MainActor in geofence.refreshMonitoredPlaces() }
             }
@@ -157,14 +157,14 @@ enum PlaceFixActions {
                     place.radius = PlaceRules.clampRadius(change.radius)
                 }
             }
-            try? context.save()
+            context.saveOrReport()
             geofence.refreshMonitoredPlaces()
             undo?.register(message: "Zones réduites") {
                 let all: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
                 for old in previous {
                     if let found = all.first(where: { (p: Place) -> Bool in return p.uid == old.uid }) { found.radius = old.radius }
                 }
-                try? context.save()
+                context.saveOrReport()
                 Task { @MainActor in geofence.refreshMonitoredPlaces() }
             }
         }

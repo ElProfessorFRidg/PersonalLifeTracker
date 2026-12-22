@@ -998,9 +998,9 @@ enum HoursStatementBuilder {
             if c == .normal || s > 0 { lines.append(c.title + " : " + Formatting.duration(seconds: s)) }
         }
         if st.overtimeSeconds > 0 { lines.append("Dont au-delà du seuil hebdomadaire : " + Formatting.duration(seconds: st.overtimeSeconds)) }
-        if st.doubtSessionCount > 0 { lines.append("\(st.doubtSessionCount) session(s) avec une borne à confirmer, comptée(s) en exact.") }
+        if st.doubtSessionCount > 0 { lines.append(st.doubtSessionCount == 1 ? "1 session avec une heure à choisir, comptée en exact." : "\(st.doubtSessionCount) sessions avec une heure à choisir, comptées en exact.") }
         if st.liveSessionCount > 0 { lines.append("Une session en cours est comptée jusqu'à l'export.") }
-        if st.unconfirmedSessionCount > 0 { lines.append("\(st.unconfirmedSessionCount) session(s) à confirmer ne sont pas comptées.") }
+        if st.unconfirmedSessionCount > 0 { lines.append(st.unconfirmedSessionCount == 1 ? "1 session à confirmer n'est pas comptée." : "\(st.unconfirmedSessionCount) sessions à confirmer ne sont pas comptées.") }
         return lines.joined(separator: "\n")
     }
 

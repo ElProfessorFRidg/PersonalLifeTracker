@@ -1,5 +1,6 @@
 name: PersonalLifeTracker
 options:
+  developmentLanguage: fr
   bundleIdPrefix: io.github.elprofessorfridg
   deploymentTarget:
     iOS: "17.0"

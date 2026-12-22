@@ -19,43 +19,42 @@ struct CTMultiSiteView: View {
         let month: DateInterval = FactPeriods.month(Date(), calendar: Calendar.current)
         let trips: [ContratWork.Transfer] = ContratWork.transfers(facts: facts, in: month, maxGapMinutes: 120, calendar: Calendar.current)
         if trips.isEmpty {
-            PLTEmptyState(symbol: "arrow.left.arrow.right", title: "Aucun trajet entre sites ce mois-ci",
-                          message: "Un trajet apparaît quand tu quittes un lieu de taf et arrives à un autre le même jour, en moins de 2 h.")
+            CTEmpty(symbol: "arrow.left.arrow.right", title: "Aucun trajet entre sites ce mois-ci")
         } else {
             let km: Double = trips.reduce(0) { $0 + $1.kilometers }
             let total: Int = trips.reduce(0) { $0 + $1.minutes }
-            StatTile(label: "Ce mois-ci", value: "\(trips.count) trajet(s), \(Formatting.duration(minutes: total))",
-                     note: note(km), tone: .work)
+            StatTile(label: "Ce mois-ci", value: "\(DonneesText.plural(trips.count, "trajet", "trajets")), \(Formatting.duration(minutes: total))",
+                     note: note(km, minutes: total), tone: .work)
             PLTListGroup {
                 ForEach(trips) { t in
-                    PLTRow(symbol: "arrow.right", tone: .work,
-                           title: "\(facts.place(t.fromPlace)?.name ?? "?") vers \(facts.place(t.toPlace)?.name ?? "?")",
+                    PLTRow(title: "\(facts.place(t.fromPlace)?.name ?? "?") vers \(facts.place(t.toPlace)?.name ?? "?")",
                            subtitle: Formatting.dayTitle(t.day, calendar: Calendar.current),
-                           value: Formatting.duration(minutes: t.minutes))
+                           value: Formatting.duration(minutes: t.minutes), showsSeparator: t.id != trips.last?.id)
                 }
             }
         }
     }
 
-    private func note(_ km: Double) -> String {
-        var text: String = "Environ \(String(format: "%.1f", km)) km à vol d'oiseau"
+    private func note(_ km: Double, minutes: Int) -> String {
+        var text: String = "Environ \(String(format: "%.1f", km).replacingOccurrences(of: ".", with: ",")) km à vol d'oiseau"
         if let rate = Double(rateText.replacingOccurrences(of: ",", with: ".")), rate > 0 {
             text += ", soit \(settings.formatMoney(km * rate)) à ton tarif"
         }
+        if counted == "yes" { text += ", \(Formatting.duration(minutes: minutes)) à ajouter à tes heures" }
         return text + "."
     }
 
     private var options: some View {
         PLTCard {
-            Text("Compté comme temps de travail ?").font(.subheadline)
+            Text("Compté comme temps de travail ?").font(.headline)
             Picker("Compté comme temps de travail", selection: $counted) {
                 Text("Oui").tag("yes")
                 Text("Non").tag("no")
                 Text("À renseigner").tag("unknown")
             }
             .pickerStyle(.segmented)
-            CTNote(text: "La règle dépend de ta situation : demande à ton employeur et vérifie avec ton contrat. Ce choix est un mémo, il ne change pas tes totaux.")
-            TextField("Indemnité au km (facultatif)", text: $rateText).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
+            CTNote(text: "Tes totaux ne changent pas.")
+            ArgentField(label: "Indemnité au km", text: $rateText)
         }
     }
 }

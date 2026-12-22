@@ -26,9 +26,9 @@ enum PlaceSampleRecorder {
                                               horizontalAccuracy: horizontalAccuracy,
                                               kind: kind)
         context.insert(sample)
-        try? context.save()
+        context.saveOrReport()
         prune(placeUID: placeUID, in: context)
-        try? context.save()
+        context.saveOrReport()
         return true
     }
 
@@ -54,7 +54,7 @@ enum PlaceSampleRecorder {
         for sample in all {
             context.delete(sample)
         }
-        try? context.save()
+        context.saveOrReport()
     }
 
     /// Conversion vers les valeurs simples du calibrateur.

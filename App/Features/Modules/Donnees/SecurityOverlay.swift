@@ -161,10 +161,6 @@ private struct SecurityCover: View {
                     Button("Déverrouiller") { guardian.unlock(palette: palette) }
                         .buttonStyle(.pltPrimary)
                         .disabled(guardian.isAsking)
-                    Text("Si Face ID ne marche pas, le code de ton iPhone suffit.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
-                        .multilineTextAlignment(.center)
                 }
             }
             .padding(Theme.Spacing.xl)

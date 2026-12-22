@@ -46,7 +46,33 @@ enum DonneesText {
         let c: DateComponents = calendar.dateComponents([.weekday, .day, .month], from: date)
         let w: String = weekdays[max(0, min(6, (c.weekday ?? 1) - 1))]
         let m: String = months[max(0, min(11, (c.month ?? 1) - 1))]
-        return "\(w) \(c.day ?? 0) \(m)"
+        return ordinal("\(w) \(c.day ?? 0) \(m)")
+    }
+
+    /// « 1 janvier » devient « 1er janvier ». À n'appliquer qu'à un texte de date (« du 1 au 7 mars » compris).
+    static func ordinal(_ text: String) -> String {
+        let pattern: String = "\\b1 (?=au |janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)"
+        return text.replacingOccurrences(of: pattern, with: "1er ", options: .regularExpression)
+    }
+
+    /// "lundi 16 novembre", "vendredi 1er janvier".
+    static func dayTitle(_ date: Date, calendar: Calendar) -> String {
+        return ordinal(Formatting.dayTitle(date, calendar: calendar))
+    }
+
+    /// "Du 16 au 22 novembre", "Du 1er au 7 mars".
+    static func weekTitle(_ monday: Date, calendar: Calendar) -> String {
+        return ordinal(PlanningRules.weekTitle(weekStart: monday, calendar: calendar))
+    }
+
+    /// Espaces insécables : « 4 h 49 » ne se coupe jamais en fin de ligne.
+    static func glued(_ text: String) -> String {
+        return text.replacingOccurrences(of: " ", with: "\u{00A0}")
+    }
+
+    /// Première lettre en majuscule, le reste inchangé.
+    static func capitalized(_ text: String) -> String {
+        return text.prefix(1).uppercased() + text.dropFirst()
     }
 
     /// "14/11/2026".

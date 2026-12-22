@@ -37,9 +37,9 @@ struct SendHoursReminderCard: View {
     private var nextText: String {
         let cal: Calendar = Calendar.current
         guard let next = SendHoursReminderRules.nextFireDate(after: Date(), settings: current, calendar: cal) else {
-            return "Pas de prochain rappel trouvé."
+            return "Aucun rappel prévu."
         }
-        return "Prochain rappel : \(HoursSummaryText.dayLabel(next, calendar: cal)) à \(Formatting.clock(next, calendar: cal))."
+        return "Prochain : \(DonneesText.ordinal(HoursSummaryText.dayLabel(next, calendar: cal))) à \(Formatting.clock(next, calendar: cal))"
     }
 
     var body: some View {
@@ -48,23 +48,15 @@ struct SendHoursReminderCard: View {
             if notificationsBlocked {
                 PLTBanner(kind: .warning,
                           title: "Les notifications sont coupées",
-                          message: "Active-les pour Life Tracker dans les réglages iOS, sinon le rappel ne sonnera pas.")
+                          message: "Sans elles, le rappel ne sonnera pas.")
             }
             PLTCard {
-                HStack {
-                    Text("Jour")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer(minLength: Theme.Spacing.s)
-                    Picker("Jour du rappel", selection: dayBinding) {
-                        Text("Dernier jour du mois").tag(0)
-                        ForEach(dayChoices, id: \.self) { (day: Int) in
-                            Text("Le \(day)").tag(day)
-                        }
+                PLTPickerRow("Jour", selection: dayBinding) {
+                    Text("Dernier jour du mois").tag(0)
+                    ForEach(dayChoices, id: \.self) { (day: Int) in
+                        Text(day == 1 ? "Le 1er" : "Le \(day)").tag(day)
                     }
-                    .pickerStyle(.menu)
                 }
-                .frame(minHeight: 44)
                 DatePicker("Heure", selection: timeBinding, displayedComponents: [.hourAndMinute])
                     .frame(minHeight: 44)
                 Text(nextText)
@@ -72,9 +64,6 @@ struct SendHoursReminderCard: View {
                     .foregroundStyle(palette.textSecondary)
                     .frame(minHeight: 44, alignment: .leading)
             }
-            Text("Une notification sur ton iPhone, sans chiffre. Rien ne quitte ton téléphone.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
         .task {
             let ok: Bool = await SendHoursReminderScheduler().requestAuthorizationIfNeeded()

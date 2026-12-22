@@ -27,7 +27,7 @@ struct HourRibbon: View {
     }
 
     private func color(for segment: DaySegment) -> Color {
-        return segment.activity.tone.color(palette)
+        return segment.activity.tone.chart(palette)
     }
 
     /// Position et largeur d'un segment dans la piste, nil s'il sort de la plage.
@@ -114,7 +114,7 @@ struct StatTile: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(spacing: Theme.Spacing.xs + Theme.Spacing.xxs) {
                 Circle()
-                    .fill(tone.color(palette))
+                    .fill(tone.chart(palette))
                     .frame(width: 8, height: 8)
                     .accessibilityHidden(true)
                 Text(label)

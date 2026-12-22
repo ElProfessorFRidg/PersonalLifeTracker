@@ -6,7 +6,6 @@ import SwiftData
 struct DemarrerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @Environment(\.palette) private var palette
     @Query(sort: \Place.name) private var places: [Place]
 
     @State private var activity: ActivityType = DemarrerSheet.initialActivity()
@@ -48,7 +47,6 @@ struct DemarrerSheet: View {
                     PLTListGroup {
                         PLTRow(symbol: "arrow.counterclockwise",
                                title: LastStartStore.rowTitle(activity: last.activity, placeName: last.place?.name),
-                               subtitle: "Un seul geste pour démarrer",
                                showsSeparator: false,
                                action: { begin(activity: last.activity, place: last.place) })
                     }
@@ -63,25 +61,7 @@ struct DemarrerSheet: View {
                     .pickerStyle(.segmented)
                 }
 
-                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    PLTSectionHeader(title: "Où ?")
-                    if matchingPlaces.isEmpty {
-                        Text("Pas de lieu enregistré pour ça. Tu peux démarrer sans, tu pourras corriger après.")
-                            .font(.subheadline)
-                            .foregroundStyle(palette.textSecondary)
-                    } else {
-                        PLTCard {
-                            Picker("Lieu", selection: $placeUID) {
-                                Text("Aucun lieu").tag(Optional<UUID>.none)
-                                ForEach(matchingPlaces) { place in
-                                    Text(place.name).tag(Optional<UUID>.some(place.uid))
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .frame(minHeight: 44)
-                        }
-                    }
-                }
+                if !matchingPlaces.isEmpty { placeSection }
 
                 if let message = errorMessage {
                     PLTBanner(kind: .error, title: message)
@@ -105,6 +85,37 @@ struct DemarrerSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// Un ou deux lieux : tout est visible. Au-delà, un menu.
+    private var placeSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Où ?")
+            if matchingPlaces.count <= 2 {
+                PLTListGroup {
+                    ForEach(matchingPlaces) { place in
+                        placeRow(place.name, uid: place.uid, isLast: false)
+                    }
+                    placeRow("Aucun lieu", uid: nil, isLast: true)
+                }
+            } else {
+                PLTCard {
+                    PLTPickerRow("Lieu", selection: $placeUID) {
+                        Text("Aucun lieu").tag(Optional<UUID>.none)
+                        ForEach(matchingPlaces) { place in
+                            Text(place.name).tag(Optional<UUID>.some(place.uid))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func placeRow(_ name: String, uid: UUID?, isLast: Bool) -> some View {
+        let isOn: Bool = placeUID == uid
+        return PLTRow(title: name, value: isOn ? "✓" : nil, showsSeparator: !isLast) { placeUID = uid }
+            .accessibilityLabel(name)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func startSession() {

@@ -4,7 +4,6 @@ import SwiftUI
 /// N'affiche rien si le module notes n'est pas actif.
 struct SessionNotesRow: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
 
     let session: WorkSession
 
@@ -31,8 +30,7 @@ struct SessionNotesRow: View {
             PLTSectionHeader(title: "Notes du jour")
             PLTListGroup {
                 ForEach(Array(dayNotes.enumerated()), id: \.element.id) { item in
-                    PLTRow(symbol: "note.text",
-                           title: item.element.text,
+                    PLTRow(title: item.element.text,
                            subtitle: item.element.tags.isEmpty ? nil : item.element.tags.map { (t: String) -> String in return "#" + t }.joined(separator: " "),
                            showsChevron: true,
                            showsSeparator: true,
@@ -44,8 +42,6 @@ struct SessionNotesRow: View {
                 PLTRow(symbol: "plus",
                        tone: .accent,
                        title: "Ajouter une note",
-                       subtitle: "Liée à cette session",
-                       showsChevron: true,
                        showsSeparator: false,
                        action: {
                            target = NoteEditTarget(id: UUID(), noteID: nil, day: session.startDate, sessionUID: session.uid)

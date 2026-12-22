@@ -1,10 +1,46 @@
 import SwiftUI
 import SwiftData
 
+/// Moment de la journée où l'utilisateur veut réviser. Les bornes restent dans les heures calmes de l'app (8 h à 21 h).
+enum StudyDayPart: String, CaseIterable, Identifiable {
+    case all
+    case morning
+    case afternoon
+    case evening
+
+    var id: String { return rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return "Tout"
+        case .morning: return "Matin"
+        case .afternoon: return "Après-midi"
+        case .evening: return "Soir"
+        }
+    }
+
+    var startMinutes: Int {
+        switch self {
+        case .all, .morning: return StudySlotsRules.defaultDayStartMinutes
+        case .afternoon: return 12 * 60
+        case .evening: return 18 * 60
+        }
+    }
+
+    var endMinutes: Int {
+        switch self {
+        case .all, .evening: return StudySlotsRules.defaultDayEndMinutes
+        case .morning: return 12 * 60
+        case .afternoon: return 18 * 60
+        }
+    }
+}
+
 /// Créneaux libres de révision (section 34). "Réserver" ajoute un créneau prévu d'activité perso,
 /// note "Révision". Aucune culpabilisation : ce sont des idées, pas des devoirs.
 struct CreneauxRevisionView: View {
     static let minMinutesKey: String = "plt.study.minMinutes"
+    static let perDay: Int = 3
 
     @Environment(ModuleStore.self) private var modules
     @Environment(\.modelContext) private var context
@@ -13,6 +49,8 @@ struct CreneauxRevisionView: View {
 
     @State private var minMinutes: Int = CreneauxRevisionView.storedMinMinutes()
     @State private var errorMessage: String? = nil
+    @State private var expanded: Set<Date> = []
+    @AppStorage("plt.study.dayPart") private var dayPart: StudyDayPart = .all
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -43,14 +81,13 @@ struct CreneauxRevisionView: View {
                 PLTBanner(kind: .error, title: message)
             }
             if modules.isActive("exam_mode") && ExamMode.isActive(now: now, calendar: calendar) {
-                PLTBanner(kind: .info, title: "Mode examens en cours",
-                          message: "Ces créneaux sont des idées, rien n'est obligatoire.")
+                PLTBanner(kind: .info, title: "Mode examens en cours")
             }
             settingsCard
             if groups.isEmpty {
                 PLTEmptyState(symbol: "book",
-                              title: "Pas de créneau libre pour l'instant",
-                              message: "Je cherche des trous d'au moins \(Formatting.duration(minutes: minMinutes)) entre 08:00 et 21:00 sur les 7 prochains jours, avec une marge autour de tes cours et de ton taf.")
+                              title: "Aucun créneau libre",
+                              message: "Rien d'assez long sur 7 jours.")
             } else {
                 ForEach(groups) { (g: DayGroup) in
                     daySection(g, now: now)
@@ -64,6 +101,8 @@ struct CreneauxRevisionView: View {
     private func computeSlots(facts: AppFacts, now: Date) -> [StudySlot] {
         var config = StudySlotConfig()
         config.minMinutes = minMinutes
+        config.dayStartMinutes = dayPart.startMinutes
+        config.dayEndMinutes = dayPart.endMinutes
         let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: snapshot, active: ecoleActiveIDs(modules),
                                                       from: now, days: config.horizonDays, calendar: calendar)
@@ -101,38 +140,40 @@ struct CreneauxRevisionView: View {
 
     private var settingsCard: some View {
         PLTCard {
-            Stepper(value: $minMinutes, in: 15...180, step: 15) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    Text("Durée minimale")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Text(Formatting.duration(minutes: minMinutes))
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
+            Picker("Moment", selection: $dayPart) {
+                ForEach(StudyDayPart.allCases) { (part: StudyDayPart) in
+                    Text(part.title).tag(part)
                 }
             }
+            .pickerStyle(.segmented)
             .frame(minHeight: 44)
+            PLTStepperRow("Durée minimale", valueText: Formatting.duration(minutes: minMinutes), value: $minMinutes, in: 15...180, step: 15)
             .onChange(of: minMinutes) { (_: Int, newValue: Int) in
                 UserDefaults.standard.set(newValue, forKey: CreneauxRevisionView.minMinutesKey)
             }
-            .accessibilityLabel("Durée minimale d'un créneau, \(Formatting.duration(minutes: minMinutes))")
         }
     }
 
     private func daySection(_ g: DayGroup, now: Date) -> some View {
         let label: String = StudySlotsRules.dayLabel(g.day, now: now, calendar: calendar)
         let tag: String? = dayTag(g.day)
+        let shown: [StudySlot] = expanded.contains(g.day) ? g.slots : Array(g.slots.prefix(CreneauxRevisionView.perDay))
+        let hidden: Int = g.slots.count - shown.count
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack {
-                PLTSectionHeader(title: label.prefix(1).uppercased() + String(label.dropFirst()))
+                PLTSectionHeader(title: DonneesText.capitalized(DonneesText.ordinal(label)))
                 Spacer(minLength: Theme.Spacing.s)
                 if let tag = tag {
                     PLTChip(tag, kind: .neutral)
                 }
             }
             PLTListGroup {
-                ForEach(Array(g.slots.enumerated()), id: \.element.id) { (index: Int, slot: StudySlot) in
-                    slotRow(slot, showsSeparator: index < g.slots.count - 1)
+                ForEach(shown) { (slot: StudySlot) in
+                    slotRow(slot, showsSeparator: hidden > 0 || slot.id != shown.last?.id)
+                }
+                if hidden > 0 {
+                    PLTRow(symbol: "chevron.down", title: "Plus (\(hidden))", showsSeparator: false,
+                           action: { expanded.insert(g.day) })
                 }
             }
         }
@@ -148,17 +189,17 @@ struct CreneauxRevisionView: View {
         let start: String = Formatting.clock(slot.start, calendar: calendar)
         let end: String = Formatting.clock(slot.end, calendar: calendar)
         let duration: String = Formatting.duration(minutes: slot.minutes)
-        var subtitle: String = "\(duration) de libre"
+        var subtitle: String = duration
         if let hint = StudySlotsRules.examHint(slot) { subtitle += ", " + hint }
         return HStack(spacing: Theme.Spacing.s) {
-            PLTRow(symbol: "book.fill", tone: .study,
-                   title: "\(start) à \(end)",
+            PLTRow(title: "\(start) à \(end)",
                    subtitle: subtitle,
                    showsSeparator: false)
             Button {
                 reserve(slot)
             } label: {
                 Text("Réserver")
+                    .fixedSize()
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.accent)
                     .padding(.horizontal, Theme.Spacing.m)
@@ -183,7 +224,7 @@ struct CreneauxRevisionView: View {
             let ctx: ModelContext = context
             undoCenter?.register(message: "Créneau réservé") {
                 ctx.delete(shift)
-                try? ctx.save()
+                ctx.saveOrReport()
             }
         } catch {
             errorMessage = "Je n'ai pas pu réserver ce créneau. Réessaie dans un instant."

@@ -56,25 +56,23 @@ struct PlanningView: View {
 
             if isCurrentWeek && nextEmpty {
                 PLTBanner(kind: .info,
-                          title: "Pas de planning pour la semaine prochaine",
-                          message: "Saisis-le à la main ou importe-le quand tu l'as reçu.",
-                          actionTitle: "Voir la semaine prochaine") {
+                          title: "Semaine prochaine vide",
+                          actionTitle: "La remplir") {
                     weekStart = nextStart
                 }
             }
 
             if current.isEmpty {
                 PLTEmptyState(symbol: "calendar",
-                              title: "Pas de planning pour cette semaine",
-                              message: "Chaque semaine est indépendante. Ajoute tes créneaux un par un, ou copie une autre semaine comme point de départ.",
+                              title: "Semaine vide",
+                              message: "Aucun créneau prévu.",
                               actionTitle: "Ajouter un créneau") {
                     showAdd = true
                 }
             } else {
-                PLTSectionHeader(title: "Cette semaine")
                 HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                    StatTile(label: "Prévu", value: Formatting.duration(minutes: planned), note: "cette semaine", tone: .accent)
-                    StatTile(label: "Fait", value: Formatting.duration(minutes: done),
+                    StatTile(label: "Prévu", value: DonneesText.glued(Formatting.duration(minutes: planned)), tone: .accent)
+                    StatTile(label: "Fait", value: DonneesText.glued(Formatting.duration(minutes: done)),
                              note: PlanningSupport.differenceText(minutes: done - planned), tone: .work)
                 }
             }
@@ -127,7 +125,7 @@ struct PlanningView: View {
             }
             Menu {
                 Button("Ajouter un créneau") { showAdd = true }
-                Button("Copier cette semaine vers une autre") { showCopy = true }
+                Button("Copier la semaine") { showCopy = true }
                 Button("Poser un congé") { showLeave = true }
                 Button("Aller à aujourd'hui") { weekStart = PlanningSupport.currentWeekStart() }
             } label: {
@@ -164,7 +162,7 @@ struct PlanningView: View {
             .accessibilityLabel("Semaine précédente")
             Spacer()
             VStack(spacing: Theme.Spacing.xs) {
-                Text(PlanningRules.weekTitle(weekStart: weekStart, calendar: calendar))
+                Text(DonneesText.weekTitle(weekStart, calendar: calendar))
                     .font(.headline)
                     .foregroundStyle(palette.textPrimary)
                 Text(status)
@@ -197,11 +195,7 @@ private struct PlanningDayRow: View {
     private var calendar: Calendar { return PlanningSupport.calendar }
 
     private var weekdayText: String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.dateFormat = "EEE"
+        let f: DateFormatter = Formatting.formatter("EEE", calendar: calendar)
         return f.string(from: day).replacingOccurrences(of: ".", with: "").uppercased()
     }
 
@@ -279,7 +273,7 @@ private struct PlanningDayRow: View {
                 .foregroundStyle(palette.textPrimary)
             Spacer(minLength: Theme.Spacing.xs)
             VStack(alignment: .trailing, spacing: 0) {
-                Text(value)
+                Text(DonneesText.glued(value))
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
                 Text(tag)

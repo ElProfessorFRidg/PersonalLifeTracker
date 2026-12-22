@@ -42,16 +42,13 @@ private struct ArgentTravelBody: View {
         }
         .pickerStyle(.segmented)
         form
-        ArgentNote("Aucun barème dans l'app : le prix au km, c'est toi qui le donnes (carburant, usure).")
     }
 
     @ViewBuilder
     private func headline(month: DateInterval, days: Int) -> some View {
         if let cost = ArgentTravel.monthlyCents(data, days: days) {
             ArgentHeadline(label: "Trajets ce mois-ci", value: money.text(cost),
-                           note: netNote(cost: cost, month: month) ?? "\(days) jours travaillés comptés.")
-        } else {
-            ArgentNote("Remplis les cases ci-dessous pour voir le coût du mois.")
+                           note: netNote(cost: cost, month: month) ?? DonneesText.plural(days, "jour travaillé", "jours travaillés"))
         }
     }
 
@@ -59,19 +56,14 @@ private struct ArgentTravelBody: View {
         guard modules.isActive("pay"), ctx.job.hasRate else { return nil }
         let net: Int = ctx.estimate(month).netCents
         guard net > 0 else { return nil }
-        return "Net après trajet : " + money.text(net - cost) + " (le trajet prend \(cost * 100 / net) % du net)."
+        return "Net après trajet : " + money.text(net - cost) + ", soit \(cost * 100 / net) % de moins."
     }
 
     @ViewBuilder
     private var fields: some View {
         if data.mode == .car {
-            ArgentField(label: "Distance aller en km", text: $kmText)
-            if let km = straightKm {
-                Button("Reprendre \(Int(km.rounded(.up))) km (à vol d'oiseau, la route est plus longue)") {
-                    kmText = "\(Int(km.rounded(.up)))"
-                }
-                .frame(minHeight: 44)
-            }
+            ArgentField(label: kmText.isEmpty && straightKm != nil ? "Distance aller en km (à vol d'oiseau)" : "Distance aller en km",
+                        text: $kmText, placeholder: straightKm.map { "\(Int($0.rounded(.up)))" })
             ArgentField(label: "Coût au km", text: $priceText)
         }
         if data.mode == .transit {
@@ -100,7 +92,9 @@ private struct ArgentTravelBody: View {
     }
 
     private func save() {
-        data.oneWayKm = ArgentParse.number(kmText, max: 2000) ?? 0
+        // Champ laissé vide : la distance à vol d'oiseau affichée en grisé.
+        let known: Double = kmText.isEmpty ? (straightKm?.rounded(.up) ?? 0) : 0
+        data.oneWayKm = ArgentParse.number(kmText, max: 2000) ?? known
         data.costPerKm = ArgentParse.number(priceText, max: 10) ?? 0
         data.passCents = ArgentParse.cents(passText) ?? 0
         data.refundCents = ArgentParse.cents(refundText) ?? 0
@@ -180,13 +174,15 @@ private struct ArgentTrueRateBody: View {
                 PLTRow(title: "Trajet et préparation", value: ArgentFormat.hours(r.extraSeconds), showsSeparator: false)
             }
         } else {
-            ArgentNote("Pas assez de données : aucune heure confirmée et payée sur cette période.")
+            CTEmpty(symbol: "clock", title: "Aucune heure confirmée sur cette période")
         }
         PLTCard {
-            Stepper("Préparation ou attente : \(prepMinutes) min par session", value: $prepMinutes, in: 0...120, step: 5)
-                .frame(minHeight: 44)
+            PLTStepperRow("Préparation ou attente par session", valueText: Formatting.duration(minutes: prepMinutes),
+                          value: $prepMinutes, in: 0...120, step: 5)
         }
-        ArgentNote("Trajet et frais ne comptent que si les modules Coût du trajet et Suivi des frais sont allumés. Si tu notes aussi tes trajets dans les frais, ils comptent deux fois.")
+        if modules.isActive("travel_cost") && modules.isActive("expenses") {
+            ArgentNote("Un trajet noté aussi dans tes frais compte deux fois.")
+        }
     }
 }
 
@@ -233,7 +229,7 @@ private struct ArgentTaxBody: View {
         }
         if level == 3 {
             PLTBanner(kind: .warning, title: "Seuil dépassé",
-                      message: "Seule la partie au-dessus serait à déclarer, si tu remplis les conditions.")
+                      message: "Seule la partie au-dessus serait à déclarer.")
         } else if level > 0 {
             PLTBanner(kind: .info, title: level == 2 ? "Tu es à plus de 95 % du seuil" : "Tu es à plus de 80 % du seuil")
         }
@@ -241,8 +237,9 @@ private struct ArgentTaxBody: View {
 
     private var form: some View {
         PLTCard {
-            ArgentField(label: "Salaires nets d'autres employeurs cette année", text: $otherText)
-            ArgentField(label: "Seuil différent (facultatif)", text: $thresholdText)
+            ArgentField(label: "Salaires nets d'autres employeurs", text: $otherText)
+            ArgentField(label: "Seuil", text: $thresholdText,
+                        placeholder: ArgentTaxThreshold.known(year: year).map { ArgentParse.text(cents: $0.cents) })
             Button("Enregistrer") {
                 data.otherCents[String(year)] = ArgentParse.cents(otherText)
                 data.thresholdCents[String(year)] = ArgentParse.cents(thresholdText)
@@ -259,14 +256,14 @@ private struct ArgentTaxBody: View {
 
     private func sources(_ known: ArgentTaxThreshold?) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTBanner(kind: .info, title: "Indicatif, pas un conseil fiscal",
-                      message: "Vaut pour les étudiants de 25 ans au plus au 1er janvier (salaires gagnés pendant les études ou les vacances). Le plafond se compare au net imposable, un peu plus haut que le net versé : garde de la marge. L'apprentissage et les stages ont d'autres règles. L'app ne déclare rien.")
+            ArgentNote("Indicatif, pas un conseil fiscal.")
+            CTInfoButton(title: "Conditions", text: "Pour les étudiants de 25 ans au plus au 1er janvier (salaires gagnés pendant les études ou les vacances). Le plafond se compare au net imposable, un peu plus haut que le net versé : garde de la marge. L'apprentissage et les stages ont d'autres règles.")
             if let k = known {
                 ArgentNote(k.note + " Relevé le 22 décembre 2026.")
             }
             if let url = URL(string: ArgentTaxThreshold.sourceURL) {
                 Link("Vérifier sur impots.gouv.fr", destination: url)
-                    .frame(minHeight: 44)
+                    .buttonStyle(.pltText)
             }
         }
     }

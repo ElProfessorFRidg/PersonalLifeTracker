@@ -68,7 +68,7 @@ struct PlanningLeaveView: View {
                                endDay: cal.startOfDay(for: endDay),
                                kindRaw: kind, note: note)
         context.insert(entry)
-        try? context.save()
+        context.saveOrReport()
         dismiss()
     }
 }

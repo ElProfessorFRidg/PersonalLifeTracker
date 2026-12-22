@@ -81,28 +81,44 @@ private struct HorDiffContent: View {
         if let previous = previous {
             let changes: [HorChange] = HorDiffRules.changes(previous: previous, current: current, now: Date(), calendar: Calendar.current)
             if changes.isEmpty {
-                PLTCard {
-                    Text("Rien n'a changé depuis ta dernière validation.").font(.headline)
-                    Text("Référence du \(HorText.day(previous.takenAt)). Reviens après un nouvel import pour comparer.")
-                        .font(.footnote)
-                }
+                PLTEmptyState(symbol: "checkmark", title: "Rien n'a changé",
+                              message: "Depuis le \(HorText.day(previous.takenAt)).")
             } else {
-                PLTCard {
-                    Text("\(changes.count) changement(s)").font(.headline)
-                    ForEach(changes.indices, id: \.self) { i in
-                        Text(HorDiffRules.describe(changes[i], calendar: Calendar.current)).font(.subheadline)
-                    }
-                    Button("Accepter") {
-                        onAccept(current)
-                    }
+                PLTSectionHeader(title: DonneesText.plural(changes.count, "changement", "changements"))
+                changeList(changes)
+                Button("Accepter") { onAccept(current) }
                     .buttonStyle(.pltPrimary)
-                    Button("Garder l'ancien") { confirming = true }
-                        .buttonStyle(.pltSecondary)
-                }
+                Button("Remettre l'ancien planning") { confirming = true }
+                    .buttonStyle(.pltText)
                 .confirmationDialog("Remettre les anciens créneaux dans ton planning ?", isPresented: $confirming, titleVisibility: .visible) {
                     Button("Remettre l'ancien") { onRevert(changes) }
                 }
             }
+        }
+    }
+
+    private func changeList(_ changes: [HorChange]) -> some View {
+        PLTListGroup {
+            ForEach(changes.indices, id: \.self) { i in
+                PLTRow(symbol: symbol(changes[i]), tone: tone(changes[i]),
+                       title: DonneesText.ordinal(HorDiffRules.describe(changes[i], calendar: Calendar.current)))
+            }
+        }
+    }
+
+    private func symbol(_ change: HorChange) -> String {
+        switch change {
+        case .added: return "plus"
+        case .removed: return "minus"
+        case .moved: return "arrow.right"
+        }
+    }
+
+    private func tone(_ change: HorChange) -> PLTTone {
+        switch change {
+        case .added: return .accent
+        case .removed: return .danger
+        case .moved: return .neutral
         }
     }
 }

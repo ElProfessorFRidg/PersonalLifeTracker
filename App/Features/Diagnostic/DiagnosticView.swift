@@ -76,7 +76,7 @@ struct DiagnosticView: View {
             Button("Vider le journal", role: .destructive) { purgeJournal() }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Tes lieux et tes sessions ne bougent pas. Seul l'historique de détection est effacé.")
+            Text("Tes lieux et tes sessions ne bougent pas.")
         }
     }
 
@@ -112,7 +112,7 @@ struct DiagnosticView: View {
     private var summarySection: some View {
         let summary: DiagSummary = DiagnosticRules.summary(diagnosticInput)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTBanner(kind: bannerKind(for: summary), title: summary.title, message: summary.message)
+            PLTBanner(kind: bannerKind(for: summary), title: summary.title, message: summary.isAllGood ? nil : summary.message)
         }
     }
 
@@ -135,9 +135,6 @@ struct DiagnosticView: View {
                     checkRow(check, isLast: index == checks.count - 1)
                 }
             }
-            Text("Rien n'est changé sans ton tap. Tout reste sur ton tel.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -145,18 +142,12 @@ struct DiagnosticView: View {
         VStack(alignment: .leading, spacing: 0) {
             StatusRow(symbol: symbol(for: check),
                       title: check.title,
-                      subtitle: check.detail,
+                      subtitle: check.status == .ok ? nil : check.detail,
                       statusSymbol: check.status == .ok ? "checkmark" : "exclamationmark.triangle.fill",
                       statusText: check.status.title,
                       level: statusLevel(check.status),
                       showsSeparator: false)
             .accessibilityLabel("\(check.title), \(check.status.title). \(check.detail)")
-            if let fixTitle = check.fixTitle, check.fix != .none {
-                Button(fixTitle) { performFix(check.fix) }
-                    .buttonStyle(.pltSecondary)
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .padding(.bottom, Theme.Spacing.s)
-            }
             if !isLast {
                 Rectangle()
                     .fill(palette.separator)
@@ -174,14 +165,6 @@ struct DiagnosticView: View {
         }
     }
 
-    private func tone(for status: DiagStatus) -> PLTTone {
-        switch status {
-        case .ok: return .accent
-        case .warning: return .neutral
-        case .blocking: return .danger
-        }
-    }
-
     private func symbol(for check: DiagCheck) -> String {
         switch check.id {
         case .location: return "location.fill"
@@ -196,31 +179,30 @@ struct DiagnosticView: View {
         }
     }
 
-    private func performFix(_ fix: DiagFix) {
-        switch fix {
-        case .none:
-            break
-        case .openSettings:
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-                openURL(url)
-            }
-        case .restartMonitoring:
-            restartMonitoring()
+    private func openSystemSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            openURL(url)
         }
     }
 
-    // MARK: Relancer
+    // MARK: Corriger (une seule fois par action, même si plusieurs points la demandent)
 
     private var restartSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Button("Relancer la surveillance") { restartMonitoring() }
-                .buttonStyle(.pltPrimary)
+        let needsSettings: Bool = DiagnosticRules.checks(diagnosticInput).contains { (c: DiagCheck) -> Bool in
+            return c.fix == .openSettings
+        }
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            if needsSettings {
+                Button("Ouvrir les réglages iOS") { openSystemSettings() }
+                    .buttonStyle(.pltPrimary)
+                Button("Relancer la surveillance") { restartMonitoring() }
+                    .buttonStyle(.pltSecondary)
+            } else {
+                Button("Relancer la surveillance") { restartMonitoring() }
+                    .buttonStyle(.pltPrimary)
+            }
             if let message = restartMessage {
                 Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
-                Text("Je relis tes lieux et je remets la surveillance en route.")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -276,14 +258,11 @@ struct DiagnosticView: View {
             }
             if shown.isEmpty {
                 PLTEmptyState(symbol: "list.bullet.rectangle",
-                              title: events.isEmpty ? "Le journal est vide" : "Rien dans ce filtre",
-                              message: events.isEmpty
-                                ? "Dès que je vois une entrée ou une sortie de zone, elle apparaît ici."
-                                : "Change de filtre pour voir les autres événements.")
+                              title: events.isEmpty ? "Le journal est vide" : "Rien dans ce filtre")
             } else {
                 ForEach(dayGroups) { group in
                     VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        Text(Formatting.dayTitle(group.day, calendar: Calendar.current))
+                        Text(DonneesText.dayTitle(group.day, calendar: Calendar.current))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.textSecondary)
                             .accessibilityAddTraits(.isHeader)

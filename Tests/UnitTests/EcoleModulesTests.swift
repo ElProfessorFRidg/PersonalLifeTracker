@@ -163,4 +163,15 @@ final class EcoleModulesTests: XCTestCase {
                                                 now: nov(16, 18), calendar: paris)
         XCTAssertEqual(on.map { $0.id }, ["short_night-2026-11-17"])
     }
+
+    // MARK: Moments de révision
+
+    func testStudyDayPartsFollowEachOther() {
+        XCTAssertEqual(StudyDayPart.morning.startMinutes, StudyDayPart.all.startMinutes)
+        XCTAssertEqual(StudyDayPart.morning.endMinutes, 720)
+        XCTAssertEqual(StudyDayPart.afternoon.startMinutes, 720)
+        XCTAssertEqual(StudyDayPart.afternoon.endMinutes, 1080)
+        XCTAssertEqual(StudyDayPart.evening.startMinutes, 1080)
+        XCTAssertEqual(StudyDayPart.evening.endMinutes, StudyDayPart.all.endMinutes)
+    }
 }

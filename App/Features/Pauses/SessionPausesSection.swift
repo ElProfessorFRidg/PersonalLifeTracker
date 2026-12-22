@@ -5,7 +5,6 @@ import SwiftUI
 struct SessionPausesSection: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var appSettings
-    @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     let session: WorkSession
@@ -48,50 +47,43 @@ struct SessionPausesSection: View {
             }
             PLTListGroup {
                 ForEach(records) { (record: BreakRecord) in
-                    PLTRow(symbol: "pause.circle",
-                           title: rangeText(record, calendar: cal),
-                           subtitle: record.isManual ? "Ajoutée à la main" : nil,
-                           value: Formatting.duration(seconds: BreaksRules.breakSeconds(breaks: [record.interval],
-                                                                                         sessionStart: session.startDate,
-                                                                                         sessionEnd: session.endDate, now: now)),
-                           showsSeparator: true,
-                           action: { pendingDelete = record })
+                    DOMenuRow(title: rangeText(record, calendar: cal), subtitle: record.isManual ? "Ajoutée à la main" : nil,
+                              value: Formatting.duration(seconds: BreaksRules.breakSeconds(breaks: [record.interval],
+                                                                                            sessionStart: session.startDate,
+                                                                                            sessionEnd: session.endDate, now: now))) {
+                        Button("Supprimer", role: .destructive) { pendingDelete = record }
+                    }
                 }
                 if let current = running {
                     PLTRow(symbol: "stop.circle",
                            tone: .accent,
                            title: "Finir la pause",
                            subtitle: "Commencée à \(Formatting.clock(current.start, calendar: cal))",
-                           showsChevron: true,
-                           showsSeparator: true,
+                               showsSeparator: true,
                            action: { stopBreak() })
                 } else if session.endDate == nil {
                     PLTRow(symbol: "pause.circle",
                            tone: .accent,
                            title: "Démarrer une pause",
-                           showsChevron: true,
-                           showsSeparator: true,
+                               showsSeparator: true,
                            action: { startBreak() })
                 }
                 PLTRow(symbol: "plus",
                        tone: .accent,
                        title: "Ajouter à la main",
-                       showsChevron: true,
                        showsSeparator: !records.isEmpty,
                        action: { showAdd = true })
                 if !records.isEmpty {
-                    PLTRow(title: "Net des pauses",
+                    PLTRow(title: "Temps net",
                            subtitle: settings.isPaid
-                               ? "Pauses payées, rien n'est déduit (total \(Formatting.duration(seconds: total)))"
-                               : "Pauses non payées, \(Formatting.duration(seconds: total)) déduites",
+                               ? "\(Formatting.duration(seconds: total)) de pause payée"
+                               : "\(Formatting.duration(seconds: total)) de pause déduite",
                            value: Formatting.duration(seconds: net),
                            showsSeparator: false)
                 }
             }
             if settings.mode != .none {
-                Text(BreaksRules.legalReminderText)
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+                BreakLegalMention()
             }
         }
         .sheet(isPresented: $showAdd) {
@@ -215,7 +207,6 @@ struct SessionPausesSection: View {
 /// Feuille d'ajout d'une pause à la main, dans les bornes de la session.
 struct BreakAddSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.palette) private var palette
 
     let session: WorkSession
     let onSave: (Date, Date) -> Void

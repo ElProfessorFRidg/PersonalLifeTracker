@@ -5,7 +5,8 @@ struct EchReplacementView: View {
     @Environment(\.palette) private var palette
     @State private var items: [EchReplacement] = []
     @State private var date: Date = Date()
-    @State private var hours: Double = 4
+    @State private var length: Int = 240
+    @State private var isAdding: Bool = false
     @State private var forWhom: String = ""
     @State private var askedBy: String = ""
     @State private var reason: String = ""
@@ -23,7 +24,11 @@ struct EchReplacementView: View {
     private func content(_ facts: AppFacts) -> some View {
         totals
         recent(facts)
-        form
+        if isAdding {
+            form
+        } else {
+            DOAddButton(title: "Ajouter un remplacement") { isAdding = true }
+        }
         history
     }
 
@@ -33,7 +38,7 @@ struct EchReplacementView: View {
         return PLTCard {
             Text(Formatting.duration(minutes: EchSwapRules.replacementMinutes(items, in: month)))
                 .font(.largeTitle.weight(.bold).monospacedDigit())
-            Text("de remplacement ce mois-ci, \(Formatting.duration(minutes: total)) au total.")
+            Text("Ce mois-ci, \(Formatting.duration(minutes: total)) au total").foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -48,10 +53,10 @@ struct EchReplacementView: View {
             PLTSectionHeader(title: "C'était un remplacement ?")
             PLTListGroup {
                 ForEach(list) { s in
-                    PLTRow(symbol: "plus.circle", title: Formatting.dayTitle(s.start, calendar: Calendar.current),
-                           subtitle: "Touche pour le compter",
+                    PLTRow(symbol: "plus", title: DonneesText.dayTitle(s.start, calendar: Calendar.current),
                            value: Formatting.duration(minutes: minutes(s, facts: facts)),
                            action: { add(EchReplacement(date: s.start, minutes: minutes(s, facts: facts), sourceID: s.id)) })
+                        .accessibilityHint("Compter comme remplacement")
                 }
             }
         }
@@ -64,31 +69,42 @@ struct EchReplacementView: View {
     private var form: some View {
         PLTCard {
             DatePicker("Jour", selection: $date, displayedComponents: .date)
-            Stepper("Durée : \(Formatting.duration(minutes: Int(hours * 60)))", value: $hours, in: 0.5...16, step: 0.5)
-            TextField("Pour qui (facultatif)", text: $forWhom).textFieldStyle(.roundedBorder)
-            TextField("Demandé par (facultatif)", text: $askedBy).textFieldStyle(.roundedBorder)
-            TextField("Motif (facultatif)", text: $reason).textFieldStyle(.roundedBorder)
+            PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length), value: $length, in: 30...960, step: 30)
+            TextField("Pour qui (facultatif)", text: $forWhom).textFieldStyle(.plt)
+            TextField("Demandé par (facultatif)", text: $askedBy).textFieldStyle(.plt)
+            TextField("Motif (facultatif)", text: $reason).textFieldStyle(.plt)
             Button("Ajouter le remplacement") {
-                add(EchReplacement(date: date, minutes: Int(hours * 60), forWhom: forWhom, askedBy: askedBy, reason: reason))
+                add(EchReplacement(date: date, minutes: length, forWhom: forWhom, askedBy: askedBy, reason: reason))
                 forWhom = ""
                 reason = ""
+                isAdding = false
             }
             .buttonStyle(.pltPrimary)
+            Button("Annuler") { isAdding = false }
         }
     }
 
     @ViewBuilder
     private var history: some View {
-        ForEach(items.sorted { $0.date > $1.date }) { item in
-            PLTCard {
-                Text("\(Formatting.dayTitle(item.date, calendar: Calendar.current)) : \(Formatting.duration(minutes: item.minutes))")
-                    .font(.headline)
-                if !item.forWhom.isEmpty { Text("Pour \(item.forWhom)").font(.subheadline) }
-                if !item.askedBy.isEmpty { Text("Demandé par \(item.askedBy)").font(.subheadline) }
-                if !item.reason.isEmpty { Text(item.reason).font(.footnote).foregroundStyle(palette.textSecondary) }
-                Button("Supprimer", role: .destructive) { remove(item) }.frame(minHeight: 44)
+        if !items.isEmpty {
+            PLTSectionHeader(title: "Mes remplacements")
+            PLTListGroup {
+                ForEach(items.sorted { $0.date > $1.date }) { item in
+                    DOMenuRow(title: DonneesText.dayTitle(item.date, calendar: Calendar.current), subtitle: detail(item),
+                              value: Formatting.duration(minutes: item.minutes)) {
+                        Button("Supprimer", role: .destructive) { remove(item) }
+                    }
+                }
             }
         }
+    }
+
+    private func detail(_ item: EchReplacement) -> String? {
+        var parts: [String] = []
+        if !item.forWhom.isEmpty { parts.append("Pour \(item.forWhom)") }
+        if !item.askedBy.isEmpty { parts.append("Demandé par \(item.askedBy)") }
+        if !item.reason.isEmpty { parts.append(item.reason) }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n")
     }
 
     private func add(_ item: EchReplacement) {

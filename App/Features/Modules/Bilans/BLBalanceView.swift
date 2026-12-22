@@ -2,6 +2,7 @@ import SwiftUI
 import Charts
 
 struct BLBalanceView: View {
+    @Environment(\.palette) private var palette
     @AppStorage("plt.weekly_balance.sleepFrom") private var sleepFrom: Int = 23
     @AppStorage("plt.weekly_balance.sleepTo") private var sleepTo: Int = 7
     @State private var offset: Int = 0
@@ -26,9 +27,8 @@ struct BLBalanceView: View {
                 }
             }
             PLTCard {
-                Stepper("Sommeil à partir de \(sleepFrom) h", value: $sleepFrom, in: 0...23)
-                Stepper("Jusqu'à \(sleepTo) h", value: $sleepTo, in: 0...23)
-                CTNote(text: "Le temps libre est une estimation : 24 h moins ta plage de sommeil et tes activités notées. L'app ne suit pas ton sommeil ni ta santé.")
+                PLTStepperRow("Coucher", valueText: "\(sleepFrom) h", value: $sleepFrom, in: 0...23)
+                PLTStepperRow("Lever", valueText: "\(sleepTo) h", value: $sleepTo, in: 0...23)
             }
         }
     }
@@ -43,30 +43,54 @@ struct BLBalanceView: View {
     private func content(_ facts: AppFacts) -> some View {
         let current: [BilansStats.DayBalance] = days(facts, offset: offset)
         if current.isEmpty {
-            CTNote(text: "La semaine commence : je compte les jours une fois terminés.")
+            CTEmpty(symbol: "chart.bar", title: "Aucun jour terminé cette semaine")
         } else {
             let free: Int = current.reduce(0) { $0 + $1.free }
             let before: Int = days(facts, offset: offset - 1).prefix(current.count).reduce(0) { $0 + $1.free }
             let diff: Int = free - before
-            StatTile(label: "Temps libre estimé, \(current.count) jour(s)", value: Formatting.duration(minutes: free),
-                     note: "\(Formatting.duration(minutes: abs(diff))) \(diff >= 0 ? "de plus" : "de moins") qu'à la même période la semaine d'avant")
+            let way: String = diff >= 0 ? "de plus" : "de moins"
+            StatTile(label: "Temps libre estimé, \(DonneesText.plural(current.count, "jour", "jours"))", value: Formatting.duration(minutes: free),
+                     note: diff == 0 ? nil : "\(Formatting.duration(minutes: abs(diff))) \(way) que la semaine d'avant")
             chart(current)
         }
     }
 
-    private func chart(_ list: [BilansStats.DayBalance]) -> some View {
-        var bars: [Bar] = []
+    private func dayName(_ index: Int) -> String {
+        return String(BilansStats.weekdayNames[index - 1].prefix(3)).capitalized
+    }
+
+    private func bars(_ list: [BilansStats.DayBalance]) -> [Bar] {
+        var result: [Bar] = []
         for d in list {
-            let name: String = String(BilansStats.weekdayNames[BilansStats.weekdayIndex(d.day, calendar: Calendar.current) - 1].prefix(3))
-            let values: [(String, Int)] = [("Taf", d.work), ("Cours", d.study), ("Trajets", d.travel), ("Libre", d.free)]
+            let name: String = dayName(BilansStats.weekdayIndex(d.day, calendar: Calendar.current))
+            let values: [(String, Int)] = [("Taf", d.work), ("Cours", d.study), ("Courses", d.shopping), ("Trajets", d.travel), ("Libre", d.free)]
             for (kind, minutes) in values {
-                bars.append(Bar(id: "\(name)-\(kind)", day: name, kind: kind, hours: Double(minutes) / 60))
+                result.append(Bar(id: "\(name)-\(kind)", day: name, kind: kind, hours: Double(minutes) / 60))
             }
         }
-        return Chart(bars) { bar in
-            BarMark(x: .value("Jour", bar.day), y: .value("Heures", bar.hours))
-                .foregroundStyle(by: .value("Type", bar.kind))
+        return result
+    }
+
+    private func chart(_ list: [BilansStats.DayBalance]) -> some View {
+        let names: [String] = (1...7).map { dayName($0) }
+        let kinds: [String] = ["Taf", "Cours", "Courses", "Trajets", "Libre"]
+        let colors: [Color] = [palette.work, palette.study, palette.errand, palette.textTertiary, palette.separator]
+        return PLTCard {
+            Chart(bars(list)) { bar in
+                BarMark(x: .value("Jour", bar.day), y: .value("Heures", bar.hours), width: .fixed(22))
+                    .foregroundStyle(by: .value("Type", bar.kind))
+            }
+            .chartXScale(domain: names)
+            .chartYScale(domain: 0...24)
+            .chartForegroundStyleScale(domain: kinds, range: colors)
+            .chartYAxis {
+                AxisMarks(values: [0, 6, 12, 18, 24]) { value in
+                    AxisGridLine()
+                    AxisValueLabel { Text("\(value.as(Int.self) ?? 0) h") }
+                }
+            }
+            .chartLegend(position: .bottom, alignment: .leading)
+            .frame(height: 220)
         }
-        .frame(height: 220)
     }
 }

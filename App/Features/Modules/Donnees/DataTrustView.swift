@@ -3,7 +3,6 @@ import SwiftData
 
 /// Raisons d'un score, chacune ouvrant la première session concernée.
 struct TrustReasonsList: View {
-    @Environment(\.palette) private var palette
     @Query private var sessions: [WorkSession]
     let reasons: [TrustReason]
 
@@ -28,7 +27,7 @@ struct TrustReasonsList: View {
             NavigationLink {
                 SessionDetailView(session: target)
             } label: {
-                PLTRow(symbol: symbol, title: reason.text, subtitle: "Voir la session", showsChevron: true, showsSeparator: !isLast)
+                PLTRow(symbol: symbol, title: reason.text, showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.plain)
         } else {
@@ -72,13 +71,10 @@ struct DataTrustView: View {
             }
             daysSection(facts)
         } else {
-            PLTEmptyState(symbol: "checkmark.shield", title: "Rien à mesurer pour l'instant",
-                          message: "Dès que t'as une session terminée sur la période, je te dis si tu peux t'y fier.")
+            PLTEmptyState(symbol: "checkmark.shield", title: "Rien à mesurer", message: "Aucune session terminée sur la période.")
         }
         placesSection(facts)
-        Text(DataTrustRules.scale)
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
+        DOMention(text: "Calcul du score", detail: DataTrustRules.scale)
     }
 
     private func scoreCard(_ report: TrustReport) -> some View {
@@ -87,9 +83,6 @@ struct DataTrustView: View {
                 .font(.largeTitle.weight(.bold).monospacedDigit())
                 .foregroundStyle(palette.textPrimary)
             ReliabilityBadge(report.level)
-            Text(report.reasons.isEmpty ? "Tout est confirmé, tu peux envoyer tes heures." : "Règle les points ci-dessous avant d'envoyer tes heures.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -121,30 +114,23 @@ struct DataTrustView: View {
         if !facts.places.isEmpty {
             PLTSectionHeader(title: "Détection par lieu")
             let trust: [TrustEvent] = events.map { $0.trustEvent }
-            ForEach(facts.places) { (place: PlaceFact) in
-                placeCard(place, facts: facts, events: trust)
+            PLTListGroup {
+                ForEach(facts.places) { (place: PlaceFact) in
+                    placeRow(place, facts: facts, events: trust)
+                }
             }
         }
     }
 
-    private func placeCard(_ place: PlaceFact, facts: AppFacts, events: [TrustEvent]) -> some View {
+    private func placeRow(_ place: PlaceFact, facts: AppFacts, events: [TrustEvent]) -> some View {
         let report: TrustReport? = DataTrustRules.place(place.id, sessions: facts.sessions, events: events, now: Date())
-        return PLTCard {
-            Text(place.name)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(palette.textPrimary)
-            if let report = report {
-                ReliabilityBadge(report.level)
-                Text(report.reasons.map { $0.text }.joined(separator: ". ") + ".")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
-                Text("Je ne sais pas encore : il me faut 3 sessions en 90 jours.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
+        let isLast: Bool = place.id == facts.places.last?.id
+        guard let report = report else {
+            return PLTRow(title: place.name, subtitle: "Moins de \(DataTrustRules.placeMinimum) sessions en \(DataTrustRules.placeDays) jours",
+                          value: "Inconnu", showsSeparator: !isLast)
         }
-        .accessibilityElement(children: .combine)
+        return PLTRow(title: place.name, subtitle: report.reasons.map { $0.text }.joined(separator: "\n"),
+                      value: report.level.title, showsSeparator: !isLast)
     }
 }
 

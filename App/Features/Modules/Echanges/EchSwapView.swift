@@ -4,12 +4,12 @@ import SwiftUI
 struct EchSwapView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(\.palette) private var palette
     @State private var swaps: [EchSwap] = []
     @State private var date: Date = Date()
     @State private var person: String = ""
     @State private var direction: EchSwapDirection = .took
-    @State private var hours: Double = 4
+    @State private var length: Int = 240
+    @State private var isAdding: Bool = false
     @State private var hasDue: Bool = false
     @State private var due: Date = Date().addingTimeInterval(14 * 86_400)
     @State private var planning: EchSwap? = nil
@@ -18,8 +18,12 @@ struct EchSwapView: View {
 
     var body: some View {
         PLTScreen(title: "Carnet d'échanges") {
-            balanceCard
-            form
+            balance
+            if swaps.isEmpty || isAdding {
+                form
+            } else {
+                DOAddButton(title: "Noter un échange") { isAdding = true }
+            }
             if planning != nil { planningCard }
             if let result = result { Text(result).font(.footnote) }
             list
@@ -27,30 +31,30 @@ struct EchSwapView: View {
         .onAppear { swaps = EchStores.swaps.load(defaultValue: []) }
     }
 
-    private var balanceCard: some View {
+    private var balance: some View {
         let b: EchBalance = EchSwapRules.balance(swaps)
-        return PLTCard {
-            Text("Tu dois \(Formatting.duration(minutes: b.iOwe))").font(.title2.weight(.bold))
-            Text("On te doit \(Formatting.duration(minutes: b.owedToMe)).")
-            Text("Un aide-mémoire perso, sans valeur contractuelle.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+        return HStack(alignment: .top, spacing: Theme.Spacing.s) {
+            StatTile(label: "Tu dois", value: Formatting.duration(minutes: b.iOwe), tone: .danger)
+            StatTile(label: "On te doit", value: Formatting.duration(minutes: b.owedToMe), tone: .work)
         }
     }
 
     private var form: some View {
         PLTCard {
-            TextField("Avec qui", text: $person).textFieldStyle(.roundedBorder)
-            Picker("Sens", selection: $direction) {
-                ForEach(EchSwapDirection.allCases) { Text($0.title).tag($0) }
+            TextField("Avec qui", text: $person).textFieldStyle(.plt)
+            DOFlowLayout {
+                ForEach(EchSwapDirection.allCases) { item in
+                    DOPill(title: item.title, isOn: direction == item) { direction = item }
+                }
             }
             DatePicker("Date du créneau", selection: $date, displayedComponents: .date)
-            Stepper("Durée : \(Formatting.duration(minutes: Int(hours * 60)))", value: $hours, in: 0.5...16, step: 0.5)
+            PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length), value: $length, in: 30...960, step: 30)
             Toggle("Échéance pour rendre", isOn: $hasDue)
             if hasDue { DatePicker("Avant le", selection: $due, displayedComponents: .date) }
             Button("Noter l'échange") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(person.trimmingCharacters(in: .whitespaces).isEmpty)
+            if isAdding { Button("Annuler") { isAdding = false } }
         }
     }
 
@@ -63,25 +67,33 @@ struct EchSwapView: View {
             } else {
                 Button("Retirer mes créneaux de ce jour") { applyPlanning() }.buttonStyle(.pltSecondary)
             }
-            Button("Non merci") { planning = nil }.frame(minHeight: 44)
+            Button("Non merci") { planning = nil }
         }
     }
 
     @ViewBuilder
     private var list: some View {
-        ForEach(swaps.sorted { $0.date > $1.date }) { swap in
-            PLTCard {
-                Text("\(swap.person), \(Formatting.dayTitle(swap.date, calendar: Calendar.current))").font(.headline)
-                Text("\(swap.direction.title), \(Formatting.duration(minutes: swap.minutes))").font(.subheadline)
-                if let due = swap.dueDate, swap.status.isOpen {
-                    Text("À rendre avant le \(Formatting.dayTitle(due, calendar: Calendar.current))").font(.footnote)
+        if !swaps.isEmpty {
+            PLTListGroup {
+                ForEach(swaps.sorted { $0.date > $1.date }) { swap in
+                    DOMenuRow(title: "\(swap.person), \(DonneesText.dayTitle(swap.date, calendar: Calendar.current))",
+                              subtitle: detail(swap), value: Formatting.duration(minutes: swap.minutes)) {
+                        Picker("Statut", selection: statusBinding(swap)) {
+                            ForEach(EchSwapStatus.allCases) { Text($0.title).tag($0) }
+                        }
+                        Button("Supprimer", role: .destructive) { remove(swap) }
+                    }
                 }
-                Picker("Statut", selection: statusBinding(swap)) {
-                    ForEach(EchSwapStatus.allCases) { Text($0.title).tag($0) }
-                }
-                Button("Supprimer", role: .destructive) { remove(swap) }.frame(minHeight: 44)
             }
         }
+    }
+
+    private func detail(_ swap: EchSwap) -> String {
+        var lines: [String] = [swap.direction.title, swap.status.title]
+        if let due = swap.dueDate, swap.status.isOpen {
+            lines.append("À rendre avant le \(DonneesText.dayTitle(due, calendar: Calendar.current))")
+        }
+        return lines.joined(separator: "\n")
     }
 
     private func statusBinding(_ swap: EchSwap) -> Binding<EchSwapStatus> {
@@ -95,10 +107,11 @@ struct EchSwapView: View {
 
     private func add() {
         let swap: EchSwap = EchSwap(date: date, person: person.trimmingCharacters(in: .whitespaces), direction: direction,
-                                    minutes: Int(hours * 60), dueDate: hasDue ? due : nil)
+                                    minutes: length, dueDate: hasDue ? due : nil)
         swaps.append(swap)
         persist()
         person = ""
+        isAdding = false
         result = nil
         planning = swap.direction == .crossed ? nil : swap
     }

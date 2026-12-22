@@ -41,7 +41,7 @@ struct TamperLogView: View {
         } else {
             switch check {
             case .empty:
-                PLTEmptyState(symbol: "lock.doc", title: "Rien à sceller", message: "Confirme une session terminée : elle entre dans le journal toute seule.")
+                PLTEmptyState(symbol: "lock.doc", title: "Rien à sceller", message: "Il faut une session terminée et confirmée.")
             case .intact(let count):
                 PLTCard {
                     Text("Chaîne intacte")
@@ -69,9 +69,6 @@ struct TamperLogView: View {
                 .font(.title3.monospaced())
                 .foregroundStyle(palette.textPrimary)
                 .textSelection(.enabled)
-            Text("Envoie-la-toi par mail. Plus tard, elle montrera que tout ce qui était noté ce jour-là n'a pas bougé.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
             ShareLink(item: "Life Tracker, journal scellé, ligne \(last.index + 1). Empreinte : \(last.hash)") {
                 Text("Partager l'empreinte")
             }
@@ -87,7 +84,7 @@ struct TamperLogView: View {
             TextField("Colle l'empreinte ici", text: $typed)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .frame(minHeight: 44)
+                .textFieldStyle(.plt)
             if typed.filter({ $0.isHexDigit }).count >= 16 {
                 let found: Bool = !isBroken && TamperChain.contains(log, fingerprint: typed)
                 PLTBanner(kind: found ? .info : .warning, title: found ? "Elle est dans la chaîne" : "Je ne la retrouve pas",
@@ -97,9 +94,8 @@ struct TamperLogView: View {
     }
 
     private var limits: some View {
-        Text("Chaque session confirmée reçoit une empreinte qui dépend de la précédente. Une correction ajoute une ligne, elle n'efface rien. Ce que ça ne prouve pas : que tes heures sont exactes, ni la date réelle si tu n'as envoyé l'empreinte à personne. Quelqu'un qui réécrit tout le journal peut refaire une chaîne valide, sauf si une empreinte existe ailleurs. Aucune valeur juridique garantie. Les notes ne sont pas scellées.")
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
+        DOMention(text: "Ne prouve ni que tes heures sont exactes, ni leur date.",
+                  detail: "Chaque session confirmée reçoit une empreinte qui dépend de la précédente ; une correction ajoute une ligne. Envoie-toi l'empreinte par mail : sans copie ailleurs, quelqu'un qui réécrit tout le journal peut refaire une chaîne valide. Aucune valeur juridique garantie. Les notes ne sont pas scellées.")
     }
 }
 
@@ -147,13 +143,11 @@ struct ProofPackView: View {
         }
         if r.unconfirmed > 0 {
             PLTBanner(kind: .warning, title: DonneesText.plural(r.unconfirmed, "session non confirmée", "sessions non confirmées"),
-                      message: "Elles sont marquées comme telles dans le PDF. Confirme-les avant, c'est plus solide.")
+                      message: "Le PDF les signale.")
         }
         options
         actions(r)
-        Text(ProofRules.disclaimer)
-            .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
+        DOMention(text: "Ne prouve pas que les heures sont exactes.", detail: ProofRules.disclaimer)
     }
 
     private var options: some View {
@@ -168,10 +162,9 @@ struct ProofPackView: View {
             Toggle("Afficher les lieux", isOn: $showsPlaces)
                 .tint(palette.accent)
                 .frame(minHeight: 44)
-            TextField("Ton nom sur le document (facultatif)", text: $name)
-                .frame(minHeight: 44)
+            TextField("Ton nom (facultatif)", text: $name)
+                .textFieldStyle(.plt)
         }
-        .environment(\.locale, Locale(identifier: "fr_FR"))
     }
 
     @ViewBuilder
@@ -186,7 +179,7 @@ struct ProofPackView: View {
                 .disabled(r.rows.isEmpty)
         }
         if r.rows.isEmpty {
-            Text("Aucune session de taf terminée sur ces dates. Élargis la période.")
+            Text("Aucune session de taf terminée sur ces dates.")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
         }

@@ -36,7 +36,7 @@ struct RecoveryCardsSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+        Group {
             if let plan = pendingPlan {
                 recoveryCard(plan)
             }
@@ -140,7 +140,7 @@ struct RecoveryCustomTimeSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                Text("Choisis l'heure à laquelle ta session s'est arrêtée. Je n'accepte que des heures entre \(Formatting.clock(plan.customLower, calendar: calendar)) et \(Formatting.clock(plan.customUpper, calendar: calendar)), là où j'ai des traces.")
+                Text("Entre \(Formatting.clock(plan.customLower, calendar: calendar)) et \(Formatting.clock(plan.customUpper, calendar: calendar))")
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
                 DatePicker("Heure de fin",

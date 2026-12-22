@@ -3,7 +3,6 @@ import SwiftData
 
 /// Écran `pauses` (section 32) : réglages des pauses. Jamais imposées. La session en cours d'abord, les réglages après.
 struct PausesView: View {
-    @Environment(\.palette) private var palette
     @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }) private var running: [WorkSession]
 
     private let settings: BreakSettingsStore = BreakSettingsStore.shared
@@ -29,8 +28,9 @@ struct PausesView: View {
         return Binding<Bool>(get: { return settings.isPaid }, set: { (v: Bool) in settings.setPaid(v) })
     }
 
-    private var hoursBinding: Binding<Double> {
-        return Binding<Double>(get: { return settings.reminderHours }, set: { (v: Double) in settings.setReminderHours(v) })
+    private var halfHoursBinding: Binding<Int> {
+        return Binding<Int>(get: { return PausesView.halfHours(settings.reminderHours) },
+                            set: { (v: Int) in settings.setReminderHours(Double(v) / 2) })
     }
 
     var body: some View {
@@ -40,7 +40,7 @@ struct PausesView: View {
             }
 
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Ce que l'app fait")
+                PLTSectionHeader(title: "Sur les pauses, l'app")
                 Picker("Pauses", selection: modeBinding) {
                     ForEach(BreakMode.allCases) { (mode: BreakMode) in
                         Text(mode.title).tag(mode)
@@ -48,59 +48,52 @@ struct PausesView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(minHeight: 44)
-                Text(settings.mode.explanation)
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
 
             if notificationsRefused && settings.mode == .reminder {
                 PLTBanner(kind: .warning,
                           title: "Les notifications sont refusées",
-                          message: "Autorise-les dans les réglages de l'iPhone pour recevoir le rappel.")
+                          message: "Autorise-les dans les réglages de l'iPhone.")
             }
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Comptage")
-                PLTCard {
-                    Toggle("Pause payée", isOn: paidBinding)
-                        .frame(minHeight: 44)
-                    Text(settings.isPaid
-                         ? "Rien n'est déduit de ton temps de travail."
-                         : "Tes pauses sont déduites du net affiché sur la session. Les stats et la paie ne les déduisent pas encore.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
+            PLTCard {
+                if settings.mode == .reminder {
+                    PLTStepperRow("Rappel, une fois par session", valueText: "Après \(BreaksRules.hoursLabel(settings.reminderHours)) sans pause",
+                                  value: halfHoursBinding, in: PausesView.halfHours(BreaksRules.minReminderHours)...PausesView.halfHours(BreaksRules.maxReminderHours))
                 }
-            }
-
-            if settings.mode == .reminder {
-                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    PLTSectionHeader(title: "Rappel")
-                    PLTCard {
-                        Stepper(value: hoursBinding, in: BreaksRules.minReminderHours...BreaksRules.maxReminderHours, step: 0.5) {
-                            Text("Après \(BreaksRules.hoursLabel(settings.reminderHours)) sans pause")
-                                .font(.body.monospacedDigit())
-                        }
-                        .frame(minHeight: 44)
-                        Text("Une seule notification par session, jamais pendant une pause.")
-                            .font(.footnote)
-                            .foregroundStyle(palette.textSecondary)
-                    }
+                Toggle("Pause payée", isOn: paidBinding)
+                    .frame(minHeight: 44)
+                if !settings.isPaid {
+                    DOMention(text: "Déduites du net de la session, pas encore des stats ni de la paie.")
                 }
             }
 
             if settings.mode != .none {
-                PLTBanner(kind: .info, title: "À titre d'information", message: BreaksRules.legalReminderText)
+                BreakLegalMention()
             }
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Où enregistrer une pause")
-                Text("Ouvre une session (en cours ou passée) : la section Pauses est dans son détail.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                Text("\(store.records.count) pause(s) enregistrée(s) au total.")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
+            PLTListGroup {
+                NavigationLink {
+                    SessionsView()
+                } label: {
+                    PLTRow(title: "Ajouter à une session", value: DonneesText.plural(store.records.count, "pause", "pauses"),
+                           showsChevron: true, showsSeparator: false)
+                }
+                .buttonStyle(.plain)
             }
         }
+    }
+
+    /// Le réglage avance par demi-heures entières.
+    private static func halfHours(_ hours: Double) -> Int {
+        return Int((hours * 2).rounded())
+    }
+}
+
+/// Repère légal en une ligne, le détail derrière un « i ».
+struct BreakLegalMention: View {
+    var body: some View {
+        DOMention(text: "Repère : \(BreaksRules.legalReminderBreakMinutes) min dès \(BreaksRules.legalReminderThresholdHours) h d'affilée. À vérifier.",
+                  detail: BreaksRules.legalReminderText)
     }
 }

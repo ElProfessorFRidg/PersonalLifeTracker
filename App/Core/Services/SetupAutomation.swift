@@ -375,7 +375,7 @@ final class SetupAutomation {
         for employer in employers where created.employerUIDs.contains(employer.uid) {
             context.delete(employer)
         }
-        try? context.save()
+        context.saveOrReport()
         for id in created.addedModules.reversed() {
             modules.setEnabled(id, false)
         }

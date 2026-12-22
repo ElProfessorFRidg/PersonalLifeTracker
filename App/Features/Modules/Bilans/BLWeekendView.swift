@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct BLWeekendView: View {
+    @Environment(\.palette) private var palette
     /// Indices des jours (1 lundi ... 7 dimanche) collés en une chaîne.
     @AppStorage("plt.weekend_preview.days") private var daysRaw: String = "67"
     @AppStorage("plt.weekend_preview.hour") private var hour: Int = 18
@@ -27,17 +28,18 @@ struct BLWeekendView: View {
     private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let block: [Date] = BilansStats.nextBlock(selected: selected, from: Date(), calendar: calendar)
-        PLTListGroup {
-            ForEach(block, id: \.self) { day in
-                PLTRow(symbol: "calendar", title: Formatting.dayTitle(day, calendar: calendar), subtitle: detail(day, facts))
+        if block.isEmpty {
+            CTNote(text: "Aucun jour choisi.")
+        } else {
+            PLTListGroup {
+                ForEach(block, id: \.self) { day in
+                    PLTRow(title: Formatting.dayTitle(day, calendar: calendar), subtitle: detail(day, facts), showsSeparator: day != block.last)
+                }
             }
-        }
-        if facts.shifts.isEmpty {
-            CTNote(text: "Je n'ai aucun planning : je ne peux pas dire si ces jours sont libres.")
         }
         if let rest = BilansStats.remainingQuota(facts: facts, now: Date(), calendar: calendar) {
             StatTile(label: "Reste à faire cette semaine", value: Formatting.duration(minutes: rest),
-                     note: "Heures faites seulement, hors créneaux à venir", tone: .work)
+                     note: "Hors créneaux à venir", tone: .work)
         }
     }
 
@@ -51,21 +53,42 @@ struct BLWeekendView: View {
         if let h = BilansStats.holidays(year: year, calendar: calendar).first(where: { calendar.isDate($0.date, inSameDayAs: day) }) {
             parts.append(h.name)
         }
-        return parts.isEmpty ? "Rien de prévu" : parts.joined(separator: ", ")
+        if parts.isEmpty { return facts.shifts.isEmpty ? "Pas de planning" : "Rien de prévu" }
+        return parts.joined(separator: ", ")
     }
 
     private var settingsCard: some View {
         PLTCard {
             Text("Ma fin de semaine").font(.headline)
-            ForEach(1...7, id: \.self) { index in
-                Toggle(BilansStats.weekdayNames[index - 1].capitalized, isOn: Binding<Bool>(get: { selected.contains(index) }, set: { on in
-                    var set: Set<Int> = selected
-                    if on { set.insert(index) } else { set.remove(index) }
-                    daysRaw = set.sorted().map(String.init).joined()
-                }))
+            HStack(spacing: 0) {
+                ForEach(1...7, id: \.self) { index in
+                    dayPill(index)
+                }
             }
-            Stepper("Rappel la veille à \(hour) h", value: $hour, in: 8...21)
+            PLTStepperRow("Rappel la veille", valueText: "\(hour) h", value: $hour, in: 8...21)
         }
+    }
+
+    private func dayPill(_ index: Int) -> some View {
+        let isOn: Bool = selected.contains(index)
+        return Button { toggle(index) } label: {
+            Text(BilansStats.weekdayInitials[index - 1])
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isOn ? palette.accentOn : palette.textPrimary)
+                .frame(width: 36, height: 36)
+                .background(isOn ? palette.accent : palette.fill, in: Circle())
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(BilansStats.weekdayNames[index - 1].capitalized)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func toggle(_ index: Int) {
+        var set: Set<Int> = selected
+        if set.contains(index) { set.remove(index) } else { set.insert(index) }
+        daysRaw = set.sorted().map(String.init).joined()
     }
 
     private func schedule() {

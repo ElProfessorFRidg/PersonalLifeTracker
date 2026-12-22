@@ -39,18 +39,25 @@ struct HorRotationView: View {
     private func setup(_ facts: AppFacts) -> some View {
         let past: [HorWeek] = HorPatternRules.weeks(shifts: facts.shifts, before: PlanningRules.shiftWeek(monday, by: 1, calendar: Calendar.current), calendar: Calendar.current)
         if past.contains(where: { !$0.slots.isEmpty }) {
-            PLTCard {
-                Text("Pars de tes dernières semaines").font(.headline)
-                Stepper("Cycle de \(cycle) semaines", value: $cycle, in: 2...4)
-                Button("Créer la rotation") { create(past) }
-                    .buttonStyle(.pltPrimary)
-                    .disabled(past.count < cycle)
-                if past.count < cycle {
-                    Text("Il me faut \(cycle) semaines de planning.").font(.footnote)
-                }
+            let used: [HorWeek] = Array(past.suffix(cycle))
+            Picker("Longueur du cycle", selection: $cycle) {
+                Text("2 semaines").tag(2)
+                Text("3 semaines").tag(3)
+                Text("4 semaines").tag(4)
             }
+            .pickerStyle(.segmented)
+            PLTSectionHeader(title: "Modèle")
+            ForEach(used.indices, id: \.self) { index in
+                weekCard(title: "Semaine \(HorRotationRules.letter(index)) : \(HorText.week(used[index].monday).lowercased())", slots: used[index].slots)
+            }
+            if past.count < cycle {
+                Text("\(past.count) semaines de planning sur \(cycle).").font(.subheadline)
+            }
+            Button("Créer la rotation") { create(past) }
+                .buttonStyle(.pltPrimary)
+                .disabled(past.count < cycle)
         } else {
-            HorNoPlanningCard(message: "Importe au moins 2 semaines, je les reprendrai comme semaines A et B.")
+            HorNoPlanningCard(message: "Il faut au moins 2 semaines de planning.")
         }
     }
 
@@ -70,40 +77,45 @@ struct HorRotationView: View {
         let current: Int = HorRotationRules.weekIndex(rotation, monday: monday, calendar: Calendar.current) ?? 0
         return PLTCard {
             Text("Cette semaine : semaine \(HorRotationRules.letter(current))").font(.headline)
-            Menu("On a décalé : changer") {
+            Menu("Changer la semaine en cours") {
                 ForEach(rotation.weeks.indices, id: \.self) { index in
                     Button("Cette semaine c'est la \(HorRotationRules.letter(index))") { reanchor(index) }
                 }
             }
             .frame(minHeight: 44)
-            Stepper("Préremplir \(ahead) semaine(s)", value: $ahead, in: 1...8)
-            Text("\(items.count) créneau(x) à ajouter. Les jours déjà remplis, en congé ou bloqués sont laissés tels quels.")
+            PLTStepperRow("Préremplir", valueText: DonneesText.plural(ahead, "semaine", "semaines"), value: $ahead, in: 1...8)
+            Text("Jours déjà remplis, en congé ou bloqués : inchangés.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
-            Button("Ajouter au planning") { confirming = true }
+            Button(items.isEmpty ? "Rien à ajouter" : "Ajouter \(DonneesText.plural(items.count, "créneau", "créneaux"))") { confirming = true }
                 .buttonStyle(.pltPrimary)
                 .disabled(items.isEmpty)
             if let result = result { Text(result).font(.footnote) }
         }
-        .confirmationDialog("Ajouter \(items.count) créneau(x) prévus ?", isPresented: $confirming, titleVisibility: .visible) {
+        .confirmationDialog("Ajouter \(DonneesText.plural(items.count, "créneau", "créneaux")) à ton planning ?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Ajouter") {
                 let added: Int? = HorShiftWriter.add(items, source: "rotation", context: context, undo: undoCenter)
-                result = added.map { "\($0) créneau(x) ajouté(s)." } ?? "L'enregistrement a échoué."
+                result = added.map { "\(DonneesText.plural($0, "créneau ajouté", "créneaux ajoutés"))." } ?? "L'enregistrement a échoué."
             }
         }
     }
 
+    @ViewBuilder
     private var weeksList: some View {
+        ForEach(rotation.weeks.indices, id: \.self) { index in
+            weekCard(title: "Semaine \(HorRotationRules.letter(index))", slots: rotation.weeks[index])
+        }
+        Button("Supprimer la rotation", role: .destructive) { delete() }
+            .buttonStyle(.pltText)
+    }
+
+    private func weekCard(title: String, slots: [HorSlot]) -> some View {
         PLTCard {
-            ForEach(rotation.weeks.indices, id: \.self) { index in
-                Text("Semaine \(HorRotationRules.letter(index))").font(.headline)
-                if rotation.weeks[index].isEmpty { Text("Repos").font(.subheadline) }
-                ForEach(rotation.weeks[index], id: \.self) { slot in
-                    Text(HorPatternRules.describe(slot)).font(.subheadline.monospacedDigit())
-                }
+            Text(title).font(.headline)
+            if slots.isEmpty { Text("Repos").font(.subheadline) }
+            ForEach(slots, id: \.self) { slot in
+                Text(HorPatternRules.describe(slot)).font(.subheadline.monospacedDigit())
             }
-            Button("Supprimer la rotation", role: .destructive) { delete() }
-                .frame(minHeight: 44)
         }
     }
 

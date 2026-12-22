@@ -11,7 +11,9 @@ struct BLReturnView: View {
                     content(facts)
                 }
             }
-            Stepper("Absence d'au moins \(minimumDays) jours", value: $minimumDays, in: 2...30)
+            PLTCard {
+                PLTStepperRow("Absence d'au moins", valueText: "\(minimumDays) jours", value: $minimumDays, in: 2...30)
+            }
         }
     }
 
@@ -25,14 +27,12 @@ struct BLReturnView: View {
                 Text("Content de te revoir").font(.headline)
                 CTNote(text: "Absent à partir du \(Formatting.dayTitle(a.start, calendar: calendar)).")
                 if readStamp != a.end.timeIntervalSince1970 {
-                    Button("C'est lu") { readStamp = a.end.timeIntervalSince1970 }.frame(minHeight: 44)
+                    Button("C'est lu") { readStamp = a.end.timeIntervalSince1970 }
                 }
             }
-        } else {
-            CTNote(text: "Pas d'absence récente. Voici quand même ce qui t'attend.")
         }
-        upcoming(facts)
         pending(facts, since: absence?.start)
+        upcoming(facts)
     }
 
     @ViewBuilder
@@ -40,11 +40,14 @@ struct BLReturnView: View {
         let calendar: Calendar = Calendar.current
         let next: [ShiftFact] = Array(facts.shifts.filter { $0.start > Date() }.prefix(5))
         PLTSectionHeader(title: "Prochains créneaux")
-        if next.isEmpty { CTNote(text: "Pas de planning connu.") }
-        PLTListGroup {
-            ForEach(next) { s in
-                PLTRow(symbol: s.activity.symbolName, tone: s.activity.tone, title: Formatting.dayTitle(s.start, calendar: calendar),
-                       value: Formatting.clock(s.start, calendar: calendar))
+        if next.isEmpty {
+            CTNote(text: "Aucun créneau à venir.")
+        } else {
+            PLTListGroup {
+                ForEach(next) { s in
+                    PLTRow(symbol: s.activity.symbolName, tone: s.activity.tone, title: Formatting.dayTitle(s.start, calendar: calendar),
+                           value: Formatting.clock(s.start, calendar: calendar), showsSeparator: s.id != next.last?.id)
+                }
             }
         }
     }
@@ -56,8 +59,8 @@ struct BLReturnView: View {
         let soon: Date = now.addingTimeInterval(30 * 86_400)
         let toConfirm: Int = facts.sessions.filter { !$0.isConfirmed }.count
         let added: Int = since.map { (from: Date) -> Int in facts.shifts.filter { $0.createdAt >= from && $0.start > now }.count } ?? 0
-        if toConfirm > 0 { PLTBanner(kind: .info, title: "\(toConfirm) session(s) à confirmer") }
-        if added > 0 { PLTBanner(kind: .info, title: "\(added) créneau(x) ajoutés pendant ton absence") }
+        if toConfirm > 0 { PLTBanner(kind: .info, title: "\(DonneesText.plural(toConfirm, "session", "sessions")) à confirmer") }
+        if added > 0 { PLTBanner(kind: .info, title: "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés")) pendant ton absence") }
         ForEach(facts.contracts) { c in
             if let end = c.end, end >= now, end <= soon {
                 PLTBanner(kind: .warning, title: "Fin de contrat le \(Formatting.dayTitle(end, calendar: calendar))")

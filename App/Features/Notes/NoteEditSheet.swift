@@ -50,9 +50,9 @@ struct NoteEditSheet: View {
                         .frame(minHeight: 44, alignment: .leading)
                         .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                         .accessibilityLabel("Texte de la note")
-                    Text("\(text.count) sur \(DayNotesRules.maxTextLength) signes")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
+                    if text.count * 10 > DayNotesRules.maxTextLength * 8 {
+                        DOMention(text: "\(text.count) sur \(DayNotesRules.maxTextLength) signes")
+                    }
                     TextField("Tags, séparés par des virgules", text: $tagsText)
                         .font(.body)
                         .textInputAutocapitalization(.never)
@@ -70,19 +70,11 @@ struct NoteEditSheet: View {
                     .frame(minHeight: 44)
                     .accessibilityLabel("Humeur du jour")
                     if !daySessions.isEmpty {
-                        HStack {
-                            Text("Session liée")
-                                .font(.body)
-                                .foregroundStyle(palette.textPrimary)
-                            Spacer(minLength: Theme.Spacing.s)
-                            Picker("Session liée", selection: $sessionUID) {
-                                Text("Aucune").tag(Optional<UUID>.none)
-                                ForEach(daySessions) { (s: WorkSession) in
-                                    Text(sessionLabel(s)).tag(Optional<UUID>.some(s.uid))
-                                }
+                        PLTPickerRow("Session liée", selection: $sessionUID) {
+                            Text("Aucune").tag(Optional<UUID>.none)
+                            ForEach(daySessions) { (s: WorkSession) in
+                                Text(sessionLabel(s)).tag(Optional<UUID>.some(s.uid))
                             }
-                            .pickerStyle(.menu)
-                            .frame(minHeight: 44)
                         }
                     }
                 }
@@ -104,8 +96,6 @@ struct NoteEditSheet: View {
             .confirmationDialog("Supprimer cette note ?", isPresented: $showDeleteDialog, titleVisibility: .visible) {
                 Button("Supprimer", role: .destructive) { deleteNote() }
                 Button("Annuler", role: .cancel) { }
-            } message: {
-                Text("Tu pourras annuler juste après.")
             }
             .onAppear { loadIfNeeded() }
         }

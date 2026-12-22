@@ -226,7 +226,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         monitoredPlaceUIDs = selected
         isMonitoring = !selected.isEmpty
         if changed {
-            log(.monitoringStarted, detail: "\(selected.count) zone(s) surveillée(s) sur \(places.count) lieu(x)")
+            log(.monitoringStarted, detail: "\(selected.count) sur \(places.count) lieux surveillés")
         }
     }
 
@@ -517,7 +517,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         let event = DetectionEvent(kind: kind, date: date, placeName: place?.name, placeUID: place?.uid,
                                    detail: detail, accuracyMeters: accuracy)
         context.insert(event)
-        try? context.save()
+        context.saveOrReport()
     }
 
     // MARK: Autres événements CoreLocation (côté acteur principal)

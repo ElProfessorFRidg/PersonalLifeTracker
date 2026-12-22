@@ -27,9 +27,8 @@ struct PartirMaintenantCard: View {
                                     placeLatitude: place.latitude, placeLongitude: place.longitude,
                                     placeRadius: place.radius, mode: settingsStore.settings.mode(for: place.id), now: now)
         } else {
-            PLTBanner(kind: .info,
-                      title: "Aucun créneau avec un lieu bientôt",
-                      message: "Il faut un créneau ou un cours dans les \(TravelDepartureRules.horizonHours) prochaines heures, rattaché à un lieu.")
+            PLTEmptyState(symbol: "figure.walk", title: "Aucun départ à prévoir",
+                          message: "Rien avec un lieu dans les \(TravelDepartureRules.horizonHours) h.")
         }
     }
 }
@@ -100,7 +99,7 @@ private struct PartirMaintenantContent: View {
 
     private func card(estimate: TravelEstimate, departure: Date, late: Int, leaveNow: Bool, margin: Int) -> some View {
         let title: String = leaveNow ? "Pars maintenant" : TravelDepartureRules.headline(departure: departure, calendar: calendar)
-        let noun: String = shift.activity == .education ? "ton cours" : "ton poste"
+        let noun: String = shift.activity == .education ? "Cours" : "Poste"
         let arrival: Date = TravelDepartureRules.arrival(now: now, travelSeconds: estimate.seconds)
         return PLTCard(isNow: leaveNow) {
             HStack(spacing: Theme.Spacing.s) {
@@ -110,8 +109,7 @@ private struct PartirMaintenantContent: View {
             Text(title)
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(palette.textPrimary)
-            Text("Tu prends \(noun) à \(Formatting.clock(shift.start, calendar: calendar)), \(placeName). "
-                 + "Trajet : \(TravelDepartureRules.minutesCeil(estimate.seconds)) min, marge de \(margin) min.")
+            Text("\(noun) à \(Formatting.clock(shift.start, calendar: calendar)), \(placeName)\n\(TravelDepartureRules.minutesCeil(estimate.seconds)) min de trajet, \(margin) min de marge")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(palette.textSecondary)
             if late > 0 && leaveNow {
@@ -119,9 +117,6 @@ private struct PartirMaintenantContent: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.danger)
             }
-            Text("Estimation, sans garantie : le trafic peut changer.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
             Button {
                 Task { await refresh(force: true) }
             } label: {

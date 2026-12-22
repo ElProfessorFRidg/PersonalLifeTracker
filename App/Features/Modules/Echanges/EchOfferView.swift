@@ -6,7 +6,6 @@ struct EchOfferView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(\.palette) private var palette
     @State private var message: String = ""
     @State private var day: Date = Date().addingTimeInterval(86_400)
     @State private var start: Date = Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date()) ?? Date()
@@ -33,19 +32,23 @@ struct EchOfferView: View {
         PLTCard {
             TextField("Colle le message reçu", text: $message, axis: .vertical)
                 .lineLimit(2...6)
-                .textFieldStyle(.roundedBorder)
-            PasteButton(payloadType: String.self) { strings in
-                message = strings.first ?? ""
-                read()
+                .textFieldStyle(.plt)
+            EchPasteBar { text in
+                if let text = text {
+                    message = String(text.prefix(2_000))
+                    read()
+                } else {
+                    note = "Fichier illisible ou trop gros."
+                }
             }
-            Button("Lire le message") { read() }.buttonStyle(.pltPrimary)
+            Button(message.isEmpty ? "Saisir à la main" : "Lire le message") { read() }.buttonStyle(.pltPrimary)
             if let note = note { Text(note).font(.footnote) }
         }
     }
 
     private var check: some View {
         PLTCard {
-            Text("Vérifie ce que j'ai compris").font(.headline)
+            Text("À vérifier").font(.headline)
             DatePicker("Jour", selection: $day, displayedComponents: .date)
             DatePicker("Début", selection: $start, displayedComponents: .hourAndMinute)
             DatePicker("Fin", selection: $end, displayedComponents: .hourAndMinute)
@@ -63,7 +66,7 @@ struct EchOfferView: View {
         } else {
             missing.append("les heures")
         }
-        note = missing.isEmpty ? nil : "Je n'ai pas compris \(missing.joined(separator: " ni ")) : règle à la main."
+        note = missing.isEmpty || message.isEmpty ? nil : "Je n'ai pas compris \(missing.joined(separator: " ni "))."
         understood = true
     }
 
@@ -93,14 +96,14 @@ struct EchOfferView: View {
         let before: Int = facts.shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
         let minutes: Int = Int(offered.end.timeIntervalSince(offered.start)) / 60
         PLTCard {
-            Text("\(Formatting.duration(minutes: minutes)) de plus : \(Formatting.duration(minutes: before + minutes)) sur la semaine.")
+            Text("\(Formatting.duration(minutes: minutes)) de plus, \(Formatting.duration(minutes: before + minutes)) sur la semaine")
                 .font(.headline)
             if let line = money(facts, date: offered.start, minutes: minutes) { Text(line).font(.subheadline) }
             if let contract = facts.contract(on: offered.start, calendar: calendar), contract.weeklyHours > 0,
                Double(before + minutes) > contract.weeklyHours * 60 {
                 Text("Dépasse ton contrat de \(Formatting.duration(minutes: before + minutes - Int(contract.weeklyHours * 60))).").font(.subheadline)
             }
-            Text(conflict ? "Conflit avec quelque chose de prévu (créneau, cours, congé, blocage ou agenda)." : "Aucun conflit connu.")
+            Text(conflict ? "Tu as déjà quelque chose à ce moment." : "Aucun conflit connu.")
                 .font(.subheadline)
             if soft { Text("Tombe sur un moment que tu préférais éviter.").font(.subheadline) }
             if shortRest { Text("Moins de \(EchRest.minimumHours) h de repos avec un autre créneau (à vérifier).").font(.subheadline) }
@@ -116,20 +119,20 @@ struct EchOfferView: View {
 
     private func answers(_ offered: EchBusy, conflict: Bool, constraints: EchConstraints) -> some View {
         let calendar: Calendar = Calendar.current
-        let when: String = Formatting.dayTitle(offered.start, calendar: calendar)
+        let when: String = DonneesText.dayTitle(offered.start, calendar: calendar)
         // Première heure libre : après le dernier empêchement qui chevauche le créneau.
         let freeFrom: Date? = constraints.all.filter { $0.start < offered.end && offered.start < $0.end }.map { $0.end }.max()
         return PLTCard {
             ShareLink(item: EchOfferParser.accept(day: when, hours: "de \(HorText.span(offered.start, offered.end))")) {
-                Label("Répondre oui", systemImage: "hand.thumbsup").frame(minHeight: 44)
+                Label("Répondre oui", systemImage: "hand.thumbsup")
             }
             ShareLink(item: EchOfferParser.refuse(day: when)) {
-                Label("Refuser poliment", systemImage: "hand.thumbsdown").frame(minHeight: 44)
+                Label("Refuser poliment", systemImage: "hand.thumbsdown")
             }
             if let from = freeFrom, from < offered.end {
                 let c: DateComponents = calendar.dateComponents([.hour, .minute], from: from)
                 ShareLink(item: EchOfferParser.counter(day: when, fromMinutes: (c.hour ?? 0) * 60 + (c.minute ?? 0))) {
-                    Label("Contre-proposer", systemImage: "arrow.uturn.right").frame(minHeight: 44)
+                    Label("Contre-proposer", systemImage: "arrow.uturn.right")
                 }
             }
             Toggle("C'est un remplacement", isOn: $isReplacement)

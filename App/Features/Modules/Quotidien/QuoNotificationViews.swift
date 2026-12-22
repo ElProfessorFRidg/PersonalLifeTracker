@@ -38,7 +38,8 @@ struct SmartNotificationsView: View {
             quietCard
             limitCard
             typesSection
-            honestyCard
+            Button("Effacer l'historique", role: .destructive) { showClear = true }
+                .buttonStyle(.pltText)
         }
         .onChange(of: preferences) { (_: NotificationPreferences, value: NotificationPreferences) in
             NotificationPreferencesStore().save(value)
@@ -85,7 +86,7 @@ struct SmartNotificationsView: View {
             if preferences.quietHoursOn {
                 hourPicker("Silence à partir de", selection: $preferences.quietStartHour)
                 hourPicker("Jusqu'à", selection: $preferences.quietEndHour)
-                Text("Les rappels programmés par les fonctions restent toujours muets de 22:00 à 05:00, même si tu réduis la plage.")
+                Text("Les rappels restent toujours muets de 22:00 à 05:00.")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -93,27 +94,18 @@ struct SmartNotificationsView: View {
     }
 
     private func hourPicker(_ title: String, selection: Binding<Int>) -> some View {
-        HStack {
-            Text(title)
-            Spacer(minLength: Theme.Spacing.s)
-            Picker(title, selection: selection) {
-                ForEach(0..<24, id: \.self) { (hour: Int) in
-                    Text(Formatting.clock(minutesFromMidnight: hour * 60)).tag(hour)
-                }
+        PLTPickerRow(title, selection: selection) {
+            ForEach(0..<24, id: \.self) { (hour: Int) in
+                Text(Formatting.clock(minutesFromMidnight: hour * 60)).tag(hour)
             }
-            .labelsHidden()
         }
-        .frame(minHeight: 44)
     }
 
     private var limitCard: some View {
         PLTCard {
-            Stepper(value: $preferences.maxPerDay, in: 1...20) {
-                Text("\(preferences.maxPerDay) par jour au maximum")
-                    .font(.headline)
-            }
-            .frame(minHeight: 44)
-            Text("Compté à part pour les détections et pour les rappels. Au-delà, la question reste dans l'app, sans te déranger.")
+            PLTStepperRow("Maximum par jour", valueText: "\(preferences.maxPerDay) détections, \(preferences.maxPerDay) rappels",
+                          value: $preferences.maxPerDay, in: 1...20)
+            Text("Au-delà, la question reste dans l'app.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -121,7 +113,7 @@ struct SmartNotificationsView: View {
 
     private var typesSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ce que j'ai le droit d'envoyer")
+            PLTSectionHeader(title: "Autorisées")
             PLTCard {
                 ForEach(knownTypes, id: \.self) { (type: String) in
                     Toggle(QuoNotificationTypes.title(type), isOn: binding(type))
@@ -136,17 +128,6 @@ struct SmartNotificationsView: View {
                              set: { (isOn: Bool) in preferences.setMuted(type, !isOn) })
     }
 
-    private var honestyCard: some View {
-        PLTCard {
-            Text("Ce que je sais vraiment")
-                .font(.headline)
-            Text("iOS ne me dit pas si t'as vu une notification. « Ignorée » veut dire ni ouverte ni utilisée en 24 h. Je ne coupe jamais rien sans ton accord, et tout reste sur ton tel.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            Button("Effacer l'historique") { showClear = true }
-                .frame(minHeight: 44)
-        }
-    }
 }
 
 /// Module vacation_mode (section 73).
@@ -171,7 +152,7 @@ struct VacationModeView: View {
             FactsReader { facts in
                 if facts.running != nil {
                     PLTBanner(kind: .warning, title: "Une session tourne encore",
-                              message: "Arrête-la depuis l'Accueil avant de partir, sinon elle compte jusqu'à ton départ du lieu.")
+                              message: "Arrête-la, sinon elle compte jusqu'à ton départ du lieu.")
                 }
             }
             if modules.isActive("leave") {
@@ -179,8 +160,7 @@ struct VacationModeView: View {
                     CongesView()
                 } label: {
                     PLTListGroup {
-                        PLTRow(symbol: "calendar.badge.plus", title: "Poser des congés sur ces dates",
-                               subtitle: "Le mode vacances ne pose rien tout seul.", showsChevron: true, showsSeparator: false)
+                        PLTRow(title: "Poser des congés sur ces dates", showsChevron: true, showsSeparator: false)
                     }
                 }
                 .buttonStyle(.plain)
@@ -192,7 +172,7 @@ struct VacationModeView: View {
         PLTCard {
             Text(QuoVacationRules.stateText(current, now: Date(), calendar: Calendar.current))
                 .font(.title3.weight(.semibold))
-            Text("Pendant la pause : aucune arrivée détectée, aucune notification de détection, aucun rappel. Tu peux toujours saisir tes heures à la main.")
+            Text("En pause : aucune arrivée détectée, aucun rappel.")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
             if current != nil {
@@ -263,17 +243,19 @@ struct VacationPrepView: View {
                 if hasDate {
                     DatePicker("Départ", selection: departure, displayedComponents: .date)
                         .frame(minHeight: 44)
-                    Text("Je te rappelle la liste 3 jours avant, à 18:00.")
+                    Text("Rappel 3 jours avant, à 18:00")
                         .font(.footnote)
                         .foregroundStyle(palette.textSecondary)
                 }
             }
-            ForEach(steps) { step in
-                stepCard(step)
+            PLTListGroup {
+                ForEach(steps) { step in
+                    stepRow(step, isLast: step.id == steps.last?.id)
+                }
             }
             if !data.done.isEmpty {
                 Button("Tout décocher pour un prochain départ") { data.done = [] }
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .buttonStyle(.pltText)
             }
         }
         .onChange(of: hasDate) { (_: Bool, isOn: Bool) in
@@ -285,47 +267,51 @@ struct VacationPrepView: View {
         }
     }
 
-    private func stepCard(_ step: QuoPrepStep) -> some View {
+    /// La coche à gauche, le reste de la ligne ouvre l'étape.
+    private func stepRow(_ step: QuoPrepStep, isLast: Bool) -> some View {
         let isDone: Bool = data.done.contains(step.id)
-        return PLTCard {
+        return HStack(spacing: 0) {
             Button {
                 if isDone { data.done.remove(step.id) } else { data.done.insert(step.id) }
             } label: {
-                QuoCheckLabel(title: step.title, detail: step.detail, isOn: isDone)
+                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(isDone ? palette.success : palette.textTertiary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(isDone ? .isSelected : [])
-            if !isDone { stepAction(step) }
+            .padding(.leading, Theme.Spacing.s)
+            .accessibilityLabel("\(step.title), \(isDone ? "fait" : "à faire")")
+            .accessibilityHint(isDone ? "Décocher" : "Cocher")
+            stepLink(step, isLast: isLast)
         }
     }
 
     @ViewBuilder
-    private func stepAction(_ step: QuoPrepStep) -> some View {
-        switch step.id {
-        case "leave", "blocked", "vacation":
-            if let id = step.moduleID {
-                openLink { ModuleScreenHost(moduleID: id) }
-            }
-        case "employer":
+    private func stepLink(_ step: QuoPrepStep, isLast: Bool) -> some View {
+        if step.id == "employer" {
             ShareLink(item: QuoPrepRules.employerMessage(departure: data.departure, calendar: Calendar.current)) {
-                Label("Préparer le message", systemImage: "square.and.arrow.up")
-                    .frame(minHeight: 44)
+                PLTRow(title: step.title, showsChevron: true, showsSeparator: !isLast)
             }
-        case "export":
-            openLink { ReglagesView() }
-        case "state":
-            openLink { DiagnosticView() }
-        default:
-            EmptyView()
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink {
+                stepDestination(step)
+            } label: {
+                PLTRow(title: step.title, showsChevron: true, showsSeparator: !isLast)
+            }
+            .buttonStyle(.plain)
         }
     }
 
-    private func openLink<Destination: View>(@ViewBuilder _ destination: @escaping () -> Destination) -> some View {
-        NavigationLink {
-            destination()
-        } label: {
-            Label("Ouvrir", systemImage: "arrow.right.circle")
-                .frame(minHeight: 44)
+    @ViewBuilder
+    private func stepDestination(_ step: QuoPrepStep) -> some View {
+        switch step.id {
+        case "planning": PlanningView()
+        case "export": ReglagesView()
+        case "state": DiagnosticView()
+        default: ModuleScreenHost(moduleID: step.moduleID ?? step.id)
         }
     }
 }
@@ -334,7 +320,6 @@ struct VacationPrepView: View {
 struct QuoCheckLabel: View {
     @Environment(\.palette) private var palette
     let title: String
-    var detail: String? = nil
     let isOn: Bool
 
     var body: some View {
@@ -343,17 +328,10 @@ struct QuoCheckLabel: View {
                 .font(.title2)
                 .foregroundStyle(isOn ? palette.success : palette.textTertiary)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(title)
-                    .font(.body)
-                    .foregroundStyle(palette.textPrimary)
-                    .strikethrough(isOn)
-                if let detail = detail {
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
-            }
+            Text(title)
+                .font(.body)
+                .foregroundStyle(palette.textPrimary)
+                .strikethrough(isOn)
             Spacer(minLength: 0)
         }
         .frame(minHeight: 44)

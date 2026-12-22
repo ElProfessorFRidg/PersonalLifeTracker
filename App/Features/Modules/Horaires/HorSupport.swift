@@ -2,6 +2,8 @@ import SwiftData
 import SwiftUI
 
 enum HorStores {
+    /// Date de réception du planning par semaine (clé du lundi). 0 : effacée par l'utilisateur.
+    static var received: JSONFileStore<[String: Double]> { return JSONFileStore<[String: Double]>(fileName: "module_notice_check.json") }
     static var blocks: JSONFileStore<[HorBlock]> { return JSONFileStore<[HorBlock]>(fileName: "module_blocked_periods.json") }
     static var rotation: JSONFileStore<HorRotation> { return JSONFileStore<HorRotation>(fileName: "module_schedule_rotation.json") }
     static var snapshot: JSONFileStore<HorSnapshot?> { return JSONFileStore<HorSnapshot?>(fileName: "module_planning_diff.json") }
@@ -34,7 +36,7 @@ enum HorShiftWriter {
             undo?.register(message: count > 1 ? "\(count) créneaux ajoutés" : "Créneau ajouté") {
                 let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
                 for shift in all where ids.contains(shift.uid) { context.delete(shift) }
-                try? context.save()
+                context.saveOrReport()
             }
         }
         return count
@@ -52,7 +54,7 @@ enum HorShiftWriter {
         do { try context.save() } catch { context.rollback(); return }
         undo?.register(message: copies.count > 1 ? "\(copies.count) créneaux retirés" : "Créneau retiré") {
             for c in copies { HorShiftWriter.restore(c, context: context) }
-            try? context.save()
+            context.saveOrReport()
         }
     }
 
@@ -92,7 +94,25 @@ enum HorText {
         return "\(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar))"
     }
 
+    static func week(_ monday: Date) -> String {
+        return DonneesText.weekTitle(monday, calendar: Calendar.current)
+    }
+
     static func day(_ date: Date) -> String {
-        return Formatting.dayTitle(date, calendar: Calendar.current)
+        return DonneesText.dayTitle(date, calendar: Calendar.current)
+    }
+}
+
+/// Choix de semaine partagé par les écrans de planning.
+struct HorWeekPicker: View {
+    @Binding var offset: Int
+
+    var body: some View {
+        Picker("Semaine", selection: $offset) {
+            Text("Cette semaine").tag(0)
+            Text("La prochaine").tag(1)
+            Text("Dans 2 semaines").tag(2)
+        }
+        .pickerStyle(.segmented)
     }
 }

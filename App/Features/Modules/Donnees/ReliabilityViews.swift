@@ -5,49 +5,49 @@ import UIKit
 /// Sessions qui attendent l'utilisateur, avec une confirmation en un tap.
 struct TrustReviewList: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     let sessions: [WorkSession]
 
     var body: some View {
-        ForEach(sessions) { (session: WorkSession) in
-            card(session)
+        PLTListGroup {
+            ForEach(sessions) { (session: WorkSession) in
+                row(session)
+            }
         }
     }
 
-    private func card(_ session: WorkSession) -> some View {
+    private func row(_ session: WorkSession) -> some View {
+        HStack(spacing: 0) {
+            NavigationLink {
+                SessionDetailView(session: session)
+            } label: {
+                PLTRow(title: session.place?.name ?? session.activity.title, subtitle: subtitle(session),
+                       showsChevron: session.isConfirmed, showsSeparator: false)
+            }
+            .buttonStyle(.plain)
+            if !session.isConfirmed {
+                DOPill(title: "C'est bon") { confirm(session) }
+                    .padding(.trailing, Theme.Spacing.m)
+            }
+        }
+        .overlay(alignment: .bottom) { DODivider() }
+    }
+
+    private func subtitle(_ session: WorkSession) -> String {
         let calendar: Calendar = session.calendar
         let end: String = session.endDate.map { Formatting.clock($0, calendar: calendar) } ?? "en cours"
-        return PLTCard {
-            Text(session.place?.name ?? session.activity.title)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(palette.textPrimary)
-            Text("\(DonneesText.day(session.startDate, calendar: calendar)), \(Formatting.clock(session.startDate, calendar: calendar)) à \(end)")
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
-            if session.hasUnresolvedDoubt {
-                PLTChip("Heure à choisir", kind: .doubt)
-            }
-            if !session.isConfirmed {
-                Button("C'est bon") { confirm(session) }
-                    .buttonStyle(.pltPrimary)
-            }
-            NavigationLink("Voir ou corriger") {
-                SessionDetailView(session: session)
-            }
-            .font(.subheadline.weight(.semibold))
-            .frame(minHeight: 44)
-        }
+        let when: String = "\(DonneesText.day(session.startDate, calendar: calendar)), \(Formatting.clock(session.startDate, calendar: calendar)) à \(end)"
+        return session.hasUnresolvedDoubt ? "\(when)\nHeure à choisir" : when
     }
 
     private func confirm(_ session: WorkSession) {
         let ctx: ModelContext = context
         session.isConfirmed = true
-        try? ctx.save()
+        ctx.saveOrReport()
         HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
         undoCenter?.register(message: "Session confirmée") {
             session.isConfirmed = false
-            try? ctx.save()
+            ctx.saveOrReport()
         }
     }
 }
@@ -105,16 +105,9 @@ struct ReliabilityCenterView: View {
         let status: CenterStatus = ReliabilityCenterRules.status(i)
         let actions: [CenterAction] = ReliabilityCenterRules.actions(i)
         PLTCard {
-            Text("Fiabilité")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
             Text(status.title)
                 .font(.title.weight(.bold))
                 .foregroundStyle(palette.textPrimary)
-            ReliabilityBadge(status.level)
-            Text(ReliabilityCenterRules.rule)
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
         if !actions.isEmpty {
             PLTSectionHeader(title: "À faire maintenant")
@@ -149,7 +142,7 @@ struct ReliabilityCenterView: View {
         }
     }
 
-    private func link<Target: View>(_ target: Target, symbol: String, tone: PLTTone = .accent, title: String, detail: String, isLast: Bool) -> some View {
+    private func link<Target: View>(_ target: Target, symbol: String, tone: PLTTone = .accent, title: String, detail: String?, isLast: Bool) -> some View {
         NavigationLink {
             target
         } label: {
@@ -163,17 +156,17 @@ struct ReliabilityCenterView: View {
         let backup: String = i.backupAgeDays.map { $0 == 0 ? "Dernière : aujourd'hui" : "Dernière : il y a \($0) j" } ?? "Aucune dans un dossier"
         PLTSectionHeader(title: "Voir en détail")
         PLTListGroup {
-            link(DiagnosticView(), symbol: "stethoscope", title: "Diagnostic de la détection", detail: "Permissions, horloge et journal", isLast: false)
+            link(DiagnosticView(), symbol: "stethoscope", title: "Diagnostic de la détection", detail: nil, isLast: false)
             if modules.isActive("detection_help") {
-                link(DepannageView(session: nil), symbol: "wrench.and.screwdriver", title: "Une session a été ratée ?", detail: "Je cherche pourquoi", isLast: false)
+                link(DepannageView(session: nil), symbol: "wrench.and.screwdriver", title: "Une session a été ratée ?", detail: nil, isLast: false)
             }
             if modules.isActive("data_trust") {
-                link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien à mesurer cette semaine", isLast: false)
+                link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
             }
             if modules.isActive("folder_backup") {
                 link(FolderBackupView(), symbol: "folder", title: "Sauvegarde dans un dossier", detail: backup, isLast: false)
             }
-            link(InstantanesView(), symbol: "clock.arrow.circlepath", title: "Instantanés", detail: "Revenir à un jour précédent", isLast: true)
+            link(InstantanesView(), symbol: "clock.arrow.circlepath", title: "Instantanés", detail: nil, isLast: true)
         }
     }
 
@@ -202,14 +195,11 @@ struct BreakInView: View {
                 questions(s)
             } else {
                 PLTEmptyState(symbol: "leaf", title: "Le rodage n'a pas commencé",
-                              message: "Il démarre à ta première arrivée détectée. Vérifie que ton lieu de taf est bien dans l'onglet Lieux.")
+                              message: "Il démarre à ta première arrivée détectée.")
             }
             if !s.isFinished {
                 Button("Passer le rodage") { modules.setEnabled("break_in", false) }
                     .buttonStyle(.pltSecondary)
-                Text("Je ne te poserai plus ces questions. Tu peux le réactiver dans Fonctionnalités.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -224,12 +214,11 @@ struct BreakInView: View {
                     .tint(palette.accent)
                     .accessibilityLabel("Progression du rodage")
             }
-            Text(s.corrected == 0 ? "Aucune correction demandée depuis une notification." : "\(DonneesText.plural(s.corrected, "correction demandée", "corrections demandées")) depuis une notification.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            Text(s.isFinished ? "Je te pose moins de questions maintenant." : "Pendant les 14 premiers jours, chaque confirmation m'aide à te suivre plus juste. Si je me trompe souvent, ça dure un peu plus.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            if s.corrected > 0 {
+                Text(DonneesText.plural(s.corrected, "correction", "corrections"))
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
+            }
         }
     }
 

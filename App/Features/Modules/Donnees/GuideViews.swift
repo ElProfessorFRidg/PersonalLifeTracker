@@ -11,39 +11,44 @@ struct GlossaryView: View {
             TextField("Chercher un mot", text: $query)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .padding(.horizontal, Theme.Spacing.m)
-                .frame(minHeight: 44)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .textFieldStyle(.plt)
             if found.isEmpty {
-                PLTEmptyState(symbol: "character.book.closed", title: "Pas ce mot-là", message: "Essaie un mot plus court, comme « heures » ou « congé ».",
+                PLTEmptyState(symbol: "character.book.closed", title: "Pas ce mot-là", message: "Essaie un mot plus court.",
                               actionTitle: "Tout afficher", action: { query = "" })
             }
-            LazyVStack(spacing: Theme.Spacing.s) {
+            PLTListGroup {
                 ForEach(found) { (term: GlossaryTerm) in
-                    card(term)
+                    row(term)
                 }
             }
-            Text("Ce sont les règles générales du privé. Ta convention, ton contrat ou ton âge peuvent changer la réponse.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            DOMention(text: "Règles générales : ta convention ou ton âge peuvent les changer.")
         }
     }
 
-    private func card(_ term: GlossaryTerm) -> some View {
-        PLTCard {
-            Text(term.title)
-                .font(.headline)
-                .foregroundStyle(palette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+    private func row(_ term: GlossaryTerm) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(term.title)
+                    .font(.headline)
+                    .foregroundStyle(palette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Theme.Spacing.s)
+                if let raw = term.sourceURL, let url = URL(string: raw) {
+                    Link(term.isChecked ? "Source, \(Glossary.checkedOn)" : "Source, à vérifier", destination: url)
+                        .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Source de \(term.title)")
+                }
+            }
+            .frame(minHeight: 44)
             Text(term.text)
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            if let raw = term.sourceURL, let url = URL(string: raw) {
-                Link(term.isChecked ? "Service-Public, vérifié le \(Glossary.checkedOn)" : "Service-Public, à vérifier", destination: url)
-                    .font(.footnote.weight(.semibold))
-                    .frame(minHeight: 44)
-            }
         }
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.bottom, Theme.Spacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .bottom) { DODivider() }
     }
 }
 
@@ -102,7 +107,6 @@ struct SignalsGuideView: View {
 
     var body: some View {
         PLTScreen(title: isNFC ? "Tag NFC" : "Signaux de secours") {
-            intro
             if !isNFC {
                 Picker("Signal", selection: $signal) {
                     ForEach(Signal.allCases) { (s: Signal) in Text(s.title).tag(s) }
@@ -118,18 +122,6 @@ struct SignalsGuideView: View {
         }
     }
 
-    private var intro: some View {
-        PLTCard {
-            Text(isNFC ? "Pointe en posant ton téléphone" : "Un plan B quand le GPS rate")
-                .font(.headline)
-                .foregroundStyle(palette.textPrimary)
-            Text(isNFC ? "Colle un tag NFC (quelques centimes) à l'entrée ou dans ton casier. Le premier passage note ton arrivée, le suivant ton départ."
-                       : "En sous-sol ou dans un centre commercial, le GPS se trompe. Raccourcis peut me prévenir à sa place.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-        }
-    }
-
     private var steps: [GuideStep] {
         let first: String = "Ouvre Raccourcis, onglet « Automatisation », puis touche +."
         let run: String = "Choisis « Exécuter immédiatement » pour ne rien avoir à confirmer."
@@ -137,7 +129,7 @@ struct SignalsGuideView: View {
         if isNFC {
             texts = [first, "Choisis « NFC », touche « Scanner », approche le tag et donne-lui un nom.", run,
                      "Cherche « Life Tracker » et prends l'action « Pointer (arrivée ou départ) ».",
-                     "Teste : pose le téléphone, puis regarde l'Accueil."]
+                     "Colle le tag à l'entrée ou dans ton casier : un passage pour l'arrivée, le suivant pour le départ."]
         } else {
             texts = [first, signal.arrival, run, "Cherche « Life Tracker » et prends l'action « Signal d'arrivée ». Écris « \(signal.title) » dans le nom du signal.", signal.departure]
         }
@@ -162,13 +154,7 @@ struct SignalsGuideView: View {
     }
 
     private var notes: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Text("La session créée reste à confirmer. Si une session tourne déjà, le signal d'arrivée ne change rien. Un départ dans les 5 minutes après l'arrivée est ignoré, au cas où la connexion saute.")
-            Text(isNFC ? "Je ne peux pas lire le tag moi-même : Apple réserve cet accès aux comptes développeur payants. C'est Raccourcis qui le lit."
-                       : "Je ne vois jamais le nom de ton Wi-Fi ni tes appareils. Je ne sais pas non plus si l'automatisation est bien créée : teste-la une fois.")
-            Text("Les noms exacts peuvent changer un peu selon ta version d'iOS.")
-        }
-        .font(.footnote)
-        .foregroundStyle(palette.textSecondary)
+        DOMention(text: "La session créée reste à confirmer.",
+                  detail: "Si une session tourne déjà, le signal d'arrivée ne change rien. Un départ dans les 5 minutes après l'arrivée est ignoré. Je ne vois pas si l'automatisation est bien créée : teste-la une fois. Les noms peuvent changer un peu selon ta version d'iOS.")
     }
 }

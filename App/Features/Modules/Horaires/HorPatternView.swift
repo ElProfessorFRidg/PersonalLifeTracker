@@ -27,16 +27,16 @@ struct HorPatternView: View {
         if let pattern = HorPatternRules.detect(weeks, tolerance: tolerance), rejected != pattern.period {
             found(pattern, weeks: weeks, monday: monday, facts: facts)
         } else if weeks.count < HorPatternRules.minimumRepeats {
-            HorNoPlanningCard(message: "Je ne sais pas encore : il me faut au moins 3 semaines passées de planning.")
+            HorNoPlanningCard(message: "\(weeks.count) sur \(HorPatternRules.minimumRepeats) semaines de planning.")
         } else {
             PLTCard {
                 Text(rejected > 0 ? "Motif rejeté." : "Pas de motif net : tes semaines changent trop.")
                     .font(.headline)
-                if rejected > 0 { Button("Le proposer de nouveau") { rejected = 0 }.frame(minHeight: 44) }
+                if rejected > 0 { Button("Le proposer de nouveau") { rejected = 0 } }
             }
         }
         PLTCard {
-            Stepper("Tolérance : \(tolerance) min", value: $tolerance, in: 0...120, step: 15)
+            PLTStepperRow("Tolérance", valueText: Formatting.duration(minutes: tolerance), value: $tolerance, in: 0...120, step: 15)
         }
     }
 
@@ -46,13 +46,9 @@ struct HorPatternView: View {
         PLTCard {
             Text("\(HorPatternRules.explanation(pattern)) Confiance \(pattern.percent) %.")
                 .font(.headline)
-            Picker("Semaine", selection: $weekOffset) {
-                Text("Cette semaine").tag(0)
-                Text("La prochaine").tag(1)
-                Text("Dans 2 semaines").tag(2)
-            }
+            HorWeekPicker(offset: $weekOffset)
             if slots.isEmpty {
-                Text("Cette semaine du cycle est sans créneau.").font(.subheadline)
+                Text("Semaine sans créneau.").font(.subheadline)
             }
             ForEach(slots, id: \.self) { slot in
                 Text(HorPatternRules.describe(slot)).font(.body.monospacedDigit())
@@ -62,7 +58,6 @@ struct HorPatternView: View {
                     .buttonStyle(.pltPrimary)
             }
             Button("Ce n'est pas un motif") { rejected = pattern.period }
-                .frame(minHeight: 44)
             if let result = result {
                 Text(result).font(.footnote).foregroundStyle(palette.textSecondary)
             }
@@ -78,7 +73,7 @@ struct HorPatternView: View {
                                                             leaves: facts.leaves, blocks: [], now: Date(), calendar: Calendar.current)
         let added: Int? = HorShiftWriter.add(items, source: "rotation", context: context, undo: undoCenter)
         if let added = added {
-            result = added == 0 ? "Rien à ajouter : jours déjà remplis, passés ou en congé." : "\(added) créneau(x) ajouté(s)."
+            result = added == 0 ? "Rien à ajouter : jours déjà remplis, passés ou en congé." : "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés"))."
         } else {
             result = "L'enregistrement a échoué."
         }

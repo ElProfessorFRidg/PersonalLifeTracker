@@ -12,12 +12,20 @@ struct PlanningJourView: View {
     @State private var day: Date
     @State private var editing: PlannedShift?
     @State private var showAdd: Bool = false
+    @State private var pendingLeave: LeaveEntry?
 
     init(day: Date) {
         _day = State(initialValue: PlanningSupport.calendar.startOfDay(for: day))
     }
 
     private var calendar: Calendar { return PlanningSupport.calendar }
+
+    private func deleteLeave() {
+        guard let leave = pendingLeave else { return }
+        pendingLeave = nil
+        context.delete(leave)
+        context.saveOrReport()
+    }
 
     private func shiftDay(_ delta: Int) {
         day = calendar.date(byAdding: .day, value: delta, to: day) ?? day
@@ -52,20 +60,21 @@ struct PlanningJourView: View {
         let planned: Int = PlanningRules.plannedMinutes(day: day, slots: allSlots, calendar: calendar)
         let done: Int = PlanningRules.doneMinutes(day: day, real: real, now: now, calendar: calendar)
 
-        return PLTScreen(title: Formatting.dayTitle(day, calendar: calendar)) {
-            dayNavigation
+        return PLTScreen(title: "Jour") {
+            DOPeriodNav(title: DonneesText.capitalized(DonneesText.dayTitle(day, calendar: calendar)),
+                        previousLabel: "Jour précédent", nextLabel: "Jour suivant") { (delta: Int) in
+                shiftDay(delta)
+            }
 
             ForEach(dayLeaves) { leave in
                 PLTBanner(kind: .info,
                           title: PlanningSupport.leaveKindTitle(leave.kindRaw),
                           message: leave.note.isEmpty ? nil : leave.note,
                           actionTitle: "Supprimer ce congé") {
-                    context.delete(leave)
-                    try? context.save()
+                    pendingLeave = leave
                 }
             }
 
-            PLTSectionHeader(title: "Prévu contre réel")
             PLTCard {
                 Text("Prévu")
                     .font(.subheadline.weight(.semibold))
@@ -80,21 +89,18 @@ struct PlanningJourView: View {
             }
 
             HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                StatTile(label: "Prévu", value: Formatting.duration(minutes: planned), tone: .accent)
-                StatTile(label: "Fait", value: Formatting.duration(minutes: done),
+                StatTile(label: "Prévu", value: DonneesText.glued(Formatting.duration(minutes: planned)), tone: .accent)
+                StatTile(label: "Fait", value: DonneesText.glued(Formatting.duration(minutes: done)),
                          note: PlanningSupport.differenceText(minutes: done - planned), tone: .work)
             }
 
             PLTSectionHeader(title: "Créneaux prévus")
             if dayShifts.isEmpty {
-                PLTEmptyState(symbol: "calendar.badge.plus",
-                              title: "Rien de prévu ce jour-là",
-                              message: "Ajoute un créneau si tu as des horaires.")
+                DOMention(text: "Rien de prévu.")
             } else {
                 PLTListGroup {
                     ForEach(dayShifts) { s in
-                        PLTRow(symbol: s.activity.symbolName,
-                               tone: s.activity.tone,
+                        PLTRow(symbol: s.activity.symbolName, tone: s.activity.tone,
                                title: "\(s.activity.title) \(PlanningSupport.range(start: s.start, end: s.end))",
                                subtitle: s.note.isEmpty ? nil : s.note,
                                value: Formatting.duration(minutes: Int(s.end.timeIntervalSince(s.start)) / 60),
@@ -112,28 +118,12 @@ struct PlanningJourView: View {
         .sheet(item: $editing) { shift in
             PlanningShiftEditView(shift: shift, defaultDay: day)
         }
-    }
-
-    private var dayNavigation: some View {
-        HStack {
-            Button {
-                shiftDay(-1)
-            } label: {
-                Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel("Jour précédent")
-            Spacer()
-            Text(PlanningSupport.dayMonth(day))
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-            Spacer()
-            Button {
-                shiftDay(1)
-            } label: {
-                Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel("Jour suivant")
+        .confirmationDialog("Supprimer ce congé ?", isPresented: Binding<Bool>(
+            get: { return pendingLeave != nil },
+            set: { (shown: Bool) in if !shown { pendingLeave = nil } }
+        ), titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) { deleteLeave() }
+            Button("Annuler", role: .cancel) { pendingLeave = nil }
         }
-        .foregroundStyle(palette.accent)
     }
 }

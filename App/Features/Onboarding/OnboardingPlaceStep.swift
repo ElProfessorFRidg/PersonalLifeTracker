@@ -44,45 +44,27 @@ struct OnboardingPlaceStep: View {
     private var formView: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             OnboardingHero(symbol: "mappin.and.ellipse")
-            OnboardingTitle(title: "Ton premier lieu.",
-                            lead: "Ajoute un lieu ou laisse l’app repérer tes lieux réguliers.")
+            OnboardingTitle(title: "Ton premier lieu")
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text("C'est quoi comme endroit ?")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.textSecondary)
-                Picker("Type de lieu", selection: $type) {
-                    Text("Mon taf").tag(PlaceType.taf)
-                    Text("Ma fac ou mon lycée").tag(PlaceType.cours)
-                }
-                .pickerStyle(.segmented)
-                Text(type == .taf ? "Ça compte dans tes heures de travail." : "Ça compte dans tes heures de cours.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+            Picker("Type de lieu", selection: $type) {
+                Text("Mon taf").tag(PlaceType.taf)
+                Text("Ma fac ou mon lycée").tag(PlaceType.cours)
             }
+            .pickerStyle(.segmented)
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text("Son nom")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.textSecondary)
-                TextField("Celui que tu veux, c'est pour toi", text: $name)
-                    .focused($nameFocused)
-                    .textInputAutocapitalization(.sentences)
-                    .submitLabel(.done)
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .frame(minHeight: 44)
-                    .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                    .accessibilityLabel("Nom du lieu")
-            }
+            TextField("Nom du lieu", text: $name)
+                .focused($nameFocused)
+                .textInputAutocapitalization(.sentences)
+                .submitLabel(.done)
+                .textFieldStyle(.plt)
+                .accessibilityLabel("Nom du lieu")
 
             if hasLocation {
-                Text("Je mets le lieu là où tu es maintenant, avec une zone de 100 m autour. Mets-toi sur place pour ajouter ce lieu, tu pourras ajuster la zone plus tard.")
+                Text("Placé là où tu es, zone de \(Int(PlaceRules.defaultRadius)) m.")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             } else {
-                PLTBanner(kind: .info,
-                          title: "Je ne peux pas te localiser pour l'instant",
-                          message: "Sans localisation, je ne peux pas placer le lieu. Tu pourras l'ajouter plus tard depuis Lieux.")
+                PLTBanner(kind: .info, title: "Sans localisation, ajoute-le plus tard depuis Lieux")
             }
 
             if !errorMessage.isEmpty {
@@ -90,7 +72,7 @@ struct OnboardingPlaceStep: View {
             }
 
             VStack(spacing: Theme.Spacing.s) {
-                Button(isSaving ? "Je cherche où t'es..." : "Ajouter ce lieu") {
+                Button(isSaving ? "Recherche de ta position..." : "Ajouter ce lieu") {
                     save()
                 }
                 .buttonStyle(.pltPrimary)
@@ -104,8 +86,7 @@ struct OnboardingPlaceStep: View {
     private func doneView(_ place: OnboardingPlaceSummary) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             OnboardingHero(symbol: "checkmark", kind: .ok)
-            OnboardingTitle(title: "Lieu ajouté.",
-                            lead: "Je te préviens quand t'y arrives. Tu pourras ajuster la zone sur la carte plus tard.")
+            OnboardingTitle(title: "Lieu ajouté")
             PLTListGroup {
                 PLTRow(symbol: place.typeTitle == PlaceType.cours.title ? "graduationcap.fill" : "briefcase.fill",
                        tone: place.typeTitle == PlaceType.cours.title ? .study : .work,
@@ -113,9 +94,6 @@ struct OnboardingPlaceStep: View {
                        subtitle: "\(place.typeTitle), zone de \(Int(place.radius)) m",
                        showsSeparator: false)
             }
-            Text("Et si je me trompe ? Je te demande toujours de confirmer avant que ça compte. Tu corriges l'heure en deux taps.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
             Button("Continuer", action: onContinue)
                 .buttonStyle(.pltPrimary)
         }

@@ -29,22 +29,23 @@ private struct ArgentPayPeriodBody: View {
         let left: Int = ArgentPeriod.daysBeforeClosing(current, now: ctx.now, calendar: ctx.calendar)
         let range: String = ArgentPeriod.rangeText(current, calendar: ctx.calendar)
         let hours: String = ArgentFormat.hours(estimate.seconds)
-        let closing: String = left == 0 ? "Clôture ce soir." : "Clôture dans \(left) j, vérifie tes heures."
+        let closing: String = left == 0 ? "Clôture ce soir." : "Clôture dans \(DonneesText.plural(left, "jour", "jours"))."
         ArgentHeadline(label: "Période en cours, \(range)",
                        value: money.about(estimate.netCents),
                        note: "Net estimé pour \(hours). \(closing)")
         previousPeriod
         settingsCard
-        ArgentNote("Une session à cheval sur la clôture est coupée à minuit. Demande la date de clôture à ton employeur : je ne la devine pas.")
     }
 
     private var previousPeriod: some View {
         let previous: DateInterval = interval(-1)
         let estimate: ArgentEstimate = ctx.estimate(previous)
+        let range: String = ArgentPeriod.rangeText(previous, calendar: ctx.calendar)
+        let isKnown: Bool = estimate.seconds > 0
         return PLTListGroup {
             PLTRow(title: "Période d'avant",
-                   subtitle: ArgentPeriod.rangeText(previous, calendar: ctx.calendar) + ", " + ArgentFormat.hours(estimate.seconds),
-                   value: money.about(estimate.netCents), showsSeparator: false)
+                   subtitle: isKnown ? range + ", " + ArgentFormat.hours(estimate.seconds) : range,
+                   value: isKnown ? money.about(estimate.netCents) : "Pas de données", showsSeparator: false)
         }
     }
 
@@ -68,8 +69,7 @@ private struct ArgentPayPeriodBody: View {
             Toggle("Clôture le dernier jour du mois", isOn: lastDayBinding)
                 .frame(minHeight: 44)
             if closingDay != 0 {
-                Stepper("Clôture le \(closingDay) du mois", value: dayBinding, in: 1...31)
-                    .frame(minHeight: 44)
+                PLTStepperRow("Jour de clôture", valueText: "Le \(closingDay) du mois", value: dayBinding, in: 1...31)
             }
             Toggle("Me rappeler 3 jours avant", isOn: reminderBinding)
                 .frame(minHeight: 44)
@@ -124,13 +124,9 @@ private struct ArgentPayDateBody: View {
             receivedCard(rule)
             settingsCard(rule)
         } else {
-            PLTCard {
-                PLTEmptyState(symbol: "calendar", title: "Quel jour es-tu payé ?",
-                              message: "Regarde un ancien virement ou ta fiche de paie.",
-                              actionTitle: "Régler le jour de paie", action: { update(ArgentPayDayRule()) })
-            }
+            CTEmpty(symbol: "calendar", title: "Quel jour es-tu payé ?",
+                    actionTitle: "Régler le jour de paie", action: { update(ArgentPayDayRule()) })
         }
-        ArgentNote("Date indicative : les délais de ta banque peuvent ajouter un ou deux jours. Aucune connexion bancaire.")
     }
 
     private func estimate(closingMonth: Date) -> ArgentEstimate {
@@ -144,7 +140,7 @@ private struct ArgentPayDateBody: View {
         let net: String = money.text(amount.netCents)
         return ArgentHeadline(label: "Virement attendu",
                               value: ArgentFormat.date(next.date, calendar: ctx.calendar),
-                              note: "Paie de \(month), environ \(net) net avant impôt.")
+                              note: "Paie de \(month), environ \(net) net avant impôt. Ta banque peut prendre un ou deux jours.")
     }
 
     /// Dernier virement déjà passé.
@@ -158,21 +154,25 @@ private struct ArgentPayDateBody: View {
         let month: Date = lastPayment(rule)
         let key: String = ctx.job.employerKey + "|" + ArgentPeriod.key(month, calendar: ctx.calendar)
         let expected: Int = estimate(closingMonth: month).netCents
+        let showsExpected: Bool = !hidden && expected > 0 && data.received[key] == nil
+        // L'estimation reste un repère : seul un montant tapé est noté comme reçu.
+        let typed: Int? = ArgentParse.cents(receivedText)
         return PLTCard {
             PLTSectionHeader(title: "Reçu pour " + ArgentPeriod.monthTitle(month, calendar: ctx.calendar))
             if let got = data.received[key] {
                 Text(verbatim: receivedLine(got: got, expected: expected))
                     .font(.body.monospacedDigit())
             }
-            ArgentField(label: "Montant net reçu", text: $receivedText)
+            ArgentField(label: "Montant net reçu", text: $receivedText,
+                        placeholder: showsExpected ? ArgentParse.text(cents: expected) : nil)
             Button("Enregistrer le montant") {
-                guard let cents = ArgentParse.cents(receivedText) else { return }
+                guard let cents = typed else { return }
                 data.received[key] = cents
                 receivedText = ""
                 save()
             }
             .buttonStyle(.pltSecondary)
-            .disabled(ArgentParse.cents(receivedText) == nil)
+            .disabled(typed == nil)
         }
     }
 
@@ -200,20 +200,21 @@ private struct ArgentPayDateBody: View {
 
     private func settingsCard(_ rule: ArgentPayDayRule) -> some View {
         PLTCard {
-            Stepper(rule.day == 0 ? "Virement : dernier jour du mois" : "Virement le \(rule.day)",
-                    value: binding(\.day, rule), in: 0...31)
-                .frame(minHeight: 44)
+            PLTStepperRow("Jour du virement", valueText: rule.day == 0 ? "Dernier du mois" : "Le \(rule.day)",
+                          value: binding(\.day, rule), in: 0...31)
             Picker("Mois du virement", selection: binding(\.monthOffset, rule)) {
                 Text("Le mois travaillé").tag(0)
                 Text("Le mois suivant").tag(1)
             }
             .pickerStyle(.segmented)
-            Picker("Si c'est un week-end ou un férié", selection: binding(\.shift, rule)) {
-                ForEach(ArgentPayShift.allCases, id: \.self) { (s: ArgentPayShift) in
-                    Text(s.title).tag(s)
-                }
+            Text("Si ça tombe un week-end ou un férié")
+                .font(.subheadline)
+            Picker("Si ça tombe un week-end ou un férié", selection: binding(\.shift, rule)) {
+                Text("Avant").tag(ArgentPayShift.previous)
+                Text("Le jour même").tag(ArgentPayShift.none)
+                Text("Après").tag(ArgentPayShift.next)
             }
-            .frame(minHeight: 44)
+            .pickerStyle(.segmented)
             Toggle("Me rappeler de vérifier le virement", isOn: reminderBinding)
                 .frame(minHeight: 44)
         }

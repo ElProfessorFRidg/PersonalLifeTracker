@@ -56,15 +56,11 @@ struct LieuAjoutView: View {
                 nameSection
                 typeSection
                 if saveFailed {
-                    PLTBanner(kind: .error, title: "Oups, ça a pas marché.", message: "Le lieu n'a pas été enregistré. Réessaie ?")
+                    PLTBanner(kind: .error, title: "Lieu pas enregistré", message: "Réessaie.")
                 }
                 Button("Enregistrer ce lieu") { save() }
                     .buttonStyle(.pltPrimary)
                     .disabled(type == nil)
-                Button("Annuler") { dismiss() }
-                    .font(.headline)
-                    .foregroundStyle(palette.accent)
-                    .frame(maxWidth: .infinity, minHeight: 44)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -91,7 +87,7 @@ struct LieuAjoutView: View {
 
     private var mapSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Où c'est ?", actionTitle: "Ma position", action: { locator.request() })
+            PLTSectionHeader(title: "Position", actionTitle: "Ma position", action: { locator.request() })
             ZStack {
                 Map(position: $camera) {
                     MapCircle(center: center, radius: radius)
@@ -127,13 +123,12 @@ struct LieuAjoutView: View {
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Carte avec une épingle au centre et un cercle de \(Int(radius.rounded())) mètres autour")
-            Text("Déplace la carte pour mettre l'épingle sur ton lieu.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
             if showsLocationError {
-                Text("Place l'épingle sur la carte ou utilise « Ma position ».")
+                Text("Place l'épingle ou utilise « Ma position ».")
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
+            } else if !positionChosen {
+                DOMention(text: "Déplace la carte sous l'épingle.")
             }
         }
     }
@@ -143,18 +138,16 @@ struct LieuAjoutView: View {
         switch locator.state {
         case .denied:
             PLTBanner(kind: .warning,
-                      title: "Je peux pas te localiser",
-                      message: "Pas grave, déplace la carte à la main. Pour activer la position : Réglages iOS, Personal Life Tracker, Localisation, puis \"Pendant l'utilisation\".",
+                      title: "Localisation refusée",
+                      message: "Tu peux déplacer la carte à la main.",
                       actionTitle: "Ouvrir les réglages iOS",
                       action: { openSettings() })
         case .failed:
             PLTBanner(kind: .info,
                       title: "Position introuvable",
-                      message: "Réessaie dans un endroit dégagé, ou déplace la carte à la main.")
+                      message: "Déplace la carte à la main.")
         case .locating:
-            Text("Je cherche où t'es...")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            DOMention(text: "Recherche de ta position")
         case .idle, .located:
             EmptyView()
         }
@@ -171,9 +164,6 @@ struct LieuAjoutView: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("Rayon")
                 .accessibilityValue("\(Int(radius.rounded())) mètres")
-            Text("Plus petit = plus précis. Plus grand = tu seras repéré plus tôt. 100 m marche bien pour la plupart des lieux.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -192,10 +182,6 @@ struct LieuAjoutView: View {
                 Text(issue.message)
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
-            } else {
-                Text("Un nom court, pour te repérer dans la liste.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
             TextField("Adresse (facultative)", text: $address)
                 .textContentType(.fullStreetAddress)
@@ -209,49 +195,23 @@ struct LieuAjoutView: View {
 
     private var typeSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Taf, cours ou courses ?")
-            PLTListGroup {
+            PLTSectionHeader(title: "Type")
+            DOFlowLayout {
                 ForEach(PlaceType.allCases) { (placeType: PlaceType) in
-                    PLTRadioRow(symbol: placeType.symbolName,
-                                tone: placeType.tone,
-                                title: placeType.title,
-                                subtitle: typeExplanation(placeType),
-                                selected: type == placeType,
-                                showsSeparator: placeType != PlaceType.allCases.last,
-                                action: {
-                                    type = placeType
-                                    if placeType != .courses { alsoWorksHere = false }
-                                })
+                    DOPill(title: placeType.title, isOn: type == placeType) {
+                        type = placeType
+                        if placeType != .courses { alsoWorksHere = false }
+                    }
                 }
             }
             if type == .courses {
-                PLTCard {
-                    Toggle("J'y travaille aussi", isOn: $alsoWorksHere)
-                        .tint(palette.accent)
-                        .frame(minHeight: 44)
-                    Text("Pour un magasin où tu bosses et où tu fais aussi tes courses")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
-                }
+                Toggle("J'y travaille aussi", isOn: $alsoWorksHere)
+                    .tint(palette.accent)
+                    .frame(minHeight: 44)
             }
             if let type = type {
-                PLTCard {
-                    Text(type == .taf ? "Travail contre courses" : "Ce que ça change")
-                        .font(.headline)
-                    Text(type.usageDescription(alsoWorksHere: alsoWorksHere))
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+                DOMention(text: type.usageDescription(alsoWorksHere: alsoWorksHere))
             }
-        }
-    }
-
-    private func typeExplanation(_ placeType: PlaceType) -> String {
-        switch placeType {
-        case .taf: return "Tes heures comptent dans ton contrat et ta paie"
-        case .cours: return "Comptées à part, jamais dans la paie"
-        case .courses: return "Notées dans ton historique, mais pas comptées"
-        case .domicile, .sport, .sortie, .autre: return "Lieu perso, hors des heures de travail"
         }
     }
 

@@ -3,6 +3,7 @@ import SwiftUI
 struct CTInternshipView: View {
     @State private var days: [CTInternDay] = []
     @State private var draft: CTInternDay = CTInternDay(date: Date())
+    @State private var isWriting: Bool = false
     @State private var weekOffset: Int = 0
 
     private static let store: JSONFileStore<[CTInternDay]> = JSONFileStore<[CTInternDay]>(fileName: "module_internship_log.json")
@@ -45,25 +46,24 @@ struct CTInternshipView: View {
             }
             .pickerStyle(.segmented)
             Text(Formatting.duration(minutes: total)).font(.title2.weight(.semibold))
-            CTNote(text: inWeek.isEmpty ? "Aucune note cette semaine." : "\(inWeek.count) jour(s) notés, \(toValidate) à faire valider.")
+            CTNote(text: inWeek.isEmpty ? "Aucune journée notée." : "\(DonneesText.plural(inWeek.count, "jour noté", "jours notés")), \(toValidate) à faire valider.")
             ForEach(inWeek) { day in
                 Toggle("\(Formatting.dayTitle(day.date, calendar: Calendar.current)) validé par le tuteur", isOn: validated(day.id))
             }
             ShareLink("Partager la fiche à signer",
                       item: ContratDocs.internSheet(days, minutesByDay: minutes, week: week, calendar: Calendar.current))
-                .frame(minHeight: 44)
         }
     }
 
     private var form: some View {
-        PLTCard {
+        CTAddForm("Noter une journée", isOpen: $isWriting) {
             DatePicker("Jour", selection: Binding<Date>(get: { draft.date }, set: { loadDraft($0) }), displayedComponents: .date)
-            TextField("Tâches faites", text: $draft.tasks, axis: .vertical).textFieldStyle(.roundedBorder)
-            TextField("Compétences et outils", text: $draft.skills, axis: .vertical).textFieldStyle(.roundedBorder)
-            TextField("Difficultés", text: $draft.difficulties, axis: .vertical).textFieldStyle(.roundedBorder)
-            TextField("Ce que j'ai appris", text: $draft.learned, axis: .vertical).textFieldStyle(.roundedBorder)
+                .frame(minHeight: 44)
+            TextField("Tâches faites", text: $draft.tasks, axis: .vertical).textFieldStyle(.plt)
+            TextField("Compétences et outils", text: $draft.skills, axis: .vertical).textFieldStyle(.plt)
+            TextField("Difficultés", text: $draft.difficulties, axis: .vertical).textFieldStyle(.plt)
+            TextField("Ce que j'ai appris", text: $draft.learned, axis: .vertical).textFieldStyle(.plt)
             Button("Enregistrer la journée") { save() }.buttonStyle(.pltPrimary)
-            CTNote(text: "La durée vient de tes sessions de taf. L'app ne vérifie et n'envoie rien au tuteur.")
         }
     }
 
@@ -80,6 +80,7 @@ struct CTInternshipView: View {
         days.append(draft)
         days.sort { $0.date < $1.date }
         CTInternshipView.store.save(days)
+        isWriting = false
     }
 
     private func validated(_ id: UUID) -> Binding<Bool> {

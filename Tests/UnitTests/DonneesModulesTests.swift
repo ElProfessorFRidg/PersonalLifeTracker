@@ -297,4 +297,40 @@ final class DonneesModulesTests: XCTestCase {
         XCTAssertEqual(end.first?.message, "Avant d'envoyer tes heures de novembre.")
         XCTAssertTrue(DonneesNudges.all(facts: facts, active: [], backup: none, now: lastDay, calendar: cal).isEmpty)
     }
+
+    // MARK: Textes de date et pluriels
+
+    func testFirstOfMonthReadsPremier() {
+        XCTAssertEqual(DonneesText.ordinal("vendredi 1 janvier"), "vendredi 1er janvier")
+        XCTAssertEqual(DonneesText.ordinal("du 1 au 7 mars"), "du 1er au 7 mars")
+        XCTAssertEqual(DonneesText.ordinal("1 nov."), "1er nov.")
+        // Ni « 21 » ni une durée ne changent.
+        XCTAssertEqual(DonneesText.ordinal("samedi 21 novembre"), "samedi 21 novembre")
+        XCTAssertEqual(DonneesText.ordinal("1 h 30"), "1 h 30")
+    }
+
+    func testPluralStartsAtTwo() {
+        XCTAssertEqual(DonneesText.plural(0, "lieu", "lieux"), "0 lieu")
+        XCTAssertEqual(DonneesText.plural(1, "lieu", "lieux"), "1 lieu")
+        XCTAssertEqual(DonneesText.plural(2, "lieu", "lieux"), "2 lieux")
+    }
+
+    func testLeaveRangeIsShort() {
+        // Le format suit le fuseau du téléphone : dates créées dans le même.
+        let local: Calendar = Calendar.current
+        let first: Date = makeDate(local, 2027, 1, 1, 12, 0)
+        let second: Date = makeDate(local, 2027, 1, 2, 12, 0)
+        XCTAssertEqual(CongesFormat.range(start: first, end: first, calendar: local), CongesFormat.date(first))
+        let range: String = CongesFormat.range(start: first, end: second, calendar: local)
+        XCTAssertEqual(range.components(separatedBy: "2027").count, 2)
+        XCTAssertFalse(range.hasPrefix("du "))
+    }
+
+    func testDefaultPinnedToolsExist() {
+        let ids: [String] = PinnedTools.defaultRaw.split(separator: ",").map { String($0) }
+        XCTAssertEqual(ids.count, 4)
+        for id in ids {
+            XCTAssertEqual(ModuleRegistry.definition(for: id)?.isAvailable, true, id)
+        }
+    }
 }

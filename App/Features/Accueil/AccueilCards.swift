@@ -118,18 +118,20 @@ struct AccueilNowCard: View {
         }
     }
 
-    private func textBlock(title: String, message: String) -> some View {
+    private func textBlock(title: String, message: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text(title)
                 .font(.title2.weight(.bold))
-            Text(message)
-                .font(.subheadline)
-                .opacity(0.9)
+            if let message = message {
+                Text(message)
+                    .font(.subheadline)
+                    .opacity(0.9)
+            }
         }
     }
 
     private var calmContent: some View {
-        let later: String = othersCount > 0 ? " Il en reste \(othersCount) pour plus tard." : ""
+        let later: String = othersCount > 0 ? " Encore \(othersCount) pour plus tard." : ""
         return textBlock(title: "Rien à faire, profites-en.", message: calmMessage + later)
     }
 
@@ -137,7 +139,7 @@ struct AccueilNowCard: View {
     private var firstDayContent: some View {
         if proposesFirstPlace {
             textBlock(title: "On commence par un lieu ?",
-                      message: "Ajoute ton taf ou ta fac. Dès que t'y es, je note tes heures tout seul. Rien ne sort de ton tel.")
+                      message: "Dès que t'y es, je note tes heures tout seul.")
             HStack(spacing: Theme.Spacing.s) {
                 Button("Ajouter un lieu", action: actions.onAddPlace)
                     .buttonStyle(NowCardButtonStyle(prominent: true))
@@ -145,8 +147,7 @@ struct AccueilNowCard: View {
                     .buttonStyle(NowCardButtonStyle(prominent: false))
             }
         } else {
-            textBlock(title: "On commence quand tu veux.",
-                      message: "Appuie sur Démarrer quand tu arrives au taf ou en cours. Je compte tes heures pour toi, et rien ne sort de ton tel.")
+            textBlock(title: "On commence quand tu veux.")
         }
     }
 
@@ -178,8 +179,7 @@ struct AccueilNowCard: View {
         if let session = session {
             let start: String = Formatting.clock(session.startDate, calendar: session.calendar)
             if looksFinished {
-                textBlock(title: "\(session.activity.title) depuis \(start), t'as fini ?",
-                          message: "Arrête la session quand t'as terminé, ou corrige l'heure si elle est fausse.")
+                textBlock(title: "\(session.activity.title) depuis \(start), t'as fini ?")
                 HStack(spacing: Theme.Spacing.s) {
                     Button("Arrêter", action: actions.onStop)
                         .buttonStyle(NowCardButtonStyle(prominent: true))
@@ -187,7 +187,7 @@ struct AccueilNowCard: View {
                 }
             } else {
                 textBlock(title: "Tout roule, je compte.",
-                          message: "\(session.activity.title) depuis \(start). T'as rien à faire.")
+                          message: "\(session.activity.title) depuis \(start)")
             }
         } else {
             calmContent
@@ -201,7 +201,7 @@ struct AccueilNowCard: View {
             let start: String = Formatting.clock(session.startDate, calendar: cal)
             let stop: String = Formatting.clock(end, calendar: cal)
             textBlock(title: "Il me faut une heure pleine.",
-                      message: "Ta session de \(session.activity.title) de \(start) à \(stop) tombe entre :15 et :45. Choisis l'heure à garder.")
+                      message: "\(session.activity.title) de \(start) à \(stop)")
             Button("Choisir l'heure", action: actions.onChooseDoubt)
                 .buttonStyle(NowCardButtonStyle(prominent: true))
         } else {

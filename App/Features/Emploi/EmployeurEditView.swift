@@ -63,17 +63,12 @@ struct EmployeurEditView: View {
     private var nameSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Nom de l'employeur")
-            TextField("Par exemple : Supérette du Canal", text: $name)
+            TextField("Nom de l'employeur", text: $name)
                 .textInputAutocapitalization(.sentences)
                 .padding(.horizontal, Theme.Spacing.m)
                 .frame(minHeight: 44)
                 .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 .accessibilityLabel("Nom de l'employeur")
-            if trimmedName.isEmpty {
-                Text("Il faut un nom pour l'enregistrer.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
         }
     }
 
@@ -101,9 +96,6 @@ struct EmployeurEditView: View {
                     .accessibilityAddTraits(colorKey == choice.key ? .isSelected : [])
                 }
             }
-            Text("Pour reconnaître cet employeur d'un coup d'oeil.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 

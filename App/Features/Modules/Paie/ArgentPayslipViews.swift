@@ -19,8 +19,9 @@ private struct ArgentPayslipBody: View {
     @State private var offset: Int = -1
     @State private var fields: [String] = Array(repeating: "", count: 7)
     @State private var message: String = ""
+    @State private var showsMore: Bool = false
 
-    private static let labels: [String] = ["Heures payées (ex. 65,5)", "Taux horaire brut", "Salaire de base",
+    private static let labels: [String] = ["Heures payées", "Taux horaire brut", "Salaire de base",
                                            "Total des majorations", "Total des primes", "Brut total", "Net à payer avant impôt"]
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
@@ -34,13 +35,13 @@ private struct ArgentPayslipBody: View {
     private var key: String { return ctx.job.employerKey + "|" + ArgentPeriod.key(month, calendar: ctx.calendar) }
 
     var body: some View {
-        Stepper("Fiche de " + ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -24...0)
-            .frame(minHeight: 44)
-        ArgentNote("Période " + ArgentPeriod.rangeText(interval, calendar: ctx.calendar) + ". Recopie seulement les lignes que tu veux vérifier.")
+        PLTCard {
+            PLTStepperRow("Fiche de paie", valueText: ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -24...0)
+        }
         results
         form
         draft
-        ArgentNote("La fiche peut suivre des règles d'entreprise que je ne connais pas. Aucun conseil juridique : voir service-public.fr et code.travail.gouv.fr.")
+        ArgentNote("Estimation, pas un conseil juridique. Ton entreprise peut avoir ses propres règles.")
     }
 
     private var checks: [ArgentSlipLine] {
@@ -67,7 +68,7 @@ private struct ArgentPayslipBody: View {
                     PLTRow(symbol: line.status == .match ? "checkmark.circle" : "exclamationmark.triangle",
                            tone: line.status == .likely ? .danger : .accent,
                            title: line.label + " : " + line.status.title,
-                           subtitle: slipText(line))
+                           subtitle: slipText(line), showsSeparator: line.label != lines.last?.label)
                 }
             }
         }
@@ -75,14 +76,48 @@ private struct ArgentPayslipBody: View {
 
     private var form: some View {
         PLTCard {
-            ForEach(0..<ArgentPayslipBody.labels.count, id: \.self) { (i: Int) in
-                ArgentField(label: ArgentPayslipBody.labels[i], text: $fields[i])
+            field(0)
+            field(5)
+            field(6)
+            DisclosureGroup("Plus de lignes", isExpanded: $showsMore) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                    ForEach(1..<5, id: \.self) { (i: Int) in
+                        field(i)
+                    }
+                }
+                .padding(.top, Theme.Spacing.s)
             }
+            .frame(minHeight: 44)
             Button("Comparer") { compare() }
                 .buttonStyle(.pltPrimary)
+                .disabled(data.slips[key] == nil && fields.allSatisfy { $0.isEmpty })
         }
         .onAppear { fill() }
         .onChange(of: offset) { _, _ in fill() }
+    }
+
+    /// Le grisé est l'estimation de l'app. Une ligne laissée vide n'est pas comparée.
+    private func field(_ i: Int) -> some View {
+        ArgentField(label: ArgentPayslipBody.labels[i], text: $fields[i], placeholder: estimateText(i))
+    }
+
+    private func estimateText(_ i: Int) -> String? {
+        let e: ArgentEstimate = ctx.estimate(interval)
+        if e.seconds == 0 { return "Pas d'estimation" }
+        if i == 0 { return "≈ " + ArgentFormat.decimalHours(minutes: e.seconds / 60) }
+        if hidden { return "••••" }
+        let cents: Int
+        switch i {
+        case 1:
+            let day: Date = ArgentPeriod.addDays(-1, to: interval.end, calendar: ctx.calendar)
+            return ArgentFormat.rate(ctx.job.rate(on: day, calendar: ctx.calendar))
+        case 2: cents = e.baseGrossCents
+        case 3: cents = e.majorationCents
+        case 4: cents = e.premiumGrossCents + e.premiumNetCents
+        case 5: cents = e.grossCents
+        default: cents = e.netCents
+        }
+        return "≈ " + ArgentParse.text(cents: cents)
     }
 
     @ViewBuilder
@@ -94,19 +129,18 @@ private struct ArgentPayslipBody: View {
                     .frame(minHeight: 180)
                     .accessibilityLabel("Message modifiable")
                 ShareLink("Partager le message", item: message)
-                    .frame(minHeight: 44)
-                ArgentNote("Rien n'est envoyé sans toi. Le relevé d'heures se partage depuis l'écran Paie.")
             }
         }
     }
 
     private func fill() {
         let slip: ArgentPayslip = data.slips[key] ?? ArgentPayslip()
-        let hours: String = slip.paidMinutes.map { String(format: "%.2f", Double($0) / 60).replacingOccurrences(of: ".", with: ",") } ?? ""
+        let hours: String = slip.paidMinutes.map { ArgentFormat.decimalHours(minutes: $0) } ?? ""
         let rate: String = slip.rate.map { String($0).replacingOccurrences(of: ".", with: ",") } ?? ""
         fields = [hours, rate, ArgentParse.text(cents: slip.baseCents), ArgentParse.text(cents: slip.majorationCents),
                   ArgentParse.text(cents: slip.premiumCents), ArgentParse.text(cents: slip.grossCents),
                   ArgentParse.text(cents: slip.netCents)]
+        if fields[1...4].contains(where: { !$0.isEmpty }) { showsMore = true }
         refreshMessage()
     }
 
@@ -147,6 +181,7 @@ private struct ArgentReconciliationBody: View {
     let ctx: ArgentContext
     @State private var data: ArgentPayslipData = ArgentPayslipData.load()
     @State private var paidText: String = ""
+    @State private var isTyping: Bool = false
     @State private var offset: Int = -1
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
@@ -178,28 +213,43 @@ private struct ArgentReconciliationBody: View {
     }
 
     private func hoursText(_ row: ArgentReconciliationRow) -> String {
+        let paid: String? = row.paidMinutes.map { "payé " + Formatting.duration(minutes: $0) }
+        if !row.hasData { return ["Pas de données", paid].compactMap { $0 }.joined(separator: ", ") }
         let contract: String = Formatting.duration(minutes: row.contractMinutes)
         let done: String = Formatting.duration(minutes: row.doneMinutes)
-        var paid: String = "à saisir"
-        if let minutes = row.paidMinutes { paid = Formatting.duration(minutes: minutes) }
-        return "Contrat \(contract), fait \(done), payé \(paid)"
+        return "Contrat \(contract), fait \(done), \(paid ?? "payé à saisir")"
     }
 
     var body: some View {
         let list: [ArgentReconciliationRow] = rows
+        let isReady: Bool = list.contains(where: { $0.gapMinutes != nil })
         let total: Int = ArgentReconciliation.totalGapMinutes(list)
-        ArgentHeadline(label: "Écart cumulé, fait moins payé", value: signed(total), note: note(total))
+        let recent: [ArgentReconciliationRow] = Array(list.reversed())
+        if isReady {
+            ArgentHeadline(label: "Écart cumulé, fait moins payé", value: signed(total), note: note(total))
+        } else {
+            ArgentHeadline(label: "Fait contre payé", value: "Aucun mois à comparer")
+        }
         warning(list)
-        PLTListGroup {
-            ForEach(list, id: \.key) { (row: ArgentReconciliationRow) in
-                PLTRow(title: row.title,
-                       subtitle: hoursText(row),
-                       value: row.gapMinutes.map { signed($0) })
+        if !recent.isEmpty {
+            PLTListGroup {
+                ForEach(recent, id: \.key) { (row: ArgentReconciliationRow) in
+                    PLTRow(title: row.title, subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) },
+                           showsSeparator: row.key != recent.last?.key)
+                }
             }
         }
         entry
         dossier(list)
-        ArgentNote("Contrat : heures par semaine ramenées au nombre de jours. Les congés, reports et lissages ne sont pas pris en compte : un écart peut être normal.")
+        alertCard
+        ArgentNote("Congés et lissages non comptés : un écart peut être normal.")
+    }
+
+    private var alertCard: some View {
+        PLTCard {
+            PLTStepperRow("Alerte après", valueText: monthsNeeded == 1 ? "1 mois" : "\(monthsNeeded) mois de suite", value: $monthsNeeded, in: 1...6)
+            PLTStepperRow("À partir de", valueText: "\(thresholdHours) h d'écart par mois", value: $thresholdHours, in: 0...20)
+        }
     }
 
     private func signed(_ minutes: Int) -> String {
@@ -208,7 +258,7 @@ private struct ArgentReconciliationBody: View {
 
     private func note(_ minutes: Int) -> String {
         guard let rate = ctx.job.rate(on: ctx.now, calendar: ctx.calendar), minutes != 0 else {
-            return "Sur les mois dont tu as saisi les heures payées."
+            return "Sur les mois saisis."
         }
         let cents: Int = PayMath.roundedCents(Decimal(abs(minutes)) * rate / 60)
         return "Environ " + money.text(cents) + " brut, " + (minutes > 0 ? "peut-être pas payés." : "peut-être payés en trop.")
@@ -219,23 +269,20 @@ private struct ArgentReconciliationBody: View {
         let sign: Int = ArgentReconciliation.persistentSign(list, months: monthsNeeded, thresholdMinutes: thresholdHours * 60)
         if sign != 0 {
             PLTBanner(kind: .warning, title: sign > 0 ? "Écart qui dure : heures peut-être non payées" : "Écart qui dure : trop-perçu possible",
-                      message: "À vérifier avec ton employeur, il peut y avoir une règle que je ne connais pas.")
+                      message: "À vérifier avec ton employeur.")
         }
     }
 
     private var entry: some View {
         let month: Date = ArgentPeriod.closingMonth(of: interval(offset), calendar: ctx.calendar)
-        return PLTCard {
-            Stepper("Mois : " + ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -6 ... -1)
-                .frame(minHeight: 44)
-            ArgentField(label: "Heures payées sur la fiche", text: $paidText)
+        let done: Int = ctx.estimate(interval(offset)).seconds / 60
+        return CTAddForm("Saisir une fiche", isOpen: $isTyping) {
+            PLTStepperRow("Mois", valueText: ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -6 ... -1)
+            ArgentField(label: "Heures payées", text: $paidText,
+                        placeholder: done > 0 ? "≈ " + ArgentFormat.decimalHours(minutes: done) : nil)
             Button("Enregistrer les heures") { savePaid(month) }
                 .buttonStyle(.pltPrimary)
                 .disabled(ArgentParse.minutes(paidText) == nil)
-            Stepper("Alerte après \(monthsNeeded) mois de suite", value: $monthsNeeded, in: 1...6)
-                .frame(minHeight: 44)
-            Stepper("Seuil : \(thresholdHours) h par mois", value: $thresholdHours, in: 0...20)
-                .frame(minHeight: 44)
         }
     }
 
@@ -245,16 +292,17 @@ private struct ArgentReconciliationBody: View {
         slip.paidMinutes = minutes
         data.slips[key(month)] = slip
         paidText = ""
+        isTyping = false
         let store: JSONFileStore<ArgentPayslipData> = ArgentStore.file("payslip_check")
         store.save(data)
     }
 
     @ViewBuilder
     private func dossier(_ list: [ArgentReconciliationRow]) -> some View {
-        let known: [ArgentReconciliationRow] = list.filter { $0.paidMinutes != nil }
+        let known: [ArgentReconciliationRow] = list.filter { $0.gapMinutes != nil }
         if !known.isEmpty {
             ShareLink("Partager le tableau et un message", item: dossierText(known))
-                .frame(minHeight: 44)
+                .buttonStyle(.pltText)
         }
     }
 

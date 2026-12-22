@@ -6,7 +6,6 @@ import UniformTypeIdentifiers
 struct SchoolTimetableView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.modelContext) private var context
-    @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query private var shifts: [PlannedShift]
 
@@ -62,31 +61,25 @@ struct SchoolTimetableView: View {
         let list: [CourseOccurrence] = Array(occurrences(days: 14).filter { $0.end > Date() }.prefix(6))
         if store.timetable.courses.isEmpty {
             PLTEmptyState(symbol: "book", title: "Pas encore de cours",
-                          message: "Ajoute tes cours une fois, je les répète chaque semaine hors vacances.",
+                          message: "Répétés chaque semaine, hors vacances.",
                           actionTitle: "Ajouter un cours", action: { showAdd = true })
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: "Prochains cours")
                 if list.isEmpty {
-                    Text("Aucun cours dans les 14 prochains jours (vacances ou jours fériés).")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
+                    DOMention(text: "Aucun cours dans les 14 jours.")
                 } else {
                     PLTListGroup {
                         ForEach(list) { (o: CourseOccurrence) in
                             occurrenceRow(o)
                         }
                     }
-                    Text("Touche un cours pour le marquer annulé, ou le rétablir.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
                 }
                 if list.contains(where: { $0.isCancelled }) && modules.isActive("study_slots") {
                     NavigationLink {
                         CreneauxRevisionView()
                     } label: {
-                        PLTRow(symbol: "book.fill", tone: .study, title: "Un créneau s'est libéré",
-                               subtitle: "Voir les créneaux pour réviser ou souffler", showsChevron: true, showsSeparator: false)
+                        PLTRow(symbol: "book.fill", tone: .study, title: "Créneaux de révision", showsChevron: true, showsSeparator: false)
                     }
                     .buttonStyle(.plain)
                 }
@@ -95,12 +88,10 @@ struct SchoolTimetableView: View {
     }
 
     private func occurrenceRow(_ o: CourseOccurrence) -> some View {
-        let when: String = "\(Formatting.dayTitle(o.start, calendar: calendar)), \(Formatting.clock(o.start, calendar: calendar)) à \(Formatting.clock(o.end, calendar: calendar))"
-        return PLTRow(symbol: o.isCancelled ? "xmark.circle" : "book.fill",
-                      tone: o.isCancelled ? .neutral : .study,
-                      title: o.isCancelled ? "\(o.subject) (annulé)" : o.subject,
-                      subtitle: when,
-                      action: { toggleCancel(o) })
+        let when: String = "\(DonneesText.dayTitle(o.start, calendar: calendar)), \(Formatting.clock(o.start, calendar: calendar)) à \(Formatting.clock(o.end, calendar: calendar))"
+        return DOMenuRow(title: o.isCancelled ? "\(o.subject) (annulé)" : o.subject, subtitle: when) {
+            Button(o.isCancelled ? "Rétablir" : "Cours annulé") { toggleCancel(o) }
+        }
     }
 
     private var weekSection: some View {
@@ -112,14 +103,12 @@ struct SchoolTimetableView: View {
                 PLTSectionHeader(title: "Semaine type")
                 PLTListGroup {
                     ForEach(sorted) { (c: SchoolCourse) in
-                        PLTRow(title: c.subject, subtitle: describe(c), showsSeparator: true,
-                               action: { pendingDelete = c })
+                        DOMenuRow(title: c.subject, subtitle: describe(c)) {
+                            Button("Supprimer", role: .destructive) { pendingDelete = c }
+                        }
                     }
                     PLTRow(symbol: "plus", title: "Ajouter un cours", showsSeparator: false, action: { showAdd = true })
                 }
-                Text("Touche un cours pour le supprimer.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -151,31 +140,29 @@ struct SchoolTimetableView: View {
 
     private var alternanceSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Cette semaine est")
+            PLTSectionHeader(title: "Semaine A ou B")
             Picker("Semaine en cours", selection: alternanceBinding) {
-                Text("Pas d'alternance").tag("none")
+                Text("Sans").tag("none")
                 Text("A").tag("A")
                 Text("B").tag("B")
             }
             .pickerStyle(.segmented)
             .frame(minHeight: 44)
-            Text("L'alternance compte les semaines du calendrier, vacances comprises. Si ton lycée compte autrement, corrige ici à la rentrée.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            if store.timetable.referenceWeekA != nil {
+                DOMention(text: "Les semaines de vacances comptent dans l'alternance.")
+            }
         }
     }
 
     private var actionsSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if !store.timetable.courses.isEmpty {
-                Button("Ajouter les 2 prochaines semaines au planning") { sendToPlanning() }
+                Button("Mettre 2 semaines au planning") { sendToPlanning() }
                     .buttonStyle(.pltSecondary)
             }
             Button("Importer un fichier .ics") { showFiles = true }
                 .buttonStyle(.pltSecondary)
-            Text("Les événements répétés d'un .ics ne sont pas repris. Photo et PDF : pas encore.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            DOMention(text: "Les cours répétés d'un .ics ne sont pas repris.")
         }
     }
 
@@ -192,7 +179,7 @@ struct SchoolTimetableView: View {
             for s in shifts where s.sourceRaw == "timetable" && s.start == o.start && s.end == o.end {
                 context.delete(s)
             }
-            try? context.save()
+            context.saveOrReport()
         }
     }
 
@@ -215,7 +202,7 @@ struct SchoolTimetableView: View {
             context.insert(shift)
             added.append(shift)
         }
-        finish(added, label: "cours ajoutés au planning")
+        finish(added, text: DonneesText.plural(added.count, "cours ajouté au planning", "cours ajoutés au planning"))
     }
 
     private func importICS(_ result: Result<URL, Error>) {
@@ -238,22 +225,23 @@ struct SchoolTimetableView: View {
             context.insert(shift)
             added.append(shift)
         }
-        finish(added, label: "cours importés (\(parsed.skipped) ignorés)")
+        let ignored: String = parsed.skipped > 0 ? ", \(DonneesText.plural(parsed.skipped, "ignoré", "ignorés"))" : ""
+        finish(added, text: DonneesText.plural(added.count, "cours importé", "cours importés") + ignored)
     }
 
-    private func finish(_ added: [PlannedShift], label: String) {
+    private func finish(_ added: [PlannedShift], text: String) {
         do {
             try context.save()
         } catch {
             message = "Enregistrement impossible, réessaie."
             return
         }
-        message = "\(added.count) \(label)."
+        message = text
         if added.isEmpty { return }
         let ctx: ModelContext = context
         undoCenter?.register(message: "Cours ajoutés") {
             for s in added { ctx.delete(s) }
-            try? ctx.save()
+            ctx.saveOrReport()
         }
     }
 }
@@ -306,6 +294,7 @@ private struct SchoolCourseSheet: View {
                     Text("A").tag("A")
                     Text("B").tag("B")
                 }
+                .pickerStyle(.segmented)
                 Picker("Lieu", selection: $placeUID) {
                     Text("Aucun").tag(Optional<UUID>.none)
                     ForEach(places) { (p: Place) in

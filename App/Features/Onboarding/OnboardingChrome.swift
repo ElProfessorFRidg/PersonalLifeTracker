@@ -71,10 +71,10 @@ struct OnboardingHero: View {
 struct OnboardingTitle: View {
     @Environment(\.palette) private var palette
     let title: String
-    let lead: String
+    let lead: String?
     let centered: Bool
 
-    init(title: String, lead: String, centered: Bool = false) {
+    init(title: String, lead: String? = nil, centered: Bool = false) {
         self.title = title
         self.lead = lead
         self.centered = centered
@@ -87,41 +87,13 @@ struct OnboardingTitle: View {
                 .foregroundStyle(palette.textPrimary)
                 .multilineTextAlignment(centered ? .center : .leading)
                 .accessibilityAddTraits(.isHeader)
-            Text(lead)
-                .font(.body)
-                .foregroundStyle(palette.textSecondary)
-                .multilineTextAlignment(centered ? .center : .leading)
+            if let lead = lead {
+                Text(lead)
+                    .font(.body)
+                    .foregroundStyle(palette.textSecondary)
+                    .multilineTextAlignment(centered ? .center : .leading)
+            }
         }
         .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
-    }
-}
-
-/// Ligne "icône, titre, détail" des listes d'arguments.
-struct OnboardingPoint: View {
-    @Environment(\.palette) private var palette
-    let symbol: String
-    let title: String
-    let detail: String
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.m) {
-            Image(systemName: symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(palette.accent)
-                .frame(width: 36, height: 36)
-                .background(palette.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                Text(detail)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }

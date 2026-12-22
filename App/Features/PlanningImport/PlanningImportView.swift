@@ -47,8 +47,8 @@ struct PlanningImportView: View {
                 PLTCard {
                     Label("Planning enregistré", systemImage: "checkmark.circle.fill")
                         .font(.headline)
-                    Text("\(PlanningImportFormat.shiftCount(count)) ajouté(s).")
-                    if skipped > 0 { Text("\(PlanningImportFormat.shiftCount(skipped)) déjà dans ton planning.") }
+                    Text(DonneesText.plural(count, "créneau ajouté", "créneaux ajoutés"))
+                    if skipped > 0 { Text("\(PlanningImportFormat.shiftCount(skipped)) déjà dans ton planning") }
                     Button("Retour au planning") { dismiss() }
                         .buttonStyle(.pltPrimary)
                 }
@@ -102,13 +102,19 @@ struct PlanningImportView: View {
                 Label("Coller un message", systemImage: "doc.on.clipboard")
                     .font(.headline)
                 DatePicker("Semaine du planning", selection: $messageWeek, displayedComponents: .date)
-                Text("Colle tes propres horaires, un jour par ligne. Exemple : « Samedi 8h–12h / 14h–18h ».")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
                 TextEditor(text: $message)
                     .frame(minHeight: 112)
                     .padding(Theme.Spacing.xs)
-                    .accessibilityLabel("Texte du planning")
+                    .accessibilityLabel("Texte du planning, un jour par ligne")
+                    .overlay(alignment: .topLeading) {
+                        if message.isEmpty {
+                            Text("Samedi 8h-12h / 14h-18h\nDimanche 9h-13h")
+                                .foregroundStyle(palette.textTertiary)
+                                .padding(Theme.Spacing.s + Theme.Spacing.xs)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.separator).allowsHitTesting(false))
                 Button("Lire les horaires") {
                     acceptedSkippedLines = false
@@ -135,16 +141,14 @@ struct PlanningImportView: View {
 
     private var sources: some View {
         PLTCard {
-            Label("Choisis une photo de ton planning", systemImage: "photo.on.rectangle")
+            Label("Lire une photo", systemImage: "photo.on.rectangle")
                 .font(.headline)
-            TextField("Prénom, nom, initiales (facultatif)", text: $profileNames)
-                .textFieldStyle(.roundedBorder)
-            Text("Sépare les variantes par des virgules. La photo est lue sur ton iPhone.")
-                .font(.footnote)
+            TextField("Ton nom dessus : prénom, nom, initiales", text: $profileNames)
+                .textFieldStyle(.plt)
             PhotosPicker(selection: $selectedPhoto, matching: .images) {
                 Label("Choisir dans Photos", systemImage: "photo")
-                    .frame(minHeight: 44)
             }
+            .buttonStyle(.pltSecondary)
             .disabled(selectedPhoto != nil)
             Button("Choisir dans Fichiers") { showsFiles = true }
                 .buttonStyle(.pltSecondary)
@@ -205,17 +209,12 @@ struct PlanningImportView: View {
         }
         if let weekStart = model.parse?.weekStart {
             PLTCard {
-                Text("Semaine du \(PlanningImportFormat.dayLabel(weekStart))")
-                    .font(.headline)
-                HStack {
-                    Button("Précédente") { changeWeek(by: -1) }
-                    Spacer()
-                    Button("Suivante") { changeWeek(by: 1) }
+                DOPeriodNav(title: "Semaine du \(PlanningImportFormat.shortDay(weekStart))", previousLabel: "Semaine précédente",
+                            nextLabel: "Semaine suivante") { (delta: Int) in
+                    changeWeek(by: delta)
                 }
-                .frame(minHeight: 44)
                 if model.drafts.contains(where: { $0.wasEdited }) {
-                    Text("Changer de semaine ou de ligne remet tes corrections à zéro.")
-                        .font(.footnote)
+                    DOMention(text: "Changer de semaine ou de ligne efface tes corrections.")
                 }
             }
         }
@@ -233,6 +232,11 @@ struct PlanningImportView: View {
                 }
             }
         }
+        reviewDrafts
+    }
+
+    @ViewBuilder
+    private var reviewDrafts: some View {
         PLTSectionHeader(title: "Créneaux à vérifier")
         if model.drafts.isEmpty {
             Text(model.needsLineSelection ? "Choisis la ligne qui correspond à ton nom." : "Aucun créneau lisible sur cette ligne.")

@@ -4,7 +4,6 @@ import ActivityKit
 
 /// Écran du module : ce qui marche vraiment sur cet iPhone, deux réglages, et comment ajouter un widget.
 struct WidgetsModuleView: View {
-    @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(ModuleStore.self) private var modules
@@ -18,7 +17,8 @@ struct WidgetsModuleView: View {
     var body: some View {
         PLTScreen(title: "Widgets et écran verrouillé") {
             if !modules.isActive(LiveActivityService.moduleID) {
-                PLTBanner(kind: .info, title: "Module désactivé", message: "Active-le dans Outils pour remplir les widgets.")
+                PLTBanner(kind: .info, title: "Module désactivé", message: "Les widgets restent vides.", actionTitle: "L'activer",
+                          action: { modules.setEnabled(LiveActivityService.moduleID, true) })
             }
             stateSection
             settingsSection
@@ -84,7 +84,7 @@ struct WidgetsModuleView: View {
 
     private var widgetStatus: String {
         if !isGroupReachable {
-            return "Dossier partagé inaccessible : les widgets afficheront « Ouvre l'app ». Réinstalle avec AltStore en gardant les extensions."
+            return "Dossier partagé inaccessible. Réinstalle avec AltStore en gardant les extensions."
         }
         return widgetsWork ? "Partagées avec tes widgets." : "Je n'arrive pas à les écrire. Rouvre l'app pour réessayer."
     }
@@ -100,9 +100,6 @@ struct WidgetsModuleView: View {
                 Toggle("Montrer le nom du lieu", isOn: $showPlace)
                     .frame(minHeight: 44)
             }
-            Text("Le suivi de tes heures marche pareil, avec ou sans cet affichage.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -110,18 +107,13 @@ struct WidgetsModuleView: View {
 
     private var howToSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Mode d'emploi")
+            PLTSectionHeader(title: "Ajouter un widget")
             PLTListGroup {
-                PLTRow(symbol: "plus.square", title: "Écran d'accueil",
-                       subtitle: "Appui long sur l'écran, Modifier, Ajouter un widget, puis cherche Life Tracker.")
-                PLTRow(symbol: "lock.fill", title: "Écran verrouillé",
-                       subtitle: "Appui long sur l'écran verrouillé, Personnaliser, puis touche la zone des widgets.")
-                PLTRow(symbol: "location.fill", title: "Arrivée détectée app fermée",
-                       subtitle: "iOS m'interdit de lancer l'affichage tout seul. Touche la notification ou ouvre l'app et il part.")
-                PLTRow(symbol: "clock.arrow.circlepath", title: "Plus de 8 h d'affilée",
-                       subtitle: "iOS coupe l'affichage au bout de 8 h. Ouvre l'app pour le relancer, ta session continue.",
-                       showsSeparator: false)
+                PLTRow(title: "Écran d'accueil", subtitle: "Appui long, Modifier, Ajouter un widget, Life Tracker")
+                PLTRow(title: "Écran verrouillé", subtitle: "Appui long, Personnaliser, zone des widgets", showsSeparator: false)
             }
+            DOMention(text: "iOS coupe l'affichage après 8 h.",
+                      detail: "Ouvre l'app pour le relancer, ta session continue. Si une arrivée est détectée app fermée, iOS m'interdit de lancer l'affichage : touche la notification ou ouvre l'app.")
         }
     }
 }

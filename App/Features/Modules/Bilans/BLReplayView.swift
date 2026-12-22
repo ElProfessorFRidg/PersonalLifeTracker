@@ -19,14 +19,25 @@ struct BLReplayView: View {
     var body: some View {
         PLTScreen(title: "Rejouer ma journée") {
             DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
+                .frame(minHeight: 44)
             ribbon
             controls
             timeline
         }
         .task(id: playing) { await play() }
+        .onAppear { if cursor >= 24 { cursor = lastHour } }
+        .onChange(of: day) { _, _ in
+            playing = false
+            cursor = lastHour
+        }
     }
 
     private var calendar: Calendar { return Calendar.current }
+
+    /// Maintenant pour aujourd'hui, minuit pour un jour passé.
+    private var lastHour: Double {
+        return calendar.isDateInToday(day) ? hour(Date()) : 24
+    }
 
     private var ribbon: some View {
         let inputs: [DayTimelineInput] = sessions.map { (s: WorkSession) -> DayTimelineInput in
@@ -39,16 +50,18 @@ struct BLReplayView: View {
 
     private var controls: some View {
         VStack(alignment: .leading) {
-            Slider(value: $cursor, in: 0...24, step: 0.25)
+            Slider(value: $cursor, in: 0...24)
                 .accessibilityLabel("Curseur de lecture")
                 .accessibilityValue(Formatting.clock(hour: cursor))
             HStack {
                 Button(playing ? "Pause" : "Lecture") {
-                    if !playing && cursor >= 24 { cursor = 0 }
+                    if !playing && cursor >= lastHour { cursor = 0 }
                     playing.toggle()
                 }
-                .frame(minWidth: 88, minHeight: 44)
-                Button("Événement suivant") { stepForward() }.frame(minHeight: 44)
+                .buttonStyle(.pltText)
+                .frame(minWidth: 88, alignment: .leading)
+                Button("Événement suivant") { stepForward() }
+                    .buttonStyle(.pltText)
                 Spacer()
                 Text(Formatting.clock(hour: cursor)).font(.body.monospacedDigit())
             }
@@ -56,10 +69,10 @@ struct BLReplayView: View {
     }
 
     private func play() async {
-        while playing && cursor < 24 {
+        while playing && cursor < lastHour {
             try? await Task.sleep(nanoseconds: 100_000_000)
             if Task.isCancelled { return }
-            cursor = min(24, cursor + 0.25)
+            cursor = min(lastHour, cursor + 0.25)
         }
         playing = false
     }
@@ -71,7 +84,7 @@ struct BLReplayView: View {
 
     private func stepForward() {
         let next: Line? = lines.first(where: { hour($0.date) > cursor + 0.001 })
-        cursor = next.map { hour($0.date) } ?? 24
+        cursor = next.map { hour($0.date) } ?? lastHour
     }
 
     private var lines: [Line] {
@@ -89,9 +102,10 @@ struct BLReplayView: View {
             }
         }
         for e in events where calendar.isDate(e.date, inSameDayAs: day) {
-            let margin: String = e.accuracyMeters.map { ", à \(Int($0)) m près" } ?? ""
+            let margin: String = e.accuracyMeters.map { "à \(Int($0)) m près" } ?? ""
+            let joined: String = [e.detail, margin].filter { !$0.isEmpty }.joined(separator: ", ")
             let kind: DetectionEventKind = DetectionEventKind(rawValue: e.kindRaw) ?? .monitoringFailed
-            result.append(Line(id: e.uid.uuidString, date: e.date, text: title(kind, place: e.placeName), detail: e.detail + margin, session: nil))
+            result.append(Line(id: e.uid.uuidString, date: e.date, text: title(kind, place: e.placeName), detail: joined, session: nil))
         }
         return result.sorted { $0.date < $1.date }
     }
@@ -118,28 +132,35 @@ struct BLReplayView: View {
 
     @ViewBuilder
     private var timeline: some View {
-        let shown: [Line] = lines.filter { hour($0.date) <= cursor }
-        if lines.isEmpty {
-            CTNote(text: "Rien d'enregistré ce jour-là. Le journal de détection ne garde pas tout indéfiniment.")
-        }
-        ForEach(shown) { line in
-            if let session = line.session {
-                NavigationLink {
-                    SessionDetailView(session: session)
-                } label: {
-                    row(line)
+        let all: [Line] = lines
+        let shown: [Line] = all.filter { hour($0.date) <= cursor + 0.001 }
+        if all.isEmpty {
+            CTEmpty(symbol: "clock", title: "Rien d'enregistré ce jour-là")
+        } else if !shown.isEmpty {
+            PLTListGroup {
+                ForEach(shown) { line in
+                    entry(line, isLast: line.id == shown.last?.id)
                 }
-                .buttonStyle(.plain)
-            } else {
-                row(line)
             }
         }
     }
 
-    private func row(_ line: Line) -> some View {
-        PLTListGroup {
-            PLTRow(title: line.text, subtitle: line.detail.isEmpty ? nil : line.detail,
-                   value: Formatting.clock(line.date, calendar: calendar), showsChevron: line.session != nil, showsSeparator: false)
+    @ViewBuilder
+    private func entry(_ line: Line, isLast: Bool) -> some View {
+        if let session = line.session {
+            NavigationLink {
+                SessionDetailView(session: session)
+            } label: {
+                row(line, isLast: isLast)
+            }
+            .buttonStyle(.plain)
+        } else {
+            row(line, isLast: isLast)
         }
+    }
+
+    private func row(_ line: Line, isLast: Bool) -> some View {
+        PLTRow(title: line.text, subtitle: line.detail.isEmpty ? nil : line.detail,
+               value: Formatting.clock(line.date, calendar: calendar), showsChevron: line.session != nil, showsSeparator: !isLast)
     }
 }

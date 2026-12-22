@@ -3,7 +3,6 @@ import SwiftUI
 /// Mode « bac en approche » (section 100) : combien tu peux bosser cette semaine sans casser tes révisions.
 struct ExamBudgetView: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
 
     @State private var settings: ExamBudgetSettings = EcoleSnapshotLoader.budgetSettings()
 
@@ -30,13 +29,12 @@ struct ExamBudgetView: View {
                 revisionLine(done: ExamBudgetRules.revisionDoneMinutes(facts: facts, week: week, now: now, calendar: calendar))
                 contractBlock(contract: contract, budget: budget.workMinutes)
                 if load.minutes == 0 {
-                    PLTBanner(kind: .warning, title: "Aucun cours connu cette semaine",
-                              message: "Sans emploi du temps (ou en vacances), ce chiffre ne retire pas de cours.")
+                    PLTBanner(kind: .warning, title: "Aucun cours connu cette semaine", message: "Rien n'est retiré pour les cours.")
                 }
                 breakdown(budget)
             } else {
                 PLTEmptyState(symbol: "hourglass", title: "Pas d'épreuves dans les 30 jours",
-                              message: "Règle ta période dans Mode examens. Tu peux déjà ajuster tes objectifs ci-dessous.")
+                              message: "Le budget de la semaine s'affiche à ce moment-là.")
                 NavigationLink {
                     ExamModeView()
                 } label: {
@@ -53,20 +51,18 @@ struct ExamBudgetView: View {
     }
 
     private func headline(budget: ExamBudget, work: Int) -> some View {
-        PLTCard {
-            Text("Tu peux bosser jusqu'à \(Formatting.duration(minutes: budget.workMinutes)) cette semaine sans casser ton planning de révision.")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(palette.textPrimary)
-            Text("Fait et prévu au travail : \(Formatting.duration(minutes: work)).")
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(work > budget.workMinutes ? palette.warning : palette.textSecondary)
+        HStack(alignment: .top, spacing: Theme.Spacing.s) {
+            StatTile(label: "Travail possible", value: DonneesText.glued(Formatting.duration(minutes: budget.workMinutes)),
+                     note: "cette semaine", tone: .work)
+            StatTile(label: "Fait et prévu", value: DonneesText.glued(Formatting.duration(minutes: work)),
+                     note: work > budget.workMinutes ? "au-dessus" : nil, tone: work > budget.workMinutes ? .danger : .neutral)
         }
     }
 
     private func revisionLine(done: Int) -> some View {
-        Text("Révision notée cette semaine : \(Formatting.duration(minutes: done)) sur \(Formatting.duration(minutes: settings.revisionMinutesPerWeek)). Pour la compter, mets « révision » dans la note d'une session perso.")
-            .font(.footnote.monospacedDigit())
-            .foregroundStyle(palette.textSecondary)
+        let target: String = DonneesText.glued(Formatting.duration(minutes: settings.revisionMinutesPerWeek))
+        return DOMention(text: "Révision : \(DonneesText.glued(Formatting.duration(minutes: done))) sur \(target)",
+                         detail: "Seules les sessions perso avec « révision » dans la note comptent.")
     }
 
     @ViewBuilder
@@ -83,7 +79,7 @@ struct ExamBudgetView: View {
 
     private func breakdown(_ budget: ExamBudget) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Comment je compte sur 168 h")
+            PLTSectionHeader(title: "Sur les 168 h de la semaine")
             PLTListGroup {
                 PLTRow(title: "Cours", value: Formatting.duration(minutes: budget.classMinutes))
                 PLTRow(title: "Trajets de cours", value: Formatting.duration(minutes: budget.travelMinutes))
@@ -104,10 +100,6 @@ struct ExamBudgetView: View {
     }
 
     private func stepper(_ title: String, value: Binding<Int>, range: ClosedRange<Int>, step: Int) -> some View {
-        Stepper(value: value, in: range, step: step) {
-            Text("\(title) : \(Formatting.duration(minutes: value.wrappedValue))")
-                .font(.body.monospacedDigit())
-        }
-        .frame(minHeight: 44)
+        PLTStepperRow(title, valueText: Formatting.duration(minutes: value.wrappedValue), value: value, in: range, step: step)
     }
 }

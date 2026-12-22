@@ -1,15 +1,12 @@
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct EchShareImportView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(\.palette) private var palette
     @State private var week: Date = Date()
     @State private var events: [EchImported] = []
     @State private var status: String? = nil
-    @State private var showsFiles: Bool = false
 
     var body: some View {
         PLTScreen(title: "Importer un planning reçu") {
@@ -17,27 +14,23 @@ struct EchShareImportView: View {
             if let status = status { Text(status).font(.footnote) }
             preview
         }
-        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.plainText, .commaSeparatedText, .calendarEvent]) { result in
-            open(result)
-        }
     }
 
     private var sources: some View {
         PLTCard {
-            Text("Copie le message puis colle-le, ou ouvre un fichier texte, CSV ou agenda (.ics).").font(.subheadline)
-            DatePicker("Semaine (pour un message sans dates)", selection: $week, displayedComponents: .date)
-            PasteButton(payloadType: String.self) { strings in
-                load(strings.first ?? "")
+            EchPasteBar { text in
+                if let text = text {
+                    load(text)
+                } else {
+                    status = "Fichier illisible ou trop gros."
+                }
             }
-            Button("Choisir un fichier") { showsFiles = true }.buttonStyle(.pltSecondary)
+            DatePicker("Semaine du planning", selection: $week, displayedComponents: .date)
             NavigationLink {
                 PlanningImportView(week: week)
             } label: {
-                Text("C'est une photo du planning").frame(minHeight: 44)
+                Label("Lire une photo", systemImage: "camera")
             }
-            Text("Le bouton Partager d'une autre app ne propose pas encore Life Tracker.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -45,29 +38,16 @@ struct EchShareImportView: View {
     private var preview: some View {
         if !events.isEmpty {
             PLTSectionHeader(title: "À vérifier avant d'ajouter")
-            ForEach(events) { event in
-                PLTCard {
-                    Text("\(Formatting.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))")
-                        .font(.headline)
-                    if !event.title.isEmpty { Text(event.title).font(.footnote) }
-                    Button("Ne pas importer", role: .destructive) { events.removeAll { $0.id == event.id } }
-                        .frame(minHeight: 44)
+            PLTListGroup {
+                ForEach(events) { event in
+                    DOMenuRow(title: "\(HorText.day(event.start)), \(HorText.span(event.start, event.end))",
+                              subtitle: event.title.isEmpty ? nil : event.title) {
+                        Button("Ne pas importer", role: .destructive) { events.removeAll { $0.id == event.id } }
+                    }
                 }
             }
-            Button("Ajouter \(events.count) créneau(x) de taf") { apply() }.buttonStyle(.pltPrimary)
+            Button("Ajouter \(DonneesText.plural(events.count, "créneau", "créneaux")) de taf") { apply() }.buttonStyle(.pltPrimary)
         }
-    }
-
-    private func open(_ result: Swift.Result<URL, Error>) {
-        guard let url = try? result.get() else { return }
-        let access: Bool = url.startAccessingSecurityScopedResource()
-        defer { if access { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), data.count <= 1_000_000,
-              let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-            status = "Fichier illisible ou trop gros."
-            return
-        }
-        load(text)
     }
 
     private func load(_ text: String) {
@@ -81,7 +61,7 @@ struct EchShareImportView: View {
         }
         events = read.events
         status = read.events.isEmpty ? "Je n'ai trouvé aucun créneau daté."
-            : "\(read.events.count) créneau(x) lu(s), \(read.skipped) élément(s) ignoré(s)."
+            : "\(DonneesText.plural(read.events.count, "créneau lu", "créneaux lus")), \(DonneesText.plural(read.skipped, "élément ignoré", "éléments ignorés"))."
     }
 
     private func message(_ text: String) -> EchICSReader.Result {
@@ -102,7 +82,7 @@ struct EchShareImportView: View {
     private func apply() {
         let items: [HorPlanned] = events.map { HorPlanned(start: $0.start, end: $0.end, activity: .work) }
         if let added = HorShiftWriter.add(items, source: "text", context: context, undo: undoCenter) {
-            status = "\(added) créneau(x) ajouté(s), \(items.count - added) déjà présent(s)."
+            status = "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés")), \(DonneesText.plural(items.count - added, "déjà présent", "déjà présents"))."
             events = []
         } else {
             status = "L'enregistrement a échoué."

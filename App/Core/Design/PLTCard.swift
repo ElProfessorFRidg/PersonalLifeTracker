@@ -20,6 +20,7 @@ struct PLTCard<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(padding)
+        .buttonStyle(PLTTextButtonStyle(onAccent: isNow))
         .foregroundStyle(isNow ? palette.accentOn : palette.textPrimary)
         .background(isNow ? palette.accent : palette.surface,
                     in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))

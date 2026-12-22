@@ -3,7 +3,6 @@ import SwiftData
 
 /// Écran `trajet` (section 35) : quand partir, puis mode de transport, marge et notifications par lieu.
 struct TrajetView: View {
-    @Environment(\.palette) private var palette
     @Environment(ModuleStore.self) private var modules
     @Query(sort: \Place.name) private var places: [Place]
 
@@ -72,11 +71,11 @@ struct TrajetView: View {
             if notificationsRefused {
                 PLTBanner(kind: .warning,
                           title: "Les notifications sont refusées",
-                          message: "Autorise-les dans les réglages de l'iPhone pour recevoir « Pars maintenant ».")
+                          message: "Autorise-les dans les réglages de l'iPhone.")
             }
 
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Mode de transport par défaut")
+                PLTSectionHeader(title: "Transport par défaut")
                 Picker("Mode de transport", selection: modeBinding) {
                     ForEach(TravelMode.allCases) { (mode: TravelMode) in
                         Text(mode.title).tag(mode)
@@ -89,26 +88,18 @@ struct TrajetView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: "Réglages")
                 PLTCard {
-                    Stepper(value: marginBinding, in: 0...TravelDepartureRules.maxMarginMinutes, step: 5) {
-                        Text("Marge de sécurité : \(store.settings.marginMinutes) min")
-                            .font(.body.monospacedDigit())
-                    }
-                    .frame(minHeight: 44)
-                    Stepper(value: windowBinding, in: 15...TravelDepartureRules.maxWindowMinutes, step: 15) {
-                        Text("Rappel sur l'Accueil \(store.settings.windowMinutes) min avant le départ")
-                            .font(.body.monospacedDigit())
-                    }
-                    .frame(minHeight: 44)
-                    Stepper(value: fallbackBinding, in: 5...TravelDepartureRules.maxFallbackTravelMinutes, step: 5) {
-                        Text("Trajet par défaut sans position : \(store.settings.fallbackMinutes) min")
-                            .font(.body.monospacedDigit())
-                    }
-                    .frame(minHeight: 44)
-                    Toggle("Notification par défaut", isOn: notifyBinding)
+                    PLTStepperRow("Marge de sécurité", valueText: "\(store.settings.marginMinutes) min", value: marginBinding,
+                                  in: 0...TravelDepartureRules.maxMarginMinutes, step: 5)
+                    PLTStepperRow("Sur l'Accueil avant le départ", valueText: "\(store.settings.windowMinutes) min", value: windowBinding,
+                                  in: 15...TravelDepartureRules.maxWindowMinutes, step: 15)
+                    PLTStepperRow("Trajet si position inconnue", valueText: "\(store.settings.fallbackMinutes) min", value: fallbackBinding,
+                                  in: 5...TravelDepartureRules.maxFallbackTravelMinutes, step: 5)
+                    Toggle("Notifications", isOn: notifyBinding)
                         .frame(minHeight: 44)
-                    Text("Une notification à l'heure de départ (5 prochaines, reprogrammées quand tu ouvres cet écran), jamais de suivi en continu. L'estimation vient de Plans quand tu as du réseau, sinon d'un calcul à vol d'oiseau, sinon de la durée par défaut.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
+                    if store.settings.notifyByDefault {
+                        DOMention(text: "5 prochains départs programmés à chaque ouverture.",
+                                  detail: "Rouvre cet écran pour programmer les suivants. La durée vient de Plans avec du réseau, sinon d'un calcul à vol d'oiseau, sinon de ton réglage.")
+                    }
                 }
             }
 
@@ -117,7 +108,7 @@ struct TrajetView: View {
                 if places.isEmpty {
                     PLTEmptyState(symbol: "mappin.and.ellipse",
                                   title: "Aucun lieu",
-                                  message: "Ajoute un lieu de taf ou de cours pour régler son trajet.")
+                                  message: "Ajoute ton taf ou tes cours dans Lieux.")
                 } else {
                     PLTCard {
                         ForEach(places) { (place: Place) in
@@ -182,22 +173,19 @@ private struct TrajetPlaceRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            HStack {
-                Text(placeName)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                Spacer(minLength: Theme.Spacing.s)
-                Picker("Mode pour \(placeName)", selection: modeBinding) {
-                    ForEach(TravelMode.allCases) { (mode: TravelMode) in
-                        Text(mode.title).tag(mode)
-                    }
+            Text(placeName)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(palette.textPrimary)
+            Picker("Transport pour \(placeName)", selection: modeBinding) {
+                ForEach(TravelMode.allCases) { (mode: TravelMode) in
+                    Text(mode.title).tag(mode)
                 }
-                .pickerStyle(.menu)
-                .frame(minHeight: 44)
             }
-            Toggle("Notification pour \(placeName)", isOn: notifyBinding)
-                .font(.subheadline)
+            .pickerStyle(.segmented)
+            .frame(minHeight: 44)
+            Toggle("Notifications", isOn: notifyBinding)
                 .frame(minHeight: 44)
+                .accessibilityLabel("Notifications pour \(placeName)")
         }
     }
 }

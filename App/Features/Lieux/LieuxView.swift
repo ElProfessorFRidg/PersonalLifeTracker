@@ -40,7 +40,7 @@ struct LieuxView: View {
             if locationDenied {
                 PLTBanner(kind: .error,
                           title: "Localisation désactivée",
-                          message: "Réactive la localisation pour détecter tes arrivées dans les lieux enregistrés et trouver de nouveaux lieux.",
+                          message: "Tes arrivées ne sont plus détectées.",
                           actionTitle: "Ouvrir les réglages iOS",
                           action: openSettings)
             }
@@ -48,13 +48,9 @@ struct LieuxView: View {
                 auditBanner(auditProblems)
             }
             savedPlacesSection
-            if !places.isEmpty {
-                howItCountsSection
-            }
             if !places.contains(where: { $0.type == .taf || ($0.type == .courses && $0.alsoWorksHere) }) {
-                PLTBanner(kind: .info, title: "Configure ton lieu de travail",
-                          message: "Si tu y es, utilise ta position et vérifie l’épingle. Tu peux l’enregistrer dès ton premier service.",
-                          actionTitle: "Enregistrer mon travail ici") {
+                PLTBanner(kind: .info, title: "Pas encore de lieu de taf",
+                          actionTitle: "J'y suis, l'ajouter") {
                     configureCurrentWorkplace = true
                     showsAdd = true
                 }
@@ -116,20 +112,17 @@ struct LieuxView: View {
                 Text(problem.message)
                     .font(.subheadline)
                 if others > 0 {
-                    Text(others == 1 ? "Et 1 autre point ensuite." : "Et \(others) autres points ensuite.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
+                    DOMention(text: "Encore \(DonneesText.plural(others, "autre point", "autres points"))")
                 }
                 Button(problem.fixTitle) {
                     PlaceFixActions.apply(problem.fix, context: context, undo: undoCenter, geofence: geofence)
                 }
-                .buttonStyle(.pltPrimary)
+                .buttonStyle(.pltSecondary)
                 Button("Ignorer ce point") {
                     ignoredAuditIDs.insert(problem.id)
                     PlaceAuditIgnore.save(ignoredAuditIDs)
                 }
-                .font(.subheadline)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(.pltText)
             }
         }
     }
@@ -144,26 +137,26 @@ struct LieuxView: View {
         let discovery = geofence.discovery
 
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Lieux à vérifier")
+            PLTSectionHeader(title: "Nouveaux lieux")
             if let error = discovery.error {
                 PLTBanner(kind: .error, title: "Découverte des lieux", message: error)
             }
             if discovery.needsPermissionRequest {
                 PLTBanner(kind: .info,
                           title: "Active la découverte de lieux",
-                          message: "Autorise la localisation pour repérer tes arrêts suffisamment longs et te les proposer ici.",
+                          message: "La localisation repère tes arrêts longs.",
                           actionTitle: isRequestingLocation ? nil : "Autoriser la localisation",
                           action: isRequestingLocation ? nil : requestLocation)
             } else if !locationDenied && !discovery.canMonitorVisits {
                 PLTBanner(kind: .warning,
                           title: "Découverte en pause",
-                          message: "Choisis « Toujours » dans Réglages iOS > Life Tracker > Localisation. La découverte pourra reprendre lorsque l'app est en arrière-plan.",
+                          message: "Il faut la localisation sur « Toujours ».",
                           actionTitle: "Ouvrir les réglages iOS",
                           action: openSettings)
             } else if !locationDenied && discovery.canMonitorVisits && !discovery.hasPreciseLocation {
                 PLTBanner(kind: .warning,
                           title: "Position approximative",
-                          message: "Active « Position exacte » pour aider Life Tracker à distinguer les lieux proches.",
+                          message: "Active « Position exacte » pour séparer les lieux proches.",
                           actionTitle: "Ouvrir les réglages iOS",
                           action: openSettings)
             }
@@ -172,14 +165,11 @@ struct LieuxView: View {
                 Toggle("Identifier les lieux avec Plans", isOn: $automaticMapsLookup)
                     .tint(palette.accent)
                     .frame(minHeight: 44)
-                Text("Plans reçoit la position des arrêts à vérifier pour rechercher une adresse ou un établissement proche.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+                DOMention(text: "Plans reçoit la position de ces arrêts.")
             }
 
             if discovery.isMonitoring && discovery.hasRecentArrivalAwaitingDeparture() {
-                PLTBanner(kind: .info, title: "Arrivée reçue",
-                          message: "iOS a transmis une arrivée. La durée sera disponible après réception du départ.")
+                DOMention(text: "Arrivée reçue, durée connue au départ.")
             }
 
             ForEach(enlargements, id: \.shape.placeID) { proposal in
@@ -188,19 +178,9 @@ struct LieuxView: View {
 
             if suggestions.isEmpty {
                 if discovery.isMonitoring && enlargements.isEmpty {
-                    PLTCard {
-                        Label("Aucun nouveau lieu à vérifier", systemImage: "location.magnifyingglass")
-                            .font(.subheadline.weight(.semibold))
-                        Text("Tes arrêts assez longs ou répétés apparaîtront ici. iOS peut les transmettre avec du retard.")
-                            .font(.subheadline)
-                            .foregroundStyle(palette.textSecondary)
-                    }
+                    DOMention(text: "Aucun nouveau lieu repéré.")
                 }
             } else {
-                Text("Ouvre un lieu pour vérifier l'adresse, les passages repérés et l'activité proposée.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-
                 PLTListGroup {
                     ForEach(suggestions) { candidate in
                         suggestionRow(candidate, lastID: suggestions.last?.id)
@@ -212,8 +192,7 @@ struct LieuxView: View {
                 Button("Revoir les lieux ignorés") {
                     discovery.restoreSuggestions()
                 }
-                .font(.subheadline)
-                .frame(minHeight: 44)
+                .buttonStyle(.pltText)
             }
         }
     }
@@ -251,14 +230,13 @@ struct LieuxView: View {
         return PLTCard {
             Label("Agrandir « \(shape.placeName) » ?", systemImage: "arrow.up.left.and.arrow.down.right")
                 .font(.headline)
-            Text("Un arrêt récurrent touche déjà ce lieu. Plutôt que d'ajouter un doublon, j'étends sa zone à \(Int(shape.radius.rounded())) m.")
+            Text("Un arrêt fréquent touche ce lieu. Nouveau rayon : \(Int(shape.radius.rounded())) m.")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
             Button("Agrandir ce lieu") { applyEnlargement(proposal) }
-                .buttonStyle(.pltPrimary)
+                .buttonStyle(.pltSecondary)
             Button("Ne pas agrandir") { geofence.discovery.markHandled(proposal.memberIDs) }
-                .font(.subheadline)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(.pltText)
         }
     }
 
@@ -271,7 +249,7 @@ struct LieuxView: View {
         place.latitude = shape.latitude
         place.longitude = shape.longitude
         place.radius = PlaceRules.clampRadius(shape.radius)
-        try? context.save()
+        context.saveOrReport()
         geofence.discovery.markHandled(proposal.memberIDs)
         geofence.refreshMonitoredPlaces()
         let service: GeofenceService = geofence
@@ -281,7 +259,7 @@ struct LieuxView: View {
                 found.latitude = before.latitude
                 found.longitude = before.longitude
                 found.radius = before.radius
-                try? ctx.save()
+                ctx.saveOrReport()
                 Task { @MainActor in service.refreshMonitoredPlaces() }
             }
         }
@@ -295,16 +273,13 @@ struct LieuxView: View {
     private var savedPlacesSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if places.isEmpty {
-                PLTCard {
-                    PLTEmptyState(symbol: "mappin.and.ellipse",
-                                  title: "Aucun lieu pour l'instant.",
-                                  message: "Ajoute ton taf ou ta fac. Dès que t'y es, je note tes heures tout seul. Tout reste sur ton tel.",
-                                  actionTitle: "Ajouter un lieu",
-                                  action: {
-                                      configureCurrentWorkplace = false
-                                      showsAdd = true
-                                  })
-                }
+                PLTEmptyState(symbol: "mappin.and.ellipse", title: "Aucun lieu",
+                              message: "Tes heures se notent quand tu y es.",
+                              actionTitle: "Ajouter un lieu",
+                              action: {
+                                  configureCurrentWorkplace = false
+                                  showsAdd = true
+                              })
             } else {
                 PLTSectionHeader(title: "Tes lieux")
                 PLTListGroup {
@@ -330,29 +305,8 @@ struct LieuxView: View {
                 }
                 if places.count >= 2 {
                     Button("Fusionner deux lieux") { showsMerge = true }
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .accessibilityLabel("Fusionner deux lieux")
+                        .buttonStyle(.pltText)
                 }
-                Text("Touche un lieu pour voir ses sessions et régler son nom, son rayon et son type.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
-        }
-    }
-
-    private var howItCountsSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Comment ça compte")
-            PLTCard {
-                HStack(spacing: Theme.Spacing.s) {
-                    PLTChip("Taf", kind: .work)
-                    PLTChip("Cours", kind: .study)
-                    PLTChip("Courses", kind: .errand)
-                }
-                Text("Taf et cours comptent dans tes heures. Les courses sont notées mais jamais comptées, pour pas gonfler ta paie par erreur.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -360,9 +314,8 @@ struct LieuxView: View {
     private func subtitle(for place: Place) -> String {
         let category = place.alsoWorksHere && place.type == .courses ? "Courses et travail" : place.type.title
         let notCounted = place.type == .courses && !place.alsoWorksHere ? ", pas compté" : ""
-        let first = "\(category), rayon \(Int(place.radius.rounded())) m\(notCounted)"
         let last = PlaceFormat.lastVisit(place.sessions.map(\.startDate).max(), now: Date(), calendar: .current)
-        return first + "\n" + last
+        return "\(category)\(notCounted)\n\(last)"
     }
 
     private func requestLocation() {

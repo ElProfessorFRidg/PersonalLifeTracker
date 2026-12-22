@@ -54,8 +54,7 @@ struct CongesEditSheet: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: isNew ? "Poser un congé" : "Ton congé") {
-                kindSection
-                datesSection
+                mainSection
                 if !issues.isEmpty {
                     VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                         ForEach(Array(issues.enumerated()), id: \.offset) { item in
@@ -63,7 +62,6 @@ struct CongesEditSheet: View {
                         }
                     }
                 }
-                noteSection
                 Button("Enregistrer") {
                     onSave(startDay, endDay, kind, note)
                     dismiss()
@@ -93,61 +91,33 @@ struct CongesEditSheet: View {
         }
     }
 
-    private var kindSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Type")
-            PLTCard {
-                HStack {
-                    Text("Nature")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer(minLength: Theme.Spacing.s)
-                    Picker("Nature du congé", selection: $kind) {
-                        ForEach(LeaveKindChoice.allCases, id: \.self) { (k: LeaveKindChoice) in
-                            Text(k.title).tag(k)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                }
-                .frame(minHeight: 44)
-            }
-            if !kind.consumesBalance {
-                Text("Ce type ne retire rien à ton solde de congés payés.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
-        }
+    private var countText: String {
+        let unit: String = params.unit == .ouvrable ? "ouvrables" : "ouvrés"
+        let days: String = DonneesText.plural(countedDays, "jour", "jours")
+        let base: String = kind.consumesBalance ? "\(days) en jours \(unit), fériés non retirés" : "\(days), hors solde de congés payés"
+        return base
     }
 
-    private var datesSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Dates")
-            PLTCard {
-                DatePicker("Premier jour", selection: $startDay, displayedComponents: .date)
-                    .font(.body)
-                    .frame(minHeight: 44)
-                    .onChange(of: startDay) { (_: Date, newValue: Date) in
-                        if endDay < newValue { endDay = newValue }
-                    }
-                DatePicker("Dernier jour", selection: $endDay, displayedComponents: .date)
-                    .font(.body)
-                    .frame(minHeight: 44)
+    private var mainSection: some View {
+        PLTCard {
+            PLTPickerRow("Type", selection: $kind) {
+                ForEach(LeaveKindChoice.allCases, id: \.self) { (k: LeaveKindChoice) in
+                    Text(k.title).tag(k)
+                }
             }
-            Text("\(CongesFormat.days(Double(countedDays))) décompté\(countedDays >= 2 ? "s" : "") en \(params.unit == .ouvrable ? "jours ouvrables" : "jours ouvrés"). Estimation : les jours fériés ne sont pas retirés.")
+            DatePicker("Premier jour", selection: $startDay, displayedComponents: .date)
+                .frame(minHeight: 44)
+                .onChange(of: startDay) { (_: Date, newValue: Date) in
+                    if endDay < newValue { endDay = newValue }
+                }
+            DatePicker("Dernier jour", selection: $endDay, displayedComponents: .date)
+                .frame(minHeight: 44)
+            Text(countText)
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(palette.textSecondary)
-        }
-    }
-
-    private var noteSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Note")
-            PLTCard {
-                TextField("Facultatif", text: $note)
-                    .font(.body)
-                    .frame(minHeight: 44)
-                    .accessibilityLabel("Note du congé")
-            }
+            TextField("Note (facultatif)", text: $note)
+                .textFieldStyle(.plt)
+                .accessibilityLabel("Note du congé")
         }
     }
 }

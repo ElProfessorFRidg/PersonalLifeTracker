@@ -2,6 +2,7 @@ import SwiftUI
 import Charts
 
 struct BLRegularityView: View {
+    @Environment(\.palette) private var palette
     @State private var weeks: Int = 4
     @State private var activity: ActivityType = .work
 
@@ -27,19 +28,19 @@ struct BLRegularityView: View {
     private func content(_ facts: AppFacts) -> some View {
         let r: BLRegularity = BilansStats.regularity(facts: facts, activity: activity, weeks: weeks, now: Date(), calendar: Calendar.current)
         if r.sample < BilansStats.minimumSample {
-            PLTEmptyState(symbol: "chart.bar", title: "Pas assez de données",
-                          message: "\(r.sample) session(s) confirmée(s) sur la période, il en faut \(BilansStats.minimumSample).")
+            CTEmpty(symbol: "chart.bar", title: "\(r.sample) sur \(BilansStats.minimumSample) sessions confirmées nécessaires")
         } else {
             StatTile(label: "Arrivée par rapport au prévu", value: arrivalText(r),
-                     note: "Médiane sur \(r.plannedSample) session(s) avec un créneau", tone: activity.tone)
+                     note: "Médiane sur \(DonneesText.plural(r.plannedSample, "créneau", "créneaux"))", tone: activity.tone)
             StatTile(label: "Session moyenne", value: Formatting.duration(minutes: r.meanDurationMinutes),
-                     note: "\(String(format: "%.1f", r.daysPerWeek)) jours par semaine, sur \(r.sample) sessions", tone: activity.tone)
+                     note: "\(String(format: "%.1f", r.daysPerWeek).replacingOccurrences(of: ".", with: ",")) jours par semaine, sur \(r.sample) sessions", tone: activity.tone)
             chart(r)
             PLTListGroup {
                 ForEach(r.weekdays) { row in
                     PLTRow(title: BilansStats.weekdayNames[row.id - 1].capitalized,
-                           subtitle: "\(row.count) session(s), \(Formatting.duration(minutes: row.meanDuration))",
-                           value: "\(Formatting.clock(minutesFromMidnight: row.meanArrival)) à \(Formatting.clock(minutesFromMidnight: row.meanDeparture))")
+                           subtitle: "\(DonneesText.plural(row.count, "session", "sessions")), \(Formatting.duration(minutes: row.meanDuration))",
+                           value: "\(Formatting.clock(minutesFromMidnight: row.meanArrival)) à \(Formatting.clock(minutesFromMidnight: row.meanDeparture))",
+                           showsSeparator: row.id != r.weekdays.last?.id)
                 }
             }
         }
@@ -52,10 +53,13 @@ struct BLRegularityView: View {
     }
 
     private func chart(_ r: BLRegularity) -> some View {
-        Chart(r.weekdays) { row in
-            BarMark(x: .value("Jour", String(BilansStats.weekdayNames[row.id - 1].prefix(3))),
-                    y: .value("Heures", Double(row.meanDuration) / 60))
+        let names: [String] = BilansStats.weekdayNames.map { String($0.prefix(3)).capitalized }
+        return Chart(r.weekdays) { row in
+            BarMark(x: .value("Jour", names[row.id - 1]),
+                    y: .value("Heures", Double(row.meanDuration) / 60), width: .fixed(22))
+                .foregroundStyle(activity.tone.color(palette))
         }
+        .chartXScale(domain: names)
         .frame(height: 160)
         .accessibilityLabel("Durée moyenne par jour de la semaine")
     }

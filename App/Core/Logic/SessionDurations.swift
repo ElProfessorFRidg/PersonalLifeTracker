@@ -56,8 +56,10 @@ enum SessionDurations {
     }
 
     /// Borne retenue : l'arrondi hors zone de doute, le choix de l'utilisateur dans la zone de doute (nil sans choix).
-    /// Un choix enregistré pour une borne qui n'est pas en zone de doute est ignoré.
+    /// Un choix enregistré pour une borne qui n'est pas en zone de doute est ignoré,
+    /// sauf s'il est égal à l'heure exacte : c'est la réponse « heure exacte » pour cette session.
     static func resolvedBound(exact: Date, chosen: Date?, calendar: Calendar) -> Date? {
+        if let kept = chosen, kept == exact { return exact }
         switch normalizedBound(exact, calendar: calendar) {
         case .rounded(let d): return d
         case .doubt: return chosen

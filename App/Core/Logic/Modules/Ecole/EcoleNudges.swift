@@ -155,6 +155,6 @@ enum EcoleNudges {
         let soon: Bool = first.shift.start.timeIntervalSince(now) <= 48 * 3600
         return ModuleNudge(id: "class_work_tradeoff-\(first.id)", moduleID: "class_work_tradeoff", priority: soon ? 100 : 70,
                            symbol: "arrow.left.arrow.right", tone: .study, title: "Taf et cours en même temps",
-                           message: "\(Formatting.dayTitle(first.shift.start, calendar: calendar)), à \(Formatting.clock(first.shift.start, calendar: calendar)).")
+                           message: "\(DonneesText.dayTitle(first.shift.start, calendar: calendar)), à \(Formatting.clock(first.shift.start, calendar: calendar)).")
     }
 }

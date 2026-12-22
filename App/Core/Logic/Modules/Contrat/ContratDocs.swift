@@ -122,6 +122,19 @@ enum ContratDocs {
             case .trial: return "Fin d'essai"
             }
         }
+
+        /// Pour un sélecteur à trois segments : ne doit pas être tronqué.
+        var shortTitle: String {
+            switch self {
+            case .raise: return "Augmentation"
+            case .hours: return "Mes heures"
+            case .trial: return "Fin d'essai"
+            }
+        }
+    }
+
+    private static func decimal(_ value: Double) -> String {
+        return String(format: "%.2f", value).replacingOccurrences(of: ".", with: ",")
     }
 
     static func interviewFacts(model: InterviewModel, facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
@@ -141,12 +154,12 @@ enum ContratDocs {
         case .raise:
             if let c = contract, let rate = facts.hourlyGross(on: now, contract: c) {
                 let gap: Double = (rate - ContratLaw.smicHourlyGross) / ContratLaw.smicHourlyGross * 100
-                lines.append("Taux actuel : \(String(format: "%.2f", rate)) brut, soit \(Int(gap.rounded())) % d'écart avec le SMIC (\(String(format: "%.2f", ContratLaw.smicHourlyGross))).")
+                lines.append("Taux actuel : \(decimal(rate)) brut, soit \(Int(gap.rounded())) % d'écart avec le SMIC (\(decimal(ContratLaw.smicHourlyGross))).")
             }
         case .hours:
             if let c = contract, c.weeklyHours > 0 {
                 let over: Int = weekly.filter { Double($0) > c.weeklyHours * 60 }.count
-                lines.append("Quota du contrat : \(Formatting.duration(minutes: Int(c.weeklyHours * 60))). Dépassé \(over) semaines sur 4.")
+                lines.append("Quota du contrat : \(Formatting.duration(minutes: Int(c.weeklyHours * 60))). Dépassé \(DonneesText.plural(over, "semaine", "semaines")) sur 4.")
             }
             lines.append("Un changement d'heures passe par un accord des deux côtés, à vérifier dans ton contrat.")
         case .trial:

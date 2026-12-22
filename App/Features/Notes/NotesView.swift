@@ -12,8 +12,6 @@ struct NoteEditTarget: Identifiable {
 /// Écran `notes` (section 39) : notes de journée par jour, recherche par texte ou tag, modification et suppression annulables.
 /// Poussé dans une NavigationStack existante.
 struct NotesView: View {
-    @Environment(\.palette) private var palette
-
     private let store: DayNoteStore = DayNoteStore.shared
 
     @State private var query: String = ""
@@ -26,36 +24,27 @@ struct NotesView: View {
         let found: [DayNote] = DayNotesRules.search(all, query: query)
         let groups: [DayNoteGroup] = DayNotesRules.groupedByDay(found, calendar: calendar)
         return PLTScreen(title: "Notes de journée") {
-            TextField("Chercher dans tes notes", text: $query)
-                .font(.body)
-                .padding(Theme.Spacing.m)
-                .frame(minHeight: 44, alignment: .leading)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                .accessibilityLabel("Chercher dans tes notes")
-
-            Button {
-                target = NoteEditTarget(id: UUID(), noteID: nil, day: Date(), sessionUID: nil)
-            } label: {
-                Label("Ajouter une note", systemImage: "plus")
+            if all.isEmpty {
+                PLTEmptyState(symbol: "note.text", title: "Pas encore de note", message: "Une phrase par jour suffit.",
+                              actionTitle: "Ajouter une note", action: { addNote() })
+            } else {
+                DOAddButton(title: "Ajouter une note") { addNote() }
+                TextField("Chercher dans tes notes", text: $query)
+                    .textFieldStyle(.plt)
+                    .accessibilityLabel("Chercher dans tes notes")
             }
-            .buttonStyle(.pltPrimary)
 
             if all.isEmpty {
-                PLTEmptyState(symbol: "note.text",
-                              title: "Pas encore de note",
-                              message: "Une phrase par journée suffit : un rush, un client, une formation. Tu peux y ajouter des tags.")
+                EmptyView()
             } else if groups.isEmpty {
-                PLTEmptyState(symbol: "magnifyingglass",
-                              title: "Aucun résultat",
-                              message: "Aucune note ne contient « \(query) ».")
+                DOMention(text: "Aucune note ne contient « \(query) ».")
             } else {
                 ForEach(groups, id: \.day) { (group: DayNoteGroup) in
                     VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        PLTSectionHeader(title: Formatting.dayTitle(group.day, calendar: calendar))
+                        PLTSectionHeader(title: DonneesText.dayTitle(group.day, calendar: calendar))
                         PLTListGroup {
                             ForEach(Array(group.notes.enumerated()), id: \.element.id) { item in
-                                PLTRow(symbol: "note.text",
-                                       title: item.element.text,
+                                PLTRow(title: item.element.text,
                                        subtitle: subtitle(item.element),
                                        showsChevron: true,
                                        showsSeparator: item.offset < group.notes.count - 1,
@@ -72,6 +61,10 @@ struct NotesView: View {
         .sheet(item: $target) { (t: NoteEditTarget) in
             NoteEditSheet(target: t)
         }
+    }
+
+    private func addNote() {
+        target = NoteEditTarget(id: UUID(), noteID: nil, day: Date(), sessionUID: nil)
     }
 
     private func subtitle(_ note: DayNote) -> String? {
