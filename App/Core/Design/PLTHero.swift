@@ -99,7 +99,7 @@ struct PLTHeroFigure: View {
         let isWords: Bool = value.rangeOfCharacter(from: .decimalDigits) == nil
         let points: CGFloat = isWords ? min(figureSize * 0.63, 60) : min(size == .timer ? timerSize : figureSize, 96)
         return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-            Text(isWords ? value : value.replacingOccurrences(of: " ", with: "\u{00A0}"))
+            Text(isWords ? Self.spaced(value, by: points * 0.1) : AttributedString(value.replacingOccurrences(of: " ", with: "\u{00A0}")))
                 .font(isWords ? .system(size: points, weight: .bold, design: .rounded)
                               : .system(size: points, weight: .bold, design: .rounded).monospacedDigit())
                 .contentTransition(.numericText())
@@ -113,6 +113,20 @@ struct PLTHeroFigure: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// L'arrondi gras resserre trop les espaces à cette taille : les mots se collent.
+    private static func spaced(_ text: String, by width: CGFloat) -> AttributedString {
+        var result = AttributedString()
+        for (index, word) in text.split(separator: " ", omittingEmptySubsequences: false).enumerated() {
+            if index > 0 {
+                var space = AttributedString(" ")
+                space.swiftUI.kern = width
+                result += space
+            }
+            result += AttributedString(String(word))
+        }
+        return result
     }
 }
 
