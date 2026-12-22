@@ -1,0 +1,758 @@
+Accueil	action	Activité
+Accueil	action	Ajouter
+Accueil	action	Ajouter un lieu
+Accueil	action	Annuler
+Accueil	action	Arrêter
+Accueil	action	Arrêter la session ?
+Accueil	action	Choisir l'heure
+Accueil	action	Fermer
+Accueil	action	Heure de fin
+Accueil	action	Lieu
+Accueil	action	Oui, c'est bon
+Accueil	action	Pas maintenant
+Accueil	action	Plus tard
+Accueil	action	Pourquoi cette carte ?
+Accueil	action	Voir les autres (\(othersCount))
+Accueil	feuille	DemarrerSheet
+Accueil	feuille	DouteView
+Accueil	feuille	RecoveryCustomTimeSheet
+Accueil	feuille	SessionAjoutView
+Accueil	ligne	Revoir tes sessions
+Accueil	vers	ModuleScreenHost
+Accueil	vers	ReglagesView
+Accueil	vers	SessionDetailView
+Accueil	vers	SessionsView
+Accueil	vers	WeeklyReviewView
+Calendrier	action	Ajouter l'épreuve
+Calendrier	action	Annuler
+Calendrier	action	Date et heure
+Calendrier	action	Dernier jour
+Calendrier	action	Durée minimale
+Calendrier	action	Enregistrer
+Calendrier	action	Fermer
+Calendrier	action	Masquer le compte à rebours aujourd'hui
+Calendrier	action	Me prévenir sous
+Calendrier	action	Moment
+Calendrier	action	Notification la veille à 20:00
+Calendrier	action	Premier jour
+Calendrier	action	Retirer
+Calendrier	action	Retirer la période
+Calendrier	action	Retirer la période ?
+Calendrier	action	Source : \((url.host ?? 
+Calendrier	action	Supprimer
+Calendrier	action	Supprimer cette pause
+Calendrier	action	Supprimer cette pause ?
+Calendrier	action	Zone
+Calendrier	action	Zone scolaire
+Calendrier	feuille	ExamPeriodSheet
+Calendrier	feuille	SchoolBreakEditSheet
+Calendrier	ligne	Plus (\(hidden))
+Calendrier	ligne	Pour dormir, au plus
+Calendrier	ligne	Tu finis
+Calendrier	ligne	Tu reprends
+Calendrier	ligne	\(DonneesText.capitalized(range)), \(zoneText)\(status)
+Calendrier	ligne	\(start) à \(end)
+Conges	action	Annuler
+Conges	action	Dernier jour
+Conges	action	Début de période
+Conges	action	Employeur
+Conges	action	Enregistrer
+Conges	action	Fermer
+Conges	action	Poser un congé
+Conges	action	Premier jour
+Conges	action	Remettre les valeurs par défaut
+Conges	action	Règles de calcul
+Conges	action	Supprimer
+Conges	action	Supprimer ce congé
+Conges	action	Supprimer ce congé ?
+Conges	action	Type
+Conges	action	Unité de décompte
+Conges	feuille	CongesParamsSheet
+Conges	vers	EmploiView
+ContratHeures	action	Alerte de quota
+ContratHeures	action	Employeur
+ContratHeures	action	Fermer
+ContratHeures	action	Quand le quota est atteint
+ContratHeures	action	À 1 h restante
+ContratHeures	action	À 2 h restantes
+ContratHeures	feuille	ContratEditView
+ContratHeures	ligne	Alerte de quota
+ContratHeures	ligne	Heures d'avance
+ContratHeures	ligne	Heures en plus ce mois-ci
+ContratHeures	ligne	Heures à rattraper
+ContratHeures	ligne	S\(w.isoWeek), \(rangeText(w))
+ContratHeures	ligne	Écarts avec le contrat
+ContratHeures	vers	EmploiView
+Diagnostic	action	Analyser
+Diagnostic	action	Annuler
+Diagnostic	action	Filtre du journal
+Diagnostic	action	Jour
+Diagnostic	action	Lieu
+Diagnostic	action	Ouvrir les réglages iOS
+Diagnostic	action	Relancer la surveillance
+Diagnostic	action	Relancer le suivi
+Diagnostic	action	Session
+Diagnostic	action	Vider le journal
+Diagnostic	action	Vider le journal ?
+Diagnostic	ligne	Pourquoi j'ai raté ça ?
+Diagnostic	ligne	\(cause.explanation) \(cause.confidence.title).
+Diagnostic	vers	DepannageView
+Diagnostic	vers	SessionDetailView
+Emploi	action	Ajouter un autre employeur
+Emploi	action	Ajouter un contrat
+Emploi	action	Annuler
+Emploi	action	Date de fin
+Emploi	action	Début
+Emploi	action	Enregistrer
+Emploi	action	Fermer
+Emploi	action	Fin
+Emploi	action	Fin de l'essai
+Emploi	action	Période d'essai
+Emploi	action	Supprimer
+Emploi	action	Supprimer ce contrat
+Emploi	action	Supprimer ce contrat ?
+Emploi	action	Supprimer cet employeur
+Emploi	action	Supprimer cet employeur ?
+Emploi	action	Type
+Emploi	feuille	ContratEditView
+Emploi	feuille	EmployeurEditView
+Emploi	feuille	IndemniteInfoSheet
+Emploi	ligne	Début
+Emploi	ligne	Fin
+Emploi	ligne	Heures par semaine
+Emploi	ligne	Indemnité de fin
+Emploi	ligne	Lieux rattachés
+Emploi	ligne	Papiers à demander
+Emploi	ligne	Passer en CDI
+Emploi	ligne	Renouveler le contrat
+Emploi	ligne	Taux horaire brut
+Emploi	ligne	Type
+Emploi	ligne	\(c.kind.title), \(EmploiFormat.date(c.startDate))
+Fonctionnalites	action	Activer
+Fonctionnalites	action	Fermer
+Fonctionnalites	action	Tout activer
+Fonctionnalites	action	Tout couper
+Fonctionnalites	feuille	ModuleChangeSheet
+Fonctionnalites	vers	ModuleDetailView
+Fonctionnalites	vers	ModuleScreenHost
+Lieux	action	Agrandir ce lieu
+Lieux	action	Ajouter un lieu
+Lieux	action	Annuler
+Lieux	action	Appliquer
+Lieux	action	Autre
+Lieux	action	Choisir « \(guess.title) »
+Lieux	action	Enregistrer ce lieu
+Lieux	action	Enregistrer le lieu
+Lieux	action	Fermer
+Lieux	action	Fusionner
+Lieux	action	Fusionner deux lieux
+Lieux	action	Identifier les lieux avec Plans
+Lieux	action	Ignorer
+Lieux	action	Ignorer ce lieu
+Lieux	action	Ignorer ce point
+Lieux	action	J'y travaille aussi
+Lieux	action	Je travaille et je fais mes courses ici
+Lieux	action	Mon taf
+Lieux	action	Mon école
+Lieux	action	Ne pas agrandir
+Lieux	action	Relancer la recherche
+Lieux	action	Revoir les lieux ignorés
+Lieux	action	Supprimer ce lieu
+Lieux	action	Supprimer ce lieu ?
+Lieux	action	Type
+Lieux	action	Type de lieu
+Lieux	feuille	LieuAjoutView
+Lieux	feuille	LieuFusionView
+Lieux	ligne	Fusionner avec un autre lieu
+Lieux	ligne	Supprimer ce lieu
+Lieux	vers	LieuDetailView
+Lieux	vers	SessionDetailView
+Modules/Bilans	action	Absence d'au moins
+Modules/Bilans	action	Activité
+Modules/Bilans	action	Ajouter
+Modules/Bilans	action	Avec une date de fin
+Modules/Bilans	action	C'est lu
+Modules/Bilans	action	Coucher
+Modules/Bilans	action	Jour
+Modules/Bilans	action	Jusqu'au
+Modules/Bilans	action	Lever
+Modules/Bilans	action	Lieu
+Modules/Bilans	action	Masquer montants et lieux au partage
+Modules/Bilans	action	Partager le bilan
+Modules/Bilans	action	Période
+Modules/Bilans	action	Période précédente
+Modules/Bilans	action	Période suivante
+Modules/Bilans	action	Rappel la veille
+Modules/Bilans	action	Semaine
+Modules/Bilans	action	Tendance
+Modules/Bilans	action	Une seule fois
+Modules/Bilans	action	Événement suivant
+Modules/Bilans	ligne	\(DonneesText.plural(row.count, 
+Modules/Bilans	vers	SessionDetailView
+Modules/Contrat	action	Ajouter
+Modules/Contrat	action	Ajouter au \(day)
+Modules/Contrat	action	Ajouter un employeur
+Modules/Contrat	action	Annuler
+Modules/Contrat	action	Année
+Modules/Contrat	action	C'est un CDD
+Modules/Contrat	action	Compté comme temps de travail
+Modules/Contrat	action	Date
+Modules/Contrat	action	Date de naissance
+Modules/Contrat	action	Durée
+Modules/Contrat	action	Début
+Modules/Contrat	action	Début de soirée
+Modules/Contrat	action	Effacer ma date
+Modules/Contrat	action	Enregistrer
+Modules/Contrat	action	Enregistrer la journée
+Modules/Contrat	action	Exporter en texte
+Modules/Contrat	action	Fin
+Modules/Contrat	action	Je suis en retard
+Modules/Contrat	action	Jour
+Modules/Contrat	action	Ma limite de dimanches
+Modules/Contrat	action	Me prévenir à partir de
+Modules/Contrat	action	Mois
+Modules/Contrat	action	OK
+Modules/Contrat	action	Partager
+Modules/Contrat	action	Partager la fiche
+Modules/Contrat	action	Partager la fiche à signer
+Modules/Contrat	action	Partager les questions
+Modules/Contrat	action	Payé ?
+Modules/Contrat	action	Prévenir \(c.name)
+Modules/Contrat	action	Période d'essai
+Modules/Contrat	action	Rôle
+Modules/Contrat	action	Semaine
+Modules/Contrat	action	Source : \(source.title)
+Modules/Contrat	action	Sujet
+Modules/Contrat	action	Supprimer
+Modules/Contrat	action	Supprimer \(what) ?
+Modules/Contrat	action	Supprimer ce contact ?
+Modules/Contrat	action	Type
+Modules/Contrat	action	Voir mes repères
+Modules/Contrat	action	\(Formatting.dayTitle(day.date, calendar: Calendar.current)) validé par le tuteur
+Modules/Contrat	action	message.fill
+Modules/Contrat	action	phone.fill
+Modules/Contrat	ligne	Dimanches travaillés
+Modules/Contrat	ligne	Jours fériés travaillés
+Modules/Contrat	ligne	Nuits (22 h à 6 h)
+Modules/Contrat	ligne	Plus longue série de jours
+Modules/Contrat	ligne	Soirées (après \(eveningHour) h)
+Modules/Contrat	ligne	Week-ends travaillés
+Modules/Contrat	ligne	\(e.role), \(e.organisation)
+Modules/Contrat	ligne	\(facts.place(t.fromPlace)?.name ?? 
+Modules/Donnees	action	Afficher les lieux
+Modules/Donnees	action	Annuler
+Modules/Donnees	action	Arrêter
+Modules/Donnees	action	Au
+Modules/Donnees	action	Aucun des deux
+Modules/Donnees	action	Changer de dossier
+Modules/Donnees	action	Créer le PDF
+Modules/Donnees	action	Demander
+Modules/Donnees	action	Du
+Modules/Donnees	action	Déverrouiller
+Modules/Donnees	action	Fermer
+Modules/Donnees	action	Lancer le mode démo
+Modules/Donnees	action	Masquer dans le sélecteur d'apps
+Modules/Donnees	action	Masquer en enregistrement d'écran
+Modules/Donnees	action	Ne plus sauvegarder dans ce dossier ?
+Modules/Donnees	action	Ne plus utiliser ce dossier
+Modules/Donnees	action	Non
+Modules/Donnees	action	Oui, c'est ça
+Modules/Donnees	action	Ouvrir Raccourcis
+Modules/Donnees	action	Passer le rodage
+Modules/Donnees	action	Période
+Modules/Donnees	action	Remettre aussi les anciennes valeurs
+Modules/Donnees	action	Seulement les sessions confirmées
+Modules/Donnees	action	Signal
+Modules/Donnees	action	Verrouiller
+Modules/Donnees	action	Vérifier
+Modules/Donnees	feuille	BackupPreviewSheet
+Modules/Donnees	feuille	LieuAjoutView
+Modules/Donnees	ligne	Contrats, planning, congés à ajouter
+Modules/Donnees	ligne	Dans le fichier
+Modules/Donnees	ligne	Importer un export JSON
+Modules/Donnees	ligne	Lieux à ajouter
+Modules/Donnees	ligne	Moins de \(DataTrustRules.placeMinimum) sessions en \(DataTrustRules.placeDays) jours
+Modules/Donnees	ligne	Sessions à ajouter
+Modules/Donnees	vers	FolderBackupView
+Modules/Donnees	vers	SessionDetailView
+Modules/Echanges	action	Ajouter
+Modules/Echanges	action	Ajouter \(DonneesText.plural(events.count, 
+Modules/Echanges	action	Ajouter le créneau
+Modules/Echanges	action	Ajouter le remplacement
+Modules/Echanges	action	Ajouter « \(p.name) » à ton planning prévu ?
+Modules/Echanges	action	Ajouter à mon planning
+Modules/Echanges	action	Annuler
+Modules/Echanges	action	Autoriser la lecture du calendrier
+Modules/Echanges	action	Avant le
+Modules/Echanges	action	C'est un remplacement
+Modules/Echanges	action	Compter les journées entières
+Modules/Echanges	action	Date du créneau
+Modules/Echanges	action	Durée
+Modules/Echanges	action	Durée d'un créneau
+Modules/Echanges	action	Début
+Modules/Echanges	action	Début du créneau
+Modules/Echanges	action	Effacer
+Modules/Echanges	action	Enregistrer
+Modules/Echanges	action	Fin
+Modules/Echanges	action	Heures visées
+Modules/Echanges	action	J'ai accepté : ajouter au planning
+Modules/Echanges	action	Jour
+Modules/Echanges	action	Ne pas importer
+Modules/Echanges	action	Non merci
+Modules/Echanges	action	Noter l'échange
+Modules/Echanges	action	Ouvrir les réglages
+Modules/Echanges	action	Ouvrir un fichier
+Modules/Echanges	action	Retirer mes créneaux de ce jour
+Modules/Echanges	action	Semaine
+Modules/Echanges	action	Semaine du planning
+Modules/Echanges	action	Statut
+Modules/Echanges	action	Supprimer
+Modules/Echanges	action	Échéance pour rendre
+Modules/Echanges	action	Éviter le dimanche
+Modules/Echanges	ligne	\(DonneesText.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))
+Modules/Echanges	vers	EmploiView
+Modules/Echanges	vers	PlanningImportView
+Modules/Ecole	action	Annuler
+Modules/Ecole	action	C'est réglé
+Modules/Ecole	action	Début
+Modules/Ecole	action	Enregistrer
+Modules/Ecole	action	Fermer
+Modules/Ecole	action	Fin
+Modules/Ecole	action	Importer un fichier .ics
+Modules/Ecole	action	Jour
+Modules/Ecole	action	Lieu
+Modules/Ecole	action	Me le rappeler
+Modules/Ecole	action	Mes absences
+Modules/Ecole	action	Mettre 2 semaines au planning
+Modules/Ecole	action	Semaine
+Modules/Ecole	action	Semaine en cours
+Modules/Ecole	action	Supprimer
+Modules/Ecole	action	Supprimer ce cours de la semaine type ?
+Modules/Ecole	ligne	Ajouter un cours
+Modules/Ecole	ligne	Cours
+Modules/Ecole	ligne	Créneaux de révision
+Modules/Ecole	ligne	Régler ma période
+Modules/Ecole	ligne	Révision visée
+Modules/Ecole	ligne	Sommeil et vie quotidienne
+Modules/Ecole	ligne	Trajets de cours
+Modules/Ecole	ligne	Vérifier mes cours
+Modules/Ecole	vers	CreneauxRevisionView
+Modules/Ecole	vers	ExamModeView
+Modules/Ecole	vers	SchoolTimetableView
+Modules/Horaires	action	Accepter
+Modules/Horaires	action	Ajouter
+Modules/Horaires	action	Ajouter \(DonneesText.plural(items.count, 
+Modules/Horaires	action	Ajouter ces créneaux prévus ?
+Modules/Horaires	action	Ajouter à mon planning
+Modules/Horaires	action	Alerte au-dessus de
+Modules/Horaires	action	Annuler
+Modules/Horaires	action	Au
+Modules/Horaires	action	Bloquer
+Modules/Horaires	action	Ce n'est pas un motif
+Modules/Horaires	action	Cette semaine c'est la \(HorRotationRules.letter(index))
+Modules/Horaires	action	Changer la date
+Modules/Horaires	action	Changer la semaine en cours
+Modules/Horaires	action	Créer la rotation
+Modules/Horaires	action	Créneaux comparables exigés
+Modules/Horaires	action	De
+Modules/Horaires	action	Du
+Modules/Horaires	action	Effacer la date
+Modules/Horaires	action	Impossible pour moi
+Modules/Horaires	action	Journée entière
+Modules/Horaires	action	Jours concernés
+Modules/Horaires	action	Le proposer de nouveau
+Modules/Horaires	action	Longueur du cycle
+Modules/Horaires	action	Mon repère
+Modules/Horaires	action	Planning reçu le
+Modules/Horaires	action	Préremplir
+Modules/Horaires	action	Regarder sur
+Modules/Horaires	action	Remettre l'ancien
+Modules/Horaires	action	Remettre l'ancien planning
+Modules/Horaires	action	Remettre les anciens créneaux dans ton planning ?
+Modules/Horaires	action	Semaine
+Modules/Horaires	action	Source
+Modules/Horaires	action	Supprimer
+Modules/Horaires	action	Supprimer la rotation
+Modules/Horaires	action	Tolérance
+Modules/Horaires	action	Valider
+Modules/Horaires	action	À
+Modules/Horaires	ligne	Quand as-tu reçu ce planning ?
+Modules/Horaires	vers	EmploiView
+Modules/Horaires	vers	PlanningImportView
+Modules/Paie	action	Ajouter ce créneau
+Modules/Paie	action	Ajouter l'objectif
+Modules/Paie	action	Ajouter la catégorie
+Modules/Paie	action	Ajouter à \(goal.name)
+Modules/Paie	action	Alerte après
+Modules/Paie	action	Catégorie
+Modules/Paie	action	Clôture le dernier jour du mois
+Modules/Paie	action	Comparer
+Modules/Paie	action	Date
+Modules/Paie	action	Date cible
+Modules/Paie	action	Durée
+Modules/Paie	action	Début
+Modules/Paie	action	Enregistrer
+Modules/Paie	action	Enregistrer le montant
+Modules/Paie	action	Enregistrer les heures
+Modules/Paie	action	Fiche de paie
+Modules/Paie	action	J'ai une date cible
+Modules/Paie	action	Jour
+Modules/Paie	action	Jour de clôture
+Modules/Paie	action	Jour du virement
+Modules/Paie	action	Marquer remboursé
+Modules/Paie	action	Me rappeler 3 jours avant
+Modules/Paie	action	Me rappeler de vérifier le virement
+Modules/Paie	action	Mettre de côté
+Modules/Paie	action	Mode
+Modules/Paie	action	Mois
+Modules/Paie	action	Mois du virement
+Modules/Paie	action	Montant
+Modules/Paie	action	Nouvelle catégorie
+Modules/Paie	action	Partager le message
+Modules/Paie	action	Partager le relevé (CSV)
+Modules/Paie	action	Partager le tableau et un message
+Modules/Paie	action	Prendre en compte
+Modules/Paie	action	Préparation ou attente par session
+Modules/Paie	action	Période
+Modules/Paie	action	Remboursable
+Modules/Paie	action	Semaine
+Modules/Paie	action	Si ça tombe un week-end ou un férié
+Modules/Paie	action	Supprimer
+Modules/Paie	action	Supprimer ce frais ?
+Modules/Paie	action	Supprimer cet objectif ?
+Modules/Paie	action	Voir ma convention
+Modules/Paie	action	Vérifier sur impots.gouv.fr
+Modules/Paie	action	À partir de
+Modules/Paie	ligne	Brut de base
+Modules/Paie	ligne	Ce que tu touches ce mois-ci
+Modules/Paie	ligne	Déjà fait (net)
+Modules/Paie	ligne	Dépenses prévues
+Modules/Paie	ligne	Encore à faire (net)
+Modules/Paie	ligne	Frais et trajets
+Modules/Paie	ligne	Frais notés
+Modules/Paie	ligne	Heures travaillées
+Modules/Paie	ligne	Majorations
+Modules/Paie	ligne	Mis de côté
+Modules/Paie	ligne	Net estimé
+Modules/Paie	ligne	Primes par heure ou jour
+Modules/Paie	ligne	Période d'avant
+Modules/Paie	ligne	Trajet et préparation
+Modules/Quotidien	action	Ajouter
+Modules/Quotidien	action	Annuler
+Modules/Quotidien	action	Après l'arrivée
+Modules/Quotidien	action	Arrêter
+Modules/Quotidien	action	Avant le début
+Modules/Quotidien	action	Avant ton premier créneau
+Modules/Quotidien	action	C'est normal
+Modules/Quotidien	action	C'était dur aujourd'hui
+Modules/Quotidien	action	Cause
+Modules/Quotidien	action	Compter ces journées
+Modules/Quotidien	action	Couper
+Modules/Quotidien	action	Couper les notifications avec Raccourcis
+Modules/Quotidien	action	Dernier jour
+Modules/Quotidien	action	Durée
+Modules/Quotidien	action	Départ
+Modules/Quotidien	action	Effacer
+Modules/Quotidien	action	Effacer l'historique
+Modules/Quotidien	action	Effacer l'historique ?
+Modules/Quotidien	action	Enregistrer ce pointage
+Modules/Quotidien	action	Fermer
+Modules/Quotidien	action	Finalement non
+Modules/Quotidien	action	Garder
+Modules/Quotidien	action	Heure automatique
+Modules/Quotidien	action	Heures silencieuses
+Modules/Quotidien	action	J'ai une date de départ
+Modules/Quotidien	action	J'arrive dans
+Modules/Quotidien	action	Jamais avant
+Modules/Quotidien	action	Je connais la date de fin
+Modules/Quotidien	action	Je sais quand j'arrive
+Modules/Quotidien	action	Jour
+Modules/Quotidien	action	Jour précédent
+Modules/Quotidien	action	Jour suivant
+Modules/Quotidien	action	Jusqu'à
+Modules/Quotidien	action	Maximum par jour
+Modules/Quotidien	action	Me le rappeler avant mes créneaux
+Modules/Quotidien	action	Me rappeler au départ
+Modules/Quotidien	action	Me rappeler à l'arrivée
+Modules/Quotidien	action	Mettre en pause
+Modules/Quotidien	action	OK, compris
+Modules/Quotidien	action	Pointage
+Modules/Quotidien	action	Pour
+Modules/Quotidien	action	Premier jour
+Modules/Quotidien	action	Prendre une marge de \(margin) min
+Modules/Quotidien	action	Reprendre maintenant
+Modules/Quotidien	action	Revenir au message automatique
+Modules/Quotidien	action	Revoir la semaine
+Modules/Quotidien	action	Réessayer
+Modules/Quotidien	action	Sensibilité
+Modules/Quotidien	action	Sessions à confirmer
+Modules/Quotidien	action	Silence à partir de
+Modules/Quotidien	action	Taf prévu dans la semaine
+Modules/Quotidien	action	Tous les jours à
+Modules/Quotidien	action	Tout décocher pour un prochain départ
+Modules/Quotidien	action	Tout est bon
+Modules/Quotidien	action	Trajet
+Modules/Quotidien	feuille	LieuAjoutView
+Modules/Quotidien	feuille	NowWaitingSheet
+Modules/Quotidien	feuille	NowWhySheet
+Modules/Quotidien	ligne	Ce que j'ai vu
+Modules/Quotidien	ligne	Poser des congés sur ces dates
+Modules/Quotidien	ligne	Pourquoi maintenant
+Modules/Quotidien	ligne	Si tu l'ignores
+Modules/Quotidien	vers	CongesView
+Modules/Quotidien	vers	PlanningImportView
+Modules/Quotidien	vers	SessionDetailView
+Modules/Widgets	action	Affichage en direct pendant une session
+Modules/Widgets	action	Montrer le nom du lieu
+Modules/Widgets	action	Ouvrir les Réglages
+Modules/Widgets	action	Relancer l'affichage
+Modules/Widgets	ligne	Affichage en direct
+Modules/Widgets	ligne	Données des widgets
+Modules/Widgets	ligne	Écran d'accueil
+Modules/Widgets	ligne	Écran verrouillé
+Notes	action	Annuler
+Notes	action	Enregistrer
+Notes	action	Fermer
+Notes	action	Humeur
+Notes	action	Jour
+Notes	action	Session liée
+Notes	action	Supprimer
+Notes	action	Supprimer cette note
+Notes	action	Supprimer cette note ?
+Notes	feuille	NoteEditSheet
+Notes	ligne	Ajouter une note
+Onboarding	action	Aller à l'accueil
+Onboarding	action	C'est parti
+Onboarding	action	Continuer
+Onboarding	action	Et mes données ?
+Onboarding	action	Fermer
+Onboarding	action	Laisser la découverte automatique
+Onboarding	action	Ouvrir les réglages iOS
+Onboarding	action	Plus tard
+Onboarding	action	Préréglage
+Onboarding	action	Type de lieu
+Onboarding	feuille	OnboardingDataSheet
+Onboarding	ligne	Arrivées et départs détectés
+Onboarding	ligne	Dans Plans, Apple reçoit la position de l'arrêt consulté
+Onboarding	ligne	Enregistrées sur ton iPhone
+Onboarding	ligne	Fonctions
+Onboarding	ligne	Heures de taf et de cours
+Onboarding	ligne	Historique sur ton iPhone, sans compte
+Onboarding	ligne	Localisation
+Onboarding	ligne	Notifications
+Onboarding	ligne	Pas de compte
+Onboarding	ligne	Premier lieu
+Onboarding	ligne	Tout s'exporte et s'efface dans Réglages
+Onboarding	ligne	\(place.typeTitle), zone de \(Int(place.radius)) m
+Outils	ligne	Activer ou couper
+Outils	vers	FonctionnalitesView
+Outils	vers	ModuleScreenHost
+Paie	action	Ajouter mon contrat
+Paie	action	Ajouter un taux
+Paie	action	Ajouter une prime
+Paie	action	Annuler
+Paie	action	Commence à une date
+Paie	action	Condition
+Paie	action	Contrat
+Paie	action	Début de la nuit
+Paie	action	Effacer mes valeurs
+Paie	action	Enregistrer
+Paie	action	Enregistrer ce taux
+Paie	action	Enregistrer la prime
+Paie	action	Fermer
+Paie	action	Fin de la nuit
+Paie	action	Forme
+Paie	action	Fréquence
+Paie	action	Garder cette valeur comme SMIC de référence
+Paie	action	Heures au-delà d'un seuil par semaine
+Paie	action	Je suis au SMIC
+Paie	action	Jours concernés
+Paie	action	Jusqu'au
+Paie	action	La soirée commence à
+Paie	action	Majoration de nuit
+Paie	action	Majoration des jours fériés
+Paie	action	Majoration du dimanche
+Paie	action	Modifier une valeur
+Paie	action	Montant
+Paie	action	Quand deux majorations se croisent
+Paie	action	Ratio net sur brut, indicatif
+Paie	action	Revenir aux valeurs du pack
+Paie	action	Revenir aux valeurs du pack ?
+Paie	action	Se termine à une date
+Paie	action	Supprimer
+Paie	action	Supprimer ce taux ?
+Paie	action	Supprimer cette prime
+Paie	action	Supprimer cette prime ?
+Paie	action	Taux horaire minimal
+Paie	action	Type
+Paie	action	Unité
+Paie	action	Utiliser cette convention
+Paie	action	À partir du
+Paie	feuille	PaiePrimeFormView
+Paie	feuille	PaieRuleOverrideView
+Paie	feuille	PaieTauxFormView
+Paie	ligne	Ajouter un employeur à ton contrat
+Paie	ligne	Dimanche
+Paie	ligne	Dont au-delà du seuil hebdomadaire
+Paie	ligne	Exact
+Paie	ligne	Exporter en CSV
+Paie	ligne	Exporter en JSON
+Paie	ligne	Heures au-delà du seuil
+Paie	ligne	Heures de taf
+Paie	ligne	Heures pleines
+Paie	ligne	Historique des taux
+Paie	ligne	Jours fériés, 
+Paie	ligne	Net estimé
+Paie	ligne	Nuit 
+Paie	ligne	Partager en CSV
+Paie	ligne	Partager en texte
+Paie	ligne	Primes et indemnités
+Paie	ligne	Relevé d'heures
+Paie	ligne	Revenir à la valeur de l'app
+Paie	ligne	SMIC horaire brut
+Paie	ligne	Ta convention
+Paie	ligne	Taux horaire brut \(PaieFormat.rateText(line.hourlyGross, settings: settings))
+Paie	ligne	Total
+Paie	ligne	Total brut estimé
+Paie	ligne	\(line.kind.title), \(line.quantityText), \(line.basis.title.lowercased())
+Paie	vers	EmploiView
+Paie	vers	PaieConventionRulesView
+Paie	vers	PaieConventionView
+Paie	vers	PaiePrimesView
+Paie	vers	PaieReleveView
+Paie	vers	PaieTauxView
+Pauses	action	Annuler
+Pauses	action	Début
+Pauses	action	Enregistrer
+Pauses	action	Fermer
+Pauses	action	Fin
+Pauses	action	Pause payée
+Pauses	action	Pauses
+Pauses	action	Rappel, une fois par session
+Pauses	action	Supprimer
+Pauses	action	Supprimer cette pause ?
+Pauses	feuille	BreakAddSheet
+Pauses	ligne	Ajouter à la main
+Pauses	ligne	Ajouter à une session
+Pauses	ligne	Démarrer une pause
+Pauses	ligne	Finir la pause
+Pauses	ligne	Temps net
+Pauses	vers	SessionsView
+Planning	action	Activité
+Planning	action	Ajouter un créneau
+Planning	action	Aller à aujourd'hui
+Planning	action	Annuler
+Planning	action	Copier
+Planning	action	Copier la semaine
+Planning	action	Dernier jour
+Planning	action	Début
+Planning	action	Enregistrer
+Planning	action	Fermer
+Planning	action	Fin
+Planning	action	Poser un congé
+Planning	action	Pourquoi ce créneau n’a pas été travaillé ?
+Planning	action	Premier jour
+Planning	action	Semaine
+Planning	action	Supprimer
+Planning	action	Supprimer ce congé ?
+Planning	action	Supprimer ce créneau
+Planning	action	Supprimer ce créneau ?
+Planning	action	Type de congé
+Planning	feuille	PlanningCopyView
+Planning	feuille	PlanningLeaveView
+Planning	feuille	PlanningShiftEditView
+Planning	feuille	SessionAjoutView
+Planning	ligne	\(s.activity.title) \(PlanningSupport.range(start: s.start, end: s.end))
+Planning	vers	PlanningImportView
+Planning	vers	PlanningJourView
+Planning	vers	SessionDetailView
+Planning	vers	WeeklyReviewView
+PlanningImport	action	Annuler
+PlanningImport	action	C'est bon
+PlanningImport	action	Choisir dans Fichiers
+PlanningImport	action	Corriger
+PlanningImport	action	C’est bien ma ligne
+PlanningImport	action	Enregistrer
+PlanningImport	action	Enregistrer les créneaux
+PlanningImport	action	Importer les lignes reconnues
+PlanningImport	action	Lire les horaires
+PlanningImport	action	Retour au planning
+PlanningImport	action	Scanner le planning
+PlanningImport	action	Semaine du planning
+Reglages	action	Annuler
+Reglages	action	Base de calcul
+Reglages	action	Continuer
+Reglages	action	Créer un instantané
+Reglages	action	Densité
+Reglages	action	Devise
+Reglages	action	Fermer
+Reglages	action	Finalement non
+Reglages	action	Garder mes données
+Reglages	action	Heure
+Reglages	action	Infos : base de calcul
+Reglages	action	Jour
+Reglages	action	Remettre les réglages d'origine ?
+Reglages	action	Remplacer mes données
+Reglages	action	Restaurer
+Reglages	action	Réduire les animations
+Reglages	action	Réinitialiser les réglages
+Reglages	action	Supprimer
+Reglages	action	Supprimer cet instantané ?
+Reglages	action	Supprimer l'instantané
+Reglages	action	Thème
+Reglages	action	Tout supprimer
+Reglages	feuille	BaseCalculSheet
+Reglages	feuille	RestoreConfirmSheet
+Reglages	feuille	SuppressionTotaleSheet
+Reglages	ligne	Exporter en JSON
+Reglages	ligne	Fonctions
+Reglages	ligne	Heure exacte
+Reglages	ligne	Heures pleines
+Reglages	ligne	Sans compte ni serveur
+Reglages	ligne	Tout supprimer
+Reglages	ligne	Version
+Reglages	vers	FonctionnalitesView
+Sessions	action	Annuler
+Sessions	action	Confirmer
+Sessions	action	Date
+Sessions	action	Début
+Sessions	action	Enregistrer
+Sessions	action	Enregistrer la session
+Sessions	action	Enregistrer mon choix
+Sessions	action	Fermer
+Sessions	action	Filtrer par type
+Sessions	action	Fin
+Sessions	action	Supprimer
+Sessions	action	Supprimer cette session ?
+Sessions	action	Type
+Sessions	action	Ça finit le lendemain
+Sessions	feuille	DouteView
+Sessions	feuille	SessionAjoutView
+Sessions	ligne	Arrivée
+Sessions	ligne	Base retenue
+Sessions	ligne	Dupliquer sur aujourd'hui
+Sessions	ligne	Départ
+Sessions	ligne	Exact
+Sessions	ligne	Heures pleines
+Sessions	ligne	Supprimer cette session
+Sessions	vers	SessionDetailView
+Setup	action	Enregistrer mon contrat
+Setup	action	Placer le lieu sur la carte
+Setup	action	Plus tard
+Setup	action	Type de contrat
+Setup	action	Valider le nom
+Setup	feuille	LieuAjoutView
+Setup	vers	SetupAssistantView
+Stats	action	Base de calcul
+Stats	action	Période
+Stats	ligne	Cours
+Stats	ligne	Pas comptées
+Stats	ligne	Taf
+Stats	vers	ReglagesView
+Stats	vers	SessionsView
+Trajet	action	Marge de sécurité
+Trajet	action	Mode de transport
+Trajet	action	Notifications
+Trajet	action	Sur l'Accueil avant le départ
+Trajet	action	Trajet si position inconnue
+Trajet	action	Transport pour \(placeName)
