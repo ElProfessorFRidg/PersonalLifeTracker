@@ -1,0 +1,70 @@
+import SwiftUI
+
+struct BLReturnView: View {
+    @AppStorage("plt.return_recap.days") private var minimumDays: Int = 7
+    @AppStorage("plt.return_recap.read") private var readStamp: Double = 0
+
+    var body: some View {
+        PLTScreen(title: "Retour de congé") {
+            FactsReader { facts in
+                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                    content(facts)
+                }
+            }
+            Stepper("Absence d'au moins \(minimumDays) jours", value: $minimumDays, in: 2...30)
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ facts: AppFacts) -> some View {
+        let calendar: Calendar = Calendar.current
+        let now: Date = Date()
+        let absence: DateInterval? = BilansStats.absence(facts: facts, minimumDays: minimumDays, now: now, calendar: calendar)
+        if let a = absence {
+            PLTCard {
+                Text("Content de te revoir").font(.headline)
+                CTNote(text: "Absent à partir du \(Formatting.dayTitle(a.start, calendar: calendar)).")
+                if readStamp != a.end.timeIntervalSince1970 {
+                    Button("C'est lu") { readStamp = a.end.timeIntervalSince1970 }.frame(minHeight: 44)
+                }
+            }
+        } else {
+            CTNote(text: "Pas d'absence récente. Voici quand même ce qui t'attend.")
+        }
+        upcoming(facts)
+        pending(facts, since: absence?.start)
+    }
+
+    @ViewBuilder
+    private func upcoming(_ facts: AppFacts) -> some View {
+        let calendar: Calendar = Calendar.current
+        let next: [ShiftFact] = Array(facts.shifts.filter { $0.start > Date() }.prefix(5))
+        PLTSectionHeader(title: "Prochains créneaux")
+        if next.isEmpty { CTNote(text: "Pas de planning connu.") }
+        PLTListGroup {
+            ForEach(next) { s in
+                PLTRow(symbol: s.activity.symbolName, tone: s.activity.tone, title: Formatting.dayTitle(s.start, calendar: calendar),
+                       value: Formatting.clock(s.start, calendar: calendar))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func pending(_ facts: AppFacts, since: Date?) -> some View {
+        let calendar: Calendar = Calendar.current
+        let now: Date = Date()
+        let soon: Date = now.addingTimeInterval(30 * 86_400)
+        let toConfirm: Int = facts.sessions.filter { !$0.isConfirmed }.count
+        let added: Int = since.map { (from: Date) -> Int in facts.shifts.filter { $0.createdAt >= from && $0.start > now }.count } ?? 0
+        if toConfirm > 0 { PLTBanner(kind: .info, title: "\(toConfirm) session(s) à confirmer") }
+        if added > 0 { PLTBanner(kind: .info, title: "\(added) créneau(x) ajoutés pendant ton absence") }
+        ForEach(facts.contracts) { c in
+            if let end = c.end, end >= now, end <= soon {
+                PLTBanner(kind: .warning, title: "Fin de contrat le \(Formatting.dayTitle(end, calendar: calendar))")
+            }
+            if let trial = c.trialEnd, trial >= now, trial <= soon {
+                PLTBanner(kind: .warning, title: "Fin de période d'essai le \(Formatting.dayTitle(trial, calendar: calendar))")
+            }
+        }
+    }
+}

@@ -1,0 +1,115 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class ContratModulesTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.utc
+
+    private func day(_ d: Int, _ h: Int, _ m: Int = 0, month: Int = 11) -> Date {
+        return makeDate(TestCalendar.utc, 2026, month, d, h, m)
+    }
+
+    private func work(_ start: Date, _ end: Date, place: UUID? = nil) -> SessionFact {
+        return SessionFact(start: start, end: end, placeID: place)
+    }
+
+    func testAgeBandsAndBirthdayChange() {
+        let birth: Date = makeDate(cal, 2010, 3, 15, 0, 0)
+        XCTAssertEqual(ContratAge.age(birth: birth, on: makeDate(cal, 2026, 3, 14, 12, 0), calendar: cal), 15)
+        XCTAssertEqual(ContratAge.age(birth: birth, on: makeDate(cal, 2026, 3, 15, 0, 0), calendar: cal), 16)
+        XCTAssertEqual(ContratAgeBand.band(age: 15), .under16)
+        XCTAssertEqual(ContratAgeBand.band(age: 16), .from16to17)
+        XCTAssertEqual(ContratAgeBand.band(age: 18), .adult)
+        let change = ContratAge.nextChange(birth: birth, after: day(16, 12), calendar: cal)
+        XCTAssertEqual(change?.age, 18)
+        XCTAssertEqual(change?.date, makeDate(cal, 2028, 3, 15, 0, 0))
+    }
+
+    func testMinorAlertsForLongDayAndNight() {
+        // 14:00 à 22:30 : 8 h 30, touche la nuit, plus de 4 h 30 d'un bloc.
+        let span = CTWorkSpan(start: day(16, 14), end: day(16, 22, 30))
+        XCTAssertEqual(ContratWork.ageAlerts([span], band: .from16to17, calendar: cal).count, 3)
+        XCTAssertFalse(ContratWork.touchesNight(CTWorkSpan(start: day(16, 14), end: day(16, 22)), from: 22, to: 6, calendar: cal))
+        XCTAssertTrue(ContratWork.touchesNight(CTWorkSpan(start: day(16, 5), end: day(16, 9)), from: 22, to: 6, calendar: cal))
+    }
+
+    func testStreakAndShortRest() {
+        var spans: [CTWorkSpan] = []
+        for d in 16...18 { spans.append(CTWorkSpan(start: day(d, 9), end: day(d, 12))) }
+        let days = ContratWork.workedDays(spans, calendar: cal)
+        XCTAssertEqual(ContratWork.streak(around: day(19, 8), days: days, calendar: cal), 3)
+        XCTAssertEqual(ContratWork.streak(around: day(20, 8), days: days, calendar: cal), 0)
+        // Fin à 23:00 puis reprise à 08:00 : 9 h de repos.
+        let tight = [CTWorkSpan(start: day(16, 18), end: day(16, 23)), CTWorkSpan(start: day(17, 8), end: day(17, 12))]
+        let short = ContratWork.shortRests(tight, minimumMinutes: 660, calendar: cal)
+        XCTAssertEqual(short.count, 1)
+        XCTAssertEqual(short.first?.minutes, 540)
+    }
+
+    func testEmployerTotalsAndOverlap() {
+        let a = UUID()
+        let b = UUID()
+        let placeA = UUID()
+        var facts = AppFacts()
+        facts.employers = [EmployerFact(id: a, name: "A"), EmployerFact(id: b, name: "B")]
+        facts.contracts = [ContractFact(start: day(1, 0), hourlyGross: 13, employerID: a, placeIDs: [placeA])]
+        facts.sessions = [work(day(16, 9), day(16, 12), place: placeA), work(day(16, 11), day(16, 13))]
+        let rows = ContratWork.totals(facts: facts, placeMemory: [:], in: FactPeriods.month(day(16, 0), calendar: cal),
+                                      now: day(20, 0), calendar: cal)
+        XCTAssertEqual(rows.first?.name, "A")
+        XCTAssertEqual(rows.first?.minutes, 180)
+        XCTAssertEqual(rows.first?.gross ?? 0, 39, accuracy: 0.001)
+        XCTAssertNil(rows.last?.id)
+        let overlaps = ContratWork.overlaps(facts: facts, since: day(1, 0), now: day(20, 0))
+        XCTAssertEqual(overlaps.count, 1)
+        XCTAssertEqual(overlaps.first?.minutes, 60)
+    }
+
+    func testCounters() {
+        // 15 novembre 2026 : dimanche. 11 novembre : férié (mercredi).
+        var facts = AppFacts()
+        facts.sessions = [work(day(11, 9), day(11, 12)), work(day(15, 18), day(15, 23))]
+        let c = ContratWork.counters(facts: facts, in: FactPeriods.year(day(15, 0), calendar: cal), eveningHour: 20,
+                                     now: day(20, 0), calendar: cal)
+        XCTAssertEqual(c.sundays, 1)
+        XCTAssertEqual(c.holidays, 1)
+        XCTAssertEqual(c.evenings, 1)
+        XCTAssertEqual(c.nights, 1)
+        XCTAssertEqual(c.weekends, 1)
+        XCTAssertEqual(c.longestStreak, 1)
+    }
+
+    func testTransfersBetweenSites() {
+        let p = UUID()
+        let q = UUID()
+        var facts = AppFacts()
+        facts.places = [PlaceFact(id: p, name: "P", latitude: 48, longitude: 2), PlaceFact(id: q, name: "Q", latitude: 49, longitude: 2)]
+        facts.sessions = [work(day(16, 9), day(16, 12), place: p), work(day(16, 13), day(16, 17), place: q)]
+        let trips = ContratWork.transfers(facts: facts, in: FactPeriods.month(day(16, 0), calendar: cal), maxGapMinutes: 120, calendar: cal)
+        XCTAssertEqual(trips.count, 1)
+        XCTAssertEqual(trips.first?.minutes, 60)
+        // Un degré de latitude : environ 111 km.
+        XCTAssertEqual(trips.first?.kilometers ?? 0, 111.2, accuracy: 0.5)
+    }
+
+    func testExtraTimeSummary() {
+        let entries = [CTExtraEntry(date: day(16, 9), label: "Briefing", minutes: 10, paid: "yes"),
+                       CTExtraEntry(date: day(17, 9), label: "Habillage", minutes: 5)]
+        let s = CTExtraSummary.of(entries, in: FactPeriods.month(day(16, 0), calendar: cal))
+        XCTAssertEqual(s, CTExtraSummary(total: 15, paid: 10, unpaid: 0, unknown: 5))
+    }
+
+    func testContractCheck() {
+        XCTAssertEqual(ContratDocs.isBelowSmic(rate: 12.31), true)
+        XCTAssertEqual(ContratDocs.isBelowSmic(rate: 12.51), false)
+        XCTAssertNil(ContratDocs.isBelowSmic(rate: nil))
+        // 4 semaines : 4 jours. 20 semaines : plafond de 14 jours. Un an : 31 jours.
+        XCTAssertEqual(ContratDocs.cddTrialMaxDays(start: day(2, 0), end: day(29, 0), calendar: cal), 4)
+        XCTAssertEqual(ContratDocs.cddTrialMaxDays(start: makeDate(cal, 2026, 1, 1, 0, 0), end: makeDate(cal, 2026, 5, 20, 0, 0), calendar: cal), 14)
+        XCTAssertEqual(ContratDocs.cddTrialMaxDays(start: makeDate(cal, 2026, 1, 1, 0, 0), end: makeDate(cal, 2026, 12, 31, 0, 0), calendar: cal), 31)
+    }
+
+    func testDialableNumber() {
+        XCTAssertEqual(ContratDocs.dialable("+33 6 12.34-56 78"), "+33612345678")
+        XCTAssertEqual(ContratDocs.dialable("poste"), "")
+    }
+}

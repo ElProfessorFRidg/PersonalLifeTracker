@@ -137,7 +137,7 @@ struct PaieTauxView: View {
                            action: { smicOverride = 0 })
                 }
             }
-            Text("Le SMIC change quand il est revalorisé. Cette valeur n'est pas vérifiée par l'app : vérifie-la sur \(SmicReference.sourceName) avant de t'y fier. Quand il est revalorisé, ajoute le nouveau taux avec sa date, je ne le change jamais en silence.")
+            Text("Le SMIC change quand il est revalorisé. Valeur relevée sur \(SmicReference.sourceName) en décembre 2026. À la prochaine hausse, ajoute le nouveau taux avec sa date, je ne le change jamais en silence.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -220,7 +220,7 @@ struct PaieTauxFormView: View {
                 if request.isSmic {
                     PLTBanner(kind: .info,
                               title: "SMIC de référence",
-                              message: "Valeur de l'app, pas vérifiée : vérifie-la sur \(SmicReference.sourceName) et corrige-la ci-dessous si besoin. Date proposée : \(PaieFormat.longDate(date, calendar: calendar)).")
+                              message: "Valeur relevée sur \(SmicReference.sourceName) en décembre 2026. Corrige-la ci-dessous si elle a changé. Date proposée : \(PaieFormat.longDate(date, calendar: calendar)).")
                 }
                 rateCard
                 dateCard

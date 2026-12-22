@@ -1,0 +1,259 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Modules Argent. Attendus calculés à la main (détail en commentaire). Taux et règles sont des données de test.
+final class PaieModulesTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.paris
+
+    private func d(_ y: Int, _ m: Int, _ day: Int, _ h: Int = 0, _ min: Int = 0) -> Date {
+        return makeDate(cal, y, m, day, h, min)
+    }
+
+    private func session(_ start: Date, _ end: Date?) -> PaySessionInput {
+        return PaySessionInput(start: start, end: end)
+    }
+
+    private let tenEuros: [PayRateEntry] = [PayRateEntry(effectiveDate: Date(timeIntervalSince1970: 0), hourlyGross: 10)]
+
+    private var plain: ArgentConfig {
+        var c: ArgentConfig = ArgentConfig()
+        c.netRatio = Decimal(string: "0.8")!
+        return c
+    }
+
+    private func job(_ sessions: [PaySessionInput]) -> ArgentJob {
+        var j: ArgentJob = ArgentJob()
+        j.contract = ContractFact(start: d(2026, 1, 1), weeklyHours: 10)
+        j.rates = tenEuros
+        j.sessions = sessions
+        return j
+    }
+
+    private func interval(_ a: Date, _ b: Date) -> DateInterval {
+        return DateInterval(start: a, end: b)
+    }
+
+    // MARK: périodes de paie
+
+    func testPeriodFrom26To25() {
+        let p = ArgentPeriod.interval(containing: d(2026, 12, 22, 10, 0), closingDay: 25, calendar: cal)
+        XCTAssertEqual(p.start, d(2026, 11, 26))
+        XCTAssertEqual(p.end, d(2026, 12, 26))
+        XCTAssertEqual(ArgentPeriod.rangeText(p, calendar: cal), "du 26 novembre au 25 décembre")
+        XCTAssertEqual(ArgentPeriod.daysBeforeClosing(p, now: d(2026, 12, 22, 10, 0), calendar: cal), 3)
+    }
+
+    func testClosingDayBelongsToThePeriodAndTheNextDayDoesNot() {
+        XCTAssertEqual(ArgentPeriod.interval(containing: d(2026, 12, 25, 23, 59), closingDay: 25, calendar: cal).end, d(2026, 12, 26))
+        XCTAssertEqual(ArgentPeriod.interval(containing: d(2026, 12, 26), closingDay: 25, calendar: cal).start, d(2026, 12, 26))
+    }
+
+    func testClosingDayZeroIsTheCivilMonthAndShortMonthsAreClamped() {
+        let civil = ArgentPeriod.interval(containing: d(2026, 2, 10), closingDay: 0, calendar: cal)
+        XCTAssertEqual(civil.start, d(2026, 2, 1))
+        XCTAssertEqual(civil.end, d(2026, 3, 1))
+        // Clôture le 30 : février s'arrête au 28, la période suivante commence le 1er mars.
+        let march = ArgentPeriod.interval(containing: d(2026, 3, 5), closingDay: 30, calendar: cal)
+        XCTAssertEqual(march.start, d(2026, 3, 1))
+        XCTAssertEqual(march.end, d(2026, 3, 31))
+    }
+
+    func testNightSessionIsCutAtTheClosingMidnight() {
+        // 25 nov. 22:00 à 26 nov. 02:00 : 2 h de chaque côté de la clôture, 20 EUR chacune.
+        let s = [session(d(2026, 11, 25, 22, 0), d(2026, 11, 26, 2, 0))]
+        let before = ArgentEstimate.compute(sessions: s, rates: tenEuros, config: plain, base: .exact,
+                                            interval: interval(d(2026, 10, 26), d(2026, 11, 26)), now: d(2026, 12, 1), calendar: cal)
+        let after = ArgentEstimate.compute(sessions: s, rates: tenEuros, config: plain, base: .exact,
+                                           interval: interval(d(2026, 11, 26), d(2026, 12, 26)), now: d(2026, 12, 1), calendar: cal)
+        XCTAssertEqual(before.seconds, 7200)
+        XCTAssertEqual(before.grossCents, 2000)
+        XCTAssertEqual(after.grossCents, 2000)
+        XCTAssertEqual(after.netCents, 1600)
+    }
+
+    // MARK: date de paie
+
+    func testPayDateMovesOffWeekendsAndHolidays() {
+        // 25 décembre 2026 : vendredi férié. Avant : jeudi 24. Après : lundi 28.
+        var rule = ArgentPayDayRule(day: 25, monthOffset: 0, shift: .previous)
+        XCTAssertEqual(ArgentPayDay.date(closingMonth: d(2026, 12, 1), rule: rule, calendar: cal), d(2026, 12, 24))
+        rule.shift = .next
+        XCTAssertEqual(ArgentPayDay.date(closingMonth: d(2026, 12, 1), rule: rule, calendar: cal), d(2026, 12, 28))
+        rule.shift = .none
+        XCTAssertEqual(ArgentPayDay.date(closingMonth: d(2026, 12, 1), rule: rule, calendar: cal), d(2026, 12, 25))
+    }
+
+    func testNextPaymentUsesTheFollowingMonth() {
+        // Virement le 5 du mois suivant : le 22 décembre, le prochain est le 5 janvier 2027 (mardi), paie de décembre.
+        let rule = ArgentPayDayRule(day: 5, monthOffset: 1, shift: .previous)
+        let next = ArgentPayDay.next(after: d(2026, 12, 22), rule: rule, calendar: cal)
+        XCTAssertEqual(next.date, d(2027, 1, 5))
+        XCTAssertEqual(next.closingMonth, d(2026, 12, 1))
+    }
+
+    // MARK: épargne, frais, trajet
+
+    func testSavingsPace() {
+        // Reste 300 EUR à 8 EUR net de l'heure : 37,5 h. 100 EUR par mois : 3 mois.
+        let goal = ArgentGoal(name: "Console", targetCents: 40_000, savedCents: 10_000, monthlyCents: 10_000,
+                              targetDate: d(2027, 2, 2))
+        XCTAssertEqual(ArgentSavings.hoursNeeded(remainingCents: goal.remainingCents, netHourlyCents: 800) ?? 0, 37.5, accuracy: 1e-9)
+        XCTAssertEqual(ArgentSavings.reachDate(goal: goal, now: d(2026, 12, 22, 15, 0), calendar: cal), d(2027, 3, 22))
+        // 22 décembre au 2 février : 42 jours, 6 semaines : 6,25 h par semaine.
+        XCTAssertEqual(ArgentSavings.weeklyHoursNeeded(goal: goal, netHourlyCents: 800, now: d(2026, 12, 22), calendar: cal) ?? 0,
+                       6.25, accuracy: 1e-9)
+        XCTAssertNil(ArgentSavings.hoursNeeded(remainingCents: 100, netHourlyCents: 0))
+    }
+
+    func testExpensesSubtractReimbursements() {
+        let list = [ArgentExpense(date: d(2026, 12, 3), cents: 900, category: "Repas"),
+                    ArgentExpense(date: d(2026, 12, 4), cents: 3000, category: "Tenue", reimbursable: true, reimbursedCents: 3000),
+                    ArgentExpense(date: d(2026, 11, 30), cents: 500, category: "Repas")]
+        let december = interval(d(2026, 12, 1), d(2027, 1, 1))
+        XCTAssertEqual(ArgentExpenses.ownCents(list, in: december), 900)
+        XCTAssertEqual(ArgentExpenses.byCategory(ArgentExpenses.list(list, in: december)),
+                       [ArgentCategoryTotal(category: "Tenue", cents: 3000), ArgentCategoryTotal(category: "Repas", cents: 900)])
+    }
+
+    func testTravelCost() {
+        // 12 km aller, 0,20 EUR le km : 4,80 EUR l'aller-retour, 10 jours = 48 EUR, moins 20 EUR remboursés.
+        var data = ArgentTravelData(mode: .car, oneWayKm: 12, costPerKm: 0.2, refundCents: 2000)
+        XCTAssertEqual(ArgentTravel.roundTripCents(data), 480)
+        XCTAssertEqual(ArgentTravel.monthlyCents(data, days: 10), 2800)
+        data.costPerKm = 0
+        XCTAssertNil(ArgentTravel.monthlyCents(data, days: 10))
+        data.mode = .bike
+        XCTAssertEqual(ArgentTravel.monthlyCents(data, days: 10), 0)
+    }
+
+    func testTrueHourlyRate() {
+        // 80 EUR nets pour 10 h : 8 EUR. Frais 10 EUR, 2 jours x 30 min aller (2 h) : 70 EUR / 12 h = 5,83 EUR.
+        let r = ArgentTrueRate.compute(netCents: 8000, costCents: 1000, workSeconds: 36_000, sessionCount: 2, workDays: 2,
+                                       oneWayMinutes: 30, prepMinutes: 0)
+        XCTAssertEqual(r?.contractRateCents, 800)
+        XCTAssertEqual(r?.trueRateCents, 583)
+        XCTAssertNil(ArgentTrueRate.compute(netCents: 0, costCents: 0, workSeconds: 0, sessionCount: 0, workDays: 0,
+                                            oneWayMinutes: 0, prepMinutes: 0))
+    }
+
+    // MARK: seuil fiscal
+
+    func testTaxThresholds() {
+        // 2025 : publié (5 405). 2026 : 3 x moyenne (5 x 1823,03 + 6 x 1867,02 + 1897,35) / 12 = 5 553,66.
+        XCTAssertEqual(ArgentTaxThreshold.known(year: 2025)?.cents, 540_500)
+        XCTAssertEqual(ArgentTaxThreshold.known(year: 2026)?.cents, 555_400)
+        XCTAssertNil(ArgentTaxThreshold.known(year: 2030))
+        XCTAssertEqual(ArgentTaxThreshold.level(incomeCents: 79_999, thresholdCents: 100_000), 0)
+        XCTAssertEqual(ArgentTaxThreshold.level(incomeCents: 80_000, thresholdCents: 100_000), 1)
+        XCTAssertEqual(ArgentTaxThreshold.level(incomeCents: 95_000, thresholdCents: 100_000), 2)
+        XCTAssertEqual(ArgentTaxThreshold.level(incomeCents: 100_001, thresholdCents: 100_000), 3)
+    }
+
+    func testTaxYearFollowsThePaymentMonth() {
+        // 2 h en décembre 2025 (16 EUR nets) et 1 h en décembre 2026 (8 EUR). Payé le mois suivant :
+        // 2026 ne compte que décembre 2025. Payé le même mois : seulement décembre 2026.
+        var j = job([session(d(2025, 12, 10, 9, 0), d(2025, 12, 10, 11, 0)), session(d(2026, 12, 10, 9, 0), d(2026, 12, 10, 10, 0))])
+        j.contract = ContractFact(start: d(2025, 1, 1))
+        let next = ArgentTaxThreshold.yearIncome(year: 2026, job: j, config: plain, base: .exact, closingDay: 0, monthOffset: 1,
+                                                 now: d(2026, 12, 22), calendar: cal)
+        let same = ArgentTaxThreshold.yearIncome(year: 2026, job: j, config: plain, base: .exact, closingDay: 0, monthOffset: 0,
+                                                 now: d(2026, 12, 22), calendar: cal)
+        XCTAssertEqual(next, 1600)
+        XCTAssertEqual(same, 800)
+    }
+
+    // MARK: prévision, primes, simulateur, direct
+
+    func testForecastWithPlanning() {
+        // Fait : 2 h (16 EUR nets). Prévu : 3 h (24 EUR). Frais 5 EUR. Probable 35, bas 16 + 19,20 - 5 = 30,20.
+        var j = job([session(d(2026, 12, 10, 9, 0), d(2026, 12, 10, 11, 0))])
+        j.shifts = [ShiftFact(start: d(2026, 12, 28, 9, 0), end: d(2026, 12, 28, 12, 0))]
+        let f = ArgentForecast.compute(job: j, config: plain, base: .exact, interval: interval(d(2026, 12, 1), d(2027, 1, 1)),
+                                       deductionsCents: 500, now: d(2026, 12, 22), calendar: cal)
+        XCTAssertFalse(f.usesAverage)
+        XCTAssertEqual(f.realisedNetCents, 1600)
+        XCTAssertEqual(f.toComeNetCents, 2400)
+        XCTAssertEqual(f.likelyCents, 3500)
+        XCTAssertEqual(f.lowCents, 3020)
+        XCTAssertEqual(f.highCents, 3500)
+    }
+
+    func testPremiumPlannerListsSundaysAndHolidays() {
+        // Dimanche +50 %, férié +100 % (les 11), 4 h à 10 EUR : dimanche 20 EUR, 25 décembre 40 EUR.
+        var c = plain
+        c.rules.sunday = PackPercentRule(percent: 50, source: "test", sourceDate: nil)
+        c.rules.publicHoliday = PackHolidayRule(scope: "all", percent: 100, source: "test", sourceDate: nil)
+        let days = ArgentPremiumPlanner.days(from: d(2026, 12, 22), count: 5, startHour: 9, hours: 4, job: job([]),
+                                             config: c, calendar: cal)
+        XCTAssertEqual(days.map { $0.day }, [d(2026, 12, 25), d(2026, 12, 27)])
+        XCTAssertEqual(days.map { $0.extraGrossCents }, [4000, 2000])
+    }
+
+    func testSimulatorAddsSlotsWithoutTouchingRealData() {
+        // Semaine du 21 décembre : 2 h réelles + 3 h imaginées samedi.
+        let j = job([session(d(2026, 12, 21, 9, 0), d(2026, 12, 21, 11, 0))])
+        let r = ArgentSimulator.week(job: j, config: plain, slots: [ArgentSimSlot(weekday: 5, startHour: 14, hours: 3)], rate: nil,
+                                     base: .exact, weekStart: d(2026, 12, 21), now: d(2026, 12, 22), calendar: cal)
+        XCTAssertEqual(r.current.grossCents, 2000)
+        XCTAssertEqual(r.simulated.grossCents, 5000)
+        XCTAssertEqual(j.sessions.count, 1)
+    }
+
+    func testLiveGain() {
+        let j = job([session(d(2026, 12, 22, 9, 0), nil)])
+        let g = ArgentLive.gain(job: j, config: plain, base: .exact, now: d(2026, 12, 22, 10, 30), calendar: cal)
+        XCTAssertEqual(g?.grossCents, 1500)
+        XCTAssertEqual(g?.netCents, 1200)
+        XCTAssertNil(ArgentLive.gain(job: job([]), config: plain, base: .exact, now: d(2026, 12, 22), calendar: cal))
+    }
+
+    // MARK: fiche de paie et régularisation
+
+    func testPayslipLines() {
+        var expected = ArgentEstimate()
+        expected.seconds = 36_000
+        expected.baseGrossCents = 12_510
+        expected.grossCents = 12_510
+        // 9 h payées au lieu de 10 (écart d'1 h : possible), taux 12,31 sous le SMIC de 12,51, base juste, brut 20 EUR plus bas.
+        let slip = ArgentPayslip(paidMinutes: 540, rate: 12.31, baseCents: 12_510, grossCents: 10_510)
+        let lines = ArgentPayslipCheck.lines(slip: slip, expected: expected, expectedRate: Decimal(string: "12.51"),
+                                             smic: Decimal(string: "12.51"), rules: ConventionRules(),
+                                             money: { (c: Int) -> String in "\(c)" })
+        XCTAssertEqual(lines.map { $0.status }, [.possible, .likely, .match, .likely])
+        XCTAssertNotNil(ArgentPayslipCheck.message(month: "décembre 2026", lines: lines))
+        XCTAssertNil(ArgentPayslipCheck.message(month: "décembre 2026", lines: []))
+    }
+
+    func testReconciliationSeesBothDirections() {
+        func row(_ done: Int, _ paid: Int?) -> ArgentReconciliationRow {
+            return ArgentReconciliationRow(key: "k\(done)", title: "", contractMinutes: 0, doneMinutes: done, paidMinutes: paid)
+        }
+        let under = [row(700, 600), row(500, nil), row(800, 700)]
+        XCTAssertEqual(ArgentReconciliation.totalGapMinutes(under), 200)
+        XCTAssertEqual(ArgentReconciliation.persistentSign(under, months: 2, thresholdMinutes: 60), 1)
+        XCTAssertEqual(ArgentReconciliation.persistentSign([row(500, 600), row(400, 700)], months: 2, thresholdMinutes: 60), -1)
+        XCTAssertEqual(ArgentReconciliation.persistentSign([row(700, 600), row(500, 600)], months: 2, thresholdMinutes: 60), 0)
+        // 10 h par semaine sur 31 jours : 600 x 31 / 7 = 2657 min.
+        XCTAssertEqual(ArgentReconciliation.contractMinutes(weeklyHours: 10, interval: interval(d(2026, 12, 1), d(2027, 1, 1)),
+                                                            start: d(2026, 1, 1), end: nil, calendar: cal), 2657)
+    }
+
+    // MARK: saisie et messages d'Accueil
+
+    func testParsing() {
+        XCTAssertEqual(ArgentParse.cents("0"), 0)
+        XCTAssertEqual(ArgentParse.cents("12,5"), 1250)
+        XCTAssertNil(ArgentParse.cents(""))
+        XCTAssertEqual(ArgentParse.minutes("151,67"), 9100)
+        XCTAssertNil(ArgentParse.minutes("-1"))
+        XCTAssertEqual(ArgentParse.text(cents: 1205), "12,05")
+    }
+
+    func testClosingNudgeOnlyInTheLastThreeDays() {
+        let data = ArgentPeriodData(closingDays: ["none": 25], reminder: false)
+        XCTAssertNil(ArgentNudges.closing(data: data, employerKey: "none", now: d(2026, 12, 21), calendar: cal))
+        XCTAssertEqual(ArgentNudges.closing(data: data, employerKey: "none", now: d(2026, 12, 22), calendar: cal)?.id,
+                       "pay_period-2026-12")
+        XCTAssertNil(ArgentNudges.closing(data: ArgentPeriodData(), employerKey: "none", now: d(2026, 12, 31), calendar: cal))
+    }
+}

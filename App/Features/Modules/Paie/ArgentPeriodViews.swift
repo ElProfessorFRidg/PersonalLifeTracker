@@ -1,0 +1,233 @@
+import SwiftUI
+
+// Modules pay_period et pay_date.
+
+struct ArgentPayPeriodView: View {
+    var body: some View {
+        ArgentScreen(title: "Période de paie") { (ctx: ArgentContext) in
+            ArgentPayPeriodBody(ctx: ctx)
+        }
+    }
+}
+
+private struct ArgentPayPeriodBody: View {
+    @Environment(AppSettings.self) private var settings
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    let ctx: ArgentContext
+    @State private var data: ArgentPeriodData = ArgentPeriodData.load()
+
+    private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
+    private var closingDay: Int { return data.closingDay(ctx.job.employerKey) }
+
+    private func interval(_ offset: Int) -> DateInterval {
+        return ArgentPeriod.interval(containing: ctx.now, closingDay: closingDay, offset: offset, calendar: ctx.calendar)
+    }
+
+    var body: some View {
+        let current: DateInterval = interval(0)
+        let estimate: ArgentEstimate = ctx.estimate(current)
+        let left: Int = ArgentPeriod.daysBeforeClosing(current, now: ctx.now, calendar: ctx.calendar)
+        ArgentHeadline(label: "Période en cours, " + ArgentPeriod.rangeText(current, calendar: ctx.calendar),
+                       value: money.about(estimate.netCents),
+                       note: "Net estimé pour " + ArgentFormat.hours(estimate.seconds) + ". "
+                           + (left == 0 ? "Clôture ce soir." : "Clôture dans \(left) j, vérifie tes heures."))
+        previousPeriod
+        settingsCard
+        ArgentNote("Une session à cheval sur la clôture est coupée à minuit. Demande la date de clôture à ton employeur : je ne la devine pas.")
+    }
+
+    private var previousPeriod: some View {
+        let previous: DateInterval = interval(-1)
+        let estimate: ArgentEstimate = ctx.estimate(previous)
+        return PLTListGroup {
+            PLTRow(title: "Période d'avant",
+                   subtitle: ArgentPeriod.rangeText(previous, calendar: ctx.calendar) + ", " + ArgentFormat.hours(estimate.seconds),
+                   value: money.about(estimate.netCents), showsSeparator: false)
+        }
+    }
+
+    private var lastDayBinding: Binding<Bool> {
+        return Binding<Bool>(get: { closingDay == 0 }, set: { (on: Bool) in setClosingDay(on ? 0 : 25) })
+    }
+
+    private var dayBinding: Binding<Int> {
+        return Binding<Int>(get: { closingDay == 0 ? 25 : closingDay }, set: { (day: Int) in setClosingDay(day) })
+    }
+
+    private var reminderBinding: Binding<Bool> {
+        return Binding<Bool>(get: { data.reminder }, set: { (on: Bool) in
+            data.reminder = on
+            save()
+        })
+    }
+
+    private var settingsCard: some View {
+        PLTCard {
+            Toggle("Clôture le dernier jour du mois", isOn: lastDayBinding)
+                .frame(minHeight: 44)
+            if closingDay != 0 {
+                Stepper("Clôture le \(closingDay) du mois", value: dayBinding, in: 1...31)
+                    .frame(minHeight: 44)
+            }
+            Toggle("Me rappeler 3 jours avant", isOn: reminderBinding)
+                .frame(minHeight: 44)
+        }
+    }
+
+    private func setClosingDay(_ day: Int) {
+        data.closingDays[ctx.job.employerKey] = day
+        save()
+    }
+
+    private func save() {
+        let store: JSONFileStore<ArgentPeriodData> = ArgentStore.file("pay_period")
+        store.save(data)
+        var reminders: [ModuleReminder] = []
+        if data.reminder {
+            for offset in 0..<3 {
+                let period: DateInterval = interval(offset)
+                let day: Date = ArgentPeriod.addDays(-4, to: period.end, calendar: ctx.calendar)
+                let at: Date = ctx.calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day) ?? day
+                reminders.append(ModuleReminder(key: "close\(offset)", date: at, title: "Clôture de paie dans 3 jours",
+                                                body: "Vérifie tes heures avant que la fiche soit faite."))
+            }
+        }
+        Task { await ModuleReminderScheduler.replace(moduleID: "pay_period", with: reminders) }
+    }
+}
+
+struct ArgentPayDateView: View {
+    var body: some View {
+        ArgentScreen(title: "Date de paie") { (ctx: ArgentContext) in
+            ArgentPayDateBody(ctx: ctx)
+        }
+    }
+}
+
+private struct ArgentPayDateBody: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    let ctx: ArgentContext
+    @State private var data: ArgentPayDateData = ArgentPayDateData.load()
+    @State private var receivedText: String = ""
+
+    private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
+    private var rule: ArgentPayDayRule? { return data.rules[ctx.job.employerKey] }
+    private var closingDay: Int { return ctx.closingDay(periodActive: modules.isActive("pay_period")) }
+
+    var body: some View {
+        if let rule = rule {
+            nextCard(rule)
+            receivedCard(rule)
+            settingsCard(rule)
+        } else {
+            PLTCard {
+                PLTEmptyState(symbol: "calendar", title: "Quel jour es-tu payé ?",
+                              message: "Regarde un ancien virement ou ta fiche de paie.",
+                              actionTitle: "Régler le jour de paie", action: { update(ArgentPayDayRule()) })
+            }
+        }
+        ArgentNote("Date indicative : les délais de ta banque peuvent ajouter un ou deux jours. Aucune connexion bancaire.")
+    }
+
+    private func estimate(closingMonth: Date) -> ArgentEstimate {
+        return ctx.estimate(ArgentPeriod.interval(closingMonth: closingMonth, closingDay: closingDay, calendar: ctx.calendar))
+    }
+
+    private func nextCard(_ rule: ArgentPayDayRule) -> some View {
+        let next = ArgentPayDay.next(after: ctx.now, rule: rule, calendar: ctx.calendar)
+        let amount: ArgentEstimate = estimate(closingMonth: next.closingMonth)
+        return ArgentHeadline(label: "Virement attendu",
+                              value: ArgentFormat.date(next.date, calendar: ctx.calendar),
+                              note: "Paie de " + ArgentPeriod.monthTitle(next.closingMonth, calendar: ctx.calendar)
+                                  + ", environ " + money.text(amount.netCents) + " net avant impôt.")
+    }
+
+    /// Dernier virement déjà passé.
+    private func lastPayment(_ rule: ArgentPayDayRule) -> Date {
+        let next = ArgentPayDay.next(after: ctx.now, rule: rule, calendar: ctx.calendar)
+        if next.date <= ctx.calendar.startOfDay(for: ctx.now) { return next.closingMonth }
+        return ArgentPeriod.addMonths(-1, to: next.closingMonth, calendar: ctx.calendar)
+    }
+
+    private func receivedCard(_ rule: ArgentPayDayRule) -> some View {
+        let month: Date = lastPayment(rule)
+        let key: String = ctx.job.employerKey + "|" + ArgentPeriod.key(month, calendar: ctx.calendar)
+        let expected: Int = estimate(closingMonth: month).netCents
+        return PLTCard {
+            PLTSectionHeader(title: "Reçu pour " + ArgentPeriod.monthTitle(month, calendar: ctx.calendar))
+            if let got = data.received[key] {
+                Text("Reçu " + money.text(got) + ", estimé " + money.text(expected) + ", écart " + money.text(got - expected) + ".")
+                    .font(.body.monospacedDigit())
+            }
+            ArgentField(label: "Montant net reçu", text: $receivedText)
+            Button("Enregistrer le montant") {
+                guard let cents = ArgentParse.cents(receivedText) else { return }
+                data.received[key] = cents
+                receivedText = ""
+                save()
+            }
+            .buttonStyle(.pltSecondary)
+            .disabled(ArgentParse.cents(receivedText) == nil)
+        }
+    }
+
+    private func binding<V>(_ keyPath: WritableKeyPath<ArgentPayDayRule, V>, _ rule: ArgentPayDayRule) -> Binding<V> {
+        return Binding<V>(get: { rule[keyPath: keyPath] }, set: { (value: V) in
+            var copy: ArgentPayDayRule = rule
+            copy[keyPath: keyPath] = value
+            update(copy)
+        })
+    }
+
+    private var reminderBinding: Binding<Bool> {
+        return Binding<Bool>(get: { data.reminder }, set: { (on: Bool) in
+            data.reminder = on
+            save()
+        })
+    }
+
+    private func settingsCard(_ rule: ArgentPayDayRule) -> some View {
+        PLTCard {
+            Stepper(rule.day == 0 ? "Virement : dernier jour du mois" : "Virement le \(rule.day)",
+                    value: binding(\.day, rule), in: 0...31)
+                .frame(minHeight: 44)
+            Picker("Mois du virement", selection: binding(\.monthOffset, rule)) {
+                Text("Le mois travaillé").tag(0)
+                Text("Le mois suivant").tag(1)
+            }
+            .pickerStyle(.segmented)
+            Picker("Si c'est un week-end ou un férié", selection: binding(\.shift, rule)) {
+                ForEach(ArgentPayShift.allCases, id: \.self) { (s: ArgentPayShift) in
+                    Text(s.title).tag(s)
+                }
+            }
+            .frame(minHeight: 44)
+            Toggle("Me rappeler de vérifier le virement", isOn: reminderBinding)
+                .frame(minHeight: 44)
+        }
+    }
+
+    private func update(_ rule: ArgentPayDayRule) {
+        data.rules[ctx.job.employerKey] = rule
+        save()
+    }
+
+    private func save() {
+        let store: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
+        store.save(data)
+        var reminders: [ModuleReminder] = []
+        if data.reminder, let rule = rule {
+            let first = ArgentPayDay.next(after: ctx.now, rule: rule, calendar: ctx.calendar)
+            for i in 0..<3 {
+                let month: Date = ArgentPeriod.addMonths(i, to: first.closingMonth, calendar: ctx.calendar)
+                let day: Date = ArgentPayDay.date(closingMonth: month, rule: rule, calendar: ctx.calendar)
+                let at: Date = ctx.calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day) ?? day
+                reminders.append(ModuleReminder(key: "pay\(i)", date: at, title: "Vérifie ton virement",
+                                                body: "Ta paie est attendue aujourd'hui."))
+            }
+        }
+        Task { await ModuleReminderScheduler.replace(moduleID: "pay_date", with: reminders) }
+    }
+}

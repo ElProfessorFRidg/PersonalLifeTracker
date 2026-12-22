@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// Modules du groupe École actifs, pour la logique pure.
+func ecoleActiveIDs(_ modules: ModuleStore) -> Set<String> {
+    return Set(EcoleModules.ids.filter { modules.isActive($0) })
+}
+
 /// École et journal : point d'entrée unique des modules de ce groupe.
 enum EcoleModules: ModuleGroup {
     static let ids: [String] = [
@@ -15,15 +20,27 @@ enum EcoleModules: ModuleGroup {
         "class_work_tradeoff"
     ]
 
-    /// Écran d'un module, nil tant qu'il n'est pas construit.
+    /// Écran d'un module.
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
+        case "school_calendar": return AnyView(CalendrierScolaireView())
+        case "exam_mode": return AnyView(ExamModeView())
+        case "study_slots": return AnyView(CreneauxRevisionView())
+        case "short_night": return AnyView(NuitCourteView())
+        case "notes": return AnyView(NotesView())
+        case "breaks": return AnyView(PausesView())
+        case "travel_departure": return AnyView(TrajetView())
+        case "school_timetable": return AnyView(SchoolTimetableView())
+        case "exam_budget": return AnyView(ExamBudgetView())
+        case "class_work_tradeoff": return AnyView(ClassWorkView())
         default: return nil
         }
     }
 
     static func nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> [ModuleNudge] {
-        return []
+        if active.isDisjoint(with: ids) { return [] }
+        return EcoleNudges.all(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active,
+                               now: now, calendar: calendar)
     }
 }

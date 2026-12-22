@@ -48,6 +48,10 @@ struct SessionDetailView: View {
             countingSection(now: now)
             editSection
             noteSection
+            Group {
+                SessionPausesSection(session: session)
+                SessionNotesRow(session: session)
+            }
             confirmSection
             duplicateSection
             deleteSection

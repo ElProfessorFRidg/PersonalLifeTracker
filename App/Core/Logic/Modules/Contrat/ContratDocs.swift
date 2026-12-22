@@ -1,0 +1,195 @@
+import Foundation
+
+// Logique pure : journal de contrat, contacts, stage, expériences, entretien, vérification avant signature.
+
+struct CTJournalEntry: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var date: Date
+    var employerID: UUID? = nil
+    var kind: String = "Note"
+    var title: String
+    var note: String = ""
+}
+
+struct CTContact: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var name: String
+    var role: String = "Collègue"
+    var phone: String = ""
+    var note: String = ""
+    var employerID: UUID? = nil
+}
+
+struct CTInternDay: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var date: Date
+    var tasks: String = ""
+    var skills: String = ""
+    var difficulties: String = ""
+    var learned: String = ""
+    var validated: Bool = false
+}
+
+struct CTExperience: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var role: String
+    var organisation: String
+    var period: String = ""
+    var missions: String = ""
+}
+
+enum ContratDocs {
+    /// Dates clés tirées des contrats (début, fin d'essai, fin), ajoutées au journal sans être enregistrées.
+    static func contractEntries(facts: AppFacts) -> [CTJournalEntry] {
+        var result: [CTJournalEntry] = []
+        for c in facts.contracts {
+            let name: String = c.employerName ?? c.kind.title
+            result.append(CTJournalEntry(date: c.start, employerID: c.employerID, kind: "Contrat", title: "Début : \(name)"))
+            if let t = c.trialEnd {
+                result.append(CTJournalEntry(date: t, employerID: c.employerID, kind: "Contrat", title: "Fin de période d'essai : \(name)"))
+            }
+            if let e = c.end {
+                result.append(CTJournalEntry(date: e, employerID: c.employerID, kind: "Contrat", title: "Fin de contrat : \(name)"))
+            }
+        }
+        return result
+    }
+
+    static func journalText(_ entries: [CTJournalEntry], calendar: Calendar) -> String {
+        return entries.sorted { $0.date < $1.date }.map { (e: CTJournalEntry) -> String in
+            let year: Int = calendar.component(.year, from: e.date)
+            let head: String = "\(Formatting.dayTitle(e.date, calendar: calendar)) \(year) · \(e.kind) · \(e.title)"
+            return e.note.isEmpty ? head : head + "\n  " + e.note
+        }.joined(separator: "\n")
+    }
+
+    /// Numéro nettoyé pour un lien tel: ou sms: (chiffres et + initial). Vide si rien d'exploitable.
+    static func dialable(_ phone: String) -> String {
+        var out: String = ""
+        for ch in phone {
+            if ch.isASCII && ch.isNumber { out.append(ch) } else if ch == "+" && out.isEmpty { out.append(ch) }
+        }
+        return out == "+" ? "" : out
+    }
+
+    static func lateMessage(arrival: Date, calendar: Calendar) -> String {
+        return "Je vais arriver vers \(Formatting.clock(arrival, calendar: calendar)), désolé."
+    }
+
+    static func internSheet(_ days: [CTInternDay], minutesByDay: [Date: Int], week: DateInterval, calendar: Calendar) -> String {
+        var lines: [String] = ["Fiche d'activités, semaine du \(Formatting.dayTitle(week.start, calendar: calendar))"]
+        var total: Int = 0
+        for day in FactPeriods.days(in: week, calendar: calendar) {
+            let minutes: Int = minutesByDay[day] ?? 0
+            let entry: CTInternDay? = days.first(where: { calendar.isDate($0.date, inSameDayAs: day) })
+            if minutes == 0 && entry == nil { continue }
+            total += minutes
+            lines.append("")
+            lines.append("\(Formatting.dayTitle(day, calendar: calendar)) : \(Formatting.duration(minutes: minutes))")
+            if let e = entry {
+                if !e.tasks.isEmpty { lines.append("Tâches : \(e.tasks)") }
+                if !e.skills.isEmpty { lines.append("Compétences : \(e.skills)") }
+                if !e.difficulties.isEmpty { lines.append("Difficultés : \(e.difficulties)") }
+                if !e.learned.isEmpty { lines.append("Appris : \(e.learned)") }
+            }
+        }
+        lines.append("")
+        lines.append("Total : \(Formatting.duration(minutes: total))")
+        lines.append("")
+        lines.append("Signature du tuteur : ______________________")
+        return lines.joined(separator: "\n")
+    }
+
+    /// Phrase de CV : heures entières arrondies à l'inférieur, pour ne rien gonfler.
+    static func experienceSentence(organisation: String, minutes: Int, first: Date, last: Date, calendar: Calendar) -> String {
+        let months: Int = max(1, (calendar.dateComponents([.month], from: first, to: last).month ?? 0) + 1)
+        return "\(minutes / 60) h de travail chez \(organisation), sur environ \(months) mois."
+    }
+
+    // MARK: Entretien
+
+    enum InterviewModel: String, CaseIterable, Identifiable {
+        case raise
+        case hours
+        case trial
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .raise: return "Augmentation"
+            case .hours: return "Changer mes heures"
+            case .trial: return "Fin d'essai"
+            }
+        }
+    }
+
+    static func interviewFacts(model: InterviewModel, facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
+        var lines: [String] = []
+        let contract: ContractFact? = facts.contract(on: now, calendar: calendar)
+        if let c = contract {
+            let months: Int = calendar.dateComponents([.month], from: c.start, to: now).month ?? 0
+            lines.append("Contrat \(c.kind.title) commencé il y a \(max(0, months)) mois.")
+        }
+        var weekly: [Int] = []
+        for offset in -4 ... -1 {
+            weekly.append(facts.minutes(in: FactPeriods.week(now, calendar: calendar, offset: offset), activity: .work, now: now, calendar: calendar))
+        }
+        let average: Int = weekly.reduce(0, +) / 4
+        if average > 0 { lines.append("Sur les 4 dernières semaines : \(Formatting.duration(minutes: average)) par semaine en moyenne.") }
+        switch model {
+        case .raise:
+            if let c = contract, let rate = facts.hourlyGross(on: now, contract: c) {
+                let gap: Double = (rate - ContratLaw.smicHourlyGross) / ContratLaw.smicHourlyGross * 100
+                lines.append("Taux actuel : \(String(format: "%.2f", rate)) brut, soit \(Int(gap.rounded())) % d'écart avec le SMIC (\(String(format: "%.2f", ContratLaw.smicHourlyGross))).")
+            }
+        case .hours:
+            if let c = contract, c.weeklyHours > 0 {
+                let over: Int = weekly.filter { Double($0) > c.weeklyHours * 60 }.count
+                lines.append("Quota du contrat : \(Formatting.duration(minutes: Int(c.weeklyHours * 60))). Dépassé \(over) semaines sur 4.")
+            }
+            lines.append("Un changement d'heures passe par un accord des deux côtés, à vérifier dans ton contrat.")
+        case .trial:
+            if let end = contract?.trialEnd {
+                lines.append("Fin de période d'essai : \(Formatting.dayTitle(end, calendar: calendar)).")
+            }
+        }
+        return lines
+    }
+
+    // MARK: Vérification avant signature
+
+    static let checklist: [(id: String, title: String, question: String)] = [
+        ("rate", "Taux horaire brut", "Quel est le taux horaire brut ?"),
+        ("hours", "Heures et répartition", "Combien d'heures par semaine, et quels jours ?"),
+        ("trial", "Période d'essai", "Y a-t-il une période d'essai, de quelle durée ?"),
+        ("pause", "Pauses", "Comment sont organisées les pauses ?"),
+        ("notice", "Délai de prévenance du planning", "Combien de temps à l'avance le planning est-il donné ?"),
+        ("leaveNotice", "Préavis", "Quel préavis en cas de départ ?"),
+        ("cddEnd", "Prime de fin de CDD", "Une prime de fin de contrat est-elle prévue ?"),
+        ("maxHours", "Durées maximales", "Quelles sont les durées maximales par jour et par semaine ?"),
+        ("convention", "Convention collective et IDCC", "Quelle convention collective s'applique (numéro IDCC) ?"),
+        ("leave", "Congés", "Comment les congés sont-ils comptés et posés ?"),
+        ("premium", "Majorations", "Quelles majorations pour le dimanche, les fériés, la nuit ?")
+    ]
+
+    /// nil : taux pas saisi. Vrai si le taux est sous le SMIC général.
+    static func isBelowSmic(rate: Double?) -> Bool? {
+        guard let r = rate, r > 0 else { return nil }
+        return r < ContratLaw.smicHourlyGross - 0.0001
+    }
+
+    /// Maximum légal d'essai, en jours calendaires approximatifs, pour un CDD : 1 jour par semaine, 14 jours ou 1 mois.
+    static func cddTrialMaxDays(start: Date, end: Date, calendar: Calendar) -> Int {
+        let days: Int = (calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day ?? 0) + 1
+        let sixMonths: Date = calendar.date(byAdding: .month, value: 6, to: calendar.startOfDay(for: start)) ?? end
+        let cap: Int = calendar.startOfDay(for: end) < sixMonths ? 14 : 31
+        return min(cap, max(0, days / 7))
+    }
+
+    static func questionsDraft(statuses: [String: String]) -> String {
+        let open: [String] = checklist.filter { (statuses[$0.id] ?? "check") != "present" }.map { "- \($0.question)" }
+        if open.isEmpty { return "" }
+        return "Bonjour,\nAvant de signer, pourriez-vous me préciser ces points ?\n" + open.joined(separator: "\n") + "\nMerci d'avance."
+    }
+}

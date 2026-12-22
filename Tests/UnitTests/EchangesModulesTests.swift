@@ -1,0 +1,100 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class EchangesModulesTests: XCTestCase {
+    private let cal = TestCalendar.utc
+
+    private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        return makeDate(cal, 2026, 11, day, hour, minute)
+    }
+
+    func testBalanceIgnoresReturnedAndCrossed() {
+        let swaps = [
+            EchSwap(date: at(16, 0), person: "Lea", direction: .took, status: .done, minutes: 240),
+            EchSwap(date: at(16, 0), person: "Sam", direction: .gave, status: .toReturn, minutes: 180),
+            EchSwap(date: at(16, 0), person: "Sam", direction: .gave, status: .returned, minutes: 600),
+            EchSwap(date: at(16, 0), person: "Max", direction: .crossed, status: .planned, minutes: 300)
+        ]
+        XCTAssertEqual(EchSwapRules.balance(swaps), EchBalance(owedToMe: 240, iOwe: 180))
+    }
+
+    func testReminderIsEveAtSix() {
+        XCTAssertEqual(EchSwapRules.reminderDate(due: at(20, 9), calendar: cal), at(19, 18))
+    }
+
+    func testTeamPresentAndFree() {
+        let team = EchTeamRules.merging([], name: "Lea", monday: at(16, 0),
+                                        slots: [EchTeamSlot(start: at(17, 9), end: at(17, 17))], calendar: cal)
+        XCTAssertEqual(EchTeamRules.present(team, start: at(17, 16), end: at(17, 20)), ["Lea"])
+        XCTAssertEqual(EchTeamRules.present(team, start: at(17, 17), end: at(17, 20)), [])
+        XCTAssertEqual(EchTeamRules.free(team, on: at(18, 0), calendar: cal), ["Lea"])
+        XCTAssertEqual(EchTeamRules.free(team, on: at(25, 0), calendar: cal), [])
+    }
+
+    func testProposalsRespectBusyAndRest() {
+        let request = EchPlanRequest(monday: at(16, 0), targetMinutes: 600, shiftMinutes: 300, startHour: 9)
+        // Cours le lundi, taf finissant à 23 h le mardi : mercredi 9 h est à 10 h de là.
+        let proposals = EchPlanRules.proposals(request, busy: [EchBusy(start: at(16, 8), end: at(16, 12))],
+                                               work: [EchBusy(start: at(17, 18), end: at(17, 23))], blocked: [],
+                                               now: at(15, 8), calendar: cal)
+        let first = proposals.first { $0.name == "Début de semaine" }
+        XCTAssertEqual(first?.slots.map { $0.start }, [at(19, 9), at(20, 9)])
+        XCTAssertEqual(first?.minutes, 600)
+    }
+
+    func testAvailabilityStatus() {
+        let morning = EchAvailabilityRules.bands[0]
+        let late = EchBusy(start: at(16, 18), end: at(16, 23))
+        XCTAssertEqual(EchAvailabilityRules.status(day: at(17, 0), band: morning, busy: [], soft: [], work: [late], calendar: cal), .rather)
+        XCTAssertEqual(EchAvailabilityRules.status(day: at(17, 0), band: morning, busy: [EchBusy(start: at(17, 11), end: at(17, 13))],
+                                                   soft: [], work: [], calendar: cal), .busy)
+        XCTAssertEqual(EchAvailabilityRules.status(day: at(18, 0), band: morning, busy: [], soft: [], work: [late], calendar: cal), .free)
+    }
+
+    func testOfferTomorrow() {
+        let offer = EchOfferParser.read("Tu peux venir demain 14h-19h ?", now: at(16, 8), calendar: cal)
+        XCTAssertEqual(offer, EchOffer(day: at(17, 0), startMinutes: 840, endMinutes: 1140))
+    }
+
+    func testOfferDateIsNotReadAsHours() {
+        let offer = EchOfferParser.read("Dispo le 20/11 de 9h30 à 12h ?", now: at(16, 8), calendar: cal)
+        XCTAssertEqual(offer, EchOffer(day: at(20, 0), startMinutes: 570, endMinutes: 720))
+    }
+
+    func testAmbiguousHoursAreNotGuessed() {
+        let offer = EchOfferParser.read("vendredi 6-2 ?", now: at(16, 8), calendar: cal)
+        XCTAssertEqual(offer.day, at(20, 0))
+        XCTAssertNil(offer.startMinutes)
+    }
+
+    func testCalendarIgnoresBirthdaysAllDayAndExcluded() {
+        let events = [
+            EchEventTime(calendarID: "a", start: at(16, 9), end: at(16, 10), isAllDay: false, isBirthday: false),
+            EchEventTime(calendarID: "a", start: at(17, 0), end: at(18, 0), isAllDay: true, isBirthday: false),
+            EchEventTime(calendarID: "b", start: at(16, 9), end: at(16, 10), isAllDay: false, isBirthday: false),
+            EchEventTime(calendarID: "c", start: at(16, 9), end: at(16, 10), isAllDay: false, isBirthday: true)
+        ]
+        let busy = EchCalendarRules.busy(events, state: EchCalendarState(excluded: ["b"], soft: ["a"]))
+        XCTAssertEqual(busy, [EchCalendarBusy(calendarID: "a", start: at(16, 9), end: at(16, 10), isHard: false)])
+    }
+
+    func testICSReadsFoldedUTCAndTZIDAndSkipsRecurring() {
+        let text = [
+            "BEGIN:VCALENDAR",
+            "BEGIN:VEVENT", "DTSTART:20261117T140000Z", "DTEND:20261117T180000Z", "SUMMARY:Ouver", " ture", "END:VEVENT",
+            "BEGIN:VEVENT", "DTSTART;TZID=Europe/Paris:20261118T090000", "DTEND;TZID=Europe/Paris:20261118T120000", "END:VEVENT",
+            "BEGIN:VEVENT", "DTSTART:20261119T090000Z", "DTEND:20261119T100000Z", "RRULE:FREQ=WEEKLY", "END:VEVENT",
+            "END:VCALENDAR"
+        ].joined(separator: "\r\n")
+        let result = EchICSReader.read(text, calendar: cal)
+        XCTAssertEqual(result.events.map { $0.start }, [at(17, 14), at(18, 8)])
+        XCTAssertEqual(result.events.first?.title, "Ouverture")
+        XCTAssertEqual(result.skipped, 1)
+    }
+
+    func testCSVOvernightAndBadLine() {
+        let result = EchCSVReader.read("date;debut;fin\n17/11/2026;22h;02h", calendar: cal)
+        XCTAssertEqual(result.events, [EchImported(start: at(17, 22), end: at(18, 2), title: "")])
+        XCTAssertEqual(result.skipped, 1)
+    }
+}

@@ -231,13 +231,17 @@ final class ConventionPackTests: XCTestCase {
         }
     }
 
-    func testBundledGenericPackIsMarkedUnverifiedWithSources() {
+    func testBundledGenericPackIsVerifiedWithSources() {
         guard let generic = ConventionCatalog.bundled.packs.first(where: { (p: ConventionPack) -> Bool in p.id == ConventionCatalog.genericID }) else {
             XCTFail("Le pack général est absent du bundle")
             return
         }
-        XCTAssertTrue(generic.name.contains("valeurs à vérifier"))
-        XCTAssertTrue(generic.isUnverified)
+        // Relu sur Légifrance le 2026-12-22 (L3121-36 : +25 % sur 8 h puis +50 % ; L3133-6 : +100 %).
+        XCTAssertEqual(generic.verifiedOn, "2026-12-22")
+        XCTAssertFalse(generic.isUnverified)
+        XCTAssertEqual(generic.rules.overtime?.weeklyThresholdMinutes, 2100)
+        XCTAssertEqual(generic.rules.overtime?.bands.map { (b: PackOvertimeBand) -> Double in b.percent }, [25, 50])
+        XCTAssertEqual(generic.rules.publicHoliday?.percent, 100)
         XCTAssertFalse(generic.sourceNote.isEmpty)
         XCTAssertNotNil(generic.rules.overtime)
         XCTAssertNil(generic.rules.night)

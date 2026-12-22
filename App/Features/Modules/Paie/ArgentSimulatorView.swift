@@ -1,0 +1,135 @@
+import SwiftUI
+
+// Module simulator : la semaine réelle, plus des créneaux imaginés. Rien n'est écrit dans tes données.
+
+struct ArgentSimulatorView: View {
+    var body: some View {
+        ArgentScreen(title: "Et si ?") { (ctx: ArgentContext) in
+            ArgentSimulatorBody(ctx: ctx)
+        }
+    }
+}
+
+private struct ArgentSimulatorBody: View {
+    private static let dayNames: [String] = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+
+    @Environment(AppSettings.self) private var settings
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    let ctx: ArgentContext
+    @State private var data: ArgentSimulatorData = ArgentSimulatorData.load()
+    @State private var slots: [ArgentSimSlot] = []
+    @State private var weekday: Int = 5
+    @State private var startHour: Int = 14
+    @State private var hours: Int = 4
+    @State private var rateText: String = ""
+    @State private var name: String = ""
+    @State private var weekOffset: Int = 0
+
+    private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
+    private var simulatedRate: Double? {
+        return PayCalculator.parseAmount(rateText).map { PayMath.double($0) }
+    }
+
+    private var weekStart: Date {
+        return FactPeriods.week(ctx.now, calendar: ctx.calendar, offset: weekOffset).start
+    }
+
+    var body: some View {
+        let result = ArgentSimulator.week(job: ctx.job, config: ctx.config, slots: slots, rate: simulatedRate, base: ctx.base,
+                                          weekStart: weekStart, now: ctx.now, calendar: ctx.calendar)
+        let gap: Int = result.simulated.netCents - result.current.netCents
+        ArgentHeadline(label: "Semaine du " + ArgentPeriod.dayText(weekStart, calendar: ctx.calendar),
+                       value: money.about(result.simulated.netCents),
+                       note: ArgentFormat.hours(result.simulated.seconds) + " au lieu de " + ArgentFormat.hours(result.current.seconds)
+                           + ", soit " + (gap >= 0 ? "+" : "") + money.text(gap) + " net.")
+        Picker("Semaine", selection: $weekOffset) {
+            Text("Cette semaine").tag(0)
+            Text("La suivante").tag(1)
+        }
+        .pickerStyle(.segmented)
+        slotList
+        addCard
+        breakdown(result.simulated)
+        scenarios
+        ArgentNote("Estimation indicative avant impôt. Sans les primes mensuelles ni les alertes de repos. Rien n'est ajouté à tes sessions ni à ton planning.")
+    }
+
+    @ViewBuilder
+    private var slotList: some View {
+        if !slots.isEmpty {
+            PLTListGroup {
+                ForEach(slots) { (slot: ArgentSimSlot) in
+                    PLTRow(symbol: "minus.circle", tone: .danger,
+                           title: ArgentSimulatorBody.dayNames[slot.weekday],
+                           subtitle: "De \(slot.startHour) h, pendant \(slot.hours) h. Touche pour retirer.",
+                           action: { slots.removeAll { $0.id == slot.id } })
+                }
+            }
+        }
+    }
+
+    private var addCard: some View {
+        PLTCard {
+            Picker("Jour", selection: $weekday) {
+                ForEach(0..<7, id: \.self) { (i: Int) in
+                    Text(ArgentSimulatorBody.dayNames[i]).tag(i)
+                }
+            }
+            .frame(minHeight: 44)
+            Stepper("Début à \(startHour) h", value: $startHour, in: 0...23)
+                .frame(minHeight: 44)
+            Stepper("Durée \(hours) h", value: $hours, in: 1...12)
+                .frame(minHeight: 44)
+            Button("Ajouter ce créneau") {
+                slots.append(ArgentSimSlot(weekday: weekday, startHour: startHour, hours: hours))
+            }
+            .buttonStyle(.pltPrimary)
+            ArgentField(label: "Et avec un autre taux brut (facultatif)", text: $rateText)
+        }
+    }
+
+    private func breakdown(_ e: ArgentEstimate) -> some View {
+        PLTListGroup {
+            PLTRow(title: "Brut de base", value: money.about(e.baseGrossCents))
+            PLTRow(title: "Majorations", subtitle: ctx.config.packName, value: money.about(e.majorationCents))
+            PLTRow(title: "Primes par heure ou jour", value: money.about(e.premiumGrossCents + e.premiumNetCents),
+                   showsSeparator: false)
+        }
+    }
+
+    private var scenarios: some View {
+        PLTCard {
+            PLTSectionHeader(title: "Scénarios")
+            ForEach(data.scenarios) { (s: ArgentScenario) in
+                HStack {
+                    Button(s.name) {
+                        slots = s.slots
+                        rateText = s.rate.map { String($0).replacingOccurrences(of: ".", with: ",") } ?? ""
+                    }
+                    .frame(minHeight: 44)
+                    Spacer()
+                    Button {
+                        data.scenarios.removeAll { $0.id == s.id }
+                        save()
+                    } label: {
+                        Image(systemName: "trash").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Supprimer le scénario \(s.name)")
+                }
+            }
+            ArgentField(label: "Nom du scénario", text: $name, keyboard: .default)
+            Button("Enregistrer") {
+                data.scenarios.append(ArgentScenario(name: name, slots: slots, rate: simulatedRate))
+                name = ""
+                save()
+            }
+            .buttonStyle(.pltSecondary)
+            .disabled(name.isEmpty || (slots.isEmpty && simulatedRate == nil))
+        }
+    }
+
+    private func save() {
+        let store: JSONFileStore<ArgentSimulatorData> = ArgentStore.file("simulator")
+        store.save(data)
+    }
+}

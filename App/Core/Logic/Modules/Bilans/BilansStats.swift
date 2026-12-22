@@ -1,0 +1,328 @@
+import Foundation
+
+// Logique pure des bilans : récap, régularité, carte de chaleur, comparaison, semaine, équilibre, retour, fériés.
+// Taf et cours d'une session comptent sur son jour de début, comme dans les statistiques.
+
+struct BLRecap: Equatable {
+    var workMinutes: Int = 0
+    var studyMinutes: Int = 0
+    var sessionCount: Int = 0
+    var workedDays: Int = 0
+    var streak: Int = 0
+    var longestDay: Date? = nil
+    var longestDayMinutes: Int = 0
+    /// Arrivée la plus tôt au taf ou en cours, en minutes depuis minuit.
+    var earliestArrival: Int? = nil
+    var topPlace: String? = nil
+}
+
+struct BLRegularity: Equatable {
+    /// Nombre de sessions utilisées.
+    var sample: Int = 0
+    var meanDurationMinutes: Int = 0
+    var daysPerWeek: Double = 0
+    /// Écart médian réel moins prévu, en minutes (négatif : en avance). nil sous le seuil.
+    var medianArrivalDelta: Int? = nil
+    var plannedSample: Int = 0
+    var weekdays: [BLWeekdayRow] = []
+}
+
+struct BLWeekdayRow: Identifiable, Equatable {
+    /// 1 lundi ... 7 dimanche.
+    let id: Int
+    let count: Int
+    let meanArrival: Int
+    let meanDeparture: Int
+    let meanDuration: Int
+}
+
+struct BLCell: Equatable {
+    var work: Int = 0
+    var study: Int = 0
+    var doubt: Bool = false
+}
+
+struct BLComparison: Equatable {
+    let current: Int
+    let average: Int
+    let periods: Int
+    /// Écart en pourcentage, arrondi.
+    let percent: Int
+    /// Jour de semaine (1 lundi) qui explique le plus l'écart.
+    let topWeekday: Int
+}
+
+struct BLHoliday: Identifiable, Equatable {
+    var id: Date { return date }
+    let date: Date
+    let name: String
+}
+
+enum BilansStats {
+    static let minimumSample: Int = 5
+    static let weekdayNames: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+
+    static func weekdayIndex(_ date: Date, calendar: Calendar) -> Int {
+        return (calendar.component(.weekday, from: date) + 5) % 7 + 1
+    }
+
+    static func minuteOfDay(_ date: Date, calendar: Calendar) -> Int {
+        let c: DateComponents = calendar.dateComponents([.hour, .minute], from: date)
+        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    }
+
+    static func tracked(_ facts: AppFacts, in interval: DateInterval) -> [SessionFact] {
+        return facts.sessions.filter { (s: SessionFact) -> Bool in
+            return (s.activity == .work || s.activity == .education) && s.start >= interval.start && s.start < interval.end
+        }
+    }
+
+    // MARK: Récap
+
+    static func recap(facts: AppFacts, in interval: DateInterval, now: Date, calendar: Calendar) -> BLRecap {
+        var r: BLRecap = BLRecap()
+        var perDay: [Date: Int] = [:]
+        var perPlace: [String: Int] = [:]
+        var workDays: Set<Date> = []
+        for s in tracked(facts, in: interval) {
+            let m: Int = s.countedMinutes(base: facts.base, now: now, calendar: calendar)
+            let day: Date = calendar.startOfDay(for: s.start)
+            if s.activity == .work {
+                r.workMinutes += m
+                workDays.insert(day)
+            } else {
+                r.studyMinutes += m
+            }
+            r.sessionCount += 1
+            perDay[day, default: 0] += m
+            if let name = s.placeName { perPlace[name, default: 0] += m }
+            let arrival: Int = minuteOfDay(s.start, calendar: calendar)
+            r.earliestArrival = min(r.earliestArrival ?? arrival, arrival)
+        }
+        r.workedDays = workDays.count
+        var run: Int = 0
+        var previous: Date? = nil
+        for day in workDays.sorted() {
+            if let p = previous, calendar.date(byAdding: .day, value: 1, to: p) == day { run += 1 } else { run = 1 }
+            r.streak = max(r.streak, run)
+            previous = day
+        }
+        if let best = perDay.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) {
+            r.longestDay = best.key
+            r.longestDayMinutes = best.value
+        }
+        r.topPlace = perPlace.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key })?.key
+        return r
+    }
+
+    // MARK: Régularité
+
+    static func median(_ values: [Int]) -> Int? {
+        if values.isEmpty { return nil }
+        let sorted: [Int] = values.sorted()
+        let mid: Int = sorted.count / 2
+        return sorted.count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+    }
+
+    /// Sessions confirmées et terminées d'une activité sur les `weeks` dernières semaines.
+    static func regularity(facts: AppFacts, activity: ActivityType, weeks: Int, now: Date, calendar: Calendar) -> BLRegularity {
+        let from: Date = calendar.date(byAdding: .day, value: -7 * weeks, to: now) ?? now
+        let list: [SessionFact] = facts.sessions.filter { $0.activity == activity && $0.isConfirmed && $0.end != nil && $0.start >= from && $0.start <= now }
+        var result: BLRegularity = BLRegularity()
+        result.sample = list.count
+        if list.isEmpty { return result }
+        let total: Int = list.reduce(0) { $0 + $1.exactMinutes(now: now) }
+        result.meanDurationMinutes = total / list.count
+        result.daysPerWeek = Double(Set(list.map { calendar.startOfDay(for: $0.start) }).count) / Double(max(1, weeks))
+
+        var deltas: [Int] = []
+        let planned: [ShiftFact] = facts.shifts.filter { $0.activity == activity }
+        for s in list {
+            let near: ShiftFact? = planned
+                .filter { abs($0.start.timeIntervalSince(s.start)) <= 3 * 3600 }
+                .min(by: { abs($0.start.timeIntervalSince(s.start)) < abs($1.start.timeIntervalSince(s.start)) })
+            if let shift = near { deltas.append(Int(s.start.timeIntervalSince(shift.start) / 60)) }
+        }
+        result.plannedSample = deltas.count
+        result.medianArrivalDelta = deltas.count >= minimumSample ? median(deltas) : nil
+
+        for index in 1...7 {
+            let day: [SessionFact] = list.filter { weekdayIndex($0.start, calendar: calendar) == index }
+            if day.isEmpty { continue }
+            let arrivals: Int = day.reduce(0) { $0 + minuteOfDay($1.start, calendar: calendar) }
+            let departures: Int = day.reduce(0) { $0 + minuteOfDay($1.end ?? now, calendar: calendar) }
+            let durations: Int = day.reduce(0) { $0 + $1.exactMinutes(now: now) }
+            result.weekdays.append(BLWeekdayRow(id: index, count: day.count, meanArrival: arrivals / day.count,
+                                                meanDeparture: departures / day.count, meanDuration: durations / day.count))
+        }
+        return result
+    }
+
+    // MARK: Carte de chaleur
+
+    static func cells(facts: AppFacts, in interval: DateInterval, now: Date, calendar: Calendar) -> [Date: BLCell] {
+        var result: [Date: BLCell] = [:]
+        for s in tracked(facts, in: interval) {
+            let day: Date = calendar.startOfDay(for: s.start)
+            var cell: BLCell = result[day] ?? BLCell()
+            let m: Int = s.countedMinutes(base: facts.base, now: now, calendar: calendar)
+            if s.activity == .work { cell.work += m } else { cell.study += m }
+            if !s.isConfirmed { cell.doubt = true }
+            result[day] = cell
+        }
+        return result
+    }
+
+    /// 0 rien, 1 moins de 3 h, 2 moins de 6 h, 3 moins de 8 h, 4 au-delà.
+    static func level(minutes: Int) -> Int {
+        if minutes <= 0 { return 0 }
+        if minutes < 180 { return 1 }
+        if minutes < 360 { return 2 }
+        if minutes < 480 { return 3 }
+        return 4
+    }
+
+    // MARK: Comparaison
+
+    /// Compare le mois en cours jusqu'à maintenant à la même tranche des 3 mois précédents qui ont des données (au moins 2).
+    static func monthComparison(facts: AppFacts, activity: ActivityType, now: Date, calendar: Calendar) -> BLComparison? {
+        let current: DateInterval = FactPeriods.month(now, calendar: calendar)
+        let span: TimeInterval = now.timeIntervalSince(current.start)
+        func perWeekday(_ start: Date, _ end: Date) -> [Int] {
+            var values: [Int] = [Int](repeating: 0, count: 7)
+            for s in facts.sessions where s.activity == activity && s.isConfirmed && s.start >= start && s.start < end {
+                values[weekdayIndex(s.start, calendar: calendar) - 1] += s.countedMinutes(base: facts.base, now: now, calendar: calendar)
+            }
+            return values
+        }
+        let mine: [Int] = perWeekday(current.start, now)
+        var past: [[Int]] = []
+        for offset in 1...3 {
+            let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -offset)
+            let values: [Int] = perWeekday(month.start, min(month.end, month.start.addingTimeInterval(span)))
+            if values.reduce(0, +) > 0 { past.append(values) }
+        }
+        if past.count < 2 { return nil }
+        let averages: [Int] = (0..<7).map { (i: Int) -> Int in past.reduce(0) { $0 + $1[i] } / past.count }
+        let total: Int = mine.reduce(0, +)
+        let average: Int = averages.reduce(0, +)
+        if average == 0 { return nil }
+        let percent: Int = Int((Double(total - average) / Double(average) * 100).rounded())
+        let sign: Int = total >= average ? 1 : -1
+        let top: Int = (0..<7).max(by: { (mine[$0] - averages[$0]) * sign < (mine[$1] - averages[$1]) * sign }) ?? 0
+        return BLComparison(current: total, average: average, periods: past.count, percent: percent, topWeekday: top + 1)
+    }
+
+    // MARK: Fin de semaine
+
+    /// Prochain bloc de jours choisis (indices 1 lundi ... 7 dimanche), aujourd'hui compris.
+    static func nextBlock(selected: Set<Int>, from now: Date, calendar: Calendar) -> [Date] {
+        if selected.isEmpty { return [] }
+        var day: Date = calendar.startOfDay(for: now)
+        var block: [Date] = []
+        for _ in 0..<14 {
+            if selected.contains(weekdayIndex(day, calendar: calendar)) {
+                block.append(day)
+                if block.count == 7 { break }
+            } else if !block.isEmpty {
+                break
+            }
+            day = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
+        }
+        return block
+    }
+
+    /// Minutes restantes pour atteindre le quota de la semaine après les heures faites. nil sans contrat à heures.
+    static func remainingQuota(facts: AppFacts, now: Date, calendar: Calendar) -> Int? {
+        guard let c = facts.contract(on: now, calendar: calendar), c.weeklyHours > 0 else { return nil }
+        let done: Int = facts.minutes(in: FactPeriods.week(now, calendar: calendar), activity: .work, now: now, calendar: calendar)
+        return max(0, Int(c.weeklyHours * 60) - done)
+    }
+
+    // MARK: Équilibre
+
+    struct DayBalance: Identifiable, Equatable {
+        var id: Date { return day }
+        let day: Date
+        let work: Int
+        let study: Int
+        let travel: Int
+        let free: Int
+    }
+
+    /// Durée de la plage de sommeil en minutes, passage de minuit compris.
+    static func sleepMinutes(fromHour: Int, toHour: Int) -> Int {
+        return ((toHour - fromHour + 24) % 24) * 60
+    }
+
+    /// Jours terminés de la semaine seulement. Le temps libre est une estimation : 24 h moins sommeil et activités.
+    static func balance(facts: AppFacts, week: DateInterval, sleep: Int, now: Date, calendar: Calendar) -> [DayBalance] {
+        let today: Date = calendar.startOfDay(for: now)
+        return FactPeriods.days(in: week, calendar: calendar).filter { $0 < today }.map { (day: Date) -> DayBalance in
+            let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
+            let work: Int = facts.minutes(in: interval, activity: .work, now: now, calendar: calendar)
+            let study: Int = facts.minutes(in: interval, activity: .education, now: now, calendar: calendar)
+            let travel: Int = facts.minutes(in: interval, activity: .travel, now: now, calendar: calendar)
+            let free: Int = max(0, 1440 - sleep - work - study - travel)
+            return DayBalance(day: day, work: work, study: study, travel: travel, free: free)
+        }
+    }
+
+    // MARK: Retour
+
+    /// Absence à raconter : congé d'au moins `minimumDays` jours terminé depuis moins de 7 jours,
+    /// sinon trou d'au moins `minimumDays` jours entre les deux dernières sessions, la reprise datant de moins de 7 jours.
+    static func absence(facts: AppFacts, minimumDays: Int, now: Date, calendar: Calendar) -> DateInterval? {
+        let today: Date = calendar.startOfDay(for: now)
+        func days(_ a: Date, _ b: Date) -> Int { return calendar.dateComponents([.day], from: a, to: b).day ?? 0 }
+        for leave in facts.leaves.reversed() {
+            let first: Date = calendar.startOfDay(for: leave.startDay)
+            let last: Date = calendar.startOfDay(for: leave.endDay)
+            let since: Int = days(last, today)
+            if since >= 1 && since <= 7 && days(first, last) + 1 >= minimumDays {
+                return DateInterval(start: first, end: FactPeriods.day(last, calendar: calendar).end)
+            }
+        }
+        let dates: [Date] = facts.sessions.filter { $0.activity == .work || $0.activity == .education }.map { calendar.startOfDay(for: $0.start) }
+        if dates.count < 2 { return nil }
+        for i in stride(from: dates.count - 1, to: 0, by: -1) {
+            if days(dates[i], today) > 7 { break }
+            if days(dates[i - 1], dates[i]) - 1 >= minimumDays {
+                return DateInterval(start: FactPeriods.day(dates[i - 1], calendar: calendar).end, end: dates[i])
+            }
+        }
+        return nil
+    }
+
+    // MARK: Jours fériés
+
+    static func holidays(year: Int, calendar: Calendar) -> [BLHoliday] {
+        let names: [Int: String] = [101: "Jour de l'an", 501: "Fête du Travail", 508: "Victoire 1945", 714: "Fête nationale",
+                                    815: "Assomption", 1101: "Toussaint", 1111: "Armistice 1918", 1225: "Noël"]
+        let easter = FrenchHolidays.easter(year: year)
+        var movable: [Int: String] = [:]
+        let base: DateComponents = DateComponents(year: year, month: easter.month, day: easter.day, hour: 12)
+        if let sunday = calendar.date(from: base) {
+            for (offset, name) in [(1, "Lundi de Pâques"), (39, "Ascension"), (50, "Lundi de Pentecôte")] {
+                if let d = calendar.date(byAdding: .day, value: offset, to: sunday) {
+                    let c: DateComponents = calendar.dateComponents([.month, .day], from: d)
+                    movable[(c.month ?? 0) * 100 + (c.day ?? 0)] = name
+                }
+            }
+        }
+        return FrenchHolidays.keys(year: year, calendar: calendar).sorted().compactMap { (key: Int) -> BLHoliday? in
+            guard let date = calendar.date(from: DateComponents(year: year, month: key / 100, day: key % 100)) else { return nil }
+            let name: String = names[key] ?? movable[key] ?? "Jour férié"
+            return BLHoliday(date: date, name: name)
+        }
+    }
+
+    /// Pont possible : férié un mardi (poser le lundi) ou un jeudi (poser le vendredi).
+    static func bridge(for date: Date, calendar: Calendar) -> Date? {
+        switch weekdayIndex(date, calendar: calendar) {
+        case 2: return calendar.date(byAdding: .day, value: -1, to: date)
+        case 4: return calendar.date(byAdding: .day, value: 1, to: date)
+        default: return nil
+        }
+    }
+}

@@ -1,0 +1,321 @@
+import Foundation
+
+// Logique pure des modules de temps de travail : employeurs, repos, âge, compteurs, sites, temps annexes, expérience.
+
+struct CTEmployerTotal: Identifiable, Equatable {
+    let id: UUID?
+    let name: String
+    let minutes: Int
+    let gross: Double?
+    /// Vrai si une partie des heures n'a pas de taux connu : le brut est alors partiel.
+    let grossIsPartial: Bool
+}
+
+struct CTOverlap: Identifiable, Equatable {
+    let id: String
+    let start: Date
+    let minutes: Int
+    let planned: Bool
+}
+
+struct CTWorkSpan: Equatable {
+    let start: Date
+    let end: Date
+}
+
+enum ContratWork {
+    static func workSessions(_ facts: AppFacts) -> [SessionFact] {
+        return facts.sessions.filter { $0.activity == .work }
+    }
+
+    // MARK: Plusieurs employeurs
+
+    /// Employeur d'une session : choix mémorisé pour le lieu, contrat rattaché au lieu, créneau prévu, sinon le seul employeur.
+    static func employerID(of s: SessionFact, facts: AppFacts, placeMemory: [UUID: UUID], now: Date, calendar: Calendar) -> UUID? {
+        if let place = s.placeID {
+            if let known = placeMemory[place] { return known }
+            let day: Date = calendar.startOfDay(for: s.start)
+            let linked: [UUID] = facts.contracts.filter { (c: ContractFact) -> Bool in
+                if !c.placeIDs.contains(place) || calendar.startOfDay(for: c.start) > day { return false }
+                if let end = c.end, calendar.startOfDay(for: end) < day { return false }
+                return true
+            }.compactMap { $0.employerID }
+            if Set(linked).count == 1 { return linked.first }
+        }
+        let end: Date = s.end ?? now
+        for shift in facts.shifts where shift.activity == .work && shift.start < end && shift.end > s.start {
+            if let e = shift.employerID { return e }
+        }
+        return facts.employers.count == 1 ? facts.employers.first?.id : nil
+    }
+
+    static func rate(employer: UUID?, on date: Date, facts: AppFacts, calendar: Calendar) -> Double? {
+        let day: Date = calendar.startOfDay(for: date)
+        let contract: ContractFact? = facts.contracts.filter { (c: ContractFact) -> Bool in
+            if c.employerID != employer || calendar.startOfDay(for: c.start) > day { return false }
+            if let end = c.end, calendar.startOfDay(for: end) < day { return false }
+            return true
+        }.max(by: { $0.start < $1.start })
+        guard let c = contract else { return nil }
+        return facts.hourlyGross(on: date, contract: c)
+    }
+
+    /// Heures et brut estimé par employeur, sessions commencées dans l'intervalle. Le non rattaché a l'id nil.
+    static func totals(facts: AppFacts, placeMemory: [UUID: UUID], in interval: DateInterval, now: Date, calendar: Calendar) -> [CTEmployerTotal] {
+        var minutes: [UUID?: Int] = [:]
+        var gross: [UUID?: Double] = [:]
+        var missing: Set<UUID?> = []
+        for s in workSessions(facts) where s.start >= interval.start && s.start < interval.end {
+            let employer: UUID? = employerID(of: s, facts: facts, placeMemory: placeMemory, now: now, calendar: calendar)
+            let m: Int = s.countedMinutes(base: facts.base, now: now, calendar: calendar)
+            minutes[employer, default: 0] += m
+            if employer != nil, let r = rate(employer: employer, on: s.start, facts: facts, calendar: calendar) {
+                gross[employer, default: 0] += Double(m) / 60 * r
+            } else {
+                missing.insert(employer)
+            }
+        }
+        let rows: [CTEmployerTotal] = minutes.map { (key: UUID?, value: Int) -> CTEmployerTotal in
+            let name: String = facts.employers.first(where: { $0.id == key })?.name ?? "Non rattaché"
+            return CTEmployerTotal(id: key, name: name, minutes: value, gross: gross[key], grossIsPartial: missing.contains(key))
+        }
+        return rows.sorted { $0.minutes != $1.minutes ? $0.minutes > $1.minutes : $0.name < $1.name }
+    }
+
+    /// Chevauchements entre sessions de taf, et entre créneaux de taf prévus, qui finissent après `since`.
+    static func overlaps(facts: AppFacts, since: Date, now: Date) -> [CTOverlap] {
+        let done: [CTWorkSpan] = workSessions(facts).map { CTWorkSpan(start: $0.start, end: $0.end ?? now) }
+        let planned: [CTWorkSpan] = facts.shifts.filter { $0.activity == .work }.map { CTWorkSpan(start: $0.start, end: $0.end) }
+        return pairs(done, since: since, planned: false) + pairs(planned, since: since, planned: true)
+    }
+
+    private static func pairs(_ spans: [CTWorkSpan], since: Date, planned: Bool) -> [CTOverlap] {
+        let sorted: [CTWorkSpan] = spans.filter { $0.end > since }.sorted { $0.start < $1.start }
+        var result: [CTOverlap] = []
+        for i in sorted.indices {
+            var j: Int = i + 1
+            while j < sorted.count && sorted[j].start < sorted[i].end {
+                let end: Date = min(sorted[i].end, sorted[j].end)
+                let m: Int = Int(end.timeIntervalSince(sorted[j].start)) / 60
+                if m > 0 {
+                    let id: String = "\(planned ? "p" : "s")-\(i)-\(j)-\(Int(sorted[j].start.timeIntervalSince1970))"
+                    result.append(CTOverlap(id: id, start: sorted[j].start, minutes: m, planned: planned))
+                }
+                j += 1
+            }
+        }
+        return result
+    }
+
+    // MARK: Repos
+
+    /// Sessions faites, plus les créneaux prévus qui n'ont pas encore commencé.
+    static func spans(facts: AppFacts, now: Date) -> [CTWorkSpan] {
+        let done: [CTWorkSpan] = workSessions(facts).map { CTWorkSpan(start: $0.start, end: $0.end ?? now) }
+        let planned: [CTWorkSpan] = facts.shifts.filter { $0.activity == .work && $0.start > now }.map { CTWorkSpan(start: $0.start, end: $0.end) }
+        return (done + planned).sorted { $0.start < $1.start }
+    }
+
+    static func workedDays(_ spans: [CTWorkSpan], calendar: Calendar) -> Set<Date> {
+        return Set(spans.map { calendar.startOfDay(for: $0.start) })
+    }
+
+    /// Jours travaillés d'affilée qui passent par `day` ou finissent la veille de `day`, prévu compris.
+    static func streak(around day: Date, days: Set<Date>, calendar: Calendar) -> Int {
+        var anchor: Date = calendar.startOfDay(for: day)
+        if !days.contains(anchor) {
+            anchor = calendar.date(byAdding: .day, value: -1, to: anchor) ?? anchor
+        }
+        if !days.contains(anchor) { return 0 }
+        var count: Int = 1
+        for step in [-1, 1] {
+            var cursor: Date = anchor
+            while let next = calendar.date(byAdding: .day, value: step, to: cursor), days.contains(next) {
+                count += 1
+                cursor = next
+            }
+        }
+        return count
+    }
+
+    static func longestStreak(days: Set<Date>, calendar: Calendar) -> Int {
+        var best: Int = 0
+        var current: Int = 0
+        var previous: Date? = nil
+        for d in days.sorted() {
+            if let p = previous, calendar.date(byAdding: .day, value: 1, to: p) == d {
+                current += 1
+            } else {
+                current = 1
+            }
+            best = max(best, current)
+            previous = d
+        }
+        return best
+    }
+
+    /// Reprises trop rapprochées : écart entre deux journées différentes sous le minimum.
+    static func shortRests(_ spans: [CTWorkSpan], minimumMinutes: Int, calendar: Calendar) -> [(restart: Date, minutes: Int)] {
+        var result: [(restart: Date, minutes: Int)] = []
+        var lastStart: Date? = nil
+        var lastEnd: Date? = nil
+        for span in spans.sorted(by: { $0.start < $1.start }) {
+            if let s = lastStart, let e = lastEnd, !calendar.isDate(s, inSameDayAs: span.start) {
+                let gap: Int = Int(span.start.timeIntervalSince(e)) / 60
+                if gap >= 0 && gap < minimumMinutes { result.append((restart: span.start, minutes: gap)) }
+            }
+            lastStart = span.start
+            lastEnd = max(lastEnd ?? span.end, span.end)
+        }
+        return result
+    }
+
+    // MARK: Âge
+
+    /// Écarts constatés avec les règles de la tranche d'âge, sur les spans donnés.
+    static func ageAlerts(_ spans: [CTWorkSpan], band: ContratAgeBand, calendar: Calendar) -> [String] {
+        var alerts: [String] = []
+        var perDay: [Date: Int] = [:]
+        var perWeek: [Date: Int] = [:]
+        for span in spans {
+            let m: Int = max(0, Int(span.end.timeIntervalSince(span.start)) / 60)
+            perDay[calendar.startOfDay(for: span.start), default: 0] += m
+            perWeek[FactPeriods.week(span.start, calendar: calendar).start, default: 0] += m
+        }
+        for (day, m) in perDay.sorted(by: { $0.key < $1.key }) where m > band.dailyMaxMinutes {
+            alerts.append("\(Formatting.dayTitle(day, calendar: calendar)) : \(Formatting.duration(minutes: m)) dans la journée.")
+        }
+        for (week, m) in perWeek.sorted(by: { $0.key < $1.key }) where m > band.weeklyMaxMinutes {
+            alerts.append("Semaine du \(Formatting.dayTitle(week, calendar: calendar)) : \(Formatting.duration(minutes: m)).")
+        }
+        if let night = band.forbiddenNight {
+            for span in spans where touchesNight(span, from: night.from, to: night.to, calendar: calendar) {
+                alerts.append("\(Formatting.dayTitle(span.start, calendar: calendar)) : du travail entre \(night.from) h et \(night.to) h.")
+            }
+        }
+        for span in spans where Int(span.end.timeIntervalSince(span.start)) / 60 > band.pauseAfterMinutes {
+            alerts.append("\(Formatting.dayTitle(span.start, calendar: calendar)) : plus de \(Formatting.duration(minutes: band.pauseAfterMinutes)) d'un bloc, vérifie que tu as eu ta pause.")
+        }
+        return alerts
+    }
+
+    /// Vrai si le span recouvre la plage de nuit `from` h à `to` h (qui passe minuit).
+    static func touchesNight(_ span: CTWorkSpan, from: Int, to: Int, calendar: Calendar) -> Bool {
+        var day: Date = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: span.start)) ?? span.start
+        while day < span.end {
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day),
+                  let nightStart = calendar.date(bySettingHour: from, minute: 0, second: 0, of: day),
+                  let nightEnd = calendar.date(bySettingHour: to, minute: 0, second: 0, of: next) else { return false }
+            if span.start < nightEnd && span.end > nightStart { return true }
+            day = next
+        }
+        return false
+    }
+
+    // MARK: Compteurs
+
+    struct Counters: Equatable {
+        var sundays: Int = 0
+        var holidays: Int = 0
+        var evenings: Int = 0
+        var nights: Int = 0
+        var weekends: Int = 0
+        var longestStreak: Int = 0
+    }
+
+    /// Compteurs sur les sessions de taf commencées dans l'intervalle. Un jour compte une seule fois.
+    static func counters(facts: AppFacts, in interval: DateInterval, eveningHour: Int, now: Date, calendar: Calendar) -> Counters {
+        var sundays: Set<Date> = []
+        var holidays: Set<Date> = []
+        var evenings: Set<Date> = []
+        var nights: Set<Date> = []
+        var weekends: Set<Date> = []
+        var days: Set<Date> = []
+        for s in workSessions(facts) where s.start >= interval.start && s.start < interval.end {
+            let day: Date = calendar.startOfDay(for: s.start)
+            let end: Date = s.end ?? now
+            let parts: DateComponents = calendar.dateComponents([.year, .month, .day, .weekday], from: day)
+            days.insert(day)
+            if parts.weekday == 1 { sundays.insert(day) }
+            if parts.weekday == 1 || parts.weekday == 7 { weekends.insert(FactPeriods.week(day, calendar: calendar).start) }
+            if FrenchHolidays.keys(year: parts.year ?? 0, calendar: calendar).contains((parts.month ?? 0) * 100 + (parts.day ?? 0)) {
+                holidays.insert(day)
+            }
+            if let limit = calendar.date(bySettingHour: eveningHour, minute: 0, second: 0, of: day), end > limit { evenings.insert(day) }
+            if touchesNight(CTWorkSpan(start: s.start, end: end), from: 22, to: 6, calendar: calendar) { nights.insert(day) }
+        }
+        return Counters(sundays: sundays.count, holidays: holidays.count, evenings: evenings.count, nights: nights.count,
+                        weekends: weekends.count, longestStreak: longestStreak(days: days, calendar: calendar))
+    }
+
+    // MARK: Déplacements entre sites
+
+    struct Transfer: Identifiable, Equatable {
+        let id: String
+        let day: Date
+        let fromPlace: UUID
+        let toPlace: UUID
+        let minutes: Int
+        /// Distance à vol d'oiseau, en kilomètres.
+        let kilometers: Double
+    }
+
+    static func transfers(facts: AppFacts, in interval: DateInterval, maxGapMinutes: Int, calendar: Calendar) -> [Transfer] {
+        let work: [SessionFact] = workSessions(facts).filter { $0.start >= interval.start && $0.start < interval.end }
+        var result: [Transfer] = []
+        for (a, b) in zip(work, work.dropFirst()) {
+            guard let from = a.placeID, let to = b.placeID, from != to, let end = a.end,
+                  calendar.isDate(a.start, inSameDayAs: b.start) else { continue }
+            let gap: Int = Int(b.start.timeIntervalSince(end)) / 60
+            if gap < 0 || gap > maxGapMinutes { continue }
+            var km: Double = 0
+            if let p = facts.place(from), let q = facts.place(to) {
+                km = distanceKm(p.latitude, p.longitude, q.latitude, q.longitude)
+            }
+            result.append(Transfer(id: b.id.uuidString, day: calendar.startOfDay(for: a.start), fromPlace: from, toPlace: to,
+                                   minutes: gap, kilometers: km))
+        }
+        return result
+    }
+
+    static func distanceKm(_ lat1: Double, _ lon1: Double, _ lat2: Double, _ lon2: Double) -> Double {
+        let rad: Double = Double.pi / 180
+        let dLat: Double = (lat2 - lat1) * rad
+        let dLon: Double = (lon2 - lon1) * rad
+        let a: Double = sin(dLat / 2) * sin(dLat / 2) + cos(lat1 * rad) * cos(lat2 * rad) * sin(dLon / 2) * sin(dLon / 2)
+        return 6371 * 2 * atan2(sqrt(a), sqrt(max(0, 1 - a)))
+    }
+}
+
+// MARK: Temps annexes
+
+struct CTExtraEntry: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var sessionID: UUID? = nil
+    var date: Date
+    var label: String
+    var minutes: Int
+    /// "yes", "no" ou "unknown" (à renseigner).
+    var paid: String = "unknown"
+    var inQuota: Bool = false
+}
+
+struct CTExtraSummary: Equatable {
+    var total: Int = 0
+    var paid: Int = 0
+    var unpaid: Int = 0
+    var unknown: Int = 0
+
+    static func of(_ entries: [CTExtraEntry], in interval: DateInterval) -> CTExtraSummary {
+        var s: CTExtraSummary = CTExtraSummary()
+        for e in entries where e.date >= interval.start && e.date < interval.end {
+            s.total += e.minutes
+            switch e.paid {
+            case "yes": s.paid += e.minutes
+            case "no": s.unpaid += e.minutes
+            default: s.unknown += e.minutes
+            }
+        }
+        return s
+    }
+}

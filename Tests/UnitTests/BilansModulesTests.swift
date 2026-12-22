@@ -1,0 +1,111 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class BilansModulesTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.utc
+
+    private func day(_ d: Int, _ h: Int, _ m: Int = 0, month: Int = 11) -> Date {
+        return makeDate(TestCalendar.utc, 2026, month, d, h, m)
+    }
+
+    private func work(_ start: Date, _ end: Date) -> SessionFact {
+        return SessionFact(start: start, end: end, placeName: "Magasin")
+    }
+
+    private func facts(_ sessions: [SessionFact]) -> AppFacts {
+        var f = AppFacts()
+        f.base = .exact
+        f.sessions = sessions
+        return f
+    }
+
+    func testRecap() {
+        let f = facts([work(day(16, 9), day(16, 12)), work(day(17, 8), day(17, 14))])
+        let r = BilansStats.recap(facts: f, in: FactPeriods.month(day(16, 0), calendar: cal), now: day(20, 0), calendar: cal)
+        XCTAssertEqual(r.workMinutes, 540)
+        XCTAssertEqual(r.streak, 2)
+        XCTAssertEqual(r.longestDayMinutes, 360)
+        XCTAssertEqual(r.earliestArrival, 480)
+        XCTAssertEqual(r.topPlace, "Magasin")
+    }
+
+    func testRegularityNeedsFivePlannedSessions() {
+        var f = facts([])
+        for d in 16...19 {
+            f.sessions.append(work(day(d, 8, 57), day(d, 12)))
+            f.shifts.append(ShiftFact(start: day(d, 9), end: day(d, 12)))
+        }
+        let four = BilansStats.regularity(facts: f, activity: .work, weeks: 4, now: day(25, 0), calendar: cal)
+        XCTAssertNil(four.medianArrivalDelta)
+        f.sessions.append(work(day(20, 8, 57), day(20, 12)))
+        f.shifts.append(ShiftFact(start: day(20, 9), end: day(20, 12)))
+        let five = BilansStats.regularity(facts: f, activity: .work, weeks: 4, now: day(25, 0), calendar: cal)
+        XCTAssertEqual(five.medianArrivalDelta, -3)
+        XCTAssertEqual(five.meanDurationMinutes, 183)
+    }
+
+    func testHeatLevels() {
+        XCTAssertEqual(BilansStats.level(minutes: 0), 0)
+        XCTAssertEqual(BilansStats.level(minutes: 179), 1)
+        XCTAssertEqual(BilansStats.level(minutes: 180), 2)
+        XCTAssertEqual(BilansStats.level(minutes: 480), 4)
+    }
+
+    func testMonthComparisonNeedsTwoPastMonths() {
+        var f = facts([work(day(5, 9, month: 10), day(5, 13, month: 10)), work(day(5, 9), day(5, 15))])
+        XCTAssertNil(BilansStats.monthComparison(facts: f, activity: .work, now: day(10, 0), calendar: cal))
+        f.sessions.insert(work(day(7, 9, month: 9), day(7, 13, month: 9)), at: 0)
+        let c = BilansStats.monthComparison(facts: f, activity: .work, now: day(10, 0), calendar: cal)
+        XCTAssertEqual(c?.current, 360)
+        XCTAssertEqual(c?.average, 240)
+        XCTAssertEqual(c?.percent, 50)
+    }
+
+    func testNextBlock() {
+        // Lundi 16 novembre : le prochain week-end est les 21 et 22.
+        let block = BilansStats.nextBlock(selected: [6, 7], from: day(16, 10), calendar: cal)
+        XCTAssertEqual(block, [day(21, 0), day(22, 0)])
+        XCTAssertEqual(BilansStats.nextBlock(selected: [], from: day(16, 10), calendar: cal), [])
+    }
+
+    func testBalanceCountsOnlyFinishedDays() {
+        let f = facts([work(day(16, 9), day(16, 15))])
+        XCTAssertEqual(BilansStats.sleepMinutes(fromHour: 23, toHour: 7), 480)
+        let list = BilansStats.balance(facts: f, week: FactPeriods.week(day(17, 0), calendar: cal), sleep: 480,
+                                       now: day(17, 10), calendar: cal)
+        XCTAssertEqual(list.count, 1)
+        XCTAssertEqual(list.first?.free, 600)
+    }
+
+    func testAbsenceFromGap() {
+        let f = facts([work(day(2, 9), day(2, 12)), work(day(16, 9), day(16, 12))])
+        let a = BilansStats.absence(facts: f, minimumDays: 7, now: day(17, 9), calendar: cal)
+        XCTAssertEqual(a?.start, day(3, 0))
+        XCTAssertEqual(a?.end, day(16, 0))
+        XCTAssertNil(BilansStats.absence(facts: f, minimumDays: 14, now: day(17, 9), calendar: cal))
+    }
+
+    func testHolidays2027() {
+        // Pâques 2027 : 28 mars, donc lundi de Pâques le 29 mars et Ascension le 6 mai (un jeudi).
+        let all = BilansStats.holidays(year: 2027, calendar: cal)
+        XCTAssertEqual(all.count, 11)
+        XCTAssertEqual(all.first(where: { $0.name == "Lundi de Pâques" })?.date, makeDate(cal, 2027, 3, 29, 0, 0))
+        let ascension = makeDate(cal, 2027, 5, 6, 0, 0)
+        XCTAssertEqual(BilansStats.bridge(for: ascension, calendar: cal), makeDate(cal, 2027, 5, 7, 0, 0))
+    }
+
+    func testSearchAccentsTyposAndAllWords() {
+        XCTAssertTrue(BilansSearch.matches(query: "fevrier", text: "lundi 1 février"))
+        XCTAssertTrue(BilansSearch.matches(query: "samdi courses", text: "Courses, samedi 21 novembre"))
+        XCTAssertFalse(BilansSearch.matches(query: "samedi taf", text: "Courses, samedi 21 novembre"))
+        XCTAssertFalse(BilansSearch.matches(query: "", text: "Courses"))
+    }
+
+    func testLiveMemosRespectExpiryAndArchive() {
+        let place = UUID()
+        let memos = [BLMemo(placeID: place, text: "a", expiry: day(16, 0)),
+                     BLMemo(placeID: place, text: "b", expiry: day(15, 0)),
+                     BLMemo(placeID: place, text: "c", archived: true)]
+        XCTAssertEqual(BilansMemos.live(memos, placeID: place, now: day(16, 18), calendar: cal).map { $0.text }, ["a"])
+    }
+}

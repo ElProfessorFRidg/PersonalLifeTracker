@@ -157,18 +157,33 @@ enum PayPreferences {
 }
 
 /// Le SMIC horaire brut. C'est une DONNÉE qui change (revalorisation au 1er janvier, parfois en cours d'année).
-/// Un seul endroit dans le code, avec sa date d'effet. L'utilisateur peut le surcharger. Jamais présenté comme certain.
-/// Divergence avec la section 20.1 (valeur dans Resources/reference/legal.json) : voir notes/pay.md.
+/// Un seul endroit dans le code, avec sa date d'effet. L'utilisateur peut le surcharger.
+/// Vérifié le 2026-12-22 : 12,51 EUR depuis le 1er décembre 2026 (décret n° 2026-1082 du 25 novembre 2026,
+/// https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987 ; https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/montant-smic.html).
+/// Métropole et outre-mer hors Mayotte, adulte hors apprentissage.
 enum SmicReference {
-    /// SMIC horaire brut en centimes d'euro : 12,02 EUR. NON VÉRIFIÉ par l'app auprès d'une source officielle.
-    static let hourlyGrossCents: Int = 1202
-    /// Date d'effet de cette valeur : 1er janvier 2026.
+    /// SMIC horaire brut en centimes d'euro : 12,51 EUR.
+    static let hourlyGrossCents: Int = 1251
+    /// Date d'effet de cette valeur : 1er décembre 2026.
     static let effectiveYear: Int = 2026
-    static let effectiveMonth: Int = 1
+    static let effectiveMonth: Int = 12
     static let effectiveDay: Int = 1
     static let sourceName: String = "service-public.fr"
-    /// Date de dernière vérification officielle : aucune pour l'instant (nil = jamais vérifié par l'app).
-    static let checkedYear: Int? = nil
+    static let sourceURL: String = "https://www.service-public.fr/particuliers/actualites/A17008"
+    /// Année de la dernière vérification sur source officielle.
+    static let checkedYear: Int? = 2026
+
+    /// Valeurs successives (date d'effet en AAAAMMJJ, centimes), pour juger une fiche à sa date.
+    /// Source : https://code.travail.gouv.fr/fiche-ministere-travail/le-smic (relu le 2026-12-22).
+    static let history: [(from: Int, cents: Int)] = [(20241101, 1188), (20260101, 1202), (20260601, 1231), (20261201, 1251)]
+
+    /// SMIC en vigueur ce jour-là, nil avant la première valeur connue de l'app.
+    static func hourlyGross(on day: Date, calendar: Calendar) -> Decimal? {
+        let c: DateComponents = calendar.dateComponents([.year, .month, .day], from: day)
+        let key: Int = (c.year ?? 0) * 10_000 + (c.month ?? 0) * 100 + (c.day ?? 0)
+        guard let found = history.last(where: { $0.from <= key }) else { return nil }
+        return Decimal(found.cents) / 100
+    }
 
     static var hourlyGross: Decimal { return Decimal(hourlyGrossCents) / 100 }
 

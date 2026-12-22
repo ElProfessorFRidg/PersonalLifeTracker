@@ -1,0 +1,146 @@
+import SwiftData
+import SwiftUI
+
+struct EchSwapView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(\.palette) private var palette
+    @State private var swaps: [EchSwap] = []
+    @State private var date: Date = Date()
+    @State private var person: String = ""
+    @State private var direction: EchSwapDirection = .took
+    @State private var hours: Double = 4
+    @State private var hasDue: Bool = false
+    @State private var due: Date = Date().addingTimeInterval(14 * 86_400)
+    @State private var planning: EchSwap? = nil
+    @State private var startTime: Date = Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var result: String? = nil
+
+    var body: some View {
+        PLTScreen(title: "Carnet d'échanges") {
+            balanceCard
+            form
+            if planning != nil { planningCard }
+            if let result = result { Text(result).font(.footnote) }
+            list
+        }
+        .onAppear { swaps = EchStores.swaps.load(defaultValue: []) }
+    }
+
+    private var balanceCard: some View {
+        let b: EchBalance = EchSwapRules.balance(swaps)
+        return PLTCard {
+            Text("Tu dois \(Formatting.duration(minutes: b.iOwe))").font(.title2.weight(.bold))
+            Text("On te doit \(Formatting.duration(minutes: b.owedToMe)).")
+            Text("Un aide-mémoire perso, sans valeur contractuelle.")
+                .font(.footnote)
+                .foregroundStyle(palette.textSecondary)
+        }
+    }
+
+    private var form: some View {
+        PLTCard {
+            TextField("Avec qui", text: $person).textFieldStyle(.roundedBorder)
+            Picker("Sens", selection: $direction) {
+                ForEach(EchSwapDirection.allCases) { Text($0.title).tag($0) }
+            }
+            DatePicker("Date du créneau", selection: $date, displayedComponents: .date)
+            Stepper("Durée : \(Formatting.duration(minutes: Int(hours * 60)))", value: $hours, in: 0.5...16, step: 0.5)
+            Toggle("Échéance pour rendre", isOn: $hasDue)
+            if hasDue { DatePicker("Avant le", selection: $due, displayedComponents: .date) }
+            Button("Noter l'échange") { add() }
+                .buttonStyle(.pltPrimary)
+                .disabled(person.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+    }
+
+    private var planningCard: some View {
+        PLTCard {
+            Text("Mettre aussi ton planning à jour ?").font(.headline)
+            if planning?.direction == .took {
+                DatePicker("Début du créneau", selection: $startTime, displayedComponents: .hourAndMinute)
+                Button("Ajouter le créneau") { applyPlanning() }.buttonStyle(.pltSecondary)
+            } else {
+                Button("Retirer mes créneaux de ce jour") { applyPlanning() }.buttonStyle(.pltSecondary)
+            }
+            Button("Non merci") { planning = nil }.frame(minHeight: 44)
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
+        ForEach(swaps.sorted { $0.date > $1.date }) { swap in
+            PLTCard {
+                Text("\(swap.person), \(Formatting.dayTitle(swap.date, calendar: Calendar.current))").font(.headline)
+                Text("\(swap.direction.title), \(Formatting.duration(minutes: swap.minutes))").font(.subheadline)
+                if let due = swap.dueDate, swap.status.isOpen {
+                    Text("À rendre avant le \(Formatting.dayTitle(due, calendar: Calendar.current))").font(.footnote)
+                }
+                Picker("Statut", selection: statusBinding(swap)) {
+                    ForEach(EchSwapStatus.allCases) { Text($0.title).tag($0) }
+                }
+                Button("Supprimer", role: .destructive) { remove(swap) }.frame(minHeight: 44)
+            }
+        }
+    }
+
+    private func statusBinding(_ swap: EchSwap) -> Binding<EchSwapStatus> {
+        return Binding(get: { swap.status }, set: { value in
+            if let i = swaps.firstIndex(where: { $0.id == swap.id }) {
+                swaps[i].status = value
+                persist()
+            }
+        })
+    }
+
+    private func add() {
+        let swap: EchSwap = EchSwap(date: date, person: person.trimmingCharacters(in: .whitespaces), direction: direction,
+                                    minutes: Int(hours * 60), dueDate: hasDue ? due : nil)
+        swaps.append(swap)
+        persist()
+        person = ""
+        result = nil
+        planning = swap.direction == .crossed ? nil : swap
+    }
+
+    private func applyPlanning() {
+        guard let swap = planning else { return }
+        let calendar: Calendar = Calendar.current
+        if swap.direction == .took {
+            let c: DateComponents = calendar.dateComponents([.hour, .minute], from: startTime)
+            let start: Date = ScheduleTextParser.date(day: swap.date, minutes: (c.hour ?? 0) * 60 + (c.minute ?? 0), calendar: calendar)
+            let item: HorPlanned = HorPlanned(start: start, end: start.addingTimeInterval(Double(swap.minutes) * 60), activity: .work)
+            let added: Int? = HorShiftWriter.add([item], source: "manual", note: "Échange", context: context, undo: undoCenter)
+            result = added == 1 ? "Créneau ajouté." : "Rien ajouté (déjà présent ou erreur)."
+        } else {
+            let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
+            let ids: Set<UUID> = Set(all.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: swap.date) }.map { $0.uid })
+            HorShiftWriter.remove(ids, context: context, undo: undoCenter)
+            result = ids.isEmpty ? "Aucun créneau prévu ce jour-là." : "Créneaux retirés."
+        }
+        planning = nil
+    }
+
+    private func remove(_ swap: EchSwap) {
+        swaps.removeAll { $0.id == swap.id }
+        persist()
+        undoCenter?.register(message: "Échange supprimé") {
+            var all: [EchSwap] = EchStores.swaps.load(defaultValue: [])
+            all.append(swap)
+            EchStores.swaps.save(all)
+            swaps = all
+        }
+    }
+
+    private func persist() {
+        EchStores.swaps.save(swaps)
+        let calendar: Calendar = Calendar.current
+        let reminders: [ModuleReminder] = swaps.compactMap { (s: EchSwap) -> ModuleReminder? in
+            guard s.status.isOpen, s.direction == .gave || s.status == .toReturn, let due = s.dueDate,
+                  let date = EchSwapRules.reminderDate(due: due, calendar: calendar) else { return nil }
+            return ModuleReminder(key: s.id.uuidString, date: date, title: "Échange à rendre",
+                                  body: "Demain : échéance avec \(s.person).")
+        }
+        Task { await ModuleReminderScheduler.replace(moduleID: "shift_swaps", with: reminders) }
+    }
+}

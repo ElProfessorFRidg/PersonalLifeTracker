@@ -1,0 +1,145 @@
+import SwiftUI
+import SwiftData
+
+struct BLReplayView: View {
+    @Query(sort: \DetectionEvent.date) private var events: [DetectionEvent]
+    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
+    @State private var day: Date = Date()
+    @State private var cursor: Double = 24
+    @State private var playing: Bool = false
+
+    private struct Line: Identifiable {
+        let id: String
+        let date: Date
+        let text: String
+        let detail: String
+        let session: WorkSession?
+    }
+
+    var body: some View {
+        PLTScreen(title: "Rejouer ma journée") {
+            DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
+            ribbon
+            controls
+            timeline
+        }
+        .task(id: playing) { await play() }
+    }
+
+    private var calendar: Calendar { return Calendar.current }
+
+    private var ribbon: some View {
+        let inputs: [DayTimelineInput] = sessions.map { (s: WorkSession) -> DayTimelineInput in
+            return DayTimelineInput(start: s.startDate, end: s.endDate, activity: s.activity, isDoubt: !s.isConfirmed)
+        }
+        let segments: [DaySegment] = DayTimeline.segments(day: day, inputs: inputs, now: Date(), calendar: calendar)
+        return HourRibbon(segments: segments, range: HourRange(from: 0, to: 24), nowHour: cursor,
+                          summary: DayTimeline.summary(segments: segments))
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading) {
+            Slider(value: $cursor, in: 0...24, step: 0.25)
+                .accessibilityLabel("Curseur de lecture")
+                .accessibilityValue(Formatting.clock(hour: cursor))
+            HStack {
+                Button(playing ? "Pause" : "Lecture") {
+                    if !playing && cursor >= 24 { cursor = 0 }
+                    playing.toggle()
+                }
+                .frame(minWidth: 88, minHeight: 44)
+                Button("Événement suivant") { stepForward() }.frame(minHeight: 44)
+                Spacer()
+                Text(Formatting.clock(hour: cursor)).font(.body.monospacedDigit())
+            }
+        }
+    }
+
+    private func play() async {
+        while playing && cursor < 24 {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            if Task.isCancelled { return }
+            cursor = min(24, cursor + 0.25)
+        }
+        playing = false
+    }
+
+    private func hour(_ date: Date) -> Double {
+        let c: DateComponents = calendar.dateComponents([.hour, .minute], from: date)
+        return Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
+    }
+
+    private func stepForward() {
+        let next: Line? = lines.first(where: { hour($0.date) > cursor + 0.001 })
+        cursor = next.map { hour($0.date) } ?? 24
+    }
+
+    private var lines: [Line] {
+        var result: [Line] = []
+        for s in sessions {
+            let name: String = s.place?.name ?? s.activity.title
+            let source: String = s.source == .manual ? "saisie à la main" : "détection"
+            if calendar.isDate(s.startDate, inSameDayAs: day) {
+                let kept: String = s.chosenStart.map { ", retenu \(Formatting.clock($0, calendar: calendar))" } ?? ""
+                result.append(Line(id: "a-\(s.uid.uuidString)", date: s.startDate, text: "Début : \(name)", detail: source + kept, session: s))
+            }
+            if let end = s.endDate, calendar.isDate(end, inSameDayAs: day) {
+                let kept: String = s.chosenEnd.map { ", retenu \(Formatting.clock($0, calendar: calendar))" } ?? ""
+                result.append(Line(id: "d-\(s.uid.uuidString)", date: end, text: "Fin : \(name)", detail: source + kept, session: s))
+            }
+        }
+        for e in events where calendar.isDate(e.date, inSameDayAs: day) {
+            let margin: String = e.accuracyMeters.map { ", à \(Int($0)) m près" } ?? ""
+            let kind: DetectionEventKind = DetectionEventKind(rawValue: e.kindRaw) ?? .monitoringFailed
+            result.append(Line(id: e.uid.uuidString, date: e.date, text: title(kind, place: e.placeName), detail: e.detail + margin, session: nil))
+        }
+        return result.sorted { $0.date < $1.date }
+    }
+
+    private func title(_ kind: DetectionEventKind, place: String?) -> String {
+        let name: String = place.map { " (\($0))" } ?? ""
+        switch kind {
+        case .regionEntered: return "Entrée dans la zone" + name
+        case .regionExited: return "Sortie de la zone" + name
+        case .arrivalConfirmed: return "Arrivée confirmée" + name
+        case .visitNoted: return "Visite notée" + name
+        case .entryRejected: return "Entrée ignorée" + name
+        case .departureConfirmed: return "Départ confirmé" + name
+        case .sessionStarted: return "Session démarrée" + name
+        case .sessionStopped: return "Session arrêtée" + name
+        case .ignoredShortVisit: return "Passage trop court ignoré" + name
+        case .monitoringStarted: return "Suivi démarré" + name
+        case .monitoringFailed: return "Suivi en échec" + name
+        case .authorizationChanged: return "Autorisation modifiée" + name
+        case .notificationSent: return "Notification envoyée" + name
+        case .userCorrected: return "Corrigé par toi" + name
+        }
+    }
+
+    @ViewBuilder
+    private var timeline: some View {
+        let shown: [Line] = lines.filter { hour($0.date) <= cursor }
+        if lines.isEmpty {
+            CTNote(text: "Rien d'enregistré ce jour-là. Le journal de détection ne garde pas tout indéfiniment.")
+        }
+        ForEach(shown) { line in
+            if let session = line.session {
+                NavigationLink {
+                    SessionDetailView(session: session)
+                } label: {
+                    row(line)
+                }
+                .buttonStyle(.plain)
+            } else {
+                row(line)
+            }
+        }
+    }
+
+    private func row(_ line: Line) -> some View {
+        PLTListGroup {
+            PLTRow(title: line.text, subtitle: line.detail.isEmpty ? nil : line.detail,
+                   value: Formatting.clock(line.date, calendar: calendar), showsChevron: line.session != nil, showsSeparator: false)
+        }
+    }
+}

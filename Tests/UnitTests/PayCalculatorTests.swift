@@ -2,7 +2,7 @@ import XCTest
 @testable import PersonalLifeTracker
 
 /// Valeurs attendues calculées à la main (UTC, novembre 2026). Montants en centimes entiers.
-/// Les tests qui citent le SMIC (12,02 au 1er janvier 2026) devront être mis à jour avec la constante quand le SMIC change.
+/// Les tests du SMIC (12,51 au 1er décembre 2026, décret 2026-1082) devront être mis à jour avec la constante quand le SMIC change.
 final class PayCalculatorTests: XCTestCase {
     private let cal: Calendar = TestCalendar.utc
 
@@ -293,10 +293,10 @@ final class PayCalculatorTests: XCTestCase {
     // MARK: SMIC
 
     func testSmicReference() {
-        XCTAssertEqual(SmicReference.hourlyGross, dec("12.02"))
-        XCTAssertEqual(SmicReference.effectiveDate(calendar: cal), d(2026, 1, 1))
+        XCTAssertEqual(SmicReference.hourlyGross, dec("12.51"))
+        XCTAssertEqual(SmicReference.effectiveDate(calendar: cal), d(2026, 12, 1))
         let plain = SmicReference.resolved(overrideValue: nil)
-        XCTAssertEqual(plain.hourlyGross, dec("12.02"))
+        XCTAssertEqual(plain.hourlyGross, dec("12.51"))
         XCTAssertFalse(plain.isOverride)
         let custom = SmicReference.resolved(overrideValue: 11.88)
         XCTAssertEqual(custom.hourlyGross, dec("11.88"))
@@ -305,13 +305,23 @@ final class PayCalculatorTests: XCTestCase {
     }
 
     func testSmicEffectiveDateIsNeverBeforeTheSmicDateNorTheContract() {
-        XCTAssertEqual(PayCalculator.smicEffectiveDate(contractStart: d(2025, 6, 10), calendar: cal), d(2026, 1, 1))
-        XCTAssertEqual(PayCalculator.smicEffectiveDate(contractStart: d(2026, 3, 15, 8, 30), calendar: cal), d(2026, 3, 15))
+        XCTAssertEqual(PayCalculator.smicEffectiveDate(contractStart: d(2025, 6, 10), calendar: cal), d(2026, 12, 1))
+        XCTAssertEqual(PayCalculator.smicEffectiveDate(contractStart: d(2027, 3, 15, 8, 30), calendar: cal), d(2027, 3, 15))
     }
 
     func testSmicStaleAfterSixMonths() {
-        XCTAssertFalse(SmicReference.isOlderThanSixMonths(now: d(2026, 6, 30, 23, 59), calendar: cal))
-        XCTAssertTrue(SmicReference.isOlderThanSixMonths(now: d(2026, 7, 1, 0, 0), calendar: cal))
+        XCTAssertFalse(SmicReference.isOlderThanSixMonths(now: d(2027, 5, 31, 23, 59), calendar: cal))
+        XCTAssertTrue(SmicReference.isOlderThanSixMonths(now: d(2027, 6, 1, 0, 0), calendar: cal))
+    }
+
+    /// Historique publié : 11,88 (nov. 2024), 12,02 (janv. 2026), 12,31 (juin 2026), 12,51 (déc. 2026).
+    func testSmicHistoryByDate() {
+        XCTAssertNil(SmicReference.hourlyGross(on: d(2024, 10, 31), calendar: cal))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2025, 6, 1), calendar: cal), dec("11.88"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2026, 5, 31, 23, 0), calendar: cal), dec("12.02"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2026, 6, 1), calendar: cal), dec("12.31"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2026, 11, 30), calendar: cal), dec("12.31"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2026, 12, 1), calendar: cal), dec("12.51"))
     }
 
     // MARK: réglages

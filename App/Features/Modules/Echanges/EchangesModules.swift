@@ -13,15 +13,32 @@ enum EchangesModules: ModuleGroup {
         "share_import"
     ]
 
-    /// Écran d'un module, nil tant qu'il n'est pas construit.
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
+        case "replacements": return AnyView(EchReplacementView())
+        case "shift_swaps": return AnyView(EchSwapView())
+        case "team_swaps": return AnyView(EchTeamView())
+        case "plan_proposals": return AnyView(EchProposalView())
+        case "availability_planner": return AnyView(EchAvailabilityView())
+        case "last_minute_offer": return AnyView(EchOfferView())
+        case "calendar_constraints": return AnyView(EchCalendarView())
+        case "share_import": return AnyView(EchShareImportView())
         default: return nil
         }
     }
 
     static func nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> [ModuleNudge] {
-        return []
+        guard active.contains("shift_swaps") else { return [] }
+        return swapNudge(EchStores.swaps.load(defaultValue: []), now: now, calendar: calendar).map { [$0] } ?? []
+    }
+
+    /// Une échéance à moins de 3 jours (ou passée) sur un échange que je dois rendre.
+    static func swapNudge(_ swaps: [EchSwap], now: Date, calendar: Calendar) -> ModuleNudge? {
+        let mine: [EchSwap] = swaps.filter { $0.direction == .gave || $0.status == .toReturn }
+        guard let first = EchSwapRules.due(mine, now: now, days: 3, calendar: calendar).first, let due = first.dueDate else { return nil }
+        return ModuleNudge(id: "shift_swaps-\(first.id.uuidString)", moduleID: "shift_swaps", priority: 70,
+                           symbol: "arrow.left.arrow.right.circle", title: "Échange à rendre",
+                           message: "\(first.person) : avant le \(Formatting.dayTitle(due, calendar: calendar)).")
     }
 }

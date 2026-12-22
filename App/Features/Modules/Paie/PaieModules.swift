@@ -18,15 +18,54 @@ enum PaieModules: ModuleGroup {
         "tax_threshold"
     ]
 
-    /// Écran d'un module, nil tant qu'il n'est pas construit.
+    /// Écran d'un module, nil pour un identifiant d'un autre groupe.
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
+        case "simulator": return AnyView(ArgentSimulatorView())
+        case "month_forecast": return AnyView(ArgentForecastView())
+        case "premium_planner": return AnyView(ArgentPremiumPlannerView())
+        case "live_earnings": return AnyView(ArgentLiveView())
+        case "true_hourly_rate": return AnyView(ArgentTrueRateView())
+        case "pay_date": return AnyView(ArgentPayDateView())
+        case "savings": return AnyView(ArgentSavingsView())
+        case "pay_period": return AnyView(ArgentPayPeriodView())
+        case "payslip_check": return AnyView(ArgentPayslipView())
+        case "pay_reconciliation": return AnyView(ArgentReconciliationView())
+        case "expenses": return AnyView(ArgentExpensesView())
+        case "travel_cost": return AnyView(ArgentTravelView())
+        case "tax_threshold": return AnyView(ArgentTaxView())
         default: return nil
         }
     }
 
     static func nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> [ModuleNudge] {
-        return []
+        var out: [ModuleNudge] = []
+        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+        if active.contains("pay_period"), job.contract != nil,
+           let n = ArgentNudges.closing(data: ArgentPeriodData.load(), employerKey: job.employerKey, now: now, calendar: calendar) {
+            out.append(n)
+        }
+        if active.contains("pay_date"),
+           let n = ArgentNudges.payDay(data: ArgentPayDateData.load(), employerKey: job.employerKey, now: now, calendar: calendar) {
+            out.append(n)
+        }
+        if active.contains("savings"), let n = ArgentNudges.goal(data: ArgentSavingsData.load()) {
+            out.append(n)
+        }
+        if active.contains("tax_threshold"), job.hasRate {
+            let year: Int = calendar.component(.year, from: now)
+            let data: ArgentTaxData = ArgentTaxData.load()
+            let threshold: Int = data.thresholdCents[String(year)] ?? ArgentTaxThreshold.known(year: year)?.cents ?? 0
+            let closing: Int = active.contains("pay_period") ? ArgentPeriodData.load().closingDay(job.employerKey) : 0
+            let offset: Int = active.contains("pay_date") ? (ArgentPayDateData.load().rules[job.employerKey]?.monthOffset ?? 0) : 0
+            let income: Int = ArgentTaxThreshold.yearIncome(
+                year: year, job: job, config: ArgentConfig.load(facts: facts, job: job), base: facts.base,
+                closingDay: closing, monthOffset: offset, now: now, calendar: calendar) + (data.otherCents[String(year)] ?? 0)
+            if let n = ArgentNudges.tax(year: year, incomeCents: income, thresholdCents: threshold) {
+                out.append(n)
+            }
+        }
+        return out
     }
 }

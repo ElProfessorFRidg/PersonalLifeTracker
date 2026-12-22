@@ -1,0 +1,273 @@
+import SwiftUI
+
+// Modules travel_cost, true_hourly_rate et tax_threshold.
+
+struct ArgentTravelView: View {
+    var body: some View {
+        ArgentScreen(title: "Coût du trajet", needsRate: false) { (ctx: ArgentContext) in
+            ArgentTravelBody(ctx: ctx)
+        }
+    }
+}
+
+private struct ArgentTravelBody: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    let ctx: ArgentContext
+    @State private var data: ArgentTravelData = ArgentTravelData.load()
+    @State private var kmText: String = ""
+    @State private var priceText: String = ""
+    @State private var passText: String = ""
+    @State private var refundText: String = ""
+    @State private var minutesText: String = ""
+
+    private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
+
+    private var straightKm: Double? {
+        guard let home = ctx.facts.places.first(where: { $0.type == .domicile }),
+              let work = ctx.facts.places.first(where: { $0.type == .taf }),
+              home.latitude != 0, work.latitude != 0 else { return nil }
+        return ArgentTravel.straightKm(lat1: home.latitude, lon1: home.longitude, lat2: work.latitude, lon2: work.longitude)
+    }
+
+    var body: some View {
+        let month: DateInterval = FactPeriods.month(ctx.now, calendar: ctx.calendar)
+        let days: Int = ArgentTravel.workDays(ctx.job.sessions, in: month, calendar: ctx.calendar)
+        headline(month: month, days: days)
+        Picker("Mode", selection: $data.mode) {
+            ForEach(ArgentTravelMode.allCases, id: \.self) { (m: ArgentTravelMode) in
+                Text(m.title).tag(m)
+            }
+        }
+        .pickerStyle(.segmented)
+        form
+        ArgentNote("Aucun barème dans l'app : le prix au km, c'est toi qui le donnes (carburant, usure).")
+    }
+
+    @ViewBuilder
+    private func headline(month: DateInterval, days: Int) -> some View {
+        if let cost = ArgentTravel.monthlyCents(data, days: days) {
+            ArgentHeadline(label: "Trajets ce mois-ci", value: money.text(cost),
+                           note: netNote(cost: cost, month: month) ?? "\(days) jours travaillés comptés.")
+        } else {
+            ArgentNote("Remplis les cases ci-dessous pour voir le coût du mois.")
+        }
+    }
+
+    private func netNote(cost: Int, month: DateInterval) -> String? {
+        guard modules.isActive("pay"), ctx.job.hasRate else { return nil }
+        let net: Int = ctx.estimate(month).netCents
+        guard net > 0 else { return nil }
+        return "Net après trajet : " + money.text(net - cost) + " (le trajet prend \(cost * 100 / net) % du net)."
+    }
+
+    @ViewBuilder
+    private var fields: some View {
+        if data.mode == .car {
+            ArgentField(label: "Distance aller en km", text: $kmText)
+            if let km = straightKm {
+                Button("Reprendre \(Int(km.rounded(.up))) km (à vol d'oiseau, la route est plus longue)") {
+                    kmText = "\(Int(km.rounded(.up)))"
+                }
+                .frame(minHeight: 44)
+            }
+            ArgentField(label: "Coût au km", text: $priceText)
+        }
+        if data.mode == .transit {
+            ArgentField(label: "Abonnement par mois", text: $passText)
+        }
+    }
+
+    private var form: some View {
+        PLTCard {
+            fields
+            ArgentField(label: "Remboursement employeur par mois", text: $refundText)
+            ArgentField(label: "Durée aller en minutes", text: $minutesText, keyboard: .numberPad)
+            Button("Enregistrer") { save() }
+                .buttonStyle(.pltPrimary)
+        }
+        .onAppear { fill() }
+        .onChange(of: data.mode) { _, _ in save() }
+    }
+
+    private func fill() {
+        kmText = data.oneWayKm > 0 ? String(data.oneWayKm).replacingOccurrences(of: ".", with: ",") : ""
+        priceText = data.costPerKm > 0 ? String(data.costPerKm).replacingOccurrences(of: ".", with: ",") : ""
+        passText = data.passCents > 0 ? ArgentParse.text(cents: data.passCents) : ""
+        refundText = data.refundCents > 0 ? ArgentParse.text(cents: data.refundCents) : ""
+        minutesText = data.oneWayMinutes > 0 ? "\(data.oneWayMinutes)" : ""
+    }
+
+    private func save() {
+        data.oneWayKm = ArgentParse.number(kmText, max: 2000) ?? 0
+        data.costPerKm = ArgentParse.number(priceText, max: 10) ?? 0
+        data.passCents = ArgentParse.cents(passText) ?? 0
+        data.refundCents = ArgentParse.cents(refundText) ?? 0
+        data.oneWayMinutes = Int(ArgentParse.number(minutesText, max: 600) ?? 0)
+        let store: JSONFileStore<ArgentTravelData> = ArgentStore.file("travel_cost")
+        store.save(data)
+    }
+}
+
+struct ArgentTrueRateView: View {
+    var body: some View {
+        ArgentScreen(title: "Vrai taux horaire") { (ctx: ArgentContext) in
+            ArgentTrueRateBody(ctx: ctx)
+        }
+    }
+}
+
+private struct ArgentTrueRateBody: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    @AppStorage("plt.true_hourly_rate.prep") private var prepMinutes: Int = 0
+    let ctx: ArgentContext
+    /// Nombre de mois civils regardés (0 = depuis le début).
+    @State private var months: Int = 1
+
+    private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
+
+    private var periods: [DateInterval] {
+        var count: Int = months
+        if count == 0 {
+            let first: Date = ctx.job.sessions.map { $0.start }.min() ?? ctx.now
+            let diff: DateComponents = ctx.calendar.dateComponents(
+                [.month], from: ArgentPeriod.monthStart(first, calendar: ctx.calendar), to: ctx.now)
+            count = min(60, (diff.month ?? 0) + 1)
+        }
+        return (0..<count).map { (i: Int) -> DateInterval in FactPeriods.month(ctx.now, calendar: ctx.calendar, offset: -i) }
+    }
+
+    private var result: ArgentTrueRate? {
+        let travel: ArgentTravelData = ArgentTravelData.load()
+        let useTravel: Bool = modules.isActive("travel_cost")
+        let expenses: [ArgentExpense] = modules.isActive("expenses") ? ArgentExpensesData.load().expenses : []
+        var total: ArgentEstimate = ArgentEstimate()
+        var cost: Int = 0
+        var days: Int = 0
+        var count: Int = 0
+        for p in periods {
+            let e: ArgentEstimate = ctx.estimate(p)
+            if e.seconds == 0 { continue }
+            total = total + e
+            let d: Int = ArgentTravel.workDays(ctx.job.sessions, in: p, calendar: ctx.calendar)
+            days += d
+            count += ctx.job.sessions.filter { $0.isConfirmed && $0.start >= p.start && $0.start < p.end }.count
+            cost += ArgentExpenses.ownCents(expenses, in: p)
+            if useTravel { cost += ArgentTravel.monthlyCents(travel, days: d) ?? 0 }
+        }
+        return ArgentTrueRate.compute(netCents: total.netCents, costCents: cost, workSeconds: total.seconds - total.unratedSeconds,
+                                      sessionCount: count, workDays: days,
+                                      oneWayMinutes: useTravel ? travel.oneWayMinutes : 0, prepMinutes: prepMinutes)
+    }
+
+    var body: some View {
+        Picker("Période", selection: $months) {
+            Text("Ce mois").tag(1)
+            Text("3 mois").tag(3)
+            Text("Tout").tag(0)
+        }
+        .pickerStyle(.segmented)
+        if let r = result {
+            ArgentHeadline(label: "Ce que rapporte vraiment une heure", value: money.about(r.trueRateCents),
+                           note: "Contre " + money.text(r.contractRateCents) + " de net par heure travaillée.")
+            PLTListGroup {
+                PLTRow(title: "Net estimé", value: money.about(r.netCents))
+                PLTRow(title: "Frais et trajets", value: money.text(r.costCents))
+                PLTRow(title: "Heures travaillées", value: ArgentFormat.hours(r.workSeconds))
+                PLTRow(title: "Trajet et préparation", value: ArgentFormat.hours(r.extraSeconds), showsSeparator: false)
+            }
+        } else {
+            ArgentNote("Pas assez de données : aucune heure confirmée et payée sur cette période.")
+        }
+        PLTCard {
+            Stepper("Préparation ou attente : \(prepMinutes) min par session", value: $prepMinutes, in: 0...120, step: 5)
+                .frame(minHeight: 44)
+        }
+        ArgentNote("Trajet et frais ne comptent que si les modules Coût du trajet et Suivi des frais sont allumés. Si tu notes aussi tes trajets dans les frais, ils comptent deux fois.")
+    }
+}
+
+struct ArgentTaxView: View {
+    var body: some View {
+        ArgentScreen(title: "Seuil fiscal") { (ctx: ArgentContext) in
+            ArgentTaxBody(ctx: ctx)
+        }
+    }
+}
+
+private struct ArgentTaxBody: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    let ctx: ArgentContext
+    @State private var data: ArgentTaxData = ArgentTaxData.load()
+    @State private var otherText: String = ""
+    @State private var thresholdText: String = ""
+
+    private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
+    private var year: Int { return ctx.calendar.component(.year, from: ctx.now) }
+
+    var body: some View {
+        let known: ArgentTaxThreshold? = ArgentTaxThreshold.known(year: year)
+        let threshold: Int = data.thresholdCents[String(year)] ?? known?.cents ?? 0
+        let offset: Int = modules.isActive("pay_date") ? (ArgentPayDateData.load().rules[ctx.job.employerKey]?.monthOffset ?? 0) : 0
+        let income: Int = ArgentTaxThreshold.yearIncome(
+            year: year, job: ctx.job, config: ctx.config, base: ctx.base,
+            closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period")), monthOffset: offset,
+            now: ctx.now, calendar: ctx.calendar) + (data.otherCents[String(year)] ?? 0)
+        ArgentHeadline(label: "Salaires \(year) estimés", value: money.about(income),
+                       note: threshold > 0 ? "Sur un seuil de " + money.text(threshold) + "." : "Saisis le seuil de cette année.")
+        level(income: income, threshold: threshold)
+        form
+        sources(known)
+    }
+
+    @ViewBuilder
+    private func level(income: Int, threshold: Int) -> some View {
+        let level: Int = ArgentTaxThreshold.level(incomeCents: income, thresholdCents: threshold)
+        if threshold > 0 {
+            ProgressView(value: min(1, Double(income) / Double(threshold)))
+        }
+        if level == 3 {
+            PLTBanner(kind: .warning, title: "Seuil dépassé",
+                      message: "Seule la partie au-dessus serait à déclarer, si tu remplis les conditions.")
+        } else if level > 0 {
+            PLTBanner(kind: .info, title: level == 2 ? "Tu es à plus de 95 % du seuil" : "Tu es à plus de 80 % du seuil")
+        }
+    }
+
+    private var form: some View {
+        PLTCard {
+            ArgentField(label: "Salaires nets d'autres employeurs cette année", text: $otherText)
+            ArgentField(label: "Seuil différent (facultatif)", text: $thresholdText)
+            Button("Enregistrer") {
+                data.otherCents[String(year)] = ArgentParse.cents(otherText)
+                data.thresholdCents[String(year)] = ArgentParse.cents(thresholdText)
+                let store: JSONFileStore<ArgentTaxData> = ArgentStore.file("tax_threshold")
+                store.save(data)
+            }
+            .buttonStyle(.pltSecondary)
+        }
+        .onAppear {
+            otherText = ArgentParse.text(cents: data.otherCents[String(year)])
+            thresholdText = ArgentParse.text(cents: data.thresholdCents[String(year)])
+        }
+    }
+
+    private func sources(_ known: ArgentTaxThreshold?) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTBanner(kind: .info, title: "Indicatif, pas un conseil fiscal",
+                      message: "Vaut pour les étudiants de 25 ans au plus au 1er janvier (salaires gagnés pendant les études ou les vacances). Le plafond se compare au net imposable, un peu plus haut que le net versé : garde de la marge. L'apprentissage et les stages ont d'autres règles. L'app ne déclare rien.")
+            if let k = known {
+                ArgentNote(k.note + " Relevé le 22 décembre 2026.")
+            }
+            if let url = URL(string: ArgentTaxThreshold.sourceURL) {
+                Link("Vérifier sur impots.gouv.fr", destination: url)
+                    .frame(minHeight: 44)
+            }
+        }
+    }
+}
