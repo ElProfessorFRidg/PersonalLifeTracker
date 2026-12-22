@@ -34,16 +34,6 @@
           "localizedDescription": "- Bêta automatique dans AltStore à chaque compilation verte"
         },
         {
-          "version": "0.0.1",
-          "buildVersion": "103",
-          "marketingVersion": "0.2.0-beta.103",
-          "date": "2026-12-22T22:58:33Z",
-          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/pr-1-latest/PersonalLifeTracker.ipa",
-          "size": 5676649,
-          "minOSVersion": "17.0",
-          "localizedDescription": "- Nouveau design : cadran 24 h, semaine en grille, cartes arrondies.\n- Import de planning : tableaux d'équipe matin / après-midi, photo de travers, en perspective ou tournée.\n- Montant en direct aligné sur le chrono, saisie à la main préremplie."
-        },
-        {
           "version": "0.0.1-beta.4",
           "buildVersion": "4",
           "date": "2026-11-17T05:51:32Z",
