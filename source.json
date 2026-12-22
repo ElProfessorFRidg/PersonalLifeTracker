@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.0",
+          "buildVersion": "4",
+          "marketingVersion": "0.2.0",
+          "date": "2026-12-22T23:36:41Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.0/PersonalLifeTracker-0.2.0.ipa",
+          "size": 5732443,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.\n- Toutes les fonctions de la liste ont leur écran : contrat, équipe, école, trajets, épargne, bilans, sauvegarde et le reste.\n- Pauses non payées retirées des heures, de la paie, du contrat et des widgets.\n- Les mêmes heures et les mêmes montants d'un écran à l'autre. Les semaines d'avant l'installation ne comptent plus comme des heures à rattraper.\n- Saisie à la main préremplie dans le dernier trou libre. Le taf à confirmer passe avant les courses.\n- Import de planning : tableaux d'équipe, semaine d'une seule personne, plusieurs semaines sur une page, calendrier du mois, listes et captures d'apps. Photo de travers, en perspective ou tournée, heures mal lues réparées, école, congé paternité et mise à pied reconnus. Le total imprimé sous ton nom est comparé aux heures lues.\n- Import de plusieurs photos d'affilée, de toutes les pages d'un scan et des PDF.\n- Widgets et activité en direct redessinés.\n- Pas testé sur un iPhone réel par l'équipe : détection en arrière-plan, notifications, widgets, Siri."
+        },
+        {
           "version": "0.1.0",
           "buildVersion": "2",
           "date": "2026-11-23T20:57:06Z",
@@ -24,8 +34,17 @@
         }
       ],
       "appPermissions": {
-        "entitlements": [],
-        "privacy": {}
+        "entitlements": [
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {
+          "NSCalendarsFullAccessUsageDescription": "Pour éviter tes rendez-vous dans tes disponibilités. Lecture seule, rien ne quitte ton téléphone.",
+          "NSCameraUsageDescription": "Pour scanner ton planning papier. La photo reste sur ton téléphone.",
+          "NSFaceIDUsageDescription": "Pour déverrouiller l'app si tu actives le verrouillage. Ton visage ne quitte jamais ton téléphone.",
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "Pour détecter ton arrivée et ton départ même quand l'app est fermée.",
+          "NSLocationWhenInUseUsageDescription": "Pour détecter quand tu arrives au travail ou en cours.",
+          "NSPhotoLibraryUsageDescription": "Pour lire ton planning depuis une photo ou une capture d'écran. Rien ne quitte ton téléphone."
+        }
       }
     }
   ],
