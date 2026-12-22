@@ -60,9 +60,10 @@ enum AppTab: Hashable {
     case planning
     case lieux
     case stats
+    case outils
 }
 
-/// Les 4 onglets de la maquette. Chaque onglet a sa NavigationStack : les écrans de contenu n'en ajoutent pas.
+/// Les 4 onglets de la maquette, plus Outils (accès direct à toutes les fonctions). Chaque onglet a sa NavigationStack : les écrans de contenu n'en ajoutent pas.
 struct MainTabView: View {
     @State private var selection: AppTab = .accueil
     @Environment(GeofenceService.self) private var geofence
@@ -97,6 +98,9 @@ struct MainTabView: View {
             NavigationStack { StatsView() }
                 .tabItem { Label("Statistiques", systemImage: "chart.bar") }
                 .tag(AppTab.stats)
+            NavigationStack { OutilsView() }
+                .tabItem { Label("Outils", systemImage: "square.grid.2x2") }
+                .tag(AppTab.outils)
         }
     }
 }

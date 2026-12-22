@@ -130,7 +130,10 @@ struct AccueilView: View {
                 }
             }
 
-            todaySection(work: work, study: study, base: base)
+            Group {
+                NudgesSection()
+                todaySection(work: work, study: study, base: base)
+            }
             daySection(today: today, now: now, calendar: cal, base: base)
         }
     }

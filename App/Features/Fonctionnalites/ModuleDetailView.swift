@@ -75,6 +75,17 @@ struct ModuleDetailView: View {
                           title: "Il lui faut : " + missing.map { $0.title }.joined(separator: ", "),
                           message: "Sans ça, cette fonction ne sait pas sur quoi se baser. Si tu l'actives, je les active avec.")
             }
+            if isOn && ModuleScreens.hasScreen(module.id) {
+                NavigationLink {
+                    ModuleScreenHost(moduleID: module.id)
+                } label: {
+                    PLTListGroup {
+                        PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: "Ouvrir",
+                               subtitle: ModuleIcons.shortTitle(for: module), showsChevron: true, showsSeparator: false)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
             infoSection(module: module)
             relationSection(title: "Ce qu'il lui faut",
                             empty: "Rien. Elle marche toute seule.",

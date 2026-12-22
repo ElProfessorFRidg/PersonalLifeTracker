@@ -1,0 +1,42 @@
+import Foundation
+import UserNotifications
+
+/// Rappel local à une date précise.
+struct ModuleReminder: Equatable {
+    let key: String
+    let date: Date
+    let title: String
+    let body: String
+}
+
+/// Programme les rappels d'un module. `moduleID` sert de préfixe : reprogrammer remplace tous ses anciens rappels.
+enum ModuleReminderScheduler {
+    static func prefix(_ moduleID: String) -> String { return "plt.module.\(moduleID)." }
+
+    /// Pur : garde les dates futures, hors heures silencieuses, au plus `limit` (iOS n'accepte que 64 rappels en attente au total).
+    static func usable(_ reminders: [ModuleReminder], now: Date, calendar: Calendar, limit: Int = 5) -> [ModuleReminder] {
+        let kept: [ModuleReminder] = reminders
+            .filter { $0.date > now && !DetectionNotificationRules.isQuietHour($0.date, calendar: calendar) }
+            .sorted { $0.date < $1.date }
+        return Array(kept.prefix(limit))
+    }
+
+    static func replace(moduleID: String, with reminders: [ModuleReminder], now: Date = Date(), calendar: Calendar = Calendar.current) async {
+        let center: UNUserNotificationCenter = UNUserNotificationCenter.current()
+        let start: String = prefix(moduleID)
+        let pending: [UNNotificationRequest] = await center.pendingNotificationRequests()
+        let old: [String] = pending.map { $0.identifier }.filter { $0.hasPrefix(start) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        let settings: UNNotificationSettings = await center.notificationSettings()
+        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+        for r in usable(reminders, now: now, calendar: calendar) {
+            let content: UNMutableNotificationContent = UNMutableNotificationContent()
+            content.title = r.title
+            content.body = r.body
+            content.sound = UNNotificationSound.default
+            let comps: DateComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: r.date)
+            let trigger: UNCalendarNotificationTrigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: start + r.key, content: content, trigger: trigger))
+        }
+    }
+}

@@ -1,0 +1,64 @@
+import SwiftUI
+
+/// « À savoir » : les messages les plus utiles des modules actifs, trois au plus, le reste derrière « Tout voir ».
+struct NudgesSection: View {
+    @AppStorage("plt.nudges.dismissed") private var dismissedRaw: String = ""
+    @Environment(ModuleStore.self) private var modules
+    @State private var showAll: Bool = false
+
+    static let visibleCount: Int = 3
+    /// Au-delà, les plus anciens identifiants masqués sont oubliés.
+    static let memory: Int = 200
+
+    var body: some View {
+        FactsReader { facts in
+            TimelineView(.periodic(from: Date(), by: 60)) { timeline in
+                section(facts: facts, now: timeline.date)
+            }
+        }
+    }
+
+    private var dismissed: [String] {
+        return dismissedRaw.split(separator: "\n").map { String($0) }
+    }
+
+    @ViewBuilder
+    private func section(facts: AppFacts, now: Date) -> some View {
+        let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
+        let all: [ModuleNudge] = NudgeRanking.ranked(
+            ModuleScreens.nudges(facts: facts, active: active, now: now, calendar: Calendar.current),
+            dismissed: Set(dismissed))
+        let shown: [ModuleNudge] = showAll ? all : Array(all.prefix(NudgesSection.visibleCount))
+        if !all.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "À savoir",
+                                 actionTitle: all.count > NudgesSection.visibleCount ? (showAll ? "Réduire" : "Tout voir (\(all.count))") : nil,
+                                 action: { showAll.toggle() })
+                PLTListGroup {
+                    ForEach(shown) { nudge in
+                        NavigationLink {
+                            ModuleScreenHost(moduleID: nudge.moduleID)
+                        } label: {
+                            PLTRow(symbol: nudge.symbol, tone: nudge.tone, title: nudge.title, subtitle: nudge.message,
+                                   showsChevron: true, showsSeparator: nudge.id != shown.last?.id)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button {
+                                dismiss(nudge.id)
+                            } label: {
+                                Label("Masquer", systemImage: "eye.slash")
+                            }
+                        }
+                        .accessibilityAction(named: "Masquer") { dismiss(nudge.id) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func dismiss(_ id: String) {
+        let next: [String] = Array((dismissed + [id]).suffix(NudgesSection.memory))
+        dismissedRaw = next.joined(separator: "\n")
+    }
+}

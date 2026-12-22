@@ -1,0 +1,33 @@
+# Guide : construire les modules d'un groupe
+
+Groupes dans `App/Features/Modules/<Groupe>/<Groupe>Modules.swift` : `ids`, `screen(for:)`, `nudges(...)`. C'est le SEUL branchement :
+l'onglet Outils, la fiche du module, l'Accueil (« À savoir ») et le routage s'en servent tout seuls. Ne touche ni Accueil, ni Réglages, ni RootView.
+
+1. Lis la spec du module : `python3 scripts/module_info.py <id>` puis `python3 scripts/spec_section.py N` (jamais la spec entière).
+2. Logique pure dans `App/Core/Logic/Modules/<Groupe>/*.swift` (Foundation seulement), sur `AppFacts` (`App/Core/Facts/AppFacts.swift` : lis-le, il a déjà
+   périodes, minutes retenues, contrat du jour, taux, brut estimé, prochain créneau).
+3. Écran : `struct XView: View` qui commence par `PLTScreen(title:) { ... }`. Données par `FactsReader { facts in ... }`.
+   Écritures : `@Environment(\.modelContext)` avec les modèles existants. PAS de nouveau modèle SwiftData.
+4. Données propres au module : `JSONFileStore<T>(fileName: "module_<id>.json")` (Codable) ou `@AppStorage("plt.<id>....")`.
+5. Notifications : `ModuleReminderScheduler.replace(moduleID:with:)`, au plus 5 dates futures, reprogrammées quand l'écran change les données.
+6. Message d'Accueil : `ModuleNudge` avec un id stable, seulement s'il est utile MAINTENANT. Pas de message permanent, pas plus d'un par module.
+7. Registre : passe `isAvailable: true` sur la ligne du module dans `App/Core/Modules/ModuleRegistryData.swift` avec un `sed -i` sur cette ligne seule
+   (d'autres agents modifient d'autres lignes en même temps). Réécris `summary` s'il répète le titre.
+8. Tests : `Tests/UnitTests/<Groupe>ModulesTests.swift` (plusieurs fichiers possibles), attendus écrits à la main, calendrier explicite (`TestSupport.swift`).
+
+## UX exigée
+- Le résultat utile en premier (un chiffre, une phrase, une action), les réglages après. Un écran = une question de l'utilisateur.
+- Pré-remplis avec ce que l'app sait déjà. Aucune saisie obligatoire pour voir quelque chose. État vide = explication en une phrase + un bouton qui règle le problème.
+- Textes courts, tutoiement, ton détendu mais sérieux sur l'argent et le droit. Pas de tiret cadratin, pas d'emoji. Cibles 44 pt, étiquettes VoiceOver.
+- Composants : PLTCard, PLTListGroup + PLTRow, StatTile, PLTChip, PLTBanner, PLTEmptyState, PLTSectionHeader, HourRibbon, `.buttonStyle(.pltPrimary)`.
+  Couleurs par `palette` ou `PLTTone`. Montants par `settings.formatMoney(_:)`, durées par `Formatting.duration(minutes:)`, heures par `Formatting.clock`.
+- Toute suppression passe par `UndoCenter` (`@Environment(UndoCenter.self) private var undoCenter: UndoCenter?`) ou une confirmation.
+
+## Honnêteté
+- Valeur légale = constante nommée avec source (URL) et date, vérifiée en ligne si possible, sinon « à vérifier » écrit dans l'écran. L'app informe, elle n'affirme pas un droit.
+- Ce qui manque de données se dit (« Je ne sais pas encore »), jamais un chiffre inventé.
+
+## Compilation (la CI macOS est le seul compilateur)
+Swift 5, iOS 17. Types explicites, tableaux annotés, `switch` exhaustifs, imports complets, au plus 10 vues directes par ViewBuilder, vues découpées en petites
+propriétés (le vérificateur de types échoue sur les gros corps), noms de types uniques dans tout le dépôt (`grep` avant de nommer ; préfixe par le groupe en cas de doute),
+fonctions et propriétés privées aux fichiers. Relis chaque fichier une fois écrit.
