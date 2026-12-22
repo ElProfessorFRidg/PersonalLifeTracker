@@ -15,3 +15,19 @@ final class PLTGaugeTests: XCTestCase {
         XCTAssertEqual(PLTGauge.scale(done: 0, planned: 0, target: 0), 1)
     }
 }
+
+@MainActor
+final class UndoBarTests: XCTestCase {
+    func testToastFollowsTheTallestVisibleBar() {
+        let center: UndoCenter = UndoCenter(toastDuration: 60)
+        let first: UUID = UUID()
+        let second: UUID = UUID()
+        center.setBar(first, height: 80)
+        center.setBar(second, height: 120)
+        XCTAssertEqual(center.barHeight, 120)
+        center.setBar(second, height: nil)
+        XCTAssertEqual(center.barHeight, 80)
+        center.setBar(first, height: nil)
+        XCTAssertEqual(center.barHeight, 0)
+    }
+}

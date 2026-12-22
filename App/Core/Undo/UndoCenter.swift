@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Une action annulable gardée dans l'historique.
 struct UndoRecord: Identifiable, Equatable {
@@ -27,15 +28,26 @@ final class UndoCenter {
     /// Faux quand le module undo_safety est désactivé : plus rien n'est enregistré.
     var isEnabled: Bool = true
 
+    /// Hauteur de la barre d'action visible, 0 sans barre. Le toast se pose au-dessus.
+    private(set) var barHeight: CGFloat = 0
+
     let toastDuration: TimeInterval
 
     @ObservationIgnored private var actions: [UUID: () -> Void] = [:]
+    @ObservationIgnored private var bars: [UUID: CGFloat] = [:]
     @ObservationIgnored private var dismissTask: Task<Void, Never>? = nil
     @ObservationIgnored private let now: () -> Date
 
     init(toastDuration: TimeInterval = UndoCenter.defaultToastDuration, now: @escaping () -> Date = { return Date() }) {
         self.toastDuration = toastDuration
         self.now = now
+    }
+
+    /// Une barre d'action apparaît (`height`) ou disparaît (nil).
+    func setBar(_ id: UUID, height: CGFloat?) {
+        bars[id] = height
+        let tallest: CGFloat = bars.values.max() ?? 0
+        if tallest != barHeight { barHeight = tallest }
     }
 
     /// Enregistre une action annulable et montre le toast. Un nouveau toast remplace le précédent.
@@ -87,6 +99,8 @@ final class UndoCenter {
         dismissTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: nanoseconds)
             if Task.isCancelled { return }
+            // Avec VoiceOver, le temps de trouver le bouton dépasse 6 s : le toast reste jusqu'à la prochaine action.
+            if UIAccessibility.isVoiceOverRunning { return }
             self?.expire(id: id)
         }
     }

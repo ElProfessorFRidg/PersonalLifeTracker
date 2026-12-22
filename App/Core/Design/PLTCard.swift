@@ -1,5 +1,32 @@
 import SwiftUI
 
+private struct PLTBandKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+extension EnvironmentValues {
+    /// Vrai directement dans un écran : les groupes vont d'un bord à l'autre, sans coins arrondis.
+    /// Faux dans un groupe, une grille ou une feuille à soi : bloc arrondi classique.
+    var pltBand: Bool {
+        get { return self[PLTBandKey.self] }
+        set { self[PLTBandKey.self] = newValue }
+    }
+}
+
+struct PLTGroupBackground: ViewModifier {
+    @Environment(\.pltBand) private var isBand
+    let color: Color
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.pltBand, false)
+            // En bande, le groupe déborde des marges de l'écran ; son contenu reste aligné sur les titres.
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: isBand ? 0 : Theme.Radius.group, style: .continuous))
+            .padding(.horizontal, isBand ? -Theme.Spacing.m : 0)
+    }
+}
+
 /// Carte à fond de surface. `isNow: true` : aplat fort dans la couleur de `tone` (une seule par écran). `raised` : élément mis en avant.
 struct PLTCard<Content: View>: View {
     @Environment(\.palette) private var palette
@@ -17,22 +44,27 @@ struct PLTCard<Content: View>: View {
         self.content = content()
     }
 
+    private var background: Color {
+        if isNow { return PLTHeroColors(tone: tone, palette: palette).base }
+        return raised ? palette.surfaceRaised : palette.surface
+    }
+
     var body: some View {
         let padding: CGFloat = density == .compact ? Theme.Spacing.s + Theme.Spacing.xs : Theme.Spacing.m
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(padding)
+        .padding(.vertical, padding)
+        .padding(.horizontal, Theme.Spacing.m)
         .buttonStyle(PLTTextButtonStyle(onAccent: isNow))
         .foregroundStyle(isNow ? palette.heroOn : palette.textPrimary)
         .environment(\.pltHeroTone, isNow ? tone : nil)
-        .background(isNow ? PLTHeroColors(tone: tone, palette: palette).base : (raised ? palette.surfaceRaised : palette.surface),
-                    in: RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
+        .modifier(PLTGroupBackground(color: background))
     }
 }
 
-/// Conteneur de lignes PLTRow : fond de surface, coins arrondis, lignes collées.
+/// Conteneur de lignes PLTRow collées, sur un même fond.
 struct PLTListGroup<Content: View>: View {
     @Environment(\.palette) private var palette
     private let raised: Bool
@@ -48,8 +80,7 @@ struct PLTListGroup<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(raised ? palette.surfaceRaised : palette.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
+        .modifier(PLTGroupBackground(color: raised ? palette.surfaceRaised : palette.surface))
     }
 }
 
@@ -101,6 +132,7 @@ struct PLTScreen<Content: View>: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 content
             }
+            .environment(\.pltBand, true)
             .padding(.horizontal, Theme.Spacing.m)
             .padding(.vertical, Theme.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)

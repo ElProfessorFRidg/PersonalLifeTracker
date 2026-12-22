@@ -51,6 +51,7 @@ struct Palette {
     let heroStudyFill: Color
     let heroErrandFill: Color
     let heroNeutralFill: Color
+    let heroOver: Color
 }
 
 enum Theme {
@@ -97,7 +98,8 @@ enum Theme {
         heroWorkFill: Color(hex: 0xA5EBC7),
         heroStudyFill: Color(hex: 0xF7B9DD),
         heroErrandFill: Color(hex: 0xF3D383),
-        heroNeutralFill: Color(hex: 0xC3D1EE)
+        heroNeutralFill: Color(hex: 0xC3D1EE),
+        heroOver: Color(hex: 0xFFD9B8)
     )
     static let dark = Palette(
         background: Color(hex: 0x0A0F19),
@@ -142,7 +144,8 @@ enum Theme {
         heroWorkFill: Color(hex: 0x8FE3B8),
         heroStudyFill: Color(hex: 0xF2A6D2),
         heroErrandFill: Color(hex: 0xEFCB72),
-        heroNeutralFill: Color(hex: 0xAFC0E4)
+        heroNeutralFill: Color(hex: 0xAFC0E4),
+        heroOver: Color(hex: 0xFFD9B8)
     )
     static let amoled = Palette(
         background: Color(hex: 0x000000),
@@ -187,7 +190,8 @@ enum Theme {
         heroWorkFill: Color(hex: 0x8FE3B8),
         heroStudyFill: Color(hex: 0xF2A6D2),
         heroErrandFill: Color(hex: 0xEFCB72),
-        heroNeutralFill: Color(hex: 0xAFC0E4)
+        heroNeutralFill: Color(hex: 0xAFC0E4),
+        heroOver: Color(hex: 0xFFD9B8)
     )
     static func palette(_ mode: ThemeMode) -> Palette { switch mode { case .light: return light; case .dark: return dark; case .amoled: return amoled } }
     enum Radius {

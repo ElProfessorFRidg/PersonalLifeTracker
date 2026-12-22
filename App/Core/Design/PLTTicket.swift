@@ -39,8 +39,7 @@ struct PLTTicket<Lines: View>: View {
             .background(PLTHeroColors(tone: tone, palette: palette).base)
             .accessibilityElement(children: .combine)
         }
-        .background(palette.surfaceRaised)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
+        .modifier(PLTGroupBackground(color: palette.surfaceRaised))
     }
 
     private var resultText: some View {

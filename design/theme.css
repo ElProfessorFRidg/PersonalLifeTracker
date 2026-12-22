@@ -42,6 +42,7 @@
   --heroStudyFill: #F7B9DD;
   --heroErrandFill: #F3D383;
   --heroNeutralFill: #C3D1EE;
+  --heroOver: #FFD9B8;
 }
 [data-theme="dark"] {
   --background: #0A0F19;
@@ -87,6 +88,7 @@
   --heroStudyFill: #F2A6D2;
   --heroErrandFill: #EFCB72;
   --heroNeutralFill: #AFC0E4;
+  --heroOver: #FFD9B8;
 }
 [data-theme="amoled"] {
   --background: #000000;
@@ -132,6 +134,7 @@
   --heroStudyFill: #F2A6D2;
   --heroErrandFill: #EFCB72;
   --heroNeutralFill: #AFC0E4;
+  --heroOver: #FFD9B8;
 }
 :root {
   --radius-small: 8px;

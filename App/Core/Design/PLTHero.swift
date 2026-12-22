@@ -46,9 +46,6 @@ struct PLTHero<Content: View>: View {
 
     var body: some View {
         let colors: PLTHeroColors = PLTHeroColors(tone: tone, palette: palette)
-        let shape: UnevenRoundedRectangle = UnevenRoundedRectangle(bottomLeadingRadius: Theme.Radius.large,
-                                                                   bottomTrailingRadius: Theme.Radius.large,
-                                                                   style: .continuous)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             content
         }
@@ -59,7 +56,7 @@ struct PLTHero<Content: View>: View {
         .buttonStyle(PLTHeroButtonStyle(tone: tone))
         .foregroundStyle(palette.heroOn)
         .environment(\.pltHeroTone, tone)
-        .background(colors.base, in: shape)
+        .background(colors.base)
         .background(alignment: .top) {
             // Couvre la barre d'état et le rebond du défilement vers le bas.
             colors.base.frame(height: 900).offset(y: -899)
@@ -121,20 +118,22 @@ struct PLTHeroFigure: View {
     }
 }
 
-/// Bouton posé sur un bandeau : puits plus foncé, texte blanc.
+/// Bouton posé sur un bandeau : puits plus foncé, texte blanc. `isPrimary` : l'inverse.
 struct PLTHeroButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
     @Environment(\.isEnabled) private var isEnabled
     let tone: PLTTone
+    /// L'action principale du bandeau (« Arrêter ») : fond clair plein.
+    var isPrimary: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(palette.heroOn)
+            .foregroundStyle(isPrimary ? PLTHeroColors(tone: tone, palette: palette).well : palette.heroOn)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 48)
             .padding(.horizontal, Theme.Spacing.s)
-            .background(PLTHeroColors(tone: tone, palette: palette).well,
+            .background(isPrimary ? palette.heroOn : PLTHeroColors(tone: tone, palette: palette).well,
                         in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.5)
     }
@@ -189,6 +188,7 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
                 VStack(alignment: .leading, spacing: 20) {
                     content
                 }
+                .environment(\.pltBand, true)
                 .padding(.horizontal, Theme.Spacing.m)
                 .padding(.bottom, Theme.Spacing.l)
             }
@@ -218,23 +218,33 @@ extension PLTHeroScreen where Bar == EmptyView {
     }
 }
 
-/// Barre d'action du bas, sous le pouce.
+/// Barre d'action du bas, sous le pouce. Le message « Annuler » se pose au-dessus.
 struct PLTActionBar<Content: View>: View {
     @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @State private var barID: UUID = UUID()
     private let content: Content
 
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
-        let shape: UnevenRoundedRectangle = UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.large,
-                                                                   topTrailingRadius: Theme.Radius.large,
-                                                                   style: .continuous)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Spacing.m)
-        .background(palette.surface, in: shape)
-        .overlay(alignment: .top) { shape.stroke(palette.separator, lineWidth: 0.5).allowsHitTesting(false) }
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.vertical, Theme.Spacing.s + Theme.Spacing.xs)
+        .background(palette.surface)
+        .overlay(alignment: .top) { palette.separator.frame(height: 0.5) }
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { undoCenter?.setBar(barID, height: proxy.size.height) }
+                    .onChange(of: proxy.size.height) { (_: CGFloat, height: CGFloat) in
+                        undoCenter?.setBar(barID, height: height)
+                    }
+            }
+        }
+        .onDisappear { undoCenter?.setBar(barID, height: nil) }
     }
 }

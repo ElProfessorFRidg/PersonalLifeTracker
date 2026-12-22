@@ -23,7 +23,7 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             UndoToastView()
                 .padding(.horizontal, Theme.Spacing.m)
-                .padding(.bottom, 64)
+                .padding(.bottom, 64 + undoCenter.barHeight)
         }
         .environment(undoCenter)
         .modifier(SaveFailureAlert())
