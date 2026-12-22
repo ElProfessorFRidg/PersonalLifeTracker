@@ -15,6 +15,8 @@ struct SessionFact: Identifiable, Equatable {
     var note: String = ""
     var placeID: UUID? = nil
     var placeName: String? = nil
+    /// Pauses non payées, retirées des minutes comptées.
+    var unpaid: [BreakInterval] = []
 
     var isRunning: Bool { return end == nil }
 
@@ -25,10 +27,9 @@ struct SessionFact: Identifiable, Equatable {
 
     /// Minutes retenues selon la base de calcul (13.1). Session en cours ou doute non levé : durée exacte.
     func countedMinutes(base: CalculationBase, now: Date, calendar: Calendar) -> Int {
-        guard let end = end else { return exactMinutes(now: now) }
-        let kept = SessionDurations.retained(base: base, start: start, end: end,
-                                             chosenStart: chosenStart, chosenEnd: chosenEnd, calendar: calendar)
-        return max(0, kept.seconds / 60)
+        let kept = SessionDurations.worked(base: base, start: start, end: end, chosenStart: chosenStart, chosenEnd: chosenEnd,
+                                           unpaid: unpaid, now: now, calendar: calendar)
+        return kept.seconds / 60
     }
 
     func overlaps(_ interval: DateInterval, now: Date) -> Bool {

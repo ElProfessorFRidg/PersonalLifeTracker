@@ -262,7 +262,8 @@ struct ArgentForecast: Equatable {
             toCome = recent.netCents * left / 28
         }
         let unconfirmed: [PaySessionInput] = job.sessions.map { (s: PaySessionInput) -> PaySessionInput in
-            return PaySessionInput(id: s.id, start: s.start, end: s.end, chosenStart: s.chosenStart, chosenEnd: s.chosenEnd)
+            return PaySessionInput(id: s.id, start: s.start, end: s.end, chosenStart: s.chosenStart, chosenEnd: s.chosenEnd,
+                                   unpaid: s.unpaid)
         }
         let withUnconfirmed: ArgentEstimate = ArgentEstimate.compute(sessions: unconfirmed, rates: job.rates, config: config,
                                                                      base: base, interval: interval, now: now, calendar: calendar)
@@ -353,7 +354,7 @@ enum ArgentLive {
         let weekStart: Date = PayRules.weekStart(of: start, calendar: calendar)
         let interval: DateInterval = DateInterval(start: weekStart, end: ArgentPeriod.addDays(14, to: weekStart, calendar: calendar))
         let others: [PaySessionInput] = job.sessions.filter { $0.id != running.id && ($0.end ?? now) > weekStart }
-        let live: PaySessionInput = PaySessionInput(id: running.id, start: start, end: max(start, now))
+        let live: PaySessionInput = PaySessionInput(id: running.id, start: start, end: max(start, now), unpaid: running.unpaid)
         let without: ArgentEstimate = ArgentEstimate.compute(sessions: others, rates: job.rates, config: config, base: base,
                                                              interval: interval, periodicPremiums: false, now: now, calendar: calendar)
         // Base exacte pour la session en cours : sa fin n'est pas encore connue.

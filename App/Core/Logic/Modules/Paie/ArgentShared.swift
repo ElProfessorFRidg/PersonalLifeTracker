@@ -24,7 +24,7 @@ struct ArgentJob {
                 guard let p = s.placeID, places.contains(p) else { continue }
             }
             job.sessions.append(PaySessionInput(id: s.id, start: s.start, end: s.end, chosenStart: s.chosenStart,
-                                                chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed))
+                                                chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed, unpaid: s.unpaid))
         }
         guard let c = job.contract else { return job }
         job.employerKey = c.employerID?.uuidString ?? "none"

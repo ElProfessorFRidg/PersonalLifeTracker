@@ -29,13 +29,15 @@ struct PaieRulesContext {
 /// Entrées de la paie pour un contrat (mêmes règles que PaieView : lieux du contrat, sinon toutes les sessions de taf).
 enum PaieData {
     static func inputs(sessions: [WorkSession], contract: Contract) -> [PaySessionInput] {
+        let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
         var list: [PaySessionInput] = []
         for s in sessions where s.activity == .work {
             if !contract.placeUIDs.isEmpty {
                 guard let placeUID = s.place?.uid, contract.placeUIDs.contains(placeUID) else { continue }
             }
             list.append(PaySessionInput(id: s.uid, start: s.startDate, end: s.endDate,
-                                        chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed))
+                                        chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed,
+                                        unpaid: unpaid[s.uid] ?? []))
         }
         return list
     }

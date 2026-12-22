@@ -20,14 +20,18 @@ struct PaySessionInput: Equatable {
     let chosenEnd: Date?
     /// Faux pour une session détectée pas encore confirmée : exclue des totaux et comptée à part.
     let isConfirmed: Bool
+    /// Pauses non payées, retirées des heures et de la paie.
+    let unpaid: [BreakInterval]
 
-    init(id: UUID = UUID(), start: Date, end: Date?, chosenStart: Date? = nil, chosenEnd: Date? = nil, isConfirmed: Bool = true) {
+    init(id: UUID = UUID(), start: Date, end: Date?, chosenStart: Date? = nil, chosenEnd: Date? = nil, isConfirmed: Bool = true,
+         unpaid: [BreakInterval] = []) {
         self.id = id
         self.start = start
         self.end = end
         self.chosenStart = chosenStart
         self.chosenEnd = chosenEnd
         self.isConfirmed = isConfirmed
+        self.unpaid = unpaid
     }
 }
 
@@ -345,7 +349,7 @@ enum PayCalculator {
                 doubtCount += 1
             }
             inputs.append(DaySessionInput(id: s.id, start: s.start, end: s.end, activity: .work,
-                                          chosenStart: s.chosenStart, chosenEnd: s.chosenEnd))
+                                          chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: s.unpaid))
         }
 
         var dayStarts: [Date] = []
@@ -425,7 +429,7 @@ enum PayCalculator {
         var inputs: [DaySessionInput] = []
         for s in sessions where s.isConfirmed {
             inputs.append(DaySessionInput(id: s.id, start: s.start, end: s.end, activity: .work,
-                                          chosenStart: s.chosenStart, chosenEnd: s.chosenEnd))
+                                          chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: s.unpaid))
         }
         var result: [PlannedDayComparison] = []
         var day: Date = bounds.start

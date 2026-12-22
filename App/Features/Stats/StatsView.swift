@@ -16,10 +16,11 @@ struct StatsView: View {
     private var calendar: Calendar { return Calendar.current }
 
     private var inputs: [DaySessionInput] {
+        let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
         var list: [DaySessionInput] = []
         for s in sessions where s.isConfirmed {
             list.append(DaySessionInput(id: s.uid, start: s.startDate, end: s.endDate, activity: s.activity,
-                                        chosenStart: s.chosenStart, chosenEnd: s.chosenEnd))
+                                        chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: unpaid[s.uid] ?? []))
         }
         return list
     }

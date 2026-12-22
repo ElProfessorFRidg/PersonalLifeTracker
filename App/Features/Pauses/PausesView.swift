@@ -63,9 +63,6 @@ struct PausesView: View {
                 }
                 Toggle("Pause payée", isOn: paidBinding)
                     .frame(minHeight: 44)
-                if !settings.isPaid {
-                    DOMention(text: "Déduites du net de la session, pas encore des stats ni de la paie.")
-                }
             }
 
             if settings.mode != .none {

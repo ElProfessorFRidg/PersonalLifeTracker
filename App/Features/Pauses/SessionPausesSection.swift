@@ -33,12 +33,9 @@ struct SessionPausesSection: View {
         let cal: Calendar = session.calendar
         let records: [BreakRecord] = store.breaks(for: session.uid)
         let intervals: [BreakInterval] = records.map { (r: BreakRecord) -> BreakInterval in return r.interval }
-        let retained: Int = retainedSeconds(now: now)
-        let deducted: Int = BreaksRules.deductedSeconds(breaks: intervals, sessionStart: session.startDate,
-                                                        sessionEnd: session.endDate, now: now, isPaid: settings.isPaid)
         let total: Int = BreaksRules.breakSeconds(breaks: intervals, sessionStart: session.startDate,
                                                   sessionEnd: session.endDate, now: now)
-        let net: Int = BreaksRules.netSeconds(retainedSeconds: retained, deductedSeconds: deducted)
+        let net: Int = session.worked(base: appSettings.calculationBase, now: now).seconds
         let running: BreakRecord? = store.runningBreak(for: session.uid)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Pauses")
@@ -102,15 +99,6 @@ struct SessionPausesSection: View {
     }
 
     // MARK: Calculs d'affichage
-
-    private func retainedSeconds(now: Date) -> Int {
-        if let end = session.endDate {
-            return SessionDurations.retained(base: appSettings.calculationBase, start: session.startDate, end: end,
-                                             chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
-                                             calendar: session.calendar).seconds
-        }
-        return session.exactSeconds(now: now)
-    }
 
     private func rangeText(_ record: BreakRecord, calendar: Calendar) -> String {
         let start: String = Formatting.clock(record.start, calendar: calendar)

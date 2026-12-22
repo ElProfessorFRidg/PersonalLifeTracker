@@ -180,10 +180,11 @@ enum IntentActions {
         let now: Date = Date()
         let calendar: Calendar = Calendar.current
         let base: CalculationBase = AppSettings().calculationBase
+        let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
         var inputs: [DaySessionInput] = []
         for s in sessions {
             inputs.append(DaySessionInput(id: s.uid, start: s.startDate, end: s.endDate, activity: s.activity,
-                                          chosenStart: s.chosenStart, chosenEnd: s.chosenEnd))
+                                          chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: unpaid[s.uid] ?? []))
         }
         let work: ActivityDayTotal = DaySummary.total(activity: .work, day: now, inputs: inputs, base: base, now: now, calendar: calendar)
         let study: ActivityDayTotal = DaySummary.total(activity: .education, day: now, inputs: inputs, base: base, now: now, calendar: calendar)

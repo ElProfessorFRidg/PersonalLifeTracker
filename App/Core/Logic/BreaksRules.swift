@@ -99,6 +99,32 @@ enum BreaksRules {
         return breakSeconds(breaks: breaks, sessionStart: sessionStart, sessionEnd: sessionEnd, now: now)
     }
 
+    /// Pauses non payées comprises entre deux instants, chacune ramenée à la minute entière. Même règle pour les stats, la paie et la session.
+    private static func unpaidIntervals(_ breaks: [BreakInterval], from: Date, to: Date, now: Date) -> [DateInterval] {
+        if breaks.isEmpty || to <= from { return [] }
+        return mergedIntervals(breaks: breaks, sessionStart: from, sessionEnd: to, now: now).compactMap { (b: DateInterval) -> DateInterval? in
+            let whole: Double = (b.duration / 60).rounded(.down) * 60
+            return whole > 0 ? DateInterval(start: b.start, duration: whole) : nil
+        }
+    }
+
+    static func unpaidSeconds(_ breaks: [BreakInterval], from: Date, to: Date, now: Date) -> Int {
+        return unpaidIntervals(breaks, from: from, to: to, now: now).reduce(0) { $0 + Int($1.duration) }
+    }
+
+    /// Ce qui reste de [from, to) une fois les pauses non payées retirées.
+    static func workedIntervals(_ breaks: [BreakInterval], from: Date, to: Date, now: Date) -> [DateInterval] {
+        if to <= from { return [] }
+        var result: [DateInterval] = []
+        var cursor: Date = from
+        for pause in unpaidIntervals(breaks, from: from, to: to, now: now) {
+            if pause.start > cursor { result.append(DateInterval(start: cursor, end: pause.start)) }
+            cursor = max(cursor, pause.end)
+        }
+        if to > cursor { result.append(DateInterval(start: cursor, end: to)) }
+        return result
+    }
+
     /// Durée nette : durée retenue (base choisie) moins la part déduite, jamais négative.
     static func netSeconds(retainedSeconds: Int, deductedSeconds: Int) -> Int {
         return max(0, retainedSeconds - max(0, deductedSeconds))

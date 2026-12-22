@@ -9,14 +9,18 @@ struct DaySessionInput: Equatable {
     let activity: ActivityType
     let chosenStart: Date?
     let chosenEnd: Date?
+    /// Pauses non payées, retirées des totaux.
+    let unpaid: [BreakInterval]
 
-    init(id: UUID = UUID(), start: Date, end: Date?, activity: ActivityType, chosenStart: Date? = nil, chosenEnd: Date? = nil) {
+    init(id: UUID = UUID(), start: Date, end: Date?, activity: ActivityType, chosenStart: Date? = nil, chosenEnd: Date? = nil,
+         unpaid: [BreakInterval] = []) {
         self.id = id
         self.start = start
         self.end = end
         self.activity = activity
         self.chosenStart = chosenStart
         self.chosenEnd = chosenEnd
+        self.unpaid = unpaid
     }
 }
 
@@ -154,6 +158,7 @@ enum DaySummary {
 
             count += 1
             let exactPart = seconds(from: exactStart, to: exactEnd)
+                - BreaksRules.unpaidSeconds(input.unpaid, from: exactStart, to: exactEnd, now: now)
             exact += exactPart
 
             if input.end == nil {
@@ -170,7 +175,7 @@ enum DaySummary {
                 if let rs = rs, let re = re {
                     let s: Date = max(rs, b.start)
                     let e: Date = min(re, b.end)
-                    retained += seconds(from: s, to: e)
+                    retained += seconds(from: s, to: e) - BreaksRules.unpaidSeconds(input.unpaid, from: s, to: e, now: now)
                 } else {
                     provisional = true
                     retained += exactPart

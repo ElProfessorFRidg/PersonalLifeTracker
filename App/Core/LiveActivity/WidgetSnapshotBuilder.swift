@@ -12,7 +12,7 @@ enum WidgetSnapshotBuilder {
             .filter { !$0.isRunning }
             .map { (s: SessionFact) -> DaySessionInput in
                 return DaySessionInput(id: s.id, start: s.start, end: s.end, activity: s.activity,
-                                       chosenStart: s.chosenStart, chosenEnd: s.chosenEnd)
+                                       chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: s.unpaid)
             }
         let days: [WidgetSnapshot.Day] = FactPeriods.days(in: week, calendar: calendar).map { (day: Date) -> WidgetSnapshot.Day in
             let work: ActivityDayTotal = DaySummary.total(activity: .work, day: day, inputs: inputs, base: facts.base,

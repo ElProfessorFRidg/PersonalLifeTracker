@@ -74,14 +74,7 @@ struct SessionDetailView: View {
 
     private func headerCard(now: Date) -> some View {
         let cal = session.calendar
-        let seconds: Int
-        if let end = session.endDate {
-            seconds = SessionDurations.retained(base: settings.calculationBase, start: session.startDate, end: end,
-                                                chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
-                                                calendar: cal).seconds
-        } else {
-            seconds = session.exactSeconds(now: now)
-        }
+        let seconds: Int = session.worked(base: settings.calculationBase, now: now).seconds
         let exact = session.exactSeconds(now: now)
         return PLTCard {
             HStack(spacing: Theme.Spacing.s) {

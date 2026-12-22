@@ -636,7 +636,9 @@ enum PayRules {
                     end = b
                 }
             }
-            out.append(PayInterval(id: s.id, start: start, end: end))
+            for part in BreaksRules.workedIntervals(s.unpaid, from: start, to: end, now: now) {
+                out.append(PayInterval(id: s.id, start: part.start, end: part.end))
+            }
         }
         out.sort { (a: PayInterval, b: PayInterval) -> Bool in a.start < b.start }
         return out
@@ -824,6 +826,8 @@ struct StatementSession: Equatable {
     let retainedEnd: Date?
     let isLive: Bool
     let hasDoubt: Bool
+    /// Pauses non payées déjà retirées du total.
+    var unpaidSeconds: Int = 0
 }
 
 struct StatementDay: Equatable {
@@ -926,7 +930,8 @@ enum HoursStatementBuilder {
                 re = SessionDurations.resolvedBound(exact: rawEnd, chosen: s.chosenEnd, calendar: calendar)
             }
             let row = StatementSession(exactStart: s.start, exactEnd: s.end, retainedStart: rs, retainedEnd: re,
-                                       isLive: live, hasDoubt: doubt)
+                                       isLive: live, hasDoubt: doubt,
+                                       unpaidSeconds: BreaksRules.unpaidSeconds(s.unpaid, from: s.start, to: rawEnd, now: now))
             let dayStart: Date = calendar.startOfDay(for: s.start)
             if !dayKeys.contains(dayStart) { dayKeys.append(dayStart) }
             var list: [StatementSession] = sessionsByDay[dayStart] ?? []
@@ -964,6 +969,7 @@ enum HoursStatementBuilder {
                 let retained: String = range(s.retainedStart, s.retainedEnd, calendar: calendar, live: false)
                 if retained != text { text += " (retenu " + retained + ")" }
             }
+            if s.unpaidSeconds > 0 { text += " (pause \(Formatting.duration(seconds: s.unpaidSeconds)))" }
             if s.hasDoubt { text += " (borne à confirmer)" }
             parts.append(text)
         }

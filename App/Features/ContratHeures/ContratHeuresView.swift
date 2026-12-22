@@ -138,20 +138,10 @@ private struct ContractHoursBody: View {
     // MARK: Calcul
 
     private func input(_ s: WorkSession) -> HoursSessionInput {
-        let end: Date? = s.endDate
-        var minutes: Int? = nil
-        if end == nil {
-            // Session en cours : comptée à l'exact jusqu'à maintenant (comme la carte du jour).
-            minutes = s.exactSeconds(now: now) / 60
-        } else {
-            switch settings.calculationBase {
-            case .fullHours:
-                minutes = s.normalizedMinutes(now: now)
-            case .exact:
-                minutes = s.exactSeconds(now: now) / 60
-            }
-        }
-        return HoursSessionInput(start: s.startDate, end: end, minutes: minutes, isConfirmed: s.isConfirmed)
+        let kept = s.worked(base: settings.calculationBase, now: now)
+        // Une heure encore à choisir : pas de durée tant que la réponse manque, comme avant.
+        let minutes: Int? = kept.isProvisional ? nil : kept.seconds / 60
+        return HoursSessionInput(start: s.startDate, end: s.endDate, minutes: minutes, isConfirmed: s.isConfirmed)
     }
 
     private var report: ContractHoursReport {

@@ -41,10 +41,12 @@ struct FactsReader<Content: View>: View {
     private func buildFacts() -> AppFacts {
         var f: AppFacts = AppFacts()
         f.base = settings.calculationBase
+        let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
         f.sessions = sessions.map { (s: WorkSession) -> SessionFact in
             return SessionFact(id: s.uid, activity: s.activity, start: s.startDate, end: s.endDate,
                                chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, source: s.source,
-                               isConfirmed: s.isConfirmed, note: s.note, placeID: s.place?.uid, placeName: s.place?.name)
+                               isConfirmed: s.isConfirmed, note: s.note, placeID: s.place?.uid, placeName: s.place?.name,
+                               unpaid: unpaid[s.uid] ?? [])
         }
         f.places = places.map { (p: Place) -> PlaceFact in
             return PlaceFact(id: p.uid, name: p.name, type: p.type, latitude: p.latitude, longitude: p.longitude,

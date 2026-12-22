@@ -289,10 +289,12 @@ final class LiveActivityService {
         guard let sessions = try? context.fetch(sessionQuery), let shifts = try? context.fetch(shiftQuery) else { return nil }
         var facts: AppFacts = AppFacts()
         facts.base = AppSettings(defaults: defaults).calculationBase
+        let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
         facts.sessions = sessions.map { (s: WorkSession) -> SessionFact in
             return SessionFact(id: s.uid, activity: s.activity, start: s.startDate, end: s.endDate,
                                chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, source: s.source,
-                               isConfirmed: s.isConfirmed, placeID: s.place?.uid, placeName: s.place?.name)
+                               isConfirmed: s.isConfirmed, placeID: s.place?.uid, placeName: s.place?.name,
+                               unpaid: unpaid[s.uid] ?? [])
         }
         facts.shifts = shifts.map { (s: PlannedShift) -> ShiftFact in
             return ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID)

@@ -81,7 +81,8 @@ struct AccueilView: View {
 
     private func input(for session: WorkSession) -> DaySessionInput {
         return DaySessionInput(id: session.uid, start: session.startDate, end: session.endDate,
-                               activity: session.activity, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd)
+                               activity: session.activity, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
+                               unpaid: UnpaidBreaks.intervals(for: session.uid))
     }
 
     private func target(of decision: NowDecision) -> WorkSession? {
@@ -326,14 +327,7 @@ struct AccueilView: View {
     }
 
     private func rowValue(_ session: WorkSession, now: Date, base: CalculationBase) -> String {
-        if session.endDate == nil {
-            return Formatting.duration(seconds: session.exactSeconds(now: now))
-        }
-        let end: Date = session.effectiveEnd(now: now)
-        let retained = SessionDurations.retained(base: base, start: session.startDate, end: end,
-                                                 chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
-                                                 calendar: session.calendar)
-        return Formatting.duration(seconds: retained.seconds)
+        return Formatting.duration(seconds: session.worked(base: base, now: now).seconds)
     }
 
     // MARK: Actions

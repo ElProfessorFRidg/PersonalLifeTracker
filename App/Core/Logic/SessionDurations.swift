@@ -101,4 +101,21 @@ enum SessionDurations {
             return (exact, true)
         }
     }
+
+    /// Temps compté : durée retenue moins les pauses non payées. Une session en cours (`end` nil) compte son exact jusqu'à `now`.
+    static func worked(base: CalculationBase, start: Date, end: Date?, chosenStart: Date?, chosenEnd: Date?,
+                       unpaid: [BreakInterval], now: Date, calendar: Calendar) -> (seconds: Int, isProvisional: Bool) {
+        let rawEnd: Date = end ?? now
+        let kept = retained(base: end == nil ? .exact : base, start: start, end: rawEnd,
+                            chosenStart: chosenStart, chosenEnd: chosenEnd, calendar: calendar)
+        if unpaid.isEmpty { return kept }
+        var from: Date = start
+        var to: Date = rawEnd
+        if end != nil, base == .fullHours, !kept.isProvisional {
+            from = resolvedBound(exact: start, chosen: chosenStart, calendar: calendar) ?? start
+            to = resolvedBound(exact: rawEnd, chosen: chosenEnd, calendar: calendar) ?? rawEnd
+        }
+        let removed: Int = BreaksRules.unpaidSeconds(unpaid, from: from, to: to, now: now)
+        return (max(0, kept.seconds - removed), kept.isProvisional)
+    }
 }
