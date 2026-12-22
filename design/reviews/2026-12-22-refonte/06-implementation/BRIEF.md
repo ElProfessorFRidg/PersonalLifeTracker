@@ -17,3 +17,11 @@ Règles
 - Commentaires courts en français. Supprime le code mort que tu crées.
 
 Rapport final, 15 lignes max : fichiers, fonctions déplacées, écarts au prototype, doutes de compilation, tests touchés.
+
+## Mise à jour après la 3e critique
+- Autorisation : voir la dernière ligne de `../STATUS.md` (décision d'Aubin). `CORRECTIONS.md` prime sur le prototype, `MIGRATION.md` donne le contrat fonctionnel.
+- Les groupes sont des bandes pleine largeur (déjà dans `PLTCard`, `PLTListGroup`, `PLTTicket`, `PLTScreen`, `PLTHeroScreen`). Relis `App/Core/Design/PLTHero.swift`, `PLTCard.swift`, `PLTTicket.swift`, `UndoCenter.swift`.
+- Temps compté d'une session : `session.worked(base:now:)`, pauses non payées retirées. `DaySessionInput` et `PaySessionInput` prennent `unpaid:` (`UnpaidBreaks.bySession()`).
+- `ModuleCatalog.sections`, `ranked(query:)` et `ModuleKeywords` existent déjà, avec tests.
+- Conflits taf contre cours : `ClassWorkRules.conflicts` et `EcoleClasses.slots` existent.
+- Fin de lot : `python3 scripts/ui_inventory.py --diff design/reviews/2026-12-22-refonte/06-implementation/inventaire-avant.txt`, justifie chaque « DISPARU » de tes dossiers.
