@@ -309,7 +309,7 @@ private struct SetupLaterMenu: ViewModifier {
 @MainActor
 struct SetupContractSheet: View {
     /// Durée légale à temps plein, montrée en grisé tant que rien n'est saisi.
-    static let usualHours: Double = Double(HorNoticeRules.fullTimeWeeklyHours)
+    static let usualHours: Double = Double(HorNoticeLaw.fullTimeWeeklyHours)
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
