@@ -237,6 +237,28 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    func test21Outils() {
+        let results: [ShotResult] = shoot("21-outils", height: 3000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(OutilsView())
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
+    /// Un écran par fonction livrée : chacun doit se construire et montrer quelque chose.
+    func test22ChaqueFonction() {
+        for group in ModuleScreens.groups {
+            for id in group.ids {
+                let light: [ShotTheme] = [ShotTheme.light]
+                let results: [ShotResult] = shoot("m-\(id)", height: 1100, themes: light, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                    return AnyView(ModuleScreenHost(moduleID: id))
+                }
+                assertRendered(results)
+                for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+            }
+        }
+    }
+
     // MARK: Vérifications communes
 
     private func assertRendered(_ results: [ShotResult]) {

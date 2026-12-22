@@ -9,13 +9,34 @@ permissions:
 jobs:
   build-test:
     name: Build and Test
-    permissions:
-      contents: write
     uses: ./.github/workflows/_build-test.yml
     with:
       build_ipa: true
       version: "0.0.1"
       test_classes: ${{ github.event.pull_request.head.ref == 'fix/place-detection-ux' && 'PlannedWorkReviewTests' || '' }}
+  # Étape à part : _build-test.yml reste en lecture seule, y compris pour les releases.
+  screens:
+    name: Publish Screenshots
+    needs: build-test
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screens
+          path: screens
+      - name: Push to the ci-screens branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd screens
+          git init -q && git checkout -q -b ci-screens
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Screens and crash reports for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens
   publish:
     name: Publish Latest Build
     needs: build-test
