@@ -25,6 +25,14 @@ struct EchOfferView: View {
             }
         }
         .onAppear { if modules.isActive("calendar_constraints") { EchCalendarReader.refresh() } }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func restart() {
+        message = ""
+        note = nil
+        isReplacement = false
+        understood = false
     }
 
     /// Avant lecture : le message est la seule chose à donner.
@@ -95,14 +103,17 @@ struct EchOfferView: View {
         let offered: EchBusy = slot
         let week: DateInterval = FactPeriods.week(offered.start, calendar: calendar)
         let range: DateInterval = DateInterval(start: week.start.addingTimeInterval(-86_400), end: week.end.addingTimeInterval(86_400))
-        let c: EchConstraints = EchConstraints.make(facts: facts, blocksActive: modules.isActive("blocked_periods"),
-                                                    calendarActive: modules.isActive("calendar_constraints"), range: range, calendar: calendar)
+        var c: EchConstraints = EchConstraints.make(facts: facts, active: modules.enabledIDs, range: range, calendar: calendar)
+        // Une fois ajouté, le créneau ne doit pas se compter en conflit avec lui-même.
+        let isPlanned: Bool = c.work.contains(offered)
+        c.work.removeAll { $0 == offered }
         let conflict: Bool = c.all.contains { $0.start < offered.end && offered.start < $0.end }
-        let before: Int = facts.shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
+        let others: [ShiftFact] = facts.shifts(in: week, activity: .work).filter { $0.start != offered.start || $0.end != offered.end }
+        let before: Int = others.reduce(0) { $0 + $1.minutes }
         let minutes: Int = Int(offered.end.timeIntervalSince(offered.start)) / 60
         return PLTHeroScreen(title: "Demande de dernière minute") {
             PLTHeroFigure(Formatting.duration(minutes: minutes), suffix: "de plus")
-            PLTHeroCaption(conflict ? "Tu as déjà quelque chose à ce moment." : "Aucun conflit connu.")
+            PLTHeroCaption(isPlanned ? "Dans ton planning." : (conflict ? "Tu as déjà quelque chose à ce moment." : "Aucun conflit connu."))
         } content: {
             if let note = note { ToolNote(note) }
             warnings(offered, constraints: c)
@@ -112,12 +123,17 @@ struct EchOfferView: View {
             messageField
             Button("Lire le message") { read() }.buttonStyle(.pltText)
         } bar: {
-            Button("J'ai accepté : ajouter au planning") { confirming = true }
-                .buttonStyle(.pltPrimary)
-                .confirmationDialog(conflict ? "Ce créneau chevauche autre chose. Ajouter quand même ?" : "Ajouter ce créneau prévu ?",
-                                    isPresented: $confirming, titleVisibility: .visible) {
-                    Button("Ajouter") { apply(offered) }
-                }
+            if isPlanned {
+                Button("Nouveau message") { restart() }.buttonStyle(.pltPrimary)
+            } else {
+                Button("J'ai accepté : ajouter au planning") { confirming = true }
+                    .buttonStyle(.pltPrimary)
+                    .confirmationDialog(conflict ? "Ce créneau chevauche autre chose. Ajouter quand même ?" : "Ajouter ce créneau prévu ?",
+                                        isPresented: $confirming, titleVisibility: .visible) {
+                        Button("Ajouter") { apply(offered) }
+                    }
+                Button("Nouveau message") { restart() }.buttonStyle(.pltText)
+            }
         }
     }
 

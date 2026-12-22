@@ -28,6 +28,11 @@ enum EchTeamRules {
         return result
     }
 
+    /// Les prochains créneaux connus d'une personne.
+    static func upcoming(_ member: EchMember, after now: Date, limit: Int = 3) -> [EchTeamSlot] {
+        return Array(member.slots.filter { $0.end > now }.sorted { $0.start < $1.start }.prefix(limit))
+    }
+
     static func present(_ team: [EchMember], start: Date, end: Date) -> [String] {
         return team.filter { m in m.slots.contains { $0.start < end && start < $0.end } }.map { $0.name }
     }

@@ -8,6 +8,7 @@ struct CTJournalView: View {
     @State private var kind: String = "Échange"
     @State private var date: Date = Date()
     @State private var employerID: UUID? = nil
+    @State private var editedID: UUID? = nil
 
     static let store: JSONFileStore<[CTJournalEntry]> = JSONFileStore<[CTJournalEntry]>(fileName: "module_contract_journal.json")
     private let kinds: [String] = ["Entretien", "Signature", "Avenant", "Taux ou horaires", "Échange", "Formation", "Incident", "Note"]
@@ -21,6 +22,7 @@ struct CTJournalView: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .onAppear { entries = CTJournalView.store.load(defaultValue: []) }
     }
 
@@ -34,7 +36,8 @@ struct CTJournalView: View {
             PLTListGroup {
                 ForEach(all) { e in
                     HStack(spacing: 0) {
-                        PLTRow(title: e.title, subtitle: detail(e, facts), showsSeparator: e.id != all.last?.id)
+                        PLTRow(title: e.title, subtitle: detail(e, facts), showsSeparator: e.id != all.last?.id,
+                               action: ownIDs.contains(e.id) ? { edit(e) } : nil)
                         if ownIDs.contains(e.id) {
                             CTDeleteButton(what: "cette entrée") { remove(e.id) }
                         }
@@ -58,13 +61,15 @@ struct CTJournalView: View {
     }
 
     private func form(_ facts: AppFacts) -> some View {
-        CTAddForm("Ajouter au journal", isOpen: $isAdding) {
+        CTAddForm(editedID == nil ? "Ajouter au journal" : "Modifier l'entrée", isOpen: formOpen(facts)) {
             PLTTextField("Titre", text: $title).textFieldStyle(.plt)
             PLTPickerRow("Type", selection: $kind) {
                 ForEach(kinds, id: \.self) { Text($0).tag($0) }
             }
             DatePicker("Date", selection: $date, displayedComponents: .date).frame(minHeight: 44)
-            CTEmployerPicker(employers: facts.employers, selection: $employerID)
+            if !facts.employers.isEmpty {
+                CTEmployerPicker(employers: facts.employers, selection: $employerID)
+            }
             PLTTextField("Note", text: $note, axis: .vertical).textFieldStyle(.plt)
             Button("Enregistrer") { add() }
                 .buttonStyle(.pltPrimary)
@@ -72,15 +77,53 @@ struct CTJournalView: View {
         }
     }
 
-    private func add() {
-        entries.append(CTJournalEntry(date: date, employerID: employerID, kind: kind, title: title, note: note))
-        CTJournalView.store.save(entries)
+    private func formOpen(_ facts: AppFacts) -> Binding<Bool> {
+        return Binding<Bool>(get: { isAdding }, set: { (open: Bool) in
+            if open {
+                date = Date()
+                employerID = facts.employers.count == 1 ? facts.employers.first?.id : nil
+            } else {
+                clear()
+            }
+            isAdding = open
+        })
+    }
+
+    private func clear() {
+        editedID = nil
         title = ""
         note = ""
+        kind = "Échange"
+    }
+
+    private func edit(_ e: CTJournalEntry) {
+        editedID = e.id
+        title = e.title
+        note = e.note
+        kind = e.kind
+        date = e.date
+        employerID = e.employerID
+        isAdding = true
+    }
+
+    private func add() {
+        var entry: CTJournalEntry = CTJournalEntry(date: date, employerID: employerID, kind: kind, title: title, note: note)
+        if let id = editedID, let index = entries.firstIndex(where: { $0.id == id }) {
+            entry.id = id
+            entries[index] = entry
+        } else {
+            entries.append(entry)
+        }
+        CTJournalView.store.save(entries)
+        clear()
         isAdding = false
     }
 
     private func remove(_ id: UUID) {
+        if editedID == id {
+            clear()
+            isAdding = false
+        }
         entries.removeAll { $0.id == id }
         CTJournalView.store.save(entries)
     }

@@ -127,7 +127,8 @@ struct ReliabilityCenterView: View {
         let tone: PLTTone = action.isBlocking ? .danger : .accent
         switch action.target {
         case .settings:
-            PLTRow(symbol: symbol, tone: tone, title: action.title, subtitle: action.detail, showsChevron: true, showsSeparator: !isLast, action: openSettings)
+            PLTRow(symbol: symbol, tone: tone, title: action.title, subtitle: action.detail, showsChevron: true, showsSeparator: !isLast,
+                   action: { openSettings() })
         case .places:
             PLTRow(symbol: symbol, tone: tone, title: action.title, subtitle: action.detail, showsChevron: true, showsSeparator: !isLast, action: { showsAddPlace = true })
         case .diagnostic:
@@ -168,7 +169,15 @@ struct ReliabilityCenterView: View {
         }
     }
 
+    /// Notifications jamais demandées : les Réglages n'ont pas encore leur ligne, on pose la question ici.
     private func openSettings() {
+        if capability.hasAlwaysLocation && capability.hasPreciseLocation != false && capability.notifications == .notDetermined {
+            Task { @MainActor in
+                _ = await NotificationAccess.repair()
+                capability.refresh()
+            }
+            return
+        }
         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
     }
 }
@@ -176,6 +185,8 @@ struct ReliabilityCenterView: View {
 /// Écran `break_in` : où j'en suis dans l'apprentissage, et 3 questions au plus.
 struct BreakInView: View {
     @Environment(ModuleStore.self) private var modules
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(\.dismiss) private var dismiss
     @Query private var sessions: [WorkSession]
     @Query private var events: [DetectionEvent]
 
@@ -198,10 +209,17 @@ struct BreakInView: View {
         } content: {
             if s.hasDetections { questions(s) }
             if !s.isFinished {
-                Button("Passer le rodage") { modules.setEnabled("break_in", false) }
+                Button("Passer le rodage") { skip() }
                     .buttonStyle(.pltSecondary)
             }
         }
+    }
+
+    private func skip() {
+        let store: ModuleStore = modules
+        store.setEnabled("break_in", false)
+        undoCenter?.register(message: "Rodage passé") { store.setEnabled("break_in", true) }
+        dismiss()
     }
 
     private func corrections(_ s: BreakInState) -> String {

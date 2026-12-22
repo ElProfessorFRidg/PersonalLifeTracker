@@ -17,14 +17,31 @@ struct EchProposalView: View {
 
     var body: some View {
         FactsReader { facts in
-            content(facts)
+            // Un seul conteneur : la feuille de réglages reste ouverte même si les propositions changent.
+            ZStack {
+                content(facts)
+            }
+            .toolSettings { settings(facts) }
         }
+        .onChange(of: offset) { (_: Int, _: Int) in result = nil }
+    }
+
+    private func targetMonday() -> Date {
+        let calendar: Calendar = Calendar.current
+        return PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: offset, calendar: calendar)
+    }
+
+    private func settings(_ facts: AppFacts) -> some View {
+        let start: Date = targetMonday()
+        let quota: Int = Int(facts.contract(on: start, calendar: Calendar.current)?.weeklyHours ?? 0)
+        let suggested: Int = suggestion(facts, monday: start, quota: quota)
+        return settingsCard(quota: quota, suggested: suggested, target: hours > 0 ? hours : suggested)
     }
 
     @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
-        let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: offset, calendar: calendar)
+        let monday: Date = targetMonday()
         let quota: Int = Int(facts.contract(on: monday, calendar: calendar)?.weeklyHours ?? 0)
         let suggested: Int = suggestion(facts, monday: monday, quota: quota)
         let target: Int = hours > 0 ? hours : suggested
@@ -48,7 +65,6 @@ struct EchProposalView: View {
                 }
                 .buttonStyle(.pltSecondary)
             }
-            .toolSettings { settingsCard(quota: quota, suggested: suggested, target: target) }
         } else {
             PLTHeroScreen(title: "Plannings proposés") {
                 HorWeekPicker(offset: $offset)
@@ -120,8 +136,7 @@ struct EchProposalView: View {
         let calendar: Calendar = Calendar.current
         let week: DateInterval = FactPeriods.week(monday, calendar: calendar)
         let range: DateInterval = DateInterval(start: week.start.addingTimeInterval(-86_400), end: week.end.addingTimeInterval(86_400))
-        let c: EchConstraints = EchConstraints.make(facts: facts, blocksActive: modules.isActive("blocked_periods"),
-                                                    calendarActive: modules.isActive("calendar_constraints"), range: range, calendar: calendar)
+        let c: EchConstraints = EchConstraints.make(facts: facts, active: modules.enabledIDs, range: range, calendar: calendar)
         let already: Int = facts.shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
         let request: EchPlanRequest = EchPlanRequest(monday: monday, targetMinutes: target * 60 - already, shiftMinutes: length * 60,
                                                      startHour: startHour, avoidedDays: avoidSunday ? [6] : [])
@@ -168,13 +183,46 @@ struct EchAvailabilityView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
     @State private var offset: Int = 1
+    /// Réponses changées à la main, gardées d'une ouverture à l'autre.
     @State private var overrides: [String: EchAvailability] = [:]
+    @State private var calendarRead: Int = 0
+    private static let overridesKey: String = "plt.availability_planner.overrides"
 
     var body: some View {
         FactsReader { facts in
             content(facts)
         }
-        .onAppear { if modules.isActive("calendar_constraints") { EchCalendarReader.refresh() } }
+        .onAppear {
+            loadOverrides()
+            if modules.isActive("calendar_constraints") {
+                EchCalendarReader.refresh()
+                calendarRead += 1
+            }
+        }
+    }
+
+    private func loadOverrides() {
+        let stored: [String: String] = (UserDefaults.standard.dictionary(forKey: EchAvailabilityView.overridesKey) as? [String: String]) ?? [:]
+        overrides = stored.compactMapValues { EchAvailability(rawValue: $0) }
+    }
+
+    private func storeOverrides() {
+        UserDefaults.standard.set(overrides.mapValues { $0.rawValue }, forKey: EchAvailabilityView.overridesKey)
+    }
+
+    private func isChanged(_ days: [Date]) -> Bool {
+        return keys(days).contains { overrides[$0] != nil }
+    }
+
+    private func keys(_ days: [Date]) -> [String] {
+        return days.flatMap { (day: Date) -> [String] in
+            return EchAvailabilityRules.bands.indices.map { EchAvailabilityRules.key(day: day, band: $0, calendar: Calendar.current) }
+        }
+    }
+
+    private func reset(_ days: [Date]) {
+        for key in keys(days) { overrides[key] = nil }
+        storeOverrides()
     }
 
     private func content(_ facts: AppFacts) -> some View {
@@ -187,6 +235,11 @@ struct EchAvailabilityView: View {
             PLTHeroFigure("\(free)", suffix: free > 1 ? "moments libres" : "moment libre")
         } content: {
             table(days, statuses: statuses)
+                .id(calendarRead)
+            if isChanged(days) {
+                Button("Revenir au calcul") { reset(days) }
+                    .buttonStyle(.pltText)
+            }
         } bar: {
             ShareLink(item: DonneesText.ordinal(EchAvailabilityRules.message(days: days, statuses: statuses, calendar: calendar))) {
                 Label("Envoyer mes disponibilités", systemImage: "square.and.arrow.up")
@@ -246,6 +299,7 @@ struct EchAvailabilityView: View {
     private func cell(_ day: Date, band: Int, status: EchAvailability) -> some View {
         Button {
             overrides[EchAvailabilityRules.key(day: day, band: band, calendar: Calendar.current)] = status.next
+            storeOverrides()
         } label: {
             VStack(spacing: Theme.Spacing.xxs) {
                 Image(systemName: symbol(status)).font(.subheadline.weight(.bold))

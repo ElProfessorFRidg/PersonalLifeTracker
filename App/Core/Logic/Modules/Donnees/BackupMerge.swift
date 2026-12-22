@@ -21,7 +21,7 @@ enum BackupMerge {
     static let samePlaceDegrees: Double = 0.002
 
     static func merged(current: ExportDocument, backup original: ExportDocument, prefersBackup: Bool) -> ExportDocument {
-        let backup: ExportDocument = remapped(original, onto: current.places)
+        let backup: ExportDocument = recreated(remapped(original, onto: current.places), onto: current)
         var result: ExportDocument = current
         result.formatVersion = DataExport.currentFormatVersion
         result.places = union(current.places, backup.places, id: { $0.uid }, prefersBackup: prefersBackup)
@@ -37,7 +37,7 @@ enum BackupMerge {
     }
 
     static func preview(current: ExportDocument, backup original: ExportDocument) -> BackupPreview {
-        let backup: ExportDocument = remapped(original, onto: current.places)
+        let backup: ExportDocument = recreated(remapped(original, onto: current.places), onto: current)
         let all: ExportDocument = merged(current: current, backup: original, prefersBackup: true)
         var p: BackupPreview = BackupPreview()
         p.backupPlaces = original.places.count
@@ -127,6 +127,91 @@ enum BackupMerge {
     private static func isSame(_ a: ExportedPlace, _ b: ExportedPlace) -> Bool {
         return DonneesText.fold(a.name) == DonneesText.fold(b.name)
             && abs(a.latitude - b.latitude) < samePlaceDegrees && abs(a.longitude - b.longitude) < samePlaceDegrees
+    }
+
+    // MARK: Emploi ressaisi
+
+    /// Après une réinstallation, l'employeur, le contrat ou le créneau ressaisi à la main a un autre identifiant :
+    /// il reprend celui du téléphone pour ne pas apparaître deux fois.
+    private static func recreated(_ document: ExportDocument, onto current: ExportDocument) -> ExportDocument {
+        var result: ExportDocument = document
+
+        let employers: [String: String] = twins(result.employers, current.employers, id: { $0.uid },
+                                                same: { DonneesText.fold($0.name) == DonneesText.fold($1.name) })
+        result.employers = result.employers?.map { (e: ExportedEmployer) -> ExportedEmployer in
+            var copy: ExportedEmployer = e
+            copy.uid = employers[e.uid] ?? e.uid
+            return copy
+        }
+        result.contracts = result.contracts?.map { (c: ExportedContract) -> ExportedContract in
+            var copy: ExportedContract = c
+            copy.employerUID = moved(c.employerUID, employers)
+            return copy
+        }
+        result.shifts = result.shifts?.map { (item: ExportedShift) -> ExportedShift in
+            var copy: ExportedShift = item
+            copy.employerUID = moved(item.employerUID, employers)
+            return copy
+        }
+        result.leaves = result.leaves?.map { (item: ExportedLeave) -> ExportedLeave in
+            var copy: ExportedLeave = item
+            copy.employerUID = moved(item.employerUID, employers)
+            return copy
+        }
+
+        let contracts: [String: String] = twins(result.contracts, current.contracts, id: { $0.uid },
+                                                same: { $0.employerUID == $1.employerUID && $0.kind == $1.kind && $0.start == $1.start })
+        result.contracts = result.contracts?.map { (c: ExportedContract) -> ExportedContract in
+            var copy: ExportedContract = c
+            copy.uid = contracts[c.uid] ?? c.uid
+            return copy
+        }
+        result.rates = result.rates?.map { (r: ExportedRate) -> ExportedRate in
+            var copy: ExportedRate = r
+            copy.contractUID = contracts[r.contractUID] ?? r.contractUID
+            return copy
+        }
+
+        let rates: [String: String] = twins(result.rates, current.rates, id: { $0.uid },
+                                            same: { $0.contractUID == $1.contractUID && $0.effective == $1.effective })
+        result.rates = result.rates?.map { (r: ExportedRate) -> ExportedRate in
+            var copy: ExportedRate = r
+            copy.uid = rates[r.uid] ?? r.uid
+            return copy
+        }
+        let shifts: [String: String] = twins(result.shifts, current.shifts, id: { $0.uid },
+                                             same: { $0.activity == $1.activity && $0.start == $1.start && $0.end == $1.end })
+        result.shifts = result.shifts?.map { (item: ExportedShift) -> ExportedShift in
+            var copy: ExportedShift = item
+            copy.uid = shifts[item.uid] ?? item.uid
+            return copy
+        }
+        let leaves: [String: String] = twins(result.leaves, current.leaves, id: { $0.uid }, same: {
+            $0.kind == $1.kind && $0.startDay == $1.startDay && $0.endDay == $1.endDay && $0.employerUID == $1.employerUID
+        })
+        result.leaves = result.leaves?.map { (item: ExportedLeave) -> ExportedLeave in
+            var copy: ExportedLeave = item
+            copy.uid = leaves[item.uid] ?? item.uid
+            return copy
+        }
+        return result
+    }
+
+    /// Identifiant de la sauvegarde vers celui du téléphone, un pour un. Un élément du téléphone que la sauvegarde
+    /// connaît déjà par son identifiant n'est jamais pris pour le jumeau d'un autre.
+    private static func twins<T>(_ backup: [T]?, _ current: [T]?, id: (T) -> String, same: (T, T) -> Bool) -> [String: String] {
+        let mine: [T] = current ?? []
+        let theirs: [T] = backup ?? []
+        let known: Set<String> = Set(mine.map(id))
+        var taken: Set<String> = Set(theirs.map(id))
+        var map: [String: String] = [:]
+        for item in theirs where !known.contains(id(item)) {
+            if let twin = mine.first(where: { !taken.contains(id($0)) && same($0, item) }) {
+                map[id(item)] = id(twin)
+                taken.insert(id(twin))
+            }
+        }
+        return map
     }
 
     // MARK: Outils

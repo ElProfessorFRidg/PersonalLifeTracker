@@ -91,6 +91,8 @@ struct HorNoticeView: View {
                 DatePicker("Planning reçu le", selection: $draft, in: ...Date(), displayedComponents: .date)
                 Button("Valider") { save(monday, value: draft.timeIntervalSince1970) }
                     .buttonStyle(.pltPrimary)
+                Button("Annuler") { editing = nil }
+                    .buttonStyle(.pltText)
             }
             .padding(Theme.Spacing.m)
         } else if let date = receivedDate(monday) {

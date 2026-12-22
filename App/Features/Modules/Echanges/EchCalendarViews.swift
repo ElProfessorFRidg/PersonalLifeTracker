@@ -39,6 +39,7 @@ private struct EchLiveEvent: Identifiable {
     let title: String
     let start: Date
     let end: Date
+    let isAllDay: Bool
 }
 
 struct EchCalendarView: View {
@@ -49,6 +50,8 @@ struct EchCalendarView: View {
     @State private var upcoming: [EchLiveEvent] = []
     @State private var authorized: Bool = false
     @State private var refused: Bool = false
+    @State private var blocks: [HorBlock] = []
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -59,6 +62,10 @@ struct EchCalendarView: View {
             }
         }
         .onAppear { reload() }
+        // Au retour des Réglages iOS, l'autorisation a pu changer.
+        .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
+            if phase == .active { reload() }
+        }
     }
 
     private var request: some View {
@@ -93,18 +100,25 @@ struct EchCalendarView: View {
     private var eventsList: some View {
         PLTListGroup {
             ForEach(upcoming) { event in
-                PLTRow(symbol: "calendar", tone: .neutral, title: event.title,
-                       subtitle: "\(DonneesText.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))",
-                       value: modules.isActive("blocked_periods") ? "Bloquer" : nil,
-                       showsSeparator: event.id != upcoming.last?.id,
-                       action: blockAction(event))
+                eventRow(event)
             }
         }
     }
 
-    private func blockAction(_ event: EchLiveEvent) -> (() -> Void)? {
-        if !modules.isActive("blocked_periods") { return nil }
-        return { block(event) }
+    private func eventRow(_ event: EchLiveEvent) -> some View {
+        let canBlock: Bool = modules.isActive("blocked_periods")
+        let done: Bool = canBlock && EchCalendarRules.isBlocked(block(for: event), in: blocks)
+        let action: (() -> Void)? = canBlock && !done ? { block(event) } : nil
+        return PLTRow(symbol: "calendar", tone: .neutral, title: event.title,
+                      subtitle: "\(DonneesText.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))",
+                      value: canBlock ? (done ? "Bloqué" : "Bloquer") : nil,
+                      showsSeparator: event.id != upcoming.last?.id,
+                      isValuePlaceholder: done,
+                      action: action)
+    }
+
+    private func block(for event: EchLiveEvent) -> HorBlock {
+        return EchCalendarRules.block(start: event.start, end: event.end, isAllDay: event.isAllDay, calendar: Calendar.current)
     }
 
     private var calendarsCard: some View {
@@ -149,6 +163,7 @@ struct EchCalendarView: View {
         EchCalendarReader.refresh()
         state = EchStores.calendar.load(defaultValue: EchCalendarState())
         authorized = EchCalendarReader.isAuthorized
+        blocks = HorStores.blocks.load(defaultValue: [])
         let status: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .event)
         if status == .denied || status == .restricted || status == .writeOnly { refused = true }
         guard authorized else { return }
@@ -160,30 +175,24 @@ struct EchCalendarView: View {
                 && (state.includesAllDay || !e.isAllDay)
         }
         upcoming = Array(kept.sorted { $0.startDate < $1.startDate }.prefix(10)).enumerated().map {
-            EchLiveEvent(id: $0.offset, title: $0.element.title ?? "Sans titre", start: $0.element.startDate, end: $0.element.endDate)
+            EchLiveEvent(id: $0.offset, title: $0.element.title ?? "Sans titre", start: $0.element.startDate,
+                         end: $0.element.endDate, isAllDay: $0.element.isAllDay)
         }
     }
 
     private func block(_ event: EchLiveEvent) {
-        let calendar: Calendar = Calendar.current
-        let a: DateComponents = calendar.dateComponents([.hour, .minute], from: event.start)
-        let b: DateComponents = calendar.dateComponents([.hour, .minute], from: event.end)
-        let day: Date = calendar.startOfDay(for: event.start)
-        var block: HorBlock = HorBlock(startDay: day, endDay: day)
-        if calendar.isDate(event.start, inSameDayAs: event.end) {
-            block.startMinute = (a.hour ?? 0) * 60 + (a.minute ?? 0)
-            block.endMinute = (b.hour ?? 0) * 60 + (b.minute ?? 0)
-        } else {
-            block.endDay = calendar.startOfDay(for: event.end.addingTimeInterval(-1))
-        }
+        let added: HorBlock = block(for: event)
         var all: [HorBlock] = HorStores.blocks.load(defaultValue: [])
-        all.append(block)
+        if EchCalendarRules.isBlocked(added, in: all) { return }
+        all.append(added)
         HorStores.blocks.save(all)
-        let id: UUID = block.id
+        blocks = all
+        let id: UUID = added.id
         undoCenter?.register(message: "Période bloquée") {
             var current: [HorBlock] = HorStores.blocks.load(defaultValue: [])
             current.removeAll { $0.id == id }
             HorStores.blocks.save(current)
+            blocks = current
         }
     }
 }

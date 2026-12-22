@@ -22,6 +22,10 @@ struct CTMultiSiteView: View {
                         note: trips.isEmpty ? nil : DonneesText.plural(trips.count, "trajet", "trajets") + ", " + note(km, minutes: total))
         }, content: {
             list(trips, facts: facts)
+            if facts.places.filter({ $0.type == .taf }).count < 2 {
+                NavigationLink("Ajouter mes deux lieux de taf") { LieuxView() }
+                    .buttonStyle(.pltPrimary)
+            }
         }, settings: {
             options
         })

@@ -43,6 +43,8 @@ struct HorPatternView: View {
             } content: {
                 if rejected > 0 {
                     Button("Le proposer de nouveau") { rejected = 0 }.buttonStyle(.pltSecondary)
+                } else {
+                    HorImportButton()
                 }
             }
         }

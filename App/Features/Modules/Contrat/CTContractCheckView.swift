@@ -25,6 +25,10 @@ struct CTContractCheckView: View {
             trialCard
             questionsCard
         })
+        .scrollDismissesKeyboard(.interactively)
+        .onChange(of: start) { (_: Date, value: Date) in
+            if end < value { end = value }
+        }
     }
 
     private var rate: Double? {

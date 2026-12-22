@@ -66,7 +66,7 @@ struct WidgetsModuleView: View {
                        subtitle: widgetStatus, showsSeparator: false)
             }
             if !isAuthorized {
-                Button("Ouvrir les Réglages") {
+                Button("Ouvrir Réglages") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
                 .buttonStyle(.pltSecondary)

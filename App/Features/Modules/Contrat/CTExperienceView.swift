@@ -23,7 +23,9 @@ struct CTExperienceView: View {
             measured(facts)
             manual
             form
+            exportAll(facts)
         })
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func confirmedMinutes(_ facts: AppFacts) -> Int {
@@ -65,8 +67,16 @@ struct CTExperienceView: View {
             PLTListGroup {
                 ForEach(past) { e in
                     HStack(spacing: 0) {
-                        PLTRow(title: "\(e.role), \(e.organisation)", subtitle: detail(e), showsSeparator: e.id != past.last?.id)
+                        PLTRow(title: "\(e.role), \(e.organisation)", subtitle: detail(e), showsSeparator: e.id != past.last?.id,
+                               action: {
+                                   draft = e
+                                   isAdding = true
+                               })
                         CTDeleteButton(what: "cette expérience") {
+                            if draft.id == e.id {
+                                draft = CTExperience(role: "", organisation: "")
+                                isAdding = false
+                            }
                             past.removeAll { $0.id == e.id }
                             CTExperienceView.store.save(past)
                         }
@@ -81,14 +91,40 @@ struct CTExperienceView: View {
         return parts.isEmpty ? nil : parts.joined(separator: "\n")
     }
 
+    @ViewBuilder
+    private func exportAll(_ facts: AppFacts) -> some View {
+        let text: String = ContratDocs.experienceExport(measured: sentences(facts), past: past)
+        if !past.isEmpty {
+            ShareLink(item: text) {
+                Label("Partager tout", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.pltSecondary)
+        }
+    }
+
+    private var isEditing: Bool {
+        return past.contains { $0.id == draft.id }
+    }
+
+    private var formOpen: Binding<Bool> {
+        return Binding<Bool>(get: { isAdding }, set: { (open: Bool) in
+            if !open { draft = CTExperience(role: "", organisation: "") }
+            isAdding = open
+        })
+    }
+
     private var form: some View {
-        CTAddForm("Ajouter une expérience", isOpen: $isAdding) {
+        CTAddForm(isEditing ? "Modifier l'expérience" : "Ajouter une expérience", isOpen: formOpen) {
             PLTTextField("Poste (stage, job d'été...)", text: $draft.role).textFieldStyle(.plt)
             PLTTextField("Structure", text: $draft.organisation).textFieldStyle(.plt)
             PLTTextField("Période", text: $draft.period).textFieldStyle(.plt)
             PLTTextField("Missions", text: $draft.missions, axis: .vertical).textFieldStyle(.plt)
-            Button("Ajouter") {
-                past.append(draft)
+            Button(isEditing ? "Enregistrer" : "Ajouter") {
+                if let index = past.firstIndex(where: { $0.id == draft.id }) {
+                    past[index] = draft
+                } else {
+                    past.append(draft)
+                }
                 CTExperienceView.store.save(past)
                 draft = CTExperience(role: "", organisation: "")
                 isAdding = false

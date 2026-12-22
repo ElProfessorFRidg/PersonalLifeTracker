@@ -39,6 +39,14 @@ struct ExamBudgetView: View {
                 contractBlock(contract: contract, budget: budget.workMinutes)
                 if load.minutes == 0 {
                     PLTBanner(kind: .warning, title: "Aucun cours connu cette semaine", message: "Rien n'est retiré pour les cours.")
+                    if modules.isActive("school_timetable") {
+                        NavigationLink {
+                            SchoolTimetableView()
+                        } label: {
+                            Text("Ajouter mes cours")
+                        }
+                        .buttonStyle(.pltSecondary)
+                    }
                 }
                 revision(done: ExamBudgetRules.revisionDoneMinutes(facts: facts, week: week, now: now, calendar: calendar))
                 breakdown(budget)

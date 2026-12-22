@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Fonctionnalités : toute la ligne active la fonction, un toucher de plus l'ouvre. 21 fonctions utiles activées d'office.
+- Import de planning : une date cachée ou mal lue ne décale plus la semaine, les noms restent propres. Tu dis une fois qui tu es, les photos suivantes trouvent ta ligne toutes seules. Si le total de la feuille ne colle pas, les créneaux passent « à vérifier ».
+- Autorisations : rien n'est demandé sans que tu touches un bouton. « Tester une notification » dans Réglages.
+- Emploi du temps : toucher un cours pour le modifier, dupliquer, copier une journée ; le planning suit. Tes cours comptent dans tes disponibilités.
+- Sauvegarde : restaurer après une réinstallation ne crée plus de doublons.
+- Diagnostic et Réglages : une ligne en défaut se répare en la touchant.
 
 ## 0.2.0
 - Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.

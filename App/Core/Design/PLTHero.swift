@@ -209,6 +209,7 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
             // Bande sous l'heure et la batterie : le texte qui défile ne passe jamais dessous.
             base.frame(height: isRoot ? 1 : 0).background(base.ignoresSafeArea(edges: .top))

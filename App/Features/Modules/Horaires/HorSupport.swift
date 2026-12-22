@@ -46,16 +46,46 @@ enum HorShiftWriter {
         let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
         let targets: [PlannedShift] = all.filter { ids.contains($0.uid) }
         if targets.isEmpty { return }
-        let copies: [ShiftFact] = targets.map { (s: PlannedShift) -> ShiftFact in
-            return ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID,
-                             employerID: s.employerUID, source: s.sourceRaw, note: s.note, createdAt: s.createdAt)
-        }
+        let copies: [ShiftFact] = targets.map { fact($0) }
         for shift in targets { context.delete(shift) }
         do { try context.save() } catch { context.rollback(); return }
         undo?.register(message: copies.count > 1 ? "\(copies.count) créneaux retirés" : "Créneau retiré") {
             for c in copies { HorShiftWriter.restore(c, context: context) }
             context.saveOrReport()
         }
+    }
+
+    /// Retire et ajoute en une fois, avec une seule annulation. Faux si l'écriture échoue.
+    @discardableResult
+    static func replace(removing ids: Set<UUID>, adding items: [HorPlanned], source: String,
+                        context: ModelContext, undo: UndoCenter?) -> Bool {
+        let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
+        let targets: [PlannedShift] = all.filter { ids.contains($0.uid) }
+        let copies: [ShiftFact] = targets.map { fact($0) }
+        for shift in targets { context.delete(shift) }
+        var keys: Set<String> = Set(all.filter { !ids.contains($0.uid) }.map { key($0.start, $0.end) })
+        var added: Set<UUID> = []
+        for item in items where PlanningRules.validate(start: item.start, end: item.end) == .valid {
+            if keys.contains(key(item.start, item.end)) { continue }
+            keys.insert(key(item.start, item.end))
+            let shift: PlannedShift = PlannedShift(start: item.start, end: item.end, activity: item.activity, source: source)
+            added.insert(shift.uid)
+            context.insert(shift)
+        }
+        do { try context.save() } catch { context.rollback(); return false }
+        if copies.isEmpty && added.isEmpty { return true }
+        undo?.register(message: "Planning remis") {
+            let now: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
+            for shift in now where added.contains(shift.uid) { context.delete(shift) }
+            for c in copies { HorShiftWriter.restore(c, context: context) }
+            context.saveOrReport()
+        }
+        return true
+    }
+
+    private static func fact(_ s: PlannedShift) -> ShiftFact {
+        return ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID,
+                         employerID: s.employerUID, source: s.sourceRaw, note: s.note, createdAt: s.createdAt)
     }
 
     static func restore(_ c: ShiftFact, context: ModelContext) {

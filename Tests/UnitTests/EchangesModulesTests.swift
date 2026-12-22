@@ -97,4 +97,35 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertEqual(result.events, [EchImported(start: at(17, 22), end: at(18, 2), title: "")])
         XCTAssertEqual(result.skipped, 1)
     }
+
+    func testSwapMessageSaysWhoTookWhat() {
+        let swap = EchSwap(date: at(17, 0), person: "Lea", direction: .gave, minutes: 240)
+        let text = EchSwapRules.message(swap, calendar: cal)
+        XCTAssertTrue(text.hasPrefix("Salut Lea, tu as pris mon créneau du "))
+        XCTAssertTrue(text.contains("17"))
+    }
+
+    func testKnownNamesHaveNoDuplicate() {
+        XCTAssertEqual(EchSwapRules.names([["Lea", " "], ["lea", "Sam "]]), ["Lea", "Sam"])
+    }
+
+    func testUpcomingSlotsOfAMember() {
+        let member = EchMember(name: "Lea", slots: [EchTeamSlot(start: at(20, 9), end: at(20, 12)),
+                                                    EchTeamSlot(start: at(16, 9), end: at(16, 12)),
+                                                    EchTeamSlot(start: at(18, 9), end: at(18, 12))])
+        XCTAssertEqual(EchTeamRules.upcoming(member, after: at(17, 0)).map { $0.start }, [at(18, 9), at(20, 9)])
+    }
+
+    func testAppointmentBecomesBlock() {
+        let night = EchCalendarRules.block(start: at(17, 22), end: at(18, 1), isAllDay: false, calendar: cal)
+        XCTAssertEqual(night.startDay, at(17, 0))
+        XCTAssertEqual(night.endDay, at(17, 0))
+        XCTAssertEqual(night.startMinute, 1320)
+        XCTAssertEqual(night.endMinute, 60)
+        let allDay = EchCalendarRules.block(start: at(17, 0), end: at(18, 23, 59), isAllDay: true, calendar: cal)
+        XCTAssertNil(allDay.startMinute)
+        XCTAssertEqual(allDay.endDay, at(18, 0))
+        XCTAssertTrue(EchCalendarRules.isBlocked(allDay, in: [allDay]))
+        XCTAssertFalse(EchCalendarRules.isBlocked(night, in: [allDay]))
+    }
 }

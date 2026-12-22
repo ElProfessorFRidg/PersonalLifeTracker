@@ -41,6 +41,7 @@ struct HorRotationView: View {
                 ForEach(used.indices, id: \.self) { index in
                     weekCard(title: "Semaine \(HorRotationRules.letter(index))", detail: HorText.week(used[index].monday), slots: used[index].slots)
                 }
+                if past.count < cycle { HorImportButton() }
             } bar: {
                 Button("Créer la rotation") { create(past) }
                     .buttonStyle(.pltPrimary)

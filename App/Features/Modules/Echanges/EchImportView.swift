@@ -8,6 +8,8 @@ struct EchShareImportView: View {
     @State private var week: Date = Date()
     @State private var events: [EchImported] = []
     @State private var status: String? = nil
+    /// Dernier texte lu, relu si la semaine change.
+    @State private var source: String? = nil
 
     var body: some View {
         PLTHeroScreen(title: "Importer un planning reçu") {
@@ -28,6 +30,9 @@ struct EchShareImportView: View {
                 }
                 DatePicker("Semaine du planning", selection: $week, displayedComponents: .date)
                     .frame(minHeight: 44)
+            }
+            .onChange(of: week) { (_: Date, _: Date) in
+                if let source = source { load(source) }
             }
             if !events.isEmpty { preview }
         } bar: {
@@ -50,13 +55,22 @@ struct EchShareImportView: View {
             ForEach(events) { event in
                 DOMenuRow(title: "\(HorText.day(event.start)), \(HorText.span(event.start, event.end))",
                           subtitle: event.title.isEmpty ? nil : event.title) {
-                    Button("Ne pas importer", role: .destructive) { events.removeAll { $0.id == event.id } }
+                    Button("Ne pas importer", role: .destructive) { skip(event) }
                 }
             }
         }
     }
 
+    private func skip(_ event: EchImported) {
+        events.removeAll { $0.id == event.id }
+        if events.isEmpty {
+            status = nil
+            source = nil
+        }
+    }
+
     private func load(_ text: String) {
+        source = text
         let calendar: Calendar = Calendar.current
         var read: EchICSReader.Result
         if text.contains("BEGIN:VCALENDAR") {
@@ -65,7 +79,9 @@ struct EchShareImportView: View {
             read = EchCSVReader.read(text, calendar: calendar)
             if read.events.isEmpty { read = message(text) }
         }
-        events = read.events
+        // Deux lignes identiques ne font qu'un créneau.
+        var seen: Set<String> = []
+        events = read.events.filter { seen.insert($0.id).inserted }
         status = read.events.isEmpty ? "Aucun créneau daté trouvé"
             : "\(DonneesText.plural(read.events.count, "créneau lu", "créneaux lus")), \(DonneesText.plural(read.skipped, "élément ignoré", "éléments ignorés"))."
     }
@@ -90,6 +106,7 @@ struct EchShareImportView: View {
         if let added = HorShiftWriter.add(items, source: "text", context: context, undo: undoCenter) {
             status = "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés")), \(DonneesText.plural(items.count - added, "déjà présent", "déjà présents"))."
             events = []
+            source = nil
         } else {
             status = "L'enregistrement a échoué."
         }

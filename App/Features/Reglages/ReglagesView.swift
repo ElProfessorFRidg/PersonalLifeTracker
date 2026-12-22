@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 /// Réglages (section 49). Poussé depuis Accueil. Prototype : design/prototype/src/screens/90_reglages.html.
 struct ReglagesView: View {
@@ -27,6 +28,7 @@ struct ReglagesView: View {
         }, content: {
             toolsSection
             detectionSection
+            NotificationsCard(onChange: { capabilities.refresh() })
             appearanceSection
             preferencesSection
             if modules.isActive("send_hours_reminder") {
@@ -100,17 +102,14 @@ struct ReglagesView: View {
                           title: "Position exacte",
                           statusSymbol: preciseStatus.symbol,
                           statusText: preciseStatus.text,
-                          level: preciseStatus.level)
-                StatusRow(symbol: "bell.fill",
-                          title: "Notifications",
-                          statusSymbol: notificationStatus.symbol,
-                          statusText: notificationStatus.text,
-                          level: notificationStatus.level)
+                          level: preciseStatus.level,
+                          action: preciseStatus.level == .warn ? { permissions.openSystemSettings() } : nil)
                 StatusRow(symbol: "arrow.triangle.2.circlepath",
                           title: "Actualisation en arrière-plan",
                           statusSymbol: backgroundStatus.symbol,
                           statusText: backgroundStatus.text,
-                          level: backgroundStatus.level)
+                          level: backgroundStatus.level,
+                          action: capabilities.backgroundRefresh == .denied ? { permissions.openSystemSettings() } : nil)
                 StatusRow(symbol: "battery.50percent",
                           title: "Mode économie d'énergie",
                           subtitle: capabilities.isLowPowerMode ? "La détection peut avoir du retard" : nil,
@@ -128,15 +127,6 @@ struct ReglagesView: View {
         }
         if precise { return StatusInfo(symbol: "checkmark", text: "Activée", level: .ok) }
         return StatusInfo(symbol: "info.circle", text: "Approximative", level: .warn)
-    }
-
-    private var notificationStatus: StatusInfo {
-        switch capabilities.notifications {
-        case .allowed: return StatusInfo(symbol: "checkmark", text: "Autorisées", level: .ok)
-        case .provisional: return StatusInfo(symbol: "info.circle", text: "En silence", level: .warn)
-        case .denied: return StatusInfo(symbol: "exclamationmark.triangle.fill", text: "Refusées", level: .error)
-        case .notDetermined: return StatusInfo(symbol: "info.circle", text: "À demander", level: .warn)
-        }
     }
 
     private var backgroundStatus: StatusInfo {
@@ -297,6 +287,12 @@ struct ReglagesView: View {
                            title: "Exporter en JSON",
                            subtitle: "Le fichier n'est pas prêt")
                 }
+                NavigationLink {
+                    FolderBackupView()
+                } label: {
+                    PLTRow(symbol: "square.and.arrow.down", title: "Sauvegarde et import", showsChevron: true)
+                }
+                .buttonStyle(.plain)
                 PLTRow(symbol: "arrow.counterclockwise",
                        title: "Réinitialiser les réglages",
                        showsChevron: true,
@@ -336,6 +332,9 @@ struct ReglagesView: View {
         if DemoMode.shared.isOn { return }
         do {
             try DataWipe.run(context: context)
+            // Plus aucun rappel sur des données qui n'existent plus.
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
             geofence.discovery.clearHistory()
             dataError = nil
             prepareExport()
@@ -424,9 +423,11 @@ struct StatusRow: View {
     let statusText: String
     let level: StatusLevel
     let showsSeparator: Bool
+    /// Réparation en un toucher : toute la ligne devient un bouton.
+    let action: (() -> Void)?
 
     init(symbol: String, title: String, subtitle: String? = nil, statusSymbol: String, statusText: String,
-         level: StatusLevel, showsSeparator: Bool = true) {
+         level: StatusLevel, showsSeparator: Bool = true, action: (() -> Void)? = nil) {
         self.symbol = symbol
         self.title = title
         self.subtitle = subtitle
@@ -434,9 +435,20 @@ struct StatusRow: View {
         self.statusText = statusText
         self.level = level
         self.showsSeparator = showsSeparator
+        self.action = action
     }
 
     var body: some View {
+        if let action {
+            Button(action: action) { line.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Réparer")
+        } else {
+            line
+        }
+    }
+
+    private var line: some View {
         HStack(spacing: Theme.Spacing.m) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
@@ -461,6 +473,12 @@ struct StatusRow: View {
             Spacer(minLength: Theme.Spacing.xs)
             if !typeSize.isAccessibilitySize {
                 StatusPill(symbol: statusSymbol, text: statusText, level: level)
+            }
+            if action != nil {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, Theme.Spacing.m)

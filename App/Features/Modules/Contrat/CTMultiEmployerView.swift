@@ -102,6 +102,8 @@ struct CTMultiEmployerView: View {
         let workPlaces: [PlaceFact] = facts.places.filter { $0.type == .taf }
         if workPlaces.isEmpty {
             CTNote(text: "Aucun lieu de taf.")
+            NavigationLink("Ajouter un lieu") { LieuxView() }
+                .buttonStyle(.pltSecondary)
         } else {
             PLTSectionHeader(title: "Employeur de chaque lieu")
             PLTCard {

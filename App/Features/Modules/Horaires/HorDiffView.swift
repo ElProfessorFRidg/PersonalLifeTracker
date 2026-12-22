@@ -33,8 +33,7 @@ struct HorDiffView: View {
                 add.append(plan(from))
             }
         }
-        HorShiftWriter.remove(remove, context: context, undo: undoCenter)
-        HorShiftWriter.add(add, source: "manual", context: context, undo: undoCenter)
+        HorShiftWriter.replace(removing: remove, adding: add, source: "manual", context: context, undo: undoCenter)
         version += 1
     }
 
@@ -77,7 +76,13 @@ private struct HorDiffContent: View {
     private var content: some View {
         let known: HorSnapshot = previous ?? current
         let changes: [HorChange] = HorDiffRules.changes(previous: known, current: current, now: Date(), calendar: Calendar.current)
-        if changes.isEmpty {
+        if changes.isEmpty && known.slots.isEmpty && current.slots.isEmpty {
+            PLTHeroScreen(title: "Changements de planning") {
+                ToolHeadline("Pas de planning à surveiller")
+            } content: {
+                HorImportButton()
+            }
+        } else if changes.isEmpty {
             PLTHeroScreen(title: "Changements de planning") {
                 ToolHeadline("Rien n'a changé")
                 PLTHeroCaption("Depuis le \(HorText.day(known.takenAt))")

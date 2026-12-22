@@ -2,7 +2,10 @@ import SwiftUI
 
 struct CTInterviewView: View {
     @State private var model: ContratDocs.InterviewModel = .raise
-    @State private var mine: String = ""
+    /// Un texte par sujet, gardé d'une ouverture à l'autre.
+    @AppStorage("plt.interview_prep.raise") private var raiseWords: String = ""
+    @AppStorage("plt.interview_prep.hours") private var hoursWords: String = ""
+    @AppStorage("plt.interview_prep.trial") private var trialWords: String = ""
     @State private var excluded: Set<String> = []
 
     var body: some View {
@@ -15,6 +18,23 @@ struct CTInterviewView: View {
                 sheet(facts)
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var mine: String {
+        switch model {
+        case .raise: return raiseWords
+        case .hours: return hoursWords
+        case .trial: return trialWords
+        }
+    }
+
+    private var words: Binding<String> {
+        switch model {
+        case .raise: return $raiseWords
+        case .hours: return $hoursWords
+        case .trial: return $trialWords
+        }
     }
 
     @ViewBuilder
@@ -23,7 +43,9 @@ struct CTInterviewView: View {
         PLTCard {
             Text("Tes chiffres").font(.headline)
             if lines.isEmpty {
-                CTNote(text: "Il me faut un contrat ou quelques sessions.")
+                CTNote(text: "Aucun chiffre sans contrat ni session.")
+                NavigationLink("Ajouter mon contrat") { EmploiView() }
+                    .buttonStyle(.pltSecondary)
             }
             ForEach(lines, id: \.self) { line in
                 Toggle(line, isOn: Binding<Bool>(get: { !excluded.contains(line) }, set: { on in
@@ -34,7 +56,7 @@ struct CTInterviewView: View {
         }
         PLTCard {
             Text("Tes mots").font(.headline)
-            PLTTextField("Responsabilités, demande, questions", text: $mine, axis: .vertical)
+            PLTTextField("Responsabilités, demande, questions", text: words, axis: .vertical)
                 .lineLimit(4...10)
                 .textFieldStyle(.plt)
             ShareLink("Partager la fiche", item: text(lines))

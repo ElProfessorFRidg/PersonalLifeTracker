@@ -23,6 +23,8 @@ struct BLRegularityView: View {
             if isReady {
                 chart(r)
                 weekdays(r)
+            } else {
+                BLAddSessionButton()
             }
         })
     }

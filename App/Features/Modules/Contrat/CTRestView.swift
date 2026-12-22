@@ -45,6 +45,7 @@ struct CTRestView: View {
         }, content: {
             streakAlert(inWeek: inWeek, streak: streak)
             rests(short, isEmpty: spans.isEmpty)
+            if spans.isEmpty { HorImportButton() }
             sources
         }, settings: {
             options

@@ -148,6 +148,7 @@ struct ProofPackView: View {
                 PLTBanner(kind: .warning, title: DonneesText.plural(r.unconfirmed, "session non confirmée", "sessions non confirmées"),
                           message: "Le PDF les signale.")
             }
+            if r.rows.isEmpty { BLAddSessionButton() }
             options
             DOMention(text: "Ne prouve pas que les heures sont exactes.", detail: ProofRules.disclaimer)
         } bar: {

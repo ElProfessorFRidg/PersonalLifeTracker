@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct BLSearchView: View {
+    @Environment(ModuleStore.self) private var moduleStore
     @Query private var sessions: [WorkSession]
     @Query private var places: [Place]
     @State private var query: String = ""
@@ -47,7 +48,7 @@ struct BLSearchView: View {
     }
 
     private func modules() -> [BLSearchItem] {
-        return ModuleRegistry.all.filter { $0.isAvailable && !$0.isMandatory }.map { (m: ModuleDefinition) -> BLSearchItem in
+        return ModuleRegistry.all.filter { !$0.isMandatory && moduleStore.isActive($0.id) }.map { (m: ModuleDefinition) -> BLSearchItem in
             return BLSearchItem(id: "m-\(m.id)", kind: .module(m.id), title: m.title, subtitle: m.summary, extra: "outil")
         }
     }
@@ -69,7 +70,9 @@ struct BLSearchView: View {
 
     private func link(_ item: BLSearchItem, isLast: Bool) -> some View {
         NavigationLink {
+            // Ouvrir un résultat garde aussi la recherche, sans passer par la touche du clavier.
             destination(item)
+                .onAppear { remember() }
         } label: {
             PLTRow(symbol: symbol(item.kind), title: item.title, subtitle: item.subtitle, showsChevron: true, showsSeparator: !isLast)
         }

@@ -174,4 +174,39 @@ final class EcoleModulesTests: XCTestCase {
         XCTAssertEqual(StudyDayPart.evening.startMinutes, 1080)
         XCTAssertEqual(StudyDayPart.evening.endMinutes, StudyDayPart.all.endMinutes)
     }
+
+    func testCopyingADaySkipsCoursesAlreadyThere() {
+        let courses = [SchoolCourse(subject: "Maths", weekday: 1, startMinutes: 480, endMinutes: 540),
+                       SchoolCourse(subject: "Anglais", weekday: 1, startMinutes: 540, endMinutes: 600),
+                       SchoolCourse(subject: "Maths", weekday: 2, startMinutes: 480, endMinutes: 540)]
+        let copies = SchoolTimetableRules.copies(of: courses, from: 1, to: 2)
+        XCTAssertEqual(copies.map { $0.subject }, ["Anglais"])
+        XCTAssertEqual(copies.map { $0.weekday }, [2])
+        XCTAssertNotEqual(copies.first?.id, courses[1].id)
+        XCTAssertEqual(SchoolTimetableRules.copies(of: courses, from: 1, to: 1).count, 0)
+    }
+
+    func testNextCourseFollowsTheLastOneOfTheDay() {
+        let courses = [SchoolCourse(subject: "Maths", weekday: 1, startMinutes: 480, endMinutes: 590)]
+        let next = SchoolTimetableRules.suggestedSlot(courses, weekday: 1)
+        XCTAssertEqual(next.start, 590)
+        XCTAssertEqual(next.end, 700)
+        XCTAssertEqual(SchoolTimetableRules.suggestedSlot(courses, weekday: 3).start, 480)
+    }
+
+    func testTimetableChangeListsRemovedAndAddedCourses() {
+        let id = UUID()
+        func course(_ hour: Int, cancelled: Bool = false) -> CourseOccurrence {
+            let start = makeDate(TestCalendar.utc, 2026, 11, 17, hour, 0)
+            return CourseOccurrence(courseID: id, subject: "Maths", start: start, end: start.addingTimeInterval(3600),
+                                    placeUID: nil, isCancelled: cancelled)
+        }
+        let now = makeDate(TestCalendar.utc, 2026, 11, 16, 12, 0)
+        let moved = SchoolTimetableRules.changes(before: [course(8)], after: [course(10)], now: now)
+        XCTAssertEqual(moved.removed, [course(8)])
+        XCTAssertEqual(moved.added, [course(10)])
+        let off = SchoolTimetableRules.changes(before: [course(8)], after: [course(8, cancelled: true)], now: now)
+        XCTAssertEqual(off.removed, [course(8)])
+        XCTAssertEqual(off.added, [])
+    }
 }

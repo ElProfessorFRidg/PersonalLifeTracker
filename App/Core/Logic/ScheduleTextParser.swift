@@ -1490,6 +1490,13 @@ enum ScheduleTextParser {
             let read: Int = result.shifts.map { $0.endMinutes - $0.startMinutes }.reduce(0, +)
             if read != total {
                 result.warnings.append("La feuille indique \(hoursText(total)), j'ai lu \(hoursText(read)).")
+                // Le compte ne tombe pas juste : aucun créneau de la ligne n'est donné pour sûr.
+                result.shifts = result.shifts.map { (shift: ParsedShift) -> ParsedShift in
+                    return ParsedShift(day: shift.day, startMinutes: shift.startMinutes, endMinutes: shift.endMinutes,
+                                       confidence: min(shift.confidence, ScheduleConfidence.midThreshold + 0.1),
+                                       reason: shift.reason ?? "Le total de la feuille ne correspond pas.",
+                                       rawText: shift.rawText, crossesMidnight: shift.crossesMidnight)
+                }
             }
         }
         result.shifts.sort { a, b in

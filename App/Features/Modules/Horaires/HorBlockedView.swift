@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Moments où tu ne travailles pas, et les créneaux prévus qui tombent dedans.
@@ -15,13 +16,16 @@ struct HorBlockedView: View {
     @State private var isHard: Bool = true
     @State private var reason: String = ""
     @State private var isAdding: Bool = false
+    /// Période en cours de modification, nil pour une nouvelle.
+    @State private var editedID: UUID? = nil
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         PLTHeroScreen(title: "Périodes bloquées") {
-            if blocks.isEmpty {
+            if current.isEmpty {
                 ToolHeadline("Rien de bloqué")
             } else {
-                PLTHeroFigure("\(blocks.count)", suffix: blocks.count > 1 ? "périodes bloquées" : "période bloquée")
+                PLTHeroFigure("\(current.count)", suffix: current.count > 1 ? "périodes bloquées" : "période bloquée")
             }
         } content: {
             FactsReader { facts in
@@ -29,19 +33,30 @@ struct HorBlockedView: View {
             }
             saved
         } bar: {
-            DOAddButton(title: "Bloquer une période") { isAdding = true }
+            DOAddButton(title: "Bloquer une période") { startNew() }
         }
         .onAppear { blocks = HorStores.blocks.load(defaultValue: []) }
         .sheet(isPresented: $isAdding) {
-            ToolSheet("Bloquer une période", close: "Annuler") {
+            ToolSheet(editedID == nil ? "Bloquer une période" : "Modifier la période", close: "Annuler") {
                 form
                 FactsReader { facts in
                     impact(facts)
                 }
-                Button("Bloquer") { add() }
+                if !blocksSomething { ToolNote("Ce jour de semaine n'est pas entre ces deux dates.") }
+                Button(editedID == nil ? "Bloquer" : "Enregistrer") { add() }
                     .buttonStyle(.pltPrimary)
+                    .disabled(!blocksSomething)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
+    }
+
+    private var current: [HorBlock] {
+        return blocks.filter { HorBlockedRules.isCurrent($0, now: Date(), calendar: Calendar.current) }
+    }
+
+    private var blocksSomething: Bool {
+        return HorBlockedRules.blocksSomething(draftBlock, calendar: Calendar.current)
     }
 
     private var draftBlock: HorBlock {
@@ -53,6 +68,7 @@ struct HorBlockedView: View {
         block.weekdays = weekday < 0 ? [] : [weekday]
         block.isHard = isHard
         block.reason = reason
+        if let id = editedID { block.id = id }
         return block
     }
 
@@ -70,11 +86,23 @@ struct HorBlockedView: View {
                           message: "Rien n'est annulé dans ton planning.")
                 PLTListGroup {
                     ForEach(conflicts) { shift in
-                        PLTRow(symbol: shift.activity.symbolName, tone: shift.activity.tone,
-                               title: HorText.day(shift.start), subtitle: HorText.span(shift.start, shift.end),
-                               showsSeparator: shift.id != conflicts.last?.id)
+                        conflictRow(shift)
                     }
                 }
+            }
+        }
+    }
+
+    /// Rien n'est retiré tout seul : prévenir ou retirer se choisit créneau par créneau.
+    private func conflictRow(_ shift: ShiftFact) -> some View {
+        return DOMenuRow(title: HorText.day(shift.start), subtitle: HorText.span(shift.start, shift.end)) {
+            if shift.activity == .work {
+                ShareLink(item: DonneesText.ordinal(HorBlockedRules.draft(shift: shift, calendar: Calendar.current))) {
+                    Label("Prévenir", systemImage: "square.and.arrow.up")
+                }
+            }
+            Button("Retirer du planning", role: .destructive) {
+                HorShiftWriter.remove([shift.id], context: context, undo: undoCenter)
             }
         }
     }
@@ -135,14 +163,30 @@ struct HorBlockedView: View {
     private var saved: some View {
         if !blocks.isEmpty {
             PLTListGroup {
-                ForEach(blocks.sorted { $0.startDay < $1.startDay }) { block in
-                    DOMenuRow(title: title(block), subtitle: detail(block)) {
-                        ShareLink(item: DonneesText.ordinal(HorBlockedRules.draft(for: block, calendar: Calendar.current))) {
-                            Label("Prévenir", systemImage: "square.and.arrow.up")
-                        }
-                        Button("Supprimer", role: .destructive) { remove(block) }
-                    }
+                ForEach(ordered) { block in
+                    savedRow(block)
                 }
+            }
+        }
+    }
+
+    /// Les périodes à venir d'abord, les passées à la fin.
+    private var ordered: [HorBlock] {
+        let past: [HorBlock] = blocks.filter { !HorBlockedRules.isCurrent($0, now: Date(), calendar: Calendar.current) }
+        return current.sorted { $0.startDay < $1.startDay } + past.sorted { $0.startDay > $1.startDay }
+    }
+
+    private func savedRow(_ block: HorBlock) -> some View {
+        let isCurrent: Bool = HorBlockedRules.isCurrent(block, now: Date(), calendar: Calendar.current)
+        return HStack(spacing: 0) {
+            PLTRow(title: title(block), subtitle: isCurrent ? detail(block) : "Passée, \(detail(block))",
+                   showsSeparator: block.id != ordered.last?.id, action: { edit(block) })
+            CTRowMenu(title(block)) {
+                ShareLink(item: DonneesText.ordinal(HorBlockedRules.draft(for: block, calendar: Calendar.current))) {
+                    Label("Prévenir", systemImage: "square.and.arrow.up")
+                }
+                Button("Modifier") { edit(block) }
+                Button("Supprimer", role: .destructive) { remove(block) }
             }
         }
     }
@@ -164,10 +208,40 @@ struct HorBlockedView: View {
         return text
     }
 
-    private func add() {
-        blocks.append(draftBlock)
-        HorStores.blocks.save(blocks)
+    private func startNew() {
+        editedID = nil
         reason = ""
+        startDay = Date()
+        endDay = Date()
+        allDay = true
+        weekday = -1
+        isHard = true
+        isAdding = true
+    }
+
+    private func edit(_ block: HorBlock) {
+        editedID = block.id
+        startDay = block.startDay
+        endDay = block.endDay
+        allDay = block.startMinute == nil || block.endMinute == nil
+        if let s = block.startMinute, let e = block.endMinute {
+            startTime = ScheduleTextParser.date(day: Date(), minutes: s, calendar: Calendar.current)
+            endTime = ScheduleTextParser.date(day: Date(), minutes: e % 1440, calendar: Calendar.current)
+        }
+        weekday = block.weekdays.first ?? -1
+        isHard = block.isHard
+        reason = block.reason
+        isAdding = true
+    }
+
+    private func add() {
+        let block: HorBlock = draftBlock
+        if let index = blocks.firstIndex(where: { $0.id == block.id }) {
+            blocks[index] = block
+        } else {
+            blocks.append(block)
+        }
+        HorStores.blocks.save(blocks)
         isAdding = false
     }
 

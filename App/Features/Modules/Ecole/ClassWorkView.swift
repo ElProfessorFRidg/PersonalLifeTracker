@@ -39,7 +39,10 @@ struct ClassWorkView: View {
                 PLTHeroFigure("\(open)", suffix: open > 1 ? "conflits à régler" : "conflit à régler")
             }
         } content: {
-            if conflicts.isEmpty {
+            if !modules.isActive("school_timetable") {
+                Button("Activer l'emploi du temps") { modules.setEnabled("school_timetable", true) }
+                    .buttonStyle(.pltPrimary)
+            } else if conflicts.isEmpty {
                 NavigationLink {
                     SchoolTimetableView()
                 } label: {

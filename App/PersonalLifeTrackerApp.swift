@@ -10,14 +10,17 @@ struct PersonalLifeTrackerApp: App {
     }
 
     @State private var store: OpenStore?
-    @State private var settings: AppSettings = AppSettings()
-    @State private var moduleStore: ModuleStore = ModuleStore()
+    @State private var settings: AppSettings
+    @State private var moduleStore: ModuleStore
 
     /// Garde les services en vie même si aucune scène n'existe (relance en arrière-plan par un événement de région).
     private static var retainedServices: [AnyObject] = []
     private static let logger = Logger(subsystem: "io.github.elprofessorfridg.personallifetracker", category: "Persistence")
 
     init() {
+        MainActor.assumeIsolated { UITestLaunch.prepare() }
+        _settings = State(initialValue: AppSettings())
+        _moduleStore = State(initialValue: ModuleStore())
         _store = State(initialValue: MainActor.assumeIsolated { Self.openStore() })
     }
 
@@ -25,6 +28,7 @@ struct PersonalLifeTrackerApp: App {
     private static func openStore() -> OpenStore? {
         do {
             let container = try IntentStore.sharedContainer()
+            UITestLaunch.fill(container)
             let notifier = DetectionNotifier(container: container)
             let geofence = GeofenceService(container: container, notifier: notifier)
             geofence.start()

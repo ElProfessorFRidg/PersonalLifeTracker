@@ -174,6 +174,8 @@ struct HorLowView: View {
             } else {
                 if weeks.contains(where: { $0.hasPlanning }) {
                     PLTCard { PLTBarChart(items: bars(weeks)) }
+                } else {
+                    HorImportButton()
                 }
                 PLTListGroup {
                     ForEach(weeks) { week in

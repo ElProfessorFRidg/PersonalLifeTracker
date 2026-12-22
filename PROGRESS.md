@@ -29,6 +29,8 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 - Pauses non payées déduites des stats, de la paie, du contrat, des widgets et de l'activité en direct.
 - Montant en direct aligné sur le chrono. Semaines d'avant le suivi retirées des heures du contrat.
 - CI verte sur 4f11a63 : https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions?query=branch%3Aclaude%2Ffunny-pasteur-a0v12u (1236 tests).
+- 0.2.0 publiée le 2026-12-22 depuis e16e3b2 : https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/tag/v0.2.0 (run https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51195824054).
+- Nouveau workflow `parcours.yml` : un robot ouvre chaque écran dans le simulateur, touche chaque bouton et note ceux qui ne font rien (résultats sur les branches `ci-parcours-*`).
 - Workflows modifiés : `pull-request.yml` publie une bêta par compilation verte (`v0.2.1-beta.N`) et met à jour `source-beta.json` ; `altstore-source.yml` prend les notes de la release pour les bêtas.
 - Workflows modifiés pendant ces étapes : `_build-test.yml` et `pull-request.yml` (captures et rapports poussés sur `ci-screens`, écriture limitée à ce job), `release.yml` (publication par `release/STABLE_VERSION`).
 - NON TESTÉ sur iPhone : détection en arrière-plan, notifications, widgets, activité en direct, Siri, VoiceOver, très grand texte. Les scénarios de référence n'ont pas été rejoués un par un : ils restent NON COMMENCÉ.

@@ -3,6 +3,8 @@ import SwiftUI
 /// Remplacements comptés : le mois en grand, la liste, l'ajout en bas.
 struct EchReplacementView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(ModuleStore.self) private var modules
+    @State private var note: String? = nil
     @State private var items: [EchReplacement] = []
     @State private var date: Date = Date()
     @State private var length: Int = 240
@@ -18,6 +20,7 @@ struct EchReplacementView: View {
         .onAppear { items = EchStores.replacements.load(defaultValue: []) }
         .sheet(isPresented: $isAdding) {
             ToolSheet("Remplacement", close: "Annuler") { form }
+                .scrollDismissesKeyboard(.interactively)
         }
     }
 
@@ -32,6 +35,7 @@ struct EchReplacementView: View {
                 PLTHeroCaption("\(Formatting.duration(minutes: total)) au total")
             }
         } content: {
+            if let note = note { ToolNote(note) }
             history
             recent(facts)
         } bar: {
@@ -69,6 +73,7 @@ struct EchReplacementView: View {
             DatePicker("Jour", selection: $date, displayedComponents: .date)
             PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length), value: $length, in: 30...960, step: 30)
             PLTTextField("Pour qui (facultatif)", text: $forWhom).textFieldStyle(.plt)
+            EchNamePills(name: $forWhom)
             PLTTextField("Demandé par (facultatif)", text: $askedBy).textFieldStyle(.plt)
             PLTTextField("Motif (facultatif)", text: $reason).textFieldStyle(.plt)
             Button("Ajouter le remplacement") {
@@ -88,6 +93,9 @@ struct EchReplacementView: View {
                 ForEach(items.sorted { $0.date > $1.date }) { item in
                     DOMenuRow(title: DonneesText.dayTitle(item.date, calendar: Calendar.current), subtitle: detail(item),
                               value: Formatting.duration(minutes: item.minutes)) {
+                        if modules.isActive("shift_swaps") && !item.forWhom.isEmpty {
+                            Button("Noter dans le carnet d'échanges") { noteSwap(item) }
+                        }
                         Button("Supprimer", role: .destructive) { remove(item) }
                     }
                 }
@@ -101,6 +109,23 @@ struct EchReplacementView: View {
         if !item.askedBy.isEmpty { parts.append("Demandé par \(item.askedBy)") }
         if !item.reason.isEmpty { parts.append(item.reason) }
         return parts.isEmpty ? nil : parts.joined(separator: "\n")
+    }
+
+    /// Un remplacement devient « il ou elle me doit ce temps », une seule fois.
+    private func noteSwap(_ item: EchReplacement) {
+        var all: [EchSwap] = EchStores.swaps.load(defaultValue: [])
+        if all.contains(where: { $0.id == item.id }) {
+            note = "Déjà dans le carnet."
+            return
+        }
+        note = "Noté dans le carnet."
+        all.append(EchSwap(id: item.id, date: item.date, person: item.forWhom, direction: .took, status: .done, minutes: item.minutes))
+        EchStores.swaps.save(all)
+        undoCenter?.register(message: "Noté dans le carnet") {
+            var current: [EchSwap] = EchStores.swaps.load(defaultValue: [])
+            current.removeAll { $0.id == item.id }
+            EchStores.swaps.save(current)
+        }
     }
 
     private func add(_ item: EchReplacement) {

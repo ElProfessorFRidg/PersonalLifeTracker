@@ -42,6 +42,20 @@ enum HorBlockedRules {
         return result
     }
 
+    /// Faux quand aucun jour entre les deux dates ne tombe le jour de semaine choisi : le blocage ne bloquerait rien.
+    static func blocksSomething(_ block: HorBlock, calendar: Calendar) -> Bool {
+        let first: Date = calendar.startOfDay(for: block.startDay)
+        let last: Date = calendar.startOfDay(for: block.endDay)
+        guard first <= last, let end = calendar.date(byAdding: .day, value: 1, to: last) else { return false }
+        let range: DateInterval = DateInterval(start: first, end: end)
+        return !intervals(block, in: range, calendar: calendar).isEmpty
+    }
+
+    /// Pas encore terminé : le dernier jour n'est pas passé.
+    static func isCurrent(_ block: HorBlock, now: Date, calendar: Calendar) -> Bool {
+        return calendar.startOfDay(for: block.endDay) >= calendar.startOfDay(for: now)
+    }
+
     /// Blocages qui touchent [start, end).
     static func blocks(_ blocks: [HorBlock], touching start: Date, end: Date, hardOnly: Bool, calendar: Calendar) -> [HorBlock] {
         guard end > start else { return [] }
@@ -57,6 +71,14 @@ enum HorBlockedRules {
         return shifts.filter { (s: ShiftFact) -> Bool in
             return s.end > now && !blocks(list, touching: s.start, end: s.end, hardOnly: false, calendar: calendar).isEmpty
         }
+    }
+
+    /// Un créneau prévu qui tombe dans un blocage : brouillon à envoyer soi-même.
+    static func draft(shift: ShiftFact, calendar: Calendar) -> String {
+        let day: String = DonneesText.dayTitle(shift.start, calendar: calendar)
+        let from: String = Formatting.clock(shift.start, calendar: calendar)
+        let to: String = Formatting.clock(shift.end, calendar: calendar)
+        return "Bonjour, je ne suis pas disponible pour le créneau du \(day) de \(from) à \(to). Est-ce qu'on peut le déplacer ? Merci !"
     }
 
     /// Brouillon de message, jamais envoyé tout seul.

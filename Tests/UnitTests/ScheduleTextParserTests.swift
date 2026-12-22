@@ -750,6 +750,7 @@ final class ScheduleTextParserTests: XCTestCase {
     func testPrintedTotalThatDisagreesIsReported() {
         let lines: [OCRTextLine] = teamSheet(dayNames: allDays).filter { $0.text != "08:00-13:00" }
         XCTAssertEqual(readTeamSheet(lines).warnings, ["La feuille indique 35 h, j'ai lu 30 h."])
+        XCTAssertTrue(readTeamSheet(lines).shifts.allSatisfy { $0.level == .mid && $0.reason != nil })
     }
 
     func testRowTotalFormats() {

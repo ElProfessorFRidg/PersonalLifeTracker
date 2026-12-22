@@ -1,8 +1,10 @@
 import SwiftUI
+import SwiftData
 
 struct BLReturnView: View {
     @AppStorage("plt.return_recap.days") private var minimumDays: Int = 7
     @AppStorage("plt.return_recap.read") private var readStamp: Double = 0
+    @Query private var allSessions: [WorkSession]
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -15,15 +17,17 @@ struct BLReturnView: View {
         let calendar: Calendar = Calendar.current
         let now: Date = Date()
         let absence: DateInterval? = BilansStats.absence(facts: facts, minimumDays: minimumDays, now: now, calendar: calendar)
-        let toConfirm: Int = facts.sessions.filter { !$0.isConfirmed }.count
+        let toConfirm: Int = NowWaitingList.waiting(allSessions).count
         FonctionPage(title: "Retour de congé", hero: {
             ReponseHero(label: absence == nil ? "À confirmer" : "Content de te revoir. À confirmer",
                         value: toConfirm == 0 ? "Rien" : DonneesText.plural(toConfirm, "session", "sessions"),
                         note: absence.map { "Absent à partir du \(Formatting.dayTitle($0.start, calendar: calendar))" })
             if let a = absence, readStamp != a.end.timeIntervalSince1970 {
                 Button("C'est lu") { readStamp = a.end.timeIntervalSince1970 }
+                    .buttonStyle(.pltSecondary)
             }
         }, content: {
+            if toConfirm > 0 { NowWaitingList() }
             pending(facts, since: absence?.start)
             upcoming(facts)
         }, settings: {
@@ -40,6 +44,7 @@ struct BLReturnView: View {
         PLTSectionHeader(title: "Prochains créneaux")
         if next.isEmpty {
             CTNote(text: "Aucun créneau à venir.")
+            BLImportPlanningLink()
         } else {
             PLTListGroup {
                 ForEach(next) { s in

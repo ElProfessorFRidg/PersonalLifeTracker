@@ -20,6 +20,7 @@ struct FolderBackupView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(ModuleStore.self) private var modules
     @AppStorage(FolderBackupService.folderNameKey) private var folderName: String = ""
     @AppStorage(FolderBackupService.lastSuccessKey) private var lastSuccess: Double = 0
     @AppStorage(FolderBackupService.lastErrorKey) private var lastError: String = ""
@@ -44,6 +45,10 @@ struct FolderBackupView: View {
             }
         } content: {
             messages
+            if hasFolder && !modules.isActive("folder_backup") {
+                PLTBanner(kind: .warning, title: "La copie automatique est coupée",
+                          actionTitle: "L'activer", action: { modules.setEnabled("folder_backup", true) })
+            }
             if hasFolder { filesSection }
             folderSection
             DOMention(text: "Fichier non chiffré",

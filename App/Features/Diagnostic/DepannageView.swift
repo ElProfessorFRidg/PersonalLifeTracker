@@ -30,6 +30,7 @@ struct DepannageView: View {
     @State private var day: Date = Date()
     @State private var dayPlaceUID: UUID? = nil
     @State private var hasAnalyzed: Bool = false
+    @State private var hasPreset: Bool = false
     @State private var actionMessage: String? = nil
 
     /// Nombre de jours proposés dans le sélecteur de sessions.
@@ -49,6 +50,9 @@ struct DepannageView: View {
         }
         .onAppear {
             capabilities.refresh()
+            // Une seule fois : au retour d'une correction, le choix et l'analyse restent.
+            if hasPreset { return }
+            hasPreset = true
             if let given = session {
                 target = .session(given.uid)
                 day = given.startDate

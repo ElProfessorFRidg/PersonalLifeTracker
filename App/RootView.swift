@@ -12,7 +12,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if settings.hasCompletedOnboarding {
+            if let screen = UITestLaunch.screen {
+                NavigationStack { screen }
+            } else if settings.hasCompletedOnboarding {
                 MainTabView()
             } else {
                 OnboardingView(onDone: {

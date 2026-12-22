@@ -72,6 +72,22 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker.tests
         GENERATE_INFOPLIST_FILE: YES
+  # Robot qui touche chaque bouton (scheme Parcours, workflow parcours.yml).
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/UITests
+        excludes: [PASSAGE]
+      - path: App/Core/Modules/ModuleRegistry.swift
+      - path: App/Core/Modules/ModuleRegistryData.swift
+    dependencies:
+      - target: PersonalLifeTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PersonalLifeTracker
 schemes:
   PersonalLifeTracker:
     build:
@@ -79,3 +95,10 @@ schemes:
         PersonalLifeTracker: all
     test:
       targets: [UnitTests]
+  Parcours:
+    build:
+      targets:
+        PersonalLifeTracker: all
+        UITests: [test]
+    test:
+      targets: [UITests]

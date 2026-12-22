@@ -103,4 +103,23 @@ final class HorairesModulesTests: XCTestCase {
         XCTAssertEqual(weeks, [at(16, 0), at(23, 0)])
         XCTAssertEqual(weeks.map { HorNoticeRules.weekKey($0, calendar: cal) }, ["2026-11-16", "2026-11-23"])
     }
+
+    func testWeekdayBlockOutsideRangeBlocksNothing() {
+        var block = HorBlock(startDay: at(17, 0), endDay: at(19, 0))
+        block.weekdays = [0] // lundi, hors mardi à jeudi
+        XCTAssertFalse(HorBlockedRules.blocksSomething(block, calendar: cal))
+        block.weekdays = [2]
+        XCTAssertTrue(HorBlockedRules.blocksSomething(block, calendar: cal))
+    }
+
+    func testBlockStaysCurrentUntilItsLastDay() {
+        let block = HorBlock(startDay: at(16, 0), endDay: at(18, 0))
+        XCTAssertTrue(HorBlockedRules.isCurrent(block, now: at(18, 22), calendar: cal))
+        XCTAssertFalse(HorBlockedRules.isCurrent(block, now: at(19, 1), calendar: cal))
+    }
+
+    func testDraftForAPlannedShiftGivesItsHours() {
+        let text = HorBlockedRules.draft(shift: shift(17, 14, 18), calendar: cal)
+        XCTAssertTrue(text.contains("de 14:00 à 18:00"))
+    }
 }

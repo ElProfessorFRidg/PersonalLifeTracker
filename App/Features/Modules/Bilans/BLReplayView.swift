@@ -62,7 +62,9 @@ struct BLReplayView: View {
                     if !playing && cursor >= lastHour { cursor = 0 }
                     playing.toggle()
                 }
+                .buttonStyle(.pltSecondary)
                 Button("Suivant") { stepForward() }
+                    .buttonStyle(.pltSecondary)
                     .accessibilityLabel("Événement suivant")
             }
         }
@@ -136,6 +138,7 @@ struct BLReplayView: View {
         let shown: [Line] = all.filter { hour($0.date) <= cursor + 0.001 }
         if all.isEmpty {
             CTEmpty(symbol: "clock", title: "Rien d'enregistré ce jour-là")
+            BLAddSessionButton()
         } else if !shown.isEmpty {
             PLTListGroup {
                 ForEach(shown) { line in

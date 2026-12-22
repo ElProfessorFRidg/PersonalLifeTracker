@@ -11,7 +11,7 @@ struct SchoolTimetableView: View {
 
     private let store: SchoolTimetableStore = SchoolTimetableStore.shared
 
-    @State private var showAdd: Bool = false
+    @State private var editing: CourseDraft? = nil
     @State private var showFiles: Bool = false
     @State private var pendingDelete: SchoolCourse? = nil
     @State private var message: String? = nil
@@ -26,6 +26,7 @@ struct SchoolTimetableView: View {
             hero(next, hasCourses: hasCourses)
         } content: {
             if let text = message { ToolNote(text) }
+            if needsLetter { alternanceSection }
             upcomingSection(next)
             weekSection
             if hasCourses {
@@ -33,7 +34,7 @@ struct SchoolTimetableView: View {
                     .buttonStyle(.pltSecondary)
             }
         } bar: {
-            DOAddButton(title: "Ajouter un cours") { showAdd = true }
+            DOAddButton(title: "Ajouter un cours") { addCourse() }
         }
         .toolSettings {
             alternanceSection
@@ -45,9 +46,9 @@ struct SchoolTimetableView: View {
             DOMention(text: "Les cours répétés d'un .ics ne sont pas repris.")
             if let text = message { ToolNote(text) }
         }
-        .sheet(isPresented: $showAdd) {
-            SchoolCourseSheet { (course: SchoolCourse) in
-                store.update { (t: inout SchoolTimetable) in t.courses.append(course) }
+        .sheet(item: $editing) { (draft: CourseDraft) in
+            SchoolCourseSheet(draft: draft) { (course: SchoolCourse) in
+                save(course)
             }
         }
         .confirmationDialog("Supprimer ce cours de la semaine type ?", isPresented: Binding<Bool>(
@@ -56,6 +57,60 @@ struct SchoolTimetableView: View {
         ), titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { deletePending() }
             Button("Annuler", role: .cancel) { pendingDelete = nil }
+        }
+    }
+
+    /// Des cours en semaine A ou B sans savoir quelle semaine on est : le réglage vient à l'écran.
+    private var needsLetter: Bool {
+        return store.timetable.referenceWeekA == nil && store.timetable.courses.contains { $0.week != "all" }
+    }
+
+    private func addCourse() {
+        let courses: [SchoolCourse] = store.timetable.courses
+        let today: Int = (calendar.component(.weekday, from: Date()) + 5) % 7 + 1
+        let day: Int = courses.last?.weekday ?? (today > 5 ? 1 : today)
+        let slot = SchoolTimetableRules.suggestedSlot(courses, weekday: day)
+        editing = CourseDraft(course: SchoolCourse(subject: "", weekday: day, startMinutes: slot.start, endMinutes: slot.end), isNew: true)
+    }
+
+    private func duplicate(_ course: SchoolCourse) {
+        var copy: SchoolCourse = course
+        copy.id = UUID()
+        editing = CourseDraft(course: copy, isNew: true)
+    }
+
+    private func save(_ course: SchoolCourse) {
+        change { (t: inout SchoolTimetable) in
+            if let index = t.courses.firstIndex(where: { $0.id == course.id }) {
+                t.courses[index] = course
+            } else {
+                t.courses.append(course)
+            }
+        }
+    }
+
+    /// Toute modification suit dans le planning, si des cours y ont déjà été mis.
+    private func change(_ mutate: (inout SchoolTimetable) -> Void) {
+        TimetableSync.apply(store: store, modules: modules, context: context, mutate)
+    }
+
+    private func copyDay(_ from: Int, to: Int) {
+        let copies: [SchoolCourse] = SchoolTimetableRules.copies(of: store.timetable.courses, from: from, to: to)
+        let name: String = SchoolTimetableView.dayNames[to - 1].lowercased()
+        if copies.isEmpty {
+            message = "Rien à copier : le \(name) a déjà ces cours."
+            return
+        }
+        change { (t: inout SchoolTimetable) in t.courses += copies }
+        message = "\(DonneesText.plural(copies.count, "cours copié", "cours copiés")) sur le \(name)."
+        let ids: Set<UUID> = Set(copies.map { $0.id })
+        let timetables: SchoolTimetableStore = store
+        let moduleStore: ModuleStore = modules
+        let ctx: ModelContext = context
+        undoCenter?.register(message: "Cours copiés") {
+            TimetableSync.apply(store: timetables, modules: moduleStore, context: ctx) { (t: inout SchoolTimetable) in
+                t.courses.removeAll { ids.contains($0.id) }
+            }
         }
     }
 
@@ -116,16 +171,55 @@ struct SchoolTimetableView: View {
             return a.weekday != b.weekday ? a.weekday < b.weekday : a.startMinutes < b.startMinutes
         }
         if !sorted.isEmpty {
+            let days: [Int] = Array(Set(sorted.map { $0.weekday })).sorted()
             VStack(alignment: .leading, spacing: 12) {
                 PLTSectionHeader(title: "Semaine type")
-                PLTCard { HorMiniWeek(slots: sorted.map { slot($0) }) }
-                PLTListGroup {
-                    ForEach(sorted) { (c: SchoolCourse) in
-                        DOMenuRow(title: c.subject, subtitle: describe(c)) {
-                            Button("Supprimer", role: .destructive) { pendingDelete = c }
+                PLTCard { HorMiniWeek(slots: Array(Set(sorted.map { slot($0) }))) }
+                ForEach(days, id: \.self) { (day: Int) in
+                    daySection(day, courses: sorted.filter { $0.weekday == day })
+                }
+            }
+        }
+    }
+
+    private func daySection(_ day: Int, courses: [SchoolCourse]) -> some View {
+        let name: String = SchoolTimetableView.dayNames[max(0, min(6, day - 1))]
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            HStack {
+                Text(name)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Theme.Spacing.s)
+                Menu {
+                    ForEach(1..<8, id: \.self) { (target: Int) in
+                        if target != day {
+                            Button(SchoolTimetableView.dayNames[target - 1]) { copyDay(day, to: target) }
                         }
                     }
+                } label: {
+                    Label("Copier la journée", systemImage: "doc.on.doc")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("Copier les cours du \(name.lowercased())")
+            }
+            PLTListGroup {
+                ForEach(courses) { (c: SchoolCourse) in
+                    courseRow(c, isLast: c.id == courses.last?.id)
+                }
+            }
+        }
+    }
+
+    private func courseRow(_ c: SchoolCourse, isLast: Bool) -> some View {
+        return HStack(spacing: 0) {
+            PLTRow(title: c.subject, subtitle: describe(c), showsSeparator: !isLast,
+                   action: { editing = CourseDraft(course: c, isNew: false) })
+            CTRowMenu(c.subject) {
+                Button("Modifier") { editing = CourseDraft(course: c, isNew: false) }
+                Button("Dupliquer") { duplicate(c) }
+                Button("Supprimer", role: .destructive) { pendingDelete = c }
             }
         }
     }
@@ -136,9 +230,8 @@ struct SchoolTimetableView: View {
     }
 
     private func describe(_ c: SchoolCourse) -> String {
-        let day: String = SchoolTimetableView.dayNames[max(0, min(6, c.weekday - 1))]
         let week: String = c.week == "all" ? "" : ", semaine \(c.week)"
-        return "\(day), \(Formatting.clock(minutesFromMidnight: c.startMinutes)) à \(Formatting.clock(minutesFromMidnight: c.endMinutes))\(week)"
+        return "\(Formatting.clock(minutesFromMidnight: c.startMinutes)) à \(Formatting.clock(minutesFromMidnight: c.endMinutes))\(week)"
     }
 
     private var alternanceBinding: Binding<String> {
@@ -155,7 +248,7 @@ struct SchoolTimetableView: View {
                 } else if value == "B", let last = cal.date(byAdding: .day, value: -7, to: Date()) {
                     reference = SchoolCalendarRules.dayText(last, calendar: cal)
                 }
-                store.update { (t: inout SchoolTimetable) in t.referenceWeekA = reference }
+                change { (t: inout SchoolTimetable) in t.referenceWeekA = reference }
             }
         )
     }
@@ -178,28 +271,26 @@ struct SchoolTimetableView: View {
 
     private func toggleCancel(_ o: CourseOccurrence) {
         let key: String = SchoolTimetableRules.cancelKey(courseID: o.courseID, day: o.start, calendar: calendar)
-        store.update { (t: inout SchoolTimetable) in
+        change { (t: inout SchoolTimetable) in
             if let index = t.cancelled.firstIndex(of: key) {
                 t.cancelled.remove(at: index)
             } else {
                 t.cancelled.append(key)
             }
         }
-        if !o.isCancelled {
-            for s in shifts where s.sourceRaw == "timetable" && s.start == o.start && s.end == o.end {
-                context.delete(s)
-            }
-            context.saveOrReport()
-        }
     }
 
     private func deletePending() {
         guard let course = pendingDelete else { return }
         pendingDelete = nil
-        store.update { (t: inout SchoolTimetable) in t.courses.removeAll(where: { $0.id == course.id }) }
+        change { (t: inout SchoolTimetable) in t.courses.removeAll(where: { $0.id == course.id }) }
         let timetables: SchoolTimetableStore = store
+        let moduleStore: ModuleStore = modules
+        let ctx: ModelContext = context
         undoCenter?.register(message: "Cours supprimé") {
-            timetables.update { (t: inout SchoolTimetable) in t.courses.append(course) }
+            TimetableSync.apply(store: timetables, modules: moduleStore, context: ctx) { (t: inout SchoolTimetable) in
+                t.courses.append(course)
+            }
         }
     }
 
@@ -256,22 +347,80 @@ struct SchoolTimetableView: View {
     }
 }
 
-/// Saisie d'un cours de la semaine type.
+/// Reporte dans le planning les changements de la semaine type, quand des cours y ont déjà été mis.
+@MainActor
+private enum TimetableSync {
+    static func apply(store: SchoolTimetableStore, modules: ModuleStore, context: ModelContext,
+                      _ mutate: (inout SchoolTimetable) -> Void) {
+        let before: [CourseOccurrence] = occurrences(store, modules: modules)
+        store.update(mutate)
+        let after: [CourseOccurrence] = occurrences(store, modules: modules)
+        let now: Date = Date()
+        let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
+        if !all.contains(where: { $0.sourceRaw == "timetable" && $0.end > now }) { return }
+        let diff = SchoolTimetableRules.changes(before: before, after: after, now: now)
+        var kept: [PlannedShift] = []
+        for shift in all {
+            let gone: Bool = shift.sourceRaw == "timetable"
+                && diff.removed.contains { $0.start == shift.start && $0.end == shift.end && $0.subject == shift.note }
+            if gone { context.delete(shift) } else { kept.append(shift) }
+        }
+        for o in diff.added where !kept.contains(where: { $0.start == o.start && $0.end == o.end }) {
+            context.insert(PlannedShift(start: o.start, end: o.end, activity: .education,
+                                        placeUID: o.placeUID, source: "timetable", note: o.subject))
+        }
+        context.saveOrReport()
+    }
+
+    private static func occurrences(_ store: SchoolTimetableStore, modules: ModuleStore) -> [CourseOccurrence] {
+        let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
+        let active: Set<String> = ecoleActiveIDs(modules)
+        let calendar: Calendar = Calendar.current
+        return SchoolTimetableRules.occurrences(
+            store.timetable, from: Date(), days: 14,
+            isOff: { (d: Date) -> Bool in return EcoleClasses.isOff(d, snapshot: snapshot, active: active, calendar: calendar) },
+            calendar: calendar)
+    }
+}
+
+private struct CourseDraft: Identifiable {
+    let id: UUID = UUID()
+    let course: SchoolCourse
+    let isNew: Bool
+}
+
+/// Saisie d'un cours de la semaine type : nouveau, copie ou modification.
 private struct SchoolCourseSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Place.name) private var places: [Place]
 
-    let onSave: (SchoolCourse) -> Void
+    private let isNew: Bool
+    private let onSave: (SchoolCourse) -> Void
 
-    @State private var subject: String = ""
-    @State private var weekday: Int = 1
-    @State private var start: Date = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
-    @State private var end: Date = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
-    @State private var week: String = "all"
-    @State private var placeUID: UUID? = nil
+    @State private var courseID: UUID
+    @State private var subject: String
+    @State private var weekday: Int
+    @State private var start: Date
+    @State private var end: Date
+    @State private var week: String
+    @State private var placeUID: UUID?
+    @State private var added: String? = nil
 
-    init(onSave: @escaping (SchoolCourse) -> Void) {
+    init(draft: CourseDraft, onSave: @escaping (SchoolCourse) -> Void) {
+        self.isNew = draft.isNew
         self.onSave = onSave
+        let c: SchoolCourse = draft.course
+        _courseID = State(initialValue: c.id)
+        _subject = State(initialValue: c.subject)
+        _weekday = State(initialValue: c.weekday)
+        _start = State(initialValue: SchoolCourseSheet.date(c.startMinutes))
+        _end = State(initialValue: SchoolCourseSheet.date(c.endMinutes))
+        _week = State(initialValue: c.week)
+        _placeUID = State(initialValue: c.placeUID)
+    }
+
+    private static func date(_ minutes: Int) -> Date {
+        return Calendar.current.date(bySettingHour: min(23, minutes / 60), minute: minutes % 60, second: 0, of: Date()) ?? Date()
     }
 
     private func minutes(_ date: Date) -> Int {
@@ -283,12 +432,72 @@ private struct SchoolCourseSheet: View {
         return SchoolTimetableRules.isValid(subject: subject, startMinutes: minutes(start), endMinutes: minutes(end))
     }
 
+    private var courses: [SchoolCourse] { return SchoolTimetableStore.shared.timetable.courses }
+
+    /// Matières déjà saisies, les dernières d'abord.
+    private var subjects: [String] {
+        return Array(EchSwapRules.names([courses.reversed().map { $0.subject }]).prefix(8))
+    }
+
+    /// Changer le début garde la durée.
+    private var startBinding: Binding<Date> {
+        return Binding<Date>(get: { start }, set: { (value: Date) in
+            end = end.addingTimeInterval(value.timeIntervalSince(start))
+            start = value
+        })
+    }
+
+    /// Pour un nouveau cours, changer de jour le place à la suite des cours de ce jour.
+    private var dayBinding: Binding<Int> {
+        return Binding<Int>(get: { weekday }, set: { (value: Int) in
+            weekday = value
+            let taken: Bool = courses.contains { $0.weekday == value && $0.startMinutes < minutes(end) && $0.endMinutes > minutes(start) }
+            if isNew && taken {
+                let slot = SchoolTimetableRules.suggestedSlot(courses, weekday: value)
+                start = SchoolCourseSheet.date(slot.start)
+                end = SchoolCourseSheet.date(slot.end)
+            }
+        })
+    }
+
     var body: some View {
-        ToolSheet("Nouveau cours", close: "Annuler") {
+        ToolSheet(isNew ? "Nouveau cours" : "Modifier le cours", close: added == nil ? "Annuler" : "Terminé") {
             PLTTextField("Matière", text: $subject)
                 .textFieldStyle(.plt)
+            if isNew && subject.isEmpty && !subjects.isEmpty { subjectPills }
+            fields
+            if minutes(end) <= minutes(start) {
+                ToolNote("La fin doit être après le début.")
+            }
+            Button("Enregistrer") {
+                commit()
+                dismiss()
+            }
+            .buttonStyle(.pltPrimary)
+            .disabled(!isValid)
+            if isNew {
+                Button("Enregistrer et ajouter le suivant") { commitAndContinue() }
+                    .buttonStyle(.pltSecondary)
+                    .disabled(!isValid)
+            }
+            if let added = added { ToolNote(added) }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .onAppear { fillPlace() }
+    }
+
+    private var subjectPills: some View {
+        DOFlowLayout {
+            ForEach(subjects, id: \.self) { (name: String) in
+                DOPill(title: name, isOn: false) { pick(name) }
+            }
+        }
+    }
+
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             PLTCard {
-                PLTPickerRow("Jour", selection: $weekday) {
+                PLTPickerRow("Jour", selection: dayBinding) {
                     Text("Lundi").tag(1)
                     Text("Mardi").tag(2)
                     Text("Mercredi").tag(3)
@@ -297,7 +506,7 @@ private struct SchoolCourseSheet: View {
                     Text("Samedi").tag(6)
                     Text("Dimanche").tag(7)
                 }
-                DatePicker("Début", selection: $start, displayedComponents: [.hourAndMinute])
+                DatePicker("Début", selection: startBinding, displayedComponents: [.hourAndMinute])
                 DatePicker("Fin", selection: $end, displayedComponents: [.hourAndMinute])
                 PLTPickerRow("Lieu", selection: $placeUID) {
                     Text("Aucun").tag(Optional<UUID>.none)
@@ -312,16 +521,38 @@ private struct SchoolCourseSheet: View {
                 Text("B").tag("B")
             }
             .pickerStyle(.segmented)
-            Button("Enregistrer") { save() }
-                .buttonStyle(.pltPrimary)
-                .disabled(!isValid)
         }
     }
 
-    private func save() {
-        onSave(SchoolCourse(subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
+    private func pick(_ name: String) {
+        subject = name
+        if let known = courses.last(where: { $0.subject == name })?.placeUID { placeUID = known }
+    }
+
+    /// Lieu déjà connu : celui du dernier cours, sinon le seul lieu de cours.
+    private func fillPlace() {
+        guard isNew, placeUID == nil else { return }
+        if let known = courses.last?.placeUID {
+            placeUID = known
+            return
+        }
+        let schools: [Place] = places.filter { $0.type == .cours }
+        if schools.count == 1 { placeUID = schools.first?.uid }
+    }
+
+    private func commit() {
+        onSave(SchoolCourse(id: courseID, subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
                             weekday: weekday, startMinutes: minutes(start), endMinutes: minutes(end),
                             week: week, placeUID: placeUID))
-        dismiss()
+    }
+
+    private func commitAndContinue() {
+        commit()
+        added = "\(subject) ajouté."
+        let length: TimeInterval = end.timeIntervalSince(start)
+        start = end
+        end = end.addingTimeInterval(length)
+        subject = ""
+        courseID = UUID()
     }
 }

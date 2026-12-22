@@ -27,6 +27,7 @@ struct FocusTimerView: View {
                 .pickerStyle(.segmented)
             }
         } content: {
+            if isRunning { NotificationAccessBanner(title: "La fin ne sonnera pas", onGranted: { schedule() }) }
             PLTListGroup {
                 PLTRow(symbol: "moon.fill", title: "Couper les notifications avec Raccourcis", showsChevron: true, showsSeparator: false, action: {
                     if let url = URL(string: "shortcuts://") { openURL(url) }
@@ -70,6 +71,16 @@ struct FocusTimerView: View {
     private func start() {
         let end: Date = Date().addingTimeInterval(Double(minutes) * 60)
         endAt = end.timeIntervalSince1970
+        Task { @MainActor in
+            // La demande part de ce bouton, pas de l'ouverture de l'écran.
+            if await NotificationAccess.status() == .notDetermined { _ = await NotificationAccess.repair() }
+            schedule()
+        }
+    }
+
+    private func schedule() {
+        if endAt <= Date().timeIntervalSince1970 { return }
+        let end: Date = Date(timeIntervalSince1970: endAt)
         let duration: String = Formatting.duration(minutes: minutes)
         Task {
             await NotificationCoordinator.scheduleExact(moduleID: "focus", key: "fin", at: end, title: "C'est fini",
@@ -207,15 +218,17 @@ private struct BadgeReminderContent: View {
             PLTHeroFigure(Formatting.duration(minutes: appMinutes), suffix: "dans l'app")
             if hasEntry { PLTHeroCaption(QuoBadgeRules.comparison(app: appMinutes, employer: employerMinutes)) }
         } content: {
+            if data.remindsArrival || data.remindsDeparture { accessBanner }
             if let gap = recurringGap { gapBanner(gap) }
             compareCard
             if !data.entries.isEmpty { historySection }
         } bar: {
-            Button("Enregistrer ce pointage") {
+            Button(isSaved ? "Pointage enregistré" : "Enregistrer ce pointage") {
                 data.set(day: dayStart, minutes: employerMinutes)
                 typed = nil
             }
             .buttonStyle(.pltPrimary)
+            .disabled(isSaved)
         }
         .toolSettings("Rappels") { remindersCard }
         .onChange(of: data) { (_: QuoBadgeData, value: QuoBadgeData) in
@@ -223,6 +236,15 @@ private struct BadgeReminderContent: View {
             Task { await QuotidienReminders.sync("badge_reminder", facts: facts) }
         }
         .onChange(of: day) { (_: Date, _: Date) in typed = nil }
+    }
+
+    /// Le chiffre affiché est déjà celui noté pour ce jour.
+    private var isSaved: Bool {
+        return data.entries.first(where: { $0.day == dayStart })?.minutes == employerMinutes
+    }
+
+    private var accessBanner: some View {
+        NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("badge_reminder", facts: facts) } })
     }
 
     private var recurringGap: Int? {
@@ -288,6 +310,7 @@ private struct BadgeReminderContent: View {
             if data.remindsDeparture {
                 CTNote(text: "Seulement après un départ détecté, avec quelques minutes de retard.")
             }
+            if data.remindsArrival || data.remindsDeparture { accessBanner }
         }
     }
 }
@@ -308,6 +331,7 @@ private struct GoingHomeContent: View {
     @State private var typedMinutes: Int? = nil
     @State private var mapMinutes: Int? = nil
     @State private var editedText: String? = nil
+    @State private var addsHome: Bool = false
 
     private var home: PlaceFact? { return QuoTravelRules.home(facts: facts) }
     private var origin: PlaceFact? {
@@ -349,6 +373,11 @@ private struct GoingHomeContent: View {
             PLTHeroFigure("≈ \(Formatting.clock(arrival, calendar: Calendar.current))")
             PLTHeroCaption(sourceText)
         } content: {
+            if home == nil {
+                Button("Ajouter mon domicile") { addsHome = true }
+                    .buttonStyle(.pltSecondary)
+                    .sheet(isPresented: $addsHome) { LieuAjoutView(locateOnOpen: false, initialType: .domicile) }
+            }
             PLTCard {
                 PLTStepperRow("Trajet", valueText: Formatting.duration(minutes: minutes),
                               value: Binding<Int>(get: { minutes }, set: { (m: Int) in setMinutes(m) }), in: 1...180)
@@ -429,6 +458,8 @@ private struct DelayLogContent: View {
             .buttonStyle(.pltSecondary)
         }
         .onChange(of: cause) { (_: String, _: String) in justSaved = false }
+        .onChange(of: knowsArrival) { (_: Bool, _: Bool) in justSaved = false }
+        .onChange(of: arrivalMinutes) { (_: Int, _: Int) in justSaved = false }
     }
 
     private var formCard: some View {
@@ -516,6 +547,7 @@ private struct TravelCalibrationContent: View {
     /// Estimation de Plans par trajet, en minutes. -1 : pas de réponse.
     @State private var estimates: [String: Int] = [:]
     @State private var loading: String? = nil
+    @State private var addsPlace: Bool = false
 
     var body: some View {
         let routes: [QuoRoute] = QuoTravelRules.routes(facts: facts).filter { facts.place($0.fromID) != nil && facts.place($0.toID) != nil }
@@ -528,6 +560,11 @@ private struct TravelCalibrationContent: View {
                 ToolHeadline("Pas encore de trajet mesuré")
             }
         } content: {
+            if facts.places.count < 2 {
+                Button("Ajouter un lieu") { addsPlace = true }
+                    .buttonStyle(.pltPrimary)
+                    .sheet(isPresented: $addsPlace) { LieuAjoutView() }
+            }
             if let main = routes.first {
                 PLTCard { comparison(main) }
             }
@@ -564,6 +601,7 @@ private struct TravelCalibrationContent: View {
                 Text("Plans n'a pas répondu.")
                     .font(.footnote)
                 Button("Réessayer") { compare(route) }
+                    .buttonStyle(.pltText)
             } else {
                 Text(differenceText(route.median - estimate, estimate: estimate))
                     .font(.subheadline)
@@ -571,6 +609,7 @@ private struct TravelCalibrationContent: View {
             }
         } else {
             Button(loading == route.id ? "Je demande à Plans" : "Comparer avec Plans") { compare(route) }
+                .buttonStyle(.pltText)
                 .disabled(loading != nil)
         }
     }

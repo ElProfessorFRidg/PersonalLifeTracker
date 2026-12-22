@@ -28,14 +28,17 @@ struct BLWeekendView: View {
             ReponseHero(label: "Prévu", value: planned == 0 ? "Rien" : Formatting.duration(minutes: planned),
                         note: remaining(facts))
         }, content: {
+            NotificationAccessBanner(onGranted: { schedule() })
             if block.isEmpty {
-                CTNote(text: "Aucun jour choisi.")
+                CTEmpty(symbol: "calendar", title: "Aucun jour choisi", actionTitle: "Choisir samedi et dimanche",
+                        action: { daysRaw = "67" })
             } else {
                 PLTListGroup {
                     ForEach(block, id: \.self) { day in
                         PLTRow(title: Formatting.dayTitle(day, calendar: calendar), subtitle: detail(day, facts), showsSeparator: day != block.last)
                     }
                 }
+                if facts.shifts.isEmpty { BLImportPlanningLink() }
             }
         }, settings: {
             settingsCard

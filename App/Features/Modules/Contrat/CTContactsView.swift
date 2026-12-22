@@ -9,8 +9,9 @@ struct CTContactsView: View {
     @State private var employerID: UUID? = nil
     @State private var delay: Int = 10
     @State private var toDelete: CTContact? = nil
+    @State private var editedID: UUID? = nil
 
-    private static let store: JSONFileStore<[CTContact]> = JSONFileStore<[CTContact]>(fileName: "module_work_contacts.json")
+    static let store: JSONFileStore<[CTContact]> = JSONFileStore<[CTContact]>(fileName: "module_work_contacts.json")
     private let roles: [String] = ["Responsable", "Collègue", "RH", "Autre"]
 
     var body: some View {
@@ -23,10 +24,11 @@ struct CTContactsView: View {
             FactsReader { facts in
                 form(facts)
             }
-            if contacts.contains(where: { !ContratDocs.dialable($0.phone).isEmpty }) {
+            if !contacts.isEmpty {
                 lateCard
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .onAppear { contacts = CTContactsView.store.load(defaultValue: []) }
         .confirmationDialog("Supprimer ce contact ?",
                             isPresented: Binding<Bool>(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
@@ -50,7 +52,8 @@ struct CTContactsView: View {
     private func row(_ c: CTContact) -> some View {
         let number: String = ContratDocs.dialable(c.phone)
         return HStack(spacing: 0) {
-            PLTRow(title: c.name, subtitle: c.phone.isEmpty ? c.role : "\(c.role) · \(c.phone)", showsSeparator: c.id != contacts.last?.id)
+            PLTRow(title: c.name, subtitle: c.phone.isEmpty ? c.role : "\(c.role) · \(c.phone)", showsSeparator: c.id != contacts.last?.id,
+                   action: { edit(c) })
             if !number.isEmpty {
                 iconLink("phone.fill", label: "Appeler \(c.name)", url: URL(string: "tel:\(number)"))
                 iconLink("message.fill", label: "Écrire à \(c.name)", url: URL(string: "sms:\(number)"))
@@ -81,20 +84,27 @@ struct CTContactsView: View {
                         .buttonStyle(.pltText)
                 }
             }
+            ShareLink(item: lateText()) {
+                Label("Partager le message", systemImage: "square.and.arrow.up")
+            }
         }
+    }
+
+    private func lateText() -> String {
+        let arrival: Date = Date().addingTimeInterval(TimeInterval(delay * 60))
+        return ContratDocs.lateMessage(arrival: arrival, calendar: Calendar.current)
     }
 
     /// Prépare le message : rien n'est envoyé sans que tu appuies sur envoyer.
     private func lateURL(_ number: String) -> URL? {
         if number.isEmpty { return nil }
-        let arrival: Date = Date().addingTimeInterval(TimeInterval(delay * 60))
-        let text: String = ContratDocs.lateMessage(arrival: arrival, calendar: Calendar.current)
+        let text: String = lateText()
         let encoded: String = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
         return URL(string: "sms:\(number)&body=\(encoded)")
     }
 
     private func form(_ facts: AppFacts) -> some View {
-        CTAddForm("Ajouter un contact", isOpen: $isAdding) {
+        CTAddForm(editedID == nil ? "Ajouter un contact" : "Modifier le contact", isOpen: formOpen(facts)) {
             PLTTextField("Nom", text: $name).textFieldStyle(.plt)
             PLTTextField("Téléphone", text: $phone).textFieldStyle(.plt).keyboardType(.phonePad)
             PLTPickerRow("Rôle", selection: $role) {
@@ -103,21 +113,60 @@ struct CTContactsView: View {
             if !facts.employers.isEmpty {
                 CTEmployerPicker(employers: facts.employers, selection: $employerID)
             }
-            Button("Ajouter") { add() }
+            Button(editedID == nil ? "Ajouter" : "Enregistrer") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
         }
     }
 
-    private func add() {
-        contacts.append(CTContact(name: name, role: role, phone: phone, employerID: employerID))
-        CTContactsView.store.save(contacts)
+    /// À l'ouverture d'un nouveau contact : champs vides, seul employeur déjà choisi. À la fermeture : plus de modification en cours.
+    private func formOpen(_ facts: AppFacts) -> Binding<Bool> {
+        return Binding<Bool>(get: { isAdding }, set: { (open: Bool) in
+            if open {
+                employerID = facts.employers.count == 1 ? facts.employers.first?.id : nil
+            } else {
+                clear()
+            }
+            isAdding = open
+        })
+    }
+
+    private func clear() {
+        editedID = nil
         name = ""
         phone = ""
+        role = "Responsable"
+    }
+
+    private func edit(_ c: CTContact) {
+        editedID = c.id
+        name = c.name
+        phone = c.phone
+        role = c.role
+        employerID = c.employerID
+        isAdding = true
+    }
+
+    private func add() {
+        let clean: String = name.trimmingCharacters(in: .whitespaces)
+        if let id = editedID, let index = contacts.firstIndex(where: { $0.id == id }) {
+            contacts[index].name = clean
+            contacts[index].role = role
+            contacts[index].phone = phone
+            contacts[index].employerID = employerID
+        } else {
+            contacts.append(CTContact(name: clean, role: role, phone: phone, employerID: employerID))
+        }
+        CTContactsView.store.save(contacts)
+        clear()
         isAdding = false
     }
 
     private func remove(_ id: UUID) {
+        if editedID == id {
+            clear()
+            isAdding = false
+        }
         contacts.removeAll { $0.id == id }
         CTContactsView.store.save(contacts)
     }

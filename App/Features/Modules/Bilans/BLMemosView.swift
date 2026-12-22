@@ -9,6 +9,7 @@ struct BLMemosView: View {
     @State private var expiry: Date = Date()
     @State private var isAdding: Bool = false
     @State private var revealed: Set<UUID> = []
+    @State private var addsPlace: Bool = false
 
     static let store: JSONFileStore<[BLMemo]> = JSONFileStore<[BLMemo]>(fileName: "module_place_memos.json")
 
@@ -22,6 +23,7 @@ struct BLMemosView: View {
             }
         }
         .onAppear { memos = BLMemosView.store.load(defaultValue: []) }
+        .sheet(isPresented: $addsPlace) { LieuAjoutView() }
     }
 
     @ViewBuilder
@@ -63,27 +65,36 @@ struct BLMemosView: View {
     @ViewBuilder
     private func form(_ facts: AppFacts) -> some View {
         if facts.places.isEmpty {
-            CTNote(text: "Ajoute d'abord un lieu.")
+            Button("Ajouter un lieu") { addsPlace = true }
+                .buttonStyle(.pltPrimary)
         } else {
+            let chosen: UUID? = chosenPlace(facts)
             CTAddForm("Ajouter un mémo", isOpen: $isAdding) {
-                PLTPickerRow("Lieu", selection: $placeID) {
+                PLTPickerRow("Lieu", selection: Binding<UUID?>(get: { chosen }, set: { (id: UUID?) in placeID = id })) {
                     Text("Choisir").tag(UUID?.none)
                     ForEach(facts.places) { Text($0.name).tag(UUID?.some($0.id)) }
                 }
                 PLTTextField("Mémo", text: $text, axis: .vertical).textFieldStyle(.plt)
                 Toggle("Une seule fois", isOn: $once).frame(minHeight: 44)
                 Toggle("Avec une date de fin", isOn: $hasExpiry).frame(minHeight: 44)
-                if hasExpiry { DatePicker("Jusqu'au", selection: $expiry, displayedComponents: .date) }
-                Button("Ajouter") { add() }
+                if hasExpiry { DatePicker("Jusqu'au", selection: $expiry, in: Date()..., displayedComponents: .date) }
+                Button("Ajouter") { add(chosen) }
                     .buttonStyle(.pltPrimary)
-                    .disabled(placeID == nil || text.isEmpty)
+                    .disabled(chosen == nil || text.trimmingCharacters(in: .whitespaces).isEmpty)
                 CTNote(text: "Ne mets pas de mot de passe important ici.")
             }
         }
     }
 
-    private func add() {
-        guard let place = placeID else { return }
+    /// Le lieu choisi, sinon celui où tu es, sinon le seul qui existe.
+    private func chosenPlace(_ facts: AppFacts) -> UUID? {
+        if let id = placeID, facts.place(id) != nil { return id }
+        if let here = facts.running?.placeID { return here }
+        return facts.places.count == 1 ? facts.places.first?.id : nil
+    }
+
+    private func add(_ chosen: UUID?) {
+        guard let place = chosen else { return }
         memos.append(BLMemo(placeID: place, text: text, once: once, expiry: hasExpiry ? expiry : nil))
         BLMemosView.store.save(memos)
         text = ""

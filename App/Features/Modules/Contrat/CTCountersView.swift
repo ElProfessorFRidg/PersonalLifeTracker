@@ -33,6 +33,7 @@ struct CTCountersView: View {
             }
             .pickerStyle(.segmented)
         }, content: {
+            if ContratWork.workSessions(facts).isEmpty { CTEmpty(symbol: "clock", title: "Aucune session de taf pour l'instant") }
             rows(c)
         }, settings: {
             options

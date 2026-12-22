@@ -106,6 +106,32 @@ enum ContratDocs {
         return "\(minutes / 60) h de travail chez \(organisation), sur environ \(months) mois."
     }
 
+    /// Texte d'un CV à partir des heures mesurées et des expériences ajoutées à la main.
+    static func experienceExport(measured: [String], past: [CTExperience]) -> String {
+        var lines: [String] = measured
+        for e in past {
+            var line: String = "\(e.role), \(e.organisation)"
+            if !e.period.isEmpty { line += " (\(e.period))" }
+            if !e.missions.isEmpty { line += " : \(e.missions)" }
+            lines.append(line)
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Carnet complet pour le rapport de stage, du plus ancien au plus récent.
+    static func internJournal(_ days: [CTInternDay], calendar: Calendar) -> String {
+        var lines: [String] = ["Carnet de stage"]
+        for e in days.sorted(by: { $0.date < $1.date }) {
+            lines.append("")
+            lines.append("\(Formatting.dayTitle(e.date, calendar: calendar)) \(calendar.component(.year, from: e.date))")
+            if !e.tasks.isEmpty { lines.append("Tâches : \(e.tasks)") }
+            if !e.skills.isEmpty { lines.append("Compétences : \(e.skills)") }
+            if !e.difficulties.isEmpty { lines.append("Difficultés : \(e.difficulties)") }
+            if !e.learned.isEmpty { lines.append("Appris : \(e.learned)") }
+        }
+        return lines.joined(separator: "\n")
+    }
+
     // MARK: Entretien
 
     enum InterviewModel: String, CaseIterable, Identifiable {

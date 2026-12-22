@@ -47,7 +47,12 @@ struct BLBalanceView: View {
             }
             .pickerStyle(.segmented)
         }, content: {
-            if !current.isEmpty { chart(current) }
+            if !current.isEmpty {
+                chart(current)
+            } else if offset == 0 {
+                Button("Voir la semaine dernière") { offset = -1 }
+                    .buttonStyle(.pltSecondary)
+            }
         }, settings: {
             options
         })

@@ -32,6 +32,7 @@ struct OutilsView: View {
     @Environment(\.pltReduceAnimations) private var reducesAnimations
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @AppStorage(PinnedTools.key) private var pinnedRaw: String = PinnedTools.defaultRaw
+    @AppStorage(RecentTools.key) private var recentRaw: String = ""
     @State private var query: String = ""
     @State private var isEditing: Bool = false
     @State private var openThemes: Set<String> = []
@@ -63,6 +64,7 @@ struct OutilsView: View {
                 OutilsSearchResults(query: query, board: board, items: searchItems(facts))
             } else {
                 favorites(board)
+                recents(board)
                 sections(board)
                 allFeaturesLink
             }
@@ -110,9 +112,38 @@ struct OutilsView: View {
         VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Favoris", actionTitle: isEditing ? "Terminé" : "Modifier",
                              action: { withAnimation(motion) { isEditing.toggle() } })
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(pinned) { (module: ModuleDefinition) in
-                    tile(module, value: board.values[module.id])
+            if pinned.isEmpty && featuredID == nil {
+                PLTListGroup {
+                    PLTRow(symbol: "star", title: isEditing ? "Touche un thème puis une fonction" : "Choisir des favoris",
+                           showsSeparator: false, action: isEditing ? nil : { withAnimation(motion) { isEditing = true } })
+                }
+            } else {
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(pinned) { (module: ModuleDefinition) in
+                        tile(module, value: board.values[module.id])
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Récents
+
+    /// Les dernières fonctions ouvertes qui ne sont pas déjà en favori.
+    @ViewBuilder
+    private func recents(_ board: OutilsBoard) -> some View {
+        let pinned: Set<String> = Set(PinnedTools.decode(pinnedRaw))
+        let shown: [ModuleDefinition] = Array(RecentTools.decode(recentRaw)
+            .filter { !pinned.contains($0) }
+            .compactMap { (id: String) -> ModuleDefinition? in board.tools.first(where: { $0.id == id }) }
+            .prefix(3))
+        if !isEditing && !shown.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "Récents")
+                PLTListGroup {
+                    ForEach(shown) { (module: ModuleDefinition) in
+                        toolRow(module, value: board.values[module.id], isLast: module.id == shown.last?.id)
+                    }
                 }
             }
         }
@@ -326,7 +357,7 @@ private struct OutilsSearchResults: View {
 
     var body: some View {
         let ids: Set<String> = Set(board.tools.map { $0.id })
-        let tools: [ModuleDefinition] = ModuleCatalog.ranked(query: query).filter { ids.contains($0.id) }
+        let tools: [ModuleDefinition] = ModuleCatalog.ranked(query: OutilsSearch.essential(query)).filter { ids.contains($0.id) }
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
         let found: [BLSearchItem] = wantsData ? BilansSearch.search(query: query, items: items, limit: 20) : []
         if let best = tools.first {
@@ -441,10 +472,13 @@ struct ModuleScreenHost: View {
     let moduleID: String
 
     var body: some View {
-        if let screen = ModuleScreens.screen(for: moduleID) {
-            screen
-        } else {
-            ModuleDetailView(moduleID: moduleID)
+        Group {
+            if let screen = ModuleScreens.screen(for: moduleID) {
+                screen
+            } else {
+                ModuleDetailView(moduleID: moduleID)
+            }
         }
+        .onAppear { RecentTools.record(moduleID) }
     }
 }

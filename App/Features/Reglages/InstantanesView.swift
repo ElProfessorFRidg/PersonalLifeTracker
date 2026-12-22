@@ -58,8 +58,7 @@ struct InstantanesView: View {
     private var listSection: some View {
         if snapshots.isEmpty {
             PLTEmptyState(symbol: "clock.arrow.circlepath",
-                          title: "Pas encore d'instantané",
-                          message: "Une copie se fait chaque jour, gardée \(SnapshotPlan.defaultRetentionDays) jours.")
+                          title: "Pas encore d'instantané")
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: "Tes instantanés")

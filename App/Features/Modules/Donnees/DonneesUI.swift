@@ -127,28 +127,35 @@ struct DOMenuRow<Actions: View>: View {
     }
 
     var body: some View {
+        Menu {
+            actions
+        } label: {
+            row
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Actions")
+    }
+
+    private var row: some View {
         HStack(spacing: Theme.Spacing.s) {
             texts
             Spacer(minLength: Theme.Spacing.s)
             if let value = value {
                 Text(value).font(.body.monospacedDigit()).foregroundStyle(palette.textPrimary)
             }
-            Menu {
-                actions
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.body)
-                    .foregroundStyle(palette.accent)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Actions pour \(title)")
+            Image(systemName: "ellipsis.circle")
+                .font(.body)
+                .foregroundStyle(palette.accent)
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
         }
         .padding(.leading, Theme.Spacing.m)
         .padding(.trailing, Theme.Spacing.xs)
         .padding(.vertical, Theme.Spacing.s)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .overlay(alignment: .bottom) { DODivider() }
+        .multilineTextAlignment(.leading)
+        .contentShape(Rectangle())
     }
 
     private var texts: some View {

@@ -46,7 +46,12 @@ struct BLRecapsView: View {
                         note: isReady ? DonneesText.plural(r.workedDays, "jour travaillé", "jours travaillés") : nil)
             periodPicker
         }, content: {
-            if isReady { report(lines(r, facts: facts)) }
+            NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", onGranted: { schedule() })
+            if isReady {
+                report(lines(r, facts: facts))
+            } else if offset == 0 {
+                BLAddSessionButton()
+            }
         })
     }
 

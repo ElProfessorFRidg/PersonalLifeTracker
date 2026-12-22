@@ -5,7 +5,6 @@ struct SendHoursReminderCard: View {
     @Environment(\.palette) private var palette
 
     @State private var current: SendHoursReminderSettings = SendHoursReminderScheduler().settings
-    @State private var notificationsBlocked: Bool = false
 
     private var dayBinding: Binding<Int> {
         return Binding<Int>(get: { current.dayOfMonth },
@@ -45,12 +44,7 @@ struct SendHoursReminderCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Rappel d'envoi des heures")
-            if notificationsBlocked {
-                PLTBanner(kind: .warning,
-                          title: "Notifications coupées, le rappel ne sonnera pas",
-                          actionTitle: "Ouvrir Réglages",
-                          action: { PermissionRequester().openSystemSettings() })
-            }
+            NotificationAccessBanner(title: "Le rappel ne sonnera pas", onGranted: { reschedule() })
             PLTCard {
                 PLTPickerRow("Jour", selection: dayBinding) {
                     Text("Dernier jour du mois").tag(0)
@@ -66,20 +60,15 @@ struct SendHoursReminderCard: View {
                     .frame(minHeight: 44, alignment: .leading)
             }
         }
-        .task {
-            let ok: Bool = await SendHoursReminderScheduler().requestAuthorizationIfNeeded()
-            notificationsBlocked = !ok
-            await SendHoursReminderScheduler().reschedule(enabled: true)
-        }
+        .task { await SendHoursReminderScheduler().reschedule(enabled: true) }
     }
 
     private func commit() {
-        let value: SendHoursReminderSettings = current
-        SendHoursReminderScheduler().save(value)
-        Task {
-            let ok: Bool = await SendHoursReminderScheduler().requestAuthorizationIfNeeded()
-            notificationsBlocked = !ok
-            await SendHoursReminderScheduler().reschedule(enabled: true)
-        }
+        SendHoursReminderScheduler().save(current)
+        reschedule()
+    }
+
+    private func reschedule() {
+        Task { await SendHoursReminderScheduler().reschedule(enabled: true) }
     }
 }

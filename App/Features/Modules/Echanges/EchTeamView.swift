@@ -18,6 +18,7 @@ struct EchTeamView: View {
         .onAppear { team = EchStores.team.load(defaultValue: []) }
         .sheet(isPresented: $isAdding) {
             ToolSheet("Horaires d'une personne", close: "Annuler") { form }
+                .scrollDismissesKeyboard(.interactively)
         }
     }
 
@@ -76,13 +77,10 @@ struct EchTeamView: View {
         let free: [String] = EchTeamRules.free(team, on: shift.start, calendar: Calendar.current)
         let title: String = "\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))"
         let with: String = mates.isEmpty ? "Personne de connu" : "Avec \(mates.joined(separator: ", "))"
-        if free.isEmpty {
-            PLTRow(title: title, subtitle: with)
-        } else {
-            DOMenuRow(title: title, subtitle: "\(with)\nPeut-être libre : \(free.joined(separator: ", "))") {
-                ShareLink(item: "Salut ! Tu pourrais prendre ou échanger mon créneau du \(title) ?") {
-                    Label("Demander un échange", systemImage: "square.and.arrow.up")
-                }
+        let subtitle: String = free.isEmpty ? with : "\(with)\nPeut-être libre : \(free.joined(separator: ", "))"
+        DOMenuRow(title: title, subtitle: subtitle) {
+            ShareLink(item: "Salut ! Tu pourrais prendre ou échanger mon créneau du \(title) ?") {
+                Label("Demander un échange", systemImage: "square.and.arrow.up")
             }
         }
     }
@@ -90,6 +88,7 @@ struct EchTeamView: View {
     private var form: some View {
         PLTCard {
             PLTTextField("Prénom ou initiales", text: $name).textFieldStyle(.plt)
+            EchNamePills(name: $name)
             DatePicker("Semaine", selection: $week, displayedComponents: .date)
             PLTTextField("Lundi 9h-17h, un jour par ligne", text: $message, axis: .vertical)
                 .lineLimit(3...10)
@@ -109,12 +108,23 @@ struct EchTeamView: View {
             PLTSectionHeader(title: "Équipe")
             PLTListGroup {
                 ForEach(team) { member in
-                    DOMenuRow(title: member.name, subtitle: DonneesText.plural(member.slots.count, "créneau", "créneaux")) {
+                    DOMenuRow(title: member.name, subtitle: nextSlots(member)) {
+                        Button("Ajouter une semaine") {
+                            name = member.name
+                            feedback = nil
+                            isAdding = true
+                        }
                         Button("Effacer", role: .destructive) { remove(member) }
                     }
                 }
             }
         }
+    }
+
+    private func nextSlots(_ member: EchMember) -> String {
+        let next: [EchTeamSlot] = EchTeamRules.upcoming(member, after: Date())
+        if next.isEmpty { return "Aucun créneau à venir" }
+        return next.map { "\(HorText.day($0.start)), \(HorText.span($0.start, $0.end))" }.joined(separator: "\n")
     }
 
     private func add() {

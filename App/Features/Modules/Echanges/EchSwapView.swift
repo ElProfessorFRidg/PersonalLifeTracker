@@ -30,6 +30,7 @@ struct EchSwapView: View {
         .onAppear { swaps = EchStores.swaps.load(defaultValue: []) }
         .sheet(isPresented: $isAdding) {
             ToolSheet("Échange", close: "Annuler") { form }
+                .scrollDismissesKeyboard(.interactively)
         }
     }
 
@@ -54,6 +55,7 @@ struct EchSwapView: View {
     private var form: some View {
         PLTCard {
             PLTTextField("Avec qui", text: $person).textFieldStyle(.plt)
+            EchNamePills(name: $person)
             DOFlowLayout {
                 ForEach(EchSwapDirection.allCases) { item in
                     DOPill(title: item.title, isOn: direction == item) { direction = item }
@@ -92,6 +94,9 @@ struct EchSwapView: View {
                         Picker("Statut", selection: statusBinding(swap)) {
                             ForEach(EchSwapStatus.allCases) { Text($0.title).tag($0) }
                         }
+                        ShareLink(item: EchSwapRules.message(swap, calendar: Calendar.current)) {
+                            Label("Envoyer un message", systemImage: "square.and.arrow.up")
+                        }
                         Button("Supprimer", role: .destructive) { remove(swap) }
                     }
                 }
@@ -122,6 +127,7 @@ struct EchSwapView: View {
         swaps.append(swap)
         persist()
         person = ""
+        hasDue = false
         isAdding = false
         result = nil
         planning = swap.direction == .crossed ? nil : swap
@@ -151,8 +157,8 @@ struct EchSwapView: View {
         undoCenter?.register(message: "Échange supprimé") {
             var all: [EchSwap] = EchStores.swaps.load(defaultValue: [])
             all.append(swap)
-            EchStores.swaps.save(all)
             swaps = all
+            persist()
         }
     }
 

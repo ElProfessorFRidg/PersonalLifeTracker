@@ -97,6 +97,30 @@ enum EchSwapRules {
         return calendar.date(bySettingHour: 18, minute: 0, second: 0, of: eve)
     }
 
+    /// Brouillon à envoyer soi-même à la personne de l'échange.
+    static func message(_ swap: EchSwap, calendar: Calendar) -> String {
+        let day: String = DonneesText.dayTitle(swap.date, calendar: calendar)
+        let length: String = Formatting.duration(minutes: swap.minutes)
+        switch swap.direction {
+        case .took: return "Salut \(swap.person), j'ai pris ton créneau du \(day) (\(length)). Tu pourras m'en prendre un en retour ?"
+        case .gave: return "Salut \(swap.person), tu as pris mon créneau du \(day) (\(length)). Dis-moi quand je peux te le rendre."
+        case .crossed: return "Salut \(swap.person), on confirme notre échange du \(day) (\(length)) ?"
+        }
+    }
+
+    /// Prénoms déjà connus, sans doublon, dans l'ordre donné.
+    static func names(_ lists: [[String]]) -> [String] {
+        var seen: Set<String> = []
+        var result: [String] = []
+        for name in lists.joined() {
+            let clean: String = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if clean.isEmpty || seen.contains(clean.lowercased()) { continue }
+            seen.insert(clean.lowercased())
+            result.append(clean)
+        }
+        return result
+    }
+
     static func replacementMinutes(_ list: [EchReplacement], in interval: DateInterval) -> Int {
         return list.filter { $0.date >= interval.start && $0.date < interval.end }.reduce(0) { $0 + $1.minutes }
     }

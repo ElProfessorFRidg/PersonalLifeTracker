@@ -3,6 +3,7 @@ import SwiftUI
 /// Écran `privacy_shield` : qui peut voir mes heures par-dessus mon épaule ?
 @MainActor
 struct PrivacyShieldView: View {
+    @Environment(ModuleStore.self) private var modules
     @AppStorage(SecurityKeys.hideInSwitcher) private var hidesInSwitcher: Bool = true
     @AppStorage(SecurityKeys.hideOnCapture) private var hidesOnCapture: Bool = true
     @State private var failed: Bool = false
@@ -11,6 +12,10 @@ struct PrivacyShieldView: View {
         PLTHeroScreen(title: "Confidentialité") {
             ToolHeadline(status)
         } content: {
+            if !modules.isActive("privacy_shield") {
+                PLTBanner(kind: .warning, title: "Le masquage est coupé", actionTitle: "L'activer",
+                          action: { modules.setEnabled("privacy_shield", true) })
+            }
             PLTCard {
                 Toggle("Masquer dans le sélecteur d'apps", isOn: $hidesInSwitcher)
                     .frame(minHeight: 44)
@@ -38,6 +43,7 @@ struct PrivacyShieldView: View {
 /// Écran `biometric_lock` : verrouiller l'app sans jamais s'enfermer dehors.
 @MainActor
 struct BiometricLockView: View {
+    @Environment(ModuleStore.self) private var modules
     @AppStorage(SecurityKeys.lockOn) private var isOn: Bool = false
     @AppStorage(SecurityKeys.lockDelay) private var delay: Int = 0
     @State private var isAvailable: Bool = true
@@ -50,7 +56,11 @@ struct BiometricLockView: View {
         } content: {
             if !isAvailable {
                 PLTBanner(kind: .warning, title: "Ton iPhone n'a pas de code",
-                          message: "Ajoute-en un dans les réglages iOS pour verrouiller l'app.")
+                          message: "Ajoute-en un dans Réglages pour verrouiller l'app.")
+            }
+            if isOn && !modules.isActive("biometric_lock") {
+                PLTBanner(kind: .warning, title: "Le verrouillage est coupé", actionTitle: "L'activer",
+                          action: { modules.setEnabled("biometric_lock", true) })
             }
             if let message = message {
                 PLTBanner(kind: .error, title: "Rien n'a changé", message: message)
@@ -82,7 +92,9 @@ struct BiometricLockView: View {
             let outcome: DeviceAuth.Outcome = await DeviceAuth.ask(reason: target ? "Vérifions que tu peux rouvrir l'app." : "Confirme pour enlever le verrouillage.")
             isTesting = false
             switch outcome {
-            case .success: isOn = target
+            case .success:
+                isOn = target
+                if target { modules.setEnabled("biometric_lock", true) }
             case .unavailable: isAvailable = false
             case .refused: message = "Je n'ai pas pu te reconnaître. Réessaie."
             }

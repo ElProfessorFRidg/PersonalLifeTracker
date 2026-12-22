@@ -38,13 +38,17 @@ struct HorArchiveView: View {
         let total: Int = facts.minutes(in: month, activity: .work, now: Date(), calendar: calendar)
         return PLTHeroScreen(title: "Historique des plannings") {
             DOPeriodNav(title: DonneesText.capitalized(monthTitle(month.start)), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
-                        canGoForward: monthOffset < 0, move: { monthOffset += $0 })
+                        canGoForward: monthOffset < 0, move: { (step: Int) in
+                monthOffset += step
+                picked = []
+            })
             if weeks.isEmpty {
                 ToolHeadline("Rien ce mois-ci")
             } else {
                 PLTHeroFigure(Formatting.duration(minutes: total), suffix: "de taf fait")
             }
         } content: {
+            if facts.shifts.isEmpty && total == 0 { HorImportButton() }
             if !weeks.isEmpty { weekList(weeks, facts: facts) }
             if picked.count == 2 { comparison(facts) }
             ForEach(picked, id: \.self) { monday in

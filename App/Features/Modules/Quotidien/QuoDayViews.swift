@@ -46,6 +46,10 @@ private struct MorningBriefContent: View {
         PLTHeroScreen(title: "Brief du matin") {
             preview
         } content: {
+            if next != nil {
+                NotificationAccessBanner(title: "Le brief ne sonnera pas",
+                                         onGranted: { Task { await QuotidienReminders.sync("morning_brief", facts: facts) } })
+            }
             if next == nil {
                 NavigationLink {
                     PlanningImportView(week: Date())
@@ -215,6 +219,9 @@ private struct EndOfDayCountdownContent: View {
                 }
                 .buttonStyle(.pltPrimary)
             }
+            if !enabled.isEmpty {
+                NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("end_of_day_countdown", facts: facts) } })
+            }
             PLTCard {
                 Text("Me prévenir")
                     .font(.headline)
@@ -326,6 +333,7 @@ private struct DepartureChecklistContent: View {
                 PLTSegmentBar(done: checked, total: items.count)
             }
         } content: {
+            if list.remindersOn { accessBanner }
             if !items.isEmpty {
                 PLTCard {
                     ForEach(items, id: \.self) { (item: String) in
@@ -392,6 +400,10 @@ private struct DepartureChecklistContent: View {
         }
     }
 
+    private var accessBanner: some View {
+        NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("departure_checklist", facts: facts) } })
+    }
+
     private var reminderCard: some View {
         PLTCard {
             Toggle("Me le rappeler avant mes créneaux", isOn: $list.remindersOn)
@@ -399,6 +411,7 @@ private struct DepartureChecklistContent: View {
             if list.remindersOn {
                 PLTStepperRow("Avant le début", valueText: Formatting.duration(minutes: list.leadMinutes),
                               value: $list.leadMinutes, in: 15...180, step: 15)
+                accessBanner
             }
         }
     }

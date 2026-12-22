@@ -112,4 +112,20 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(ContratDocs.dialable("+33 6 12.34-56 78"), "+33612345678")
         XCTAssertEqual(ContratDocs.dialable("poste"), "")
     }
+
+    func testExperienceExportKeepsMeasuredAndManualLines() {
+        let past = [CTExperience(role: "Stage", organisation: "Atelier Nord", period: "juin", missions: "accueil")]
+        let text = ContratDocs.experienceExport(measured: ["10 h de travail"], past: past)
+        XCTAssertEqual(text, "10 h de travail\nStage, Atelier Nord (juin) : accueil")
+    }
+
+    func testInternJournalIsChronological() {
+        let days = [CTInternDay(date: day(18, 0), tasks: "Soudure"), CTInternDay(date: day(16, 0), tasks: "Plans")]
+        let text = ContratDocs.internJournal(days, calendar: cal)
+        let first = text.range(of: "Plans")
+        let second = text.range(of: "Soudure")
+        XCTAssertNotNil(first)
+        XCTAssertNotNil(second)
+        XCTAssertTrue((first?.lowerBound ?? text.endIndex) < (second?.lowerBound ?? text.startIndex))
+    }
 }

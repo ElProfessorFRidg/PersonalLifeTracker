@@ -40,6 +40,7 @@ struct SmartNotificationsView: View {
                 PLTHeroCaption("Silence de \(hourText(preferences.quietStartHour)) à \(hourText(preferences.quietEndHour))")
             }
         } content: {
+            NotificationAccessBanner(title: "Aucune notification ne part")
             if let type = proposal { proposalCard(type) }
             typesCard
             quietCard
@@ -150,6 +151,12 @@ struct VacationModeView: View {
         return p
     }
 
+    /// Pause prévue qui n'a pas commencé.
+    private var isScheduled: Bool {
+        guard let p = current else { return false }
+        return p.start > Date()
+    }
+
     var body: some View {
         PLTHeroScreen(title: "Mode vacances") {
             ToolHeadline(QuoVacationRules.stateText(current, now: Date(), calendar: Calendar.current))
@@ -174,7 +181,7 @@ struct VacationModeView: View {
             }
         } bar: {
             if current != nil {
-                Button("Reprendre maintenant") { apply(nil) }
+                Button(isScheduled ? "Annuler la pause" : "Reprendre maintenant") { apply(nil) }
                     .buttonStyle(.pltPrimary)
             } else {
                 Button("Mettre en pause") {
@@ -241,6 +248,9 @@ struct VacationPrepView: View {
             }
             PLTSegmentBar(done: steps.count - left, total: steps.count)
         } content: {
+            if data.departure != nil {
+                NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("vacation_prep", facts: AppFacts()) } })
+            }
             PLTListGroup {
                 ForEach(steps) { step in
                     stepRow(step, isLast: step.id == steps.last?.id)

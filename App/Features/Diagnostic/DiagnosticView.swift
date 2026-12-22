@@ -51,6 +51,7 @@ struct DiagnosticView: View {
     @State private var showPurgeConfirm: Bool = false
     @State private var restartMessage: String? = nil
     @State private var purgeError: String? = nil
+    @State private var addsPlace: Bool = false
 
     private static let maxDisplayedEvents: Int = 300
 
@@ -70,6 +71,9 @@ struct DiagnosticView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             capabilities.refresh()
+        }
+        .sheet(isPresented: $addsPlace, onDismiss: { restartMonitoring() }) {
+            LieuAjoutView(locateOnOpen: false, initialType: .taf)
         }
         .confirmationDialog("Vider le journal ?", isPresented: $showPurgeConfirm, titleVisibility: .visible) {
             Button("Vider le journal", role: .destructive) { purgeJournal() }
@@ -120,6 +124,10 @@ struct DiagnosticView: View {
                     note: summary.isAllGood ? nil : summary.message)
         if permissions.location == .notDetermined {
             fixButton("Autoriser la localisation") { askLocation() }
+        } else if summary.causeID == .places {
+            fixButton("Ajouter un lieu") { addsPlace = true }
+        } else if summary.causeID == .notifications && capabilities.notifications == .notDetermined {
+            fixButton("Autoriser les notifications") { repairNotifications() }
         } else if needsSettings {
             fixButton("Ouvrir Réglages") { permissions.openSystemSettings() }
         }
@@ -137,6 +145,32 @@ struct DiagnosticView: View {
         Task { @MainActor in
             await permissions.requestLocationAccess()
             restartMonitoring()
+        }
+    }
+
+    /// Réparation d'une ligne en défaut. Nil : rien à toucher (ligne saine, ou mode économie d'énergie).
+    private func repair(for check: DiagCheck) -> (() -> Void)? {
+        if check.status == .ok { return nil }
+        switch check.id {
+        case .location:
+            return { permissions.location == .notDetermined ? askLocation() : permissions.openSystemSettings() }
+        case .notifications:
+            return { repairNotifications() }
+        case .places:
+            return { addsPlace = true }
+        case .monitoring, .monitoredCount, .lastEvent:
+            return { restartMonitoring() }
+        case .precise, .backgroundRefresh:
+            return check.fix == .openSettings ? { permissions.openSystemSettings() } : nil
+        case .lowPower:
+            return nil
+        }
+    }
+
+    private func repairNotifications() {
+        Task { @MainActor in
+            _ = await NotificationAccess.repair()
+            capabilities.refresh()
         }
     }
 
@@ -162,7 +196,8 @@ struct DiagnosticView: View {
                       statusSymbol: check.status == .ok ? "checkmark" : "exclamationmark.triangle.fill",
                       statusText: check.status.title,
                       level: statusLevel(check.status),
-                      showsSeparator: false)
+                      showsSeparator: false,
+                      action: repair(for: check))
             .accessibilityLabel("\(check.title), \(check.status.title). \(check.detail)")
             if !isLast {
                 Rectangle()

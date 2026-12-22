@@ -49,6 +49,45 @@ enum SchoolTimetableRules {
         return abs(weeks) % 2 == 0 ? "A" : "B"
     }
 
+    /// Après une modification de la semaine type : ce qui disparaît et ce qui apparaît parmi les cours pas encore finis.
+    static func changes(before: [CourseOccurrence], after: [CourseOccurrence],
+                        now: Date) -> (removed: [CourseOccurrence], added: [CourseOccurrence]) {
+        func held(_ list: [CourseOccurrence]) -> [CourseOccurrence] {
+            return list.filter { !$0.isCancelled && $0.end > now }
+        }
+        func same(_ a: CourseOccurrence, _ b: CourseOccurrence) -> Bool {
+            return a.start == b.start && a.end == b.end && a.subject == b.subject && a.placeUID == b.placeUID
+        }
+        let old: [CourseOccurrence] = held(before)
+        let new: [CourseOccurrence] = held(after)
+        return (removed: old.filter { (o: CourseOccurrence) -> Bool in !new.contains(where: { same($0, o) }) },
+                added: new.filter { (n: CourseOccurrence) -> Bool in !old.contains(where: { same($0, n) }) })
+    }
+
+    /// Copies des cours d'un jour sur un autre, sans ceux qui y sont déjà (même matière, mêmes heures, même semaine).
+    static func copies(of courses: [SchoolCourse], from: Int, to: Int) -> [SchoolCourse] {
+        if from == to { return [] }
+        let existing: [SchoolCourse] = courses.filter { $0.weekday == to }
+        return courses.filter { $0.weekday == from }.compactMap { (c: SchoolCourse) -> SchoolCourse? in
+            let present: Bool = existing.contains {
+                $0.subject == c.subject && $0.startMinutes == c.startMinutes && $0.endMinutes == c.endMinutes && $0.week == c.week
+            }
+            if present { return nil }
+            var copy: SchoolCourse = c
+            copy.id = UUID()
+            copy.weekday = to
+            return copy
+        }
+    }
+
+    /// Horaire proposé pour le prochain cours d'un jour : à la suite du dernier, avec la durée du dernier saisi.
+    static func suggestedSlot(_ courses: [SchoolCourse], weekday: Int) -> (start: Int, end: Int) {
+        let length: Int = courses.last.map { $0.endMinutes - $0.startMinutes } ?? 60
+        let latest: Int = courses.filter { $0.weekday == weekday }.map { $0.endMinutes }.max() ?? 8 * 60
+        let start: Int = min(latest, 23 * 60)
+        return (start: start, end: min(start + max(15, length), 23 * 60 + 59))
+    }
+
     static func cancelKey(courseID: UUID, day: Date, calendar: Calendar) -> String {
         return "\(courseID.uuidString)|\(SchoolCalendarRules.dayText(day, calendar: calendar))"
     }

@@ -14,7 +14,8 @@ struct CTInternshipView: View {
         }
         .onAppear {
             days = CTInternshipView.store.load(defaultValue: [])
-            loadDraft(Date())
+            // Une saisie en cours n'est pas écrasée au retour sur l'écran.
+            if !isWriting { loadDraft(Date()) }
         }
     }
 
@@ -43,17 +44,55 @@ struct CTInternshipView: View {
             .pickerStyle(.segmented)
         }, content: {
             form
+            dayList(inWeek)
             validation(inWeek)
-            ShareLink("Partager la fiche à signer",
-                      item: ContratDocs.internSheet(days, minutesByDay: minutes, week: week, calendar: Calendar.current))
-                .buttonStyle(.pltText)
+            if !inWeek.isEmpty || !minutes.isEmpty {
+                ShareLink("Partager la fiche à signer",
+                          item: ContratDocs.internSheet(days, minutesByDay: minutes, week: week, calendar: Calendar.current))
+                    .buttonStyle(.pltText)
+            }
+            if !days.isEmpty {
+                ShareLink("Partager tout le carnet", item: ContratDocs.internJournal(days, calendar: Calendar.current))
+                    .buttonStyle(.pltText)
+            }
         })
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func noted(_ inWeek: [CTInternDay]) -> String {
         if inWeek.isEmpty { return "Aucune journée notée" }
         let toValidate: Int = inWeek.filter { !$0.validated }.count
         return "\(DonneesText.plural(inWeek.count, "jour noté", "jours notés")), \(toValidate) à faire valider"
+    }
+
+    /// Les journées notées, à relire et à corriger.
+    @ViewBuilder
+    private func dayList(_ list: [CTInternDay]) -> some View {
+        if !list.isEmpty {
+            PLTListGroup {
+                ForEach(list) { day in
+                    HStack(spacing: 0) {
+                        PLTRow(title: Formatting.dayTitle(day.date, calendar: Calendar.current), subtitle: summary(day),
+                               showsSeparator: day.id != list.last?.id, action: {
+                            draft = day
+                            isWriting = true
+                        })
+                        CTDeleteButton(what: "cette journée") { delete(day.id) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func summary(_ day: CTInternDay) -> String? {
+        let parts: [String] = [day.tasks, day.skills, day.difficulties, day.learned].filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n")
+    }
+
+    private func delete(_ id: UUID) {
+        days.removeAll { $0.id == id }
+        CTInternshipView.store.save(days)
+        if draft.id == id { loadDraft(draft.date) }
     }
 
     @ViewBuilder

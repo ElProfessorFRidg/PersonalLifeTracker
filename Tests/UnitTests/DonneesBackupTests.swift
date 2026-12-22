@@ -177,4 +177,41 @@ final class DonneesBackupTests: XCTestCase {
         XCTAssertTrue(sessions.allSatisfy { $0.endDate != nil })
         XCTAssertEqual(try container.mainContext.fetch(FetchDescriptor<Contract>()).first?.employer?.name, "Épicerie Démo")
     }
+
+    // MARK: Emploi ressaisi après réinstallation
+
+    private func employment(_ prefix: String, hours: Double) -> ExportDocument {
+        var doc: ExportDocument = document([], [])
+        doc.employers = [ExportedEmployer(uid: prefix + "E", name: "Boulangerie Lune", colorHex: nil, conventionID: nil, createdAt: nov16(0, 0))]
+        doc.contracts = [ExportedContract(uid: prefix + "C", kind: "cdd", start: nov16(0, 0), end: nil, weeklyHours: hours, hourlyGross: nil,
+                                          trialEnd: nil, employerUID: prefix + "E", placeUIDs: [], createdAt: nov16(0, 0))]
+        doc.rates = [ExportedRate(uid: prefix + "R", contractUID: prefix + "C", effective: nov16(0, 0), hourlyGross: 12, note: "")]
+        doc.shifts = [ExportedShift(uid: prefix + "S", start: nov17(9, 0), end: nov17(12, 0), activity: "work", placeUID: nil,
+                                    employerUID: prefix + "E", source: "manual", note: "", createdAt: nov16(0, 0))]
+        return doc
+    }
+
+    func testRetypedEmploymentIsNotDoubled() {
+        let merged: ExportDocument = BackupMerge.merged(current: employment("new", hours: 10), backup: employment("old", hours: 10),
+                                                        prefersBackup: false)
+        XCTAssertEqual(merged.employers?.map { $0.uid }, ["newE"])
+        XCTAssertEqual(merged.contracts?.map { $0.uid }, ["newC"])
+        XCTAssertEqual(merged.rates?.map { $0.uid }, ["newR"])
+        XCTAssertEqual(merged.shifts?.map { $0.uid }, ["newS"])
+    }
+
+    func testRetypedContractWithOtherHoursCanStillBeRecovered() {
+        let merged: ExportDocument = BackupMerge.merged(current: employment("new", hours: 10), backup: employment("old", hours: 15),
+                                                        prefersBackup: true)
+        XCTAssertEqual(merged.contracts?.count, 1)
+        XCTAssertEqual(merged.contracts?.first?.weeklyHours, 15)
+    }
+
+    func testTwoShiftsOfTheSameBackupAreNeverCollapsed() {
+        var backup: ExportDocument = employment("old", hours: 10)
+        backup.shifts?.append(ExportedShift(uid: "twin", start: nov17(9, 0), end: nov17(12, 0), activity: "work", placeUID: nil,
+                                            employerUID: "oldE", source: "manual", note: "", createdAt: nov16(0, 0)))
+        let merged: ExportDocument = BackupMerge.merged(current: employment("new", hours: 10), backup: backup, prefersBackup: false)
+        XCTAssertEqual(merged.shifts?.map { $0.uid }, ["newS", "twin"])
+    }
 }

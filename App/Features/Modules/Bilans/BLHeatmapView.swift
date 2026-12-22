@@ -1,7 +1,9 @@
 import SwiftUI
+import SwiftData
 
 struct BLHeatmapView: View {
     @Environment(\.palette) private var palette
+    @Query private var allSessions: [WorkSession]
     @State private var range: Int = 0
     @State private var mode: Int = 0
     @State private var selected: Date? = nil
@@ -53,6 +55,7 @@ struct BLHeatmapView: View {
                         note: total == 0 ? nil : bestText(cells, count: count))
             pickers
         }, content: {
+            if total == 0 { BLAddSessionButton() }
             mapCard(cells, leaves: facts.leaves)
             if let day = selected {
                 detail(day, facts: facts)
@@ -209,13 +212,30 @@ struct BLHeatmapView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Chaque ligne du jour ouvre sa session.
+    @ViewBuilder
+    private func sessionLink(_ s: SessionFact, facts: AppFacts) -> some View {
+        let minutes: Int = s.countedMinutes(base: facts.base, now: Date(), calendar: Calendar.current)
+        let line: String = "\(s.activity.title) \(Formatting.clock(s.start, calendar: Calendar.current)), \(Formatting.duration(minutes: minutes))"
+        if let session = allSessions.first(where: { $0.uid == s.id }) {
+            NavigationLink {
+                SessionDetailView(session: session)
+            } label: {
+                PLTRow(title: line, showsChevron: true, showsSeparator: false)
+            }
+            .buttonStyle(.plain)
+        } else {
+            Text(line)
+        }
+    }
+
     private func detail(_ day: Date, facts: AppFacts) -> some View {
         let list: [SessionFact] = facts.sessions(in: FactPeriods.day(day, calendar: Calendar.current), now: Date())
         return PLTCard {
             Text(Formatting.dayTitle(day, calendar: Calendar.current)).font(.headline)
             if list.isEmpty { CTNote(text: "Rien ce jour-là.") }
             ForEach(list) { s in
-                Text("\(s.activity.title) \(Formatting.clock(s.start, calendar: Calendar.current)), \(Formatting.duration(minutes: s.countedMinutes(base: facts.base, now: Date(), calendar: Calendar.current)))")
+                sessionLink(s, facts: facts)
             }
         }
     }
