@@ -7,30 +7,50 @@ struct CTAgeView: View {
     @State private var draft: Date = Calendar.current.date(byAdding: .year, value: -18, to: Date()) ?? Date()
 
     var body: some View {
-        PLTScreen(title: "Règles selon l'âge") {
-            if birthStamp == 0 && isTyping {
-                PLTCard {
-                    DatePicker("Date de naissance", selection: $draft, in: ...Date(), displayedComponents: .date)
-                        .frame(minHeight: 44)
-                    Button("Voir mes repères") {
-                        birthStamp = draft.timeIntervalSince1970
-                        isTyping = false
-                    }
-                    .buttonStyle(.pltPrimary)
-                }
-            } else if birthStamp == 0 {
-                CTEmpty(symbol: "birthday.cake", title: "Il me faut ta date de naissance",
-                        actionTitle: "Saisir ma date") { isTyping = true }
-            } else {
-                rules
-                FactsReader { facts in
+        page
+            .onChange(of: birthStamp) { _, _ in schedule() }
+            .onAppear { schedule() }
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if birthStamp == 0 {
+            PLTScreen(title: "Règles selon l'âge") {
+                entry
+            }
+        } else {
+            let change = ContratAge.nextChange(birth: birth, after: Date(), calendar: Calendar.current)
+            FonctionPage(title: "Règles selon l'âge", hero: {
+                ReponseHero(label: "Tes repères de travail",
+                            value: "\(ContratAge.age(birth: birth, on: Date(), calendar: Calendar.current)) ans",
+                            note: change.map { "Ça change le \(Formatting.dayTitle($0.date, calendar: Calendar.current)) (\($0.age) ans)" })
+            }, content: {
+                FactsReader { (facts: AppFacts) in
                     alerts(facts)
                 }
+                rules
+            }, settings: {
                 editor
-            }
+            })
         }
-        .onChange(of: birthStamp) { _, _ in schedule() }
-        .onAppear { schedule() }
+    }
+
+    @ViewBuilder
+    private var entry: some View {
+        if isTyping {
+            PLTCard {
+                DatePicker("Date de naissance", selection: $draft, in: ...Date(), displayedComponents: .date)
+                    .frame(minHeight: 44)
+                Button("Voir mes repères") {
+                    birthStamp = draft.timeIntervalSince1970
+                    isTyping = false
+                }
+                .buttonStyle(.pltPrimary)
+            }
+        } else {
+            CTEmpty(symbol: "birthday.cake", title: "Il me faut ta date de naissance",
+                    actionTitle: "Saisir ma date") { isTyping = true }
+        }
     }
 
     private var birth: Date { return Date(timeIntervalSince1970: birthStamp) }
@@ -41,14 +61,11 @@ struct CTAgeView: View {
 
     private var rules: some View {
         PLTCard {
-            Text("Tes repères, \(band.title.lowercased())").font(.headline)
+            Text(band.title).font(.headline)
             ForEach(band.rules, id: \.self) { Text($0).font(.subheadline) }
             CTNote(text: "À vérifier avec ton contrat. Relevé le \(ContratLaw.checkedOn).")
             CTSourceLink(source: band.source)
             CTSourceLink(source: ContratLaw.pauseSource)
-            if let change = ContratAge.nextChange(birth: birth, after: Date(), calendar: Calendar.current) {
-                CTNote(text: "Ça change le \(Formatting.dayTitle(change.date, calendar: Calendar.current)) (\(change.age) ans).")
-            }
         }
     }
 

@@ -5,34 +5,32 @@ struct BLReturnView: View {
     @AppStorage("plt.return_recap.read") private var readStamp: Double = 0
 
     var body: some View {
-        PLTScreen(title: "Retour de congé") {
-            FactsReader { facts in
-                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    content(facts)
-                }
-            }
-            PLTCard {
-                PLTStepperRow("Absence d'au moins", valueText: "\(minimumDays) jours", value: $minimumDays, in: 2...30)
-            }
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
     }
 
     @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
+    private func page(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let now: Date = Date()
         let absence: DateInterval? = BilansStats.absence(facts: facts, minimumDays: minimumDays, now: now, calendar: calendar)
-        if let a = absence {
-            PLTCard {
-                Text("Content de te revoir").font(.headline)
-                CTNote(text: "Absent à partir du \(Formatting.dayTitle(a.start, calendar: calendar)).")
-                if readStamp != a.end.timeIntervalSince1970 {
-                    Button("C'est lu") { readStamp = a.end.timeIntervalSince1970 }
-                }
+        let toConfirm: Int = facts.sessions.filter { !$0.isConfirmed }.count
+        FonctionPage(title: "Retour de congé", hero: {
+            ReponseHero(label: absence == nil ? "À confirmer" : "Content de te revoir. À confirmer",
+                        value: toConfirm == 0 ? "Rien" : DonneesText.plural(toConfirm, "session", "sessions"),
+                        note: absence.map { "Absent à partir du \(Formatting.dayTitle($0.start, calendar: calendar))" })
+            if let a = absence, readStamp != a.end.timeIntervalSince1970 {
+                Button("C'est lu") { readStamp = a.end.timeIntervalSince1970 }
             }
-        }
-        pending(facts, since: absence?.start)
-        upcoming(facts)
+        }, content: {
+            pending(facts, since: absence?.start)
+            upcoming(facts)
+        }, settings: {
+            PLTCard {
+                PLTStepperRow("Absence d'au moins", valueText: "\(minimumDays) jours", value: $minimumDays, in: 2...30)
+            }
+        })
     }
 
     @ViewBuilder
@@ -57,9 +55,7 @@ struct BLReturnView: View {
         let calendar: Calendar = Calendar.current
         let now: Date = Date()
         let soon: Date = now.addingTimeInterval(30 * 86_400)
-        let toConfirm: Int = facts.sessions.filter { !$0.isConfirmed }.count
         let added: Int = since.map { (from: Date) -> Int in facts.shifts.filter { $0.createdAt >= from && $0.start > now }.count } ?? 0
-        if toConfirm > 0 { PLTBanner(kind: .info, title: "\(DonneesText.plural(toConfirm, "session", "sessions")) à confirmer") }
         if added > 0 { PLTBanner(kind: .info, title: "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés")) pendant ton absence") }
         ForEach(facts.contracts) { c in
             if let end = c.end, end >= now, end <= soon {

@@ -10,8 +10,8 @@ private struct CongesRoute: Identifiable {
 /// Congés payés (section 23). Poussé depuis un autre écran. Tout est une estimation à comparer à ta fiche de paie.
 struct CongesView: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \Employer.createdAt) private var employers: [Employer]
     @Query(sort: \LeaveEntry.startDay, order: .reverse) private var entries: [LeaveEntry]
@@ -24,13 +24,17 @@ struct CongesView: View {
     private var calendar: Calendar { return Calendar.current }
 
     var body: some View {
-        PLTScreen(title: "Congés payés") {
-            if !modules.isActive("leave") {
-                disabledContent
-            } else if let employer = currentEmployer, !employer.contracts.isEmpty {
-                activeContent(employer: employer)
+        Group {
+            if modules.isActive("leave"), let employer = currentEmployer, !employer.contracts.isEmpty {
+                activeScreen(employer: employer)
             } else {
-                noContractContent
+                PLTScreen(title: "Congés payés") {
+                    if modules.isActive("leave") {
+                        noContractContent
+                    } else {
+                        disabledContent
+                    }
+                }
             }
         }
         .sheet(item: $route) { (r: CongesRoute) in
@@ -78,68 +82,94 @@ struct CongesView: View {
 
     // MARK: Module désactivé
 
-    @ViewBuilder
     private var disabledContent: some View {
-        PLTCard {
-            PLTEmptyState(symbol: "sun.max",
-                          title: "Congés payés désactivés",
-                          actionTitle: "Activer",
-                          action: { modules.setEnabled("leave", true) })
-        }
+        PLTEmptyState(symbol: "sun.max",
+                      title: "Congés payés désactivés",
+                      actionTitle: "Activer",
+                      action: { modules.setEnabled("leave", true) })
     }
 
     // MARK: Pas de contrat
 
     @ViewBuilder
     private var noContractContent: some View {
-        PLTCard {
-            PLTEmptyState(symbol: "doc.text",
-                          title: "Pas encore de contrat")
-            NavigationLink {
-                EmploiView()
-            } label: {
-                Text("Aller dans Emploi")
-            }
-            .buttonStyle(.pltPrimary)
+        PLTEmptyState(symbol: "doc.text", title: "Pas encore de contrat")
+        NavigationLink {
+            EmploiView()
+        } label: {
+            Text("Aller dans Emploi")
         }
+        .buttonStyle(.pltPrimary)
     }
 
     // MARK: Module activé
 
-    @ViewBuilder
-    private func activeContent(employer: Employer) -> some View {
+    private func activeScreen(employer: Employer) -> some View {
         let list: [LeaveEntry] = entries(of: employer)
         let balance: LeaveBalance = LeaveRules.balance(spans: spans(of: employer),
                                                        ranges: ranges(of: list, excluding: nil),
                                                        asOf: Date(),
                                                        params: params,
                                                        calendar: calendar)
-        if employers.count > 1 {
-            employerPicker
+        return PLTHeroScreen(title: "Congés payés") {
+            balanceHero(balance)
+        } content: {
+            if balance.isOverdrawn {
+                PLTBanner(kind: .warning,
+                          title: "\(CongesFormat.days(balance.overdrawnBy)) de plus que ton acquis estimé")
+            }
+            if balance.risk.isAlert {
+                PLTBanner(kind: .warning,
+                          title: "\(CongesFormat.days(balance.risk.daysAtRisk)) à poser avant le \(CongesFormat.longDate(balance.risk.expiryDate))",
+                          message: "Report possible ou non selon ton entreprise, à vérifier.")
+            }
+            tiles(balance)
+            listSection(list: list)
+            settingsGroup
+        } bar: {
+            Button("Poser un congé") { route = CongesRoute(entry: nil) }
+                .buttonStyle(.pltPrimary)
         }
-        balanceCard(balance: balance)
-        if balance.isOverdrawn {
-            PLTBanner(kind: .warning,
-                      title: "\(CongesFormat.days(balance.overdrawnBy)) de plus que ton acquis estimé")
+    }
+
+    private func balanceHero(_ balance: LeaveBalance) -> some View {
+        let unit: String = params.unit == .ouvrable ? "jours ouvrables" : "jours ouvrés"
+        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            PLTHeroCaption(balance.isOverdrawn ? "Solde" : "Il te reste")
+            PLTHeroFigure(CongesFormat.number(balance.remaining), suffix: abs(balance.remaining) < 2 ? "jour" : "jours")
+            PLTHeroCaption(CongesFormat.range(start: balance.period.start, end: balance.period.end, calendar: calendar))
+            DOMention(text: "Estimation en \(unit)",
+                      detail: "Jours fériés non retirés, absences assimilées à du travail non gérées. Ta fiche de paie et ta convention collective font foi.")
         }
-        if balance.risk.isAlert {
-            PLTBanner(kind: .warning,
-                      title: "\(CongesFormat.days(balance.risk.daysAtRisk)) à poser avant le \(CongesFormat.longDate(balance.risk.expiryDate))",
-                      message: "Report possible ou non selon ton entreprise, à vérifier.")
+    }
+
+    private func tiles(_ balance: LeaveBalance) -> some View {
+        let layout: AnyLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.s))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Theme.Spacing.s))
+        return layout {
+            StatTile(label: "Acquis", value: CongesFormat.number(balance.acquired), tone: .neutral)
+            StatTile(label: "Pris", value: CongesFormat.number(balance.taken), tone: .neutral)
+            StatTile(label: "Prévus", value: CongesFormat.number(balance.planned), tone: .neutral)
         }
-        listSection(list: list)
-        Button("Poser un congé") { route = CongesRoute(entry: nil) }
-            .buttonStyle(.pltPrimary)
+    }
+
+    private var settingsGroup: some View {
+        PLTListGroup {
+            if employers.count > 1 { employerPicker }
+            PLTRow(symbol: "slider.horizontal.3", title: "Règles de calcul", showsChevron: true, showsSeparator: false,
+                   action: { showParams = true })
+        }
     }
 
     private var employerPicker: some View {
-        PLTCard {
-            PLTPickerRow("Employeur", selection: employerBinding) {
-                ForEach(employers) { (e: Employer) in
-                    Text(e.name).tag(e.uid)
-                }
+        PLTPickerRow("Employeur", selection: employerBinding) {
+            ForEach(employers) { (e: Employer) in
+                Text(e.name).tag(e.uid)
             }
         }
+        .padding(.horizontal, Theme.Spacing.m)
+        .overlay(alignment: .bottom) { DODivider() }
     }
 
     private var employerBinding: Binding<UUID> {
@@ -149,38 +179,12 @@ struct CongesView: View {
         )
     }
 
-    private func balanceCard(balance: LeaveBalance) -> some View {
-        let headline: String = balance.isOverdrawn
-            ? "Solde : \(CongesFormat.days(balance.remaining))"
-            : "Il te reste \(CongesFormat.days(balance.remaining))"
-        let unit: String = params.unit == .ouvrable ? "jours ouvrables" : "jours ouvrés"
-        return PLTCard {
-            Text(headline)
-                .font(.title2.weight(.bold).monospacedDigit())
-                .foregroundStyle(balance.isOverdrawn ? palette.danger : palette.textPrimary)
-            Text(CongesFormat.range(start: balance.period.start, end: balance.period.end, calendar: calendar))
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                StatTile(label: "Acquis", value: CongesFormat.number(balance.acquired), tone: .work)
-                StatTile(label: "Pris", value: CongesFormat.number(balance.taken), tone: .neutral)
-                StatTile(label: "Prévus", value: CongesFormat.number(balance.planned), tone: .accent)
-            }
-            DOMention(text: "Estimation en \(unit)",
-                      detail: "Jours fériés non retirés, absences assimilées à du travail non gérées. Ta fiche de paie et ta convention collective font foi.")
-            Button("Règles de calcul") { showParams = true }
-        }
-    }
-
     @ViewBuilder
     private func listSection(list: [LeaveEntry]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Tes congés")
             if list.isEmpty {
-                PLTCard {
-                    PLTEmptyState(symbol: "calendar",
-                                  title: "Aucun congé posé")
-                }
+                DOMention(text: "Aucun congé posé")
             } else {
                 PLTListGroup {
                     ForEach(Array(list.enumerated()), id: \.offset) { item in

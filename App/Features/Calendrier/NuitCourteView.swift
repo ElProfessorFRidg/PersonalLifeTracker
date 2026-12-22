@@ -3,6 +3,7 @@ import SwiftUI
 /// Alerte nuit courte (section 33) : la prochaine nuit, puis les réglages.
 struct NuitCourteView: View {
     @Environment(ModuleStore.self) private var modules
+    @Environment(\.palette) private var palette
 
     @State private var threshold: Int = ShortNightSettings().thresholdMinutes
     @State private var notifyEnabled: Bool = ShortNightSettings().notifyEnabled
@@ -26,8 +27,10 @@ struct NuitCourteView: View {
         let list: [ShortNightSlot] = slots(facts, now: now)
         let upcoming: ShortNightResult? = ShortNightRules.nextNight(now: now, slots: list, thresholdMinutes: threshold,
                                                                     calendar: Calendar.current)
-        return PLTScreen(title: "Alerte nuit courte") {
-            nightBanner(upcoming)
+        return PLTHeroScreen(title: "Alerte nuit courte") {
+            hero(upcoming)
+        } content: {
+            if let result = upcoming { hours(result) }
             settingsCard
         }
         .task(id: "\(threshold)-\(notifyEnabled)-\(list.count)") {
@@ -36,21 +39,24 @@ struct NuitCourteView: View {
     }
 
     @ViewBuilder
-    private func nightBanner(_ upcoming: ShortNightResult?) -> some View {
+    private func hero(_ upcoming: ShortNightResult?) -> some View {
         if let result = upcoming {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                if result.isShort {
-                    PLTBanner(kind: .warning, title: "Nuit courte")
-                }
-                PLTListGroup {
-                    PLTRow(title: "Tu finis", value: Formatting.clock(result.lastEnd, calendar: Calendar.current))
-                    PLTRow(title: "Tu reprends", value: Formatting.clock(result.nextStart, calendar: Calendar.current))
-                    PLTRow(title: "Pour dormir, au plus", value: DonneesText.glued(Formatting.duration(minutes: result.restMinutes)),
-                           showsSeparator: false)
-                }
+            if result.isShort {
+                Label("Nuit courte", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(palette.heroOver)
             }
+            PLTHeroFigure(Formatting.duration(minutes: result.restMinutes))
+            PLTHeroCaption("Pour dormir, au plus")
         } else {
             PLTEmptyState(symbol: "moon.zzz", title: "Prochaine nuit inconnue", message: "Aucun créneau ni cours à venir.")
+        }
+    }
+
+    private func hours(_ result: ShortNightResult) -> some View {
+        PLTCard {
+            PLTTwinFigures(left: (label: "Tu finis", value: Formatting.clock(result.lastEnd, calendar: Calendar.current)),
+                           right: (label: "Tu reprends", value: Formatting.clock(result.nextStart, calendar: Calendar.current)))
         }
     }
 

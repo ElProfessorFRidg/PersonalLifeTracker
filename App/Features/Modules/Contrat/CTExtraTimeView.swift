@@ -9,26 +9,29 @@ struct CTExtraTimeView: View {
     private let labels: [String] = ["Briefing", "Habillage", "Formation", "Rangement", "Attente"]
 
     var body: some View {
-        PLTScreen(title: "Temps annexes") {
-            FactsReader { facts in
-                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    summary
-                    addCard(facts)
-                    list
-                }
-            }
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
         .onAppear { entries = CTExtraTimeView.store.load(defaultValue: []) }
     }
 
-    private var summary: some View {
+    @ViewBuilder
+    private func page(_ facts: AppFacts) -> some View {
         let s: CTExtraSummary = CTExtraSummary.of(entries, in: FactPeriods.month(Date(), calendar: Calendar.current))
+        FonctionPage(title: "Temps annexes", hero: {
+            ReponseHero(label: "Ce mois-ci", value: Formatting.duration(minutes: s.total), note: split(s))
+        }, content: {
+            addCard(facts)
+            list
+        })
+    }
+
+    private func split(_ s: CTExtraSummary) -> String? {
         var parts: [String] = []
         if s.paid > 0 { parts.append("Payé \(Formatting.duration(minutes: s.paid))") }
         if s.unpaid > 0 { parts.append("Non payé \(Formatting.duration(minutes: s.unpaid))") }
         if s.unknown > 0 { parts.append("À renseigner \(Formatting.duration(minutes: s.unknown))") }
-        return StatTile(label: "Temps annexes ce mois-ci", value: Formatting.duration(minutes: s.total),
-                        note: parts.isEmpty ? nil : parts.joined(separator: ", "), tone: .work)
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
     private func addCard(_ facts: AppFacts) -> some View {

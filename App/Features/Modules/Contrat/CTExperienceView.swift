@@ -8,14 +8,28 @@ struct CTExperienceView: View {
     private static let store: JSONFileStore<[CTExperience]> = JSONFileStore<[CTExperience]>(fileName: "module_experience_log.json")
 
     var body: some View {
-        PLTScreen(title: "Carnet d'expériences") {
-            FactsReader { facts in
-                measured(facts)
-            }
-            manual
-            form
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
         .onAppear { past = CTExperienceView.store.load(defaultValue: []) }
+    }
+
+    @ViewBuilder
+    private func page(_ facts: AppFacts) -> some View {
+        let minutes: Int = confirmedMinutes(facts)
+        FonctionPage(title: "Carnet d'expériences", hero: {
+            ReponseHero(label: "Taf confirmé", value: minutes == 0 ? "Aucune heure" : Formatting.duration(minutes: minutes))
+        }, content: {
+            measured(facts)
+            manual
+            form
+        })
+    }
+
+    private func confirmedMinutes(_ facts: AppFacts) -> Int {
+        let now: Date = Date()
+        let done: [SessionFact] = ContratWork.workSessions(facts).filter { $0.isConfirmed && $0.end != nil }
+        return done.reduce(0) { $0 + $1.countedMinutes(base: facts.base, now: now, calendar: Calendar.current) }
     }
 
     /// Phrases construites seulement sur les sessions confirmées et terminées.
@@ -37,15 +51,10 @@ struct CTExperienceView: View {
 
     @ViewBuilder
     private func measured(_ facts: AppFacts) -> some View {
-        let lines: [String] = sentences(facts)
-        if lines.isEmpty {
-            CTEmpty(symbol: "star", title: "Pas encore d'heures de taf confirmées")
-        } else {
-            ForEach(lines, id: \.self) { line in
-                PLTCard {
-                    Text(line).textSelection(.enabled)
-                    ShareLink("Partager", item: line)
-                }
+        ForEach(sentences(facts), id: \.self) { line in
+            PLTCard {
+                Text(line).textSelection(.enabled)
+                ShareLink("Partager", item: line)
             }
         }
     }

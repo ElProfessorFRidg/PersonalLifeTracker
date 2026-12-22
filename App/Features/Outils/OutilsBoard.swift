@@ -1,0 +1,98 @@
+import SwiftUI
+
+/// Tout ce que l'onglet Outils affiche, calculé une fois et pas à chaque rendu.
+struct OutilsBoard {
+    var tools: [ModuleDefinition] = []
+    var groups: [ModuleCatalog.Group] = []
+    var values: [String: OutilsValue] = [:]
+    var nextClass: Date? = nil
+    var running: ActivityType? = nil
+}
+
+/// Garde le dernier calcul tant que les données, les fonctions actives et la minute ne changent pas.
+@MainActor
+final class OutilsCache {
+    private struct Key: Equatable {
+        let facts: AppFacts
+        let enabled: Set<String>
+        let minute: Int
+        let visit: Int
+    }
+
+    /// Fonctions qui ont un écran : cherchées une seule fois, ça ne change pas pendant que l'app tourne.
+    private var withScreen: Set<String>? = nil
+    private var key: Key? = nil
+    private var stored: OutilsBoard = OutilsBoard()
+    private var searchFacts: AppFacts? = nil
+    private var searchItems: [BLSearchItem] = []
+
+    func board(facts: AppFacts, modules: ModuleStore, visit: Int, money: (Double) -> String) -> OutilsBoard {
+        let now: Date = Date()
+        let wanted: Key = Key(facts: facts, enabled: modules.enabledIDs, minute: Int(now.timeIntervalSince1970) / 60, visit: visit)
+        if key == wanted { return stored }
+        stored = make(facts: facts, modules: modules, now: now, money: money)
+        key = wanted
+        return stored
+    }
+
+    /// Sessions, lieux, créneaux et employeurs cherchables, préparés à la première recherche.
+    func items(facts: AppFacts) -> [BLSearchItem] {
+        if let known = searchFacts, known == facts { return searchItems }
+        searchItems = BilansSearch.items(facts: facts, now: Date(), calendar: Calendar.current)
+        searchFacts = facts
+        return searchItems
+    }
+
+    private func screens() -> Set<String> {
+        if let known = withScreen { return known }
+        var ids: Set<String> = []
+        for module in ModuleRegistry.all where ModuleScreens.hasScreen(module.id) { ids.insert(module.id) }
+        withScreen = ids
+        return ids
+    }
+
+    private func make(facts: AppFacts, modules: ModuleStore, now: Date, money: (Double) -> String) -> OutilsBoard {
+        var board: OutilsBoard = OutilsBoard()
+        let withScreen: Set<String> = screens()
+        board.tools = ModuleCatalog.optionalModules().filter { modules.isActive($0.id) && withScreen.contains($0.id) }
+        let ids: Set<String> = Set(board.tools.map { $0.id })
+        board.groups = ModuleCatalog.groups()
+            .map { ModuleCatalog.Group(theme: $0.theme, modules: $0.modules.filter { ids.contains($0.id) }) }
+            .filter { !$0.modules.isEmpty }
+        board.running = facts.running?.activity
+        let calendar: Calendar = Calendar.current
+        let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: ids, from: now, days: 14, calendar: calendar)
+        board.nextClass = classes.first(where: { $0.start > now })?.start
+        for id in ids {
+            board.values[id] = value(id, facts: facts, classes: classes, active: ids, now: now, calendar: calendar, money: money)
+        }
+        return board
+    }
+
+    private func value(_ id: String, facts: AppFacts, classes: [ClassSlot], active: Set<String>, now: Date, calendar: Calendar,
+                              money: (Double) -> String) -> OutilsValue? {
+        switch id {
+        case "contract_hours":
+            return OutilsValues.contractHours(facts: facts, now: now, calendar: calendar)
+        case "pay":
+            let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+            return OutilsValues.pay(facts: facts, config: ArgentConfig.load(facts: facts, job: job), job: job, now: now, calendar: calendar, money: money)
+        case "school_timetable":
+            return OutilsValues.nextClass(classes, now: now, calendar: calendar)
+        case "availability_planner":
+            return OutilsValues.freeSlots(EchAvailabilityReader.statuses(facts: facts, offset: 1, active: active, now: now, calendar: calendar))
+        case "end_of_day_countdown":
+            return OutilsValues.endOfDay(facts: facts, now: now, calendar: calendar)
+        case "load_forecast":
+            return OutilsValues.nextWeekLoad(facts: facts, now: now, calendar: calendar)
+        case "leave":
+            return OutilsValues.nextLeave(facts: facts, now: now, calendar: calendar)
+        case "weekly_review":
+            return OutilsValues.toConfirm(facts: facts)
+        case "data_trust":
+            return OutilsValues.trust(facts: facts, now: now, calendar: calendar)
+        default:
+            return nil
+        }
+    }
+}

@@ -17,42 +17,41 @@ struct EmploiView: View {
     @State private var showNewEmployer: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Emploi") {
-            if modules.isActive("employment") {
-                activeContent
-            } else {
-                disabledContent
-            }
-        }
+        page
         .sheet(isPresented: $showNewEmployer) {
             EmployeurEditView(employer: nil)
         }
     }
 
-    // MARK: Module activé
-
     @ViewBuilder
-    private var activeContent: some View {
-        if employers.isEmpty {
-            PLTCard {
+    private var page: some View {
+        if !modules.isActive("employment") {
+            PLTScreen(title: "Emploi") { disabledContent }
+        } else if let lead = employers.first {
+            FonctionPage(title: "Emploi", hero: {
+                EmploiHero(employer: lead)
+            }, content: {
+                ForEach(employers) { (employer: Employer) in
+                    EmployerBlock(employer: employer, isLead: employer.uid == lead.uid)
+                }
+                if modules.isActive("multi_employer") {
+                    Button("Ajouter un autre employeur") { showNewEmployer = true }
+                        .buttonStyle(.pltSecondary)
+                }
+                if hasLinks { linksGroup }
+            })
+        } else {
+            PLTScreen(title: "Emploi") {
                 PLTEmptyState(symbol: "briefcase",
                               title: "Aucun employeur",
                               actionTitle: "Ajouter mon employeur",
                               action: { showNewEmployer = true })
+                if hasLinks { linksGroup }
             }
-        } else {
-            ForEach(employers) { (employer: Employer) in
-                EmployerBlock(employer: employer)
-            }
-            if modules.isActive("multi_employer") {
-                Button("Ajouter un autre employeur") { showNewEmployer = true }
-                    .buttonStyle(.pltSecondary)
-            }
-        }
-        if hasLinks {
-            linksGroup
         }
     }
+
+    // MARK: Module activé
 
     private var hasLinks: Bool {
         return modules.isActive("contract_hours") || modules.isActive("leave") || modules.isActive("pay")
@@ -86,12 +85,62 @@ struct EmploiView: View {
     // MARK: Module désactivé
 
     private var disabledContent: some View {
-        PLTCard {
-            PLTEmptyState(symbol: "briefcase",
-                          title: "Emploi est désactivé",
-                          actionTitle: "Activer Emploi",
-                          action: { modules.setEnabled("employment", true) })
+        PLTEmptyState(symbol: "briefcase",
+                      title: "Emploi est désactivé",
+                      actionTitle: "Activer Emploi",
+                      action: { modules.setEnabled("employment", true) })
+    }
+}
+
+/// Contrat affiché d'un employeur, et ses textes.
+private enum EmploiContrat {
+    /// Le contrat actif aujourd'hui, sinon le plus récent.
+    static func current(of employer: Employer, calendar: Calendar) -> Contract? {
+        let list: [Contract] = employer.contracts.sorted { (a: Contract, b: Contract) -> Bool in
+            return a.startDate > b.startDate
         }
+        let spans: [ContractSpan] = list.map { (c: Contract) -> ContractSpan in
+            return ContractSpan(id: c.uid, start: c.startDate, end: c.endDate)
+        }
+        if let index = ContractRules.activeIndex(in: spans, at: Date(), calendar: calendar) {
+            return list[index]
+        }
+        return list.first
+    }
+
+    static func hours(_ c: Contract) -> String {
+        if c.weeklyHours <= 0 { return "À renseigner" }
+        return DonneesText.glued("\(EmploiFormat.plain(c.weeklyHours)) h")
+    }
+
+    static func status(_ c: Contract, calendar: Calendar) -> ContractStatus {
+        return ContractRules.status(start: c.startDate, end: c.endDate, trialEnd: c.trialEndDate, now: Date(), calendar: calendar)
+    }
+}
+
+/// Tête d'Emploi : les heures du contrat en grand, puis le temps qu'il reste.
+private struct EmploiHero: View {
+    let employer: Employer
+
+    private var calendar: Calendar { return Calendar.current }
+
+    var body: some View {
+        if let c = EmploiContrat.current(of: employer, calendar: calendar) {
+            ReponseHero(label: employer.name, value: EmploiContrat.hours(c),
+                        note: "\(c.kind.title), \(EmploiContrat.status(c, calendar: calendar).title.lowercased())")
+            if let end = c.endDate { countdown(c, end: end) }
+        } else {
+            ReponseHero(label: employer.name, value: "Pas encore de contrat")
+        }
+    }
+
+    @ViewBuilder
+    private func countdown(_ c: Contract, end: Date) -> some View {
+        let text: String = ContractRules.countdownText(kind: c.kind, end: end, now: Date(), calendar: calendar) ?? ""
+        let ratio: Double = ContractRules.progress(start: c.startDate, end: end, now: Date(), calendar: calendar) ?? 0
+        PLTProgressTrack(fraction: ratio, tone: EmployerColorChoice.tone(forKey: employer.colorHex),
+                         summary: "Avancement du contrat, \(Int((ratio * 100).rounded())) pour cent")
+        PLTHeroCaption(text + ", le \(EmploiFormat.shortDate(end))")
     }
 }
 
@@ -102,6 +151,8 @@ private struct EmployerBlock: View {
     @Environment(\.palette) private var palette
 
     let employer: Employer
+    /// Vrai pour l'employeur déjà en tête d'écran : pas de carte en double.
+    let isLead: Bool
 
     @State private var route: ContratRoute? = nil
     @State private var showEditEmployer: Bool = false
@@ -117,26 +168,14 @@ private struct EmployerBlock: View {
         }
     }
 
-    /// Le contrat actif aujourd'hui, sinon le plus récent.
-    private var current: Contract? {
-        let list: [Contract] = sortedContracts
-        let spans: [ContractSpan] = list.map { (c: Contract) -> ContractSpan in
-            return ContractSpan(id: c.uid, start: c.startDate, end: c.endDate)
-        }
-        if let index = ContractRules.activeIndex(in: spans, at: Date(), calendar: calendar) {
-            return list[index]
-        }
-        return list.first
-    }
+    private var current: Contract? { return EmploiContrat.current(of: employer, calendar: calendar) }
 
     private var otherContracts: [Contract] {
         let currentUID: UUID? = current?.uid
         return sortedContracts.filter { (c: Contract) -> Bool in c.uid != currentUID }
     }
 
-    private func status(of c: Contract) -> ContractStatus {
-        return ContractRules.status(start: c.startDate, end: c.endDate, trialEnd: c.trialEndDate, now: Date(), calendar: calendar)
-    }
+    private func status(of c: Contract) -> ContractStatus { return EmploiContrat.status(c, calendar: calendar) }
 
     private func draft(of c: Contract) -> ContractDraft {
         return ContractDraft(kind: c.kind, startDate: c.startDate, endDate: c.endDate, weeklyHours: c.weeklyHours, hourlyGrossRate: c.hourlyGrossRate)
@@ -182,25 +221,18 @@ private struct EmployerBlock: View {
 
     private var employerSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ton employeur", actionTitle: "Modifier", action: { showEditEmployer = true })
+            PLTSectionHeader(title: isLead ? "Ton employeur" : employer.name, actionTitle: "Modifier", action: { showEditEmployer = true })
             if let c = current {
-                employerCard(c)
-            } else {
-                PLTCard {
-                    HStack(spacing: Theme.Spacing.s) {
-                        Circle()
-                            .fill(EmployerColorChoice.tone(forKey: employer.colorHex).color(palette))
-                            .frame(width: 12, height: 12)
-                            .accessibilityHidden(true)
-                        Text(employer.name)
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(palette.textPrimary)
-                    }
-                    PLTEmptyState(symbol: "doc.text",
-                                  title: "Pas encore de contrat",
-                                  actionTitle: "Ajouter mon contrat",
-                                  action: { route = ContratRoute(contract: nil, draft: nil) })
+                if isLead {
+                    if let trial = trialText(c, now: Date()) { CTNote(text: trial) }
+                } else {
+                    employerCard(c)
                 }
+            } else {
+                PLTEmptyState(symbol: "doc.text",
+                              title: "Pas encore de contrat",
+                              actionTitle: "Ajouter mon contrat",
+                              action: { route = ContratRoute(contract: nil, draft: nil) })
             }
         }
     }
@@ -235,12 +267,7 @@ private struct EmployerBlock: View {
                             .foregroundStyle(palette.textSecondary)
                     }
                     let ratio: Double = ContractRules.progress(start: c.startDate, end: end, now: now, calendar: calendar) ?? 0
-                    ProgressView(value: ratio)
-                        .tint(tone.color(palette))
-                        .scaleEffect(x: 1, y: 2, anchor: .center)
-                        .padding(.vertical, Theme.Spacing.xxs)
-                        .accessibilityLabel("Avancement du contrat")
-                        .accessibilityValue("\(Int((ratio * 100).rounded())) pour cent")
+                    PLTProgressTrack(fraction: ratio, tone: tone, summary: "Avancement du contrat, \(Int((ratio * 100).rounded())) pour cent")
                 }
             }
             if let trial = trialText(c, now: now) {
@@ -282,10 +309,7 @@ private struct EmployerBlock: View {
         }
     }
 
-    private func hoursText(_ c: Contract) -> String {
-        if c.weeklyHours <= 0 { return "À renseigner" }
-        return DonneesText.glued("\(EmploiFormat.plain(c.weeklyHours)) h")
-    }
+    private func hoursText(_ c: Contract) -> String { return EmploiContrat.hours(c) }
 
     private func rateText(_ c: Contract) -> String {
         guard let rate = c.hourlyGrossRate else { return "À renseigner" }

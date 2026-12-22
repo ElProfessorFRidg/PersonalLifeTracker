@@ -38,20 +38,12 @@ struct TrustReasonsList: View {
 
 /// Écran `data_trust` : est-ce que je peux me fier à mes chiffres ?
 struct DataTrustView: View {
-    @Environment(\.palette) private var palette
     @Query private var events: [DetectionEvent]
     @State private var showsMonth: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Fiabilité") {
-            Picker("Période", selection: $showsMonth) {
-                Text("Cette semaine").tag(false)
-                Text("Ce mois-ci").tag(true)
-            }
-            .pickerStyle(.segmented)
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
     }
 
@@ -60,29 +52,41 @@ struct DataTrustView: View {
         return showsMonth ? FactPeriods.month(now, calendar: Calendar.current) : FactPeriods.week(now, calendar: Calendar.current)
     }
 
-    @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         let report: TrustReport? = DataTrustRules.period(interval, facts: facts, now: Date(), calendar: Calendar.current)
-        if let report = report {
-            scoreCard(report)
-            if !report.reasons.isEmpty {
-                PLTSectionHeader(title: "À régler")
-                TrustReasonsList(reasons: report.reasons)
+        return PLTHeroScreen(title: "Fiabilité") {
+            Picker("Période", selection: $showsMonth) {
+                Text("Cette semaine").tag(false)
+                Text("Ce mois-ci").tag(true)
             }
-            daysSection(facts)
-        } else {
-            PLTEmptyState(symbol: "checkmark.shield", title: "Rien à mesurer", message: "Aucune session terminée sur la période.")
+            .pickerStyle(.segmented)
+            if let report = report {
+                gauge(report)
+            } else {
+                ToolHeadline("Aucune session terminée")
+            }
+        } content: {
+            if let report = report {
+                if !report.reasons.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        PLTSectionHeader(title: "À régler")
+                        TrustReasonsList(reasons: report.reasons)
+                    }
+                }
+                daysSection(facts)
+            }
+            placesSection(facts)
+            DOMention(text: "Calcul du score", detail: DataTrustRules.scale)
         }
-        placesSection(facts)
-        DOMention(text: "Calcul du score", detail: DataTrustRules.scale)
     }
 
-    private func scoreCard(_ report: TrustReport) -> some View {
-        PLTCard {
-            Text("\(report.score) %")
-                .font(.largeTitle.weight(.bold).monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-            ReliabilityBadge(report.level)
+    /// Sur 100, l'arc plein : tout est sûr.
+    private func gauge(_ report: TrustReport) -> some View {
+        PLTArcGauge(done: Double(report.score), target: 100, tone: .neutral, summary: "Score \(report.score) %, \(report.level.title)") {
+            VStack(spacing: Theme.Spacing.xs) {
+                PLTHeroFigure("\(report.score) %")
+                ReliabilityBadge(report.level)
+            }
         }
     }
 
@@ -92,19 +96,20 @@ struct DataTrustView: View {
         var id: Date { return day }
     }
 
-    @ViewBuilder
     private func daysSection(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let days: [DayScore] = FactPeriods.days(in: interval, calendar: calendar).reversed().compactMap { (day: Date) -> DayScore? in
             let one: DateInterval = FactPeriods.day(day, calendar: calendar)
             return DataTrustRules.period(one, facts: facts, now: Date(), calendar: calendar).map { DayScore(day: day, report: $0) }
         }
-        PLTSectionHeader(title: "Jour par jour")
-        PLTListGroup {
-            ForEach(days) { (item: DayScore) in
-                PLTRow(title: DonneesText.day(item.day, calendar: calendar),
-                       subtitle: item.report.reasons.isEmpty ? item.report.level.title : item.report.reasons.map { $0.text }.joined(separator: ", "),
-                       value: "\(item.report.score) %", showsSeparator: item.id != days.last?.id)
+        return VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Jour par jour")
+            PLTListGroup {
+                ForEach(days) { (item: DayScore) in
+                    PLTRow(title: DonneesText.day(item.day, calendar: calendar),
+                           subtitle: item.report.reasons.isEmpty ? item.report.level.title : item.report.reasons.map { $0.text }.joined(separator: ", "),
+                           value: "\(item.report.score) %", showsSeparator: item.id != days.last?.id)
+                }
             }
         }
     }
@@ -112,11 +117,13 @@ struct DataTrustView: View {
     @ViewBuilder
     private func placesSection(_ facts: AppFacts) -> some View {
         if !facts.places.isEmpty {
-            PLTSectionHeader(title: "Détection par lieu")
             let trust: [TrustEvent] = events.map { $0.trustEvent }
-            PLTListGroup {
-                ForEach(facts.places) { (place: PlaceFact) in
-                    placeRow(place, facts: facts, events: trust)
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "Détection par lieu")
+                PLTListGroup {
+                    ForEach(facts.places) { (place: PlaceFact) in
+                        placeRow(place, facts: facts, events: trust)
+                    }
                 }
             }
         }

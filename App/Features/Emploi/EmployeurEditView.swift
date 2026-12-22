@@ -65,9 +65,7 @@ struct EmployeurEditView: View {
             PLTSectionHeader(title: "Nom de l'employeur")
             TextField("Nom de l'employeur", text: $name)
                 .textInputAutocapitalization(.sentences)
-                .padding(.horizontal, Theme.Spacing.m)
-                .frame(minHeight: 44)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de l'employeur")
         }
     }

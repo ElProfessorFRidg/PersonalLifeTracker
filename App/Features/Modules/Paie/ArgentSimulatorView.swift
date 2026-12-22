@@ -44,22 +44,22 @@ private struct ArgentSimulatorBody: View {
         let currentHours: String = ArgentFormat.hours(result.current.seconds)
         let gapText: String = (gap >= 0 ? "+" : "") + money.text(gap)
         let label: String = "Semaine du " + ArgentPeriod.dayText(weekStart, calendar: ctx.calendar)
-        if !isChanged && result.current.seconds == 0 {
-            ArgentHeadline(label: label, value: "Aucune heure", note: "Ajoute un créneau pour voir ce qu'il rapporte.")
-        } else {
-            ArgentHeadline(label: label, value: money.about(result.simulated.netCents),
-                           note: isChanged ? "\(simulatedHours) au lieu de \(currentHours), soit \(gapText) net." : "\(currentHours), net estimé.")
-        }
-        Picker("Semaine", selection: $weekOffset) {
-            Text("Cette semaine").tag(0)
-            Text("La suivante").tag(1)
-        }
-        .pickerStyle(.segmented)
-        slotList
-        addCard
-        if result.simulated.seconds > 0 { breakdown(result.simulated) }
-        if isChanged || !data.scenarios.isEmpty { scenarios }
-        ArgentNote("Estimation avant impôt, sans les primes mensuelles.")
+        let isEmpty: Bool = !isChanged && result.current.seconds == 0
+        let note: String = isChanged ? "\(simulatedHours) au lieu de \(currentHours), \(gapText) net" : "\(currentHours), net estimé"
+        FonctionPage(title: "Et si ?", hero: {
+            ReponseHero(label: label, value: isEmpty ? "Aucune heure" : money.about(result.simulated.netCents), note: isEmpty ? nil : note)
+            Picker("Semaine", selection: $weekOffset) {
+                Text("Cette semaine").tag(0)
+                Text("La suivante").tag(1)
+            }
+            .pickerStyle(.segmented)
+        }, content: {
+            slotList
+            addCard
+            if result.simulated.seconds > 0 { breakdown(result.simulated) }
+            if isChanged || !data.scenarios.isEmpty { scenarios }
+            ArgentNote("Estimation avant impôt, sans les primes mensuelles.")
+        })
     }
 
     @ViewBuilder
@@ -101,11 +101,10 @@ private struct ArgentSimulatorBody: View {
     }
 
     private func breakdown(_ e: ArgentEstimate) -> some View {
-        PLTListGroup {
-            PLTRow(title: "Brut de base", value: money.about(e.baseGrossCents))
-            PLTRow(title: "Majorations", value: money.about(e.majorationCents))
-            PLTRow(title: "Primes par heure ou jour", value: money.about(e.premiumGrossCents + e.premiumNetCents),
-                   showsSeparator: false)
+        PLTTicket(resultLabel: "Net estimé", result: money.about(e.netCents)) {
+            PLTTicketLine(label: "Brut de base", value: money.about(e.baseGrossCents))
+            PLTTicketLine(label: "Majorations", value: money.about(e.majorationCents))
+            PLTTicketLine(label: "Primes par heure ou jour", value: money.about(e.premiumGrossCents + e.premiumNetCents))
         }
     }
 

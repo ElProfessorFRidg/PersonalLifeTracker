@@ -27,11 +27,16 @@ struct PaieTauxView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Taux horaires") {
-            historySection
+        let current: PayRate? = rates.first(where: { $0.effectiveDate <= Date() }) ?? rates.first
+        FonctionPage(title: "Taux horaires", hero: {
+            ReponseHero(label: "Brut par heure",
+                        value: current.map { PaieFormat.rateText(PayMath.decimal($0.hourlyGross), settings: settings) } ?? "Aucun taux",
+                        note: current.map { "À partir du \(PaieFormat.longDate($0.effectiveDate, calendar: calendar))" })
+        }, content: {
             actionsSection
+            historySection
             smicSection
-        }
+        })
         .sheet(item: $formRequest) { (request: PaieRateFormRequest) in
             PaieTauxFormView(request: request)
         }
@@ -49,9 +54,8 @@ struct PaieTauxView: View {
             if deleteFailed {
                 PLTBanner(kind: .error, title: "Taux pas supprimé, réessaie")
             }
-            if list.isEmpty {
-                CTNote(text: "Aucun taux")
-            } else {
+            if !list.isEmpty {
+                PLTSectionHeader(title: "Historique")
                 PLTListGroup {
                     ForEach(0..<list.count, id: \.self) { i in
                         rateRow(list, index: i)
@@ -117,7 +121,7 @@ struct PaieTauxView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTListGroup {
                 PLTRow(title: "SMIC horaire brut",
-                       subtitle: smic.isOverride ? "Modifié par toi" : "Au \(date), \(SmicReference.sourceName). À vérifier",
+                       subtitle: smic.isOverride ? "Modifié par toi" : "Au \(date). À vérifier",
                        value: PaieFormat.rateText(smic.hourlyGross, settings: settings),
                        showsSeparator: smic.isOverride)
                 if smic.isOverride {
@@ -125,6 +129,10 @@ struct PaieTauxView: View {
                            showsSeparator: false,
                            action: { smicOverride = 0 })
                 }
+            }
+            if let url = URL(string: SmicReference.sourceURL) {
+                Link("Source : \(SmicReference.sourceName)", destination: url)
+                    .buttonStyle(.pltText)
             }
         }
     }

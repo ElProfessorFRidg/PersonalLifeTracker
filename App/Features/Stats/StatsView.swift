@@ -1,19 +1,69 @@
 import SwiftUI
 import SwiftData
 
-/// Onglet Statistiques (prototype 60_stats.html) : totaux de taf et de cours sur une semaine ou un mois,
-/// graphique jour par jour à l'échelle, base heures pleines ou exacte. Les calculs sont dans StatsAggregator.
+/// Les trois pages de Stats.
+enum StatsSection: String, CaseIterable, Identifiable {
+    case week
+    case month
+    case pay
+
+    var id: String { return rawValue }
+
+    var title: String {
+        switch self {
+        case .week: return "Semaine"
+        case .month: return "Mois"
+        case .pay: return "Paie"
+        }
+    }
+
+    /// Période du calcul d'heures (la paie se calcule au mois).
+    var period: StatsPeriod { return self == .week ? .week : .month }
+}
+
+/// Onglet Statistiques : la semaine en cadran, le mois en net cumulé, et la paie. Les calculs sont dans StatsAggregator,
+/// StatsWeekPlan et PayCalculator.
 struct StatsView: View {
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
+    @Query(sort: \Contract.startDate, order: .reverse) private var contracts: [Contract]
+    @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
+    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
+    @AppStorage(PayPreferences.Key.netRatio) private var netRatio: Double = PayPreferences.defaultNetRatio
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hideAmounts: Bool = false
 
-    @State private var period: StatsPeriod = .week
+    @State private var chosen: StatsSection = .week
     /// 0 = la période en cours, -1 = la précédente, etc.
     @State private var offset: Int = 0
+    /// Activité du graphique, quand il y a du taf et des cours.
+    @State private var charted: ActivityType = .work
+    @State private var revealed: Bool = false
 
     private var calendar: Calendar { return Calendar.current }
+
+    var body: some View {
+        if section == .pay {
+            PaiePage(isRoot: true, tone: tone) { header }
+        } else {
+            hoursPage
+        }
+    }
+
+    // MARK: Données
+
+    /// Paie éteinte entre-temps : retour au mois.
+    private var section: StatsSection {
+        return chosen == .pay && !modules.isActive("pay") ? .month : chosen
+    }
+
+    private var period: StatsPeriod { return section.period }
+
+    /// Couleur de la session en cours, neutre sinon.
+    private var tone: PLTTone {
+        return sessions.last(where: { $0.endDate == nil })?.activity.tone ?? .neutral
+    }
 
     private var inputs: [DaySessionInput] {
         let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
@@ -29,244 +79,335 @@ struct StatsView: View {
         return StatsAggregator.shifted(reference: Date(), period: period, by: offset, calendar: calendar)
     }
 
-    private var result: StatsResult {
-        return StatsAggregator.aggregate(period: period, reference: reference, inputs: inputs,
-                                         base: settings.calculationBase, now: Date(), calendar: calendar)
+    private func aggregate(_ day: Date, _ inputs: [DaySessionInput], now: Date) -> StatsResult {
+        return StatsAggregator.aggregate(period: period, reference: day, inputs: inputs,
+                                         base: settings.calculationBase, now: now, calendar: calendar)
     }
 
-    private var previousResult: StatsResult {
-        let before: Date = StatsAggregator.shifted(reference: reference, period: period, by: -1, calendar: calendar)
-        return StatsAggregator.aggregate(period: period, reference: before, inputs: inputs,
-                                         base: settings.calculationBase, now: Date(), calendar: calendar)
+    private func unconfirmedCount(_ r: StatsResult) -> Int {
+        return sessions.filter { (s: WorkSession) -> Bool in
+            !s.isConfirmed && s.startDate < r.end && (s.endDate ?? Date()) > r.start
+        }.count
     }
 
-    private var baseBinding: Binding<CalculationBase> {
-        return Binding<CalculationBase>(get: { settings.calculationBase }, set: { settings.calculationBase = $0 })
-    }
-
-    private var periodBinding: Binding<StatsPeriod> {
-        return Binding<StatsPeriod>(get: { period }, set: { newValue in
-            period = newValue
-            offset = 0
+    /// Contrat du jour regardé : aujourd'hui, ou le dernier jour d'une semaine passée.
+    private func contract(on day: Date) -> Contract? {
+        let start: Date = calendar.startOfDay(for: day)
+        return contracts.first(where: { (c: Contract) -> Bool in
+            if calendar.startOfDay(for: c.startDate) > start { return false }
+            guard let end = c.endDate else { return true }
+            return calendar.startOfDay(for: end) >= start
         })
     }
 
-    private var unconfirmedCount: Int {
-        let r: StatsResult = result
-        var n: Int = 0
-        for s in sessions where !s.isConfirmed {
-            let end: Date = s.endDate ?? Date()
-            if s.startDate < r.end && end > r.start { n += 1 }
-        }
-        return n
+    private func plan(_ r: StatsResult, activity: ActivityType, now: Date) -> StatsWeekPlan {
+        let lastDay: Date = calendar.date(byAdding: .day, value: -1, to: r.end) ?? now
+        let day: Date = min(now, lastDay)
+        let current: Contract? = activity == .work ? contract(on: day) : nil
+        let employerUID: UUID? = current?.employer?.uid
+        let facts: [ShiftFact] = shifts
+            .filter { (s: PlannedShift) -> Bool in
+                if s.end <= now || s.start >= r.end { return false }
+                // Taf d'un autre employeur : pas dans ce contrat.
+                if current == nil || s.employerUID == nil { return true }
+                return s.employerUID == employerUID
+            }
+            .map { (s: PlannedShift) -> ShiftFact in
+                ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity)
+            }
+        let remaining: [Int] = StatsWeekPlan.remaining(days: r.days.map { $0.day }, shifts: facts, activity: activity, now: now, calendar: calendar)
+        let done: Int = activity == .work ? r.workSeconds : r.studySeconds
+        return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: quota(current, on: day))
     }
 
-    var body: some View {
-        let current: StatsResult = result
-        return PLTScreen(title: "Statistiques", hidesNavigationBar: true) {
-            PLTRootHeader(eyebrow: "Tes heures", title: "Statistiques") {
-                NavigationLink {
-                    ReglagesView()
-                } label: {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(palette.accent)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(palette.surface))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Réglages")
-            }
-            controls
-            if current.isEmpty {
-                emptySection
-                if unconfirmedCount > 0 { unconfirmedLink }
+    /// Même quota que Mon contrat, réduit la semaine où le contrat commence ou finit.
+    private func quota(_ contract: Contract?, on day: Date) -> Int? {
+        guard let c = contract, c.weeklyHours > 0 else { return nil }
+        let input: HoursContractInput = HoursContractInput(weeklyMinutes: Int((c.weeklyHours * 60).rounded()), start: c.startDate, end: c.endDate)
+        let report: ContractHoursReport = ContractHoursBalance.report(contract: input, sessions: [], planned: [], today: day,
+                                                                      rule: .unknown, calendar: calendar)
+        return report.current.map { $0.quotaMinutes * 60 }
+    }
+
+    /// Le mois de paie, nil sans module, contrat ou taux.
+    private func pay(_ monthStart: Date, now: Date) -> PaieMois? {
+        guard modules.isActive("pay"), let contract = PaieMois.defaultContract(contracts, today: now),
+              !PaieData.rateEntries(contract: contract, payRates: payRates).isEmpty else { return nil }
+        return PaieMois.compute(contract: contract, sessions: sessions, payRates: payRates, shifts: shifts, monthStart: monthStart,
+                                base: settings.calculationBase, netRatio: netRatio, now: now, calendar: calendar)
+    }
+
+    // MARK: Page des heures
+
+    private var hoursPage: some View {
+        let now: Date = Date()
+        let confirmed: [DaySessionInput] = inputs
+        let r: StatsResult = aggregate(reference, confirmed, now: now)
+        let before: StatsResult = aggregate(StatsAggregator.shifted(reference: reference, period: period, by: -1, calendar: calendar), confirmed, now: now)
+        let work: StatsWeekPlan = plan(r, activity: .work, now: now)
+        let study: StatsWeekPlan = plan(r, activity: .education, now: now)
+        let mois: PaieMois? = pay(PaieView.firstOfMonth(r.start < now && now < r.end ? now : r.start), now: now)
+        return PLTHeroScreen(title: "Stats", isRoot: true, tone: tone, hero: {
+            header
+            periodNav
+            if section == .week {
+                weekHero(r, work: work, study: study)
             } else {
-                totalsSection(current)
-                chartSection(current)
-                averagesSection(current)
-                evolutionSection(current)
+                monthHero(r, mois: mois)
             }
-            footerSection
+        }, content: {
+            if r.isEmpty && work.remainingSeconds == 0 && study.remainingSeconds == 0 {
+                CTEmpty(symbol: "chart.bar", title: "Aucune session confirmée")
+            } else {
+                chart(r, work: work, study: study, now: now)
+            }
+            if let mois = mois, mois.detail.month.hasAnySession { payCard(mois) }
+            if !r.isEmpty { details(r, before: before) }
+            notes(r)
+            basePicker
+        })
+    }
+
+    // MARK: Tête
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            PLTRootHeader(title: "Stats") {
+                headerIcons
+            }
+            Picker("Page", selection: sectionBinding) {
+                ForEach(StatsSection.allCases.filter { $0 != .pay || modules.isActive("pay") }) { (s: StatsSection) in
+                    Text(s.title).tag(s)
+                }
+            }
+            .pickerStyle(.segmented)
         }
     }
 
-    // MARK: Contrôles
+    @ViewBuilder
+    private var headerIcons: some View {
+        if modules.isActive("pay") && section != .week {
+            Button {
+                hideAmounts.toggle()
+                revealed = false
+            } label: {
+                PLTHeroIcon(systemName: hideAmounts ? "eye.slash.fill" : "eye.fill")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(hideAmounts ? "Afficher les montants" : "Masquer les montants")
+        }
+        if modules.isActive("share_summary") && section != .pay {
+            ShareLink(item: shareText) {
+                PLTHeroIcon(systemName: "square.and.arrow.up")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Partager mes heures")
+        }
+        NavigationLink {
+            ReglagesView()
+        } label: {
+            PLTHeroIcon(systemName: "gearshape")
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Réglages")
+    }
 
-    private var controls: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Picker("Période", selection: periodBinding) {
-                ForEach(StatsPeriod.allCases) { p in
-                    Text(p.title).tag(p)
-                }
-            }
-            .pickerStyle(.segmented)
+    private var sectionBinding: Binding<StatsSection> {
+        return Binding<StatsSection>(get: { section }, set: { (value: StatsSection) in
+            chosen = value
+            offset = 0
+            revealed = false
+        })
+    }
 
-            DOPeriodNav(title: periodTitle,
-                        previousLabel: period == .week ? "Semaine précédente" : "Mois précédent",
-                        nextLabel: period == .week ? "Semaine suivante" : "Mois suivant",
-                        canGoForward: offset < 0) { (delta: Int) in
-                offset = min(0, offset + delta)
-            }
-            Picker("Base de calcul", selection: baseBinding) {
-                ForEach(CalculationBase.allCases) { b in
-                    Text(b.title).tag(b)
-                }
-            }
-            .pickerStyle(.segmented)
-            .accessibilityHint("En heures pleines, 17:56 compte comme 18:00")
+    private var periodNav: some View {
+        DOPeriodNav(title: periodTitle,
+                    previousLabel: period == .week ? "Semaine précédente" : "Mois précédent",
+                    nextLabel: period == .week ? "Semaine suivante" : "Mois suivant",
+                    canGoForward: offset < 0) { (delta: Int) in
+            offset = min(0, offset + delta)
+            revealed = false
         }
     }
 
     private var periodTitle: String {
         let r: (start: Date, end: Date) = StatsAggregator.range(period: period, reference: reference, calendar: calendar)
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
         switch period {
         case .month:
-            f.dateFormat = "LLLL yyyy"
-            let text: String = f.string(from: r.start)
-            return text.prefix(1).uppercased() + String(text.dropFirst())
+            return PaieFormat.monthTitle(r.start, calendar: calendar)
         case .week:
+            if offset == 0 { return "Cette semaine" }
             let last: Date = calendar.date(byAdding: .day, value: -1, to: r.end) ?? r.end
             let sameMonth: Bool = calendar.component(.month, from: r.start) == calendar.component(.month, from: last)
-            if sameMonth {
-                f.dateFormat = "d"
-                let a: String = f.string(from: r.start)
-                f.dateFormat = "d MMMM"
-                return DonneesText.ordinal("Du \(a) au \(f.string(from: last))")
-            }
-            f.dateFormat = "d MMM"
-            return DonneesText.ordinal("Du \(f.string(from: r.start)) au \(f.string(from: last))")
+            let from: String = Formatting.formatter(sameMonth ? "d" : "d MMM", calendar: calendar).string(from: r.start)
+            let to: String = Formatting.formatter(sameMonth ? "d MMMM" : "d MMM", calendar: calendar).string(from: last)
+            return DonneesText.ordinal("Du \(from) au \(to)")
         }
     }
 
-    // MARK: Vide
-
-    private var emptySection: some View {
-        PLTEmptyState(symbol: "chart.bar", title: "Rien sur cette période", message: "Aucune session de taf ou de cours confirmée.")
-    }
-
-    // MARK: Totaux
-
-    /// L'écart avec l'exact, seulement quand la base arrondit.
-    private func note(exact: Int) -> String? {
-        if settings.calculationBase != .fullHours { return nil }
-        return DonneesText.glued("Exact \(Formatting.duration(seconds: exact))")
-    }
-
-    private func totalsSection(_ r: StatsResult) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                StatTile(label: "Taf", value: DonneesText.glued(Formatting.duration(seconds: r.workSeconds)),
-                         note: note(exact: r.workExactSeconds), tone: .work)
-                StatTile(label: "Cours", value: DonneesText.glued(Formatting.duration(seconds: r.studySeconds)),
-                         note: note(exact: r.studyExactSeconds), tone: .study)
-            }
-            if r.hasLive {
-                DOMention(text: "Session en cours comprise.")
-            }
-            if r.hasProvisional {
-                DOMention(text: "Une heure reste à choisir, comptée exacte en attendant.")
-            }
-            if unconfirmedCount > 0 {
-                unconfirmedLink
-            }
+    /// Le cadran du taf, ou celui des cours quand il n'y a pas de taf du tout.
+    @ViewBuilder
+    private func weekHero(_ r: StatsResult, work: StatsWeekPlan, study: StatsWeekPlan) -> some View {
+        let showsStudy: Bool = work.plannedSeconds == 0 && work.targetSeconds == nil && study.plannedSeconds > 0
+        SemaineCadran(plan: showsStudy ? study : work, tone: showsStudy ? .study : .work, isFinished: offset < 0)
+        if r.studySeconds > 0 && !showsStudy {
+            PLTHeroCaption(DonneesText.glued("Cours \(Formatting.duration(seconds: r.studySeconds))"))
+                .frame(maxWidth: .infinity)
         }
     }
 
-    private var unconfirmedLink: some View {
-        NavigationLink {
-            SessionsView()
-        } label: {
-            PLTListGroup {
-                PLTRow(title: "Pas comptées", value: "\(unconfirmedCount) à confirmer", showsChevron: true, showsSeparator: false)
-            }
+    @ViewBuilder
+    private func monthHero(_ r: StatsResult, mois: PaieMois?) -> some View {
+        if let mois = mois, mois.detail.month.hasAnySession {
+            PaieNetHero(revealed: $revealed, mois: mois, settings: settings, monthTitle: periodTitle)
+        } else {
+            ReponseHero(label: "Taf", value: Formatting.duration(seconds: r.workSeconds),
+                        note: r.studySeconds > 0 ? DonneesText.glued("Cours \(Formatting.duration(seconds: r.studySeconds))") : nil)
         }
-        .buttonStyle(.plain)
     }
 
-    // MARK: Graphique
+    // MARK: Jour par jour
 
-    private func chartSection(_ r: StatsResult) -> some View {
-        let axis: Int = StatsAggregator.axisHours(maxDaySeconds: r.maxDaySeconds)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Jour par jour")
-            PLTCard {
-                StatsBarChart(days: r.days, axisHours: axis, isMonth: period == .month, calendar: calendar, now: Date())
-                HStack(spacing: Theme.Spacing.m) {
-                    legendItem(color: palette.work, text: "Taf")
-                    legendItem(color: palette.study, text: "Cours")
-                    if r.hasLive {
-                        liveLegend
-                    }
+    private func items(_ r: StatsResult, plan: StatsWeekPlan, activity: ActivityType, now: Date) -> [PLTBarItem] {
+        let isWeek: Bool = period == .week
+        return r.days.indices.map { (index: Int) -> PLTBarItem in
+            let day: StatsDay = r.days[index]
+            let done: Int = activity == .work ? day.workSeconds : day.studySeconds
+            let left: Int = plan.remainingByDay.indices.contains(index) ? plan.remainingByDay[index] : 0
+            let weekday: String = BilansStats.weekdayNames[BilansStats.weekdayIndex(day.day, calendar: calendar) - 1]
+            let name: String = isWeek ? DonneesText.capitalized(weekday) : Formatting.dayTitle(day.day, calendar: calendar)
+            var text: String = done > 0 || left == 0 ? DonneesText.glued(Formatting.duration(seconds: done)) : ""
+            if left > 0 { text += (text.isEmpty ? "" : ", ") + "prévu " + DonneesText.glued(Formatting.duration(seconds: left)) }
+            return PLTBarItem(id: index, label: isWeek ? String(weekday.prefix(3)).capitalized : "", done: Double(done), planned: Double(left),
+                              isCurrent: calendar.isDate(day.day, inSameDayAs: now), summary: "\(name), \(text)")
+        }
+    }
+
+    private func chart(_ r: StatsResult, work: StatsWeekPlan, study: StatsWeekPlan, now: Date) -> some View {
+        let hasStudy: Bool = study.plannedSeconds > 0
+        let hasWork: Bool = work.plannedSeconds > 0
+        let activity: ActivityType = hasStudy && (charted == .education || !hasWork) ? .education : .work
+        let list: [PLTBarItem] = items(r, plan: activity == .work ? work : study, activity: activity, now: now)
+        return BarresCarte(title: "Par jour", items: list, tone: activity.tone) {
+            if period == .month {
+                HStack {
+                    Text("1er")
+                    Spacer()
+                    Text("\(list.count)")
                 }
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityHidden(true)
             }
+            if hasStudy && hasWork {
+                Picker("Activité", selection: $charted) {
+                    Text("Taf").tag(ActivityType.work)
+                    Text("Cours").tag(ActivityType.education)
+                }
+                .pickerStyle(.segmented)
+            }
         }
+        // Une autre période repart du jour par défaut.
+        .id("\(section.rawValue)\(offset)")
     }
 
-    private var liveLegend: some View {
-        HStack(spacing: Theme.Spacing.xs) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .strokeBorder(palette.textSecondary, lineWidth: 1.5)
-                .frame(width: 12, height: 12)
-            Text("En cours")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-        }
-    }
+    // MARK: Argent
 
-    private func legendItem(color: Color, text: String) -> some View {
-        HStack(spacing: Theme.Spacing.xs) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(color)
-                .frame(width: 12, height: 12)
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
-        }
-    }
-
-    // MARK: Moyennes et évolution
-
-    private func averagesSection(_ r: StatsResult) -> some View {
-        let workAvg: Int = StatsAggregator.averagePerActiveDay(totalSeconds: r.workSeconds, activeDays: r.workDayCount)
-        let studyAvg: Int = StatsAggregator.averagePerActiveDay(totalSeconds: r.studySeconds, activeDays: r.studyDayCount)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Moyenne par jour")
-            PLTListGroup {
-                PLTRow(symbol: ActivityType.work.symbolName, tone: .work,
-                       title: "Taf",
-                       subtitle: "Sur \(DonneesText.plural(r.workDayCount, "jour travaillé", "jours travaillés"))",
-                       value: r.workDayCount == 0 ? "0 h" : Formatting.duration(seconds: workAvg))
-                PLTRow(symbol: ActivityType.education.symbolName, tone: .study,
-                       title: "Cours",
-                       subtitle: "Sur \(DonneesText.plural(r.studyDayCount, "jour de cours", "jours de cours"))",
-                       value: r.studyDayCount == 0 ? "0 h" : Formatting.duration(seconds: studyAvg),
-                       showsSeparator: false)
+    /// Semaine : le net du mois, qui ouvre la page Mois. Mois : le ticket court.
+    @ViewBuilder
+    private func payCard(_ mois: PaieMois) -> some View {
+        let money: PaieMontants = PaieMontants(settings: settings, isMasked: hideAmounts && !revealed)
+        let d: PayDetailResult = mois.detail
+        if section == .week {
+            Button { sectionBinding.wrappedValue = .month } label: {
+                PLTCard {
+                    HStack(spacing: Theme.Spacing.s) {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                            Text(PaieFormat.monthTitle(monthDate(d.month), calendar: calendar))
+                                .font(.system(.headline, design: .rounded))
+                            Text("net estimé")
+                                .font(.subheadline)
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                        Spacer(minLength: Theme.Spacing.s)
+                        GrandChiffre(money.about(d.netCents), size: 30)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Ouvre le mois")
+        } else {
+            PLTTicket(resultLabel: "Net estimé", result: money.about(d.netCents)) {
+                PLTTicketLine(label: "Heures comptées", value: Formatting.duration(seconds: d.month.retainedSeconds))
+                PLTTicketLine(label: "Brut estimé", value: money.about(d.grossCents))
+                PLTTicketLine(label: "Net sur brut", value: "x " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatio)))
             }
         }
     }
 
-    private func evolutionSection(_ r: StatsResult) -> some View {
-        let prev: StatsResult = previousResult
+    private func monthDate(_ month: PayMonthResult) -> Date {
+        return calendar.date(from: DateComponents(year: month.year, month: month.month, day: 1)) ?? Date()
+    }
+
+    // MARK: Détails
+
+    /// Total, exact, moyenne et écart, une ligne par activité.
+    private func details(_ r: StatsResult, before: StatsResult) -> some View {
         let what: String = period == .week ? "la semaine d'avant" : "le mois d'avant"
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Par rapport à \(what)")
-            if offset == 0 {
-                DOMention(text: "Période pas encore finie.")
-            }
+            PLTSectionHeader(title: "Détails")
             PLTListGroup {
-                PLTRow(symbol: ActivityType.work.symbolName, tone: .work,
-                       title: "Taf",
-                       value: StatsAggregator.signedDuration(seconds: r.workSeconds - prev.workSeconds))
-                PLTRow(symbol: ActivityType.education.symbolName, tone: .study,
-                       title: "Cours",
-                       value: StatsAggregator.signedDuration(seconds: r.studySeconds - prev.studySeconds),
-                       showsSeparator: false)
+                PLTRow(symbol: ActivityType.work.symbolName, tone: .work, title: "Taf",
+                       subtitle: average(total: r.workSeconds, exact: r.workExactSeconds, days: r.workDayCount),
+                       value: Formatting.duration(seconds: r.workSeconds))
+                PLTRow(symbol: ActivityType.education.symbolName, tone: .study, title: "Cours",
+                       subtitle: average(total: r.studySeconds, exact: r.studyExactSeconds, days: r.studyDayCount),
+                       value: Formatting.duration(seconds: r.studySeconds))
+                PLTRow(title: "Taf, face à \(what)", subtitle: offset == 0 ? "Période pas encore finie" : nil,
+                       value: StatsAggregator.signedDuration(seconds: r.workSeconds - before.workSeconds))
+                PLTRow(title: "Cours, face à \(what)", subtitle: offset == 0 ? "Période pas encore finie" : nil,
+                       value: StatsAggregator.signedDuration(seconds: r.studySeconds - before.studySeconds), showsSeparator: false)
+            }
+        }
+    }
+
+    /// « 5 h 24 par jour, sur 2 jours. Exact 10 h 41 » : l'exact seulement quand la base arrondit.
+    private func average(total: Int, exact: Int, days: Int) -> String? {
+        if days == 0 { return nil }
+        let mean: Int = StatsAggregator.averagePerActiveDay(totalSeconds: total, activeDays: days)
+        let text: String = "\(DonneesText.glued(Formatting.duration(seconds: mean))) par jour, sur \(DonneesText.plural(days, "jour", "jours"))"
+        if settings.calculationBase != .fullHours { return text }
+        return text + ". Exact " + DonneesText.glued(Formatting.duration(seconds: exact))
+    }
+
+    @ViewBuilder
+    private func notes(_ r: StatsResult) -> some View {
+        let waiting: Int = unconfirmedCount(r)
+        if waiting > 0 {
+            NavigationLink {
+                SessionsView()
+            } label: {
+                PLTListGroup {
+                    PLTRow(title: "Pas comptées", value: "\(waiting) à confirmer", showsChevron: true, showsSeparator: false)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        if r.hasLive {
+            DOMention(text: "Session en cours comprise.")
+        }
+        if r.hasProvisional {
+            DOMention(text: "Une heure reste à choisir, comptée exacte en attendant.")
+        }
+    }
+
+    private var basePicker: some View {
+        PLTCard {
+            PLTPickerRow("Base de calcul", selection: Binding<CalculationBase>(get: { settings.calculationBase },
+                                                                              set: { settings.calculationBase = $0 })) {
+                ForEach(CalculationBase.allCases) { (b: CalculationBase) in
+                    Text(b.title).tag(b)
+                }
             }
         }
     }
@@ -275,178 +416,5 @@ struct StatsView: View {
     private var shareText: String {
         return HoursSummaryText.build(period: period, reference: reference, inputs: inputs,
                                       base: settings.calculationBase, now: Date(), calendar: calendar)
-    }
-
-    private var footerSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if modules.isActive("share_summary") {
-                ShareLink(item: shareText) {
-                    Label("Partager mes heures", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.pltSecondary)
-                .accessibilityLabel("Partager mes heures")
-            }
-        }
-    }
-}
-
-/// Barres empilées taf (bas) et cours (haut), à l'échelle de l'axe. Dessiné avec des formes SwiftUI.
-struct StatsBarChart: View {
-    @Environment(\.palette) private var palette
-
-    let days: [StatsDay]
-    let axisHours: Int
-    let isMonth: Bool
-    let calendar: Calendar
-    let now: Date
-
-    private let plotHeight: CGFloat = 150
-    private let axisWidth: CGFloat = 34
-
-    private var gap: CGFloat { return isMonth ? 2 : 6 }
-
-    private var tickHours: [Int] {
-        let step: Int = axisHours <= 10 ? 2 : 4
-        var list: [Int] = []
-        var h: Int = 0
-        while h <= axisHours {
-            list.append(h)
-            h += step
-        }
-        return list
-    }
-
-    private static let weekdayNames: [String] = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
-
-    private func weekdayName(_ day: Date) -> String {
-        let weekday: Int = calendar.component(.weekday, from: day)
-        return StatsBarChart.weekdayNames[(weekday + 5) % 7]
-    }
-
-    private func dayNumber(_ day: Date) -> Int {
-        return calendar.component(.day, from: day)
-    }
-
-    private func isToday(_ day: Date) -> Bool {
-        return calendar.isDate(day, inSameDayAs: now)
-    }
-
-    private func compactValue(_ seconds: Int) -> String {
-        if seconds <= 0 { return "0" }
-        return Formatting.duration(seconds: seconds).replacingOccurrences(of: " ", with: "\u{00A0}")
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.xs) {
-            axisColumn
-            VStack(spacing: Theme.Spacing.xs) {
-                plot
-                labels
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Heures par jour. " + StatsAggregator.accessibilitySummary(days: days, calendar: calendar))
-    }
-
-    private var axisColumn: some View {
-        ZStack(alignment: .bottomTrailing) {
-            ForEach(tickHours, id: \.self) { h in
-                Text("\(h) h")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-                    .offset(y: tickOffset(h) + 6)
-            }
-        }
-        .frame(width: axisWidth, height: plotHeight, alignment: .bottomTrailing)
-    }
-
-    /// Décalage vertical (négatif vers le haut) d'une graduation depuis le bas du graphique.
-    private func tickOffset(_ hour: Int) -> CGFloat {
-        let fraction: Double = axisHours > 0 ? Double(hour) / Double(axisHours) : 0
-        return -CGFloat(fraction) * plotHeight
-    }
-
-    private var plot: some View {
-        ZStack(alignment: .bottom) {
-            ForEach(tickHours, id: \.self) { h in
-                Rectangle()
-                    .fill(palette.separator)
-                    .frame(height: 1)
-                    .offset(y: tickOffset(h))
-            }
-            HStack(alignment: .bottom, spacing: gap) {
-                ForEach(0..<days.count, id: \.self) { i in
-                    column(days[i])
-                }
-            }
-        }
-        .frame(height: plotHeight)
-    }
-
-    private func barHeight(_ seconds: Int) -> CGFloat {
-        if seconds <= 0 { return 0 }
-        let h: CGFloat = CGFloat(StatsAggregator.barFraction(seconds: seconds, axisHours: axisHours)) * plotHeight
-        return max(3, h)
-    }
-
-    private func column(_ day: StatsDay) -> some View {
-        VStack(spacing: 1) {
-            Spacer(minLength: 0)
-            bar(height: barHeight(day.studySeconds), color: palette.study, soft: palette.studySoft, live: day.studyHasLive)
-            bar(height: barHeight(day.workSeconds), color: palette.work, soft: palette.workSoft, live: day.workHasLive)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private func bar(height: CGFloat, color: Color, soft: Color, live: Bool) -> some View {
-        if height > 0 {
-            if live {
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(soft)
-                    .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(color, lineWidth: 1.5))
-                    .frame(maxWidth: 18)
-                    .frame(height: height)
-            } else {
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(color)
-                    .frame(maxWidth: 18)
-                    .frame(height: height)
-            }
-        }
-    }
-
-    private var labels: some View {
-        HStack(alignment: .top, spacing: gap) {
-            ForEach(0..<days.count, id: \.self) { i in
-                labelColumn(days[i], index: i)
-            }
-        }
-    }
-
-    private func labelColumn(_ day: StatsDay, index: Int) -> some View {
-        let number: Int = dayNumber(day.day)
-        let showNumber: Bool = !isMonth || number % 2 == 1 || isToday(day.day)
-        return VStack(spacing: 2) {
-            if !isMonth {
-                Text(weekdayName(day.day))
-                    .font(.caption2)
-                    .foregroundStyle(palette.textSecondary)
-            }
-            Text(showNumber ? "\(number)" : " ")
-                .font(.caption2.weight(.semibold).monospacedDigit())
-                .foregroundStyle(isToday(day.day) ? palette.accent : palette.textPrimary)
-            if !isMonth {
-                Text(compactValue(day.workSeconds))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(day.workSeconds > 0 ? palette.work : palette.textTertiary)
-                Text(compactValue(day.studySeconds))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(day.studySeconds > 0 ? palette.study : palette.textTertiary)
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .frame(maxWidth: .infinity)
     }
 }

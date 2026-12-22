@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// « À savoir » : les messages les plus utiles des modules actifs, trois au plus, le reste derrière « Tout voir ».
+/// « À savoir » : les messages les plus utiles des modules actifs, deux au plus, le reste derrière « Tout voir ».
 struct NudgesSection: View {
+    /// Modules dont l'Accueil dit déjà la même chose.
+    var hiddenModules: Set<String> = []
+
     @AppStorage("plt.nudges.dismissed") private var dismissedRaw: String = ""
     @Environment(ModuleStore.self) private var modules
     @State private var showAll: Bool = false
 
-    static let visibleCount: Int = 3
+    static let visibleCount: Int = 2
     /// Au-delà, les plus anciens identifiants masqués sont oubliés.
     static let memory: Int = 200
 
@@ -24,7 +27,7 @@ struct NudgesSection: View {
 
     @ViewBuilder
     private func section(facts: AppFacts, now: Date) -> some View {
-        let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
+        let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) && !hiddenModules.contains($0) })
         let all: [ModuleNudge] = NudgeRanking.ranked(
             ModuleScreens.nudges(facts: facts, active: active, now: now, calendar: Calendar.current),
             dismissed: Set(dismissed))

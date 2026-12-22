@@ -13,12 +13,18 @@ struct CTContractCheckView: View {
     @State private var saved: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Avant de signer") {
+        let total: Int = ContratDocs.checklist.count
+        let present: Int = ContratDocs.checklist.filter { statuses[$0.id] == "present" }.count
+        FonctionPage(title: "Avant de signer", hero: {
+            ReponseHero(label: "Dans le contrat", value: present == total ? "Tout est présent" : "\(present) sur \(total)",
+                        note: present == total ? nil : "points présents")
+            PLTSegmentBar(done: present, total: total)
+        }, content: {
+            checklistCard
             rateCard
             trialCard
-            checklistCard
             questionsCard
-        }
+        })
     }
 
     private var rate: Double? {
@@ -66,7 +72,7 @@ struct CTContractCheckView: View {
         PLTCard {
             Text("Dans le contrat ?").font(.headline)
             ForEach(ContratDocs.checklist, id: \.id) { item in
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     Text(item.title).font(.subheadline)
                     Picker(item.title, selection: status(item.id)) {
                         Text("Présent").tag("present")

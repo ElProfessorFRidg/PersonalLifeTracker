@@ -2,7 +2,17 @@ import SwiftUI
 import SwiftData
 import MapKit
 
-/// Écran `lieu` (détail). Poussé dans la NavigationStack de l'onglet : pas de NavigationStack propre.
+/// Feuilles ouvertes depuis la fiche d'un lieu.
+private enum LieuSheet: String, Identifiable {
+    case rename
+    case move
+    case merge
+
+    var id: String { return rawValue }
+}
+
+/// Écran `lieu` (détail) : la carte de la zone, puis le panneau du lieu qui la recouvre.
+/// Poussé dans la NavigationStack de l'onglet : pas de NavigationStack propre.
 struct LieuDetailView: View {
     let place: Place
 
@@ -12,19 +22,18 @@ struct LieuDetailView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(GeofenceService.self) private var geofence: GeofenceService?
     @Query(sort: \Place.name) private var allPlaces: [Place]
     @Query private var visitEvents: [DetectionEvent]
 
-    @State private var nameDraft: String
     @State private var camera: MapCameraPosition
     @State private var confirmsDelete: Bool = false
     @State private var isDeleted: Bool = false
-    @State private var showsEdit: Bool = false
-    @State private var showsMerge: Bool = false
+    @State private var sheet: LieuSheet?
+    @State private var showsAllSessions: Bool = false
 
     init(place: Place) {
         self.place = place
-        _nameDraft = State(initialValue: place.name)
         _camera = State(initialValue: LieuDetailView.cameraPosition(for: place))
         let uid: UUID? = place.uid
         let arrivalKind = DetectionEventKind.arrivalConfirmed.rawValue
@@ -44,20 +53,9 @@ struct LieuDetailView: View {
         return CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
     }
 
-    private var otherNames: [String] {
-        return allPlaces.filter { $0.id != place.id }.map { $0.name }
-    }
-
-    private var nameIssue: PlaceRules.NameIssue? {
-        return PlaceRules.nameIssue(nameDraft, existingNames: otherNames)
-    }
-
-    private var overlapNames: [String] {
-        let me = PlaceRules.Zone(name: place.name, latitude: place.latitude, longitude: place.longitude, radius: place.radius)
-        let others: [PlaceRules.Zone] = allPlaces.filter { $0.id != place.id }.map {
-            PlaceRules.Zone(name: $0.name, latitude: $0.latitude, longitude: $0.longitude, radius: $0.radius)
-        }
-        return PlaceRules.overlappingNames(me, among: others)
+    private var touched: String? {
+        let others: [PlaceRules.Zone] = allPlaces.filter { $0.id != place.id }.map { PlaceMapItem($0).zone }
+        return PlaceViewRules.touchText(names: PlaceRules.overlappingNames(PlaceMapItem(place).zone, among: others))
     }
 
     private var typeBinding: Binding<PlaceType> {
@@ -81,7 +79,6 @@ struct LieuDetailView: View {
             get: { PlaceRules.clampRadius(place.radius) },
             set: { newValue in
                 place.radius = PlaceRules.clampRadius(newValue)
-                camera = LieuDetailView.cameraPosition(for: place)
             })
     }
 
@@ -109,61 +106,43 @@ struct LieuDetailView: View {
     }
 
     private var content: some View {
-        PLTScreen(title: place.name) {
-            mapThumbnail
-            if !place.address.isEmpty {
-                Label(place.address, systemImage: "mappin")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                    .textSelection(.enabled)
-            }
-            if let warning = PlaceRules.overlapWarning(names: overlapNames) {
-                PLTBanner(kind: .warning, title: "Zones qui se touchent", message: warning)
-            }
-            settingsSection
-            if modules.isActive("place_calibration") {
-                CalibrationCard(place: place)
-            }
-            statsSection
-            if place.type != .taf && place.type != .cours {
-                loggedVisitsSection
-            }
-            sessionsSection
-            mergeSection
-            deleteSection
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showsEdit = true
-                } label: {
-                    Image(systemName: "pencil")
-                        .frame(minWidth: 44, minHeight: 44)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                zoneMap
+                PLTSheetPanel {
+                    summary
+                    if modules.isActive("place_calibration") {
+                        CalibrationCard(place: place)
+                    }
+                    zoneCard
+                    if !isCounted { loggedVisitsSection }
+                    sessionsSection
+                    actionsGroup
                 }
-                .accessibilityLabel("Modifier le lieu")
+                .padding(.top, -Theme.Radius.sheet)
             }
         }
-        .sheet(isPresented: $showsMerge, onDismiss: {
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle(place.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(palette.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .sheet(item: $sheet, onDismiss: {
             // Ce lieu a pu être absorbé par un autre : on quitte l'écran plutôt que d'afficher un lieu supprimé.
             if place.modelContext == nil {
                 isDeleted = true
                 dismiss()
             }
-        }) {
-            LieuFusionView(preselected: [place.uid])
-        }
-        .sheet(isPresented: $showsEdit) {
-            NavigationStack {
-                PLTScreen(title: "Modifier le lieu") {
-                    editForm
-                }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Fermer") { showsEdit = false }
-                    }
-                }
+        }) { (item: LieuSheet) in
+            switch item {
+            case .rename: LieuRenommerView(place: place)
+            case .move: LieuDeplacerView(place: place)
+            case .merge: LieuFusionView(preselected: [place.uid])
             }
         }
+        .onChange(of: place.latitude) { recenter() }
+        .onChange(of: place.longitude) { recenter() }
+        .onChange(of: place.radius) { recenter() }
         .confirmationDialog("Supprimer ce lieu ?",
                             isPresented: $confirmsDelete,
                             titleVisibility: .visible) {
@@ -174,176 +153,124 @@ struct LieuDetailView: View {
         }
     }
 
+    private var isCounted: Bool { return place.type == .taf || place.type == .cours }
+
     // MARK: Carte
 
-    private var mapThumbnail: some View {
+    private var zoneMap: some View {
         Map(position: $camera, interactionModes: []) {
             MapCircle(center: coordinate, radius: place.radius)
-                .foregroundStyle(place.type.tone.soft(palette).opacity(0.6))
-                .stroke(place.type.tone.color(palette), lineWidth: 2)
+                .foregroundStyle(place.type.tone.chart(palette).opacity(0.3))
+                .stroke(place.type.tone.chart(palette), lineWidth: 3)
             Marker(place.name, systemImage: place.type.symbolName, coordinate: coordinate)
                 .tint(place.type.tone.color(palette))
         }
-        .frame(height: 150)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        // Le panneau recouvre le bas : la zone et la mention de Plans restent au-dessus.
+        .safeAreaPadding(.bottom, Theme.Radius.sheet)
+        .frame(height: 340)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Aperçu de la carte : \(place.name), zone de \(Int(place.radius.rounded())) mètres")
+        .accessibilityLabel("Carte : \(place.name), zone de \(Int(place.radius.rounded())) mètres")
     }
 
-    // MARK: Réglage
+    private func recenter() {
+        camera = LieuDetailView.cameraPosition(for: place)
+    }
 
-    private var settingsSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Réglages", actionTitle: "Modifier", action: { showsEdit = true })
-            PLTListGroup {
-                settingRow(title: "Type", subtitle: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere), showsSeparator: true) {
-                    PLTChip(place.type.title, kind: placeChipKind)
-                }
-                if place.type == .courses {
-                    settingRow(title: "J'y travaille aussi", subtitle: nil, showsSeparator: true) {
-                        Text(place.alsoWorksHere ? "Oui" : "Non")
-                            .font(.body)
-                            .foregroundStyle(palette.textPrimary)
-                    }
-                }
-                settingRow(title: "Rayon", subtitle: nil, showsSeparator: false) {
-                    Text("\(Int(place.radius.rounded())) m")
-                        .font(.body.monospacedDigit())
-                        .foregroundStyle(palette.textPrimary)
+    // MARK: Résumé
+
+    private var summary: some View {
+        let now: Date = Date()
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            DOFlowLayout {
+                PLTChip(place.type.title, kind: place.type.defaultActivity.chipKind)
+                if let session = sortedSessions.first(where: { $0.isOngoing }) {
+                    PLTChip("Tu y es depuis \(Formatting.clock(session.startDate, calendar: session.calendar))",
+                            kind: session.activity.chipKind)
                 }
             }
-        }
-    }
-
-    private var placeChipKind: PLTChipKind {
-        return place.type.defaultActivity.chipKind
-    }
-
-    private func settingRow<Trailing: View>(title: String,
-                                            subtitle: String?,
-                                            showsSeparator: Bool,
-                                            @ViewBuilder trailing: () -> Trailing) -> some View {
-        let trailingView: Trailing = trailing()
-        return HStack(spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(title)
-                    .font(.body)
-                    .foregroundStyle(palette.textPrimary)
-                if let subtitle = subtitle {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
-            }
-            Spacer(minLength: Theme.Spacing.s)
-            trailingView
-        }
-        .padding(.horizontal, Theme.Spacing.m)
-        .padding(.vertical, Theme.Spacing.s)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .overlay(alignment: .bottom) {
-            if showsSeparator {
-                Rectangle()
-                    .fill(palette.separator)
-                    .frame(height: 0.5)
-                    .padding(.leading, Theme.Spacing.m)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Formulaire de modification (nom, type, rayon), présenté dans la feuille « Modifier le lieu ».
-    private var editForm: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text("Nom")
+            Text(place.name)
+                .font(.system(.title, design: .rounded).weight(.bold))
+                .foregroundStyle(palette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if !place.address.isEmpty {
+                Text(place.address)
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
-                TextField("Nom du lieu", text: $nameDraft)
-                    .padding(.horizontal, Theme.Spacing.m)
+                    .textSelection(.enabled)
+            }
+            monthFigure(now: now)
+            // Le badge porte la marge d'une ligne de liste : ici il s'aligne sur le texte.
+            PlaceReliabilityBadge(place: place)
+                .padding(.leading, -68)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func monthFigure(now: Date) -> some View {
+        let monthName: String = Formatting.formatter("MMMM", calendar: Calendar.current).string(from: now)
+        if isCounted {
+            let total: PlaceViewRules.MonthTotal = countedMonth(now: now)
+            PLTHeroFigure(Formatting.duration(seconds: total.seconds), suffix: "en \(monthName)")
+                .foregroundStyle(palette.textPrimary)
+            PLTHeroCaption(DonneesText.plural(total.visits, "session", "sessions") + ", "
+                           + (total.hasProvisional ? "une heure à choisir" : settings.calculationBase.title.lowercased()))
+            PLTHeroCaption(PlaceFormat.lastVisit(place.sessions.map { $0.startDate }.max(), now: now, calendar: Calendar.current))
+        } else {
+            let count: Int = loggedVisitsThisMonth.count
+            PLTHeroFigure("\(count)", suffix: (count > 1 ? "passages en " : "passage en ") + monthName)
+                .foregroundStyle(palette.textPrimary)
+            PLTHeroCaption("\(Formatting.duration(seconds: sessionSecondsThisMonth(now: now))) en session")
+            PLTHeroCaption(PlaceFormat.lastVisit(loggedVisits.first?.date, now: now, calendar: Calendar.current))
+        }
+    }
+
+    /// Mêmes sessions et même calcul que Stats : une session à confirmer n'est pas comptée.
+    private func countedMonth(now: Date) -> PlaceViewRules.MonthTotal {
+        // Seulement les sessions qui touchent le mois : le curseur du rayon redessine l'écran à chaque cran.
+        let since: Date = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now
+        let inputs: [DaySessionInput] = place.sessions.filter { $0.isConfirmed && ($0.endDate ?? now) > since }.map { (s: WorkSession) -> DaySessionInput in
+            return DaySessionInput(id: s.uid, start: s.startDate, end: s.endDate, activity: s.activity,
+                                   chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: UnpaidBreaks.intervals(for: s.uid))
+        }
+        return PlaceViewRules.countedMonth(inputs: inputs, base: settings.calculationBase, now: now, calendar: Calendar.current)
+    }
+
+    private func sessionSecondsThisMonth(now: Date) -> Int {
+        guard let month = Calendar.current.dateInterval(of: .month, for: now) else { return 0 }
+        let mine: [WorkSession] = place.sessions.filter { $0.isConfirmed && $0.startDate >= month.start && $0.startDate < month.end }
+        return mine.reduce(0) { (sum: Int, s: WorkSession) -> Int in
+            return sum + s.worked(base: settings.calculationBase, now: now).seconds
+        }
+    }
+
+    // MARK: Zone
+
+    private var zoneCard: some View {
+        PLTCard {
+            PlaceRadiusSlider(radius: radiusBinding, onCommit: {
+                context.saveOrReport()
+                geofence?.refreshMonitoredPlaces()
+            })
+            if let touched = touched {
+                PlaceTouchLabel(text: touched)
+            }
+            DODivider()
+            PLTPickerRow("Type", selection: typeBinding) {
+                ForEach(PlaceType.allCases) { (t: PlaceType) in
+                    Text(t.title).tag(t)
+                }
+            }
+            if place.type == .courses {
+                Toggle("J'y travaille aussi", isOn: alsoWorksBinding)
                     .frame(minHeight: 44)
-                    .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                    .accessibilityLabel("Modifier le lieu : nom")
-                    .onChange(of: nameDraft) {
-                        applyName()
-                    }
-                if let issue = nameIssue {
-                    Text(issue.message)
-                        .font(.footnote)
-                        .foregroundStyle(palette.danger)
-                }
+                    .tint(palette.accent)
             }
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTPickerRow("Type", selection: typeBinding) {
-                    ForEach(PlaceType.allCases) { (t: PlaceType) in
-                        Text(t.title).tag(t)
-                    }
-                }
-                if place.type == .courses {
-                    Toggle("J'y travaille aussi", isOn: alsoWorksBinding)
-                        .frame(minHeight: 44)
-                        .tint(palette.accent)
-                }
-                DOMention(text: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere))
-            }
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                HStack {
-                    Text("Rayon")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                    Spacer()
-                    Text("\(Int(place.radius.rounded())) m")
-                        .font(.body.monospacedDigit())
-                        .foregroundStyle(palette.textPrimary)
-                }
-                Slider(value: radiusBinding, in: PlaceRules.minRadius...PlaceRules.maxRadius, step: 10) { editing in
-                    if !editing { context.saveOrReport() }
-                }
-                .frame(minHeight: 44)
-                .accessibilityLabel("Rayon")
-                .accessibilityValue("\(Int(place.radius.rounded())) mètres")
-            }
+            DOMention(text: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere))
         }
     }
 
-    private func applyName() {
-        if PlaceRules.nameIssue(nameDraft, existingNames: otherNames) == nil {
-            place.name = PlaceRules.cleanedName(nameDraft)
-            context.saveOrReport()
-        }
-    }
-
-    // MARK: Stats
-
-    private var monthStats: PlaceStats.Month {
-        let visits: [PlaceVisitInput] = place.sessions.map {
-            PlaceVisitInput(start: $0.startDate, end: $0.endDate, chosenStart: $0.chosenStart, chosenEnd: $0.chosenEnd)
-        }
-        return PlaceStats.month(visits: visits, now: Date(), base: settings.calculationBase, calendar: Calendar.current)
-    }
-
-    private var statsSection: some View {
-        let stats: PlaceStats.Month = monthStats
-        let last: Date? = place.sessions.map { $0.startDate }.max()
-        let lastText: String = PlaceFormat.lastVisit(last, now: Date(), calendar: Calendar.current)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ce mois-ci")
-            HStack(spacing: Theme.Spacing.s) {
-                if place.type != .taf && place.type != .cours {
-                    StatTile(label: "Passages GPS", value: "\(loggedVisitsThisMonth.count)",
-                             note: PlaceFormat.lastVisit(loggedVisits.first?.date, now: Date(), calendar: .current),
-                             tone: place.type.tone)
-                    StatTile(label: "Temps en session", value: DonneesText.glued(Formatting.duration(seconds: stats.seconds)),
-                             tone: place.type.tone)
-                } else {
-                    StatTile(label: "Heures", value: DonneesText.glued(Formatting.duration(seconds: stats.seconds)),
-                             note: stats.hasProvisional ? "Une heure à choisir" : settings.calculationBase.title,
-                             tone: place.type.tone)
-                    StatTile(label: "Visites", value: "\(stats.visits)", note: lastText, tone: .neutral)
-                }
-            }
-        }
-    }
+    // MARK: Passages
 
     private var loggedVisits: [DetectionEvent] {
         visitEvents.filter {
@@ -380,20 +307,24 @@ struct LieuDetailView: View {
     // MARK: Sessions
 
     private var sessionsSection: some View {
-        let recent: [WorkSession] = Array(sortedSessions.prefix(5))
+        let all: [WorkSession] = sortedSessions
+        let recent: [WorkSession] = showsAllSessions ? all : Array(all.prefix(5))
+        let canExpand: Bool = all.count > 5
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Dernières sessions")
+            PLTSectionHeader(title: "Dernières sessions",
+                             actionTitle: canExpand ? (showsAllSessions ? "Voir moins" : "Tout voir") : nil,
+                             action: canExpand ? { showsAllSessions.toggle() } : nil)
             if recent.isEmpty {
                 DOMention(text: "Aucune session.")
             } else {
                 PLTListGroup {
-                    ForEach(recent) { session in
+                    ForEach(recent) { (session: WorkSession) in
                         NavigationLink {
                             SessionDetailView(session: session)
                         } label: {
                             PLTRow(title: PlaceFormat.dayLabel(session.startDate, now: Date(), calendar: Calendar.current),
                                    subtitle: sessionSubtitle(session),
-                                   value: sessionValue(session),
+                                   value: SessionDisplay.durationText(session, base: settings.calculationBase, now: Date()),
                                    showsChevron: true,
                                    showsSeparator: session.id != recent.last?.id)
                         }
@@ -405,37 +336,20 @@ struct LieuDetailView: View {
     }
 
     private func sessionSubtitle(_ session: WorkSession) -> String {
-        let cal: Calendar = Calendar.current
-        let start: String = Formatting.clock(session.startDate, calendar: cal)
-        let end: String = session.endDate.map { Formatting.clock($0, calendar: cal) } ?? "en cours"
-        let suffix: String = (place.type != .taf && place.type != .cours) ? ", pas compté" : ""
-        return "\(start) à \(end)\(suffix)"
+        let counts: Bool = session.activity == .work || session.activity == .education
+        let suffix: String = !session.isConfirmed ? ", à confirmer" : (counts ? "" : ", pas compté")
+        return SessionDisplay.rangeText(session) + suffix
     }
 
-    private func sessionValue(_ session: WorkSession) -> String {
-        return Formatting.duration(seconds: session.exactSeconds(now: Date()))
-    }
+    // MARK: Actions
 
-    private var mergeSection: some View {
+    private var actionsGroup: some View {
         PLTListGroup {
-            PLTRow(symbol: "arrow.triangle.merge",
-                   tone: .accent,
-                   title: "Fusionner avec un autre lieu",
-                   showsChevron: true,
-                   showsSeparator: false,
-                   action: { showsMerge = true })
-        }
-    }
-
-    // MARK: Suppression
-
-    private var deleteSection: some View {
-        PLTListGroup {
-            PLTRow(symbol: "trash",
-                   tone: .danger,
-                   title: "Supprimer ce lieu",
-                   showsSeparator: false,
-                   action: { confirmsDelete = true })
+            PLTRow(symbol: "pencil", tone: .neutral, title: "Renommer", showsChevron: true, action: { sheet = .rename })
+            PLTRow(symbol: "mappin.and.ellipse", tone: .neutral, title: "Déplacer", showsChevron: true, action: { sheet = .move })
+            PLTRow(symbol: "arrow.triangle.merge", tone: .neutral, title: "Fusionner avec un autre lieu", showsChevron: true,
+                   action: { sheet = .merge })
+            PLTRow(symbol: "trash", tone: .danger, title: "Supprimer ce lieu", showsSeparator: false, action: { confirmsDelete = true })
         }
     }
 

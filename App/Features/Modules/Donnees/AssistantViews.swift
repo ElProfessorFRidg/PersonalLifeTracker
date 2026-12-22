@@ -16,16 +16,24 @@ struct AskView: View {
     @State private var exchanges: [Exchange] = []
 
     var body: some View {
-        PLTScreen(title: "Demande-moi") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
     }
 
-    @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
-        PLTCard {
+        PLTHeroScreen(title: "Demande-moi") {
+            if let last = exchanges.first {
+                answer(last)
+            } else {
+                ToolHeadline("Quelle question ?")
+            }
+        } content: {
+            suggestions(facts)
+            ForEach(Array(exchanges.dropFirst())) { (item: Exchange) in
+                card(item)
+            }
+        } bar: {
             TextField("Combien j'ai bossé en octobre ?", text: $question)
                 .textFieldStyle(.plt)
                 .submitLabel(.send)
@@ -34,10 +42,18 @@ struct AskView: View {
                 .buttonStyle(.pltPrimary)
                 .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
-        ForEach(exchanges) { (item: Exchange) in
-            card(item)
+    }
+
+    /// La dernière réponse, en grand. Une question pas comprise reste en taille normale.
+    @ViewBuilder
+    private func answer(_ item: Exchange) -> some View {
+        PLTHeroCaption(item.question)
+        if item.answer.understood {
+            ToolHeadline(item.answer.text)
+        } else {
+            Text(item.answer.text).font(.body)
         }
-        suggestions(facts)
+        if let basis = item.answer.basis { PLTHeroCaption(basis) }
     }
 
     private func card(_ item: Exchange) -> some View {
@@ -58,10 +74,7 @@ struct AskView: View {
     }
 
     private func suggestions(_ facts: AppFacts) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Essaie")
-            DOSuggestions(items: AskRules.suggestions) { ask($0, facts: facts) }
-        }
+        DOSuggestions(items: AskRules.suggestions) { ask($0, facts: facts) }
     }
 
     private func ask(_ text: String, facts: AppFacts) {
@@ -77,7 +90,6 @@ struct AskView: View {
 
 /// Écran `voice_corrections` : dicter une correction au clavier, la relire, l'accepter.
 struct VoiceCorrectionsView: View {
-    @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var phrase: String = ""
@@ -87,33 +99,27 @@ struct VoiceCorrectionsView: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        PLTScreen(title: "Corriger une session") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
         .onAppear { isFocused = true }
     }
 
-    @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
-        PLTCard {
-            TextField("J'ai fini à 21 h 30 hier", text: $phrase, axis: .vertical)
-                .lineLimit(1...4)
-                .textFieldStyle(.plt)
-                .focused($isFocused)
-            if !isWaitingForChoice {
-                Button("Vérifier") { read(facts) }
-                    .buttonStyle(.pltPrimary)
-                    .disabled(phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        PLTHeroScreen(title: "Corriger une session") {
+            heroContent
+        } content: {
+            if let message = message {
+                if failed { PLTBanner(kind: .error, title: message) } else { ToolNote(message) }
             }
+            choices
+            if !isWaitingForChoice { examples(facts) }
+        } bar: {
+            actions(facts)
         }
-        if let message = message { PLTBanner(kind: failed ? .error : .info, title: message) }
-        proposal
-        examples(facts)
     }
 
-    /// Une proposition attend un oui ou un non : son bouton devient le bouton principal.
+    /// Une proposition attend un oui ou un non : elle remplace la saisie en haut et le bouton en bas.
     private var isWaitingForChoice: Bool {
         switch result {
         case .some(.change), .some(.choose): return true
@@ -122,39 +128,55 @@ struct VoiceCorrectionsView: View {
     }
 
     @ViewBuilder
-    private var proposal: some View {
+    private var heroContent: some View {
         switch result {
-        case .none:
-            EmptyView()
+        case .some(.change(let change)):
+            ToolHeadline(change.summary)
+        case .some(.choose(let title, _)):
+            ToolHeadline(title)
+        case .some(.failure), .none:
+            TextField("J'ai fini à 21 h 30 hier", text: $phrase, axis: .vertical)
+                .lineLimit(1...4)
+                .textFieldStyle(.plt)
+                .focused($isFocused)
+        }
+    }
+
+    @ViewBuilder
+    private var choices: some View {
+        switch result {
         case .some(.failure(let text)):
             PLTBanner(kind: .warning, title: "Pas encore", message: text)
-        case .some(.change(let change)):
-            PLTCard {
-                Text(change.summary)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                Button("Oui, c'est ça") { apply(change) }
-                    .buttonStyle(.pltPrimary)
-                Button("Non") { result = nil }
+        case .some(.choose(_, let changes)):
+            ForEach(changes) { (change: VoiceChange) in
+                Button(change.summary) { apply(change) }
                     .buttonStyle(.pltSecondary)
             }
-        case .some(.choose(let title, let changes)):
-            PLTCard {
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                ForEach(changes) { (change: VoiceChange) in
-                    Button(change.summary) { apply(change) }
-                        .buttonStyle(.pltSecondary)
-                }
-                Button("Aucun des deux") { result = nil }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
+        case .some(.change), .none:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func actions(_ facts: AppFacts) -> some View {
+        switch result {
+        case .some(.change(let change)):
+            Button("Oui, c'est ça") { apply(change) }
+                .buttonStyle(.pltPrimary)
+            Button("Non") { result = nil }
+                .buttonStyle(.pltSecondary)
+        case .some(.choose):
+            Button("Aucun des deux") { result = nil }
+                .buttonStyle(.pltSecondary)
+        case .some(.failure), .none:
+            Button("Vérifier") { read(facts) }
+                .buttonStyle(.pltPrimary)
+                .disabled(phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
 
     private func examples(_ facts: AppFacts) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Exemples")
             DOSuggestions(items: VoiceRules.examples) { (text: String) in
                 phrase = text

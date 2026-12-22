@@ -7,13 +7,8 @@ struct BLWeekendView: View {
     @AppStorage("plt.weekend_preview.hour") private var hour: Int = 18
 
     var body: some View {
-        PLTScreen(title: "Ta fin de semaine") {
-            FactsReader { facts in
-                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    content(facts)
-                }
-            }
-            settingsCard
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
         .onChange(of: daysRaw) { _, _ in schedule() }
         .onChange(of: hour) { _, _ in schedule() }
@@ -25,22 +20,43 @@ struct BLWeekendView: View {
     }
 
     @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
+    private func page(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let block: [Date] = BilansStats.nextBlock(selected: selected, from: Date(), calendar: calendar)
-        if block.isEmpty {
-            CTNote(text: "Aucun jour choisi.")
-        } else {
-            PLTListGroup {
-                ForEach(block, id: \.self) { day in
-                    PLTRow(title: Formatting.dayTitle(day, calendar: calendar), subtitle: detail(day, facts), showsSeparator: day != block.last)
+        let planned: Int = plannedMinutes(block, facts)
+        FonctionPage(title: "Ta fin de semaine", hero: {
+            ReponseHero(label: "Prévu", value: planned == 0 ? "Rien" : Formatting.duration(minutes: planned),
+                        note: remaining(facts))
+        }, content: {
+            if block.isEmpty {
+                CTNote(text: "Aucun jour choisi.")
+            } else {
+                PLTListGroup {
+                    ForEach(block, id: \.self) { day in
+                        PLTRow(title: Formatting.dayTitle(day, calendar: calendar), subtitle: detail(day, facts), showsSeparator: day != block.last)
+                    }
                 }
             }
+        }, settings: {
+            settingsCard
+        })
+    }
+
+    private func remaining(_ facts: AppFacts) -> String? {
+        guard let rest = BilansStats.remainingQuota(facts: facts, now: Date(), calendar: Calendar.current) else { return nil }
+        return "Contrat : reste \(Formatting.duration(minutes: rest)) cette semaine, hors créneaux à venir"
+    }
+
+    /// Un créneau de nuit sur deux jours n'est compté qu'une fois.
+    private func plannedMinutes(_ block: [Date], _ facts: AppFacts) -> Int {
+        var seen: Set<UUID> = []
+        var seconds: TimeInterval = 0
+        for day in block {
+            for shift in facts.shifts(in: FactPeriods.day(day, calendar: Calendar.current)) where seen.insert(shift.id).inserted {
+                seconds += shift.end.timeIntervalSince(shift.start)
+            }
         }
-        if let rest = BilansStats.remainingQuota(facts: facts, now: Date(), calendar: calendar) {
-            StatTile(label: "Reste à faire cette semaine", value: Formatting.duration(minutes: rest),
-                     note: "Hors créneaux à venir", tone: .work)
-        }
+        return Int(seconds / 60)
     }
 
     private func detail(_ day: Date, _ facts: AppFacts) -> String {

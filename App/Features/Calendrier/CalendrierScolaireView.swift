@@ -10,6 +10,8 @@ enum CalendrierFormat {
 
 /// Écran du calendrier scolaire (section 30) : jours fériés calculés, vacances par zone, pauses perso.
 struct CalendrierScolaireView: View {
+    @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     @State private var zoneChoice: String = "none"
     @State private var userBreaks: [SchoolBreak] = []
@@ -33,9 +35,9 @@ struct CalendrierScolaireView: View {
     var body: some View {
         let now: Date = Date()
         let data: SchoolCalendarData = store.bundledData()
-        return PLTScreen(title: "Calendrier scolaire") {
-            todayBanner(now: now)
-            nextBreakSection(now: now)
+        return PLTHeroScreen(title: "Calendrier scolaire") {
+            hero(now: now)
+        } content: {
             zoneSection
             DOPeriodNav(title: String(year), previousLabel: "Année précédente", nextLabel: "Année suivante") { (delta: Int) in
                 year += delta
@@ -73,22 +75,34 @@ struct CalendrierScolaireView: View {
     }
 
     private func deleteBreak(_ id: String) {
-        let list: [SchoolBreak] = userBreaks.filter { $0.id != id }
+        let before: [SchoolBreak] = userBreaks
+        let list: [SchoolBreak] = before.filter { $0.id != id }
         userBreaks = list
         store.saveUserBreaks(list)
+        undoCenter?.register(message: "Pause supprimée") {
+            userBreaks = before
+            store.saveUserBreaks(before)
+        }
     }
 
     // MARK: Sections
 
+    /// La réponse en grand : les vacances en cours, sinon le nombre de jours avant les prochaines.
     @ViewBuilder
-    private func todayBanner(now: Date) -> some View {
+    private func hero(now: Date) -> some View {
         if let name = SchoolCalendarRules.holiday(on: now, calendar: calendar)?.name {
-            PLTBanner(kind: .info, title: "Férié aujourd'hui : \(name)")
+            Text("Férié aujourd'hui : \(name)")
+                .font(.headline)
+                .foregroundStyle(palette.heroOn)
         }
         if let current = SchoolCalendarRules.breakCovering(now, in: allBreaks, zone: zone, calendar: calendar),
            let end = SchoolCalendarRules.parseDay(current.endDay, calendar: calendar) {
-            PLTBanner(kind: .info, title: current.name, message: "Jusqu'au \(CalendrierFormat.shortDay(end, calendar: calendar))")
+            Text(current.name)
+                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                .foregroundStyle(palette.heroOn)
+            PLTHeroCaption("Jusqu'au \(CalendrierFormat.shortDay(end, calendar: calendar))")
         }
+        nextBreak(now: now)
     }
 
     private var zoneSection: some View {
@@ -121,20 +135,17 @@ struct CalendrierScolaireView: View {
     }
 
     @ViewBuilder
-    private func nextBreakSection(now: Date) -> some View {
+    private func nextBreak(now: Date) -> some View {
         if let next = SchoolCalendarRules.nextBreak(from: searchStart(now: now), in: allBreaks, zone: zone, calendar: calendar),
            let start = SchoolCalendarRules.parseDay(next.startDay, calendar: calendar),
            let end = SchoolCalendarRules.parseDay(next.endDay, calendar: calendar) {
             let days: Int = SchoolCalendarRules.daysBetween(now, start, calendar: calendar)
             let range: String = DonneesText.ordinal(SchoolCalendarRules.rangeText(start: start, end: end, calendar: calendar))
-            let lead: String = days == 1 ? "Demain" : "Dans \(days) jours"
-            let subtitle: String = "\(lead), \(range)"
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Prochaines vacances")
-                PLTListGroup {
-                    PLTRow(symbol: "sun.max", tone: .accent, title: next.name, subtitle: subtitle, showsSeparator: false)
-                }
-            }
+            PLTHeroCaption("Prochaines vacances")
+            PLTHeroFigure("\(days)", suffix: days > 1 ? "jours" : "jour")
+            PLTHeroCaption("\(next.name), \(range)")
+        } else {
+            PLTHeroCaption("Prochaines vacances inconnues")
         }
     }
 
@@ -244,50 +255,38 @@ struct SchoolBreakEditSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Pause") {
-                    TextField("Nom (par exemple stage, voyage)", text: $name)
-                        .frame(minHeight: 44)
-                    DatePicker("Premier jour", selection: $start, displayedComponents: [.date])
-                    DatePicker("Dernier jour", selection: $end, displayedComponents: [.date])
-                    Picker("Zone", selection: $zoneValue) {
-                        Text("Toutes").tag("all")
-                        ForEach(SchoolZone.allCases, id: \.rawValue) { (z: SchoolZone) in
-                            Text(z.title).tag(z.rawValue)
-                        }
-                    }
-                }
-                if validation == .emptyName {
-                    Section { PLTBanner(kind: .warning, title: "Donne un nom à ta pause") }
-                } else if validation == .endBeforeStart {
-                    Section { PLTBanner(kind: .error, title: "Le dernier jour doit être après le premier") }
-                }
-                if isExisting {
-                    Section {
-                        Button("Supprimer cette pause", role: .destructive) { confirmDelete = true }
-                            .frame(minHeight: 44)
+        PlanningFormSheet(title: isExisting ? "Modifier la pause" : "Nouvelle pause", isEnabled: validation == .valid, action: { save() }) {
+            PLTCard {
+                TextField("Nom (par exemple stage, voyage)", text: $name)
+                    .textFieldStyle(.plt)
+                DatePicker("Premier jour", selection: $start, displayedComponents: [.date])
+                    .frame(minHeight: 44)
+                DatePicker("Dernier jour", selection: $end, displayedComponents: [.date])
+                    .frame(minHeight: 44)
+                PLTPickerRow("Zone", selection: $zoneValue) {
+                    Text("Toutes").tag("all")
+                    ForEach(SchoolZone.allCases, id: \.rawValue) { (z: SchoolZone) in
+                        Text(z.title).tag(z.rawValue)
                     }
                 }
             }
-            .navigationTitle(isExisting ? "Modifier la pause" : "Nouvelle pause")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") { save() }
-                        .disabled(validation != .valid)
-                }
+            if validation == .emptyName {
+                PLTBanner(kind: .warning, title: "Donne un nom à ta pause")
+            } else if validation == .endBeforeStart {
+                PLTBanner(kind: .error, title: "Le dernier jour doit être après le premier")
             }
-            .confirmationDialog("Supprimer cette pause ?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Supprimer", role: .destructive) {
-                    onDelete()
-                    dismiss()
-                }
-                Button("Annuler", role: .cancel) { }
+            if isExisting {
+                Button("Supprimer cette pause", role: .destructive) { confirmDelete = true }
+                    .buttonStyle(.pltText)
+                    .frame(maxWidth: .infinity)
             }
+        }
+        .confirmationDialog("Supprimer cette pause ?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                onDelete()
+                dismiss()
+            }
+            Button("Annuler", role: .cancel) { }
         }
     }
 

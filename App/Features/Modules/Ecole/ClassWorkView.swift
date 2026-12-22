@@ -15,6 +15,11 @@ struct ClassWorkView: View {
         FactsReader { (facts: AppFacts) in
             content(facts: facts)
         }
+        .toolSettings {
+            PLTCard {
+                PLTStepperRow("Mes absences", valueText: "\(absences)", value: $absences, in: 0...500)
+            }
+        }
     }
 
     private func content(facts: AppFacts) -> some View {
@@ -23,24 +28,27 @@ struct ClassWorkView: View {
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: snapshot, active: ecoleActiveIDs(modules),
                                                       from: now, days: ClassWorkRules.horizonDays, calendar: calendar)
         let conflicts: [ClassWorkConflict] = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
-        return PLTScreen(title: "Cours ou travail") {
+        let open: Int = conflicts.filter { !decided.contains($0.id) }.count
+        return PLTHeroScreen(title: "Cours ou travail") {
             if conflicts.isEmpty {
-                PLTEmptyState(symbol: "checkmark.circle", title: "Aucun conflit connu",
-                              message: "Sur les 4 prochaines semaines.")
+                ToolHeadline("Aucun conflit connu")
+                PLTHeroCaption("Sur les 4 prochaines semaines")
+            } else if open == 0 {
+                ToolHeadline("Tout est réglé")
+            } else {
+                PLTHeroFigure("\(open)", suffix: open > 1 ? "conflits à régler" : "conflit à régler")
+            }
+        } content: {
+            if conflicts.isEmpty {
                 NavigationLink {
                     SchoolTimetableView()
                 } label: {
-                    PLTRow(symbol: "book", tone: .study, title: "Vérifier mes cours",
-                           showsChevron: true, showsSeparator: false)
+                    Text("Vérifier mes cours")
                 }
-                .buttonStyle(.plain)
-            } else {
-                ForEach(conflicts) { (c: ClassWorkConflict) in
-                    conflictCard(c, facts: facts, snapshot: snapshot, now: now)
-                }
+                .buttonStyle(.pltPrimary)
             }
-            PLTCard {
-                PLTStepperRow("Mes absences", valueText: "\(absences)", value: $absences, in: 0...500)
+            ForEach(conflicts) { (c: ClassWorkConflict) in
+                conflictCard(c, facts: facts, snapshot: snapshot, now: now)
             }
         }
     }
@@ -51,7 +59,7 @@ struct ClassWorkView: View {
            let rate = facts.hourlyGross(on: c.shift.start, contract: contract) {
             let gross: Double = Double(c.shift.minutes) / 60 * rate
             let net: Double = gross * PayPreferences.netRatio(defaults: UserDefaults.standard)
-            parts.append("environ \(appSettings.formatMoney(net)) net (estimation, sans majoration)")
+            parts.append("≈ \(appSettings.formatMoney(net)) net (estimation, sans majoration)")
         } else {
             parts.append("salaire inconnu")
         }
@@ -81,8 +89,8 @@ struct ClassWorkView: View {
             Text("\(day), \(start) à \(end)")
                 .font(.headline)
                 .foregroundStyle(palette.textPrimary)
-            side("Travail", gains(c, facts: facts, now: now))
-            side("Cours manqués", losses(c, snapshot: snapshot))
+            side("Travail", tone: .work, gains(c, facts: facts, now: now))
+            side("Cours manqués", tone: .study, losses(c, snapshot: snapshot))
             ShareLink(item: ClassWorkRules.draft(dayTitle: day, start: start, end: end)) {
                 Label("Préparer un message à l'employeur", systemImage: "square.and.pencil")
                     .frame(minHeight: 44)
@@ -97,15 +105,19 @@ struct ClassWorkView: View {
         }
     }
 
-    private func side(_ title: String, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+    /// Un côté du choix : vert pour le taf, rose pour les cours.
+    private func side(_ title: String, tone: PLTTone, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text(title)
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(tone.color(palette))
             Text(text)
-                .font(.subheadline)
+                .font(.subheadline.monospacedDigit())
                 .foregroundStyle(palette.textPrimary)
         }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(tone.soft(palette), in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 

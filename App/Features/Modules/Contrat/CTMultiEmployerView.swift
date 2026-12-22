@@ -16,26 +16,37 @@ struct CTMultiEmployerView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Plusieurs employeurs") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
         .onAppear { memory = CTMultiEmployerView.store.load(defaultValue: [:]) }
     }
 
     @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
+    private func page(_ facts: AppFacts) -> some View {
         if facts.employers.isEmpty {
-            CTEmpty(symbol: "building.2", title: "Pas encore d'employeur")
-            NavigationLink("Ajouter un employeur") { EmploiView() }
-                .buttonStyle(.pltPrimary)
-        } else {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                alerts(facts)
-                totals(facts)
-                places(facts)
+            PLTScreen(title: "Plusieurs employeurs") {
+                CTEmpty(symbol: "building.2", title: "Pas encore d'employeur")
+                NavigationLink("Ajouter un employeur") { EmploiView() }
+                    .buttonStyle(.pltPrimary)
             }
+        } else {
+            let now: Date = Date()
+            let month: DateInterval = FactPeriods.month(now, calendar: Calendar.current, offset: monthOffset)
+            let rows: [CTEmployerTotal] = ContratWork.totals(facts: facts, placeMemory: mapped, in: month, now: now, calendar: Calendar.current)
+            FonctionPage(title: "Plusieurs employeurs", hero: {
+                ReponseHero(label: "Tout cumulé", value: Formatting.duration(minutes: rows.reduce(0) { $0 + $1.minutes }))
+                Picker("Mois", selection: $monthOffset) {
+                    Text("Ce mois-ci").tag(0)
+                    Text("Mois dernier").tag(-1)
+                }
+                .pickerStyle(.segmented)
+            }, content: {
+                alerts(facts)
+                totals(rows)
+            }, settings: {
+                places(facts)
+            })
         }
     }
 
@@ -63,18 +74,9 @@ struct CTMultiEmployerView: View {
         }
     }
 
-    private func totals(_ facts: AppFacts) -> some View {
-        let now: Date = Date()
-        let month: DateInterval = FactPeriods.month(now, calendar: Calendar.current, offset: monthOffset)
-        let rows: [CTEmployerTotal] = ContratWork.totals(facts: facts, placeMemory: mapped, in: month, now: now, calendar: Calendar.current)
-        let all: Int = rows.reduce(0) { $0 + $1.minutes }
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Picker("Mois", selection: $monthOffset) {
-                Text("Ce mois-ci").tag(0)
-                Text("Mois dernier").tag(-1)
-            }
-            .pickerStyle(.segmented)
-            StatTile(label: "Tout cumulé", value: Formatting.duration(minutes: all), tone: .work)
+    @ViewBuilder
+    private func totals(_ rows: [CTEmployerTotal]) -> some View {
+        if !rows.isEmpty {
             PLTListGroup {
                 ForEach(rows) { row in
                     PLTRow(title: row.name, subtitle: grossText(row),
@@ -93,7 +95,9 @@ struct CTMultiEmployerView: View {
     @ViewBuilder
     private func places(_ facts: AppFacts) -> some View {
         let workPlaces: [PlaceFact] = facts.places.filter { $0.type == .taf }
-        if !workPlaces.isEmpty {
+        if workPlaces.isEmpty {
+            CTNote(text: "Aucun lieu de taf.")
+        } else {
             PLTSectionHeader(title: "Employeur de chaque lieu")
             PLTCard {
                 ForEach(workPlaces) { place in

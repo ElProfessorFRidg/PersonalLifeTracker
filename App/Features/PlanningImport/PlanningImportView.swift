@@ -9,6 +9,8 @@ struct PlanningImportView: View {
     @Environment(\.modelContext) private var context
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Query private var knownShifts: [PlannedShift]
     @AppStorage("plt.planning.profileNames") private var profileNames = ""
     @State private var model = PlanningImportModel()
     @State private var selectedPhoto: PhotosPickerItem?
@@ -32,11 +34,7 @@ struct PlanningImportView: View {
             case .idle:
                 importSources
             case .loading:
-                PLTCard {
-                    ProgressView("Lecture du planning…", value: model.progress)
-                    Button("Annuler") { model.cancelReading() }
-                        .buttonStyle(.pltSecondary)
-                }
+                loading
             case .failed(let title, let message):
                 PLTBanner(kind: .error, title: title, message: message)
                 if model.image != nil { rotatePhotoButton }
@@ -44,16 +42,12 @@ struct PlanningImportView: View {
             case .result:
                 review
             case .saved(let count, let skipped):
-                PLTCard {
-                    Label("Planning enregistré", systemImage: "checkmark.circle.fill")
-                        .font(.headline)
-                    Text(DonneesText.plural(count, "créneau ajouté", "créneaux ajoutés"))
-                    if skipped > 0 { Text("\(PlanningImportFormat.shiftCount(skipped)) déjà dans ton planning") }
-                    Button("Retour au planning") { dismiss() }
-                        .buttonStyle(.pltPrimary)
-                }
+                saved(count: count, skipped: skipped)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .onChange(of: startText) { (_: String, _: String) in recheckEdit() }
+        .onChange(of: endText) { (_: String, _: String) in recheckEdit() }
         .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.image]) { result in
             do {
                 let url = try result.get()
@@ -95,70 +89,153 @@ struct PlanningImportView: View {
         }
     }
 
-    @ViewBuilder
-    private var importSources: some View {
-        if modules.isActive("planning_text") {
-            PLTCard {
-                Label("Coller un message", systemImage: "doc.on.clipboard")
-                    .font(.headline)
-                DatePicker("Semaine du planning", selection: $messageWeek, displayedComponents: .date)
-                TextEditor(text: $message)
-                    .frame(minHeight: 112)
-                    .padding(Theme.Spacing.xs)
-                    .accessibilityLabel("Texte du planning, un jour par ligne")
-                    .overlay(alignment: .topLeading) {
-                        if message.isEmpty {
-                            Text("Samedi 8h-12h / 14h-18h\nDimanche 9h-13h")
-                                .foregroundStyle(palette.textTertiary)
-                                .padding(Theme.Spacing.s + Theme.Spacing.xs)
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.separator).allowsHitTesting(false))
-                Button("Lire les horaires") {
-                    acceptedSkippedLines = false
-                    model.readMessage(String(message.prefix(12_000)), week: messageWeek)
-                }
-                .buttonStyle(.pltPrimary)
-                .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || message.count > 12_000)
-                if message.count > 12_000 {
-                    Text("Colle une seule semaine par import.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.danger)
-                }
-            }
-        } else {
-            Button {
-                modules.setEnabled("planning_text", true)
-            } label: {
-                Label("Activer le collage d’un planning", systemImage: "doc.on.clipboard")
-            }
-            .buttonStyle(.pltSecondary)
+    // MARK: Lecture et résultat
+
+    private var loading: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            PLTHeroFigure("\(Int((model.progress * 100).rounded())) %")
+                .foregroundStyle(palette.textPrimary)
+            ProgressView("Lecture du planning…", value: model.progress)
+            Button("Annuler") { model.cancelReading() }
+                .buttonStyle(.pltSecondary)
         }
-        sources
     }
 
-    private var sources: some View {
-        PLTCard {
-            Label("Lire une photo", systemImage: "photo.on.rectangle")
+    private func saved(count: Int, skipped: Int) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Label("Planning enregistré", systemImage: "checkmark.circle.fill")
                 .font(.headline)
-            TextField("Ton nom dessus : prénom, nom, initiales", text: $profileNames)
-                .textFieldStyle(.plt)
-            PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                Label("Choisir dans Photos", systemImage: "photo")
+                .foregroundStyle(palette.success)
+            PLTHeroFigure("\(count)", suffix: count > 1 ? "créneaux ajoutés" : "créneau ajouté")
+                .foregroundStyle(palette.textPrimary)
+            if skipped > 0 {
+                Text("\(PlanningImportFormat.shiftCount(skipped)) déjà dans ton planning")
+                    .foregroundStyle(palette.textSecondary)
             }
-            .buttonStyle(.pltSecondary)
-            .disabled(selectedPhoto != nil)
-            Button("Choisir dans Fichiers") { showsFiles = true }
-                .buttonStyle(.pltSecondary)
-                .disabled(selectedPhoto != nil)
-            if DocumentScannerView.isAvailable,
-               let purpose = Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") as? String,
-               !purpose.isEmpty {
-                Button("Scanner le planning") { showsScanner = true }
-                    .buttonStyle(.pltSecondary)
-                    .disabled(selectedPhoto != nil)
+        }
+    }
+
+    /// L'action principale de chaque étape, sous le pouce. Rien pendant la lecture.
+    @ViewBuilder
+    private var bottomBar: some View {
+        switch model.phase {
+        case .idle, .failed:
+            PLTActionBar {
+                if hasMessage {
+                    Button("Lire les horaires") {
+                        acceptedSkippedLines = false
+                        model.readMessage(String(message.prefix(12_000)), week: messageWeek)
+                    }
+                    .buttonStyle(.pltPrimary)
+                    .disabled(message.count > 12_000)
+                } else {
+                    photoPicker("Choisir une photo").buttonStyle(.pltPrimary)
+                }
+            }
+        case .loading:
+            EmptyView()
+        case .result:
+            PLTActionBar {
+                Button(keepTitle) { model.keep(in: context) }
+                    .buttonStyle(.pltPrimary)
+                    .disabled(!canKeep)
+            }
+        case .saved:
+            PLTActionBar {
+                Button("Retour au planning") { dismiss() }
+                    .buttonStyle(.pltPrimary)
+            }
+        }
+    }
+
+    private var hasMessage: Bool {
+        return modules.isActive("planning_text") && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var canKeep: Bool {
+        return model.canKeep && editingID == nil && (model.skippedMessageLines.isEmpty || acceptedSkippedLines)
+    }
+
+    private var keepTitle: String {
+        let fresh: Int = model.drafts.filter { !isKnown($0) }.count
+        return fresh == 0 && !model.drafts.isEmpty ? "Continuer" : "Enregistrer \(DonneesText.plural(fresh, "créneau", "créneaux"))"
+    }
+
+    /// Même créneau de taf déjà au planning : l'enregistrement l'ignore.
+    private func isKnown(_ draft: PlanningShiftDraft) -> Bool {
+        guard let s = draft.startMinutes, let e = draft.endMinutes else { return false }
+        let start: Date = ScheduleTextParser.date(day: draft.day, minutes: s, calendar: PlanningSupport.calendar)
+        let end: Date = ScheduleTextParser.date(day: draft.day, minutes: e, calendar: PlanningSupport.calendar)
+        return knownShifts.contains(where: { $0.start == start && $0.end == end && $0.activity == .work })
+    }
+
+    // MARK: Sources
+
+    private func photoPicker(_ title: String) -> some View {
+        PhotosPicker(selection: $selectedPhoto, matching: .images) {
+            Label(title, systemImage: "photo")
+        }
+        .disabled(selectedPhoto != nil)
+    }
+
+    private var canScan: Bool {
+        let purpose: String = Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") as? String ?? ""
+        return DocumentScannerView.isAvailable && !purpose.isEmpty
+    }
+
+    @ViewBuilder
+    private var importSources: some View {
+        PLTCard {
+            Text("Ton nom sur le planning")
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
+            TextField("Prénom, nom, initiales", text: $profileNames)
+                .textFieldStyle(.plt)
+            if hasMessage {
+                photoPicker("Choisir dans Photos").buttonStyle(.pltText)
+            }
+        }
+        PLTListGroup {
+            if canScan {
+                PLTRow(symbol: "doc.viewfinder", title: "Scanner le planning", showsChevron: true) { showsScanner = true }
+            }
+            PLTRow(symbol: "folder", title: "Choisir dans Fichiers", showsChevron: true,
+                   showsSeparator: !modules.isActive("planning_text")) { showsFiles = true }
+            if !modules.isActive("planning_text") {
+                PLTRow(symbol: "doc.on.clipboard", title: "Activer le collage d’un planning", showsSeparator: false) {
+                    modules.setEnabled("planning_text", true)
+                }
+            }
+        }
+        .disabled(selectedPhoto != nil)
+        if modules.isActive("planning_text") { pasteCard }
+    }
+
+    private var pasteCard: some View {
+        PLTCard {
+            Label("Coller un message", systemImage: "doc.on.clipboard")
+                .font(.system(.title3, design: .rounded).weight(.bold))
+            DatePicker("Semaine du planning", selection: $messageWeek, displayedComponents: .date)
+                .frame(minHeight: 44)
+            TextEditor(text: $message)
+                .scrollContentBackground(.hidden)
+                .frame(minHeight: 112)
+                .padding(Theme.Spacing.s)
+                .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                .accessibilityLabel("Texte du planning, un jour par ligne")
+                .overlay(alignment: .topLeading) {
+                    if message.isEmpty {
+                        Text("Samedi 8h-12h / 14h-18h\nDimanche 9h-13h")
+                            .foregroundStyle(palette.textSecondary)
+                            .padding(Theme.Spacing.m)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+            if message.count > 12_000 {
+                Text("Colle une seule semaine par import.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.danger)
             }
         }
     }
@@ -173,66 +250,113 @@ struct PlanningImportView: View {
         .buttonStyle(.pltSecondary)
     }
 
+    // MARK: Relecture
+
     @ViewBuilder
     private var review: some View {
+        reviewHead
         if let image = model.image {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 .frame(maxWidth: .infinity, maxHeight: 260)
                 .accessibilityLabel("Photo du planning d’origine")
-            rotatePhotoButton
         }
-        if let warnings = model.parse?.warnings, !warnings.isEmpty {
-            PLTCard {
-                ForEach(warnings, id: \.self) { warning in
-                    Text(warning).font(.subheadline)
-                }
+        readingCard
+        if !model.skippedMessageLines.isEmpty { skippedCard }
+        reviewDrafts
+    }
+
+    private var reviewHead: some View {
+        let pending: Int = model.pendingCount
+        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            PLTHeroFigure("\(model.drafts.count)", suffix: model.drafts.count > 1 ? "créneaux" : "créneau")
+                .foregroundStyle(palette.textPrimary)
+            if pending > 0 {
+                Text("\(pending) à relire")
+                    .font(.headline)
+                    .foregroundStyle(palette.warning)
+            }
+            if let week = model.messageWeek {
+                Text("Semaine du \(PlanningImportFormat.dayLabel(week))")
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
             }
         }
-        if let notice = model.notice { Text(notice).font(.footnote) }
-        if let parse = model.parse, !parse.rowNames.isEmpty {
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Ce que la lecture a compris : ligne, semaine, alertes.
+    @ViewBuilder
+    private var readingCard: some View {
+        if let parse = model.parse {
             PLTCard {
-                Menu(model.chosenRowName ?? "Choisir ma ligne") {
-                    ForEach(parse.rowNames.indices, id: \.self) { index in
-                        Button(parse.rowNames[index]) {
-                            editingID = nil
-                            model.chooseRow(index)
-                        }
+                if !parse.rowNames.isEmpty { rowMenu(parse.rowNames) }
+                if let weekStart = parse.weekStart {
+                    DOPeriodNav(title: "Semaine du \(PlanningImportFormat.shortDay(weekStart))", previousLabel: "Semaine précédente",
+                                nextLabel: "Semaine suivante") { (delta: Int) in
+                        changeWeek(by: delta)
                     }
-                }
-                if !model.lineConfirmed && !model.needsLineSelection {
-                    Button("C’est bien ma ligne") { model.confirmLine() }
-                        .buttonStyle(.pltSecondary)
-                }
-            }
-        }
-        if let weekStart = model.parse?.weekStart {
-            PLTCard {
-                DOPeriodNav(title: "Semaine du \(PlanningImportFormat.shortDay(weekStart))", previousLabel: "Semaine précédente",
-                            nextLabel: "Semaine suivante") { (delta: Int) in
-                    changeWeek(by: delta)
                 }
                 if model.drafts.contains(where: { $0.wasEdited }) {
                     DOMention(text: "Changer de semaine ou de ligne efface tes corrections.")
                 }
+                ForEach(parse.warnings, id: \.self) { (warning: String) in
+                    Text(warning)
+                        .font(.subheadline)
+                        .foregroundStyle(palette.warning)
+                }
+                if let notice = model.notice {
+                    Text(notice)
+                        .font(.subheadline)
+                        .foregroundStyle(palette.textSecondary)
+                }
+                if model.image != nil { rotatePhotoButton }
             }
         }
-        if let week = model.messageWeek {
-            PLTSectionHeader(title: "Semaine du \(PlanningImportFormat.dayLabel(week))")
-        }
-        if !model.skippedMessageLines.isEmpty {
-            PLTCard {
-                Text("Lignes à relire").font(.headline)
-                ForEach(Array(model.skippedMessageLines.enumerated()), id: \.offset) { item in
-                    Text(item.element).font(.subheadline)
-                }
-                if !model.drafts.isEmpty {
-                    Toggle("Importer les lignes reconnues", isOn: $acceptedSkippedLines)
+    }
+
+    @ViewBuilder
+    private func rowMenu(_ names: [String]) -> some View {
+        Menu {
+            ForEach(names.indices, id: \.self) { (index: Int) in
+                Button(names[index]) {
+                    editingID = nil
+                    model.chooseRow(index)
                 }
             }
+        } label: {
+            HStack(spacing: Theme.Spacing.s) {
+                Text("Ma ligne").foregroundStyle(palette.textSecondary)
+                Spacer(minLength: Theme.Spacing.s)
+                Text(model.chosenRowName ?? "Choisir ma ligne").fontWeight(.semibold)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote).accessibilityHidden(true)
+            }
+            .foregroundStyle(palette.textPrimary)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        reviewDrafts
+        if !model.lineConfirmed && !model.needsLineSelection {
+            Button("C’est bien ma ligne") { model.confirmLine() }
+                .buttonStyle(.pltText)
+        }
+    }
+
+    private var skippedCard: some View {
+        PLTCard {
+            Text("Lignes à relire")
+                .font(.headline)
+            ForEach(Array(model.skippedMessageLines.enumerated()), id: \.offset) { item in
+                Text(item.element)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
+            }
+            if !model.drafts.isEmpty {
+                Toggle("Importer les lignes reconnues", isOn: $acceptedSkippedLines)
+                    .frame(minHeight: 44)
+            }
+        }
     }
 
     @ViewBuilder
@@ -240,30 +364,54 @@ struct PlanningImportView: View {
         PLTSectionHeader(title: "Créneaux à vérifier")
         if model.drafts.isEmpty {
             Text(model.needsLineSelection ? "Choisis la ligne qui correspond à ton nom." : "Aucun créneau lisible sur cette ligne.")
-        }
-        ForEach(model.drafts) { draft in
-            PLTCard {
-                if editingID == draft.id {
-                    Text(PlanningImportFormat.dayLabel(draft.day)).font(.headline)
-                    PlanningShiftEditor(startText: $startText, endText: $endText, error: editError,
-                                        onSave: { saveEdit(draft.id) }, onCancel: { editingID = nil })
-                } else {
-                    PlanningDraftRow(draft: draft, onConfirmAsIs: { model.markOK(draft.id) },
-                                     onEdit: { edit(draft) }, onRemove: { model.remove(draft.id) })
+                .foregroundStyle(palette.textSecondary)
+        } else {
+            PLTListGroup {
+                ForEach(model.drafts) { (draft: PlanningShiftDraft) in
+                    draftRow(draft)
+                    if draft.id != model.drafts.last?.id { DODivider() }
                 }
             }
         }
         if let error = model.errorMessage {
             PLTBanner(kind: .error, title: "Créneaux non enregistrés", message: error)
         }
-        Button("Enregistrer les créneaux") { model.keep(in: context) }
-            .buttonStyle(.pltPrimary)
-            .disabled(!model.canKeep || editingID != nil || (!model.skippedMessageLines.isEmpty && !acceptedSkippedLines))
         Button(model.messageWeek == nil ? "Choisir une autre photo" : "Modifier le message") {
             editingID = nil
             model.reset()
         }
         .buttonStyle(.pltSecondary)
+    }
+
+    @ViewBuilder
+    private func draftRow(_ draft: PlanningShiftDraft) -> some View {
+        if editingID == draft.id {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                Text(PlanningImportFormat.dayLabel(draft.day)).font(.headline)
+                PlanningShiftEditor(startText: $startText, endText: $endText, error: editError,
+                                    onSave: { saveEdit(draft.id) }, onCancel: { editingID = nil })
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, Theme.Spacing.m)
+        } else {
+            PlanningDraftRow(draft: draft, isKnown: isKnown(draft), onConfirmAsIs: { model.markOK(draft.id) },
+                             onEdit: { edit(draft) }, onRemove: { remove(draft) })
+        }
+    }
+
+    private func remove(_ draft: PlanningShiftDraft) {
+        guard let index = model.drafts.firstIndex(where: { $0.id == draft.id }) else { return }
+        let source: PlanningImportModel = model
+        source.remove(draft.id)
+        undoCenter?.register(message: "Créneau retiré") {
+            // Une autre lecture a pu commencer entre-temps.
+            if source.phase == .result { source.drafts.insert(draft, at: min(index, source.drafts.count)) }
+        }
+    }
+
+    /// Une erreur affichée se met à jour à chaque frappe.
+    private func recheckEdit() {
+        if editError != nil { editError = PlanningImportModel.editIssue(startText: startText, endText: endText) }
     }
 
     private func edit(_ draft: PlanningShiftDraft) {

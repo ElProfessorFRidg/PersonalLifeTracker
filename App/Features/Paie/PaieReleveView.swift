@@ -36,45 +36,27 @@ struct PaieReleveView: View {
         let st: HoursStatement = buildStatement()
         let text: String = HoursStatementBuilder.text(st, calendar: calendar)
         let key: String = "\(st.year)-\(st.month)-\(st.totalSeconds)-\(st.days.count)-\(st.sessionCount)-\(settings.calculationBase.rawValue)"
-        return PLTScreen(title: "Relevé d'heures") {
+        return FonctionPage(title: "Relevé d'heures", hero: {
+            ReponseHero(label: st.base.title, value: st.days.isEmpty ? "Aucune session" : Formatting.duration(seconds: st.totalSeconds),
+                        note: st.days.isEmpty ? nil : DonneesText.plural(st.days.count, "jour de taf", "jours de taf"))
             monthNavigator
-            if st.days.isEmpty {
-                CTEmpty(symbol: "clock", title: "Aucune session de taf ce mois-ci")
-            } else {
-                flags(st)
+        }, content: {
+            flags(st)
+            if !st.days.isEmpty {
                 daysSection(st)
                 totalsSection(st)
                 shareSection(text)
             }
-        }
+        })
         .task(id: key) {
             prepareCSV(st)
         }
     }
 
     private var monthNavigator: some View {
-        HStack {
-            Button {
-                shiftMonth(-1)
-            } label: {
-                Image(systemName: "chevron.left")
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Mois précédent")
-            Spacer(minLength: Theme.Spacing.s)
-            Text(PaieFormat.monthTitle(monthStart, calendar: calendar))
-                .font(.headline)
-                .foregroundStyle(palette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: Theme.Spacing.s)
-            Button {
-                shiftMonth(1)
-            } label: {
-                Image(systemName: "chevron.right")
-                    .frame(width: 44, height: 44)
-            }
-            .disabled(isCurrentMonth)
-            .accessibilityLabel("Mois suivant")
+        DOPeriodNav(title: PaieFormat.monthTitle(monthStart, calendar: calendar), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
+                    canGoForward: !isCurrentMonth) { (delta: Int) in
+            shiftMonth(delta)
         }
     }
 
@@ -84,19 +66,17 @@ struct PaieReleveView: View {
 
     @ViewBuilder
     private func flags(_ st: HoursStatement) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if st.doubtSessionCount > 0 {
-                PLTBanner(kind: .warning,
-                          title: PaieFormat.plural(st.doubtSessionCount, "session est dans la zone de doute", "sessions sont dans la zone de doute"),
-                          message: "Heure exacte comptée en attendant ton choix.")
-            }
-            if st.liveSessionCount > 0 {
-                PLTBanner(kind: .info, title: "Session en cours comptée jusqu'à maintenant")
-            }
-            if st.unconfirmedSessionCount > 0 {
-                PLTBanner(kind: .info,
-                          title: PaieFormat.plural(st.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"))
-            }
+        if st.doubtSessionCount > 0 {
+            PLTBanner(kind: .warning,
+                      title: PaieFormat.plural(st.doubtSessionCount, "session est dans la zone de doute", "sessions sont dans la zone de doute"),
+                      message: "Heure exacte comptée en attendant ton choix.")
+        }
+        if st.liveSessionCount > 0 {
+            PLTBanner(kind: .info, title: "Session en cours comptée jusqu'à maintenant")
+        }
+        if st.unconfirmedSessionCount > 0 {
+            PLTBanner(kind: .info,
+                      title: PaieFormat.plural(st.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"))
         }
     }
 
@@ -136,8 +116,6 @@ struct PaieReleveView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Totaux du mois")
             PLTListGroup {
-                PLTRow(title: "Total", subtitle: "Base : " + st.base.title,
-                       value: Formatting.duration(seconds: st.totalSeconds))
                 ForEach(0..<PayCategory.allCases.count, id: \.self) { i in
                     let c: PayCategory = PayCategory.allCases[i]
                     PLTRow(title: c.title, value: Formatting.duration(seconds: st.total(c)))

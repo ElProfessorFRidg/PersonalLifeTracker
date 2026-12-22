@@ -1,58 +1,81 @@
 import SwiftUI
 import SwiftData
 
-/// Onglet Accueil (écran `accueil`) : carte Maintenant, session en cours, chiffres du jour, ruban et sessions du jour.
-/// En-tête compact (PLTRootHeader) avec les boutons Ajouter et Réglages.
+/// Onglet Accueil : la journée sur un cadran, l'action du moment dessous, puis ce qui demande une réponse.
 struct AccueilView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(GeofenceService.self) private var geofence
     @Environment(ModuleStore.self) private var modules
     @Environment(\.modelContext) private var context
-    @Environment(\.palette) private var palette
-    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
-    @Query private var places: [Place]
-    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
     @Environment(\.scenePhase) private var scenePhase
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @AppStorage("plt.now_card.placeSkippedUntil") private var placeSkippedUntil: Double = 0
+    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
+    @Query private var places: [Place]
     @AppStorage(RoughDayStore.lastDayKey) private var roughDay: Double = 0
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
     let onReviewPlaces: () -> Void
 
-    @State private var showStart: Bool = false
+    @State private var startRequest: DemarrerRequest?
     @State private var showAdd: Bool = false
+    @State private var showSessions: Bool = false
     @State private var showStopConfirm: Bool = false
-    @State private var doubtSession: WorkSession?
+    @State private var skippedSlot: AccueilSlot?
     @State private var errorMessage: String?
-    @State private var showAddPlace: Bool = false
     @State private var showWaiting: Bool = false
     @State private var whySession: WorkSession?
     @State private var correctedSession: WorkSession?
     @State private var isVisible: Bool = false
     /// Change après « Pas maintenant » pour relire les reports.
     @State private var postponeVersion: Int = 0
+    /// Arrêter prend la place de Démarrer : un double tap ne doit pas faire les deux.
+    @State private var lastTap: Date = Date.distantPast
+
+    private var calendar: Calendar { return Calendar.current }
+
+    private var running: WorkSession? {
+        return sessions.first(where: { $0.endDate == nil })
+    }
 
     var body: some View {
-        let hasRunning: Bool = sessions.contains { $0.endDate == nil }
-        let interval: TimeInterval = hasRunning ? 1 : 30
-        let placeCount = modules.isActive("place_discovery") ? geofence.discovery.suggestions(excluding: places).count : 0
-        let screen = PLTScreen(title: "Accueil", hidesNavigationBar: true) {
-            TimelineView(.periodic(from: Date(), by: interval)) { timeline in
-                content(now: timeline.date, placeCount: placeCount)
+        routed(screen)
+            .sheet(item: $startRequest) { (request: DemarrerRequest) in
+                DemarrerSheet(request: request)
             }
-        }
-        return routed(screen)
-        .sheet(isPresented: $showStart) {
-            DemarrerSheet()
-        }
-        .sheet(isPresented: $showAdd) {
-            SessionAjoutView()
-        }
-        .sheet(item: $doubtSession) { session in
-            DouteView(session: session)
-        }
-        .confirmationDialog("Arrêter la session ?", isPresented: $showStopConfirm, titleVisibility: .visible) {
-            Button("Arrêter") { stopRunning() }
-            Button("Annuler", role: .cancel) { }
+            .sheet(isPresented: $showAdd) {
+                SessionAjoutView()
+            }
+            .navigationDestination(isPresented: $showSessions) {
+                SessionsView()
+            }
+            .confirmationDialog("Arrêter la session ?", isPresented: $showStopConfirm, titleVisibility: .visible) {
+                Button("Arrêter") { stopNow() }
+                Button("Annuler", role: .cancel) { }
+            }
+            .confirmationDialog("Supprimer ce créneau ?", isPresented: skipDialog, titleVisibility: .visible) {
+                Button("Supprimer", role: .destructive) {
+                    if let slot = skippedSlot { removeShift(slot) }
+                    skippedSlot = nil
+                }
+                Button("Annuler", role: .cancel) { skippedSlot = nil }
+            }
+    }
+
+    private var skipDialog: Binding<Bool> {
+        return Binding<Bool>(get: { return skippedSlot != nil },
+                             set: { (shown: Bool) in if !shown { skippedSlot = nil } })
+    }
+
+    private var screen: some View {
+        let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
+        return SetupReader { (setup: SetupSnapshot) in
+            FactsReader { (facts: AppFacts) in
+                TimelineView(.periodic(from: Date(), by: 30)) { timeline in
+                    // Un passage peut dater d'avant le dernier tap : jamais une session dans le futur.
+                    let now: Date = max(timeline.date, Date())
+                    page(data: AccueilData(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active, now: now, calendar: calendar),
+                         setup: setup)
+                }
+            }
         }
     }
 
@@ -60,7 +83,7 @@ struct AccueilView: View {
     private func routed<Screen: View>(_ screen: Screen) -> some View {
         screen
         .background { QuotidienSync() }
-        .modifier(AccueilNowSheets(showAddPlace: $showAddPlace, showWaiting: $showWaiting, whySession: $whySession))
+        .modifier(AccueilNowSheets(showAddPlace: .constant(false), showWaiting: $showWaiting, whySession: $whySession))
         .navigationDestination(item: $correctedSession) { (session: WorkSession) in
             SessionDetailView(session: session)
         }
@@ -77,291 +100,235 @@ struct AccueilView: View {
         }
     }
 
-    // MARK: Contenu
+    // MARK: Page
 
-    private func input(for session: WorkSession) -> DaySessionInput {
-        return DaySessionInput(id: session.uid, start: session.startDate, end: session.endDate,
-                               activity: session.activity, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
-                               unpaid: UnpaidBreaks.intervals(for: session.uid))
-    }
-
-    private func target(of decision: NowDecision) -> WorkSession? {
-        switch decision {
-        case .chooseDoubt(let id), .confirmDetected(let id), .confirmRunning(let id):
-            return sessions.first(where: { $0.uid == id })
-        case .firstDay, .calm:
-            return nil
-        }
-    }
-
-    private func nowCandidates(now: Date) -> [NowCandidate] {
-        return sessions.map { (s: WorkSession) -> NowCandidate in
-            NowCandidate(id: s.uid, start: s.startDate, end: s.endDate, hasUnresolvedDoubt: s.hasUnresolvedDoubt,
-                         needsConfirmation: DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.startDate, now: now))
-        }
-    }
-
-    private func shiftFacts() -> [ShiftFact] {
-        return shifts.map { (s: PlannedShift) -> ShiftFact in
-            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID)
-        }
-    }
-
-    /// La carte si le module est actif, sinon le bandeau « à confirmer » (section 122).
-    @ViewBuilder
-    private func nowSection(now: Date, workSeconds: Int, calendar: Calendar) -> some View {
-        let candidates: [NowCandidate] = nowCandidates(now: now)
-        let waiting: [NowCandidate] = DaySummary.waiting(candidates: candidates)
-        if modules.isActive("now_card") {
-            nowCard(now: now, candidates: candidates, waiting: waiting, workSeconds: workSeconds, calendar: calendar)
-        } else if !waiting.isEmpty {
-            PLTBanner(kind: .info,
-                      title: waiting.count == 1 ? "1 truc à confirmer" : "\(waiting.count) trucs à confirmer",
-                      actionTitle: "Voir", action: { showWaiting = true })
-        }
-    }
-
-    private func nowCard(now: Date, candidates: [NowCandidate], waiting: [NowCandidate], workSeconds: Int,
-                         calendar: Calendar) -> some View {
-        _ = postponeVersion
-        let decision: NowDecision = DaySummary.decideNow(candidates: candidates, postponed: NowPostponeStore().active(now: now))
-        let session: WorkSession? = target(of: decision)
-        let planned: [ShiftFact] = shiftFacts()
-        var finished: Bool = false
-        if let s = session, s.endDate == nil {
-            let end: Date? = DaySummary.plannedEnd(sessionStart: s.startDate, activity: s.activity, shifts: planned)
-            finished = DaySummary.looksFinished(start: s.startDate, plannedEnd: end, now: now)
-        }
-        let isRough: Bool = calendar.isDate(Date(timeIntervalSince1970: roughDay), inSameDayAs: now) && modules.isActive("rough_day")
-        let next: ShiftFact? = planned.first(where: { $0.start > now })
-        let calm: String = isRough
-            ? "C'est fini pour aujourd'hui, repose-toi."
-            : DaySummary.calmMessage(workSeconds: workSeconds, nextShift: next, now: now, calendar: calendar)
-        let shownID: UUID? = session?.uid
-        return AccueilNowCard(decision: decision,
-                              session: session,
-                              looksFinished: finished,
-                              proposesFirstPlace: places.isEmpty && now.timeIntervalSince1970 >= placeSkippedUntil,
-                              calmMessage: calm,
-                              othersCount: waiting.filter { $0.id != shownID }.count,
-                              actions: nowActions(session: session))
-    }
-
-    private func nowActions(session: WorkSession?) -> NowCardActions {
-        return NowCardActions(
-            onStop: { showStopConfirm = true },
-            onChooseDoubt: { doubtSession = session },
-            onConfirm: { confirm(session) },
-            onPostpone: { postpone(session) },
-            onAddPlace: { showAddPlace = true },
-            onSkipFirstPlace: { placeSkippedUntil = Date().addingTimeInterval(86_400).timeIntervalSince1970 },
-            onShowOthers: { showWaiting = true },
-            onWhy: { whySession = session })
-    }
-
-    private func content(now: Date, placeCount: Int) -> some View {
-        let cal: Calendar = Calendar.current
-        let base: CalculationBase = settings.calculationBase
-        let running: WorkSession? = sessions.first(where: { $0.endDate == nil })
-        let today: [WorkSession] = sessions
-            .filter { DaySummary.overlapsDay(start: $0.startDate, end: $0.endDate, day: now, now: now, calendar: cal) }
-            .sorted { $0.startDate < $1.startDate }
-        let inputs: [DaySessionInput] = sessions.map { input(for: $0) }
-        let work: ActivityDayTotal = DaySummary.total(activity: .work, day: now, inputs: inputs, base: base, now: now, calendar: cal)
-        let study: ActivityDayTotal = DaySummary.total(activity: .education, day: now, inputs: inputs, base: base, now: now, calendar: cal)
-
-        return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            header(now: now, calendar: cal)
-
+    private func page(data: AccueilData, setup: SetupSnapshot) -> some View {
+        let live: WorkSession? = running
+        let pause: BreakRecord? = modules.isActive("breaks") ? live.flatMap { BreakStore.shared.runningBreak(for: $0.uid) } : nil
+        let isFirstDay: Bool = setup.isShown && sessions.isEmpty
+        let tone: PLTTone = pause == nil ? (live?.activity.tone ?? .neutral) : .neutral
+        return PLTHeroScreen(title: "Accueil", isRoot: true, tone: tone) {
+            header(now: data.now)
+            if isFirstDay {
+                AccueilFirstDayHero(setup: setup, start: { startRequest = DemarrerRequest() })
+            } else {
+                AccueilDial(data: data, running: live, pause: pause, hidesMoney: hidesMoney, isRough: isRough(data.now))
+                buttons(data: data, live: live)
+            }
+        } content: {
             if let message = errorMessage {
                 PLTBanner(kind: .error, title: message)
             }
-
-            RecoveryCardsSection(now: now, calendar: cal, running: running)
-
-            nowSection(now: now, workSeconds: work.seconds, calendar: cal)
-
-            SetupCard()
-
-            if let live = running {
-                AccueilRunningCard(session: live, now: now, onStop: { showStopConfirm = true })
-            } else {
-                Button {
-                    errorMessage = nil
-                    showStart = true
-                } label: {
-                    Label("Démarrer", systemImage: "play.fill")
-                }
-                .buttonStyle(.pltPrimary)
+            RecoveryCardsSection(now: data.now, calendar: calendar, running: live)
+            if isFirstDay {
+                SetupChecklistCard(setup: setup)
             }
-
-            if modules.isActive("weekly_review") {
-                let week = PlanningRules.weekStart(for: now, calendar: cal)
-                let previousWeek = PlanningRules.shiftWeek(week, by: -1, calendar: cal)
-                let unfinished = sessions.filter {
-                    $0.endDate.map { $0 > previousWeek } == true && WeeklyReviewView.needsReview($0)
-                }
-                if let latest = unfinished.first {
-                    NavigationLink {
-                        WeeklyReviewView(week: latest.endDate.map { $0 > week ? now : previousWeek } ?? now)
-                    } label: {
-                        PLTRow(symbol: "checklist", title: "Revoir tes sessions",
-                               showsChevron: true, showsSeparator: false)
-                    }
-                    .buttonStyle(.plain)
-                }
+            questions(data: data, setup: setup, isFirstDay: isFirstDay)
+            if data.week.quotaMinutes != nil || data.monthSeconds > 0 {
+                weekCard(data)
             }
-
-            if placeCount > 0 {
-                PLTListGroup {
-                    PLTRow(symbol: "mappin.and.ellipse", title: placeCount == 1 ? "1 lieu à vérifier" : "\(placeCount) lieux à vérifier",
-                           showsChevron: true, showsSeparator: false, action: onReviewPlaces)
-                }
+            AccueilNextSection(data: data, isRunning: live != nil)
+            if !isFirstDay {
+                AccueilTodaySection(data: data, sessions: today(data.now), onShowAll: { showSessions = true })
             }
-
-            Group {
-                NudgesSection()
-                todaySection(work: work, study: study, base: base)
-            }
-            daySection(today: today, now: now, calendar: cal, base: base)
+            NudgesSection(hiddenModules: data.conflict == nil ? [] : ["class_work_tradeoff"])
         }
     }
 
-    private func header(now: Date, calendar: Calendar) -> some View {
-        let eyebrow: String = Formatting.dayTitle(now, calendar: calendar)
-        return PLTRootHeader(eyebrow: eyebrow, title: "Salut !") {
-            PLTIconButton(systemName: "plus", label: "Ajouter") {
+    private func header(now: Date) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Text(AccueilRules.title(now, calendar: calendar))
+                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Theme.Spacing.s)
+            Button {
                 showAdd = true
+            } label: {
+                PLTHeroIcon(systemName: "plus")
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ajouter")
             NavigationLink {
                 ReglagesView()
             } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(palette.accent)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(palette.surface))
+                PLTHeroIcon(systemName: "slider.horizontal.3")
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Réglages")
         }
     }
 
-    private func todaySection(work: ActivityDayTotal, study: ActivityDayTotal, base: CalculationBase) -> some View {
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Aujourd'hui")
-            HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                StatTile(label: "Cours", value: DaySummary.tileValue(study),
-                         note: DaySummary.tileNote(study, base: base), tone: .study)
-                StatTile(label: "Taf", value: DaySummary.tileValue(work),
-                         note: DaySummary.tileNote(work, base: base), tone: .work)
-            }
-        }
-    }
-
-    private func daySection(today: [WorkSession], now: Date, calendar: Calendar, base: CalculationBase) -> some View {
-        let inputs: [DayTimelineInput] = today.map { $0.timelineInput }
-        let segments: [DaySegment] = DayTimeline.segments(day: now, inputs: inputs, now: now, calendar: calendar)
-        let range: HourRange = DayTimeline.visibleRange(segments: segments)
-        let nowHour: Double? = DayTimeline.nowHour(day: now, now: now, calendar: calendar)
-        let summary: String = DayTimeline.summary(segments: segments)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Ta journée")
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Theme.Spacing.s)
+    @ViewBuilder
+    private func buttons(data: AccueilData, live: WorkSession?) -> some View {
+        if let session = live {
+            SessionRunningButtons(session: session, onStop: { stop() }, report: { errorMessage = $0 }) {
                 NavigationLink {
-                    SessionsView()
+                    SessionDetailView(session: session)
                 } label: {
-                    Text("Tout voir")
-                }
-                .buttonStyle(.pltText)
-            }
-            if today.isEmpty {
-                PLTCard {
-                    Text("Rien de noté aujourd'hui.")
-                        .font(.headline)
-                        .foregroundStyle(palette.textPrimary)
-                }
-            } else {
-                PLTCard {
-                    HourRibbon(segments: segments, range: range, nowHour: nowHour, summary: summary)
-                }
-                PLTListGroup {
-                    ForEach(Array(today.enumerated()), id: \.element.uid) { item in
-                        NavigationLink {
-                            SessionDetailView(session: item.element)
-                        } label: {
-                            PLTRow(symbol: item.element.activity.symbolName,
-                                   tone: item.element.activity.tone,
-                                   title: item.element.activity.title,
-                                   subtitle: rowSubtitle(item.element),
-                                   value: rowValue(item.element, now: now, base: base),
-                                   showsChevron: true,
-                                   showsSeparator: item.offset < today.count - 1)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    Label("Corriger", systemImage: "pencil")
                 }
             }
+        } else {
+            AccueilIdleButtons(data: data, actions: AccueilIdleActions(
+                start: { (activity: ActivityType, placeUID: UUID?, date: Date?) in start(activity: activity, placeUID: placeUID, at: date) },
+                openSheet: { (slot: AccueilSlot?) in openSheet(slot, data: data) },
+                skip: { (slot: AccueilSlot) in skip(slot) }))
         }
     }
 
-    private func rowSubtitle(_ session: WorkSession) -> String {
-        let cal: Calendar = session.calendar
-        let start: String = Formatting.clock(session.startDate, calendar: cal)
-        var range: String = "depuis \(start)"
-        if let end = session.endDate {
-            range = "\(start) à \(Formatting.clock(end, calendar: cal))"
-        }
-        var text: String = range
-        if let place = session.place {
-            text = "\(place.name), \(range)"
-        }
-        if session.endDate != nil && session.hasUnresolvedDoubt {
-            text += ". À confirmer"
-        }
-        return text
+    private func isRough(_ now: Date) -> Bool {
+        return modules.isActive("rough_day") && calendar.isDate(Date(timeIntervalSince1970: roughDay), inSameDayAs: now)
     }
 
-    private func rowValue(_ session: WorkSession, now: Date, base: CalculationBase) -> String {
-        return Formatting.duration(seconds: session.worked(base: base, now: now).seconds)
+    private func today(_ now: Date) -> [WorkSession] {
+        return sessions
+            .filter { DaySummary.overlapsDay(start: $0.startDate, end: $0.endDate, day: now, now: now, calendar: calendar) }
+            .sorted { $0.startDate < $1.startDate }
+    }
+
+    @ViewBuilder
+    private func weekCard(_ data: AccueilData) -> some View {
+        if data.week.quotaMinutes != nil && modules.isActive("contract_hours") {
+            NavigationLink {
+                ContratHeuresView()
+            } label: {
+                AccueilWeekCard(data: data, hidesMoney: hidesMoney)
+            }
+            .buttonStyle(.plain)
+        } else {
+            AccueilWeekCard(data: data, hidesMoney: hidesMoney)
+        }
+    }
+
+    // MARK: Ce qui attend une réponse
+
+    private func candidates(now: Date) -> [NowCandidate] {
+        return sessions.map { (s: WorkSession) -> NowCandidate in
+            NowCandidate(id: s.uid, start: s.startDate, end: s.endDate, hasUnresolvedDoubt: s.hasUnresolvedDoubt,
+                         needsConfirmation: DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.startDate, now: now))
+        }
+    }
+
+    /// La question si le module est actif, puis une seule liste avec le reste (section 122).
+    @ViewBuilder
+    private func questions(data: AccueilData, setup: SetupSnapshot, isFirstDay: Bool) -> some View {
+        let all: [NowCandidate] = candidates(now: data.now)
+        let asked: UUID? = modules.isActive("now_card") ? question(all, now: data.now) : nil
+        let session: WorkSession? = asked.flatMap { (id: UUID) -> WorkSession? in sessions.first(where: { $0.uid == id }) }
+        if let shown = session {
+            AccueilQuestionCard(session: shown, base: settings.calculationBase, now: data.now,
+                                onConfirm: { SessionControls.confirm(shown, context: context, undo: undoCenter, report: { errorMessage = $0 }) },
+                                onAnswer: { (choice: SessionChoice, isReal: Bool) in answer(choice, isReal: isReal, for: shown) },
+                                onPostpone: { postpone(shown) },
+                                onWhy: { whySession = shown })
+        }
+        let waiting: Int = DaySummary.waiting(candidates: all).filter { $0.id != asked }.count
+        AccueilPendingList(setup: isFirstDay ? nil : setup,
+                           waitingCount: waiting,
+                           hasQuestion: session != nil,
+                           reviewWeek: reviewWeek(now: data.now),
+                           placeCount: modules.isActive("place_discovery") ? geofence.discovery.suggestions(excluding: places).count : 0,
+                           onShowWaiting: { showWaiting = true },
+                           onReviewPlaces: onReviewPlaces)
+    }
+
+    private func question(_ all: [NowCandidate], now: Date) -> UUID? {
+        _ = postponeVersion
+        return AccueilRules.question(candidates: all, postponed: NowPostponeStore().active(now: now))
+    }
+
+    /// Semaine à revoir : celle-ci ou la précédente. Nil si tout est clair.
+    private func reviewWeek(now: Date) -> Date? {
+        guard modules.isActive("weekly_review") else { return nil }
+        let week: Date = PlanningRules.weekStart(for: now, calendar: calendar)
+        let previous: Date = PlanningRules.shiftWeek(week, by: -1, calendar: calendar)
+        let latest: WorkSession? = sessions.first { (s: WorkSession) -> Bool in
+            guard let end = s.endDate, end > previous else { return false }
+            return WeeklyReviewView.needsReview(s)
+        }
+        guard let end = latest?.endDate else { return nil }
+        return end > week ? now : previous
     }
 
     // MARK: Actions
 
-    private func confirm(_ session: WorkSession?) {
-        guard let session = session else { return }
-        session.isConfirmed = true
-        context.insert(DetectionEvent(kind: .arrivalConfirmed, placeName: session.place?.name, placeUID: session.place?.uid,
-                                      detail: "Confirmé depuis l'Accueil (session \(session.uid.uuidString))"))
-        do {
-            try context.save()
-            errorMessage = nil
-        } catch {
-            session.isConfirmed = false
-            errorMessage = "Impossible d'enregistrer ta réponse. Réessaie."
+    /// Faux si un autre bouton vient de changer sous le doigt.
+    private func acceptsTap() -> Bool {
+        let now: Date = Date()
+        if now.timeIntervalSince(lastTap) < 0.8 { return false }
+        lastTap = now
+        return true
+    }
+
+    private func start(activity: ActivityType, placeUID: UUID?, at date: Date?) {
+        guard acceptsTap() else { return }
+        let place: Place? = placeUID.flatMap { (id: UUID) -> Place? in places.first(where: { $0.uid == id }) }
+        SessionControls.start(activity: activity, place: place, at: date ?? Date(), context: context, undo: undoCenter,
+                              report: { errorMessage = $0 })
+    }
+
+    private func openSheet(_ slot: AccueilSlot?, data: AccueilData) {
+        errorMessage = nil
+        guard let slot = slot else {
+            startRequest = DemarrerRequest()
             return
         }
-        HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
-        NotificationCoordinator.sessionAnswered(session.uid)
-        NowPostponeStore().clear(session.uid)
-        let clock: String = Formatting.clock(session.startDate, calendar: session.calendar)
-        let uid: UUID = session.uid
-        let done: String = session.endDate == nil ? "C'est noté : arrivée à \(clock)." : "C'est noté."
-        undoCenter?.register(message: done) {
-            let all: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
-            all.first(where: { $0.uid == uid })?.isConfirmed = false
-            context.saveOrReport()
+        let lastEnd: Date = sessions.compactMap { $0.endDate }.max() ?? Date.distantPast
+        startRequest = DemarrerRequest(activity: slot.activity, placeUID: slot.placeID, start: max(slot.start, lastEnd),
+                                       earliest: max(lastEnd, calendar.startOfDay(for: data.now)))
+    }
+
+    /// Arrêt immédiat quand il s'annule, sinon une confirmation.
+    private func stop() {
+        guard acceptsTap() else { return }
+        if undoCenter?.isEnabled == true {
+            stopNow()
+        } else {
+            showStopConfirm = true
         }
     }
 
-    private func postpone(_ session: WorkSession?) {
-        guard let session = session else { return }
+    private func stopNow() {
+        guard let session = running else { return }
+        SessionControls.stop(session, context: context, undo: undoCenter, report: { errorMessage = $0 })
+    }
+
+    private func answer(_ choice: SessionChoice, isReal: Bool, for session: WorkSession) {
+        SessionControls.answer(choice, isRealChoice: isReal, for: session, base: settings.calculationBase, context: context,
+                               undo: undoCenter, report: { errorMessage = $0 })
+    }
+
+    private func postpone(_ session: WorkSession) {
         NowPostponeStore().postpone(session.uid, now: Date())
         postponeVersion += 1
+    }
+
+    private func skip(_ slot: AccueilSlot) {
+        guard acceptsTap() else { return }
+        if undoCenter?.isEnabled == true {
+            removeShift(slot)
+        } else {
+            skippedSlot = slot
+        }
+    }
+
+    /// « Pas venu » : le créneau sort du planning.
+    private func removeShift(_ slot: AccueilSlot) {
+        let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
+        guard let shift = all.first(where: { $0.uid == slot.shiftID }) else { return }
+        let copy: PlannedShift = PlannedShift(start: shift.start, end: shift.end, activity: shift.activity, placeUID: shift.placeUID,
+                                              employerUID: shift.employerUID, source: shift.sourceRaw, note: shift.note)
+        copy.uid = shift.uid
+        copy.createdAt = shift.createdAt
+        let store: ModelContext = context
+        store.delete(shift)
+        store.saveOrReport()
+        undoCenter?.register(message: "Créneau supprimé") {
+            store.insert(copy)
+            store.saveOrReport()
+        }
     }
 
     /// « Corriger » dans une notification : ouvre la session dès que l'Accueil est affiché.
@@ -369,22 +336,54 @@ struct AccueilView: View {
         let store: PendingCorrectionStore = PendingCorrectionStore()
         guard isVisible, let uid = store.sessionUID else { return }
         store.clear()
-        let all: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
-        guard let session = all.first(where: { $0.uid == uid }) else { return }
-        if session.endDate != nil && session.hasUnresolvedDoubt {
-            doubtSession = session
-        } else {
-            correctedSession = session
+        guard let session = SessionControls.find(uid, in: context) else { return }
+        correctedSession = session
+    }
+}
+
+/// Configuration, sessions à confirmer, semaine à revoir, lieux détectés : une seule liste, ou rien.
+private struct AccueilPendingList: View {
+    let setup: SetupSnapshot?
+    let waitingCount: Int
+    /// Vrai si une question est déjà posée au-dessus : la ligne compte alors les autres.
+    let hasQuestion: Bool
+    let reviewWeek: Date?
+    let placeCount: Int
+    let onShowWaiting: () -> Void
+    let onReviewPlaces: () -> Void
+
+    var body: some View {
+        let showsSetup: Bool = setup?.isShown == true
+        let hasReview: Bool = reviewWeek != nil
+        if showsSetup || waitingCount > 0 || hasReview || placeCount > 0 {
+            PLTListGroup {
+                if let known = setup {
+                    SetupCard(setup: known, showsSeparator: waitingCount > 0 || hasReview || placeCount > 0)
+                }
+                if waitingCount > 0 {
+                    PLTRow(symbol: "questionmark.circle", tone: .neutral, title: waitingTitle, showsChevron: true,
+                           showsSeparator: hasReview || placeCount > 0, action: onShowWaiting)
+                }
+                if let week = reviewWeek {
+                    NavigationLink {
+                        WeeklyReviewView(week: week)
+                    } label: {
+                        PLTRow(symbol: "checklist", tone: .neutral, title: "Revoir tes sessions", showsChevron: true,
+                               showsSeparator: placeCount > 0)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if placeCount > 0 {
+                    PLTRow(symbol: "mappin.and.ellipse", tone: .neutral,
+                           title: DonneesText.plural(placeCount, "lieu à vérifier", "lieux à vérifier"),
+                           showsChevron: true, showsSeparator: false, action: onReviewPlaces)
+                }
+            }
         }
     }
 
-    private func stopRunning() {
-        let service = SessionService(context: context)
-        do {
-            _ = try service.stopRunning(now: Date())
-            errorMessage = nil
-        } catch {
-            errorMessage = "Impossible d'arrêter la session. Réessaie."
-        }
+    private var waitingTitle: String {
+        if hasQuestion { return DonneesText.plural(waitingCount, "autre à confirmer", "autres à confirmer") }
+        return DonneesText.plural(waitingCount, "session à confirmer", "sessions à confirmer")
     }
 }

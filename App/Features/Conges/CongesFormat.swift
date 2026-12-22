@@ -3,21 +3,22 @@ import Foundation
 /// Mise en forme de l'écran Congés (vue seulement, aucune règle métier).
 enum CongesFormat {
     private static func frFormatter(_ pattern: String) -> DateFormatter {
-        let f: DateFormatter = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = pattern
-        return f
+        return Formatting.formatter(pattern, calendar: Calendar.current)
     }
 
-    /// "12,5" ou "12", sans unité.
-    static func number(_ value: Double) -> String {
+    private static let numberFormatter: NumberFormatter = {
         let f: NumberFormatter = NumberFormatter()
         f.locale = Locale(identifier: "fr_FR")
         f.numberStyle = .decimal
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 2
         f.usesGroupingSeparator = false
-        return f.string(from: NSNumber(value: value)) ?? "\(value)"
+        return f
+    }()
+
+    /// "12,5" ou "12", sans unité.
+    static func number(_ value: Double) -> String {
+        return numberFormatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     /// "12,5 jours", "1 jour", "0 jour".

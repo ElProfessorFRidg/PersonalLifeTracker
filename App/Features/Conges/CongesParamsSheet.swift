@@ -33,57 +33,36 @@ struct CongesParamsSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            PLTScreen(title: "Règles de calcul") {
-                unitSection
-                periodSection
-                numbersSection
-                Button("Enregistrer") { save() }
-                    .buttonStyle(.pltPrimary)
-                    .disabled(!isValid)
-                Button("Remettre les valeurs par défaut") { resetToDefaults() }
-                    .buttonStyle(.pltSecondary)
-                DOMention(text: "À vérifier. Source : Code du travail, L3141-3 et L3141-4", detail: LeaveParameters.verificationNote)
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-            }
+        PlanningFormSheet(title: "Règles de calcul", isEnabled: isValid, action: { save() }) {
+            unitSection
+            numbersSection
+            Button("Remettre les valeurs par défaut") { resetToDefaults() }
+                .buttonStyle(.pltText)
+                .frame(maxWidth: .infinity)
+            DOMention(text: "À vérifier. Source : Code du travail, L3141-3 et L3141-4", detail: LeaveParameters.verificationNote)
         }
     }
 
     private var unitSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Unité")
-            PLTCard {
-                Picker("Unité de décompte", selection: $unit) {
-                    ForEach(LeaveUnit.allCases, id: \.self) { (u: LeaveUnit) in
-                        Text(u.shortTitle).tag(u)
-                    }
+        PLTCard {
+            Picker("Unité de décompte", selection: $unit) {
+                ForEach(LeaveUnit.allCases, id: \.self) { (u: LeaveUnit) in
+                    Text(u.shortTitle).tag(u)
                 }
-                .pickerStyle(.segmented)
-                .frame(minHeight: 44)
-                .onChange(of: unit) { (_: LeaveUnit, newValue: LeaveUnit) in
-                    let base: LeaveParameters = LeaveParameters.defaults(unit: newValue)
-                    perMonthText = CongesFormat.number(base.daysPerMonth)
-                    maxText = CongesFormat.number(base.maxPerPeriod)
-                }
-                Text(unit.title)
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
-        }
-    }
-
-    private var periodSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTCard {
-                PLTPickerRow("Début de période", selection: $month) {
-                    ForEach(1...12, id: \.self) { (m: Int) in
-                        Text("1er \(CongesFormat.monthName(m))").tag(m)
-                    }
+            .pickerStyle(.segmented)
+            .frame(minHeight: 44)
+            .onChange(of: unit) { (_: LeaveUnit, newValue: LeaveUnit) in
+                let base: LeaveParameters = LeaveParameters.defaults(unit: newValue)
+                perMonthText = CongesFormat.number(base.daysPerMonth)
+                maxText = CongesFormat.number(base.maxPerPeriod)
+            }
+            Text(unit.title)
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
+            PLTPickerRow("Début de période", selection: $month) {
+                ForEach(1...12, id: \.self) { (m: Int) in
+                    Text("1er \(CongesFormat.monthName(m))").tag(m)
                 }
             }
         }

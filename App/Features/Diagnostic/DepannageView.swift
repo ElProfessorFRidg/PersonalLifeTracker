@@ -411,12 +411,8 @@ struct DepannageView: View {
                     SessionDetailView(session: s)
                 } label: {
                     Text("Corriger la session")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(palette.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(palette.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltPrimary)
                 .accessibilityLabel("Corriger la session")
                 .accessibilityHint("Ouvre le détail de la session pour changer l'heure à la main")
             }

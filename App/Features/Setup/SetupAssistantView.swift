@@ -65,8 +65,9 @@ struct SetupAssistantView: View {
         let steps: [SetupStep] = SetupChecklist.applicableSteps(for: currentFacts)
         let progress: SetupProgress = SetupChecklist.progress(of: steps)
         let complete: Bool = SetupChecklist.isComplete(steps)
-        return PLTScreen(title: "Assistant de configuration") {
-            headerCard(progress: progress, complete: complete, message: SetupChecklist.completionMessage(for: currentFacts))
+        return PLTHeroScreen(title: "Assistant de configuration", hero: {
+            head(progress: progress, complete: complete, message: SetupChecklist.completionMessage(for: currentFacts))
+        }, content: {
             if !automation.report.isEmpty {
                 reportSection
             }
@@ -77,7 +78,7 @@ struct SetupAssistantView: View {
                 contractDraftCard
             }
             stepsSection(steps)
-        }
+        })
         .onAppear {
             capabilities.refresh()
             Task { @MainActor in
@@ -118,38 +119,26 @@ struct SetupAssistantView: View {
 
     // MARK: En-tête
 
-    private func headerCard(progress: SetupProgress, complete: Bool, message: String) -> some View {
-        return PLTCard {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Ta configuration")
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                Spacer(minLength: Theme.Spacing.s)
-                Text(progress.text)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-            }
-            ProgressView(value: progress.fraction)
-                .tint(palette.accent)
-            if complete {
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
-                Button {
-                    Task { @MainActor in
-                        await automation.configureEverything(modules: modules,
-                                                             context: context,
-                                                             undo: undoCenter,
-                                                             permissions: permissions,
-                                                             capabilities: capabilities)
-                    }
-                } label: {
-                    Label(automation.isRunning ? "En cours..." : "Tout configurer pour moi", systemImage: "wand.and.stars")
+    @ViewBuilder
+    private func head(progress: SetupProgress, complete: Bool, message: String) -> some View {
+        ReponseHero(label: "Ta configuration", value: complete ? "Prête" : "\(progress.done) sur \(progress.total)",
+                    note: complete ? message : nil)
+        PLTSegmentBar(done: progress.done, total: progress.total)
+            .accessibilityHidden(true)
+        if !complete {
+            Button {
+                Task { @MainActor in
+                    await automation.configureEverything(modules: modules,
+                                                         context: context,
+                                                         undo: undoCenter,
+                                                         permissions: permissions,
+                                                         capabilities: capabilities)
                 }
-                .buttonStyle(.pltPrimary)
-                .disabled(automation.isRunning)
+            } label: {
+                Label(automation.isRunning ? "En cours..." : "Tout configurer pour moi", systemImage: "wand.and.stars")
             }
+            .buttonStyle(PLTHeroButtonStyle(tone: .neutral, isPrimary: true))
+            .disabled(automation.isRunning)
         }
     }
 
@@ -176,9 +165,7 @@ struct SetupAssistantView: View {
             PLTSectionHeader(title: "Nom de ton taf")
             TextField("Nom du lieu", text: $placeName)
                 .textInputAutocapitalization(.sentences)
-                .padding(.horizontal, Theme.Spacing.m)
-                .frame(minHeight: 44)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de ton taf")
             if let error = placeError {
                 Text(error)
@@ -205,15 +192,11 @@ struct SetupAssistantView: View {
             .pickerStyle(.segmented)
             TextField("Nom de l'employeur", text: $employerName)
                 .textInputAutocapitalization(.sentences)
-                .padding(.horizontal, Theme.Spacing.m)
-                .frame(minHeight: 44)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de l'employeur")
             TextField("Heures par semaine", text: $hoursText)
                 .keyboardType(.decimalPad)
-                .padding(.horizontal, Theme.Spacing.m)
-                .frame(minHeight: 44)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .textFieldStyle(.plt)
                 .accessibilityLabel("Heures par semaine")
             if let error = contractError {
                 Text(error)

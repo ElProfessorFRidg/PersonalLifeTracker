@@ -66,43 +66,28 @@ struct AccueilNowSheets: ViewModifier {
 
 /// « Pourquoi cette carte ? »
 private struct NowWhySheet: View {
-    @Environment(\.dismiss) private var dismiss
     let session: WorkSession
 
     var body: some View {
         let isDoubt: Bool = session.endDate != nil && session.hasUnresolvedDoubt
-        return NavigationStack {
-            PLTScreen(title: "Pourquoi cette carte ?") {
-                PLTListGroup {
-                    PLTRow(title: "Ce que j'ai vu", subtitle: NowCardText.seen(session))
-                    PLTRow(title: "Pourquoi maintenant",
-                           subtitle: isDoubt
-                               ? "Une heure tombe entre :15 et :45. Sans ton choix, je compte la durée exacte."
-                               : "Tant que c'est pas confirmé, ta session reste marquée à vérifier.")
-                    PLTRow(title: "Si tu l'ignores",
-                           subtitle: "Je te la repropose plus tard, moins souvent.", showsSeparator: false)
-                }
-                Button("OK, compris") { dismiss() }
-                    .buttonStyle(.pltPrimary)
+        return ToolSheet("Pourquoi cette carte ?", close: "Fermer") {
+            PLTListGroup {
+                PLTRow(title: "Ce que j'ai vu", subtitle: NowCardText.seen(session))
+                PLTRow(title: "Pourquoi maintenant",
+                       subtitle: isDoubt
+                           ? "Une heure tombe entre :15 et :45. Sans ton choix, je compte la durée exacte."
+                           : "Tant que c'est pas confirmé, ta session reste marquée à vérifier.")
+                PLTRow(title: "Si tu l'ignores",
+                       subtitle: "Je te la repropose plus tard, moins souvent.", showsSeparator: false)
             }
         }
-        .presentationDetents([.medium, .large])
     }
 }
 
 private struct NowWaitingSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        NavigationStack {
-            PLTScreen(title: "À confirmer") {
-                NowWaitingList()
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-            }
+        ToolSheet("À confirmer", close: "Fermer") {
+            NowWaitingList()
         }
     }
 }
@@ -112,24 +97,21 @@ struct NowWaitingList: View {
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
     static let visibleCount: Int = 30
 
-    private var waiting: [WorkSession] {
+    static func waiting(_ sessions: [WorkSession]) -> [WorkSession] {
         return sessions.filter { (s: WorkSession) -> Bool in
             DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.startDate, now: Date()) || (s.endDate != nil && s.hasUnresolvedDoubt)
         }
     }
 
     var body: some View {
-        let all: [WorkSession] = waiting
+        let all: [WorkSession] = NowWaitingList.waiting(sessions)
         let shown: [WorkSession] = Array(all.prefix(NowWaitingList.visibleCount))
         if all.isEmpty {
             CTEmpty(symbol: "checkmark.circle", title: "Rien à confirmer")
         } else {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: all.count == 1 ? "1 truc à confirmer" : "\(all.count) trucs à confirmer")
-                PLTListGroup {
-                    ForEach(shown, id: \.uid) { session in
-                        row(session, isLast: session.uid == shown.last?.uid)
-                    }
+            PLTListGroup {
+                ForEach(shown, id: \.uid) { session in
+                    row(session, isLast: session.uid == shown.last?.uid)
                 }
             }
         }
@@ -152,9 +134,18 @@ struct NowWaitingList: View {
 
 /// Écran du module now_card : la liste des questions en attente.
 struct NowCardModuleView: View {
+    @Query private var sessions: [WorkSession]
+
     var body: some View {
-        PLTScreen(title: "Carte Maintenant") {
-            NowWaitingList()
+        let count: Int = NowWaitingList.waiting(sessions).count
+        return PLTHeroScreen(title: "Carte Maintenant") {
+            if count == 0 {
+                ToolHeadline("Rien à confirmer")
+            } else {
+                PLTHeroFigure("\(count)", suffix: "à confirmer")
+            }
+        } content: {
+            if count > 0 { NowWaitingList() }
         }
     }
 }

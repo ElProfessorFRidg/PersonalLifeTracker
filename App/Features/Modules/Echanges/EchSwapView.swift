@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 
+/// Échanges notés : le solde en grand, la liste, l'ajout en bas.
 struct EchSwapView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -17,25 +18,36 @@ struct EchSwapView: View {
     @State private var result: String? = nil
 
     var body: some View {
-        PLTScreen(title: "Carnet d'échanges") {
+        PLTHeroScreen(title: "Carnet d'échanges") {
             balance
-            if swaps.isEmpty || isAdding {
-                form
-            } else {
-                DOAddButton(title: "Noter un échange") { isAdding = true }
-            }
+        } content: {
             if planning != nil { planningCard }
-            if let result = result { Text(result).font(.footnote) }
+            if let result = result { ToolNote(result) }
             list
+        } bar: {
+            DOAddButton(title: "Noter un échange") { isAdding = true }
         }
         .onAppear { swaps = EchStores.swaps.load(defaultValue: []) }
+        .sheet(isPresented: $isAdding) {
+            ToolSheet("Échange", close: "Annuler") { form }
+        }
     }
 
+    /// Ce que tu dois d'abord, ce qu'on te doit ensuite.
+    @ViewBuilder
     private var balance: some View {
         let b: EchBalance = EchSwapRules.balance(swaps)
-        return HStack(alignment: .top, spacing: Theme.Spacing.s) {
-            StatTile(label: "Tu dois", value: Formatting.duration(minutes: b.iOwe), tone: .danger)
-            StatTile(label: "On te doit", value: Formatting.duration(minutes: b.owedToMe), tone: .work)
+        if swaps.isEmpty {
+            ToolHeadline("Aucun échange")
+        } else if b.iOwe > 0 {
+            PLTHeroCaption("Tu dois")
+            PLTHeroFigure(Formatting.duration(minutes: b.iOwe))
+            PLTHeroCaption("On te doit \(Formatting.duration(minutes: b.owedToMe))")
+        } else if b.owedToMe > 0 {
+            PLTHeroCaption("On te doit")
+            PLTHeroFigure(Formatting.duration(minutes: b.owedToMe))
+        } else {
+            ToolHeadline("Rien à rendre")
         }
     }
 
@@ -54,12 +66,11 @@ struct EchSwapView: View {
             Button("Noter l'échange") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(person.trimmingCharacters(in: .whitespaces).isEmpty)
-            if isAdding { Button("Annuler") { isAdding = false } }
         }
     }
 
     private var planningCard: some View {
-        PLTCard {
+        PLTCard(raised: true) {
             Text("Mettre aussi ton planning à jour ?").font(.headline)
             if planning?.direction == .took {
                 DatePicker("Début du créneau", selection: $startTime, displayedComponents: .hourAndMinute)

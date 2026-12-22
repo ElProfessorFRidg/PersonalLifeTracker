@@ -25,7 +25,7 @@ struct NotesView: View {
         let groups: [DayNoteGroup] = DayNotesRules.groupedByDay(found, calendar: calendar)
         return PLTScreen(title: "Notes de journée") {
             if all.isEmpty {
-                PLTEmptyState(symbol: "note.text", title: "Pas encore de note", message: "Une phrase par jour suffit.",
+                PLTEmptyState(symbol: "note.text", title: "Pas encore de note",
                               actionTitle: "Ajouter une note", action: { addNote() })
             } else {
                 DOAddButton(title: "Ajouter une note") { addNote() }

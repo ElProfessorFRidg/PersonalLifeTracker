@@ -9,13 +9,8 @@ struct CTInternshipView: View {
     private static let store: JSONFileStore<[CTInternDay]> = JSONFileStore<[CTInternDay]>(fileName: "module_internship_log.json")
 
     var body: some View {
-        PLTScreen(title: "Stage ou alternance") {
-            FactsReader { facts in
-                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    weekCard(facts)
-                    form
-                }
-            }
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
         .onAppear {
             days = CTInternshipView.store.load(defaultValue: [])
@@ -33,25 +28,43 @@ struct CTInternshipView: View {
         return result
     }
 
-    private func weekCard(_ facts: AppFacts) -> some View {
+    @ViewBuilder
+    private func page(_ facts: AppFacts) -> some View {
         let week: DateInterval = FactPeriods.week(Date(), calendar: Calendar.current, offset: weekOffset)
         let minutes: [Date: Int] = minutesByDay(facts, week: week)
-        let total: Int = minutes.values.reduce(0, +)
         let inWeek: [CTInternDay] = days.filter { $0.date >= week.start && $0.date < week.end }
-        let toValidate: Int = inWeek.filter { !$0.validated }.count
-        return PLTCard {
+        FonctionPage(title: "Stage ou alternance", hero: {
+            ReponseHero(label: weekOffset == 0 ? "Cette semaine" : "Semaine dernière",
+                        value: Formatting.duration(minutes: minutes.values.reduce(0, +)), note: noted(inWeek))
             Picker("Semaine", selection: $weekOffset) {
                 Text("Cette semaine").tag(0)
                 Text("La dernière").tag(-1)
             }
             .pickerStyle(.segmented)
-            Text(Formatting.duration(minutes: total)).font(.title2.weight(.semibold))
-            CTNote(text: inWeek.isEmpty ? "Aucune journée notée." : "\(DonneesText.plural(inWeek.count, "jour noté", "jours notés")), \(toValidate) à faire valider.")
-            ForEach(inWeek) { day in
-                Toggle("\(Formatting.dayTitle(day.date, calendar: Calendar.current)) validé par le tuteur", isOn: validated(day.id))
-            }
+        }, content: {
+            form
+            validation(inWeek)
             ShareLink("Partager la fiche à signer",
                       item: ContratDocs.internSheet(days, minutesByDay: minutes, week: week, calendar: Calendar.current))
+                .buttonStyle(.pltText)
+        })
+    }
+
+    private func noted(_ inWeek: [CTInternDay]) -> String {
+        if inWeek.isEmpty { return "Aucune journée notée" }
+        let toValidate: Int = inWeek.filter { !$0.validated }.count
+        return "\(DonneesText.plural(inWeek.count, "jour noté", "jours notés")), \(toValidate) à faire valider"
+    }
+
+    @ViewBuilder
+    private func validation(_ inWeek: [CTInternDay]) -> some View {
+        if !inWeek.isEmpty {
+            CarteTitre("Validé par le tuteur") {
+                ForEach(inWeek) { day in
+                    Toggle(Formatting.dayTitle(day.date, calendar: Calendar.current), isOn: validated(day.id))
+                        .frame(minHeight: 44)
+                }
+            }
         }
     }
 

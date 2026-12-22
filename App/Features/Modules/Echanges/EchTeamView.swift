@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Collègues saisis à la main : avec qui la prochaine fois, puis les créneaux et l'équipe.
 struct EchTeamView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(\.palette) private var palette
@@ -11,27 +12,56 @@ struct EchTeamView: View {
     @State private var isAdding: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Mon équipe") {
-            FactsReader { facts in
-                shifts(facts)
-            }
-            members
-            if team.isEmpty || isAdding {
-                form
-            } else {
-                DOAddButton(title: "Ajouter des horaires") { isAdding = true }
-            }
-            if let feedback = feedback { Text(feedback).font(.footnote) }
+        FactsReader { facts in
+            screen(facts.shifts.filter { $0.activity == .work && $0.end > Date() })
         }
         .onAppear { team = EchStores.team.load(defaultValue: []) }
+        .sheet(isPresented: $isAdding) {
+            ToolSheet("Horaires d'une personne", close: "Annuler") { form }
+        }
+    }
+
+    private func screen(_ upcoming: [ShiftFact]) -> some View {
+        PLTHeroScreen(title: "Mon équipe") {
+            hero(upcoming.first)
+        } content: {
+            if let feedback = feedback, !isAdding { ToolNote(feedback) }
+            if !team.isEmpty {
+                shifts(Array(upcoming.prefix(5)))
+                members
+            }
+        } bar: {
+            DOAddButton(title: "Ajouter des horaires") {
+                feedback = nil
+                isAdding = true
+            }
+        }
+    }
+
+    /// Avec qui tu travailles la prochaine fois.
+    @ViewBuilder
+    private func hero(_ next: ShiftFact?) -> some View {
+        if team.isEmpty {
+            ToolHeadline("Personne dans ton équipe")
+        } else if let shift = next {
+            let mates: [String] = EchTeamRules.present(team, start: shift.start, end: shift.end)
+            PLTHeroCaption("\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))")
+            ToolHeadline(mates.isEmpty ? "Personne de connu" : "Avec \(mates.joined(separator: ", "))")
+        } else {
+            ToolHeadline("Aucun créneau à venir de ton côté")
+        }
     }
 
     @ViewBuilder
-    private func shifts(_ facts: AppFacts) -> some View {
-        let upcoming: [ShiftFact] = Array(facts.shifts.filter { $0.activity == .work && $0.end > Date() }.prefix(5))
-        if !team.isEmpty && upcoming.isEmpty {
-            HorNoPlanningCard(message: "Aucun créneau à venir de ton côté.")
-        } else if !team.isEmpty {
+    private func shifts(_ upcoming: [ShiftFact]) -> some View {
+        if upcoming.isEmpty {
+            NavigationLink {
+                PlanningImportView(week: Date())
+            } label: {
+                Text("Importer un planning")
+            }
+            .buttonStyle(.pltSecondary)
+        } else {
             PLTListGroup {
                 ForEach(upcoming) { shift in
                     row(shift)
@@ -59,7 +89,6 @@ struct EchTeamView: View {
 
     private var form: some View {
         PLTCard {
-            Text("Horaires d'une personne").font(.headline)
             TextField("Prénom ou initiales", text: $name).textFieldStyle(.plt)
             DatePicker("Semaine", selection: $week, displayedComponents: .date)
             TextField("Lundi 9h-17h, un jour par ligne", text: $message, axis: .vertical)
@@ -68,16 +97,16 @@ struct EchTeamView: View {
             Button("Enregistrer") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || message.isEmpty)
-            if isAdding { Button("Annuler") { isAdding = false } }
+            if let feedback = feedback { ToolNote(feedback) }
             Text("Reste sur cet iPhone, jamais exporté.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
     }
 
-    @ViewBuilder
     private var members: some View {
-        if !team.isEmpty {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Équipe")
             PLTListGroup {
                 ForEach(team) { member in
                     DOMenuRow(title: member.name, subtitle: DonneesText.plural(member.slots.count, "créneau", "créneaux")) {

@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct WeeklyReviewView: View {
+    @Environment(\.palette) private var palette
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
     @State private var week: Date
 
@@ -22,12 +23,22 @@ struct WeeklyReviewView: View {
         }
         let pending = finished.filter(Self.needsReview)
 
-        PLTScreen(title: "Revue de la semaine") {
-            DOPeriodNav(title: DonneesText.weekTitle(week, calendar: calendar), previousLabel: "Semaine précédente",
-                        nextLabel: "Semaine suivante", canGoForward: end <= Date()) { (delta: Int) in
-                week = PlanningRules.shiftWeek(week, by: delta, calendar: calendar)
+        return PLTHeroScreen(title: "Revue de la semaine") {
+            HStack(spacing: Theme.Spacing.s) {
+                Text(DonneesText.weekTitle(week, calendar: calendar))
+                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .foregroundStyle(palette.heroOn)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Theme.Spacing.s)
+                arrow("chevron.left", label: "Semaine précédente", by: -1)
+                arrow("chevron.right", label: "Semaine suivante", by: 1)
+                    .disabled(end > Date())
+                    .opacity(end > Date() ? 0.4 : 1)
             }
-
+            if !pending.isEmpty {
+                PLTHeroFigure("\(pending.count)", suffix: pending.count == 1 ? "session à vérifier" : "sessions à vérifier")
+            }
+        } content: {
             PlannedWorkReviewSection(week: week)
 
             if pending.isEmpty {
@@ -35,9 +46,8 @@ struct WeeklyReviewView: View {
                               title: finished.isEmpty ? "Aucune session terminée" : "Tout est vérifié",
                               message: DonneesText.plural(finished.count, "session cette semaine-là", "sessions cette semaine-là"))
             } else {
-                PLTSectionHeader(title: pending.count == 1 ? "1 session à vérifier" : "\(pending.count) sessions à vérifier")
                 PLTListGroup {
-                    ForEach(pending) { session in
+                    ForEach(pending) { (session: WorkSession) in
                         NavigationLink {
                             SessionDetailView(session: session)
                         } label: {
@@ -51,6 +61,14 @@ struct WeeklyReviewView: View {
                 }
             }
         }
+    }
+
+    private func arrow(_ symbol: String, label: String, by delta: Int) -> some View {
+        Button(action: { week = PlanningRules.shiftWeek(week, by: delta, calendar: PlanningSupport.calendar) }) {
+            PLTHeroIcon(systemName: symbol)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func subtitle(for session: WorkSession) -> String {

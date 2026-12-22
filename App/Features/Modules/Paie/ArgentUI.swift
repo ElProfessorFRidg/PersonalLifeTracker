@@ -22,7 +22,8 @@ struct ArgentContext {
     }
 }
 
-/// Écran commun : titre, mode discret, et état vide qui règle le problème quand il manque un contrat ou un taux.
+/// Porte d'entrée d'une fonction Argent : mode discret, et état vide qui règle le problème quand il manque un contrat ou un taux.
+/// Le contenu construit sa page lui-même (`FonctionPage`).
 struct ArgentScreen<Content: View>: View {
     private let title: String
     private let needsRate: Bool
@@ -35,10 +36,8 @@ struct ArgentScreen<Content: View>: View {
     }
 
     var body: some View {
-        PLTScreen(title: title) {
-            FactsReader { (facts: AppFacts) in
-                inner(facts)
-            }
+        FactsReader { (facts: AppFacts) in
+            inner(facts)
         }
         .modifier(ArgentEyeToolbar())
     }
@@ -47,13 +46,15 @@ struct ArgentScreen<Content: View>: View {
     private func inner(_ facts: AppFacts) -> some View {
         let context: ArgentContext = makeContext(facts)
         if needsRate && context.job.contract == nil {
-            ArgentSetupCard(message: "Il me faut ton contrat.", button: "Ajouter mon contrat", toPay: false)
-        } else if needsRate && !context.job.hasRate {
-            ArgentSetupCard(message: "Il me faut ton taux horaire.", button: "Saisir mon taux", toPay: true)
-        } else {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                content(context)
+            PLTScreen(title: title) {
+                ArgentSetupCard(symbol: "doc.text", message: "Il me faut ton contrat.", button: "Ajouter mon contrat", toPay: false)
             }
+        } else if needsRate && !context.job.hasRate {
+            PLTScreen(title: title) {
+                ArgentSetupCard(symbol: "eurosign", message: "Il me faut ton taux horaire.", button: "Saisir mon taux", toPay: true)
+            }
+        } else {
+            content(context)
         }
     }
 
@@ -66,14 +67,14 @@ struct ArgentScreen<Content: View>: View {
 }
 
 private struct ArgentSetupCard: View {
+    let symbol: String
     let message: String
     let button: String
     let toPay: Bool
 
     var body: some View {
-        PLTCard {
-            Text(message)
-                .font(.headline)
+        VStack(spacing: Theme.Spacing.m) {
+            CTEmpty(symbol: symbol, title: message)
             NavigationLink {
                 if toPay {
                     PaieView()
@@ -119,22 +120,6 @@ struct ArgentMoney {
     func about(_ cents: Int) -> String {
         if hidden { return "••••" }
         return "≈\u{00A0}" + text(cents)
-    }
-}
-
-/// Gros chiffre en tête d'écran.
-struct ArgentHeadline: View {
-    let label: String
-    let value: String
-    var note: String? = nil
-
-    var body: some View {
-        PLTCard(isNow: true) {
-            PLTHeroCaption(label)
-            PLTHeroFigure(value)
-            if let note = note { PLTHeroCaption(note) }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

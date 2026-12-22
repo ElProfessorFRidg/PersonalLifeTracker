@@ -25,25 +25,18 @@ extension DataExport {
 /// Explication de la base de calcul des heures (section 13.1).
 struct BaseCalculSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.palette) private var palette
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                    PLTListGroup {
-                        PLTRow(title: "Heures pleines",
-                               subtitle: "17:56 compte comme 18 h. Entre :15 et :45, c'est toi qui choisis.")
-                        PLTRow(title: "Heure exacte",
-                               subtitle: "Toujours gardée, quel que soit ton choix.",
-                               showsSeparator: false)
-                    }
+            PLTScreen(title: "Base de calcul") {
+                PLTListGroup {
+                    PLTRow(title: "Heures pleines",
+                           subtitle: "17:56 compte comme 18 h. Entre :15 et :45, c'est toi qui choisis.")
+                    PLTRow(title: "Heure exacte",
+                           subtitle: "Toujours gardée, quel que soit ton choix.",
+                           showsSeparator: false)
                 }
-                .padding(Theme.Spacing.m)
             }
-            .background(palette.background.ignoresSafeArea())
-            .navigationTitle("Base de calcul")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { dismiss() }
@@ -77,19 +70,13 @@ struct SuppressionTotaleSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                    if step == 1 {
-                        stepOne
-                    } else {
-                        stepTwo
-                    }
+            PLTScreen(title: "Tout supprimer") {
+                if step == 1 {
+                    stepOne
+                } else {
+                    stepTwo
                 }
-                .padding(Theme.Spacing.m)
             }
-            .background(palette.background.ignoresSafeArea())
-            .navigationTitle("Tout supprimer")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { dismiss() }
@@ -124,9 +111,7 @@ struct SuppressionTotaleSheet: View {
             TextField("SUPPRIMER", text: $typed)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
-                .padding(Theme.Spacing.m)
-                .frame(minHeight: 44)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .textFieldStyle(.plt)
                 .accessibilityLabel("Écris SUPPRIMER pour confirmer")
             Button("Tout supprimer") {
                 onConfirm()

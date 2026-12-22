@@ -43,6 +43,28 @@ struct EchConstraints {
     }
 }
 
+/// Disponibilités calculées d'une semaine, sans les changements faits à la main. Aussi lues par l'onglet Outils.
+enum EchAvailabilityReader {
+    static func days(offset: Int, now: Date, calendar: Calendar) -> [Date] {
+        let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: now, calendar: calendar), by: offset, calendar: calendar)
+        return PlanningRules.days(ofWeekStarting: monday, calendar: calendar)
+    }
+
+    static func statuses(facts: AppFacts, offset: Int, active: Set<String>, now: Date, calendar: Calendar) -> [[EchAvailability]] {
+        let days: [Date] = EchAvailabilityReader.days(offset: offset, now: now, calendar: calendar)
+        guard let first = days.first else { return [] }
+        let week: DateInterval = FactPeriods.week(first, calendar: calendar)
+        let range: DateInterval = DateInterval(start: week.start.addingTimeInterval(-86_400), end: week.end.addingTimeInterval(86_400))
+        let c: EchConstraints = EchConstraints.make(facts: facts, blocksActive: active.contains("blocked_periods"),
+                                                    calendarActive: active.contains("calendar_constraints"), range: range, calendar: calendar)
+        return days.map { (day: Date) -> [EchAvailability] in
+            return EchAvailabilityRules.bands.map { (band: EchBand) -> EchAvailability in
+                return EchAvailabilityRules.status(day: day, band: band, busy: c.all, soft: c.soft, work: c.work, calendar: calendar)
+            }
+        }
+    }
+}
+
 /// Coller et ouvrir un fichier, côte à côte. Rend le texte lu, nil si le fichier est illisible ou trop gros.
 struct EchPasteBar: View {
     @State private var showsFiles: Bool = false
@@ -53,7 +75,7 @@ struct EchPasteBar: View {
             PasteButton(payloadType: String.self) { strings in
                 onText(strings.first ?? "")
             }
-            .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.medium))
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
             Button("Ouvrir un fichier") { showsFiles = true }
                 .buttonStyle(.pltSecondary)

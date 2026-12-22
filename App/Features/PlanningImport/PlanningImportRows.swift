@@ -3,12 +3,7 @@ import SwiftUI
 /// Textes courts du parcours d'import : jours, heures, pluriels.
 enum PlanningImportFormat {
     private static func formatter(_ pattern: String) -> DateFormatter {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.calendar = Calendar.current
-        f.timeZone = Calendar.current.timeZone
-        f.dateFormat = pattern
-        return f
+        return Formatting.formatter(pattern, calendar: Calendar.current)
     }
 
     /// "Lun. 23 nov."
@@ -52,6 +47,8 @@ enum PlanningImportFormat {
 struct PlanningDraftRow: View {
     @Environment(\.palette) private var palette
     let draft: PlanningShiftDraft
+    /// Même créneau déjà au planning : il ne sera pas ajouté.
+    let isKnown: Bool
     let onConfirmAsIs: () -> Void
     let onEdit: () -> Void
     let onRemove: () -> Void
@@ -66,20 +63,13 @@ struct PlanningDraftRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                Image(systemName: ActivityType.work.symbolName)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(PLTTone.work.color(palette))
-                    .frame(width: 36, height: 36)
-                    .background(PLTTone.work.soft(palette),
-                                in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-                    .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: Theme.Spacing.s) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    Text(PlanningImportFormat.dayLabel(draft.day))
-                        .font(.body)
+                    Text(PlanningImportFormat.timeLabel(start: draft.startMinutes, end: draft.endMinutes))
+                        .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
                         .foregroundStyle(palette.textPrimary)
-                    Text("\(ActivityType.work.title) \(PlanningImportFormat.timeLabel(start: draft.startMinutes, end: draft.endMinutes))")
-                        .font(.subheadline.monospacedDigit())
+                    Text(PlanningImportFormat.dayLabel(draft.day))
+                        .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer(minLength: Theme.Spacing.s)
@@ -93,33 +83,28 @@ struct PlanningDraftRow: View {
                     .foregroundStyle(palette.textSecondary)
             }
 
-            HStack(spacing: Theme.Spacing.s) {
+            DOFlowLayout {
                 if draft.canConfirmAsIs {
                     Button("C'est bon", action: onConfirmAsIs)
-                        .buttonStyle(.pltSecondary)
                         .accessibilityLabel("C'est bon pour le \(PlanningImportFormat.spokenDay(draft.day))")
                 }
                 Button("Corriger", action: onEdit)
-                    .buttonStyle(.pltSecondary)
                     .accessibilityLabel("Corriger le \(PlanningImportFormat.spokenDay(draft.day))")
-                Button(action: onRemove) {
-                    Image(systemName: "trash")
-                        .font(.body)
-                        .foregroundStyle(palette.danger)
-                        .frame(width: 44, height: 44)
-                        .background(palette.dangerSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Retirer le \(PlanningImportFormat.spokenDay(draft.day))")
+                Button("Retirer", role: .destructive, action: onRemove)
+                    .accessibilityLabel("Retirer le \(PlanningImportFormat.spokenDay(draft.day))")
             }
+            .buttonStyle(.pltText)
         }
-        .padding(Theme.Spacing.m)
+        .padding(.horizontal, 20)
+        .padding(.vertical, Theme.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private var reliability: some View {
-        if draft.wasEdited {
+        if isKnown {
+            PLTChip("Déjà au planning", kind: .neutral)
+        } else if draft.wasEdited {
             PLTChip("Corrigé par toi", kind: .neutral)
         } else if draft.isResolved {
             PLTChip("Vérifié", kind: .neutral)
@@ -157,35 +142,25 @@ struct PlanningShiftEditor: View {
                     .foregroundStyle(palette.danger)
             }
             HStack(spacing: Theme.Spacing.s) {
-                Button("Enregistrer", action: onSave)
-                    .buttonStyle(.pltPrimary)
                 Button("Annuler", action: onCancel)
                     .buttonStyle(.pltSecondary)
+                Button("Enregistrer", action: onSave)
+                    .buttonStyle(.pltPrimary)
             }
         }
-        .padding(Theme.Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surfaceRaised)
     }
 
     private func field(label: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text(label)
-                .font(.footnote.weight(.semibold))
+                .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
             TextField("09:00", text: text)
                 .keyboardType(.numbersAndPunctuation)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .font(.body.monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-                .padding(.horizontal, Theme.Spacing.s + Theme.Spacing.xs)
-                .frame(minHeight: 44)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
-                        .stroke(palette.separator, lineWidth: 1)
-                )
+                .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                .textFieldStyle(.plt)
                 .accessibilityLabel(label)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

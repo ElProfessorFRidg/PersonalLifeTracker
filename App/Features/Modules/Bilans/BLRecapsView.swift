@@ -8,39 +8,23 @@ struct BLRecapsView: View {
     @State private var hideSensitive: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Bilans") {
-            Picker("Période", selection: $yearly) {
-                Text("Mois").tag(false)
-                Text("Année").tag(true)
-            }
-            .pickerStyle(.segmented)
-            periodRow
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
         .onChange(of: yearly) { _, _ in offset = 0 }
         .onAppear { schedule() }
     }
 
-    /// Valeurs trop longues pour une demi-largeur : en liste sous la grille.
-    private static let wide: Set<String> = ["Journée la plus longue", "Lieu principal", "Par rapport à la période d'avant"]
-    private let columns: [GridItem] = [GridItem(.flexible(), spacing: Theme.Spacing.s), GridItem(.flexible())]
-
-    private func tone(_ label: String) -> PLTTone {
-        if label == "Cours" { return .study }
-        return label == "Taf" || label == "Jours travaillés" ? .work : .neutral
-    }
-
-    private var periodRow: some View {
-        HStack {
-            PLTIconButton(systemName: "chevron.left", label: "Période précédente") { offset -= 1 }
-                .disabled(offset <= -24)
-            Spacer()
-            Text(title.capitalized).font(.headline)
-            Spacer()
-            PLTIconButton(systemName: "chevron.right", label: "Période suivante") { offset += 1 }
-                .disabled(offset >= 0)
+    @ViewBuilder
+    private var periodPicker: some View {
+        Picker("Période", selection: $yearly) {
+            Text("Mois").tag(false)
+            Text("Année").tag(true)
+        }
+        .pickerStyle(.segmented)
+        DOPeriodNav(title: DonneesText.capitalized(title), previousLabel: "Période précédente", nextLabel: "Période suivante",
+                    canGoBack: offset > -24, canGoForward: offset < 0) { (delta: Int) in
+            offset = min(0, max(-24, offset + delta))
         }
     }
 
@@ -50,30 +34,35 @@ struct BLRecapsView: View {
     }
 
     private var title: String {
-        let f: DateFormatter = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = yearly ? "yyyy" : "LLLL yyyy"
-        return f.string(from: interval.start)
+        return Formatting.formatter(yearly ? "yyyy" : "LLLL yyyy", calendar: Calendar.current).string(from: interval.start)
     }
 
     @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
+    private func page(_ facts: AppFacts) -> some View {
         let r: BLRecap = BilansStats.recap(facts: facts, in: interval, now: Date(), calendar: Calendar.current)
-        if r.sessionCount < 3 {
-            CTEmpty(symbol: "sparkles", title: "Il faut au moins 3 sessions sur la période")
-        } else {
-            let cards: [(String, String)] = lines(r, facts: facts)
-            LazyVGrid(columns: columns, spacing: Theme.Spacing.s) {
-                ForEach(cards.filter { !BLRecapsView.wide.contains($0.0) }, id: \.0) { item in
-                    StatTile(label: item.0, value: item.1, tone: tone(item.0))
-                }
-            }
+        let isReady: Bool = r.sessionCount >= 3
+        FonctionPage(title: "Bilans", hero: {
+            ReponseHero(label: "Taf", value: isReady ? Formatting.duration(minutes: r.workMinutes) : "Moins de 3 sessions",
+                        note: isReady ? DonneesText.plural(r.workedDays, "jour travaillé", "jours travaillés") : nil)
+            periodPicker
+        }, content: {
+            if isReady { report(lines(r, facts: facts)) }
+        })
+    }
+
+    @ViewBuilder
+    private func report(_ cards: [(String, String)]) -> some View {
+        let details: [(String, String)] = cards.filter { $0.0 != "Taf" && $0.0 != "Jours travaillés" }
+        if !details.isEmpty {
             PLTListGroup {
-                ForEach(cards.filter { BLRecapsView.wide.contains($0.0) }, id: \.0) { item in
-                    PLTRow(title: item.0, subtitle: item.1)
+                ForEach(details, id: \.0) { item in
+                    PLTRow(title: item.0, subtitle: item.1, showsSeparator: item.0 != details.last?.0)
                 }
             }
+        }
+        PLTCard {
             Toggle("Masquer montants et lieux au partage", isOn: $hideSensitive)
+                .frame(minHeight: 44)
             ShareLink("Partager le bilan", item: shareText(cards)).buttonStyle(.pltSecondary)
         }
     }
@@ -97,7 +86,7 @@ struct BLRecapsView: View {
         if r.streak > 1 { list.append(("Plus longue série", "\(r.streak) jours d'affilée")) }
         if let place = r.topPlace { list.append(("Lieu principal", place)) }
         if modules.isActive("pay"), let gross = facts.grossEstimate(in: interval, now: Date(), calendar: calendar) {
-            list.append(("Brut estimé, sans majoration", settings.formatMoney(gross)))
+            list.append(("Brut estimé, sans majoration", "≈\u{00A0}" + settings.formatMoney(gross)))
         }
         return list
     }

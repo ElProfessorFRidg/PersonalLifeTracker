@@ -54,7 +54,7 @@ struct CalibrationCard: View {
                 zoneRow(title: "Actuelle", zone: s.current)
                 zoneRow(title: "Proposée", zone: s.proposed)
                 Button("Appliquer") { apply(s) }
-                    .buttonStyle(.pltPrimary)
+                    .buttonStyle(.pltSecondary)
                     .accessibilityLabel("Appliquer la zone proposée")
                 Button("Ignorer") { ignore(s) }
                     .buttonStyle(.pltText)

@@ -29,12 +29,16 @@ private struct ArgentPayPeriodBody: View {
         let left: Int = ArgentPeriod.daysBeforeClosing(current, now: ctx.now, calendar: ctx.calendar)
         let range: String = ArgentPeriod.rangeText(current, calendar: ctx.calendar)
         let hours: String = ArgentFormat.hours(estimate.seconds)
-        let closing: String = left == 0 ? "Clôture ce soir." : "Clôture dans \(DonneesText.plural(left, "jour", "jours"))."
-        ArgentHeadline(label: "Période en cours, \(range)",
-                       value: money.about(estimate.netCents),
-                       note: "Net estimé pour \(hours). \(closing)")
-        previousPeriod
-        settingsCard
+        let closing: String = left == 0 ? "clôture ce soir" : "clôture dans \(DonneesText.plural(left, "jour", "jours"))"
+        let length: Double = max(1, current.end.timeIntervalSince(current.start))
+        FonctionPage(title: "Période de paie", hero: {
+            ReponseHero(label: "Net estimé, " + range, value: money.about(estimate.netCents), note: "\(hours), \(closing)")
+            PLTProgressTrack(fraction: ctx.now.timeIntervalSince(current.start) / length, summary: "Période en cours, \(closing)")
+        }, content: {
+            previousPeriod
+        }, settings: {
+            settingsCard
+        })
     }
 
     private var previousPeriod: some View {
@@ -120,12 +124,18 @@ private struct ArgentPayDateBody: View {
 
     var body: some View {
         if let rule = rule {
-            nextCard(rule)
-            receivedCard(rule)
-            settingsCard(rule)
+            FonctionPage(title: "Date de paie", hero: {
+                nextHero(rule)
+            }, content: {
+                receivedCard(rule)
+            }, settings: {
+                settingsCard(rule)
+            })
         } else {
-            CTEmpty(symbol: "calendar", title: "Quel jour es-tu payé ?",
-                    actionTitle: "Régler le jour de paie", action: { update(ArgentPayDayRule()) })
+            PLTScreen(title: "Date de paie") {
+                CTEmpty(symbol: "calendar", title: "Quel jour es-tu payé ?",
+                        actionTitle: "Régler le jour de paie", action: { update(ArgentPayDayRule()) })
+            }
         }
     }
 
@@ -133,14 +143,18 @@ private struct ArgentPayDateBody: View {
         return ctx.estimate(ArgentPeriod.interval(closingMonth: closingMonth, closingDay: closingDay, calendar: ctx.calendar))
     }
 
-    private func nextCard(_ rule: ArgentPayDayRule) -> some View {
+    private func nextHero(_ rule: ArgentPayDayRule) -> some View {
         let next = ArgentPayDay.next(after: ctx.now, rule: rule, calendar: ctx.calendar)
         let amount: ArgentEstimate = estimate(closingMonth: next.closingMonth)
         let month: String = ArgentPeriod.monthTitle(next.closingMonth, calendar: ctx.calendar)
-        let net: String = money.text(amount.netCents)
-        return ArgentHeadline(label: "Virement attendu",
-                              value: ArgentFormat.date(next.date, calendar: ctx.calendar),
-                              note: "Paie de \(month), environ \(net) net avant impôt. Ta banque peut prendre un ou deux jours.")
+        let today: Date = ctx.calendar.startOfDay(for: ctx.now)
+        let left: Int = ctx.calendar.dateComponents([.day], from: today, to: ctx.calendar.startOfDay(for: next.date)).day ?? 0
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            ReponseHero(label: left > 0 ? "Virement attendu dans" : "Virement attendu",
+                        value: left > 0 ? DonneesText.plural(left, "jour", "jours") : "Aujourd'hui",
+                        note: ArgentFormat.date(next.date, calendar: ctx.calendar))
+            PLTHeroCaption("Paie de \(month), \(money.about(amount.netCents)) net avant impôt")
+        }
     }
 
     /// Dernier virement déjà passé.

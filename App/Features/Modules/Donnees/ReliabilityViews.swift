@@ -55,7 +55,6 @@ struct TrustReviewList: View {
 /// Écran `reliability_center` : est-ce que tout marche, et sinon quoi faire d'abord ?
 struct ReliabilityCenterView: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
@@ -64,10 +63,8 @@ struct ReliabilityCenterView: View {
     @State private var showsAddPlace: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Centre de fiabilité") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
         .onChange(of: scenePhase, initial: true) { (_: ScenePhase, phase: ScenePhase) in
             if phase == .active { capability.refresh() }
@@ -99,29 +96,29 @@ struct ReliabilityCenterView: View {
         return i
     }
 
-    @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         let i: CenterInput = input(facts)
-        let status: CenterStatus = ReliabilityCenterRules.status(i)
         let actions: [CenterAction] = ReliabilityCenterRules.actions(i)
-        PLTCard {
-            Text(status.title)
-                .font(.title.weight(.bold))
-                .foregroundStyle(palette.textPrimary)
-        }
-        if !actions.isEmpty {
-            PLTSectionHeader(title: "À faire maintenant")
-            PLTListGroup {
-                ForEach(actions) { (action: CenterAction) in
-                    actionRow(action, isLast: action.id == actions.last?.id)
+        let waiting: [WorkSession] = Array(toReview.prefix(3))
+        return PLTHeroScreen(title: "Centre de fiabilité") {
+            ToolHeadline(ReliabilityCenterRules.status(i).title)
+            if !actions.isEmpty { PLTHeroCaption(DonneesText.plural(actions.count, "chose à faire", "choses à faire")) }
+        } content: {
+            if !actions.isEmpty {
+                PLTListGroup {
+                    ForEach(actions) { (action: CenterAction) in
+                        actionRow(action, isLast: action.id == actions.last?.id)
+                    }
                 }
             }
+            if !waiting.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    PLTSectionHeader(title: "À vérifier")
+                    TrustReviewList(sessions: waiting)
+                }
+            }
+            links(i)
         }
-        if !toReview.isEmpty {
-            PLTSectionHeader(title: "À vérifier")
-            TrustReviewList(sessions: Array(toReview.prefix(3)))
-        }
-        links(i)
     }
 
     @ViewBuilder
@@ -151,22 +148,23 @@ struct ReliabilityCenterView: View {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder
     private func links(_ i: CenterInput) -> some View {
         let backup: String = i.backupAgeDays.map { $0 == 0 ? "Dernière : aujourd'hui" : "Dernière : il y a \($0) j" } ?? "Aucune dans un dossier"
-        PLTSectionHeader(title: "Voir en détail")
-        PLTListGroup {
-            link(DiagnosticView(), symbol: "stethoscope", title: "Diagnostic de la détection", detail: nil, isLast: false)
-            if modules.isActive("detection_help") {
-                link(DepannageView(session: nil), symbol: "wrench.and.screwdriver", title: "Une session a été ratée ?", detail: nil, isLast: false)
+        return VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Voir en détail")
+            PLTListGroup {
+                link(DiagnosticView(), symbol: "stethoscope", title: "Diagnostic de la détection", detail: nil, isLast: false)
+                if modules.isActive("detection_help") {
+                    link(DepannageView(session: nil), symbol: "wrench.and.screwdriver", title: "Une session a été ratée ?", detail: nil, isLast: false)
+                }
+                if modules.isActive("data_trust") {
+                    link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
+                }
+                if modules.isActive("folder_backup") {
+                    link(FolderBackupView(), symbol: "folder", title: "Sauvegarde dans un dossier", detail: backup, isLast: false)
+                }
+                link(InstantanesView(), symbol: "clock.arrow.circlepath", title: "Instantanés", detail: nil, isLast: true)
             }
-            if modules.isActive("data_trust") {
-                link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
-            }
-            if modules.isActive("folder_backup") {
-                link(FolderBackupView(), symbol: "folder", title: "Sauvegarde dans un dossier", detail: backup, isLast: false)
-            }
-            link(InstantanesView(), symbol: "clock.arrow.circlepath", title: "Instantanés", detail: nil, isLast: true)
         }
     }
 
@@ -178,7 +176,6 @@ struct ReliabilityCenterView: View {
 /// Écran `break_in` : où j'en suis dans l'apprentissage, et 3 questions au plus.
 struct BreakInView: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
     @Query private var sessions: [WorkSession]
     @Query private var events: [DetectionEvent]
 
@@ -189,14 +186,17 @@ struct BreakInView: View {
 
     var body: some View {
         let s: BreakInState = state
-        return PLTScreen(title: "Rodage") {
-            if s.hasDetections {
-                progressCard(s)
-                questions(s)
+        return PLTHeroScreen(title: "Rodage") {
+            if !s.hasDetections {
+                ToolHeadline("En attente de ta première arrivée détectée")
+            } else if s.isFinished {
+                ToolHeadline("Rodage terminé")
+                if s.corrected > 0 { PLTHeroCaption(corrections(s)) }
             } else {
-                PLTEmptyState(symbol: "leaf", title: "Le rodage n'a pas commencé",
-                              message: "Il démarre à ta première arrivée détectée.")
+                gauge(s)
             }
+        } content: {
+            if s.hasDetections { questions(s) }
             if !s.isFinished {
                 Button("Passer le rodage") { modules.setEnabled("break_in", false) }
                     .buttonStyle(.pltSecondary)
@@ -204,20 +204,17 @@ struct BreakInView: View {
         }
     }
 
-    private func progressCard(_ s: BreakInState) -> some View {
-        PLTCard {
-            Text(s.isFinished ? "Rodage terminé" : "\(s.confirmed) sur \(s.target) confirmations")
-                .font(.title2.weight(.bold).monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-            if !s.isFinished {
-                ProgressView(value: s.fraction)
-                    .tint(palette.accent)
-                    .accessibilityLabel("Progression du rodage")
-            }
-            if s.corrected > 0 {
-                Text(DonneesText.plural(s.corrected, "correction", "corrections"))
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
+    private func corrections(_ s: BreakInState) -> String {
+        return DonneesText.plural(s.corrected, "correction", "corrections")
+    }
+
+    private func gauge(_ s: BreakInState) -> some View {
+        PLTArcGauge(done: Double(s.confirmed), target: Double(s.target), tone: .neutral,
+                    summary: "\(s.confirmed) sur \(s.target) confirmations") {
+            VStack(spacing: Theme.Spacing.xs) {
+                PLTHeroFigure("\(s.confirmed)", suffix: "/ \(s.target)")
+                PLTHeroCaption("confirmations")
+                if s.corrected > 0 { PLTHeroCaption(corrections(s)) }
             }
         }
     }
@@ -226,8 +223,10 @@ struct BreakInView: View {
     private func questions(_ s: BreakInState) -> some View {
         let asked: [WorkSession] = s.questions.compactMap { (id: UUID) -> WorkSession? in sessions.first(where: { $0.uid == id }) }
         if !asked.isEmpty {
-            PLTSectionHeader(title: "C'est juste ?")
-            TrustReviewList(sessions: asked)
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "C'est juste ?")
+                TrustReviewList(sessions: asked)
+            }
         }
     }
 }

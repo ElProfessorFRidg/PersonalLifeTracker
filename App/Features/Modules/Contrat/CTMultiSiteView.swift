@@ -6,25 +6,30 @@ struct CTMultiSiteView: View {
     @AppStorage("plt.multi_site.rate") private var rateText: String = ""
 
     var body: some View {
-        PLTScreen(title: "Entre deux sites") {
-            FactsReader { facts in
-                content(facts)
-            }
-            options
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
     }
 
     @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
+    private func page(_ facts: AppFacts) -> some View {
         let month: DateInterval = FactPeriods.month(Date(), calendar: Calendar.current)
         let trips: [ContratWork.Transfer] = ContratWork.transfers(facts: facts, in: month, maxGapMinutes: 120, calendar: Calendar.current)
-        if trips.isEmpty {
-            CTEmpty(symbol: "arrow.left.arrow.right", title: "Aucun trajet entre sites ce mois-ci")
-        } else {
-            let km: Double = trips.reduce(0) { $0 + $1.kilometers }
-            let total: Int = trips.reduce(0) { $0 + $1.minutes }
-            StatTile(label: "Ce mois-ci", value: "\(DonneesText.plural(trips.count, "trajet", "trajets")), \(Formatting.duration(minutes: total))",
-                     note: note(km, minutes: total), tone: .work)
+        let km: Double = trips.reduce(0) { $0 + $1.kilometers }
+        let total: Int = trips.reduce(0) { $0 + $1.minutes }
+        FonctionPage(title: "Entre deux sites", hero: {
+            ReponseHero(label: "Trajets ce mois-ci", value: trips.isEmpty ? "Aucun trajet" : Formatting.duration(minutes: total),
+                        note: trips.isEmpty ? nil : DonneesText.plural(trips.count, "trajet", "trajets") + ", " + note(km, minutes: total))
+        }, content: {
+            list(trips, facts: facts)
+        }, settings: {
+            options
+        })
+    }
+
+    @ViewBuilder
+    private func list(_ trips: [ContratWork.Transfer], facts: AppFacts) -> some View {
+        if !trips.isEmpty {
             PLTListGroup {
                 ForEach(trips) { t in
                     PLTRow(title: "\(facts.place(t.fromPlace)?.name ?? "?") vers \(facts.place(t.toPlace)?.name ?? "?")",
@@ -36,12 +41,12 @@ struct CTMultiSiteView: View {
     }
 
     private func note(_ km: Double, minutes: Int) -> String {
-        var text: String = "Environ \(String(format: "%.1f", km).replacingOccurrences(of: ".", with: ",")) km à vol d'oiseau"
+        var text: String = "environ \(String(format: "%.1f", km).replacingOccurrences(of: ".", with: ",")) km à vol d'oiseau"
         if let rate = Double(rateText.replacingOccurrences(of: ",", with: ".")), rate > 0 {
             text += ", soit \(settings.formatMoney(km * rate)) à ton tarif"
         }
         if counted == "yes" { text += ", \(Formatting.duration(minutes: minutes)) à ajouter à tes heures" }
-        return text + "."
+        return text
     }
 
     private var options: some View {

@@ -51,10 +51,9 @@ struct EchCalendarView: View {
     @State private var refused: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Agenda comme contrainte") {
+        Group {
             if authorized {
-                eventsList
-                calendarsCard
+                agenda.toolSettings("Calendriers") { calendarsCard }
             } else {
                 request
             }
@@ -63,34 +62,42 @@ struct EchCalendarView: View {
     }
 
     private var request: some View {
-        PLTCard {
-            Text("Lecture seule : je garde les heures, jamais les titres.")
-                .font(.subheadline)
-            if refused {
-                PLTBanner(kind: .warning, title: "Accès refusé",
-                          message: "Il me faut l'accès complet au calendrier.")
-                if let url = URL(string: "app-settings:") {
-                    Link("Ouvrir les réglages", destination: url).buttonStyle(.pltPrimary)
-                }
+        PLTHeroScreen(title: "Agenda comme contrainte") {
+            ToolHeadline(refused ? "Accès refusé" : "Agenda pas relié")
+            PLTHeroCaption(refused ? "Il me faut l'accès complet au calendrier." : "Lecture seule : je garde les heures, jamais les titres.")
+        } content: {
+            EmptyView()
+        } bar: {
+            if refused, let url = URL(string: "app-settings:") {
+                Link("Ouvrir les réglages", destination: url).buttonStyle(.pltPrimary)
             } else {
                 Button("Autoriser la lecture du calendrier") { ask() }.buttonStyle(.pltPrimary)
             }
         }
     }
 
-    @ViewBuilder
+    private var agenda: some View {
+        PLTHeroScreen(title: "Agenda comme contrainte") {
+            if let next = upcoming.first {
+                PLTHeroCaption("Prochain rendez-vous")
+                PLTHeroFigure(Formatting.clock(next.start, calendar: Calendar.current))
+                PLTHeroCaption("\(DonneesText.dayTitle(next.start, calendar: Calendar.current)), \(next.title)")
+            } else {
+                ToolHeadline("Aucun rendez-vous dans les 5 prochaines semaines")
+            }
+        } content: {
+            if !upcoming.isEmpty { eventsList }
+        }
+    }
+
     private var eventsList: some View {
-        if upcoming.isEmpty {
-            PLTCard { Text("Aucun rendez-vous dans les 5 prochaines semaines.").font(.subheadline) }
-        } else {
-            PLTSectionHeader(title: "Prochains rendez-vous")
-            PLTListGroup {
-                ForEach(upcoming) { event in
-                    PLTRow(symbol: "calendar", tone: .neutral, title: event.title,
-                           subtitle: "\(DonneesText.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))",
-                           value: modules.isActive("blocked_periods") ? "Bloquer" : nil,
-                           action: blockAction(event))
-                }
+        PLTListGroup {
+            ForEach(upcoming) { event in
+                PLTRow(symbol: "calendar", tone: .neutral, title: event.title,
+                       subtitle: "\(DonneesText.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))",
+                       value: modules.isActive("blocked_periods") ? "Bloquer" : nil,
+                       showsSeparator: event.id != upcoming.last?.id,
+                       action: blockAction(event))
             }
         }
     }

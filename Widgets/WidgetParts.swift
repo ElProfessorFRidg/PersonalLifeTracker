@@ -2,9 +2,70 @@ import SwiftUI
 import WidgetKit
 import AppIntents
 
-/// Couleurs du thème de l'app, selon l'apparence du système.
+/// Widgets toujours sombres, comme le thème par défaut de l'app, même quand le téléphone est en clair.
 enum WidgetPalette {
-    static func current(_ scheme: ColorScheme) -> Palette { return scheme == .dark ? Theme.dark : Theme.light }
+    static func current(_ scheme: ColorScheme) -> Palette { return Theme.dark }
+}
+
+/// Couleurs d'une activité, comme les têtes d'écran de l'app (PLTHeroColors n'est pas dans cette cible).
+struct WidgetColors {
+    let base: Color
+    let secondary: Color
+    let well: Color
+    let fill: Color
+
+    init(tone: PLTTone, palette p: Palette) {
+        switch tone {
+        case .work:
+            base = p.heroWork; secondary = p.heroWorkOn2; well = p.heroWorkWell; fill = p.heroWorkFill
+        case .study:
+            base = p.heroStudy; secondary = p.heroStudyOn2; well = p.heroStudyWell; fill = p.heroStudyFill
+        case .errand:
+            base = p.heroErrand; secondary = p.heroErrandOn2; well = p.heroErrandWell; fill = p.heroErrandFill
+        case .accent, .danger, .neutral:
+            base = p.heroNeutral; secondary = p.heroNeutralOn2; well = p.heroNeutralWell; fill = p.heroNeutralFill
+        }
+    }
+}
+
+/// Fond d'un widget : l'ambiance de l'activité fond vers le noir.
+struct WidgetBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    let tone: PLTTone
+
+    var body: some View {
+        let palette: Palette = WidgetPalette.current(scheme)
+        LinearGradient(colors: [WidgetColors(tone: tone, palette: palette).base, palette.background], startPoint: .top, endPoint: .bottom)
+    }
+}
+
+/// Petit cadran : de l'arrivée à la fin prévue. Se met à jour à chaque entrée de la timeline.
+struct WidgetDial<Center: View>: View {
+    let fraction: Double
+    let colors: WidgetColors
+    let lineWidth: CGFloat
+    private let center: Center
+
+    init(start: Date, end: Date, now: Date, colors: WidgetColors, lineWidth: CGFloat, @ViewBuilder center: () -> Center) {
+        let total: Double = max(1, end.timeIntervalSince(start))
+        self.fraction = min(max(now.timeIntervalSince(start) / total, 0.02), 1)
+        self.colors = colors
+        self.lineWidth = lineWidth
+        self.center = center()
+    }
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(colors.well, lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: CGFloat(fraction))
+                .stroke(colors.fill, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .widgetAccentable()
+            center.padding(lineWidth)
+        }
+        .padding(lineWidth / 2)
+    }
 }
 
 /// Chrono natif : avance tout seul, sans rafraîchissement.
@@ -71,11 +132,11 @@ struct WidgetFallbackView: View {
         let palette: Palette = WidgetPalette.current(scheme)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Image(systemName: "clock")
-                .font(.title2)
-                .foregroundStyle(palette.accent)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(palette.heroOn)
                 .accessibilityHidden(true)
             Text(message)
-                .font(.headline)
+                .font(.system(.headline, design: .rounded))
                 .foregroundStyle(palette.textPrimary)
             if content == .unavailable {
                 Text(WidgetTexts.openAppDetail)
@@ -97,10 +158,12 @@ struct WidgetActionButton<I: AppIntent>: View {
     var body: some View {
         Button(intent: intent) {
             Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.semibold))
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(foreground)
                 .padding(.horizontal, Theme.Spacing.m)
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .background(background, in: Capsule())
         }
         .buttonStyle(.plain)

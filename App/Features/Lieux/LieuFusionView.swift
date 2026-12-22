@@ -24,39 +24,30 @@ struct LieuFusionView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            PLTScreen(title: "Fusionner des lieux") {
-                PLTListGroup {
-                    ForEach(places) { place in
-                        PLTRow(symbol: selected.contains(place.uid) ? "checkmark.circle.fill" : place.type.symbolName,
-                               tone: place.type.tone,
-                               title: place.name,
-                               subtitle: "\(place.type.title), \(DonneesText.plural(place.sessions.count, "session", "sessions"))",
-                               value: selected.contains(place.uid) ? "Choisi" : nil,
-                               showsSeparator: place.id != places.last?.id,
-                               action: { toggle(place.uid) })
-                    }
+        PlanningFormSheet(title: "Fusionner des lieux", actionTitle: "Fusionner", isEnabled: plan != nil, action: { performMerge() }) {
+            PLTListGroup {
+                ForEach(places) { place in
+                    PLTRow(symbol: selected.contains(place.uid) ? "checkmark.circle.fill" : place.type.symbolName,
+                           tone: place.type.tone,
+                           title: place.name,
+                           subtitle: "\(place.type.title), \(DonneesText.plural(place.sessions.count, "session", "sessions"))",
+                           value: selected.contains(place.uid) ? "Choisi" : nil,
+                           showsSeparator: place.id != places.last?.id,
+                           action: { toggle(place.uid) })
                 }
-                if let plan = plan {
-                    let removedNames: [String] = chosenPlaces.filter { (p: Place) -> Bool in
-                        return p.uid != plan.keeperID
-                    }.map { (p: Place) -> String in return "« \(p.name) »" }
-                    PLTCard {
-                        Text(PlaceMerge.summary(plan, removedNames: removedNames))
-                            .font(.subheadline)
-                    }
-                }
-                Button("Fusionner") { performMerge() }
-                    .buttonStyle(.pltPrimary)
-                    .disabled(plan == nil)
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
+            if let plan = plan {
+                Text(summary(plan))
+                    .font(.subheadline)
             }
         }
+    }
+
+    private func summary(_ plan: PlaceMergePlan) -> String {
+        let removedNames: [String] = chosenPlaces.filter { (p: Place) -> Bool in
+            return p.uid != plan.keeperID
+        }.map { (p: Place) -> String in return "« \(p.name) »" }
+        return PlaceMerge.summary(plan, removedNames: removedNames)
     }
 
     private func toggle(_ uid: UUID) {

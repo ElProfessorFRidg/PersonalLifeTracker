@@ -4,7 +4,6 @@ import SwiftData
 /// Feuille d'ajout et de modification d'une note. Porte sa NavigationStack et un bouton Fermer.
 /// Enregistrer, modifier et supprimer passent par UndoCenter.
 struct NoteEditSheet: View {
-    @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
@@ -45,20 +44,14 @@ struct NoteEditSheet: View {
                         .environment(\.locale, Locale(identifier: "fr_FR"))
                     TextField("Une phrase sur ta journée", text: $text, axis: .vertical)
                         .lineLimit(2...6)
-                        .font(.body)
-                        .padding(Theme.Spacing.m)
-                        .frame(minHeight: 44, alignment: .leading)
-                        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                        .textFieldStyle(.plt)
                         .accessibilityLabel("Texte de la note")
                     if text.count * 10 > DayNotesRules.maxTextLength * 8 {
                         DOMention(text: "\(text.count) sur \(DayNotesRules.maxTextLength) signes")
                     }
                     TextField("Tags, séparés par des virgules", text: $tagsText)
-                        .font(.body)
                         .textInputAutocapitalization(.never)
-                        .padding(Theme.Spacing.m)
-                        .frame(minHeight: 44, alignment: .leading)
-                        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                        .textFieldStyle(.plt)
                         .accessibilityLabel("Tags de la note")
                     Picker("Humeur", selection: $mood) {
                         Text("Sans").tag("")

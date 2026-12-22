@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import UIKit
 
+/// Onglet Lieux : la carte commune, le lieu où tu es, ce qui est à vérifier, puis la liste.
 struct LieuxView: View {
     @Environment(GeofenceService.self) private var geofence
     @Environment(ModuleStore.self) private var modules
@@ -13,6 +14,8 @@ struct LieuxView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \Place.name) private var places: [Place]
     @Query private var contracts: [Contract]
+    @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }, sort: \WorkSession.startDate, order: .reverse)
+    private var openSessions: [WorkSession]
     @AppStorage("plt.discovery.automaticMapsLookup") private var automaticMapsLookup = false
     @State private var showsAdd = false
     @State private var showsMerge = false
@@ -32,10 +35,7 @@ struct LieuxView: View {
 
         PLTScreen(title: "Lieux", hidesNavigationBar: true) {
             PLTRootHeader(eyebrow: headerEyebrow, title: "Lieux") {
-                PLTIconButton(systemName: "plus", label: "Ajouter un lieu") {
-                    configureCurrentWorkplace = false
-                    showsAdd = true
-                }
+                PLTIconButton(systemName: "plus", label: "Ajouter un lieu") { addPlace(here: false) }
             }
             if locationDenied {
                 PLTBanner(kind: .error,
@@ -44,20 +44,20 @@ struct LieuxView: View {
                           actionTitle: "Ouvrir les réglages iOS",
                           action: openSettings)
             }
+            if !places.isEmpty {
+                PlacesOverviewMap(items: places.map { PlaceMapItem($0) })
+            }
+            if let session = currentSession, let place = session.place {
+                currentPlaceCard(place, session: session)
+            }
             if !auditProblems.isEmpty {
-                auditBanner(auditProblems)
+                auditCard(auditProblems)
             }
             savedPlacesSection
-            if !places.contains(where: { $0.type == .taf || ($0.type == .courses && $0.alsoWorksHere) }) {
-                PLTBanner(kind: .info, title: "Pas encore de lieu de taf",
-                          actionTitle: "J'y suis, l'ajouter") {
-                    configureCurrentWorkplace = true
-                    showsAdd = true
-                }
-            }
             if discoveryActive {
                 discoverySection(suggestions, enlargements: plan.enlargements)
             }
+            settingsSection(discoveryActive: discoveryActive)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: suggestions.map(\.id))
         .sheet(isPresented: $showsAdd) {
@@ -99,18 +99,55 @@ struct LieuxView: View {
         return found.filter { (p: PlaceAuditProblem) -> Bool in return !ignoredAuditIDs.contains(p.id) }
     }
 
-    /// Bandeau compact : le problème le plus important, un bouton pour le corriger, un pour l'ignorer.
-    private func auditBanner(_ problems: [PlaceAuditProblem]) -> some View {
-        let first: PlaceAuditProblem? = problems.first
+    /// La session en cours dans un lieu : le lieu où tu es.
+    private var currentSession: WorkSession? {
+        return openSessions.first { (s: WorkSession) -> Bool in return s.place != nil }
+    }
+
+    private func addPlace(here: Bool) {
+        configureCurrentWorkplace = here
+        showsAdd = true
+    }
+
+    private func currentPlaceCard(_ place: Place, session: WorkSession) -> some View {
+        NavigationLink {
+            LieuDetailView(place: place)
+        } label: {
+            PLTCard(isNow: true, tone: place.type.tone) {
+                HStack(spacing: Theme.Spacing.m) {
+                    Image(systemName: place.type.symbolName)
+                        .font(.title3.weight(.semibold))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                        Text("Tu y es, depuis \(Formatting.clock(session.startDate, calendar: session.calendar))")
+                            .font(.subheadline.monospacedDigit())
+                        Text(place.name)
+                            .font(.system(.title2, design: .rounded).weight(.bold))
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: Theme.Spacing.s)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(palette.heroOn)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Le problème le plus important, un bouton pour le corriger, un pour l'ignorer.
+    private func auditCard(_ problems: [PlaceAuditProblem]) -> some View {
         let others: Int = max(0, problems.count - 1)
         return PLTCard {
-            Label(problems.count == 1 ? "À vérifier" : "À vérifier (\(problems.count))", systemImage: "exclamationmark.triangle")
+            Label("À vérifier", systemImage: "exclamationmark.triangle.fill")
                 .font(.headline)
                 .foregroundStyle(palette.warning)
                 .accessibilityAddTraits(.isHeader)
-            if let problem = first {
+            if let problem = problems.first {
                 Text(problem.message)
-                    .font(.subheadline)
+                    .font(.body)
                 if others > 0 {
                     DOMention(text: "Encore \(DonneesText.plural(others, "autre point", "autres points"))")
                 }
@@ -118,12 +155,20 @@ struct LieuxView: View {
                     PlaceFixActions.apply(problem.fix, context: context, undo: undoCenter, geofence: geofence)
                 }
                 .buttonStyle(.pltSecondary)
-                Button("Ignorer ce point") {
-                    ignoredAuditIDs.insert(problem.id)
-                    PlaceAuditIgnore.save(ignoredAuditIDs)
-                }
-                .buttonStyle(.pltText)
+                Button("Ignorer ce point") { ignore(problem) }
+                    .buttonStyle(.pltText)
+                    .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    private func ignore(_ problem: PlaceAuditProblem) {
+        let ids: Binding<Set<String>> = $ignoredAuditIDs
+        ids.wrappedValue.insert(problem.id)
+        PlaceAuditIgnore.save(ids.wrappedValue)
+        undoCenter?.register(message: "Point ignoré") {
+            ids.wrappedValue.remove(problem.id)
+            PlaceAuditIgnore.save(ids.wrappedValue)
         }
     }
 
@@ -161,13 +206,6 @@ struct LieuxView: View {
                           action: openSettings)
             }
 
-            PLTCard {
-                Toggle("Identifier les lieux avec Plans", isOn: $automaticMapsLookup)
-                    .tint(palette.accent)
-                    .frame(minHeight: 44)
-                DOMention(text: "Plans reçoit la position de ces arrêts.")
-            }
-
             if discovery.isMonitoring && discovery.hasRecentArrivalAwaitingDeparture() {
                 DOMention(text: "Arrivée reçue, durée connue au départ.")
             }
@@ -187,12 +225,36 @@ struct LieuxView: View {
                     }
                 }
             }
+        }
+    }
 
-            if discovery.hasIgnoredSuggestions(excluding: places) {
-                Button("Revoir les lieux ignorés") {
-                    discovery.restoreSuggestions()
+    private func settingsSection(discoveryActive: Bool) -> some View {
+        let canMerge: Bool = places.count >= 2
+        let hasIgnored: Bool = discoveryActive && geofence.discovery.hasIgnoredSuggestions(excluding: places)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            if canMerge || discoveryActive {
+                PLTSectionHeader(title: "Réglages des lieux")
+                PLTListGroup {
+                    if discoveryActive {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                            Toggle("Identifier les lieux avec Plans", isOn: $automaticMapsLookup)
+                                .tint(palette.accent)
+                                .frame(minHeight: 44)
+                            DOMention(text: "Plans reçoit la position de ces arrêts.")
+                        }
+                        .padding(.horizontal, Theme.Spacing.m)
+                        .padding(.vertical, Theme.Spacing.s)
+                        if canMerge || hasIgnored { DODivider() }
+                    }
+                    if canMerge {
+                        PLTRow(symbol: "arrow.triangle.merge", tone: .neutral, title: "Fusionner deux lieux", showsChevron: true,
+                               showsSeparator: hasIgnored, action: { showsMerge = true })
+                    }
+                    if hasIgnored {
+                        PLTRow(symbol: "eye", tone: .neutral, title: "Revoir les lieux ignorés", showsSeparator: false,
+                               action: { geofence.discovery.restoreSuggestions() })
+                    }
                 }
-                .buttonStyle(.pltText)
             }
         }
     }
@@ -270,45 +332,51 @@ struct LieuxView: View {
         return places.count == 1 ? "1 lieu" : "\(places.count) lieux"
     }
 
+    private var listedPlaces: [Place] {
+        let here: UUID? = currentSession?.place?.uid
+        return places.filter { (p: Place) -> Bool in return p.uid != here }
+    }
+
     private var savedPlacesSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        let listed: [Place] = listedPlaces
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if places.isEmpty {
                 PLTEmptyState(symbol: "mappin.and.ellipse", title: "Aucun lieu",
                               message: "Tes heures se notent quand tu y es.",
                               actionTitle: "Ajouter un lieu",
-                              action: {
-                                  configureCurrentWorkplace = false
-                                  showsAdd = true
-                              })
-            } else {
-                PLTSectionHeader(title: "Tes lieux")
+                              action: { addPlace(here: false) })
+            } else if !listed.isEmpty {
+                PLTSectionHeader(title: listed.count == places.count ? "Tes lieux" : "Tes autres lieux")
                 PLTListGroup {
-                    ForEach(places) { place in
-                        NavigationLink {
-                            LieuDetailView(place: place)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 0) {
-                                PLTRow(symbol: place.type.symbolName,
-                                       tone: place.type.tone,
-                                       title: place.name,
-                                       subtitle: subtitle(for: place),
-                                       showsChevron: true,
-                                       showsSeparator: false)
-                                PlaceReliabilityBadge(place: place)
-                                if place.id != places.last?.id {
-                                    Rectangle().fill(palette.separator).frame(height: 0.5).padding(.leading, Theme.Spacing.m)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
+                    ForEach(listed) { (place: Place) in
+                        placeRow(place, isLast: place.uid == listed.last?.uid)
                     }
                 }
-                if places.count >= 2 {
-                    Button("Fusionner deux lieux") { showsMerge = true }
-                        .buttonStyle(.pltText)
-                }
+            }
+            if !places.contains(where: { $0.type == .taf || ($0.type == .courses && $0.alsoWorksHere) }) {
+                PLTBanner(kind: .info, title: "Pas encore de lieu de taf",
+                          actionTitle: "J'y suis, l'ajouter",
+                          action: { addPlace(here: true) })
             }
         }
+    }
+
+    private func placeRow(_ place: Place, isLast: Bool) -> some View {
+        NavigationLink {
+            LieuDetailView(place: place)
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                PLTRow(symbol: place.type.symbolName,
+                       tone: place.type.tone,
+                       title: place.name,
+                       subtitle: subtitle(for: place),
+                       showsChevron: true,
+                       showsSeparator: false)
+                PlaceReliabilityBadge(place: place)
+                if !isLast { DODivider() }
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private func subtitle(for place: Place) -> String {

@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UIKit
 
 /// Réglages (section 49). Poussé depuis Accueil. Prototype : design/prototype/src/screens/90_reglages.html.
 struct ReglagesView: View {
@@ -8,7 +7,6 @@ struct ReglagesView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
 
@@ -16,6 +14,7 @@ struct ReglagesView: View {
     @Query private var sessions: [WorkSession]
 
     @State private var capabilities: CapabilityService = CapabilityService()
+    @State private var permissions: PermissionRequester = PermissionRequester()
     @State private var showBaseInfo: Bool = false
     @State private var showDeleteAll: Bool = false
     @State private var showResetConfirm: Bool = false
@@ -23,18 +22,19 @@ struct ReglagesView: View {
     @State private var dataError: String? = nil
 
     var body: some View {
-        PLTScreen(title: "Réglages") {
-            detectionSection
+        PLTHeroScreen(title: "Réglages", hero: {
+            locationHero
+        }, content: {
             toolsSection
+            detectionSection
+            appearanceSection
+            preferencesSection
             if modules.isActive("send_hours_reminder") {
                 SendHoursReminderCard()
             }
-            appearanceSection
-            preferencesSection
             dataSection
-            resetSection
             aboutSection
-        }
+        })
         .onAppear {
             capabilities.refresh()
             prepareExport()
@@ -65,24 +65,37 @@ struct ReglagesView: View {
         }
     }
 
-    // MARK: Ce que je détecte
+    // MARK: Localisation
+
+    /// Le réglage qui fait marcher la détection, avec sa correction quand il n'est pas sur « Toujours ».
+    @ViewBuilder
+    private var locationHero: some View {
+        let level: LocationAccessLevel = permissions.location
+        ReponseHero(label: "Localisation", value: level.etat, note: level.consequence)
+        if level == .notDetermined {
+            Button("Autoriser la localisation") { askLocation() }
+                .buttonStyle(PLTHeroButtonStyle(tone: .neutral, isPrimary: true))
+        } else if level != .always {
+            Button("Ouvrir Réglages") { permissions.openSystemSettings() }
+                .buttonStyle(PLTHeroButtonStyle(tone: .neutral, isPrimary: true))
+        }
+    }
+
+    private func askLocation() {
+        Task { @MainActor in
+            await permissions.requestLocationAccess()
+            capabilities.refresh()
+            // Les lieux déjà créés sont surveillés tout de suite.
+            geofence.refreshMonitoredPlaces()
+        }
+    }
+
+    // MARK: Détection
 
     private var detectionSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Ce que je détecte")
-            if capabilities.location != .always {
-                PLTBanner(kind: locationBannerKind,
-                          title: locationBannerTitle,
-                          message: locationBannerMessage,
-                          actionTitle: "Ouvrir les réglages iOS",
-                          action: { openIOSSettings() })
-            }
+            PLTSectionHeader(title: "Détection")
             PLTListGroup {
-                StatusRow(symbol: "location.fill",
-                          title: "Localisation",
-                          statusSymbol: locationStatus.symbol,
-                          statusText: locationStatus.text,
-                          level: locationStatus.level)
                 StatusRow(symbol: "scope",
                           title: "Position exacte",
                           statusSymbol: preciseStatus.symbol,
@@ -109,16 +122,6 @@ struct ReglagesView: View {
         }
     }
 
-    private var locationStatus: StatusInfo {
-        switch capabilities.location {
-        case .always: return StatusInfo(symbol: "checkmark", text: "Toujours", level: .ok)
-        case .whenInUse: return StatusInfo(symbol: "exclamationmark.triangle.fill", text: "App ouverte", level: .error)
-        case .denied: return StatusInfo(symbol: "exclamationmark.triangle.fill", text: "Refusée", level: .error)
-        case .restricted: return StatusInfo(symbol: "exclamationmark.triangle.fill", text: "Restreinte", level: .error)
-        case .notDetermined: return StatusInfo(symbol: "info.circle", text: "À demander", level: .warn)
-        }
-    }
-
     private var preciseStatus: StatusInfo {
         guard let precise = capabilities.hasPreciseLocation else {
             return StatusInfo(symbol: "info.circle", text: "Inconnue", level: .neutral)
@@ -141,44 +144,6 @@ struct ReglagesView: View {
         case .available: return StatusInfo(symbol: "checkmark", text: "Activée", level: .ok)
         case .denied: return StatusInfo(symbol: "info.circle", text: "Désactivée", level: .warn)
         case .restricted: return StatusInfo(symbol: "exclamationmark.triangle.fill", text: "Restreinte", level: .error)
-        }
-    }
-
-    private var locationBannerKind: PLTBannerKind {
-        switch capabilities.location {
-        case .denied, .restricted: return .error
-        case .whenInUse, .notDetermined, .always: return .warning
-        }
-    }
-
-    private var locationBannerTitle: String {
-        switch capabilities.location {
-        case .whenInUse: return "Je te vois seulement quand l'app est ouverte"
-        case .denied: return "La localisation est refusée"
-        case .restricted: return "La localisation est bloquée sur cet iPhone"
-        case .notDetermined: return "Je n'ai pas encore demandé la localisation"
-        case .always: return ""
-        }
-    }
-
-    private var locationBannerMessage: String {
-        switch capabilities.location {
-        case .whenInUse:
-            return "Choisis « Toujours », sinon je rate tes arrivées et tes départs."
-        case .denied:
-            return "Tes sessions se saisissent à la main."
-        case .restricted:
-            return "Tes sessions se saisissent à la main."
-        case .notDetermined:
-            return "Rien n'est détecté pour l'instant."
-        case .always:
-            return ""
-        }
-    }
-
-    private func openIOSSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) {
-            openURL(url)
         }
     }
 
@@ -332,6 +297,10 @@ struct ReglagesView: View {
                            title: "Exporter en JSON",
                            subtitle: "Le fichier n'est pas prêt")
                 }
+                PLTRow(symbol: "arrow.counterclockwise",
+                       title: "Réinitialiser les réglages",
+                       showsChevron: true,
+                       action: { showResetConfirm = true })
                 PLTRow(symbol: "trash.fill",
                        tone: .danger,
                        title: "Tout supprimer",
@@ -375,12 +344,7 @@ struct ReglagesView: View {
         }
     }
 
-    // MARK: Réinitialisation et à propos
-
-    private var resetSection: some View {
-        Button("Réinitialiser les réglages") { showResetConfirm = true }
-            .buttonStyle(.pltSecondary)
-    }
+    // MARK: À propos
 
     private var versionText: String {
         let info: [String: Any] = Bundle.main.infoDictionary ?? [:]
@@ -452,6 +416,7 @@ struct StatusPill: View {
 /// Ligne de statut : tuile d'icône, titre, sous-titre, pastille à droite.
 struct StatusRow: View {
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     let symbol: String
     let title: String
     let subtitle: String?
@@ -488,9 +453,15 @@ struct StatusRow: View {
                         .font(.caption)
                         .foregroundStyle(palette.textSecondary)
                 }
+                // En très grand texte, la pastille passe sous le titre.
+                if typeSize.isAccessibilitySize {
+                    StatusPill(symbol: statusSymbol, text: statusText, level: level)
+                }
             }
             Spacer(minLength: Theme.Spacing.xs)
-            StatusPill(symbol: statusSymbol, text: statusText, level: level)
+            if !typeSize.isAccessibilitySize {
+                StatusPill(symbol: statusSymbol, text: statusText, level: level)
+            }
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.s)

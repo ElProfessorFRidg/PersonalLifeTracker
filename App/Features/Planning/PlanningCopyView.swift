@@ -6,6 +6,7 @@ struct PlanningCopyView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \PlannedShift.start) private var allShifts: [PlannedShift]
 
     private let sourceWeekStart: Date
@@ -22,9 +23,7 @@ struct PlanningCopyView: View {
 
     private func shifts(inWeek start: Date) -> [PlannedShift] {
         let end: Date = PlanningRules.shiftWeek(start, by: 1, calendar: calendar)
-        var result: [PlannedShift] = []
-        for s in allShifts where s.start >= start && s.start < end { result.append(s) }
-        return result
+        return allShifts.filter { $0.start >= start && $0.start < end }
     }
 
     var body: some View {
@@ -32,60 +31,60 @@ struct PlanningCopyView: View {
         let existing: Int = shifts(inWeek: targetWeekStart).count
         let sameWeek: Bool = targetWeekStart == sourceWeekStart
 
-        return NavigationStack {
-            Form {
-                Section("Semaine à copier") {
-                    Text(DonneesText.weekTitle(sourceWeekStart, calendar: calendar))
-                    Text(DonneesText.plural(sources.count, "créneau", "créneaux"))
-                        .foregroundStyle(palette.textSecondary)
-                }
-                Section("Copier vers") {
-                    DatePicker("Semaine", selection: $targetDate, displayedComponents: [.date])
-                        .datePickerStyle(.graphical)
-                    Text(DonneesText.weekTitle(targetWeekStart, calendar: calendar))
-                        .font(.headline)
-                }
-                if sameWeek {
-                    Section { PLTBanner(kind: .error, title: "Choisis une autre semaine") }
-                } else if existing > 0 {
-                    Section {
-                        PLTBanner(kind: .warning,
-                                  title: "Déjà \(DonneesText.plural(existing, "créneau", "créneaux")) cette semaine-là",
-                                  message: "La copie s'ajoute, rien n'est effacé.")
-                    }
-                }
-                Section {
-                    Button("Copier") { copy(sources) }
-                        .frame(minHeight: 44)
-                        .disabled(sameWeek || sources.isEmpty)
-                }
+        return PlanningFormSheet(title: "Copier la semaine",
+                                 actionTitle: "Copier \(DonneesText.plural(sources.count, "créneau", "créneaux"))",
+                                 isEnabled: !sameWeek && !sources.isEmpty, action: { copy(sources) }) {
+            PLTCard {
+                week("Semaine à copier", start: sourceWeekStart, detail: DonneesText.plural(sources.count, "créneau", "créneaux"))
+                DODivider()
+                week("Copier vers", start: targetWeekStart, detail: nil)
+                DatePicker("Semaine", selection: $targetDate, displayedComponents: [.date])
+                    .datePickerStyle(.graphical)
             }
-            .scrollContentBackground(.hidden)
-            .background(palette.background)
-            .navigationTitle("Copier la semaine")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
+            if sameWeek {
+                PLTBanner(kind: .error, title: "Choisis une autre semaine")
+            } else if existing > 0 {
+                PLTBanner(kind: .warning, title: "Déjà \(DonneesText.plural(existing, "créneau", "créneaux")) cette semaine-là",
+                          message: "La copie s'ajoute, rien n'est effacé.")
             }
         }
     }
 
+    private func week(_ title: String, start: Date, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+            Text(detail.map { "\(title), \($0)" } ?? title)
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
+            Text(PlanningWeekRules.shortTitle(weekStart: start, calendar: calendar))
+                .font(.system(.title2, design: .rounded).weight(.bold))
+                .foregroundStyle(palette.textPrimary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private func copy(_ sources: [PlannedShift]) {
+        let store: ModelContext = context
+        var ids: [UUID] = []
         for s in sources {
             let copied: [PlanSlot] = PlanningRules.copyWeek(slots: [s.planSlot],
                                                             fromWeekStart: sourceWeekStart,
                                                             toWeekStart: targetWeekStart,
                                                             calendar: calendar)
             if let slot = copied.first {
-                let created = PlannedShift(start: slot.start, end: slot.end, activity: s.activity,
-                                           placeUID: s.placeUID, employerUID: s.employerUID,
-                                           source: "manual", note: s.note)
-                context.insert(created)
+                let created: PlannedShift = PlannedShift(start: slot.start, end: slot.end, activity: s.activity,
+                                                         placeUID: s.placeUID, employerUID: s.employerUID,
+                                                         source: "manual", note: s.note)
+                store.insert(created)
+                ids.append(created.uid)
             }
         }
-        context.saveOrReport()
+        store.saveOrReport()
+        undoCenter?.register(message: DonneesText.plural(ids.count, "créneau copié", "créneaux copiés")) {
+            for id in ids {
+                if let copy = PlanningActions.shift(id, context: store) { store.delete(copy) }
+            }
+            store.saveOrReport()
+        }
         dismiss()
     }
 }

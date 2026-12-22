@@ -7,6 +7,8 @@ struct OnboardingModulesStep: View {
     let onContinue: () -> Void
 
     @State private var dependencyNote: String = ""
+    /// « Je choisis » ouvre la liste, même si la sélection correspond à un préréglage.
+    @State private var showsList: Bool = false
 
     /// Libellés courts du prototype (le registre garde les titres complets).
     private static let shortTitles: [String: String] = [
@@ -52,43 +54,46 @@ struct OnboardingModulesStep: View {
                                              "live_activity_widgets", "travel_departure"]
 
     private var currentPreset: OnboardingPreset {
-        return OnboardingFlow.detectPreset(enabled: modules.enabledIDs)
-    }
-
-    private var countText: String {
-        let n: Int = OnboardingFlow.offeredEnabledCount(enabled: modules.enabledIDs)
-        let total: Int = OnboardingFlow.offeredModuleIDs.count
-        return "\(DonneesText.plural(n, "active", "actives")) sur \(total)"
+        return showsList ? .choix : OnboardingFlow.detectPreset(enabled: modules.enabledIDs)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            OnboardingTitle(title: "Qu'est-ce qui t'intéresse ?")
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Picker("Préréglage", selection: presetBinding) {
-                    Text("Essentiel").tag(OnboardingPreset.essentiel)
-                    Text("Complet").tag(OnboardingPreset.complet)
-                    Text("Je choisis").tag(OnboardingPreset.choix)
+        OnboardingPage(title: "Tu veux quoi dans l'app ?", actionTitle: "Continuer", action: onContinue) {
+            PLTListGroup {
+                presetRow(.essentiel, title: "L'essentiel")
+                presetRow(.complet, title: "Tout")
+                presetRow(.choix, title: "Je choisis", isLast: true)
+            }
+            if currentPreset == .choix {
+                moduleGroup(title: "Ton taf", ids: OnboardingFlow.workModuleIDs)
+                moduleGroup(title: "Tes cours", ids: OnboardingFlow.studyModuleIDs)
+                moduleGroup(title: "Ton planning", ids: OnboardingModulesStep.planningIDs)
+                moduleGroup(title: "Au quotidien", ids: OnboardingModulesStep.dailyIDs)
+                if !dependencyNote.isEmpty {
+                    PLTBanner(kind: .info, title: dependencyNote)
                 }
-                .pickerStyle(.segmented)
-                Text(countText)
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
-
-            moduleGroup(title: "Ton taf", ids: OnboardingFlow.workModuleIDs)
-            moduleGroup(title: "Tes cours", ids: OnboardingFlow.studyModuleIDs)
-            moduleGroup(title: "Ton planning", ids: OnboardingModulesStep.planningIDs)
-            moduleGroup(title: "Au quotidien", ids: OnboardingModulesStep.dailyIDs)
-
-            if !dependencyNote.isEmpty {
-                PLTBanner(kind: .info, title: dependencyNote)
-            }
-
-            Button("Continuer", action: onContinue)
-                .buttonStyle(.pltPrimary)
         }
+    }
+
+    /// Un choix, avec le nombre de fonctions qu'il active.
+    private func presetRow(_ preset: OnboardingPreset, title: String, isLast: Bool = false) -> some View {
+        let isSelected: Bool = currentPreset == preset
+        let ids: Set<String> = preset == .choix ? modules.enabledIDs : OnboardingFlow.presetIDs(preset)
+        let count: Int = OnboardingFlow.offeredEnabledCount(enabled: ids)
+        return PLTRow(symbol: isSelected ? "checkmark.circle.fill" : "circle",
+                      tone: isSelected ? .accent : .neutral,
+                      title: title,
+                      value: "\(count) sur \(OnboardingFlow.offeredModuleIDs.count)",
+                      showsSeparator: !isLast,
+                      action: { choose(preset) })
+            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private func choose(_ preset: OnboardingPreset) {
+        dependencyNote = ""
+        showsList = preset == .choix
+        if preset != .choix { applyPreset(preset) }
     }
 
     @ViewBuilder
@@ -156,17 +161,6 @@ struct OnboardingModulesStep: View {
     private func names(_ ids: Set<String>) -> String {
         let list: [String] = ids.sorted().map { OnboardingModulesStep.shortTitles[$0] ?? (ModuleRegistry.definition(for: $0)?.title ?? $0) }
         return list.joined(separator: ", ")
-    }
-
-    private var presetBinding: Binding<OnboardingPreset> {
-        return Binding<OnboardingPreset>(
-            get: { return currentPreset },
-            set: { newValue in
-                if newValue == .choix { return }
-                dependencyNote = ""
-                applyPreset(newValue)
-            }
-        )
     }
 
     /// Désactive d'abord ce qui sort du préréglage, puis active ce qui y entre (le store gère les dépendances).

@@ -71,20 +71,66 @@ enum HorShiftWriter {
     }
 }
 
-/// État vide commun : sans planning, rien à calculer.
-struct HorNoPlanningCard: View {
-    let message: String
+/// État vide commun : sans planning, rien à calculer. Le constat est dans la tête d'écran, ici l'action.
+struct HorImportButton: View {
+    var body: some View {
+        NavigationLink {
+            PlanningImportView(week: Date())
+        } label: {
+            Text("Importer un planning")
+        }
+        .buttonStyle(.pltPrimary)
+    }
+}
+
+/// Une semaine type dessinée : un bloc arrondi par créneau, sept colonnes. Lecture seule.
+struct HorMiniWeek: View {
+    @Environment(\.palette) private var palette
+    let slots: [HorSlot]
+
+    private let letters: [String] = ["L", "M", "M", "J", "V", "S", "D"]
+    private let height: CGFloat = 112
 
     var body: some View {
-        PLTCard {
-            Text(message).font(.subheadline)
-            NavigationLink {
-                PlanningImportView(week: Date())
-            } label: {
-                Text("Importer un planning")
+        let first: Int = min(8 * 60, slots.map { $0.startMinutes }.min() ?? 8 * 60)
+        let last: Int = min(1440, max(20 * 60, slots.map { $0.endMinutes }.max() ?? 20 * 60))
+        return HStack(alignment: .top, spacing: 6) {
+            ForEach(letters.indices, id: \.self) { (day: Int) in
+                column(day, first: first, span: CGFloat(max(1, last - first)))
             }
-            .buttonStyle(.pltPrimary)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(slots.isEmpty ? "Repos" : slots.map { HorPatternRules.describe($0) }.joined(separator: ", "))
+    }
+
+    private func column(_ day: Int, first: Int, span: CGFloat) -> some View {
+        let mine: [HorSlot] = slots.filter { $0.day == day }
+        return VStack(spacing: Theme.Spacing.xs) {
+            Text(letters[day])
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(palette.textSecondary)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            ZStack(alignment: .top) {
+                RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+                    .fill(palette.fill.opacity(0.45))
+                ForEach(mine, id: \.self) { (slot: HorSlot) in
+                    block(slot, first: first, span: span)
+                }
+            }
+            .frame(height: height)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func block(_ slot: HorSlot, first: Int, span: CGFloat) -> some View {
+        let tone: PLTTone = (ActivityType(rawValue: slot.activity) ?? .work).tone
+        let top: CGFloat = CGFloat(slot.startMinutes - first) / span * height
+        let size: CGFloat = CGFloat(min(slot.endMinutes, 1440) - slot.startMinutes) / span * height
+        return RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+            .fill(tone.chart(palette))
+            .frame(height: max(8, size))
+            .offset(y: top)
     }
 }
 
@@ -100,6 +146,15 @@ enum HorText {
 
     static func day(_ date: Date) -> String {
         return DonneesText.dayTitle(date, calendar: Calendar.current)
+    }
+}
+
+extension AppFacts {
+    /// Sans les sessions à confirmer : elles ne comptent dans aucun total affiché.
+    var confirmedOnly: AppFacts {
+        var copy: AppFacts = self
+        copy.sessions = sessions.filter { $0.isConfirmed }
+        return copy
     }
 }
 

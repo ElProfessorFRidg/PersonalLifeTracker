@@ -2,21 +2,14 @@ import Foundation
 
 /// Mise en forme et saisie pour l'écran Emploi (vue seulement, pas de règle métier).
 enum EmploiFormat {
-    private static func frFormatter(_ pattern: String) -> DateFormatter {
-        let f: DateFormatter = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = pattern
-        return f
-    }
-
     /// "1er sept. 2026"
     static func date(_ date: Date) -> String {
-        return DonneesText.ordinal(frFormatter("d MMM yyyy").string(from: date))
+        return DonneesText.ordinal(Formatting.formatter("d MMM yyyy", calendar: Calendar.current).string(from: date))
     }
 
     /// "9 déc."
     static func shortDate(_ date: Date) -> String {
-        return DonneesText.ordinal(frFormatter("d MMM").string(from: date))
+        return DonneesText.ordinal(Formatting.formatter("d MMM", calendar: Calendar.current).string(from: date))
     }
 
     /// "13" ou "13,5", sans unité (pour les champs de saisie).

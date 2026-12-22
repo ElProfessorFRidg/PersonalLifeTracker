@@ -322,18 +322,23 @@ final class PlanningImportModel {
         drafts.removeAll { $0.id == id }
     }
 
-    /// Applique une correction d'heures. Renvoie un message d'erreur si le texte n'est pas une heure.
-    func applyEdit(id: UUID, startText: String, endText: String) -> String? {
-        guard let index = drafts.firstIndex(where: { $0.id == id }) else { return nil }
+    /// Ce qui cloche dans les heures saisies, nil si tout est bon.
+    static func editIssue(startText: String, endText: String) -> String? {
         guard let start = ScheduleTextParser.parseClockInput(startText) else {
             return "Le début doit être une heure, par exemple 09:00."
         }
         guard let end = ScheduleTextParser.parseClockInput(endText) else {
             return "La fin doit être une heure, par exemple 16:00."
         }
-        if start == end {
-            return "Le début et la fin sont identiques."
-        }
+        return start == end ? "Le début et la fin sont identiques." : nil
+    }
+
+    /// Applique une correction d'heures. Renvoie un message d'erreur si le texte n'est pas une heure.
+    func applyEdit(id: UUID, startText: String, endText: String) -> String? {
+        guard let index = drafts.firstIndex(where: { $0.id == id }) else { return nil }
+        if let issue = PlanningImportModel.editIssue(startText: startText, endText: endText) { return issue }
+        guard let start = ScheduleTextParser.parseClockInput(startText),
+              let end = ScheduleTextParser.parseClockInput(endText) else { return nil }
         drafts[index].startMinutes = start
         drafts[index].endMinutes = end > start ? end : end + 1440
         drafts[index].confidence = 1.0

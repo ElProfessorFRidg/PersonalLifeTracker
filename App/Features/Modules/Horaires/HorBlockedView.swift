@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Moments où tu ne travailles pas, et les créneaux prévus qui tombent dedans.
 struct HorBlockedView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -16,12 +17,31 @@ struct HorBlockedView: View {
     @State private var isAdding: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Périodes bloquées") {
-            FactsReader { facts in
-                content(facts)
+        PLTHeroScreen(title: "Périodes bloquées") {
+            if blocks.isEmpty {
+                ToolHeadline("Rien de bloqué")
+            } else {
+                PLTHeroFigure("\(blocks.count)", suffix: blocks.count > 1 ? "périodes bloquées" : "période bloquée")
             }
+        } content: {
+            FactsReader { facts in
+                conflictList(facts)
+            }
+            saved
+        } bar: {
+            DOAddButton(title: "Bloquer une période") { isAdding = true }
         }
         .onAppear { blocks = HorStores.blocks.load(defaultValue: []) }
+        .sheet(isPresented: $isAdding) {
+            ToolSheet("Bloquer une période", close: "Annuler") {
+                form
+                FactsReader { facts in
+                    impact(facts)
+                }
+                Button("Bloquer") { add() }
+                    .buttonStyle(.pltPrimary)
+            }
+        }
     }
 
     private var draftBlock: HorBlock {
@@ -42,30 +62,18 @@ struct HorBlockedView: View {
     }
 
     @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
-        conflictList(facts)
-        if blocks.isEmpty || isAdding {
-            impact(facts)
-            form
-            Button("Bloquer") { add() }
-                .buttonStyle(.pltPrimary)
-            if isAdding { Button("Annuler") { isAdding = false }.buttonStyle(.pltText) }
-        } else {
-            DOAddButton(title: "Bloquer une période") { isAdding = true }
-        }
-        saved
-    }
-
-    @ViewBuilder
     private func conflictList(_ facts: AppFacts) -> some View {
         let conflicts: [ShiftFact] = HorBlockedRules.conflicts(blocks, shifts: facts.shifts, now: Date(), calendar: Calendar.current)
         if !conflicts.isEmpty {
-            PLTBanner(kind: .warning, title: "\(DonneesText.plural(conflicts.count, "créneau prévu", "créneaux prévus")) pendant un blocage",
-                      message: "Rien n'est annulé dans ton planning.")
-            PLTListGroup {
-                ForEach(conflicts) { shift in
-                    PLTRow(symbol: shift.activity.symbolName, tone: shift.activity.tone,
-                           title: HorText.day(shift.start), subtitle: HorText.span(shift.start, shift.end))
+            VStack(spacing: 12) {
+                PLTBanner(kind: .warning, title: "\(DonneesText.plural(conflicts.count, "créneau prévu", "créneaux prévus")) pendant un blocage",
+                          message: "Rien n'est annulé dans ton planning.")
+                PLTListGroup {
+                    ForEach(conflicts) { shift in
+                        PLTRow(symbol: shift.activity.symbolName, tone: shift.activity.tone,
+                               title: HorText.day(shift.start), subtitle: HorText.span(shift.start, shift.end),
+                               showsSeparator: shift.id != conflicts.last?.id)
+                    }
                 }
             }
         }
@@ -106,8 +114,8 @@ struct HorBlockedView: View {
                  : "\(DonneesText.plural(hit.count, "créneau touché", "créneaux touchés")), \(Formatting.duration(minutes: total)) de taf")
                 .font(.headline)
             if let amount = gross(hit, facts: facts) {
-                Text("Environ \(settings.formatMoney(amount)) brut en moins, sans majoration")
-                    .font(.footnote)
+                Text("≈ \(settings.formatMoney(amount)) brut en moins, sans majoration")
+                    .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
             }
         }
@@ -126,7 +134,6 @@ struct HorBlockedView: View {
     @ViewBuilder
     private var saved: some View {
         if !blocks.isEmpty {
-            PLTSectionHeader(title: "Mes blocages")
             PLTListGroup {
                 ForEach(blocks.sorted { $0.startDay < $1.startDay }) { block in
                     DOMenuRow(title: title(block), subtitle: detail(block)) {

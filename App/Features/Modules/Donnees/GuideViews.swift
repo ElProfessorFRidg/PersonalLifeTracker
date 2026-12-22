@@ -7,18 +7,18 @@ struct GlossaryView: View {
 
     var body: some View {
         let found: [GlossaryTerm] = Glossary.search(query)
-        return PLTScreen(title: "Termes expliqués") {
-            TextField("Chercher un mot", text: $query)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .textFieldStyle(.plt)
+        return PLTHeroScreen(title: "Termes expliqués") {
+            ToolSearchField(placeholder: "Chercher un mot", query: $query)
+            if found.isEmpty { ToolHeadline("Aucun résultat") }
+        } content: {
             if found.isEmpty {
-                PLTEmptyState(symbol: "character.book.closed", title: "Pas ce mot-là", message: "Essaie un mot plus court.",
-                              actionTitle: "Tout afficher", action: { query = "" })
-            }
-            PLTListGroup {
-                ForEach(found) { (term: GlossaryTerm) in
-                    row(term)
+                Button("Tout afficher") { query = "" }
+                    .buttonStyle(.pltPrimary)
+            } else {
+                PLTListGroup {
+                    ForEach(found) { (term: GlossaryTerm) in
+                        row(term)
+                    }
                 }
             }
             DOMention(text: "Règles générales : ta convention ou ton âge peuvent les changer.")
@@ -106,19 +106,22 @@ struct SignalsGuideView: View {
     }
 
     var body: some View {
-        PLTScreen(title: isNFC ? "Tag NFC" : "Signaux de secours") {
+        PLTHeroScreen(title: isNFC ? "Tag NFC" : "Signaux de secours") {
             if !isNFC {
                 Picker("Signal", selection: $signal) {
                     ForEach(Signal.allCases) { (s: Signal) in Text(s.title).tag(s) }
                 }
                 .pickerStyle(.segmented)
             }
+            PLTHeroFigure("\(steps.count)", suffix: "étapes dans Raccourcis")
+        } content: {
             stepsCard
+            notes
+        } bar: {
             Button("Ouvrir Raccourcis") {
                 if let url = URL(string: "shortcuts://") { openURL(url) }
             }
             .buttonStyle(.pltPrimary)
-            notes
         }
     }
 
@@ -139,13 +142,16 @@ struct SignalsGuideView: View {
     private var stepsCard: some View {
         PLTCard {
             ForEach(steps) { (step: GuideStep) in
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
+                HStack(alignment: .top, spacing: 12) {
                     Text("\(step.id)")
-                        .font(.headline.monospacedDigit())
-                        .foregroundStyle(palette.accent)
+                        .font(.system(.headline, design: .rounded).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                        .frame(width: 32, height: 32)
+                        .background(palette.surfaceRaised, in: Circle())
                     Text(step.text)
                         .font(.body)
                         .foregroundStyle(palette.textPrimary)
+                        .padding(.top, Theme.Spacing.xs)
                 }
                 .padding(.vertical, Theme.Spacing.xs)
                 .accessibilityElement(children: .combine)

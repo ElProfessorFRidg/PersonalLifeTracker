@@ -8,6 +8,7 @@ struct DiscoveredPlaceCard: View {
     var contractPlaceUIDs: Set<UUID> = []
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var type: PlaceType?
@@ -28,42 +29,32 @@ struct DiscoveredPlaceCard: View {
         let decision: PlaceKindDecision = discovery.identification(for: current, places: places,
                                                                   contractPlaceUIDs: contractPlaceUIDs)
 
-        NavigationStack {
-            PLTScreen(title: "Vérifier le lieu") {
-                locationSection(current)
-                identificationSection(decision, venueType: current.context?.category, current: current)
-                visitSection(current)
-                typeSection
-                if saveFailed {
-                    PLTBanner(kind: .error, title: "Lieu non enregistré",
-                              message: discovery.confirmationError ?? "Vérifie le nom et réessaie.")
-                }
-                Button("Enregistrer le lieu") { save(current) }
-                    .buttonStyle(.pltPrimary)
-                    .disabled(type == nil)
-                Button("Ignorer ce lieu", role: .destructive) {
-                    discovery.dismissSuggestion(current)
-                    dismiss()
-                }
-                .buttonStyle(.pltText)
+        PlanningFormSheet(title: "Vérifier le lieu", actionTitle: "Enregistrer le lieu", isEnabled: type != nil, action: { save(current) }) {
+            locationSection(current)
+            identificationSection(decision, venueType: current.context?.category, current: current)
+            typeSection
+            visitSection(current)
+            if saveFailed {
+                PLTBanner(kind: .error, title: "Lieu non enregistré",
+                          message: discovery.confirmationError ?? "Vérifie le nom et réessaie.")
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
+            Button("Ignorer ce lieu", role: .destructive) {
+                discovery.dismissSuggestion(current)
+                dismiss()
             }
-            .onAppear {
-                if type == nil, decision.verdict == .confident, let guess = decision.leaning {
-                    type = guess
-                }
+            .buttonStyle(.pltText)
+            .frame(maxWidth: .infinity)
+        }
+        .onAppear {
+            if type == nil, decision.verdict == .confident, let guess = decision.leaning {
+                type = guess
             }
-            .task(id: lookupAttempt) {
-                lookupResult = nil
-                let succeeded = await discovery.enrich(currentCandidate)
-                if !Task.isCancelled {
-                    lookupResult = succeeded
-                }
+        }
+        .task(id: lookupAttempt) {
+            lookupResult = nil
+            let succeeded = await discovery.enrich(currentCandidate)
+            if !Task.isCancelled {
+                lookupResult = succeeded
             }
         }
     }
@@ -78,8 +69,8 @@ struct DiscoveredPlaceCard: View {
                 Marker("Arrêt détecté", coordinate: coordinate)
                     .tint(palette.accent)
             }
-            .frame(height: 190)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .frame(height: 220)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Carte de l'arrêt détecté")
             .accessibilityValue(current.context?.address ?? coordinateAccessibilityValue(coordinate))
@@ -150,7 +141,7 @@ struct DiscoveredPlaceCard: View {
                     Label(decision.question, systemImage: "questionmark.circle")
                         .font(.headline)
                     DOMention(text: "Pourquoi je demande", detail: decision.explanation)
-                    HStack(spacing: Theme.Spacing.s) {
+                    answerLayout {
                         answerButton("Mon taf", isOn: type == .taf) { type = .taf; alsoWorksHere = false }
                         answerButton("Mon école", isOn: type == .cours) { type = .cours; alsoWorksHere = false }
                         answerButton("Autre", isOn: type != nil && type != .taf && type != .cours) {
@@ -162,14 +153,20 @@ struct DiscoveredPlaceCard: View {
         }
     }
 
+    private var answerLayout: AnyLayout {
+        return typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.s))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
+    }
+
     private func answerButton(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(isOn ? palette.accentOn : palette.accent)
-                .background(isOn ? palette.accent : palette.surface,
-                            in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .background(isOn ? palette.accent : palette.accentSoft,
+                            in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)

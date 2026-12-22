@@ -15,14 +15,23 @@ struct WidgetsModuleView: View {
     private var service: LiveActivityService? { return LiveActivityService.shared }
 
     var body: some View {
-        PLTScreen(title: "Widgets et écran verrouillé") {
-            if !modules.isActive(LiveActivityService.moduleID) {
+        PLTHeroScreen(title: "Widgets et écran verrouillé") {
+            ToolHeadline(headline)
+        } content: {
+            if !isOn {
                 PLTBanner(kind: .info, title: "Module désactivé", message: "Les widgets restent vides.", actionTitle: "L'activer",
                           action: { modules.setEnabled(LiveActivityService.moduleID, true) })
             }
             stateSection
-            settingsSection
             howToSection
+        }
+        .toolSettings {
+            PLTCard {
+                Toggle("Affichage en direct pendant une session", isOn: $liveActivityOn)
+                    .frame(minHeight: 44)
+                Toggle("Montrer le nom du lieu", isOn: $showPlace)
+                    .frame(minHeight: 44)
+            }
         }
         .onAppear { refresh() }
         .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
@@ -30,6 +39,14 @@ struct WidgetsModuleView: View {
         }
         .onChange(of: liveActivityOn) { (_: Bool, _: Bool) in service?.sync() }
         .onChange(of: showPlace) { (_: Bool, _: Bool) in service?.sync() }
+    }
+
+    private var isOn: Bool { return modules.isActive(LiveActivityService.moduleID) }
+
+    private var headline: String {
+        if !isOn { return "Désactivé" }
+        if !isAuthorized || !widgetsWork { return "À régler" }
+        return service?.isShown == true ? "Affiché en ce moment" : "Prêt"
     }
 
     private func refresh() {
@@ -41,8 +58,7 @@ struct WidgetsModuleView: View {
     // MARK: État réel
 
     private var stateSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Sur cet iPhone")
+        VStack(alignment: .leading, spacing: 12) {
             PLTListGroup {
                 PLTRow(symbol: "lock.iphone", tone: isAuthorized ? .accent : .danger, title: "Affichage en direct",
                        subtitle: liveStatus)
@@ -63,7 +79,7 @@ struct WidgetsModuleView: View {
 
     private var canRelaunch: Bool {
         guard let service = service else { return false }
-        return liveActivityOn && service.hasRunningSession && !service.isShown && modules.isActive(LiveActivityService.moduleID)
+        return liveActivityOn && service.hasRunningSession && !service.isShown && isOn
     }
 
     private var liveStatus: String {
@@ -89,24 +105,10 @@ struct WidgetsModuleView: View {
         return widgetsWork ? "Partagées avec tes widgets." : "Je n'arrive pas à les écrire. Rouvre l'app pour réessayer."
     }
 
-    // MARK: Réglages
-
-    private var settingsSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Réglages")
-            PLTCard {
-                Toggle("Affichage en direct pendant une session", isOn: $liveActivityOn)
-                    .frame(minHeight: 44)
-                Toggle("Montrer le nom du lieu", isOn: $showPlace)
-                    .frame(minHeight: 44)
-            }
-        }
-    }
-
     // MARK: Mode d'emploi
 
     private var howToSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Ajouter un widget")
             PLTListGroup {
                 PLTRow(title: "Écran d'accueil", subtitle: "Appui long, Modifier, Ajouter un widget, Life Tracker")

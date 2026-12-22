@@ -1,8 +1,8 @@
 import SwiftUI
 
+/// Remplacements comptés : le mois en grand, la liste, l'ajout en bas.
 struct EchReplacementView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(\.palette) private var palette
     @State private var items: [EchReplacement] = []
     @State private var date: Date = Date()
     @State private var length: Int = 240
@@ -12,33 +12,30 @@ struct EchReplacementView: View {
     @State private var reason: String = ""
 
     var body: some View {
-        PLTScreen(title: "Remplacements") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
         .onAppear { items = EchStores.replacements.load(defaultValue: []) }
-    }
-
-    @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
-        totals
-        recent(facts)
-        if isAdding {
-            form
-        } else {
-            DOAddButton(title: "Ajouter un remplacement") { isAdding = true }
+        .sheet(isPresented: $isAdding) {
+            ToolSheet("Remplacement", close: "Annuler") { form }
         }
-        history
     }
 
-    private var totals: some View {
+    private func content(_ facts: AppFacts) -> some View {
         let month: DateInterval = FactPeriods.month(Date(), calendar: Calendar.current)
         let total: Int = items.reduce(0) { $0 + $1.minutes }
-        return PLTCard {
-            Text(Formatting.duration(minutes: EchSwapRules.replacementMinutes(items, in: month)))
-                .font(.largeTitle.weight(.bold).monospacedDigit())
-            Text("Ce mois-ci, \(Formatting.duration(minutes: total)) au total").foregroundStyle(palette.textSecondary)
+        return PLTHeroScreen(title: "Remplacements") {
+            if items.isEmpty {
+                ToolHeadline("Aucun remplacement")
+            } else {
+                PLTHeroFigure(Formatting.duration(minutes: EchSwapRules.replacementMinutes(items, in: month)), suffix: "ce mois")
+                PLTHeroCaption("\(Formatting.duration(minutes: total)) au total")
+            }
+        } content: {
+            history
+            recent(facts)
+        } bar: {
+            DOAddButton(title: "Ajouter un remplacement") { isAdding = true }
         }
     }
 
@@ -55,6 +52,7 @@ struct EchReplacementView: View {
                 ForEach(list) { s in
                     PLTRow(symbol: "plus", title: DonneesText.dayTitle(s.start, calendar: Calendar.current),
                            value: Formatting.duration(minutes: minutes(s, facts: facts)),
+                           showsSeparator: s.id != list.last?.id,
                            action: { add(EchReplacement(date: s.start, minutes: minutes(s, facts: facts), sourceID: s.id)) })
                         .accessibilityHint("Compter comme remplacement")
                 }
@@ -80,14 +78,12 @@ struct EchReplacementView: View {
                 isAdding = false
             }
             .buttonStyle(.pltPrimary)
-            Button("Annuler") { isAdding = false }
         }
     }
 
     @ViewBuilder
     private var history: some View {
         if !items.isEmpty {
-            PLTSectionHeader(title: "Mes remplacements")
             PLTListGroup {
                 ForEach(items.sorted { $0.date > $1.date }) { item in
                     DOMenuRow(title: DonneesText.dayTitle(item.date, calendar: Calendar.current), subtitle: detail(item),

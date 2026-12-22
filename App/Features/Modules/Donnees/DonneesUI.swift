@@ -62,7 +62,7 @@ struct DOPill: View {
             .foregroundStyle(isOn ? palette.accentOn : palette.accent)
             .padding(.horizontal, Theme.Spacing.m)
             .frame(minHeight: 44)
-            .background(isOn ? palette.accent : palette.accentSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(isOn ? palette.accent : palette.accentSoft, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? [.isSelected] : [])

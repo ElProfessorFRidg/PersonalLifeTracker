@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UIKit
 
 /// Filtre du journal de détection.
 enum DiagnosticJournalFilter: String, CaseIterable, Identifiable {
@@ -38,7 +37,6 @@ struct DiagnosticDayGroup: Identifiable {
 /// Prototypes : design/prototype/src/screens/97_diagnostic.html et 95_fiabilite.html.
 struct DiagnosticView: View {
     @Environment(\.palette) private var palette
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
     @Environment(GeofenceService.self) private var geofence
@@ -48,6 +46,7 @@ struct DiagnosticView: View {
     @Query private var places: [Place]
 
     @State private var capabilities: CapabilityService = CapabilityService()
+    @State private var permissions: PermissionRequester = PermissionRequester()
     @State private var filter: DiagnosticJournalFilter = .all
     @State private var showPurgeConfirm: Bool = false
     @State private var restartMessage: String? = nil
@@ -56,15 +55,15 @@ struct DiagnosticView: View {
     private static let maxDisplayedEvents: Int = 300
 
     var body: some View {
-        PLTScreen(title: "Diagnostic de la détection") {
-            summarySection
+        PLTHeroScreen(title: "Diagnostic de la détection", hero: {
+            summaryHero
+        }, content: {
             checksSection
-            restartSection
             if modules.isActive("detection_help") {
                 DepannageEntryRow()
             }
             journalSection
-        }
+        })
         .onAppear { capabilities.refresh() }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active { capabilities.refresh() }
@@ -109,18 +108,35 @@ struct DiagnosticView: View {
 
     // MARK: Résumé
 
-    private var summarySection: some View {
+    /// Le verdict, puis la seule action qui corrige.
+    @ViewBuilder
+    private var summaryHero: some View {
         let summary: DiagSummary = DiagnosticRules.summary(diagnosticInput)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTBanner(kind: bannerKind(for: summary), title: summary.title, message: summary.isAllGood ? nil : summary.message)
+        let needsSettings: Bool = DiagnosticRules.checks(diagnosticInput).contains { (c: DiagCheck) -> Bool in
+            return c.fix == .openSettings
         }
+        ReponseHero(label: summary.isAllGood ? "Détection" : "Cause la plus probable",
+                    value: summary.causeID.map { DonneesText.capitalized(DiagnosticRules.causeName($0)) } ?? summary.title,
+                    note: summary.isAllGood ? nil : summary.message)
+        if permissions.location == .notDetermined {
+            fixButton("Autoriser la localisation") { askLocation() }
+        } else if needsSettings {
+            fixButton("Ouvrir Réglages") { permissions.openSystemSettings() }
+        }
+        Button("Relancer la surveillance") { restartMonitoring() }
+            .buttonStyle(PLTHeroButtonStyle(tone: .neutral))
+        if let message = restartMessage { PLTHeroCaption(message) }
     }
 
-    private func bannerKind(for summary: DiagSummary) -> PLTBannerKind {
-        switch summary.status {
-        case .ok: return .info
-        case .warning: return .warning
-        case .blocking: return .error
+    private func fixButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(PLTHeroButtonStyle(tone: .neutral, isPrimary: true))
+    }
+
+    private func askLocation() {
+        Task { @MainActor in
+            await permissions.requestLocationAccess()
+            restartMonitoring()
         }
     }
 
@@ -176,36 +192,6 @@ struct DiagnosticView: View {
         case .monitoring: return "dot.radiowaves.left.and.right"
         case .monitoredCount: return "number"
         case .lastEvent: return "clock"
-        }
-    }
-
-    private func openSystemSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) {
-            openURL(url)
-        }
-    }
-
-    // MARK: Corriger (une seule fois par action, même si plusieurs points la demandent)
-
-    private var restartSection: some View {
-        let needsSettings: Bool = DiagnosticRules.checks(diagnosticInput).contains { (c: DiagCheck) -> Bool in
-            return c.fix == .openSettings
-        }
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if needsSettings {
-                Button("Ouvrir les réglages iOS") { openSystemSettings() }
-                    .buttonStyle(.pltPrimary)
-                Button("Relancer la surveillance") { restartMonitoring() }
-                    .buttonStyle(.pltSecondary)
-            } else {
-                Button("Relancer la surveillance") { restartMonitoring() }
-                    .buttonStyle(.pltPrimary)
-            }
-            if let message = restartMessage {
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
         }
     }
 
@@ -327,18 +313,11 @@ struct DiagnosticView: View {
 
 /// Formats d'heure du diagnostic (24 h, secondes, calendrier courant).
 enum DiagnosticFormat {
-    private static let secondsFormatter: DateFormatter = {
-        let f: DateFormatter = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = "HH:mm:ss"
-        return f
-    }()
-
     static func timeWithSeconds(_ date: Date) -> String {
-        return secondsFormatter.string(from: date)
+        return Formatting.formatter("HH:mm:ss", calendar: Calendar.current).string(from: date)
     }
 
     static func time(_ date: Date) -> String {
-        return secondsFormatter.string(from: date)
+        return timeWithSeconds(date)
     }
 }

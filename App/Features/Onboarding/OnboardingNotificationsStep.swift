@@ -1,40 +1,29 @@
 import SwiftUI
 
-/// Étape 4 : explication avant la fenêtre iOS, puis résultat. Ne bloque jamais.
+/// Étape 4 : les notifications. « Plus tard » en haut passe l'étape.
 struct OnboardingNotificationsStep: View {
     let permissions: PermissionRequester
     let onContinue: () -> Void
 
-    @State private var hasAsked: Bool = false
     @State private var isAsking: Bool = false
 
-    private var showsResult: Bool {
-        return hasAsked || permissions.notifications != .notDetermined
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            if showsResult {
-                resultView
-            } else {
-                introView
-            }
-        }
-        .task {
-            await permissions.refreshNotifications()
-        }
+        page
+            .task { await permissions.refreshNotifications() }
     }
 
-    private var introView: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            OnboardingHero(symbol: "bell.badge.fill")
-            OnboardingTitle(title: "Confirme tes heures en un tap",
-                            lead: "6 notifications par jour maximum, silence la nuit.")
-            Button(isAsking ? "Demande en cours..." : "Continuer") {
-                ask()
-            }
-            .buttonStyle(.pltPrimary)
-            .disabled(isAsking)
+    @ViewBuilder
+    private var page: some View {
+        switch permissions.notifications {
+        case .notDetermined:
+            OnboardingPage(symbol: "bell.badge.fill", title: "Je te préviens ?", lead: "6 par jour maximum, silence la nuit.",
+                           actionTitle: isAsking ? "Demande en cours..." : "Continuer", isActionEnabled: !isAsking, action: { ask() })
+        case .authorized:
+            OnboardingPage(symbol: "checkmark", kind: .ok, title: "Notifications autorisées", actionTitle: "Continuer", action: onContinue)
+        case .denied:
+            OnboardingPage(symbol: "bell.slash.fill", kind: .warning, title: "Notifications refusées",
+                           lead: "Les questions s'afficheront sur l'accueil.",
+                           actionTitle: "Ouvrir Réglages", action: { permissions.openSystemSettings() })
         }
     }
 
@@ -43,23 +32,6 @@ struct OnboardingNotificationsStep: View {
         Task { @MainActor in
             await permissions.requestNotifications()
             isAsking = false
-            hasAsked = true
-        }
-    }
-
-    private var resultView: some View {
-        let level: NotificationAccessLevel = permissions.notifications
-        let granted: Bool = level == .authorized
-        return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            OnboardingHero(symbol: granted ? "checkmark" : "bell.slash.fill", kind: granted ? .ok : .warning)
-            OnboardingTitle(title: granted ? "Notifications autorisées" : "Notifications coupées",
-                            lead: granted ? nil : "Les questions s'afficheront sur l'accueil.")
-            if !granted {
-                Button("Ouvrir les réglages iOS") { permissions.openSystemSettings() }
-                    .buttonStyle(.pltSecondary)
-            }
-            Button("Continuer", action: onContinue)
-                .buttonStyle(.pltPrimary)
         }
     }
 }

@@ -2,19 +2,34 @@ import SwiftUI
 
 struct BLSelfCompareView: View {
     var body: some View {
-        PLTScreen(title: "Toi contre toi") {
-            FactsReader { facts in
-                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    card(facts, activity: .work, verb: "tu as travaillé")
-                    card(facts, activity: .education, verb: "tu as eu cours")
-                }
-            }
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
     }
 
+    private func comparison(_ facts: AppFacts, _ activity: ActivityType) -> BLComparison? {
+        return BilansStats.monthComparison(facts: facts, activity: activity, now: Date(), calendar: Calendar.current)
+    }
+
     @ViewBuilder
-    private func card(_ facts: AppFacts, activity: ActivityType, verb: String) -> some View {
-        if let c = BilansStats.monthComparison(facts: facts, activity: activity, now: Date(), calendar: Calendar.current) {
+    private func page(_ facts: AppFacts) -> some View {
+        let work: BLComparison? = comparison(facts, .work)
+        FonctionPage(title: "Toi contre toi", hero: {
+            ReponseHero(label: "Taf ce mois-ci, face à ta moyenne", value: work.map { percentText($0) } ?? "Pas assez de mois",
+                        note: work.map { "\(Formatting.duration(minutes: $0.current)) contre \(Formatting.duration(minutes: $0.average)) à la même date" })
+        }, content: {
+            card(work, activity: .work, verb: "tu as travaillé")
+            card(comparison(facts, .education), activity: .education, verb: "tu as eu cours")
+        })
+    }
+
+    private func percentText(_ c: BLComparison) -> String {
+        return (c.percent > 0 ? "+" : (c.percent < 0 ? "-" : "")) + "\(abs(c.percent)) %"
+    }
+
+    @ViewBuilder
+    private func card(_ comparison: BLComparison?, activity: ActivityType, verb: String) -> some View {
+        if let c = comparison {
             PLTCard {
                 Text(sentence(c, verb: verb)).font(.headline)
                 CTNote(text: "\(Formatting.duration(minutes: c.current)) contre \(Formatting.duration(minutes: c.average)) en moyenne à la même date sur \(c.periods) mois.")

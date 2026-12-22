@@ -17,15 +17,8 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            ScrollView {
-                stepContent
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .padding(.top, Theme.Spacing.s)
-                    .padding(.bottom, Theme.Spacing.l)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .id(step)
-            }
-            .scrollDismissesKeyboard(.interactively)
+            stepContent
+                .id(step)
         }
         .background(palette.background.ignoresSafeArea())
     }

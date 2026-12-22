@@ -34,7 +34,9 @@ struct PausesView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Pauses") {
+        PLTHeroScreen(title: "Pauses") {
+            hero
+        } content: {
             if let session = running.first {
                 SessionPausesSection(session: session)
             }
@@ -78,6 +80,26 @@ struct PausesView: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+
+    /// La pause en cours, sinon le temps de pause de la session, sinon le nombre de pauses notées.
+    @ViewBuilder
+    private var hero: some View {
+        if let session = running.first {
+            if let current = store.runningBreak(for: session.uid) {
+                PLTHeroCaption("En pause, \(SessionDisplay.title(session))")
+                SessionChrono(label: "Durée de la pause", size: 72) { (date: Date) -> Int in
+                    return Int(date.timeIntervalSince(current.start))
+                }
+            } else {
+                PLTHeroCaption("Pause, \(SessionDisplay.title(session))")
+                PLTHeroFigure(Formatting.duration(seconds: BreaksRules.breakSeconds(
+                    breaks: store.breaks(for: session.uid).map { $0.interval },
+                    sessionStart: session.startDate, sessionEnd: session.endDate, now: Date())))
+            }
+        } else {
+            PLTHeroFigure("\(store.records.count)", suffix: store.records.count > 1 ? "pauses" : "pause")
         }
     }
 

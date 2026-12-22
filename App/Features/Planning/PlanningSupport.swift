@@ -21,12 +21,6 @@ enum PlanningSupport {
         return f.string(from: date)
     }
 
-    /// "16 novembre"
-    static func dayMonth(_ date: Date) -> String {
-        let f: DateFormatter = Formatting.formatter("d MMMM", calendar: calendar)
-        return DonneesText.ordinal(f.string(from: date))
-    }
-
     /// Écart fait moins prévu, en phrase.
     static func differenceText(minutes: Int) -> String {
         if minutes == 0 { return "Pile comme prévu" }
@@ -37,22 +31,6 @@ enum PlanningSupport {
     /// "08:00 à 12:00"
     static func range(start: Date, end: Date) -> String {
         return "\(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar))"
-    }
-
-    /// Sessions réelles qui touchent le jour, activités comptées seulement.
-    static func realSlots(sessions: [WorkSession], day: Date, now: Date) -> [RealSlot] {
-        let cal: Calendar = calendar
-        let from: Date = cal.startOfDay(for: day)
-        let to: Date = cal.date(byAdding: .day, value: 1, to: from) ?? from.addingTimeInterval(86400)
-        var result: [RealSlot] = []
-        for s in sessions {
-            if !PlanningRules.countedActivities.contains(s.activity) { continue }
-            let end: Date = s.endDate ?? now
-            if s.startDate < to && end > from {
-                result.append(RealSlot(start: s.startDate, end: s.endDate, activity: s.activity))
-            }
-        }
-        return result
     }
 
     static func leaveKindTitle(_ raw: String) -> String {

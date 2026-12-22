@@ -127,15 +127,15 @@ enum DiagnosticRules {
         case .denied:
             return DiagCheck(id: .location, title: title,
                              detail: "La localisation est refusée. Sans elle, je ne détecte rien.",
-                             status: .blocking, fix: .openSettings, fixTitle: "Ouvrir les réglages iOS")
+                             status: .blocking, fix: .openSettings, fixTitle: "Ouvrir Réglages")
         case .restricted:
             return DiagCheck(id: .location, title: title,
                              detail: "Une restriction de l'iPhone bloque la localisation.",
-                             status: .blocking, fix: .openSettings, fixTitle: "Ouvrir les réglages iOS")
+                             status: .blocking, fix: .openSettings, fixTitle: "Ouvrir Réglages")
         case .notDetermined:
             return DiagCheck(id: .location, title: title,
                              detail: "Tu n'as pas encore choisi. Tant que c'est le cas, je ne détecte rien.",
-                             status: .blocking, fix: .openSettings, fixTitle: "Ouvrir les réglages iOS")
+                             status: .blocking, fix: .openSettings, fixTitle: "Ouvrir Réglages")
         }
     }
 
@@ -152,7 +152,7 @@ enum DiagnosticRules {
         }
         return DiagCheck(id: .precise, title: title,
                          detail: "Désactivée. Sans elle, je peux confondre deux lieux proches.",
-                         status: .warning, fix: .openSettings, fixTitle: "Ouvrir les réglages iOS")
+                         status: .warning, fix: .openSettings, fixTitle: "Ouvrir Réglages")
     }
 
     private static func notificationsCheck(_ input: DiagInput) -> DiagCheck {
@@ -163,7 +163,7 @@ enum DiagnosticRules {
         }
         return DiagCheck(id: .notifications, title: title,
                          detail: "Pas autorisées. Je ne peux pas te demander de confirmer une arrivée.",
-                         status: .warning, fix: .openSettings, fixTitle: "Ouvrir les réglages iOS")
+                         status: .warning, fix: .openSettings, fixTitle: "Ouvrir Réglages")
     }
 
     private static func backgroundCheck(_ input: DiagInput) -> DiagCheck {
@@ -174,7 +174,7 @@ enum DiagnosticRules {
         }
         return DiagCheck(id: .backgroundRefresh, title: title,
                          detail: "Coupée. Sans elle, je peux rater une sortie quand l'app dort.",
-                         status: .warning, fix: .openSettings, fixTitle: "Ouvrir les réglages iOS")
+                         status: .warning, fix: .openSettings, fixTitle: "Ouvrir Réglages")
     }
 
     private static func lowPowerCheck(_ input: DiagInput) -> DiagCheck {
@@ -182,7 +182,7 @@ enum DiagnosticRules {
         if input.lowPowerMode {
             return DiagCheck(id: .lowPower, title: title,
                              detail: "Actif. La détection peut avoir quelques minutes de retard.",
-                             status: .warning, fix: .openSettings, fixTitle: "Ouvrir les réglages iOS")
+                             status: .warning, fix: .openSettings, fixTitle: "Ouvrir Réglages")
         }
         return DiagCheck(id: .lowPower, title: title, detail: "Inactif.",
                          status: .ok, fix: .none, fixTitle: nil)

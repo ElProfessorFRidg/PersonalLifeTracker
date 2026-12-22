@@ -16,8 +16,11 @@ struct ContratEditView: View {
     @State private var startDate: Date
     @State private var hasEnd: Bool
     @State private var endDate: Date
-    @State private var hoursText: String
-    @State private var rateText: String
+    /// Valeurs déjà connues, en grisé dans les champs : un champ laissé vide les garde.
+    private let knownHours: Double
+    private let knownRate: Double?
+    @State private var hoursText: String = ""
+    @State private var rateText: String = ""
     @State private var hasTrial: Bool
     @State private var trialEnd: Date
     @State private var placeUIDs: Set<UUID>
@@ -60,8 +63,8 @@ struct ContratEditView: View {
         _startDate = State(initialValue: start)
         _hasEnd = State(initialValue: end != nil)
         _endDate = State(initialValue: end ?? (calendar.date(byAdding: .day, value: 90, to: start) ?? start))
-        _hoursText = State(initialValue: hours > 0 ? EmploiFormat.plain(hours) : "")
-        _rateText = State(initialValue: rate != nil ? EmploiFormat.plain(rate ?? 0) : "")
+        knownHours = hours
+        knownRate = rate
         _hasTrial = State(initialValue: trial != nil)
         _trialEnd = State(initialValue: trial ?? (calendar.date(byAdding: .day, value: 14, to: start) ?? start))
         _placeUIDs = State(initialValue: uids)
@@ -69,11 +72,21 @@ struct ContratEditView: View {
 
     // MARK: Valeurs saisies
 
-    private var hours: Double { return EmploiFormat.parseDecimal(hoursText) ?? 0 }
-    private var rate: Double? { return EmploiFormat.parseDecimal(rateText) }
+    private var hours: Double {
+        if hoursText.trimmingCharacters(in: .whitespaces).isEmpty { return knownHours }
+        return EmploiFormat.parseDecimal(hoursText) ?? 0
+    }
+
+    /// 0 retire le taux.
+    private var rate: Double? {
+        if rateText.trimmingCharacters(in: .whitespaces).isEmpty { return knownRate }
+        guard let value = EmploiFormat.parseDecimal(rateText), value != 0 else { return nil }
+        return value
+    }
+
     private var rateTextUnreadable: Bool {
         let trimmed: String = rateText.trimmingCharacters(in: .whitespaces)
-        return !trimmed.isEmpty && rate == nil
+        return !trimmed.isEmpty && EmploiFormat.parseDecimal(rateText) == nil
     }
 
     private var issues: [ContractIssue] {
@@ -163,11 +176,12 @@ struct ContratEditView: View {
                         .font(.body)
                         .foregroundStyle(palette.textPrimary)
                     Spacer(minLength: Theme.Spacing.s)
-                    TextField("0", text: $hoursText)
+                    TextField(knownHours > 0 ? EmploiFormat.plain(knownHours) : "0", text: $hoursText)
+                        .textFieldStyle(.plt)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(.body.monospacedDigit())
-                        .frame(maxWidth: 100, minHeight: 44)
+                        .frame(maxWidth: 120)
                         .accessibilityLabel("Heures par semaine")
                 }
                 HStack {
@@ -175,11 +189,12 @@ struct ContratEditView: View {
                         .font(.body)
                         .foregroundStyle(palette.textPrimary)
                     Spacer(minLength: Theme.Spacing.s)
-                    TextField("Facultatif", text: $rateText)
+                    TextField(knownRate.map { EmploiFormat.plain($0) } ?? "0,00", text: $rateText)
+                        .textFieldStyle(.plt)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(.body.monospacedDigit())
-                        .frame(maxWidth: 100, minHeight: 44)
+                        .frame(maxWidth: 120)
                         .accessibilityLabel("Taux horaire brut en \(settings.currency.name)")
                     Text(settings.currency.symbol)
                         .font(.body)
@@ -187,7 +202,7 @@ struct ContratEditView: View {
                 }
             }
             if rateTextUnreadable {
-                Text("Taux illisible. Exemple : 12,02")
+                Text("Taux illisible")
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
             }

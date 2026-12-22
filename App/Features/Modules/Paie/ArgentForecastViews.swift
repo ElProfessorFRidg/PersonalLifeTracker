@@ -44,11 +44,18 @@ private struct ArgentForecastBody: View {
                                                               now: ctx.now, calendar: ctx.calendar)
         let low: String = money.text(forecast.lowCents)
         let high: String = money.text(forecast.highCents)
-        ArgentHeadline(label: "Reste estimé, " + ArgentPeriod.rangeText(period, calendar: ctx.calendar),
-                       value: money.about(forecast.likelyCents),
-                       note: "Entre \(low) et \(high).")
-        details(forecast, expenses: expenses, savings: savings)
-        received(period)
+        FonctionPage(title: "Fin de mois", hero: {
+            ReponseHero(label: "Reste estimé, " + ArgentPeriod.rangeText(period, calendar: ctx.calendar),
+                        value: money.about(forecast.likelyCents), note: "Entre \(low) et \(high)")
+        }, content: {
+            details(forecast, expenses: expenses, savings: savings)
+            received(period)
+            extraCard
+            ArgentNote("Estimation avant impôt.")
+        })
+    }
+
+    private var extraCard: some View {
         PLTCard {
             ArgentField(label: "Dépenses prévues ce mois-ci", text: $extraText)
             Button("Prendre en compte") {
@@ -57,21 +64,20 @@ private struct ArgentForecastBody: View {
             .buttonStyle(.pltSecondary)
         }
         .onAppear { if extraCents > 0 { extraText = ArgentParse.text(cents: extraCents) } }
-        ArgentNote("Estimation avant impôt.")
     }
 
     private func details(_ f: ArgentForecast, expenses: Int, savings: Int) -> some View {
-        PLTListGroup {
-            PLTRow(title: "Déjà fait (net)", value: money.about(f.realisedNetCents))
-            PLTRow(title: "Encore à faire (net)", subtitle: f.usesAverage ? "D'après tes 28 derniers jours" : "D'après ton planning",
-                   value: money.about(f.toComeNetCents))
+        PLTTicket(resultLabel: "Reste estimé", result: money.about(f.likelyCents)) {
+            PLTTicketLine(label: "Déjà fait (net)", value: money.about(f.realisedNetCents))
+            PLTTicketLine(label: f.usesAverage ? "À faire, d'après 28 jours (net)" : "À faire, d'après le planning (net)",
+                          value: money.about(f.toComeNetCents))
             if modules.isActive("expenses") {
-                PLTRow(title: "Frais notés", value: money.text(expenses))
+                PLTTicketLine(label: "Frais notés", value: money.text(-expenses))
             }
             if modules.isActive("savings") {
-                PLTRow(title: "Mis de côté", value: money.text(savings))
+                PLTTicketLine(label: "Mis de côté", value: money.text(-savings))
             }
-            PLTRow(title: "Dépenses prévues", value: money.text(extraCents), showsSeparator: false)
+            PLTTicketLine(label: "Dépenses prévues", value: money.text(-extraCents))
         }
     }
 
@@ -113,34 +119,35 @@ private struct ArgentPremiumBody: View {
                                                                  job: ctx.job, config: ctx.config, calendar: ctx.calendar)
         let useful: [ArgentSpecialDay] = Array(days.filter { $0.extraGrossCents > 0 }.prefix(10))
         let picked: [ArgentSpecialDay] = useful.filter { chosen.contains($0.day) }
-        if useful.isEmpty {
-            PLTCard {
-                Text("Aucune majoration connue le dimanche ou les jours fériés")
-                    .font(.headline)
+        let total: Int = picked.reduce(0) { $0 + $1.extraGrossCents }
+        FonctionPage(title: "Primes à venir", hero: {
+            ReponseHero(label: "En plus de tes heures normales",
+                        value: useful.isEmpty ? "Aucune majoration connue" : money.about(ctx.config.net(total)),
+                        note: useful.isEmpty ? "Dimanches et jours fériés" : "Net, brut " + money.text(total))
+        }, content: {
+            if useful.isEmpty {
                 ArgentConventionLink(employerKey: ctx.job.employerKey)
+            } else {
+                dayList(useful)
             }
-        } else {
-            if !picked.isEmpty { headline(picked) }
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Tu travailles quels jours ?")
-                PLTListGroup {
-                    ForEach(useful, id: \.day) { (d: ArgentSpecialDay) in
-                        row(d, isLast: d.day == useful.last?.day)
-                    }
+            ArgentNote("Estimation selon " + ctx.config.packName + ", hors Alsace-Moselle. À vérifier.")
+        }, settings: {
+            PLTCard {
+                PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23)
+                PLTStepperRow("Durée", valueText: "\(hours) h", value: $hours, in: 1...12)
+            }
+        })
+    }
+
+    private func dayList(_ useful: [ArgentSpecialDay]) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Tu travailles quels jours ?")
+            PLTListGroup {
+                ForEach(useful, id: \.day) { (d: ArgentSpecialDay) in
+                    row(d, isLast: d.day == useful.last?.day)
                 }
             }
         }
-        PLTCard {
-            PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23)
-            PLTStepperRow("Durée", valueText: "\(hours) h", value: $hours, in: 1...12)
-        }
-        ArgentNote("Estimation selon " + ctx.config.packName + ", hors Alsace-Moselle. À vérifier.")
-    }
-
-    private func headline(_ picked: [ArgentSpecialDay]) -> some View {
-        let total: Int = picked.reduce(0) { $0 + $1.extraGrossCents }
-        return ArgentHeadline(label: "En plus de tes heures normales", value: money.about(ctx.config.net(total)),
-                              note: "Net. Brut : " + money.text(total) + ".")
     }
 
     private func row(_ d: ArgentSpecialDay, isLast: Bool) -> some View {
@@ -187,17 +194,22 @@ private struct ArgentLiveBody: View {
 
     var body: some View {
         if let session = running {
-            TimelineView(.periodic(from: session.start, by: 1)) { timeline in
-                counter(now: timeline.date, start: session.start)
-            }
-            Picker("Montant", selection: $showsGross) {
-                Text("Net").tag(false)
-                Text("Brut").tag(true)
-            }
-            .pickerStyle(.segmented)
-            ArgentNote("Estimation avant impôt.")
+            FonctionPage(title: "Gains en direct", hero: {
+                TimelineView(.periodic(from: session.start, by: 1)) { timeline in
+                    counter(now: timeline.date, start: session.start)
+                }
+                Picker("Montant", selection: $showsGross) {
+                    Text("Net").tag(false)
+                    Text("Brut").tag(true)
+                }
+                .pickerStyle(.segmented)
+            }, content: {
+                ArgentNote("Estimation avant impôt.")
+            })
         } else {
-            CTEmpty(symbol: "timer", title: "Aucune session de taf en cours")
+            PLTScreen(title: "Gains en direct") {
+                CTEmpty(symbol: "timer", title: "Aucune session de taf en cours")
+            }
         }
     }
 
@@ -206,17 +218,14 @@ private struct ArgentLiveBody: View {
         let masked: Bool = hidden && !revealed
         let money: ArgentMoney = ArgentMoney(settings: settings, hidden: masked)
         let cents: Int = (showsGross ? gain?.grossCents : gain?.netCents) ?? 0
-        let since: String = "En cours depuis " + Formatting.timer(seconds: max(0, Int(now.timeIntervalSince(start)))) + "."
+        let since: String = "En cours depuis " + Formatting.timer(seconds: max(0, Int(now.timeIntervalSince(start))))
         let rate: Int = ctx.job.rate(on: now, calendar: ctx.calendar).map { PayMath.roundedCents($0) } ?? 0
         return Button {
             revealed.toggle()
         } label: {
-            if cents > 0 {
-                ArgentHeadline(label: showsGross ? "Gagné depuis le début (brut)" : "Gagné depuis le début (net)",
-                               value: money.about(cents), note: since)
-            } else {
-                ArgentHeadline(label: "Premiers centimes dans un instant", value: money.text(rate) + " brut / h", note: since)
-            }
+            ReponseHero(label: cents > 0 ? "Gagné depuis le début" : "Premiers centimes dans un instant",
+                        value: cents > 0 ? money.about(cents) : money.text(rate),
+                        note: cents > 0 ? since : "Brut par heure. " + since)
         }
         .buttonStyle(.plain)
         .accessibilityHint(masked ? "Afficher le montant" : "")

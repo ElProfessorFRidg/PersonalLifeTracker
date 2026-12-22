@@ -60,7 +60,7 @@ struct RecoveryCardsSection: View {
         let endText: String = Formatting.clock(plan.estimatedEnd, calendar: calendar)
         return PLTCard {
             Text(RecoveryText.title(plan: plan, calendar: calendar))
-                .font(.headline)
+                .font(.system(.title3, design: .rounded).weight(.bold))
                 .foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(RecoveryText.message(plan: plan, calendar: calendar))
@@ -75,20 +75,18 @@ struct RecoveryCardsSection: View {
             }
             .buttonStyle(.pltPrimary)
             .accessibilityLabel("Terminer la session à \(endText)")
-            Button {
-                RecoveryApplier.apply(choice: .stillThere, plan: plan, context: context, undo: undoCenter)
-                refreshToken += 1
-            } label: {
-                Text("J'étais encore là")
+            SessionButtonPair {
+                Button("J'étais encore là") {
+                    RecoveryApplier.apply(choice: .stillThere, plan: plan, context: context, undo: undoCenter)
+                    refreshToken += 1
+                }
+                .buttonStyle(.pltSecondary)
+                Button("Autre heure") {
+                    customDate = plan.customUpper
+                    showCustomTime = true
+                }
+                .buttonStyle(.pltSecondary)
             }
-            .buttonStyle(.pltSecondary)
-            Button {
-                customDate = plan.customUpper
-                showCustomTime = true
-            } label: {
-                Text("Choisir une autre heure")
-            }
-            .buttonStyle(.pltSecondary)
         }
         .accessibilityElement(children: .contain)
     }

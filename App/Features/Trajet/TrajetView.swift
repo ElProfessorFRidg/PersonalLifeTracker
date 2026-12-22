@@ -3,6 +3,7 @@ import SwiftData
 
 /// Écran `trajet` (section 35) : quand partir, puis mode de transport, marge et notifications par lieu.
 struct TrajetView: View {
+    @Environment(\.palette) private var palette
     @Environment(ModuleStore.self) private var modules
     @Query(sort: \Place.name) private var places: [Place]
 
@@ -65,17 +66,30 @@ struct TrajetView: View {
 
     private func content(facts: AppFacts) -> some View {
         let shifts: [TravelShift] = travelShifts(facts)
-        return PLTScreen(title: "Trajet") {
+        return PLTHeroScreen(title: "Trajet") {
             PartirMaintenantCard(facts: facts, shifts: shifts)
-
+        } content: {
             if notificationsRefused {
                 PLTBanner(kind: .warning,
                           title: "Les notifications sont refusées",
                           message: "Autorise-les dans les réglages de l'iPhone.")
             }
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Transport par défaut")
+            defaults
+            placesSection
+        }
+        .task(id: reminderKey(shifts)) {
+            await TravelReminderSync.run(facts: facts, shifts: shifts, known: [:], active: ecoleActiveIDs(modules))
+        }
+    }
+
+    private var defaults: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Réglages")
+            PLTCard {
+                Text("Transport par défaut")
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
                 Picker("Mode de transport", selection: modeBinding) {
                     ForEach(TravelMode.allCases) { (mode: TravelMode) in
                         Text(mode.title).tag(mode)
@@ -83,43 +97,37 @@ struct TrajetView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(minHeight: 44)
-            }
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Réglages")
-                PLTCard {
-                    PLTStepperRow("Marge de sécurité", valueText: "\(store.settings.marginMinutes) min", value: marginBinding,
-                                  in: 0...TravelDepartureRules.maxMarginMinutes, step: 5)
-                    PLTStepperRow("Sur l'Accueil avant le départ", valueText: "\(store.settings.windowMinutes) min", value: windowBinding,
-                                  in: 15...TravelDepartureRules.maxWindowMinutes, step: 15)
-                    PLTStepperRow("Trajet si position inconnue", valueText: "\(store.settings.fallbackMinutes) min", value: fallbackBinding,
-                                  in: 5...TravelDepartureRules.maxFallbackTravelMinutes, step: 5)
-                    Toggle("Notifications", isOn: notifyBinding)
-                        .frame(minHeight: 44)
-                    if store.settings.notifyByDefault {
-                        DOMention(text: "5 prochains départs programmés à chaque ouverture.",
-                                  detail: "Rouvre cet écran pour programmer les suivants. La durée vient de Plans avec du réseau, sinon d'un calcul à vol d'oiseau, sinon de ton réglage.")
-                    }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Par lieu")
-                if places.isEmpty {
-                    PLTEmptyState(symbol: "mappin.and.ellipse",
-                                  title: "Aucun lieu",
-                                  message: "Ajoute ton taf ou tes cours dans Lieux.")
-                } else {
-                    PLTCard {
-                        ForEach(places) { (place: Place) in
-                            TrajetPlaceRow(placeUID: place.uid, placeName: place.name, onNotifyOn: { askNotificationPermission() })
-                        }
-                    }
+                PLTStepperRow("Marge de sécurité", valueText: "\(store.settings.marginMinutes) min", value: marginBinding,
+                              in: 0...TravelDepartureRules.maxMarginMinutes, step: 5)
+                PLTStepperRow("Sur l'Accueil avant le départ", valueText: "\(store.settings.windowMinutes) min", value: windowBinding,
+                              in: 15...TravelDepartureRules.maxWindowMinutes, step: 15)
+                PLTStepperRow("Trajet si position inconnue", valueText: "\(store.settings.fallbackMinutes) min", value: fallbackBinding,
+                              in: 5...TravelDepartureRules.maxFallbackTravelMinutes, step: 5)
+                Toggle("Notifications", isOn: notifyBinding)
+                    .frame(minHeight: 44)
+                if store.settings.notifyByDefault {
+                    DOMention(text: "5 prochains départs programmés à chaque ouverture.",
+                              detail: "Rouvre cet écran pour programmer les suivants. La durée vient de Plans avec du réseau, sinon d'un calcul à vol d'oiseau, sinon de ton réglage.")
                 }
             }
         }
-        .task(id: reminderKey(shifts)) {
-            await TravelReminderSync.run(facts: facts, shifts: shifts, known: [:], active: ecoleActiveIDs(modules))
+    }
+
+    private var placesSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Par lieu")
+            if places.isEmpty {
+                PLTEmptyState(symbol: "mappin.and.ellipse",
+                              title: "Aucun lieu",
+                              message: "Ajoute ton taf ou tes cours dans Lieux.")
+            } else {
+                PLTListGroup {
+                    ForEach(places) { (place: Place) in
+                        TrajetPlaceRow(placeUID: place.uid, placeName: place.name, onNotifyOn: { askNotificationPermission() })
+                        if place.uid != places.last?.uid { DODivider() }
+                    }
+                }
+            }
         }
     }
 
@@ -187,5 +195,7 @@ private struct TrajetPlaceRow: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("Notifications pour \(placeName)")
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, Theme.Spacing.m)
     }
 }

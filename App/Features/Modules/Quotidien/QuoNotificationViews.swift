@@ -33,11 +33,17 @@ struct SmartNotificationsView: View {
                                                        "badge_reminder", "vacation_prep"]
 
     var body: some View {
-        PLTScreen(title: "Notifications") {
+        let allowed: Int = knownTypes.filter { preferences.allows($0) }.count
+        return PLTHeroScreen(title: "Notifications") {
+            PLTHeroFigure("\(allowed)", suffix: "/ \(knownTypes.count) autorisées")
+            if preferences.quietHoursOn {
+                PLTHeroCaption("Silence de \(hourText(preferences.quietStartHour)) à \(hourText(preferences.quietEndHour))")
+            }
+        } content: {
             if let type = proposal { proposalCard(type) }
+            typesCard
             quietCard
             limitCard
-            typesSection
             Button("Effacer l'historique", role: .destructive) { showClear = true }
                 .buttonStyle(.pltText)
         }
@@ -93,10 +99,14 @@ struct SmartNotificationsView: View {
         }
     }
 
+    private func hourText(_ hour: Int) -> String {
+        return Formatting.clock(minutesFromMidnight: hour * 60)
+    }
+
     private func hourPicker(_ title: String, selection: Binding<Int>) -> some View {
         PLTPickerRow(title, selection: selection) {
             ForEach(0..<24, id: \.self) { (hour: Int) in
-                Text(Formatting.clock(minutesFromMidnight: hour * 60)).tag(hour)
+                Text(hourText(hour)).tag(hour)
             }
         }
     }
@@ -111,14 +121,11 @@ struct SmartNotificationsView: View {
         }
     }
 
-    private var typesSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Autorisées")
-            PLTCard {
-                ForEach(knownTypes, id: \.self) { (type: String) in
-                    Toggle(QuoNotificationTypes.title(type), isOn: binding(type))
-                        .frame(minHeight: 44)
-                }
+    private var typesCard: some View {
+        PLTCard {
+            ForEach(knownTypes, id: \.self) { (type: String) in
+                Toggle(QuoNotificationTypes.title(type), isOn: binding(type))
+                    .frame(minHeight: 44)
             }
         }
     }
@@ -127,12 +134,10 @@ struct SmartNotificationsView: View {
         return Binding<Bool>(get: { preferences.allows(type) },
                              set: { (isOn: Bool) in preferences.setMuted(type, !isOn) })
     }
-
 }
 
 /// Module vacation_mode (section 73).
 struct VacationModeView: View {
-    @Environment(\.palette) private var palette
     @Environment(GeofenceService.self) private var geofence
     @Environment(ModuleStore.self) private var modules
     @State private var pause: VacationPause? = VacationPauseStore().load()
@@ -146,38 +151,36 @@ struct VacationModeView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Mode vacances") {
-            stateCard
-            if current == nil { formCard }
+        PLTHeroScreen(title: "Mode vacances") {
+            ToolHeadline(QuoVacationRules.stateText(current, now: Date(), calendar: Calendar.current))
+        } content: {
             FactsReader { facts in
                 if facts.running != nil {
                     PLTBanner(kind: .warning, title: "Une session tourne encore",
                               message: "Arrête-la, sinon elle compte jusqu'à ton départ du lieu.")
                 }
             }
+            if current == nil { formCard }
+            DOMention(text: "En pause : aucune arrivée détectée, aucun rappel.")
             if modules.isActive("leave") {
-                NavigationLink {
-                    CongesView()
-                } label: {
-                    PLTListGroup {
-                        PLTRow(title: "Poser des congés sur ces dates", showsChevron: true, showsSeparator: false)
+                PLTListGroup {
+                    NavigationLink {
+                        CongesView()
+                    } label: {
+                        PLTRow(symbol: "calendar", title: "Poser des congés sur ces dates", showsChevron: true, showsSeparator: false)
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
-        }
-    }
-
-    private var stateCard: some View {
-        PLTCard {
-            Text(QuoVacationRules.stateText(current, now: Date(), calendar: Calendar.current))
-                .font(.title3.weight(.semibold))
-            Text("En pause : aucune arrivée détectée, aucun rappel.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
+        } bar: {
             if current != nil {
                 Button("Reprendre maintenant") { apply(nil) }
                     .buttonStyle(.pltPrimary)
+            } else {
+                Button("Mettre en pause") {
+                    apply(QuoVacationRules.pause(firstDay: firstDay, lastDay: hasEnd ? lastDay : nil, calendar: Calendar.current))
+                }
+                .buttonStyle(.pltPrimary)
             }
         }
     }
@@ -192,10 +195,6 @@ struct VacationModeView: View {
                 DatePicker("Dernier jour", selection: $lastDay, in: Calendar.current.startOfDay(for: firstDay)..., displayedComponents: .date)
                     .frame(minHeight: 44)
             }
-            Button("Mettre en pause") {
-                apply(QuoVacationRules.pause(firstDay: firstDay, lastDay: hasEnd ? lastDay : nil, calendar: Calendar.current))
-            }
-            .buttonStyle(.pltPrimary)
         }
     }
 
@@ -234,10 +233,20 @@ struct VacationPrepView: View {
     var body: some View {
         let steps: [QuoPrepStep] = QuoPrepRules.steps(active: active)
         let left: Int = QuoPrepRules.remaining(data, active: active)
-        return PLTScreen(title: "Prêt à partir") {
+        return PLTHeroScreen(title: "Prêt à partir") {
+            if left == 0 {
+                ToolHeadline("T'es prêt, bonnes vacances")
+            } else {
+                PLTHeroFigure("\(steps.count - left)", suffix: "/ \(steps.count) étapes")
+            }
+            PLTSegmentBar(done: steps.count - left, total: steps.count)
+        } content: {
+            PLTListGroup {
+                ForEach(steps) { step in
+                    stepRow(step, isLast: step.id == steps.last?.id)
+                }
+            }
             PLTCard {
-                Text(left == 0 ? "T'es prêt, bonnes vacances." : (left == 1 ? "Plus qu'une étape." : "Encore \(left) étapes."))
-                    .font(.title3.weight(.semibold))
                 Toggle("J'ai une date de départ", isOn: $hasDate)
                     .frame(minHeight: 44)
                 if hasDate {
@@ -246,11 +255,6 @@ struct VacationPrepView: View {
                     Text("Rappel 3 jours avant, à 18:00")
                         .font(.footnote)
                         .foregroundStyle(palette.textSecondary)
-                }
-            }
-            PLTListGroup {
-                ForEach(steps) { step in
-                    stepRow(step, isLast: step.id == steps.last?.id)
                 }
             }
             if !data.done.isEmpty {

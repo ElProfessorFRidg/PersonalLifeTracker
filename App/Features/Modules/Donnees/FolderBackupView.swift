@@ -18,7 +18,6 @@ struct FolderBackupView: View {
         case file
     }
 
-    @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @AppStorage(FolderBackupService.folderNameKey) private var folderName: String = ""
@@ -36,14 +35,28 @@ struct FolderBackupView: View {
     private var hasFolder: Bool { return !folderName.isEmpty }
 
     var body: some View {
-        PLTScreen(title: "Sauvegarde") {
+        PLTHeroScreen(title: "Sauvegarde") {
+            if hasFolder {
+                PLTHeroCaption("Dernière sauvegarde")
+                ToolHeadline(lastText)
+            } else {
+                ToolHeadline("Aucun dossier choisi")
+            }
+        } content: {
             messages
-            if hasFolder { statusCard } else { setupCard }
             if hasFolder { filesSection }
-            importSection
-            Text("Le fichier n'est pas chiffré : lieux, heures, contrats, notes et réglages y sont lisibles.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            folderSection
+            DOMention(text: "Fichier non chiffré",
+                      detail: "Lieux, heures, contrats, notes et réglages y sont lisibles. Une copie par jour, quand tu quittes l'app. Les \(FolderBackupRules.keepRecent) dernières sont gardées, puis une par mois.")
+        } bar: {
+            if hasFolder {
+                Button(isBusy ? "En cours..." : "Sauvegarder maintenant") { saveNow() }
+                    .buttonStyle(.pltPrimary)
+                    .disabled(isBusy)
+            } else {
+                Button("Choisir un dossier") { open(.folder) }
+                    .buttonStyle(.pltPrimary)
+            }
         }
         .task(id: folderName) { await reload() }
         .fileImporter(isPresented: $showsPicker, allowedContentTypes: picking == .folder ? [UTType.folder] : [UTType.json]) { (result: Result<URL, Error>) in
@@ -72,57 +85,36 @@ struct FolderBackupView: View {
             PLTBanner(kind: .warning, title: "Dernière sauvegarde ratée", message: lastError, actionTitle: "Choisir un dossier", action: { open(.folder) })
         }
         if let message = doneMessage {
-            PLTBanner(kind: .info, title: message)
-        }
-    }
-
-    private var setupCard: some View {
-        PLTEmptyState(symbol: "folder.badge.plus", title: "Aucun dossier choisi",
-                      message: "Une copie par jour, quand tu quittes l'app.",
-                      actionTitle: "Choisir un dossier", action: { open(.folder) })
-    }
-
-    private var statusCard: some View {
-        PLTCard {
-            Text(lastText)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(palette.textPrimary)
-            Text("Dossier « \(folderName) »")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            Button(isBusy ? "En cours..." : "Sauvegarder maintenant") { saveNow() }
-                .buttonStyle(.pltPrimary)
-                .disabled(isBusy)
-            Button("Changer de dossier") { open(.folder) }
-                .buttonStyle(.pltSecondary)
-            Button("Ne plus utiliser ce dossier") { asksForget = true }
+            ToolNote(message)
         }
     }
 
     private var lastText: String {
-        if lastSuccess <= 0 { return "Pas encore de sauvegarde" }
-        let age: String = FolderBackupRules.age(Date(timeIntervalSince1970: lastSuccess), now: Date(), calendar: Calendar.current)
-        return "Dernière sauvegarde : \(age)"
+        if lastSuccess <= 0 { return "Pas encore faite" }
+        return DonneesText.capitalized(FolderBackupRules.age(Date(timeIntervalSince1970: lastSuccess), now: Date(), calendar: Calendar.current))
     }
 
     @ViewBuilder
     private var filesSection: some View {
         if !files.isEmpty {
-            PLTSectionHeader(title: "Restaurer")
-            PLTListGroup {
-                ForEach(files) { (file: FolderBackupFile) in
-                    PLTRow(symbol: "doc.text", title: InstantanesView.dateText(file.date), showsChevron: true,
-                           showsSeparator: file.id != files.last?.id, action: { load(file) })
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "Restaurer")
+                PLTListGroup {
+                    ForEach(files) { (file: FolderBackupFile) in
+                        PLTRow(symbol: "doc.text", title: InstantanesView.dateText(file.date), showsChevron: true,
+                               showsSeparator: file.id != files.last?.id, action: { load(file) })
+                    }
                 }
             }
-            Text("Les \(FolderBackupRules.keepRecent) dernières sont gardées, puis une par mois.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 
-    private var importSection: some View {
+    private var folderSection: some View {
         PLTListGroup {
+            if hasFolder {
+                PLTRow(symbol: "folder", title: "Dossier", value: folderName, showsChevron: true, action: { open(.folder) })
+                PLTRow(symbol: "xmark.circle", tone: .danger, title: "Ne plus utiliser ce dossier", action: { asksForget = true })
+            }
             PLTRow(symbol: "square.and.arrow.down", title: "Importer un export JSON",
                    showsChevron: true, showsSeparator: false, action: { open(.file) })
         }
@@ -245,32 +237,25 @@ private struct BackupPreviewSheet: View {
     @State private var prefersBackup: Bool = false
 
     var body: some View {
-        NavigationStack {
-            PLTScreen(title: "Restaurer") {
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                PLTListGroup {
-                    PLTRow(title: "Dans le fichier", value: SnapshotFormat.summary(places: preview.backupPlaces, sessions: preview.backupSessions))
-                    PLTRow(title: "Sessions à ajouter", value: "\(preview.newSessions)")
-                    PLTRow(title: "Lieux à ajouter", value: "\(preview.newPlaces)")
-                    PLTRow(title: "Contrats, planning, congés à ajouter", value: "\(preview.newOthers)", showsSeparator: false)
-                }
-                if !preview.changesNothing { changedCard }
-                Text("Rien n'est effacé.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                Button(preview.addsNothing && !prefersBackup ? "Récupérer notes et réglages" : "Restaurer") {
-                    onConfirm(prefersBackup)
-                    dismiss()
-                }
-                .buttonStyle(.pltPrimary)
+        ToolSheet("Restaurer", close: "Annuler") {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(palette.textPrimary)
+            ToolPair {
+                ToolTile(label: "Sessions à ajouter", value: "\(preview.newSessions)")
+                ToolTile(label: "Lieux à ajouter", value: "\(preview.newPlaces)")
             }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
-                }
+            PLTListGroup {
+                PLTRow(title: "Dans le fichier", value: SnapshotFormat.summary(places: preview.backupPlaces, sessions: preview.backupSessions))
+                PLTRow(title: "Contrats, planning, congés à ajouter", value: "\(preview.newOthers)", showsSeparator: false)
             }
+            if !preview.changesNothing { changedCard }
+            ToolNote("Rien n'est effacé.")
+            Button(preview.addsNothing && !prefersBackup ? "Récupérer notes et réglages" : "Restaurer") {
+                onConfirm(prefersBackup)
+                dismiss()
+            }
+            .buttonStyle(.pltPrimary)
         }
     }
 
@@ -288,35 +273,28 @@ private struct BackupPreviewSheet: View {
 
 /// Écran `icloud` : pourquoi pas de synchro iCloud, et ce qui marche à la place.
 struct ICloudView: View {
-    @Environment(\.palette) private var palette
     @Environment(ModuleStore.self) private var modules
     @AppStorage(FolderBackupService.folderNameKey) private var folderName: String = ""
     @AppStorage(FolderBackupService.lastSuccessKey) private var lastSuccess: Double = 0
 
     var body: some View {
-        PLTScreen(title: "iCloud") {
-            PLTCard {
-                Text(status)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                Text("Pas de synchro dans cette version : une copie par jour dans ton iCloud Drive.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-            }
-            NavigationLink {
-                FolderBackupView()
-            } label: {
-                PLTListGroup {
+        PLTHeroScreen(title: "iCloud") {
+            ToolHeadline(status)
+        } content: {
+            PLTListGroup {
+                NavigationLink {
+                    FolderBackupView()
+                } label: {
                     PLTRow(symbol: "folder.fill", title: folderName.isEmpty ? "Choisir un dossier iCloud Drive" : "Gérer la sauvegarde",
-                           subtitle: folderName.isEmpty ? nil : "Dossier « \(folderName) »", showsChevron: true, showsSeparator: false)
+                           value: folderName.isEmpty ? nil : folderName, showsChevron: true, showsSeparator: false)
                 }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
             if !modules.isActive("folder_backup") {
                 PLTBanner(kind: .warning, title: "La copie automatique est coupée",
                           actionTitle: "L'activer", action: { modules.setEnabled("folder_backup", true) })
             }
-            DOMention(text: "iOS envoie le fichier : je ne vois pas quand il arrive.")
+            DOMention(text: "Pas de synchro : une copie par jour", detail: "iOS envoie le fichier dans ton iCloud Drive : je ne vois pas quand il arrive.")
         }
     }
 

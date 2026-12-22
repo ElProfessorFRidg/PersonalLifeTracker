@@ -1,6 +1,15 @@
 import SwiftUI
 import SwiftData
 
+/// Créneau commencé mais pas démarré : la feuille propose son heure, bornée par la dernière session et maintenant.
+struct DemarrerRequest: Identifiable {
+    let id: UUID = UUID()
+    var activity: ActivityType? = nil
+    var placeUID: UUID? = nil
+    var start: Date? = nil
+    var earliest: Date = Date.distantPast
+}
+
 /// Feuille "Démarrer" : choix de l'activité (Taf ou Cours) et d'un lieu facultatif, puis démarrage manuel.
 /// Porte sa propre NavigationStack et un bouton Fermer.
 struct DemarrerSheet: View {
@@ -8,9 +17,28 @@ struct DemarrerSheet: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Place.name) private var places: [Place]
 
-    @State private var activity: ActivityType = DemarrerSheet.initialActivity()
-    @State private var placeUID: UUID? = DemarrerSheet.initialPlaceUID()
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+
+    @State private var activity: ActivityType
+    @State private var placeUID: UUID?
+    @State private var start: Date
     @State private var errorMessage: String?
+
+    private let request: DemarrerRequest
+    /// Heure d'ouverture : dernière heure de début possible.
+    private let opened: Date = Date()
+
+    init(request: DemarrerRequest = DemarrerRequest()) {
+        self.request = request
+        if let planned = request.activity, DemarrerSheet.choices.contains(planned) {
+            _activity = State(initialValue: planned)
+            _placeUID = State(initialValue: request.placeUID)
+        } else {
+            _activity = State(initialValue: DemarrerSheet.initialActivity())
+            _placeUID = State(initialValue: DemarrerSheet.initialPlaceUID())
+        }
+        _start = State(initialValue: request.start ?? Date())
+    }
 
     private static let choices: [ActivityType] = [.work, .education]
 
@@ -43,7 +71,7 @@ struct DemarrerSheet: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Démarrer") {
-                if let last = lastStart {
+                if request.start == nil, let last = lastStart {
                     PLTListGroup {
                         PLTRow(symbol: "arrow.counterclockwise",
                                title: LastStartStore.rowTitle(activity: last.activity, placeName: last.place?.name),
@@ -62,6 +90,14 @@ struct DemarrerSheet: View {
                 }
 
                 if !matchingPlaces.isEmpty { placeSection }
+
+                if request.start != nil {
+                    PLTCard {
+                        DatePicker("Début", selection: $start, in: min(request.earliest, opened)...opened,
+                                   displayedComponents: [.date, .hourAndMinute])
+                            .frame(minHeight: 44)
+                    }
+                }
 
                 if let message = errorMessage {
                     PLTBanner(kind: .error, title: message)
@@ -127,15 +163,10 @@ struct DemarrerSheet: View {
     }
 
     private func begin(activity: ActivityType, place: Place?) {
-        let service = SessionService(context: context)
-        do {
-            _ = try service.start(activity: activity, place: place, now: Date())
-            LastStartStore().remember(activity: activity, placeUID: place?.uid)
-            dismiss()
-        } catch SessionServiceError.alreadyRunning {
-            errorMessage = "Une session tourne déjà. Arrête-la avant d'en démarrer une autre."
-        } catch {
-            errorMessage = "Impossible de démarrer la session. Réessaie."
+        let date: Date = request.start == nil ? Date() : min(start, Date())
+        SessionControls.start(activity: activity, place: place, at: date, context: context, undo: undoCenter) { (message: String?) in
+            errorMessage = message
+            if message == nil { dismiss() }
         }
     }
 }

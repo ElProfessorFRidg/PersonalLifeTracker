@@ -20,7 +20,62 @@ struct OnboardingProgressBar: View {
     }
 }
 
-/// Pastille ronde avec un symbole, en haut des étapes.
+/// Une étape : le symbole, une question en grand, la réponse, et un seul bouton en bas de l'écran.
+struct OnboardingPage<Content: View>: View {
+    @Environment(\.palette) private var palette
+    private let symbol: String?
+    private let kind: OnboardingHero.Kind
+    private let title: String
+    private let lead: String?
+    private let actionTitle: String
+    private let isActionEnabled: Bool
+    private let action: () -> Void
+    private let content: Content
+
+    init(symbol: String? = nil, kind: OnboardingHero.Kind = .accent, title: String, lead: String? = nil,
+         actionTitle: String, isActionEnabled: Bool = true, action: @escaping () -> Void,
+         @ViewBuilder content: () -> Content) {
+        self.symbol = symbol
+        self.kind = kind
+        self.title = title
+        self.lead = lead
+        self.actionTitle = actionTitle
+        self.isActionEnabled = isActionEnabled
+        self.action = action
+        self.content = content()
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                if let symbol = symbol { OnboardingHero(symbol: symbol, kind: kind) }
+                OnboardingTitle(title: title, lead: lead)
+                content
+            }
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.vertical, Theme.Spacing.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button(actionTitle, action: action)
+                .buttonStyle(.pltPrimary)
+                .disabled(!isActionEnabled)
+                .padding(Theme.Spacing.m)
+                .background(palette.background)
+        }
+    }
+}
+
+extension OnboardingPage where Content == EmptyView {
+    init(symbol: String? = nil, kind: OnboardingHero.Kind = .accent, title: String, lead: String? = nil,
+         actionTitle: String, isActionEnabled: Bool = true, action: @escaping () -> Void) {
+        self.init(symbol: symbol, kind: kind, title: title, lead: lead, actionTitle: actionTitle,
+                  isActionEnabled: isActionEnabled, action: action, content: { EmptyView() })
+    }
+}
+
+/// Grande tuile arrondie avec un symbole, en haut des étapes.
 struct OnboardingHero: View {
     enum Kind {
         case accent
@@ -32,13 +87,6 @@ struct OnboardingHero: View {
     @Environment(\.palette) private var palette
     let symbol: String
     let kind: Kind
-    let isLarge: Bool
-
-    init(symbol: String, kind: Kind = .accent, isLarge: Bool = false) {
-        self.symbol = symbol
-        self.kind = kind
-        self.isLarge = isLarge
-    }
 
     private var foreground: Color {
         switch kind {
@@ -59,41 +107,32 @@ struct OnboardingHero: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(isLarge ? .largeTitle : .title)
+            .font(.system(size: 44, weight: .semibold))
             .foregroundStyle(foreground)
-            .frame(width: isLarge ? 88 : 64, height: isLarge ? 88 : 64)
-            .background(background, in: Circle())
+            .frame(width: 104, height: 104)
+            .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
             .accessibilityHidden(true)
     }
 }
 
-/// Titre et texte d'introduction d'une étape.
+/// La question de l'étape, et une précision quand elle est nécessaire.
 struct OnboardingTitle: View {
     @Environment(\.palette) private var palette
     let title: String
-    let lead: String?
-    let centered: Bool
-
-    init(title: String, lead: String? = nil, centered: Bool = false) {
-        self.title = title
-        self.lead = lead
-        self.centered = centered
-    }
+    var lead: String? = nil
 
     var body: some View {
-        VStack(alignment: centered ? .center : .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text(title)
-                .font(.title.weight(.bold))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .foregroundStyle(palette.textPrimary)
-                .multilineTextAlignment(centered ? .center : .leading)
                 .accessibilityAddTraits(.isHeader)
             if let lead = lead {
                 Text(lead)
                     .font(.body)
                     .foregroundStyle(palette.textSecondary)
-                    .multilineTextAlignment(centered ? .center : .leading)
             }
         }
-        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

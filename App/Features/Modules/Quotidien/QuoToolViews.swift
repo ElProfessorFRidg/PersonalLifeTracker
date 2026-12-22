@@ -2,60 +2,68 @@ import SwiftUI
 
 /// Module focus (section 43) : minuteur dont la fin est une date stockée, il survit donc à la fermeture de l'app.
 struct FocusTimerView: View {
-    @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @AppStorage("plt.focus.endAt") private var endAt: Double = 0
     @AppStorage("plt.focus.minutes") private var minutes: Int = 25
+    @State private var isRunning: Bool = false
 
     private static let choices: [Int] = [15, 25, 45, 60, 90]
 
     var body: some View {
-        PLTScreen(title: "Concentration") {
-            TimelineView(.periodic(from: Date(), by: 1)) { timeline in
-                timerCard(now: timeline.date)
-            }
-            PLTCard {
-                Button("Couper les notifications avec Raccourcis") {
-                    if let url = URL(string: "shortcuts://") { openURL(url) }
+        PLTHeroScreen(title: "Concentration") {
+            if isRunning {
+                // Seule la jauge se redessine chaque seconde.
+                TimelineView(.periodic(from: Date(), by: 1)) { timeline in
+                    gauge(now: timeline.date)
                 }
-                CTInfoButton(title: "Comment faire", text: "iOS interdit à une app d'activer un mode Concentration. Dans Raccourcis, crée une automatisation « Quand j'arrive » sur ton lieu, avec l'action « Définir un mode de concentration ».")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func timerCard(now: Date) -> some View {
-        let left: Int = Int((endAt - now.timeIntervalSince1970).rounded(.up))
-        if endAt > 0 && left > 0 {
-            runningCard(left: left)
-        } else {
-            PLTCard {
-                Text(endAt > 0 ? "C'est fini, fais une pause." : "Combien de temps ?")
-                    .font(.title3.weight(.semibold))
+            } else {
+                PLTHeroCaption(endAt > 0 ? "C'est fini, fais une pause" : "Combien de temps ?")
+                PLTHeroFigure("\(minutes)", suffix: "min")
                 Picker("Durée", selection: $minutes) {
                     ForEach(FocusTimerView.choices, id: \.self) { (m: Int) in
-                        Text("\(m) min").tag(m)
+                        Text("\(m)").tag(m)
                     }
                 }
                 .pickerStyle(.segmented)
+            }
+        } content: {
+            PLTListGroup {
+                PLTRow(symbol: "moon.fill", title: "Couper les notifications avec Raccourcis", showsChevron: true, showsSeparator: false, action: {
+                    if let url = URL(string: "shortcuts://") { openURL(url) }
+                })
+            }
+            CTInfoButton(title: "Comment faire", text: "iOS interdit à une app d'activer un mode Concentration. Dans Raccourcis, crée une automatisation « Quand j'arrive » sur ton lieu, avec l'action « Définir un mode de concentration ».")
+        } bar: {
+            if isRunning {
+                Button("Arrêter") { stop() }
+                    .buttonStyle(.pltSecondary)
+            } else {
                 Button(endAt > 0 ? "Relancer" : "C'est parti") { start() }
                     .buttonStyle(.pltPrimary)
             }
         }
+        .task(id: endAt) { await follow() }
     }
 
-    private func runningCard(left: Int) -> some View {
-        PLTCard {
-            Text(Formatting.timer(seconds: left))
-                .font(.system(size: 56, weight: .semibold).monospacedDigit())
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel("Temps restant")
-                .accessibilityValue(Formatting.duration(minutes: (left + 59) / 60))
-            Text("Fin à \(Formatting.clock(Date(timeIntervalSince1970: endAt), calendar: Calendar.current)), même si tu fermes l'app.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            Button("Arrêter") { stop() }
-                .buttonStyle(.pltSecondary)
+    /// Passe à « fini » à l'heure de fin, sans surveiller chaque seconde.
+    private func follow() async {
+        let left: Double = endAt - Date().timeIntervalSince1970
+        isRunning = left > 0
+        if left <= 0 { return }
+        try? await Task.sleep(for: .seconds(left))
+        if !Task.isCancelled { isRunning = false }
+    }
+
+    private func gauge(now: Date) -> some View {
+        let left: Int = max(0, Int((endAt - now.timeIntervalSince1970).rounded(.up)))
+        let total: Int = max(1, minutes * 60)
+        return PLTArcGauge(done: Double(max(0, total - left)), target: Double(total), tone: .neutral,
+                           summary: "Temps restant, \(Formatting.duration(minutes: (left + 59) / 60))") {
+            VStack(spacing: Theme.Spacing.xs) {
+                PLTHeroFigure(Formatting.timer(seconds: left))
+                    .accessibilityHidden(true)
+                PLTHeroCaption("Fin à \(Formatting.clock(Date(timeIntervalSince1970: endAt), calendar: Calendar.current))")
+            }
         }
     }
 
@@ -87,24 +95,24 @@ struct RoughDayView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Journée difficile") {
-            if let index = todayIndex {
-                markedCard(index)
-            } else {
-                PLTCard {
-                    Text("Journée compliquée ?")
-                        .font(.title3.weight(.semibold))
-                    Button("C'était dur aujourd'hui") { mark() }
-                        .buttonStyle(.pltPrimary)
-                }
-            }
+        PLTHeroScreen(title: "Journée difficile") {
+            ToolHeadline(todayIndex == nil ? "Journée compliquée ?" : RoughDayStore.word(for: Date(), calendar: Calendar.current))
+        } content: {
+            if let index = todayIndex { markedCard(index) }
             PLTCard {
                 Toggle("Compter ces journées", isOn: $showsCount)
                     .frame(minHeight: 44)
                 if showsCount {
-                    Text("Ce mois-ci : \(RoughDayStore.count(days, inMonthOf: Date(), calendar: Calendar.current))")
-                        .font(.body.monospacedDigit())
+                    ToolFigure("\(RoughDayStore.count(days, inMonthOf: Date(), calendar: Calendar.current))", unit: "ce mois-ci")
                 }
+            }
+        } bar: {
+            if let index = todayIndex {
+                Button("Finalement non") { unmark(index) }
+                    .buttonStyle(.pltSecondary)
+            } else {
+                Button("C'était dur aujourd'hui") { mark() }
+                    .buttonStyle(.pltPrimary)
             }
         }
         .onChange(of: days) { (_: [RoughDay], value: [RoughDay]) in
@@ -114,8 +122,6 @@ struct RoughDayView: View {
 
     private func markedCard(_ index: Int) -> some View {
         PLTCard {
-            Text(RoughDayStore.word(for: Date(), calendar: Calendar.current))
-                .font(.title3.weight(.semibold))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Theme.Spacing.s) {
                     ForEach(RoughDayStore.tags, id: \.self) { (tag: String) in
@@ -126,7 +132,6 @@ struct RoughDayView: View {
             TextField("Un mot, si tu veux", text: noteBinding, axis: .vertical)
                 .textFieldStyle(.plt)
                 .lineLimit(1...5)
-            Button("Finalement non") { unmark(index) }
         }
     }
 
@@ -170,10 +175,8 @@ struct BadgeReminderView: View {
     @State private var data: QuoBadgeData = QuoStores.badge.load(defaultValue: QuoBadgeData())
 
     var body: some View {
-        PLTScreen(title: "Badgeuse") {
-            FactsReader { facts in
-                BadgeReminderContent(facts: facts, data: $data)
-            }
+        FactsReader { facts in
+            BadgeReminderContent(facts: facts, data: $data)
         }
     }
 }
@@ -199,12 +202,22 @@ private struct BadgeReminderContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+        PLTHeroScreen(title: "Badgeuse") {
+            PLTHeroCaption(QuoText.sentenceCase(Formatting.dayTitle(dayStart, calendar: calendar)))
+            PLTHeroFigure(Formatting.duration(minutes: appMinutes), suffix: "dans l'app")
+            if hasEntry { PLTHeroCaption(QuoBadgeRules.comparison(app: appMinutes, employer: employerMinutes)) }
+        } content: {
             if let gap = recurringGap { gapBanner(gap) }
             compareCard
             if !data.entries.isEmpty { historySection }
-            remindersCard
+        } bar: {
+            Button("Enregistrer ce pointage") {
+                data.set(day: dayStart, minutes: employerMinutes)
+                typed = nil
+            }
+            .buttonStyle(.pltPrimary)
         }
+        .toolSettings("Rappels") { remindersCard }
         .onChange(of: data) { (_: QuoBadgeData, value: QuoBadgeData) in
             QuoStores.badge.save(value)
             Task { await QuotidienReminders.sync("badge_reminder", facts: facts) }
@@ -221,29 +234,21 @@ private struct BadgeReminderContent: View {
 
     private func gapBanner(_ gap: Int) -> some View {
         PLTBanner(kind: .info, title: "Un écart revient souvent",
-                  message: "\(gap > 0 ? "L'app compte plus" : "Ton employeur compte plus") : environ \(Formatting.duration(minutes: abs(gap))) par jour concerné. Le pointage officiel fait foi.")
+                  message: "\(gap > 0 ? "L'app compte plus" : "Ton employeur compte plus") : ≈ \(Formatting.duration(minutes: abs(gap))) par jour concerné. Le pointage officiel fait foi.")
     }
 
     private var compareCard: some View {
         PLTCard {
-            Text(hasEntry ? QuoBadgeRules.comparison(app: appMinutes, employer: employerMinutes)
-                          : "\(Formatting.duration(minutes: appMinutes)) dans l'app")
-                .font(.title3.weight(.semibold))
             DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
                 .frame(minHeight: 44)
             PLTStepperRow("Pointage", valueText: Formatting.duration(minutes: employerMinutes),
                           value: Binding<Int>(get: { employerMinutes }, set: { (m: Int) in typed = m }), in: 0...1440, step: 5)
                 .opacity(hasEntry ? 1 : 0.6)
-            Button("Enregistrer ce pointage") {
-                data.set(day: dayStart, minutes: employerMinutes)
-                typed = nil
-            }
-            .buttonStyle(.pltPrimary)
         }
     }
 
     private var historySection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Pointages notés")
             PLTListGroup {
                 ForEach(Array(data.entries.prefix(10))) { (entry: QuoEmployerHours) in
@@ -290,16 +295,13 @@ private struct BadgeReminderContent: View {
 /// Module going_home (section 37) : un message prêt, jamais envoyé tout seul.
 struct GoingHomeView: View {
     var body: some View {
-        PLTScreen(title: "Je rentre") {
-            FactsReader { facts in
-                GoingHomeContent(facts: facts)
-            }
+        FactsReader { facts in
+            GoingHomeContent(facts: facts)
         }
     }
 }
 
 private struct GoingHomeContent: View {
-    @Environment(\.palette) private var palette
     let facts: AppFacts
     /// Dernière durée réglée à la main, utilisée quand je ne peux rien estimer.
     @AppStorage("plt.going_home.minutes") private var savedMinutes: Int = 20
@@ -341,27 +343,30 @@ private struct GoingHomeContent: View {
     private func content(now: Date) -> some View {
         let text: String = editedText ?? QuoTravelRules.homeMessage(minutes: minutes, now: now, calendar: Calendar.current)
         let binding: Binding<String> = Binding<String>(get: { text }, set: { (t: String) in editedText = t })
-        return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            PLTCard {
-                TextField("Message", text: binding, axis: .vertical)
-                    .textFieldStyle(.plt)
-                    .font(.title3.weight(.semibold))
-                    .lineLimit(1...5)
-                ShareLink(item: text) {
-                    Label("Envoyer à quelqu'un", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.pltPrimary)
-                if editedText != nil {
-                    Button("Revenir au message automatique") { editedText = nil }
-                }
-            }
+        let arrival: Date = now.addingTimeInterval(Double(minutes) * 60)
+        return PLTHeroScreen(title: "Je rentre") {
+            PLTHeroCaption("Arrivée estimée")
+            PLTHeroFigure("≈ \(Formatting.clock(arrival, calendar: Calendar.current))")
+            PLTHeroCaption(sourceText)
+        } content: {
             PLTCard {
                 PLTStepperRow("Trajet", valueText: Formatting.duration(minutes: minutes),
                               value: Binding<Int>(get: { minutes }, set: { (m: Int) in setMinutes(m) }), in: 1...180)
-                Text(sourceText)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
             }
+            PLTCard {
+                TextField("Message", text: binding, axis: .vertical)
+                    .textFieldStyle(.plt)
+                    .lineLimit(1...5)
+                if editedText != nil {
+                    Button("Revenir au message automatique") { editedText = nil }
+                        .buttonStyle(.pltText)
+                }
+            }
+        } bar: {
+            ShareLink(item: text) {
+                Label("Envoyer à quelqu'un", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.pltPrimary)
         }
     }
 
@@ -385,10 +390,8 @@ struct DelayLogView: View {
     @State private var delays: [QuoDelay] = QuoStores.delays.load(defaultValue: [])
 
     var body: some View {
-        PLTScreen(title: "Trace de retard") {
-            FactsReader { facts in
-                DelayLogContent(facts: facts, delays: $delays)
-            }
+        FactsReader { facts in
+            DelayLogContent(facts: facts, delays: $delays)
         }
         .onChange(of: delays) { (_: [QuoDelay], value: [QuoDelay]) in
             QuoStores.delays.save(value)
@@ -411,17 +414,25 @@ private struct DelayLogContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+        PLTHeroScreen(title: "Trace de retard") {
+            ToolHeadline(headline)
+        } content: {
             formCard
             if !delays.isEmpty { historySection }
+        } bar: {
+            Button(justSaved ? "Noté" : "Noter le retard") { save() }
+                .buttonStyle(.pltPrimary)
+                .disabled(justSaved)
+            ShareLink(item: QuoDelayRules.message(cause: cause, arrival: arrival, calendar: Calendar.current)) {
+                Label("Prévenir mon responsable", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.pltSecondary)
         }
         .onChange(of: cause) { (_: String, _: String) in justSaved = false }
     }
 
     private var formCard: some View {
         PLTCard {
-            Text(headline)
-                .font(.title3.weight(.semibold))
             PLTPickerRow("Cause", selection: $cause) {
                 Text("Aucune").tag("")
                 ForEach(QuoDelayRules.causes, id: \.self) { (c: String) in
@@ -433,13 +444,6 @@ private struct DelayLogContent: View {
             if knowsArrival {
                 PLTStepperRow("J'arrive dans", valueText: Formatting.duration(minutes: arrivalMinutes), value: $arrivalMinutes, in: 5...180, step: 5)
             }
-            Button(justSaved ? "Noté" : "Noter le retard") { save() }
-                .buttonStyle(.pltPrimary)
-                .disabled(justSaved)
-            ShareLink(item: QuoDelayRules.message(cause: cause, arrival: arrival, calendar: Calendar.current)) {
-                Label("Prévenir mon responsable", systemImage: "square.and.arrow.up")
-            }
-            .buttonStyle(.pltSecondary)
         }
     }
 
@@ -456,7 +460,7 @@ private struct DelayLogContent: View {
     }
 
     private var historySection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: delays.count == 1 ? "1 retard noté" : "\(delays.count) retards notés")
             PLTListGroup {
                 ForEach(delays) { (delay: QuoDelay) in
@@ -500,10 +504,8 @@ private struct DelayLogContent: View {
 /// Module travel_calibration (section 104).
 struct TravelCalibrationView: View {
     var body: some View {
-        PLTScreen(title: "Tes vrais trajets") {
-            FactsReader { facts in
-                TravelCalibrationContent(facts: facts)
-            }
+        FactsReader { facts in
+            TravelCalibrationContent(facts: facts)
         }
     }
 }
@@ -517,30 +519,40 @@ private struct TravelCalibrationContent: View {
 
     var body: some View {
         let routes: [QuoRoute] = QuoTravelRules.routes(facts: facts).filter { facts.place($0.fromID) != nil && facts.place($0.toID) != nil }
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            if routes.isEmpty {
-                CTEmpty(symbol: "arrow.left.arrow.right", title: "Pas encore de trajet mesuré")
+        PLTHeroScreen(title: "Tes vrais trajets") {
+            if let main = routes.first {
+                PLTHeroCaption(name(main))
+                PLTHeroFigure(Formatting.duration(minutes: main.median))
+                PLTHeroCaption(sample(main))
             } else {
-                ForEach(routes) { route in
-                    routeCard(route)
-                }
+                ToolHeadline("Pas encore de trajet mesuré")
+            }
+        } content: {
+            if let main = routes.first {
+                PLTCard { comparison(main) }
+            }
+            ForEach(Array(routes.dropFirst())) { route in
+                routeCard(route)
             }
         }
     }
 
-    private func routeCard(_ route: QuoRoute) -> some View {
-        let from: String = facts.place(route.fromID)?.name ?? ""
-        let to: String = facts.place(route.toID)?.name ?? ""
+    private func name(_ route: QuoRoute) -> String {
+        return "\(facts.place(route.fromID)?.name ?? "") vers \(facts.place(route.toID)?.name ?? "")"
+    }
+
+    private func sample(_ route: QuoRoute) -> String {
         let count: Int = route.minutes.count
-        return PLTCard {
-            Text("\(from) vers \(to)")
+        return count == 1 ? "1 seul trajet mesuré" : "\(count) trajets mesurés, de \(route.shortest) à \(route.longest) min"
+    }
+
+    private func routeCard(_ route: QuoRoute) -> some View {
+        PLTCard {
+            Text(name(route)).font(.headline)
+            ToolFigure(Formatting.duration(minutes: route.median))
+            Text(sample(route))
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            Text(Formatting.duration(minutes: route.median))
-                .font(.title.weight(.bold).monospacedDigit())
-            Text(count == 1 ? "1 seul trajet mesuré."
-                            : "\(count) trajets mesurés, de \(route.shortest) à \(route.longest) min.")
-                .font(.subheadline)
             comparison(route)
         }
     }

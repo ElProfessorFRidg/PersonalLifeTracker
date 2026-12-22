@@ -1,16 +1,15 @@
 import SwiftData
 import SwiftUI
 
+/// Ce qui a bougé dans le planning depuis la dernière fois.
 struct HorDiffView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var version: Int = 0
 
     var body: some View {
-        PLTScreen(title: "Changements de planning") {
-            FactsReader { facts in
-                HorDiffContent(facts: facts, version: version, onAccept: { accept($0) }, onRevert: { revert($0) })
-            }
+        FactsReader { facts in
+            HorDiffContent(facts: facts, version: version, onAccept: { accept($0) }, onRevert: { revert($0) })
         }
     }
 
@@ -57,9 +56,7 @@ private struct HorDiffContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            content
-        }
+        content
         .onAppear { load() }
         .onChange(of: version) { load() }
     }
@@ -78,21 +75,29 @@ private struct HorDiffContent: View {
 
     @ViewBuilder
     private var content: some View {
-        if let previous = previous {
-            let changes: [HorChange] = HorDiffRules.changes(previous: previous, current: current, now: Date(), calendar: Calendar.current)
-            if changes.isEmpty {
-                PLTEmptyState(symbol: "checkmark", title: "Rien n'a changé",
-                              message: "Depuis le \(HorText.day(previous.takenAt)).")
-            } else {
-                PLTSectionHeader(title: DonneesText.plural(changes.count, "changement", "changements"))
+        let known: HorSnapshot = previous ?? current
+        let changes: [HorChange] = HorDiffRules.changes(previous: known, current: current, now: Date(), calendar: Calendar.current)
+        if changes.isEmpty {
+            PLTHeroScreen(title: "Changements de planning") {
+                ToolHeadline("Rien n'a changé")
+                PLTHeroCaption("Depuis le \(HorText.day(known.takenAt))")
+            } content: {
+                EmptyView()
+            }
+        } else {
+            PLTHeroScreen(title: "Changements de planning") {
+                PLTHeroFigure("\(changes.count)", suffix: changes.count > 1 ? "changements" : "changement")
+                PLTHeroCaption("Depuis le \(HorText.day(known.takenAt))")
+            } content: {
                 changeList(changes)
+            } bar: {
                 Button("Accepter") { onAccept(current) }
                     .buttonStyle(.pltPrimary)
                 Button("Remettre l'ancien planning") { confirming = true }
-                    .buttonStyle(.pltText)
-                .confirmationDialog("Remettre les anciens créneaux dans ton planning ?", isPresented: $confirming, titleVisibility: .visible) {
-                    Button("Remettre l'ancien") { onRevert(changes) }
-                }
+                    .buttonStyle(.pltSecondary)
+                    .confirmationDialog("Remettre les anciens créneaux dans ton planning ?", isPresented: $confirming, titleVisibility: .visible) {
+                        Button("Remettre l'ancien") { onRevert(changes) }
+                    }
             }
         }
     }
@@ -101,7 +106,8 @@ private struct HorDiffContent: View {
         PLTListGroup {
             ForEach(changes.indices, id: \.self) { i in
                 PLTRow(symbol: symbol(changes[i]), tone: tone(changes[i]),
-                       title: DonneesText.ordinal(HorDiffRules.describe(changes[i], calendar: Calendar.current)))
+                       title: DonneesText.ordinal(HorDiffRules.describe(changes[i], calendar: Calendar.current)),
+                       showsSeparator: i < changes.count - 1)
             }
         }
     }

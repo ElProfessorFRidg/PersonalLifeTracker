@@ -52,50 +52,41 @@ struct CongesEditSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            PLTScreen(title: isNew ? "Poser un congé" : "Ton congé") {
-                mainSection
-                if !issues.isEmpty {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        ForEach(Array(issues.enumerated()), id: \.offset) { item in
-                            PLTBanner(kind: .error, title: item.element.message)
-                        }
-                    }
-                }
-                Button("Enregistrer") {
-                    onSave(startDay, endDay, kind, note)
-                    dismiss()
-                }
-                .buttonStyle(.pltPrimary)
-                .disabled(LeaveRules.hasBlockingIssue(issues))
-                if let del = onDelete {
-                    Button("Supprimer ce congé") { showDelete = true }
-                        .buttonStyle(.pltDestructive)
-                        .confirmationDialog("Supprimer ce congé ?", isPresented: $showDelete, titleVisibility: .visible) {
-                            Button("Supprimer", role: .destructive) {
-                                del()
-                                dismiss()
-                            }
-                            Button("Annuler", role: .cancel) { }
-                        } message: {
-                            Text("Tu pourras annuler juste après.")
-                        }
-                }
+        PlanningFormSheet(title: isNew ? "Poser un congé" : "Ton congé", isEnabled: !LeaveRules.hasBlockingIssue(issues), action: {
+            onSave(startDay, endDay, kind, note)
+            dismiss()
+        }) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                PLTHeroFigure("\(countedDays)", suffix: countedDays > 1 ? "jours" : "jour")
+                    .foregroundStyle(palette.textPrimary)
+                Text(countText)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
+            mainSection
+            ForEach(Array(issues.enumerated()), id: \.offset) { item in
+                PLTBanner(kind: .error, title: item.element.message)
             }
+            if onDelete != nil {
+                Button("Supprimer ce congé", role: .destructive) { showDelete = true }
+                    .buttonStyle(.pltText)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .confirmationDialog("Supprimer ce congé ?", isPresented: $showDelete, titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                onDelete?()
+                dismiss()
+            }
+            Button("Annuler", role: .cancel) { }
+        } message: {
+            Text("Tu pourras annuler juste après.")
         }
     }
 
     private var countText: String {
         let unit: String = params.unit == .ouvrable ? "ouvrables" : "ouvrés"
-        let days: String = DonneesText.plural(countedDays, "jour", "jours")
-        let base: String = kind.consumesBalance ? "\(days) en jours \(unit), fériés non retirés" : "\(days), hors solde de congés payés"
-        return base
+        return kind.consumesBalance ? "En jours \(unit), fériés non retirés" : "Hors solde de congés payés"
     }
 
     private var mainSection: some View {
@@ -112,9 +103,6 @@ struct CongesEditSheet: View {
                 }
             DatePicker("Dernier jour", selection: $endDay, displayedComponents: .date)
                 .frame(minHeight: 44)
-            Text(countText)
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
             TextField("Note (facultatif)", text: $note)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Note du congé")

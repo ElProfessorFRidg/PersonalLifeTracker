@@ -13,12 +13,10 @@ struct ContratHeuresView: View {
     private var calendar: Calendar { return Calendar.current }
 
     var body: some View {
-        PLTScreen(title: "Mon contrat") {
-            if modules.isActive("contract_hours") && modules.isActive("employment") {
-                activeContent
-            } else {
-                disabledContent
-            }
+        if modules.isActive("contract_hours") && modules.isActive("employment") {
+            activeContent
+        } else {
+            PLTScreen(title: "Mon contrat") { disabledContent }
         }
     }
 
@@ -26,12 +24,10 @@ struct ContratHeuresView: View {
 
     @ViewBuilder
     private var disabledContent: some View {
-        PLTCard {
-            PLTEmptyState(symbol: "clock",
-                          title: "Heures du contrat désactivées",
-                          actionTitle: "Activer",
-                          action: { modules.setEnabled("contract_hours", true) })
-        }
+        PLTEmptyState(symbol: "clock",
+                      title: "Heures du contrat désactivées",
+                      actionTitle: "Activer",
+                      action: { modules.setEnabled("contract_hours", true) })
     }
 
     // MARK: Module activé
@@ -66,13 +62,10 @@ struct ContratHeuresView: View {
     @ViewBuilder
     private var activeContent: some View {
         if let employer = resolved, let contract = relevantContract(of: employer) {
-            if candidates.count > 1 {
-                employerPicker
-            }
-            ContractHoursBody(employer: employer, contract: contract)
+            ContractHoursBody(employer: employer, contract: contract, picker: candidates.count > 1 ? AnyView(employerPicker) : nil)
                 .id(employer.uid)
         } else {
-            noContractContent
+            PLTScreen(title: "Mon contrat") { noContractContent }
         }
     }
 
@@ -93,16 +86,13 @@ struct ContratHeuresView: View {
 
     @ViewBuilder
     private var noContractContent: some View {
-        PLTCard {
-            PLTEmptyState(symbol: "doc.text",
-                          title: "Pas encore de contrat")
-            NavigationLink {
-                EmploiView()
-            } label: {
-                Text("Aller dans Emploi")
-            }
-            .buttonStyle(.pltPrimary)
+        PLTEmptyState(symbol: "doc.text", title: "Pas encore de contrat")
+        NavigationLink {
+            EmploiView()
+        } label: {
+            Text("Aller dans Emploi")
         }
+        .buttonStyle(.pltPrimary)
     }
 }
 
@@ -116,6 +106,8 @@ private struct ContractHoursBody: View {
 
     let employer: Employer
     let contract: Contract
+    /// Choix de l'employeur, seulement s'il y en a plusieurs.
+    let picker: AnyView?
 
     @State private var now: Date = Date()
     @State private var sheet: ContratHeuresSheet? = nil
@@ -124,9 +116,10 @@ private struct ContractHoursBody: View {
     @State private var alertOn: Bool = false
     @State private var thresholdsOn: Set<Int> = []
 
-    init(employer: Employer, contract: Contract) {
+    init(employer: Employer, contract: Contract, picker: AnyView?) {
         self.employer = employer
         self.contract = contract
+        self.picker = picker
     }
 
     private var calendar: Calendar { return Calendar.current }
@@ -178,15 +171,17 @@ private struct ContractHoursBody: View {
 
     var body: some View {
         let rep: ContractHoursReport = report
-        return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+        return FonctionPage(title: "Mon contrat", hero: {
+            hero(rep)
+        }, content: {
+            if let picker = picker { picker }
             if weeklyMinutes <= 0 {
-                noQuotaCard
-            } else if rep.state == .notStarted {
-                notStartedCard
-            } else {
+                Button("Compléter le contrat") { editsContract = true }
+                    .buttonStyle(.pltPrimary)
+            } else if rep.state != .notStarted {
                 mainContent(rep)
             }
-        }
+        })
         .sheet(item: $sheet) { (s: ContratHeuresSheet) in
             sheetView(s)
         }
@@ -200,36 +195,38 @@ private struct ContractHoursBody: View {
     }
 
     @ViewBuilder
+    private func hero(_ rep: ContractHoursReport) -> some View {
+        if weeklyMinutes <= 0 {
+            ReponseHero(label: employer.name, value: "Heures par semaine à renseigner")
+        } else if rep.state == .notStarted {
+            ReponseHero(label: employer.name, value: "Pas commencé", note: "Début le \(EmploiFormat.date(contract.startDate))")
+        } else if let w = rep.current {
+            PLTHeroCaption(weekLine(w))
+            SemaineCadran(plan: StatsWeekPlan(doneSeconds: w.doneMinutes * 60, remainingByDay: [w.plannedRemainingMinutes * 60],
+                                              targetSeconds: w.quotaMinutes * 60),
+                          isFinished: w.isComplete)
+            if let advice = adviceText(w) { PLTHeroCaption(advice) }
+        } else {
+            ReponseHero(label: employer.name, value: "Contrat terminé", note: contract.endDate.map { "Le \(EmploiFormat.date($0))" })
+        }
+    }
+
+    @ViewBuilder
     private func mainContent(_ rep: ContractHoursReport) -> some View {
         alertBanner(rep)
         if let w = rep.current {
-            weekSection(w)
-            daysSection(w)
-        } else if rep.state == .ended {
-            PLTBanner(kind: .info, title: "Contrat terminé le \(EmploiFormat.date(contract.endDate ?? now))")
+            BarresCarte(title: "Par jour", items: dayItems(w)) {
+                if let note = weekNote(w) {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
+                }
+            }
         }
         countersSection(rep)
         historySection(rep)
         DOMention(text: "À vérifier avec ton contrat",
                   detail: "Toutes tes sessions de travail sont comptées, sans distinguer l'employeur. Heures complémentaires, majorations et repos compensateur dépendent de ton contrat et de ta convention.")
-    }
-
-    // MARK: États sans calcul
-
-    private var noQuotaCard: some View {
-        PLTCard {
-            PLTEmptyState(symbol: "clock",
-                          title: "Heures par semaine à renseigner",
-                          actionTitle: "Compléter le contrat",
-                          action: { editsContract = true })
-        }
-    }
-
-    private var notStartedCard: some View {
-        PLTCard {
-            PLTEmptyState(symbol: "calendar",
-                          title: "Ton contrat commence le \(EmploiFormat.date(contract.startDate))")
-        }
     }
 
     // MARK: Alerte (109)
@@ -252,16 +249,6 @@ private struct ContractHoursBody: View {
 
     // MARK: Ta semaine (106.2)
 
-    private func chipKind(_ status: WeekStatus) -> PLTChipKind {
-        switch status {
-        case .inContract: return .work
-        case .inProgress: return .neutral
-        case .under: return .doubt
-        case .over: return .doubt
-        case .toConfirm: return .doubt
-        }
-    }
-
     private func rangeText(_ w: WeekBalance) -> String {
         let last: Date = ContractHoursBalance.addDays(6, to: w.weekStart, calendar: calendar)
         let sameMonth: Bool = calendar.component(.month, from: w.weekStart) == calendar.component(.month, from: last)
@@ -270,19 +257,39 @@ private struct ContractHoursBody: View {
         return "\(start) au \(EmploiFormat.shortDate(last))"
     }
 
-    private func weekNote(_ w: WeekBalance) -> String {
-        var parts: [String] = []
+    private func weekLine(_ w: WeekBalance) -> String {
+        let base: String
         switch settings.calculationBase {
-        case .fullHours: parts.append("Base : heures pleines.")
-        case .exact: parts.append("Base : heure exacte.")
+        case .fullHours: base = "heures pleines"
+        case .exact: base = "heure exacte"
         }
+        return "\(employer.name), \(rangeText(w)), \(base)"
+    }
+
+    private func weekNote(_ w: WeekBalance) -> String? {
+        var parts: [String] = []
         if w.pendingCount > 0 {
             parts.append("\(DonneesText.plural(w.pendingCount, "session", "sessions")) à confirmer, hors total.")
         }
         if w.isPartial {
             parts.append("Semaine incomplète : quota réduit aux jours couverts, à vérifier.")
         }
-        return parts.joined(separator: " ")
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    /// Fait en plein, ce qui reste prévu en pointillé (seulement aujourd'hui et après).
+    private func dayItems(_ w: WeekBalance) -> [PLTBarItem] {
+        let today: Date = calendar.startOfDay(for: now)
+        return (0..<7).map { (i: Int) -> PLTBarItem in
+            let day: Date = ContractHoursBalance.addDays(i, to: w.weekStart, calendar: calendar)
+            let done: Int = w.dayDone[i]
+            let planned: Int = w.dayPlanned[i]
+            let left: Int = day >= today ? max(0, planned - done) : 0
+            var words: String = done > 0 || planned == 0 ? ContractHoursText.hours(done) : ""
+            if planned > 0 { words += (words.isEmpty ? "" : ", ") + "prévu \(ContractHoursText.hours(planned))" }
+            return PLTBarItem(id: i, label: BilansStats.weekdayInitials[i], done: Double(done), planned: Double(left),
+                              isCurrent: calendar.isDate(day, inSameDayAs: now), summary: "\(BilansStats.weekdayNames[i]), \(words)")
+        }
     }
 
     private func overText(_ d: HoursDistribution) -> String {
@@ -293,57 +300,6 @@ private struct ContractHoursBody: View {
         return ContractHoursText.distributionSentence(d, quotaMinutes: weeklyMinutes)
     }
 
-    private func weekSection(_ w: WeekBalance) -> some View {
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            HStack(alignment: .firstTextBaseline) {
-                PLTSectionHeader(title: "Ta semaine")
-                Spacer(minLength: Theme.Spacing.s)
-                Text(rangeText(w))
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-            }
-            PLTCard {
-                PLTChip(ContractHoursText.statusTitle(w.status), kind: chipKind(w.status))
-                Text(ContractHoursText.headline(w))
-                    .font(.title2.weight(.bold).monospacedDigit())
-                    .foregroundStyle(palette.textPrimary)
-                ContratMeterView(doneMinutes: w.doneMinutes,
-                                 plannedRemainingMinutes: w.plannedRemainingMinutes,
-                                 quotaMinutes: w.quotaMinutes)
-                ContratLegendView(showsPlanned: w.plannedRemainingMinutes > 0, quotaText: "Contrat \(ContractHoursText.hours(w.quotaMinutes))")
-                LazyVGrid(columns: statColumns, spacing: Theme.Spacing.s) {
-                    ContratTile(label: "Au contrat", value: ContractHoursText.hours(w.quotaMinutes), tone: .neutral)
-                    ContratTile(label: "Fait", value: ContractHoursText.hours(w.doneMinutes), tone: .work)
-                    if w.plannedRemainingMinutes > 0 {
-                        ContratTile(label: "Encore prévu", value: ContractHoursText.hours(w.plannedRemainingMinutes), tone: .neutral)
-                        ContratTile(label: "Projection", value: ContractHoursText.hours(w.projectedMinutes), tone: .neutral)
-                    }
-                }
-                if let advice = adviceText(w) {
-                    Text(advice)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textPrimary)
-                }
-                Text(weekNote(w))
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
-        }
-    }
-
-    private var statColumns: [GridItem] {
-        return [GridItem(.flexible(), spacing: Theme.Spacing.s), GridItem(.flexible(), spacing: Theme.Spacing.s)]
-    }
-
-    private func daysSection(_ w: WeekBalance) -> some View {
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Jour par jour")
-            PLTCard {
-                ContratDayBarsView(week: w)
-            }
-        }
-    }
-
     // MARK: Répartir ou vérifier (106.3, 106.5, 106.7)
 
     /// Une seule phrase utile : comment répartir ce qui reste, ou ce qu'il faut vérifier au-delà du contrat.
@@ -352,8 +308,8 @@ private struct ContractHoursBody: View {
         switch first {
         case .nothingToChange:
             return nil
-        case .explainOver(let minutes):
-            return "\(ContractHoursText.hours(minutes)) au-delà du contrat : majoration à vérifier."
+        case .explainOver:
+            return "Majoration à vérifier."
         case .placeMissing(let minutes, let days):
             let perDay: Int = ContractHoursBalance.evenSplitMinutes(missing: minutes, days: days)
             let span: String = DonneesText.plural(days, "jour", "jours")
@@ -414,6 +370,15 @@ private struct ContractHoursBody: View {
         return "-\(ContractHoursText.hours(-d))"
     }
 
+    private func historyItems(_ weeks: [WeekBalance]) -> [PLTBarItem] {
+        return weeks.map { (w: WeekBalance) -> PLTBarItem in
+            let done: String = ContractHoursText.hours(w.doneMinutes)
+            let quota: String = ContractHoursText.hours(w.quotaMinutes)
+            return PLTBarItem(id: Int(w.weekStart.timeIntervalSince1970), label: "S\(w.isoWeek)", done: Double(w.doneMinutes),
+                              summary: "\(rangeText(w)), \(done) sur \(quota)")
+        }
+    }
+
     private func historySection(_ rep: ContractHoursReport) -> some View {
         let finished: [WeekBalance] = Array(rep.weeks.filter { (w: WeekBalance) -> Bool in w.isComplete }.suffix(8))
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
@@ -425,14 +390,11 @@ private struct ContractHoursBody: View {
                         .foregroundStyle(palette.textSecondary)
                 }
             } else {
-                PLTCard {
-                    ContratHistoryView(weeks: finished, quotaMinutes: weeklyMinutes)
+                BarresCarte(title: "Heures par semaine", items: historyItems(finished)) {
                     if let d = rep.distribution {
-                        LazyVGrid(columns: statColumns, spacing: Theme.Spacing.s) {
-                            StatTile(label: "Moyenne", value: ContractHoursText.hours(d.averageMinutes))
-                            StatTile(label: "Min et max",
-                                     value: "\(ContractHoursText.shortHours(d.minMinutes)) à \(ContractHoursText.hours(d.maxMinutes))")
-                        }
+                        PLTTwinFigures(left: (label: "Moyenne", value: ContractHoursText.hours(d.averageMinutes)),
+                                       right: (label: "Min et max",
+                                               value: "\(ContractHoursText.shortHours(d.minMinutes)) à \(ContractHoursText.hours(d.maxMinutes))"))
                         Text(overText(d))
                             .font(.subheadline)
                             .foregroundStyle(palette.textSecondary)
@@ -496,38 +458,5 @@ private struct ContractHoursBody: View {
                                threshold1h: thresholdBinding(60),
                                thresholdReached: thresholdBinding(0))
         }
-    }
-}
-
-/// Tuile de la semaine du prototype : fond neutre, libellé, gros chiffre.
-private struct ContratTile: View {
-    @Environment(\.palette) private var palette
-    let label: String
-    let value: String
-    let tone: PLTTone
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            HStack(spacing: Theme.Spacing.xs + Theme.Spacing.xxs) {
-                if tone != .neutral {
-                    Circle()
-                        .fill(tone.color(palette))
-                        .frame(width: 8, height: 8)
-                        .accessibilityHidden(true)
-                }
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(tone == .neutral ? palette.textSecondary : tone.color(palette))
-            }
-            Text(value)
-                .font(.title.weight(.bold).monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Spacing.m)
-        .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-        .accessibilityElement(children: .combine)
     }
 }

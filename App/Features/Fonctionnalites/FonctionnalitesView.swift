@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// Écran Fonctionnalités (section 3), poussé depuis Réglages.
-/// Prototype : design/prototype/src/screens/70_fonctionnalites.html.
 struct FonctionnalitesView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
@@ -28,15 +27,17 @@ struct FonctionnalitesView: View {
         let groups: [ModuleCatalog.Group] = ModuleCatalog.groups(query: query)
             .map { ModuleCatalog.Group(theme: $0.theme, modules: $0.modules.filter { (m: ModuleDefinition) -> Bool in m.isAvailable }) }
             .filter { !$0.modules.isEmpty }
-        return PLTScreen(title: "Fonctionnalités") {
-            searchField
-            DOMention(text: "\(DonneesText.plural(counts.active, "active", "actives")) sur \(counts.total)")
+        return PLTHeroScreen(title: "Fonctionnalités") {
+            PLTHeroFigure("\(counts.active)", suffix: "actives sur \(counts.total)")
+            ToolSearchField(placeholder: "Chercher une fonctionnalité", query: $query)
+        } content: {
             if groups.isEmpty {
-                PLTEmptyState(symbol: "magnifyingglass",
-                              title: "Rien à ce nom",
-                              message: "Essaie un mot plus court.",
-                              actionTitle: "Effacer la recherche",
-                              action: { query = "" })
+                PLTCard {
+                    PLTEmptyState(symbol: "magnifyingglass",
+                                  title: "Aucun résultat",
+                                  actionTitle: "Effacer la recherche",
+                                  action: { query = "" })
+                }
             } else {
                 ForEach(groups) { group in
                     groupSection(group)
@@ -51,41 +52,14 @@ struct FonctionnalitesView: View {
                 modules.setEnabled(request.moduleID, request.turnOn)
             }
             .presentationDetents([.medium, .large])
+            .presentationCornerRadius(Theme.Radius.sheet)
         }
-    }
-
-    // MARK: recherche et compteur
-
-    private var searchField: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(palette.textTertiary)
-                .accessibilityHidden(true)
-            TextField("Chercher", text: $query)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .accessibilityLabel("Chercher une fonctionnalité")
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(palette.textTertiary)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Effacer la recherche")
-            }
-        }
-        .padding(.horizontal, Theme.Spacing.m)
-        .frame(minHeight: 44)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
     }
 
     // MARK: noyau
 
     private var coreSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Toujours actif")
             PLTListGroup {
                 ForEach(coreItems) { item in
@@ -102,13 +76,9 @@ struct FonctionnalitesView: View {
     private func groupSection(_ group: ModuleCatalog.Group) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text(group.theme)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Theme.Spacing.s)
+                PLTSectionHeader(title: group.theme)
                 Text("\(enabledCount(group)) sur \(group.modules.count)")
-                    .font(.subheadline.monospacedDigit())
+                    .font(.system(.subheadline, design: .rounded).monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
             }
             PLTListGroup {
@@ -159,18 +129,17 @@ private struct FonCoreRow: View {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(palette.textSecondary)
-                .frame(width: 32, height: 32)
-                .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                .frame(width: 36, height: 36)
+                .background(palette.fill, in: Circle())
                 .accessibilityHidden(true)
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.body.weight(.medium))
                 .foregroundStyle(palette.textPrimary)
             Spacer(minLength: Theme.Spacing.xs)
             Image(systemName: "lock.fill")
                 .font(.footnote)
-            .foregroundStyle(palette.textSecondary)
-            .fixedSize()
-            .accessibilityHidden(true)
+                .foregroundStyle(palette.textSecondary)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.s)
@@ -214,15 +183,15 @@ struct ModuleRow: View {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(palette.accent)
-                .frame(width: 32, height: 32)
-                .background(palette.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                .frame(width: 36, height: 36)
+                .background(palette.accentSoft, in: Circle())
                 .accessibilityHidden(true)
             NavigationLink {
                 ModuleDetailView(moduleID: module.id)
             } label: {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                     Text(ModuleIcons.shortTitle(for: module))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(palette.textPrimary)
                         .multilineTextAlignment(.leading)
                     if !missing.isEmpty {
@@ -285,6 +254,7 @@ struct ModuleChangeSheet: View {
                     Text(explanation)
                         .font(.body)
                         .foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                     PLTListGroup {
                         ForEach(request.others) { other in
                             PLTRow(symbol: request.turnOn ? "plus.circle.fill" : "minus.circle.fill",

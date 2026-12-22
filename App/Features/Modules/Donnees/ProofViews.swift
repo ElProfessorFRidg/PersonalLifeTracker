@@ -13,8 +13,10 @@ struct TamperLogView: View {
     @State private var typed: String = ""
 
     var body: some View {
-        PLTScreen(title: "Journal scellé") {
-            resultCard
+        PLTHeroScreen(title: "Journal scellé") {
+            hero
+        } content: {
+            problem
             if let last = log.entries.last, !isBroken { fingerprintCard(last) }
             if !log.entries.isEmpty { compareCard }
             limits
@@ -35,26 +37,29 @@ struct TamperLogView: View {
     }
 
     @ViewBuilder
-    private var resultCard: some View {
+    private var hero: some View {
         if isUnreadable {
-            PLTBanner(kind: .error, title: "Le journal ne se lit plus", message: "Son fichier est abîmé ou a été modifié. Restaure une sauvegarde pour retrouver l'ancien.")
+            ToolHeadline("Le journal ne se lit plus")
         } else {
             switch check {
             case .empty:
-                PLTEmptyState(symbol: "lock.doc", title: "Rien à sceller", message: "Il faut une session terminée et confirmée.")
+                ToolHeadline("Aucune session confirmée à sceller")
             case .intact(let count):
-                PLTCard {
-                    Text("Chaîne intacte")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(palette.textPrimary)
-                    Text("\(DonneesText.plural(count, "ligne vérifiée", "lignes vérifiées")), dont \(DonneesText.plural(changes, "correction ou suppression", "corrections ou suppressions")).")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+                PLTHeroFigure("\(count)", suffix: count > 1 ? "lignes intactes" : "ligne intacte")
+                PLTHeroCaption("dont \(DonneesText.plural(changes, "correction ou suppression", "corrections ou suppressions"))")
             case .broken(let line):
-                PLTBanner(kind: .error, title: "Chaîne cassée à la ligne \(line)",
-                          message: "Une ligne du journal a été modifiée hors de l'app. J'arrête d'en ajouter pour ne pas cacher le problème.")
+                ToolHeadline("Chaîne cassée à la ligne \(line)")
             }
+        }
+    }
+
+    @ViewBuilder
+    private var problem: some View {
+        if isUnreadable {
+            PLTBanner(kind: .error, title: "Fichier abîmé ou modifié", message: "Restaure une sauvegarde pour retrouver l'ancien.")
+        } else if isBroken {
+            PLTBanner(kind: .error, title: "Une ligne a été modifiée hors de l'app",
+                      message: "J'arrête d'en ajouter pour ne pas cacher le problème.")
         }
     }
 
@@ -66,7 +71,7 @@ struct TamperLogView: View {
                 .font(.headline)
                 .foregroundStyle(palette.textPrimary)
             Text(DonneesHash.short(last.hash))
-                .font(.title3.monospaced())
+                .font(.title2.weight(.semibold).monospaced())
                 .foregroundStyle(palette.textPrimary)
                 .textSelection(.enabled)
             ShareLink(item: "Life Tracker, journal scellé, ligne \(last.index + 1). Empreinte : \(last.hash)") {
@@ -114,10 +119,8 @@ struct ProofPackView: View {
     private var signature: String { return "\(start.timeIntervalSince1970)|\(end.timeIntervalSince1970)|\(onlyConfirmed)|\(showsPlaces)|\(name)" }
 
     var body: some View {
-        PLTScreen(title: "Dossier justificatif") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
         .onChange(of: signature) { (_: String, _: String) in pdf = nil }
     }
@@ -130,24 +133,33 @@ struct ProofPackView: View {
                                  showPlaces: showsPlaces, now: Date(), calendar: calendar)
     }
 
-    @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         let r: ProofReport = report(facts)
-        PLTCard {
-            Text(Formatting.duration(minutes: r.countedMinutes))
-                .font(.largeTitle.weight(.bold).monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-            Text("\(DonneesText.plural(r.rows.count, "session", "sessions")) de taf, base : \(r.baseTitle.lowercased())")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
+        return PLTHeroScreen(title: "Dossier justificatif") {
+            if r.rows.isEmpty {
+                ToolHeadline("Aucune session de taf terminée sur ces dates")
+            } else {
+                PLTHeroFigure(Formatting.duration(minutes: r.countedMinutes))
+                PLTHeroCaption("\(DonneesText.plural(r.rows.count, "session", "sessions")) de taf, base : \(r.baseTitle.lowercased())")
+            }
+        } content: {
+            if failed { PLTBanner(kind: .error, title: "Le PDF n'a pas pu être créé", message: "Vérifie la place libre sur ton iPhone.") }
+            if r.unconfirmed > 0 {
+                PLTBanner(kind: .warning, title: DonneesText.plural(r.unconfirmed, "session non confirmée", "sessions non confirmées"),
+                          message: "Le PDF les signale.")
+            }
+            options
+            DOMention(text: "Ne prouve pas que les heures sont exactes.", detail: ProofRules.disclaimer)
+        } bar: {
+            if let url = pdf {
+                ShareLink(item: url) { Text("Partager le PDF") }
+                    .buttonStyle(.pltPrimary)
+            } else {
+                Button("Créer le PDF") { make(r) }
+                    .buttonStyle(.pltPrimary)
+                    .disabled(r.rows.isEmpty)
+            }
         }
-        if r.unconfirmed > 0 {
-            PLTBanner(kind: .warning, title: DonneesText.plural(r.unconfirmed, "session non confirmée", "sessions non confirmées"),
-                      message: "Le PDF les signale.")
-        }
-        options
-        actions(r)
-        DOMention(text: "Ne prouve pas que les heures sont exactes.", detail: ProofRules.disclaimer)
     }
 
     private var options: some View {
@@ -164,24 +176,6 @@ struct ProofPackView: View {
                 .frame(minHeight: 44)
             TextField("Ton nom (facultatif)", text: $name)
                 .textFieldStyle(.plt)
-        }
-    }
-
-    @ViewBuilder
-    private func actions(_ r: ProofReport) -> some View {
-        if failed { PLTBanner(kind: .error, title: "Le PDF n'a pas pu être créé", message: "Vérifie la place libre sur ton iPhone.") }
-        if let url = pdf {
-            ShareLink(item: url) { Text("Partager le PDF") }
-                .buttonStyle(.pltPrimary)
-        } else {
-            Button("Créer le PDF") { make(r) }
-                .buttonStyle(.pltPrimary)
-                .disabled(r.rows.isEmpty)
-        }
-        if r.rows.isEmpty {
-            Text("Aucune session de taf terminée sur ces dates.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 

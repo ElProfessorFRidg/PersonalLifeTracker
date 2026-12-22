@@ -17,13 +17,17 @@ struct BLReplayView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Rejouer ma journée") {
-            DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
-                .frame(minHeight: 44)
+        FonctionPage(title: "Rejouer ma journée", hero: {
+            ReponseHero(label: Formatting.dayTitle(day, calendar: calendar), value: Formatting.clock(hour: cursor))
             ribbon
             controls
+        }, content: {
+            PLTCard {
+                DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
+                    .frame(minHeight: 44)
+            }
             timeline
-        }
+        })
         .task(id: playing) { await play() }
         .onAppear { if cursor >= 24 { cursor = lastHour } }
         .onChange(of: day) { _, _ in
@@ -49,21 +53,17 @@ struct BLReplayView: View {
     }
 
     private var controls: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Slider(value: $cursor, in: 0...24)
                 .accessibilityLabel("Curseur de lecture")
                 .accessibilityValue(Formatting.clock(hour: cursor))
-            HStack {
+            HStack(spacing: Theme.Spacing.s) {
                 Button(playing ? "Pause" : "Lecture") {
                     if !playing && cursor >= lastHour { cursor = 0 }
                     playing.toggle()
                 }
-                .buttonStyle(.pltText)
-                .frame(minWidth: 88, alignment: .leading)
-                Button("Événement suivant") { stepForward() }
-                    .buttonStyle(.pltText)
-                Spacer()
-                Text(Formatting.clock(hour: cursor)).font(.body.monospacedDigit())
+                Button("Suivant") { stepForward() }
+                    .accessibilityLabel("Événement suivant")
             }
         }
     }

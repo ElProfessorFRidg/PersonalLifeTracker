@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 
+/// Un message de l'employeur, ce qu'il change, et la réponse.
 struct EchOfferView: View {
     @Environment(\.modelContext) private var context
     @Environment(AppSettings.self) private var settings
@@ -16,42 +17,49 @@ struct EchOfferView: View {
     @State private var confirming: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Demande de dernière minute") {
-            input
+        FactsReader { facts in
             if understood {
-                check
-                FactsReader { facts in
-                    impact(facts)
-                }
+                answer(facts)
+            } else {
+                ask
             }
         }
         .onAppear { if modules.isActive("calendar_constraints") { EchCalendarReader.refresh() } }
     }
 
-    private var input: some View {
-        PLTCard {
-            TextField("Colle le message reçu", text: $message, axis: .vertical)
-                .lineLimit(2...6)
-                .textFieldStyle(.plt)
-            EchPasteBar { text in
-                if let text = text {
-                    message = String(text.prefix(2_000))
-                    read()
-                } else {
-                    note = "Fichier illisible ou trop gros."
-                }
-            }
+    /// Avant lecture : le message est la seule chose à donner.
+    private var ask: some View {
+        PLTHeroScreen(title: "Demande de dernière minute") {
+            messageField
+        } content: {
+            EchPasteBar { text in paste(text) }
+            if let note = note { ToolNote(note) }
+        } bar: {
             Button(message.isEmpty ? "Saisir à la main" : "Lire le message") { read() }.buttonStyle(.pltPrimary)
-            if let note = note { Text(note).font(.footnote) }
         }
+    }
+
+    private var messageField: some View {
+        TextField("Colle le message reçu", text: $message, axis: .vertical)
+            .lineLimit(4...8)
+            .textFieldStyle(.plt)
+    }
+
+    private func paste(_ text: String?) {
+        guard let text = text else {
+            note = "Fichier illisible ou trop gros."
+            return
+        }
+        message = String(text.prefix(2_000))
+        read()
     }
 
     private var check: some View {
         PLTCard {
-            Text("À vérifier").font(.headline)
             DatePicker("Jour", selection: $day, displayedComponents: .date)
             DatePicker("Début", selection: $start, displayedComponents: .hourAndMinute)
             DatePicker("Fin", selection: $end, displayedComponents: .hourAndMinute)
+            Toggle("C'est un remplacement", isOn: $isReplacement)
         }
     }
 
@@ -81,8 +89,8 @@ struct EchOfferView: View {
                        end: ScheduleTextParser.date(day: day, minutes: to, calendar: calendar))
     }
 
-    @ViewBuilder
-    private func impact(_ facts: AppFacts) -> some View {
+    /// Après lecture : ce que ce créneau change, puis la réponse.
+    private func answer(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let offered: EchBusy = slot
         let week: DateInterval = FactPeriods.week(offered.start, calendar: calendar)
@@ -90,39 +98,64 @@ struct EchOfferView: View {
         let c: EchConstraints = EchConstraints.make(facts: facts, blocksActive: modules.isActive("blocked_periods"),
                                                     calendarActive: modules.isActive("calendar_constraints"), range: range, calendar: calendar)
         let conflict: Bool = c.all.contains { $0.start < offered.end && offered.start < $0.end }
-        let soft: Bool = c.soft.contains { $0.start < offered.end && offered.start < $0.end }
-        let shortRest: Bool = EchRest.isShort(start: offered.start, end: offered.end,
-                                              others: c.work.filter { !calendar.isDate($0.start, inSameDayAs: offered.start) })
         let before: Int = facts.shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
         let minutes: Int = Int(offered.end.timeIntervalSince(offered.start)) / 60
-        PLTCard {
-            Text("\(Formatting.duration(minutes: minutes)) de plus, \(Formatting.duration(minutes: before + minutes)) sur la semaine")
-                .font(.headline)
-            if let line = money(facts, date: offered.start, minutes: minutes) { Text(line).font(.subheadline) }
-            if let contract = facts.contract(on: offered.start, calendar: calendar), contract.weeklyHours > 0,
-               Double(before + minutes) > contract.weeklyHours * 60 {
-                Text("Dépasse ton contrat de \(Formatting.duration(minutes: before + minutes - Int(contract.weeklyHours * 60))).").font(.subheadline)
-            }
-            Text(conflict ? "Tu as déjà quelque chose à ce moment." : "Aucun conflit connu.")
-                .font(.subheadline)
-            if soft { Text("Tombe sur un moment que tu préférais éviter.").font(.subheadline) }
-            if shortRest { Text("Moins de \(EchRest.minimumHours) h de repos avec un autre créneau (à vérifier).").font(.subheadline) }
+        return PLTHeroScreen(title: "Demande de dernière minute") {
+            PLTHeroFigure(Formatting.duration(minutes: minutes), suffix: "de plus")
+            PLTHeroCaption(conflict ? "Tu as déjà quelque chose à ce moment." : "Aucun conflit connu.")
+        } content: {
+            if let note = note { ToolNote(note) }
+            warnings(offered, constraints: c)
+            check
+            impact(facts, date: offered.start, minutes: minutes, before: before)
+            replies(offered, constraints: c)
+            messageField
+            Button("Lire le message") { read() }.buttonStyle(.pltText)
+        } bar: {
+            Button("J'ai accepté : ajouter au planning") { confirming = true }
+                .buttonStyle(.pltPrimary)
+                .confirmationDialog(conflict ? "Ce créneau chevauche autre chose. Ajouter quand même ?" : "Ajouter ce créneau prévu ?",
+                                    isPresented: $confirming, titleVisibility: .visible) {
+                    Button("Ajouter") { apply(offered) }
+                }
         }
-        answers(offered, conflict: conflict, constraints: c)
     }
 
-    private func money(_ facts: AppFacts, date: Date, minutes: Int) -> String? {
-        guard let contract = facts.contract(on: date, calendar: Calendar.current),
-              let rate = facts.hourlyGross(on: date, contract: contract) else { return nil }
-        return "Environ \(settings.formatMoney(Double(minutes) / 60 * rate)) brut, sans majoration."
+    @ViewBuilder
+    private func warnings(_ offered: EchBusy, constraints c: EchConstraints) -> some View {
+        let soft: Bool = c.soft.contains { $0.start < offered.end && offered.start < $0.end }
+        let shortRest: Bool = EchRest.isShort(start: offered.start, end: offered.end,
+                                              others: c.work.filter { !Calendar.current.isDate($0.start, inSameDayAs: offered.start) })
+        if soft { PLTBanner(kind: .warning, title: "Tombe sur un moment que tu préférais éviter") }
+        if shortRest { PLTBanner(kind: .warning, title: "Moins de \(EchRest.minimumHours) h de repos avec un autre créneau", message: "À vérifier") }
     }
 
-    private func answers(_ offered: EchBusy, conflict: Bool, constraints: EchConstraints) -> some View {
+    /// La semaine avec ce créneau, comparée au contrat, et ce qu'il rapporte.
+    private func impact(_ facts: AppFacts, date: Date, minutes: Int, before: Int) -> some View {
+        let contract: ContractFact? = facts.contract(on: date, calendar: Calendar.current)
+        let quota: Int = Int((contract?.weeklyHours ?? 0) * 60)
+        let after: Int = before + minutes
+        let gross: Double? = contract.flatMap { facts.hourlyGross(on: date, contract: $0) }.map { Double(minutes) / 60 * $0 }
+        return PLTCard {
+            Text("Ta semaine").font(.subheadline)
+            ToolFigure(Formatting.duration(minutes: after), unit: quota > 0 ? "sur \(Formatting.duration(minutes: quota))" : nil)
+            PLTGauge(done: Double(before), planned: Double(minutes), target: quota > 0 ? Double(quota) : nil,
+                     summary: "\(Formatting.duration(minutes: before)) déjà prévues, \(Formatting.duration(minutes: minutes)) de plus")
+            if quota > 0 && after > quota {
+                Text("Dépasse ton contrat de \(Formatting.duration(minutes: after - quota))").font(.subheadline.weight(.semibold))
+            }
+            if let gross = gross {
+                Text("≈ \(settings.formatMoney(gross)) brut, sans majoration").font(.subheadline)
+            }
+        }
+    }
+
+    private func replies(_ offered: EchBusy, constraints: EchConstraints) -> some View {
         let calendar: Calendar = Calendar.current
         let when: String = DonneesText.dayTitle(offered.start, calendar: calendar)
         // Première heure libre : après le dernier empêchement qui chevauche le créneau.
         let freeFrom: Date? = constraints.all.filter { $0.start < offered.end && offered.start < $0.end }.map { $0.end }.max()
-        return PLTCard {
+        return DOFlowLayout {
             ShareLink(item: EchOfferParser.accept(day: when, hours: "de \(HorText.span(offered.start, offered.end))")) {
                 Label("Répondre oui", systemImage: "hand.thumbsup")
             }
@@ -135,14 +168,8 @@ struct EchOfferView: View {
                     Label("Contre-proposer", systemImage: "arrow.uturn.right")
                 }
             }
-            Toggle("C'est un remplacement", isOn: $isReplacement)
-            Button("J'ai accepté : ajouter au planning") { confirming = true }
-                .buttonStyle(.pltSecondary)
         }
-        .confirmationDialog(conflict ? "Ce créneau chevauche autre chose. Ajouter quand même ?" : "Ajouter ce créneau prévu ?",
-                            isPresented: $confirming, titleVisibility: .visible) {
-            Button("Ajouter") { apply(offered) }
-        }
+        .buttonStyle(.pltText)
     }
 
     private func apply(_ offered: EchBusy) {

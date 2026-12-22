@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Combien de temps à l'avance chaque créneau a été annoncé.
 struct HorNoticeView: View {
     @AppStorage("plt.notice_check.days") private var days: Int = HorNoticeLaw.defaultWorkingDays
     @AppStorage("plt.notice_check.accepted") private var accepted: String = ""
@@ -12,28 +13,52 @@ struct HorNoticeView: View {
     private var calendar: Calendar { return Calendar.current }
 
     var body: some View {
-        PLTScreen(title: "Délai de prévenance") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
         .onAppear { received = HorStores.received.load(defaultValue: [:]) }
+        .toolSettings {
+            PLTCard {
+                PLTStepperRow("Mon repère", valueText: DonneesText.plural(days, "jour ouvré", "jours ouvrés"), value: $days, in: 1...30)
+            }
+        }
     }
 
-    @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         let shifts: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start > Date() && $0.source != "rotation" }
         let weeks: [Date] = HorNoticeRules.weeks(shifts, calendar: calendar)
-        if let contract = facts.contract(on: Date(), calendar: calendar), contract.weeklyHours >= HorNoticeLaw.fullTimeWeeklyHours {
-            PLTBanner(kind: .info, title: "Temps plein : ce délai vise le temps partiel, regarde ta convention.")
+        let isFullTime: Bool = (facts.contract(on: Date(), calendar: calendar)?.weeklyHours ?? 0) >= HorNoticeLaw.fullTimeWeeklyHours
+        return PLTHeroScreen(title: "Délai de prévenance") {
+            hero(shifts)
+        } content: {
+            if isFullTime {
+                PLTBanner(kind: .info, title: "Temps plein : ce délai vise le temps partiel, regarde ta convention.")
+            }
+            if weeks.isEmpty { HorImportButton() }
+            ForEach(weeks, id: \.self) { monday in
+                weekCard(monday, shifts: shifts)
+            }
+            reference
         }
-        if weeks.isEmpty {
-            HorNoPlanningCard(message: "Aucun créneau à venir.")
+    }
+
+    /// Le délai le plus court parmi les créneaux dont la réception est connue.
+    @ViewBuilder
+    private func hero(_ shifts: [ShiftFact]) -> some View {
+        let notices: [Int] = shifts.filter { !accepted.contains($0.id.uuidString) }.compactMap { (s: ShiftFact) -> Int? in
+            guard let date = receivedDate(PlanningRules.weekStart(for: s.start, calendar: calendar)) else { return nil }
+            return HorNoticeRules.workingDays(received: date, shiftStart: s.start, calendar: calendar)
         }
-        ForEach(weeks, id: \.self) { monday in
-            weekCard(monday, shifts: shifts)
+        if shifts.isEmpty {
+            ToolHeadline("Aucun créneau à venir")
+        } else if let shortest = notices.min() {
+            let short: Int = notices.filter { $0 < days }.count
+            PLTHeroFigure("\(shortest)", suffix: shortest > 1 ? "jours ouvrés au plus court" : "jour ouvré au plus court")
+            PLTHeroCaption(short == 0 ? "Tout est au-dessus de ton repère de \(days)"
+                           : "\(DonneesText.plural(short, "créneau", "créneaux")) sous ton repère de \(days)")
+        } else {
+            ToolHeadline("Date de réception inconnue")
         }
-        reference
     }
 
     private func receivedDate(_ monday: Date) -> Date? {
@@ -46,7 +71,7 @@ struct HorNoticeView: View {
     @ViewBuilder
     private func weekCard(_ monday: Date, shifts: [ShiftFact]) -> some View {
         let mine: [ShiftFact] = shifts.filter { PlanningRules.weekStart(for: $0.start, calendar: calendar) == monday }
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: HorText.week(monday))
             PLTListGroup {
                 receptionRow(monday)
@@ -118,16 +143,13 @@ struct HorNoticeView: View {
     // MARK: Repère
 
     private var reference: some View {
-        PLTCard {
-            PLTStepperRow("Mon repère", valueText: DonneesText.plural(days, "jour ouvré", "jours ouvrés"), value: $days, in: 1...30)
-            HStack {
-                DOMention(text: "À vérifier, relevé le \(HorNoticeLaw.checkedOn)",
-                          detail: "Temps partiel sans accord collectif : \(HorNoticeLaw.defaultWorkingDays) jours ouvrés (L3123-31). Un accord peut descendre à \(HorNoticeLaw.floorWorkingDays) (L3123-24). Il y a des exceptions : urgence, volontariat. Ce n'est pas un conseil juridique.")
-                if let url = URL(string: HorNoticeLaw.sourceURL) {
-                    Link("Source", destination: url)
-                        .font(.footnote.weight(.semibold))
-                        .frame(minWidth: 44, minHeight: 44)
-                }
+        HStack {
+            DOMention(text: "À vérifier, relevé le \(HorNoticeLaw.checkedOn)",
+                      detail: "Temps partiel sans accord collectif : \(HorNoticeLaw.defaultWorkingDays) jours ouvrés (L3123-31). Un accord peut descendre à \(HorNoticeLaw.floorWorkingDays) (L3123-24). Il y a des exceptions : urgence, volontariat. Ce n'est pas un conseil juridique.")
+            if let url = URL(string: HorNoticeLaw.sourceURL) {
+                Link("Source", destination: url)
+                    .font(.footnote.weight(.semibold))
+                    .frame(minWidth: 44, minHeight: 44)
             }
         }
     }

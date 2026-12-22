@@ -17,7 +17,8 @@ struct OnboardingPlaceStep: View {
     let onCreated: (OnboardingPlaceSummary) -> Void
     let onContinue: () -> Void
 
-    @State private var type: PlaceType = .taf
+    /// Nil tant que la première question n'a pas de réponse.
+    @State private var type: PlaceType? = nil
     @State private var name: String = ""
     @State private var isSaving: Bool = false
     @State private var errorMessage: String = ""
@@ -31,62 +32,63 @@ struct OnboardingPlaceStep: View {
         return name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    @ViewBuilder
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            if let place = created {
-                doneView(place)
-            } else {
-                formView
-            }
+        if let place = created {
+            doneView(place)
+        } else if !hasLocation {
+            OnboardingPage(symbol: "mappin.slash", kind: .warning, title: "Ton premier lieu",
+                           lead: "Sans localisation, ajoute-le plus tard depuis Lieux.", actionTitle: "Continuer", action: onContinue)
+        } else if let chosen = type {
+            nameView(chosen)
+        } else {
+            typeView
         }
     }
 
-    private var formView: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            OnboardingHero(symbol: "mappin.and.ellipse")
-            OnboardingTitle(title: "Ton premier lieu")
-
-            Picker("Type de lieu", selection: $type) {
-                Text("Mon taf").tag(PlaceType.taf)
-                Text("Ma fac ou mon lycée").tag(PlaceType.cours)
+    /// Première question : la réponse fait avancer, « Plus tard » laisse la découverte automatique.
+    private var typeView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                OnboardingHero(symbol: "mappin.and.ellipse", kind: .accent)
+                OnboardingTitle(title: "Tu es où, là ?")
+                PLTListGroup {
+                    PLTRow(symbol: "briefcase.fill", tone: .work, title: "Mon taf", showsChevron: true, action: { type = .taf })
+                    PLTRow(symbol: "graduationcap.fill", tone: .study, title: "Ma fac ou mon lycée", showsChevron: true,
+                           action: { type = .cours })
+                    PLTRow(symbol: "clock", title: "Ailleurs, je l'ajoute plus tard", showsChevron: true, showsSeparator: false,
+                           action: onContinue)
+                }
             }
-            .pickerStyle(.segmented)
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.vertical, Theme.Spacing.l)
+        }
+    }
 
+    private func nameView(_ chosen: PlaceType) -> some View {
+        OnboardingPage(symbol: chosen == .cours ? "graduationcap.fill" : "briefcase.fill", title: "Il s'appelle comment ?",
+                       actionTitle: isSaving ? "Recherche de ta position..." : "Ajouter ce lieu",
+                       isActionEnabled: trimmedName.count >= 2 && !isSaving, action: { save(chosen) }) {
             TextField("Nom du lieu", text: $name)
                 .focused($nameFocused)
                 .textInputAutocapitalization(.sentences)
                 .submitLabel(.done)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Nom du lieu")
-
-            if hasLocation {
-                Text("Placé là où tu es, zone de \(Int(PlaceRules.defaultRadius)) m.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            } else {
-                PLTBanner(kind: .info, title: "Sans localisation, ajoute-le plus tard depuis Lieux")
-            }
-
+            Text("Placé là où tu es, zone de \(Int(PlaceRules.defaultRadius)) m.")
+                .font(.footnote)
+                .foregroundStyle(palette.textSecondary)
             if !errorMessage.isEmpty {
                 PLTBanner(kind: .error, title: "Le lieu n'a pas pu être ajouté", message: errorMessage)
             }
-
-            VStack(spacing: Theme.Spacing.s) {
-                Button(isSaving ? "Recherche de ta position..." : "Ajouter ce lieu") {
-                    save()
-                }
-                .buttonStyle(.pltPrimary)
-                .disabled(!hasLocation || trimmedName.count < 2 || isSaving)
-                Button("Laisser la découverte automatique", action: onContinue)
-                    .buttonStyle(.pltSecondary)
-            }
+            Button(chosen == .cours ? "Ce n'est pas mes cours" : "Ce n'est pas mon taf") { type = nil }
+                .buttonStyle(.pltText)
+                .disabled(isSaving)
         }
     }
 
     private func doneView(_ place: OnboardingPlaceSummary) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            OnboardingHero(symbol: "checkmark", kind: .ok)
-            OnboardingTitle(title: "Lieu ajouté")
+        OnboardingPage(symbol: "checkmark", kind: .ok, title: "Lieu ajouté", actionTitle: "Continuer", action: onContinue) {
             PLTListGroup {
                 PLTRow(symbol: place.typeTitle == PlaceType.cours.title ? "graduationcap.fill" : "briefcase.fill",
                        tone: place.typeTitle == PlaceType.cours.title ? .study : .work,
@@ -94,14 +96,11 @@ struct OnboardingPlaceStep: View {
                        subtitle: "\(place.typeTitle), zone de \(Int(place.radius)) m",
                        showsSeparator: false)
             }
-            Button("Continuer", action: onContinue)
-                .buttonStyle(.pltPrimary)
         }
     }
 
-    private func save() {
+    private func save(_ chosenType: PlaceType) {
         let cleanName: String = trimmedName
-        let chosenType: PlaceType = type
         nameFocused = false
         errorMessage = ""
         isSaving = true
@@ -109,7 +108,7 @@ struct OnboardingPlaceStep: View {
             let coordinate: PermissionCoordinate? = await permissions.currentCoordinate()
             guard let coordinate = coordinate else {
                 isSaving = false
-                errorMessage = "Je n'arrive pas à te localiser. Essaie dehors ou plus tard, ou ajoute le lieu depuis Lieux."
+                errorMessage = "Position introuvable. Essaie dehors."
                 return
             }
             let place: Place = Place(name: cleanName, type: chosenType,

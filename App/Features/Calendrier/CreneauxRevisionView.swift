@@ -76,22 +76,29 @@ struct CreneauxRevisionView: View {
         let now: Date = Date()
         let slots: [StudySlot] = computeSlots(facts: facts, now: now)
         let groups: [DayGroup] = group(slots, now: now)
-        return PLTScreen(title: "Créneaux de révision") {
-            if let message = errorMessage {
-                PLTBanner(kind: .error, title: message)
-            }
+        let first: StudySlot? = slots.first
+        return PLTHeroScreen(title: "Créneaux de révision", tone: .neutral) {
             if modules.isActive("exam_mode") && ExamMode.isActive(now: now, calendar: calendar) {
-                PLTBanner(kind: .info, title: "Mode examens en cours")
+                PLTHeroCaption("Mode examens en cours")
             }
-            settingsCard
-            if groups.isEmpty {
+            if let first = first {
+                let label: String = StudySlotsRules.dayLabel(calendar.startOfDay(for: first.start), now: now, calendar: calendar)
+                PLTHeroFigure(Formatting.duration(minutes: first.minutes))
+                PLTHeroCaption("\(DonneesText.capitalized(DonneesText.ordinal(label))), \(PlanningSupport.range(start: first.start, end: first.end))")
+                Button("Réserver") { reserve(first) }
+                    .buttonStyle(.pltPrimary)
+            } else {
                 PLTEmptyState(symbol: "book",
                               title: "Aucun créneau libre",
                               message: "Rien d'assez long sur 7 jours.")
-            } else {
-                ForEach(groups) { (g: DayGroup) in
-                    daySection(g, now: now)
-                }
+            }
+        } content: {
+            if let message = errorMessage {
+                PLTBanner(kind: .error, title: message)
+            }
+            settingsCard
+            ForEach(groups) { (g: DayGroup) in
+                daySection(g, now: now)
             }
         }
     }
@@ -195,17 +202,11 @@ struct CreneauxRevisionView: View {
             PLTRow(title: "\(start) à \(end)",
                    subtitle: subtitle,
                    showsSeparator: false)
-            Button {
-                reserve(slot)
-            } label: {
-                Text("Réserver")
-                    .fixedSize()
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.accent)
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel("Réserver le créneau de \(start) à \(end)")
+            Button("Réserver") { reserve(slot) }
+                .buttonStyle(.pltText)
+                .fixedSize()
+                .padding(.trailing, Theme.Spacing.m)
+                .accessibilityLabel("Réserver le créneau de \(start) à \(end)")
         }
         .overlay(alignment: .bottom) {
             if showsSeparator {

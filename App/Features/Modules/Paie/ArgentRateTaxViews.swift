@@ -34,22 +34,19 @@ private struct ArgentTravelBody: View {
     var body: some View {
         let month: DateInterval = FactPeriods.month(ctx.now, calendar: ctx.calendar)
         let days: Int = ArgentTravel.workDays(ctx.job.sessions, in: month, calendar: ctx.calendar)
-        headline(month: month, days: days)
-        Picker("Mode", selection: $data.mode) {
-            ForEach(ArgentTravelMode.allCases, id: \.self) { (m: ArgentTravelMode) in
-                Text(m.title).tag(m)
+        let cost: Int? = ArgentTravel.monthlyCents(data, days: days)
+        FonctionPage(title: "Coût du trajet", hero: {
+            ReponseHero(label: "Trajets ce mois-ci", value: cost.map { money.text($0) } ?? "À remplir",
+                        note: cost.flatMap { netNote(cost: $0, month: month) } ?? DonneesText.plural(days, "jour travaillé", "jours travaillés"))
+            Picker("Mode", selection: $data.mode) {
+                ForEach(ArgentTravelMode.allCases, id: \.self) { (m: ArgentTravelMode) in
+                    Text(m.title).tag(m)
+                }
             }
-        }
-        .pickerStyle(.segmented)
-        form
-    }
-
-    @ViewBuilder
-    private func headline(month: DateInterval, days: Int) -> some View {
-        if let cost = ArgentTravel.monthlyCents(data, days: days) {
-            ArgentHeadline(label: "Trajets ce mois-ci", value: money.text(cost),
-                           note: netNote(cost: cost, month: month) ?? DonneesText.plural(days, "jour travaillé", "jours travaillés"))
-        }
+            .pickerStyle(.segmented)
+        }, content: {
+            form
+        })
     }
 
     private func netNote(cost: Int, month: DateInterval) -> String? {
@@ -158,30 +155,35 @@ private struct ArgentTrueRateBody: View {
     }
 
     var body: some View {
-        Picker("Période", selection: $months) {
-            Text("Ce mois").tag(1)
-            Text("3 mois").tag(3)
-            Text("Tout").tag(0)
-        }
-        .pickerStyle(.segmented)
-        if let r = result {
-            ArgentHeadline(label: "Ce que rapporte vraiment une heure", value: money.about(r.trueRateCents),
-                           note: "Contre " + money.text(r.contractRateCents) + " de net par heure travaillée.")
-            PLTListGroup {
-                PLTRow(title: "Net estimé", value: money.about(r.netCents))
-                PLTRow(title: "Frais et trajets", value: money.text(r.costCents))
-                PLTRow(title: "Heures travaillées", value: ArgentFormat.hours(r.workSeconds))
-                PLTRow(title: "Trajet et préparation", value: ArgentFormat.hours(r.extraSeconds), showsSeparator: false)
+        let r: ArgentTrueRate? = result
+        FonctionPage(title: "Vrai taux horaire", hero: {
+            ReponseHero(label: "Net d'une heure, tout compris", value: r.map { money.about($0.trueRateCents) } ?? "Aucune heure confirmée",
+                        note: r.map { "Contre " + money.text($0.contractRateCents) + " par heure travaillée" })
+            Picker("Période", selection: $months) {
+                Text("Ce mois").tag(1)
+                Text("3 mois").tag(3)
+                Text("Tout").tag(0)
             }
-        } else {
-            CTEmpty(symbol: "clock", title: "Aucune heure confirmée sur cette période")
-        }
-        PLTCard {
-            PLTStepperRow("Préparation ou attente par session", valueText: Formatting.duration(minutes: prepMinutes),
-                          value: $prepMinutes, in: 0...120, step: 5)
-        }
-        if modules.isActive("travel_cost") && modules.isActive("expenses") {
-            ArgentNote("Un trajet noté aussi dans tes frais compte deux fois.")
+            .pickerStyle(.segmented)
+        }, content: {
+            if let r = r { ticket(r) }
+            if modules.isActive("travel_cost") && modules.isActive("expenses") {
+                ArgentNote("Un trajet noté aussi dans tes frais compte deux fois.")
+            }
+        }, settings: {
+            PLTCard {
+                PLTStepperRow("Préparation ou attente par session", valueText: Formatting.duration(minutes: prepMinutes),
+                              value: $prepMinutes, in: 0...120, step: 5)
+            }
+        })
+    }
+
+    private func ticket(_ r: ArgentTrueRate) -> some View {
+        PLTTicket(resultLabel: "Par heure", result: money.about(r.trueRateCents)) {
+            PLTTicketLine(label: "Net estimé", value: money.about(r.netCents))
+            PLTTicketLine(label: "Frais et trajets", value: money.text(r.costCents))
+            PLTTicketLine(label: "Heures travaillées", value: ArgentFormat.hours(r.workSeconds))
+            PLTTicketLine(label: "Trajet et préparation", value: ArgentFormat.hours(r.extraSeconds))
         }
     }
 }
@@ -214,19 +216,23 @@ private struct ArgentTaxBody: View {
             year: year, job: ctx.job, config: ctx.config, base: ctx.base,
             closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period")), monthOffset: offset,
             now: ctx.now, calendar: ctx.calendar) + (data.otherCents[String(year)] ?? 0)
-        ArgentHeadline(label: "Salaires \(year) estimés", value: money.about(income),
-                       note: threshold > 0 ? "Sur un seuil de " + money.text(threshold) + "." : "Saisis le seuil de cette année.")
-        level(income: income, threshold: threshold)
-        form
-        sources(known)
+        let level: Int = ArgentTaxThreshold.level(incomeCents: income, thresholdCents: threshold)
+        FonctionPage(title: "Seuil fiscal", hero: {
+            ReponseHero(label: "Salaires \(year) estimés", value: money.about(income),
+                        note: threshold > 0 ? "Seuil " + money.text(threshold) : "Seuil de l'année à saisir")
+            if threshold > 0 {
+                PLTGauge(done: Double(income), target: Double(threshold),
+                         summary: money.about(income) + " sur un seuil de " + money.text(threshold))
+            }
+        }, content: {
+            banner(level)
+            form
+            sources(known)
+        })
     }
 
     @ViewBuilder
-    private func level(income: Int, threshold: Int) -> some View {
-        let level: Int = ArgentTaxThreshold.level(incomeCents: income, thresholdCents: threshold)
-        if threshold > 0 {
-            ProgressView(value: min(1, Double(income) / Double(threshold)))
-        }
+    private func banner(_ level: Int) -> some View {
         if level == 3 {
             PLTBanner(kind: .warning, title: "Seuil dépassé",
                       message: "Seule la partie au-dessus serait à déclarer.")

@@ -28,16 +28,13 @@ struct MorningBriefView: View {
     @State private var settings: QuoBriefSettings = QuoStores.brief.load(defaultValue: QuoBriefSettings())
 
     var body: some View {
-        PLTScreen(title: "Brief du matin") {
-            FactsReader { facts in
-                MorningBriefContent(facts: facts, settings: $settings)
-            }
+        FactsReader { facts in
+            MorningBriefContent(facts: facts, settings: $settings)
         }
     }
 }
 
 private struct MorningBriefContent: View {
-    @Environment(\.palette) private var palette
     let facts: AppFacts
     @Binding var settings: QuoBriefSettings
 
@@ -46,14 +43,26 @@ private struct MorningBriefContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            previewCard
+        PLTHeroScreen(title: "Brief du matin") {
+            preview
+        } content: {
+            if next == nil {
+                NavigationLink {
+                    PlanningImportView(week: Date())
+                } label: {
+                    Text("Importer un planning")
+                }
+                .buttonStyle(.pltPrimary)
+            }
             timeCard
             PLTCard {
                 Toggle("Sessions à confirmer", isOn: $settings.showsPending)
                     .frame(minHeight: 44)
                 Toggle("Taf prévu dans la semaine", isOn: $settings.showsWeekTotal)
                     .frame(minHeight: 44)
+            }
+            if next != nil {
+                DOMention(text: "Se met à jour quand tu ouvres l'app.")
             }
         }
         .onChange(of: settings) { (_: QuoBriefSettings, value: QuoBriefSettings) in
@@ -62,30 +71,18 @@ private struct MorningBriefContent: View {
         }
     }
 
+    /// Le prochain brief tel qu'il arrivera.
     @ViewBuilder
-    private var previewCard: some View {
+    private var preview: some View {
         if let reminder = next {
             let cal: Calendar = Calendar.current
-            PLTCard {
-                Text("Prochain brief : \(Formatting.dayTitle(reminder.date, calendar: cal)) à \(Formatting.clock(reminder.date, calendar: cal))")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                Text(reminder.body)
-                    .font(.title3.weight(.semibold))
-                Text("Ouvre l'app après un changement de planning, sinon le brief reste l'ancien.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
+            PLTHeroCaption(QuoText.sentenceCase(Formatting.dayTitle(reminder.date, calendar: cal)))
+            PLTHeroFigure(Formatting.clock(reminder.date, calendar: cal))
+            Text(reminder.body)
+                .font(.system(.title3, design: .rounded).weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
         } else {
-            PLTCard {
-                CTEmpty(symbol: "sun.max", title: "Rien de prévu ces 7 jours")
-                NavigationLink {
-                    PlanningImportView(week: Date())
-                } label: {
-                    Text("Importer un planning")
-                }
-                .buttonStyle(.pltPrimary)
-            }
+            ToolHeadline("Rien de prévu ces 7 jours")
         }
     }
 
@@ -122,11 +119,10 @@ struct DayAssistantView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Assistant de journée") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
+        .toolSettings { sensitivityCard }
     }
 
     private func content(_ facts: AppFacts) -> some View {
@@ -136,33 +132,18 @@ struct DayAssistantView: View {
         let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts, thresholdMinutes: threshold, now: now, calendar: cal)
             .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) }
         let story: String? = QuoDayStory.story(day: day, facts: facts, calendar: cal)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            dayPicker(day: day, calendar: cal)
-            PLTCard {
-                Text(story ?? "Rien de noté ce jour-là.")
-                    .font(.title3.weight(.semibold))
-                if odd.isEmpty && story != nil {
-                    Text("Rien d'inhabituel.")
-                        .font(.subheadline)
-                }
-            }
+        let title: String = dayOffset == 0 ? "Aujourd'hui" : QuoText.sentenceCase(Formatting.dayTitle(day, calendar: cal))
+        return PLTHeroScreen(title: "Assistant de journée") {
+            DOPeriodNav(title: title, previousLabel: "Jour précédent", nextLabel: "Jour suivant",
+                        canGoForward: dayOffset < 0, move: { dayOffset += $0 })
+            Text(story ?? "Rien de noté ce jour-là.")
+                .font(.system(.title2, design: .rounded).weight(.bold))
+                .fixedSize(horizontal: false, vertical: true)
+            if odd.isEmpty && story != nil { PLTHeroCaption("Rien d'inhabituel") }
+        } content: {
             ForEach(odd) { fact in
                 factCard(fact)
             }
-            sensitivityCard
-        }
-    }
-
-    private func dayPicker(day: Date, calendar: Calendar) -> some View {
-        HStack {
-            PLTIconButton(systemName: "chevron.left", label: "Jour précédent") { dayOffset -= 1 }
-            Spacer(minLength: 0)
-            Text(dayOffset == 0 ? "Aujourd'hui" : QuoText.sentenceCase(Formatting.dayTitle(day, calendar: calendar)))
-                .font(.headline)
-            Spacer(minLength: 0)
-            PLTIconButton(systemName: "chevron.right", label: "Jour suivant") { dayOffset += 1 }
-                .disabled(dayOffset >= 0)
-                .opacity(dayOffset >= 0 ? 0.3 : 1)
         }
     }
 
@@ -210,23 +191,29 @@ struct EndOfDayCountdownView: View {
     @State private var enabled: Set<Int> = QuoStores.countdownThresholds()
 
     var body: some View {
-        PLTScreen(title: "Fin de journée") {
-            FactsReader { facts in
-                EndOfDayCountdownContent(facts: facts, enabled: $enabled)
-            }
+        FactsReader { facts in
+            EndOfDayCountdownContent(facts: facts, enabled: $enabled)
         }
     }
 }
 
 private struct EndOfDayCountdownContent: View {
-    @Environment(\.palette) private var palette
     let facts: AppFacts
     @Binding var enabled: Set<Int>
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+        PLTHeroScreen(title: "Fin de journée", tone: facts.running?.activity.tone ?? .neutral) {
             TimelineView(.periodic(from: Date(), by: 30)) { timeline in
                 remaining(now: timeline.date)
+            }
+        } content: {
+            if isEndUnknown {
+                NavigationLink {
+                    PlanningImportView(week: Date())
+                } label: {
+                    Text("Ajouter ce créneau au planning")
+                }
+                .buttonStyle(.pltPrimary)
             }
             PLTCard {
                 Text("Me prévenir")
@@ -248,24 +235,37 @@ private struct EndOfDayCountdownContent: View {
                              set: { (isOn: Bool) in if isOn { enabled.insert(minutes) } else { enabled.remove(minutes) } })
     }
 
+    private var isEndUnknown: Bool {
+        guard let session = facts.running else { return false }
+        return QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: Calendar.current) == nil
+    }
+
     @ViewBuilder
     private func remaining(now: Date) -> some View {
-        let cal: Calendar = Calendar.current
         if let session = facts.running {
-            if let end = QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: cal) {
-                let left: Int = Int((end.date.timeIntervalSince(now) / 60).rounded(.up))
-                PLTCard {
-                    Text(left > 0 ? "Encore \(Formatting.duration(minutes: left))" : "C'est l'heure.")
-                        .font(.largeTitle.weight(.bold).monospacedDigit())
-                    Text("\(end.isPlanned ? "Fin prévue" : "D'habitude tu finis") vers \(Formatting.clock(end.date, calendar: cal)).")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                }
+            if let end = QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: Calendar.current) {
+                gauge(session, end: end, now: now)
             } else {
-                CTEmpty(symbol: "hourglass", title: "Fin inconnue, ajoute ce créneau au planning")
+                ToolHeadline("Fin inconnue")
             }
         } else {
-            CTEmpty(symbol: "hourglass", title: "Aucune session en cours")
+            ToolHeadline("Aucune session en cours")
+        }
+    }
+
+    /// De l'arrivée à la fin attendue : l'arc se remplit, le temps restant au centre.
+    private func gauge(_ session: SessionFact, end: QuoExpectedEnd, now: Date) -> some View {
+        let left: Int = Int((end.date.timeIntervalSince(now) / 60).rounded(.up))
+        let total: Double = max(1, end.date.timeIntervalSince(session.start) / 60)
+        let clock: String = Formatting.clock(end.date, calendar: Calendar.current)
+        let title: String = left > 0 ? Formatting.duration(minutes: left) : "C'est l'heure"
+        return PLTArcGauge(done: min(total, now.timeIntervalSince(session.start) / 60), target: total, tone: session.activity.tone,
+                           summary: left > 0 ? "Encore \(title), fin vers \(clock)" : "C'est l'heure, fin vers \(clock)") {
+            VStack(spacing: Theme.Spacing.xs) {
+                if left > 0 { PLTHeroCaption("Encore") }
+                PLTHeroFigure(title)
+                PLTHeroCaption(end.isPlanned ? "Fin prévue \(clock)" : "D'habitude vers \(clock)")
+            }
         }
     }
 }
@@ -276,10 +276,8 @@ struct DepartureChecklistView: View {
     @State private var picked: ActivityType? = nil
 
     var body: some View {
-        PLTScreen(title: "Avant de partir") {
-            FactsReader { facts in
-                DepartureChecklistContent(facts: facts, list: $list, picked: $picked)
-            }
+        FactsReader { facts in
+            DepartureChecklistContent(facts: facts, list: $list, picked: $picked)
         }
     }
 }
@@ -310,40 +308,41 @@ private struct DepartureChecklistContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+        let items: [String] = list.items(for: activity)
+        let checked: Int = items.filter { list.isChecked($0, day: day) }.count
+        return PLTHeroScreen(title: "Avant de partir") {
             Picker("Pour", selection: selection) {
                 Text("Taf").tag(ActivityType.work)
                 Text("Cours").tag(ActivityType.education)
             }
             .pickerStyle(.segmented)
-            itemsCard
+            if items.isEmpty {
+                ToolHeadline("Ta liste est vide")
+            } else if checked == items.count {
+                ToolHeadline("Tout est bon")
+                PLTSegmentBar(done: checked, total: items.count)
+            } else {
+                PLTHeroFigure("\(checked)", suffix: "/ \(items.count) prêts")
+                PLTSegmentBar(done: checked, total: items.count)
+            }
+        } content: {
+            if !items.isEmpty {
+                PLTCard {
+                    ForEach(items, id: \.self) { (item: String) in
+                        itemRow(item)
+                    }
+                }
+            }
             addCard
-            reminderCard
+        } bar: {
+            Button("Tout est bon") { list.checkAll(activity, day: day) }
+                .buttonStyle(.pltPrimary)
+                .disabled(items.isEmpty || checked == items.count)
         }
+        .toolSettings("Rappel") { reminderCard }
         .onChange(of: list) { (_: QuoChecklist, value: QuoChecklist) in
             QuoStores.checklist.save(value)
             Task { await QuotidienReminders.sync("departure_checklist", facts: facts) }
-        }
-    }
-
-    @ViewBuilder
-    private var itemsCard: some View {
-        let items: [String] = list.items(for: activity)
-        if items.isEmpty {
-            CTEmpty(symbol: "checklist", title: "Ta liste est vide")
-        } else {
-            PLTCard {
-                ForEach(items, id: \.self) { (item: String) in
-                    itemRow(item)
-                }
-                if list.isComplete(activity, day: day) {
-                    Text("Tout est bon, tu peux y aller.")
-                        .font(.headline)
-                } else {
-                    Button("Tout est bon") { list.checkAll(activity, day: day) }
-                        .buttonStyle(.pltPrimary)
-                }
-            }
         }
     }
 

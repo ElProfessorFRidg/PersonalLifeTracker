@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Prochain trajet "Pars à HH:MM" (section 35), affiché en tête de l'écran Trajet.
+/// Prochain trajet "Pars à HH:MM" (section 35), en grand dans la tête de l'écran Trajet.
 struct PartirMaintenantCard: View {
     let facts: AppFacts
     let shifts: [TravelShift]
@@ -87,7 +87,9 @@ private struct PartirMaintenantContent: View {
         let leaveNow: Bool = now >= departure
         return Group {
             if onSite {
-                PLTBanner(kind: .info, title: "Tu es déjà sur place")
+                Text("Tu es déjà sur place")
+                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                    .foregroundStyle(palette.heroOn)
             } else {
                 card(estimate: estimate, departure: departure, late: late, leaveNow: leaveNow, margin: settings.marginMinutes)
             }
@@ -98,31 +100,32 @@ private struct PartirMaintenantContent: View {
     }
 
     private func card(estimate: TravelEstimate, departure: Date, late: Int, leaveNow: Bool, margin: Int) -> some View {
-        let title: String = leaveNow ? "Pars maintenant" : TravelDepartureRules.headline(departure: departure, calendar: calendar)
         let noun: String = shift.activity == .education ? "Cours" : "Poste"
         let arrival: Date = TravelDepartureRules.arrival(now: now, travelSeconds: estimate.seconds)
-        return PLTCard(isNow: leaveNow) {
-            HStack(spacing: Theme.Spacing.s) {
-                PLTChip(mode.title, kind: .neutral)
-                PLTChip(estimate.source.title, kind: .neutral)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            if leaveNow {
+                Text("Pars maintenant")
+                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                    .foregroundStyle(palette.heroOn)
+            } else {
+                PLTHeroCaption(calendar.isDate(departure, inSameDayAs: now) ? "Pars à" : "\(DonneesText.capitalized(DonneesText.dayTitle(departure, calendar: calendar))), pars à")
+                PLTHeroFigure(Formatting.clock(departure, calendar: calendar))
             }
-            Text(title)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(palette.textPrimary)
-            Text("\(noun) à \(Formatting.clock(shift.start, calendar: calendar)), \(placeName)\n\(TravelDepartureRules.minutesCeil(estimate.seconds)) min de trajet, \(margin) min de marge")
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
             if late > 0 && leaveNow {
                 Text(TravelDepartureRules.lateText(arrival: arrival, calendar: calendar))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.danger)
+                    .font(.headline)
+                    .foregroundStyle(palette.heroOver)
             }
+            Text("\(noun) à \(Formatting.clock(shift.start, calendar: calendar)), \(placeName)")
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(palette.heroOn)
+            PLTHeroCaption("\(TravelDepartureRules.minutesCeil(estimate.seconds)) min de trajet, \(margin) min de marge")
+            PLTHeroCaption("\(mode.title), \(estimate.source.title)")
             Button {
                 Task { await refresh(force: true) }
             } label: {
                 Label(isRefreshing ? "Calcul en cours" : "Recalculer", systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.pltSecondary)
             .disabled(isRefreshing)
         }
         .accessibilityElement(children: .contain)

@@ -9,20 +9,9 @@ struct PrivacyShieldView: View {
     @State private var failed: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Confidentialité") {
-            PLTCard {
-                Text("Mode démo")
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                Text("Affiche des exemples inventés. Tes données et la détection ne changent pas.")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
-                Button("Lancer le mode démo") { failed = !DemoStage.enter() }
-                    .buttonStyle(.pltPrimary)
-            }
-            if failed {
-                PLTBanner(kind: .error, title: "Le mode démo n'a pas pu démarrer", message: "Ferme puis rouvre l'app et réessaie.")
-            }
+        PLTHeroScreen(title: "Confidentialité") {
+            ToolHeadline(status)
+        } content: {
             PLTCard {
                 Toggle("Masquer dans le sélecteur d'apps", isOn: $hidesInSwitcher)
                     .tint(palette.accent)
@@ -31,17 +20,26 @@ struct PrivacyShieldView: View {
                     .tint(palette.accent)
                     .frame(minHeight: 44)
             }
-            Text("Une capture d'écran simple n'est pas masquée.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            DOMention(text: "Une capture d'écran simple n'est pas masquée.")
+            if failed {
+                PLTBanner(kind: .error, title: "Le mode démo n'a pas pu démarrer", message: "Ferme puis rouvre l'app et réessaie.")
+            }
+            DOMention(text: "Mode démo : exemples inventés", detail: "Tes données et la détection ne changent pas.")
+        } bar: {
+            Button("Lancer le mode démo") { failed = !DemoStage.enter() }
+                .buttonStyle(.pltPrimary)
         }
+    }
+
+    private var status: String {
+        if hidesInSwitcher && hidesOnCapture { return "Tes heures sont masquées" }
+        return hidesInSwitcher || hidesOnCapture ? "Masquées en partie" : "Rien n'est masqué"
     }
 }
 
 /// Écran `biometric_lock` : verrouiller l'app sans jamais s'enfermer dehors.
 @MainActor
 struct BiometricLockView: View {
-    @Environment(\.palette) private var palette
     @AppStorage(SecurityKeys.lockOn) private var isOn: Bool = false
     @AppStorage(SecurityKeys.lockDelay) private var delay: Int = 0
     @State private var isAvailable: Bool = true
@@ -49,21 +47,15 @@ struct BiometricLockView: View {
     @State private var message: String? = nil
 
     var body: some View {
-        PLTScreen(title: "Verrouillage") {
+        PLTHeroScreen(title: "Verrouillage") {
+            ToolHeadline(isOn && isAvailable ? "L'app est verrouillée quand tu pars" : "L'app s'ouvre sans rien demander")
+        } content: {
             if !isAvailable {
                 PLTBanner(kind: .warning, title: "Ton iPhone n'a pas de code",
                           message: "Ajoute-en un dans les réglages iOS pour verrouiller l'app.")
             }
             if let message = message {
                 PLTBanner(kind: .error, title: "Rien n'a changé", message: message)
-            }
-            PLTCard {
-                Text(isOn && isAvailable ? "L'app est verrouillée quand tu pars" : "L'app s'ouvre sans rien demander")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                Button(isOn ? "Désactiver le verrouillage" : "Activer le verrouillage") { toggle() }
-                    .buttonStyle(.pltPrimary)
-                    .disabled(isTesting || !isAvailable)
             }
             if isOn {
                 PLTCard {
@@ -74,9 +66,11 @@ struct BiometricLockView: View {
                     }
                 }
             }
-            Text("Tes raccourcis Siri marchent sans déverrouiller l'app.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            DOMention(text: "Tes raccourcis Siri marchent sans déverrouiller l'app.")
+        } bar: {
+            Button(isOn ? "Désactiver le verrouillage" : "Activer le verrouillage") { toggle() }
+                .buttonStyle(.pltPrimary)
+                .disabled(isTesting || !isAvailable)
         }
         .onAppear { isAvailable = DeviceAuth.isAvailable }
     }

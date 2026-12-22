@@ -1,0 +1,86 @@
+import Foundation
+
+/// Tout ce que l'Accueil affiche, calculé une fois par passage (30 s), jamais dans la vue qui bat la seconde.
+/// Les totaux ne comptent que les sessions confirmées, comme les Stats et la Paie.
+struct AccueilData {
+    /// Assez loin pour le prochain taf et les conflits avec les cours.
+    static let horizonDays: Int = ClassWorkRules.horizonDays
+
+    let now: Date
+    let calendar: Calendar
+    let facts: AppFacts
+    let slots: [AccueilSlot]
+    let segments: [DialSegment]
+    let summary: String
+    let work: ActivityDayTotal
+    let study: ActivityDayTotal
+    let idle: AccueilIdle
+    let week: AccueilWeek
+    let monthSeconds: Int
+    /// Net estimé du mois, nil sans module Paie ou sans taux.
+    let monthNetCents: Int?
+    /// Net estimé de la session en cours, nil si rien ne tourne ou si elle n'est pas confirmée.
+    let liveNetCents: Int?
+    let nextWork: AccueilSlot?
+    /// Premier taf posé sur un cours, pas encore tranché.
+    let conflict: ClassWorkConflict?
+
+    init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, now: Date, calendar: Calendar) {
+        self.now = now
+        self.calendar = calendar
+        self.facts = facts
+        let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: snapshot, active: active,
+                                                      from: calendar.startOfDay(for: now), days: AccueilData.horizonDays, calendar: calendar)
+        let slots: [AccueilSlot] = AccueilRules.slots(shifts: facts.shifts, classes: classes)
+        self.slots = slots
+        segments = AccueilRules.dial(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
+        summary = AccueilRules.dialSummary(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
+        let confirmed: [DaySessionInput] = facts.sessions.filter { $0.isConfirmed }.map { (s: SessionFact) -> DaySessionInput in
+            return DaySessionInput(id: s.id, start: s.start, end: s.end, activity: s.activity, chosenStart: s.chosenStart,
+                                   chosenEnd: s.chosenEnd, unpaid: s.unpaid)
+        }
+        let work: ActivityDayTotal = DaySummary.total(activity: .work, day: now, inputs: confirmed, base: facts.base, now: now, calendar: calendar)
+        let study: ActivityDayTotal = DaySummary.total(activity: .education, day: now, inputs: confirmed, base: facts.base, now: now, calendar: calendar)
+        self.work = work
+        self.study = study
+        idle = AccueilRules.idle(slots: slots, sessions: facts.sessions, workSeconds: work.seconds, studySeconds: study.seconds,
+                                 now: now, calendar: calendar)
+        week = AccueilRules.week(facts: facts, confirmed: confirmed, now: now, calendar: calendar)
+        monthSeconds = StatsAggregator.aggregate(period: .month, reference: now, inputs: confirmed, base: facts.base,
+                                                 now: now, calendar: calendar).workSeconds
+        nextWork = slots.first(where: { $0.activity == .work && $0.start > now })
+        conflict = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
+            .first(where: { !snapshot.decidedConflicts.contains($0.id) })
+
+        let job: ArgentJob = active.contains("pay") ? ArgentJob.from(facts: facts, now: now, calendar: calendar) : ArgentJob()
+        if job.hasRate {
+            let config: ArgentConfig = ArgentConfig.load(facts: facts, job: job)
+            monthNetCents = ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: facts.base,
+                                                   interval: FactPeriods.month(now, calendar: calendar), now: now, calendar: calendar).netCents
+            liveNetCents = ArgentLive.gain(job: job, config: config, base: facts.base, now: now, calendar: calendar)?.netCents
+        } else {
+            monthNetCents = nil
+            liveNetCents = nil
+        }
+    }
+
+    var nowHour: Double {
+        return DialMath.hour(of: now, day: now, calendar: calendar)
+    }
+
+    /// Nom du lieu d'un créneau, sinon sa matière, sinon son type.
+    func name(_ slot: AccueilSlot) -> String {
+        if let place = facts.place(slot.placeID)?.name, !place.isEmpty, slot.label.isEmpty { return place }
+        return slot.label.isEmpty ? slot.activity.title : slot.label
+    }
+
+    /// Vrai quand le cadran montre déjà ce créneau : inutile de le répéter plus bas.
+    func isOnDial(_ slot: AccueilSlot, isRunning: Bool) -> Bool {
+        guard !isRunning, case .next(let shown) = idle else { return false }
+        return shown == slot
+    }
+
+    func isHoliday(_ slot: AccueilSlot) -> Bool {
+        return SchoolCalendarRules.isPublicHoliday(slot.start, calendar: calendar)
+    }
+}

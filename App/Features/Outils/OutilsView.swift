@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// Favoris de l'onglet Outils, gardés sur le téléphone.
 enum PinnedTools {
@@ -22,98 +23,139 @@ enum PinnedTools {
     }
 }
 
-/// Onglet Outils : recherche, favoris, puis les thèmes repliés. « Modifier » choisit les favoris.
+/// Onglet Outils : recherche, la fonction la plus utile maintenant en grand, les favoris en tuiles, puis les thèmes repliés.
 struct OutilsView: View {
     @Environment(ModuleStore.self) private var modules
+    @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @AppStorage(PinnedTools.key) private var pinnedRaw: String = PinnedTools.defaultRaw
     @State private var query: String = ""
     @State private var isEditing: Bool = false
     @State private var openThemes: Set<String> = []
-
-    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 150), spacing: Theme.Spacing.s)]
+    @State private var visit: Int = 0
+    @State private var cache: OutilsCache = OutilsCache()
 
     private var isSearching: Bool {
         return !query.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    private func usable(_ list: [ModuleDefinition]) -> [ModuleDefinition] {
-        return list.filter { modules.isActive($0.id) && ModuleScreens.hasScreen($0.id) }
+    private var motion: Animation? {
+        return reducesAnimations || reducesMotion ? nil : .spring(duration: 0.3)
     }
+
+    var body: some View {
+        FactsReader { facts in
+            screen(facts, board: cache.board(facts: facts, modules: modules, visit: visit, money: { settings.formatMoney($0) }))
+        }
+        // Au retour d'un écran, un réglage a pu changer une valeur.
+        .onAppear { visit += 1 }
+    }
+
+    private func screen(_ facts: AppFacts, board: OutilsBoard) -> some View {
+        PLTHeroScreen(title: "Outils", isRoot: true, tone: board.running?.tone ?? .neutral) {
+            titleLine
+            ToolSearchField(placeholder: "Chercher un outil, une session, un lieu", query: $query)
+        } content: {
+            if isSearching {
+                OutilsSearchResults(query: query, board: board, items: searchItems(facts))
+            } else {
+                favorites(board)
+                sections(board)
+                allFeaturesLink
+            }
+        }
+    }
+
+    private var titleLine: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            ToolHeadline("Outils")
+            NavigationLink {
+                ReglagesView()
+            } label: {
+                PLTHeroIcon(systemName: "slider.horizontal.3")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Réglages")
+        }
+    }
+
+    /// Une fonction coupée sort de la recherche, la recherche dans les données aussi.
+    private func searchItems(_ facts: AppFacts) -> [BLSearchItem] {
+        return modules.isActive("search") ? cache.items(facts: facts) : []
+    }
+
+    // MARK: Favoris
 
     private func isPinned(_ id: String) -> Bool {
         return PinnedTools.decode(pinnedRaw).contains(id)
     }
 
     private func togglePin(_ id: String) {
-        pinnedRaw = PinnedTools.toggled(id, in: pinnedRaw)
-    }
-
-    var body: some View {
-        let groups: [ModuleCatalog.Group] = ModuleCatalog.groups(query: query)
-            .map { ModuleCatalog.Group(theme: $0.theme, modules: usable($0.modules)) }
-            .filter { !$0.modules.isEmpty }
-        let pinned: [ModuleDefinition] = usable(PinnedTools.decode(pinnedRaw).compactMap { ModuleRegistry.definition(for: $0) })
-        return PLTScreen(title: "Outils", hidesNavigationBar: true) {
-            PLTRootHeader(eyebrow: "Tes fonctions", title: "Outils")
-            searchField
-            if !isSearching {
-                favorites(pinned)
-            }
-            if groups.isEmpty {
-                PLTEmptyState(symbol: "magnifyingglass", title: isSearching ? "Rien à ce nom" : "Aucun outil actif",
-                              message: "Il est peut-être coupé.")
-            } else {
-                themes(groups)
-            }
-            allFeaturesLink
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(palette.textSecondary)
-                .accessibilityHidden(true)
-            TextField("Chercher un outil", text: $query)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(palette.textSecondary)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Effacer la recherche")
-            }
-        }
-        .padding(.leading, Theme.Spacing.m)
-        .frame(minHeight: 44)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-    }
-
-    // MARK: Favoris
-
-    private func favorites(_ pinned: [ModuleDefinition]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Favoris", actionTitle: isEditing ? "Terminé" : "Modifier", action: { isEditing.toggle() })
-            LazyVGrid(columns: columns, spacing: Theme.Spacing.s) {
-                ForEach(pinned) { (module: ModuleDefinition) in
-                    tile(module)
-                }
-            }
-        }
+        withAnimation(motion) { pinnedRaw = PinnedTools.toggled(id, in: pinnedRaw) }
     }
 
     @ViewBuilder
-    private func tile(_ module: ModuleDefinition) -> some View {
+    private func favorites(_ board: OutilsBoard) -> some View {
+        let ids: [String] = PinnedTools.decode(pinnedRaw)
+        let featuredID: String? = isEditing ? nil : OutilsValues.featured(pinned: ids, values: board.values, isRunning: board.running != nil,
+                                                                         nextClass: board.nextClass, now: Date())
+        let pinned: [ModuleDefinition] = ids.compactMap { (id: String) -> ModuleDefinition? in board.tools.first(where: { $0.id == id }) }
+            .filter { $0.id != featuredID }
+        if let module = board.tools.first(where: { $0.id == featuredID }), let value = board.values[module.id] {
+            featured(module, value: value)
+        }
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Favoris", actionTitle: isEditing ? "Terminé" : "Modifier",
+                             action: { withAnimation(motion) { isEditing.toggle() } })
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(pinned) { (module: ModuleDefinition) in
+                    tile(module, value: board.values[module.id])
+                }
+            }
+        }
+    }
+
+    private var columns: [GridItem] {
+        let one: GridItem = GridItem(.flexible(), spacing: 12)
+        return typeSize.isAccessibilitySize ? [one] : [one, one]
+    }
+
+    /// La tuile large : le chiffre en grand, dessiné quand il y a un avancement.
+    private func featured(_ module: ModuleDefinition, value: OutilsValue) -> some View {
+        NavigationLink {
+            ModuleScreenHost(moduleID: module.id)
+        } label: {
+            PLTCard(isNow: true, tone: value.activity?.tone ?? .neutral) {
+                HStack(spacing: Theme.Spacing.s) {
+                    Label(ModuleIcons.shortTitle(for: module), systemImage: ModuleIcons.symbol(for: module.id))
+                        .font(.headline)
+                    Spacer(minLength: Theme.Spacing.s)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                PLTHeroFigure(value.text)
+                PLTHeroCaption(value.caption)
+                if let done = value.done {
+                    PLTGauge(done: done, planned: value.planned, target: value.target, tone: value.activity?.tone ?? .neutral,
+                             summary: "\(value.text) \(value.caption)")
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu { pinButton(module) }
+    }
+
+    @ViewBuilder
+    private func tile(_ module: ModuleDefinition, value: OutilsValue?) -> some View {
         if isEditing {
             Button {
                 togglePin(module.id)
             } label: {
-                tileContent(module)
+                tileContent(module, value: nil)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Retirer \(ModuleIcons.shortTitle(for: module)) des favoris")
@@ -121,41 +163,43 @@ struct OutilsView: View {
             NavigationLink {
                 ModuleScreenHost(moduleID: module.id)
             } label: {
-                tileContent(module)
+                tileContent(module, value: value)
             }
             .buttonStyle(.plain)
             .contextMenu { pinButton(module) }
         }
     }
 
-    private func tileContent(_ module: ModuleDefinition) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            HStack {
-                icon(module)
+    private func tileContent(_ module: ModuleDefinition, value: OutilsValue?) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            HStack(alignment: .top) {
+                ToolGlyph(moduleID: module.id, tone: value?.activity?.tone ?? .accent)
                 Spacer(minLength: 0)
-                if isEditing {
-                    star(isOn: true)
-                }
+                if isEditing { star(isOn: true) }
             }
-            Text(ModuleIcons.shortTitle(for: module))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(palette.textPrimary)
-                .multilineTextAlignment(.leading)
-                .lineLimit(2)
+            Spacer(minLength: Theme.Spacing.s)
+            if let value = value {
+                Text(ModuleIcons.shortTitle(for: module))
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(1)
+                ToolFigure(value.text)
+                Text(value.caption)
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(2)
+            } else {
+                Text(ModuleIcons.shortTitle(for: module))
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(2)
+            }
         }
+        .multilineTextAlignment(.leading)
         .padding(Theme.Spacing.m)
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-        .contentShape(Rectangle())
-    }
-
-    private func icon(_ module: ModuleDefinition) -> some View {
-        Image(systemName: ModuleIcons.symbol(for: module.id))
-            .font(.body.weight(.semibold))
-            .foregroundStyle(palette.accent)
-            .frame(width: 36, height: 36)
-            .background(palette.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-            .accessibilityHidden(true)
+        .frame(maxWidth: .infinity, minHeight: 132, maxHeight: .infinity, alignment: .topLeading)
+        .modifier(PLTGroupBackground(color: palette.surface))
+        .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
     }
 
     private func star(isOn: Bool) -> some View {
@@ -176,30 +220,34 @@ struct OutilsView: View {
 
     // MARK: Thèmes
 
-    private func themes(_ groups: [ModuleCatalog.Group]) -> some View {
-        PLTListGroup {
-            ForEach(groups) { (group: ModuleCatalog.Group) in
-                themeHeader(group)
-                if isOpen(group) {
-                    ForEach(group.modules) { (module: ModuleDefinition) in
-                        toolRow(module)
+    @ViewBuilder
+    private func sections(_ board: OutilsBoard) -> some View {
+        ForEach(ModuleCatalog.sections.indices, id: \.self) { (index: Int) in
+            let groups: [ModuleCatalog.Group] = board.groups.filter { ModuleCatalog.sections[index].themes.contains($0.theme) }
+            if !groups.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    PLTSectionHeader(title: ModuleCatalog.sections[index].title)
+                    PLTListGroup {
+                        ForEach(groups) { (group: ModuleCatalog.Group) in
+                            themeHeader(group, isLast: group.id == groups.last?.id && !openThemes.contains(group.theme))
+                            if openThemes.contains(group.theme) {
+                                ForEach(group.modules) { (module: ModuleDefinition) in
+                                    toolRow(module, value: board.values[module.id],
+                                            isLast: group.id == groups.last?.id && module.id == group.modules.last?.id)
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-    private func isOpen(_ group: ModuleCatalog.Group) -> Bool {
-        return isSearching || openThemes.contains(group.theme)
-    }
-
-    private func themeHeader(_ group: ModuleCatalog.Group) -> some View {
-        let open: Bool = isOpen(group)
+    private func themeHeader(_ group: ModuleCatalog.Group, isLast: Bool) -> some View {
+        let open: Bool = openThemes.contains(group.theme)
         return Button {
-            if openThemes.contains(group.theme) {
-                openThemes.remove(group.theme)
-            } else {
-                openThemes.insert(group.theme)
+            withAnimation(motion) {
+                if open { openThemes.remove(group.theme) } else { openThemes.insert(group.theme) }
             }
         } label: {
             HStack(spacing: Theme.Spacing.s) {
@@ -208,31 +256,35 @@ struct OutilsView: View {
                     .foregroundStyle(palette.textPrimary)
                 Spacer(minLength: Theme.Spacing.s)
                 Text("\(group.modules.count)")
-                    .font(.subheadline.monospacedDigit())
+                    .font(.system(.body, design: .rounded).monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
-                Image(systemName: open ? "chevron.up" : "chevron.down")
+                Image(systemName: "chevron.down")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(palette.textSecondary)
+                    .rotationEffect(.degrees(open ? 180 : 0))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, Theme.Spacing.m)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(isSearching)
-        .overlay(alignment: .bottom) { DODivider() }
+        .overlay(alignment: .bottom) { if !isLast { DODivider() } }
         .accessibilityAddTraits(.isHeader)
         .accessibilityValue(open ? "Ouvert" : "Fermé")
     }
 
     @ViewBuilder
-    private func toolRow(_ module: ModuleDefinition) -> some View {
+    private func toolRow(_ module: ModuleDefinition, value: OutilsValue?, isLast: Bool) -> some View {
         if isEditing {
             Button {
                 togglePin(module.id)
             } label: {
-                toolRowContent(module)
+                HStack(spacing: 0) {
+                    PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), showsSeparator: false)
+                    star(isOn: isPinned(module.id)).padding(.trailing, Theme.Spacing.m)
+                }
+                .overlay(alignment: .bottom) { if !isLast { DODivider() } }
             }
             .buttonStyle(.plain)
             .accessibilityValue(isPinned(module.id) ? "Favori" : "Pas en favori")
@@ -240,36 +292,13 @@ struct OutilsView: View {
             NavigationLink {
                 ModuleScreenHost(moduleID: module.id)
             } label: {
-                toolRowContent(module)
+                PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), value: value?.text,
+                       showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.plain)
             .contextMenu { pinButton(module) }
             .accessibilityHint(module.summary)
         }
-    }
-
-    private func toolRowContent(_ module: ModuleDefinition) -> some View {
-        HStack(spacing: Theme.Spacing.m) {
-            icon(module)
-            Text(ModuleIcons.shortTitle(for: module))
-                .font(.body)
-                .foregroundStyle(palette.textPrimary)
-                .multilineTextAlignment(.leading)
-            Spacer(minLength: Theme.Spacing.s)
-            if isEditing {
-                star(isOn: isPinned(module.id))
-            } else {
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(palette.textTertiary)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, Theme.Spacing.m)
-        .padding(.vertical, Theme.Spacing.xs)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
-        .overlay(alignment: .bottom) { DODivider() }
     }
 
     private var allFeaturesLink: some View {
@@ -278,12 +307,132 @@ struct OutilsView: View {
             FonctionnalitesView()
         } label: {
             PLTListGroup {
-                PLTRow(symbol: "slider.horizontal.3", title: "Activer ou couper",
+                PLTRow(symbol: "switch.2", title: "Activer ou couper",
                        value: asleep == 0 ? nil : DonneesText.plural(asleep, "coupée", "coupées"),
                        showsChevron: true, showsSeparator: false)
             }
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Résultats : la meilleure fonction en grand, les autres, puis tes données.
+private struct OutilsSearchResults: View {
+    @Query private var sessions: [WorkSession]
+    @Query private var places: [Place]
+    let query: String
+    let board: OutilsBoard
+    let items: [BLSearchItem]
+
+    var body: some View {
+        let ids: Set<String> = Set(board.tools.map { $0.id })
+        let tools: [ModuleDefinition] = ModuleCatalog.ranked(query: query).filter { ids.contains($0.id) }
+        let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
+        let found: [BLSearchItem] = wantsData ? BilansSearch.search(query: query, items: items, limit: 20) : []
+        if let best = tools.first {
+            bestResult(best, value: board.values[best.id])
+        }
+        if tools.count > 1 {
+            others(Array(tools.dropFirst()))
+        }
+        if !found.isEmpty {
+            data(found)
+        }
+        if tools.isEmpty && found.isEmpty {
+            PLTCard { PLTEmptyState(symbol: "magnifyingglass", title: "Aucun résultat") }
+        }
+    }
+
+    private func bestResult(_ module: ModuleDefinition, value: OutilsValue?) -> some View {
+        NavigationLink {
+            ModuleScreenHost(moduleID: module.id)
+        } label: {
+            PLTCard(raised: true) {
+                HStack(spacing: Theme.Spacing.m) {
+                    ToolGlyph(moduleID: module.id)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                        Text(ModuleIcons.shortTitle(for: module))
+                            .font(.system(.title2, design: .rounded).weight(.bold))
+                            .multilineTextAlignment(.leading)
+                        if let value = value {
+                            Text("\(value.text) \(value.caption)")
+                                .font(.subheadline.monospacedDigit())
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(module.summary)
+    }
+
+    private func others(_ tools: [ModuleDefinition]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Fonctions")
+            PLTListGroup {
+                ForEach(tools) { (module: ModuleDefinition) in
+                    NavigationLink {
+                        ModuleScreenHost(moduleID: module.id)
+                    } label: {
+                        PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module),
+                               value: board.values[module.id]?.text, showsChevron: true, showsSeparator: module.id != tools.last?.id)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func data(_ found: [BLSearchItem]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Tes données")
+            PLTListGroup {
+                ForEach(found) { (item: BLSearchItem) in
+                    NavigationLink {
+                        destination(item)
+                    } label: {
+                        PLTRow(symbol: symbol(item.kind), title: item.title, subtitle: item.subtitle, showsChevron: true,
+                               showsSeparator: item.id != found.last?.id)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func symbol(_ kind: BLSearchItem.Kind) -> String {
+        switch kind {
+        case .session: return "clock"
+        case .place: return "mappin"
+        case .shift: return "calendar"
+        case .employer: return "building.2"
+        case .module: return "square.grid.2x2"
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ item: BLSearchItem) -> some View {
+        switch item.kind {
+        case .session(let id):
+            if let session = sessions.first(where: { $0.uid == id }) {
+                SessionDetailView(session: session)
+            }
+        case .place(let id):
+            if let place = places.first(where: { $0.uid == id }) {
+                LieuDetailView(place: place)
+            }
+        case .shift(let date):
+            PlanningJourView(day: date)
+        case .employer:
+            EmploiView()
+        case .module(let id):
+            ModuleScreenHost(moduleID: id)
+        }
     }
 }
 

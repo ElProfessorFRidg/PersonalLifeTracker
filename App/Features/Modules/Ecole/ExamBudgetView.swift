@@ -10,6 +10,10 @@ struct ExamBudgetView: View {
         FactsReader { (facts: AppFacts) in
             content(facts: facts)
         }
+        .toolSettings { settingsCard }
+        .onChange(of: settings) { (_: ExamBudgetSettings, value: ExamBudgetSettings) in
+            EcoleSnapshotLoader.saveBudget(value)
+        }
     }
 
     private func content(facts: AppFacts) -> some View {
@@ -23,46 +27,59 @@ struct ExamBudgetView: View {
         let budget: ExamBudget = ExamBudgetRules.budget(classMinutes: load.minutes, classDays: load.days, settings: settings)
         let work: Int = ExamBudgetRules.workMinutes(facts: facts, week: week, now: now, calendar: calendar)
         let contract: Int = Int(((facts.contract(on: now, calendar: calendar)?.weeklyHours ?? 0) * 60).rounded())
-        return PLTScreen(title: "Bac en approche") {
-            if ExamBudgetRules.isApproaching(snapshot.examPeriod, now: now, calendar: calendar) {
-                headline(budget: budget, work: work)
-                revisionLine(done: ExamBudgetRules.revisionDoneMinutes(facts: facts, week: week, now: now, calendar: calendar))
+        let isNear: Bool = ExamBudgetRules.isApproaching(snapshot.examPeriod, now: now, calendar: calendar)
+        return PLTHeroScreen(title: "Bac en approche") {
+            if isNear {
+                gauge(budget: budget, work: work)
+            } else {
+                ToolHeadline("Pas d'épreuves dans les 30 jours")
+            }
+        } content: {
+            if isNear {
                 contractBlock(contract: contract, budget: budget.workMinutes)
                 if load.minutes == 0 {
                     PLTBanner(kind: .warning, title: "Aucun cours connu cette semaine", message: "Rien n'est retiré pour les cours.")
                 }
+                revision(done: ExamBudgetRules.revisionDoneMinutes(facts: facts, week: week, now: now, calendar: calendar))
                 breakdown(budget)
             } else {
-                PLTEmptyState(symbol: "hourglass", title: "Pas d'épreuves dans les 30 jours",
-                              message: "Le budget de la semaine s'affiche à ce moment-là.")
                 NavigationLink {
                     ExamModeView()
                 } label: {
-                    PLTRow(symbol: "graduationcap", tone: .study, title: "Régler ma période",
-                           showsChevron: true, showsSeparator: false)
+                    Text("Régler ma période")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltPrimary)
             }
-            settingsCard
-        }
-        .onChange(of: settings) { (_: ExamBudgetSettings, value: ExamBudgetSettings) in
-            EcoleSnapshotLoader.saveBudget(value)
         }
     }
 
-    private func headline(budget: ExamBudget, work: Int) -> some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.s) {
-            StatTile(label: "Travail possible", value: DonneesText.glued(Formatting.duration(minutes: budget.workMinutes)),
-                     note: "cette semaine", tone: .work)
-            StatTile(label: "Fait et prévu", value: DonneesText.glued(Formatting.duration(minutes: work)),
-                     note: work > budget.workMinutes ? "au-dessus" : nil, tone: work > budget.workMinutes ? .danger : .neutral)
+    /// Travail fait et prévu face à ce que la semaine permet : « encore » ou « de trop », jamais les deux.
+    private func gauge(budget: ExamBudget, work: Int) -> some View {
+        let left: Int = budget.workMinutes - work
+        let total: String = Formatting.duration(minutes: budget.workMinutes)
+        let done: String = Formatting.duration(minutes: work)
+        return PLTArcGauge(done: Double(work), target: Double(budget.workMinutes), tone: .work,
+                           summary: "\(done) de travail fait et prévu sur \(total) possibles cette semaine") {
+            VStack(spacing: Theme.Spacing.xs) {
+                PLTHeroCaption(left >= 0 ? "Encore possible" : "De trop")
+                PLTHeroFigure(Formatting.duration(minutes: abs(left)))
+                PLTHeroCaption("\(done) sur \(total)")
+            }
         }
     }
 
-    private func revisionLine(done: Int) -> some View {
-        let target: String = DonneesText.glued(Formatting.duration(minutes: settings.revisionMinutesPerWeek))
-        return DOMention(text: "Révision : \(DonneesText.glued(Formatting.duration(minutes: done))) sur \(target)",
-                         detail: "Seules les sessions perso avec « révision » dans la note comptent.")
+    private func revision(done: Int) -> some View {
+        let target: Int = settings.revisionMinutesPerWeek
+        let text: String = "\(Formatting.duration(minutes: done)) sur \(Formatting.duration(minutes: target))"
+        return PLTCard {
+            HStack {
+                Text("Révision").font(.headline)
+                Spacer(minLength: Theme.Spacing.s)
+                DOInfoButton(title: "Révision", message: "Seules les sessions perso avec « révision » dans la note comptent.")
+            }
+            ToolFigure(text)
+            PLTProgressTrack(fraction: target > 0 ? Double(done) / Double(target) : 0, tone: .study, summary: "Révision, \(text)")
+        }
     }
 
     @ViewBuilder
@@ -78,7 +95,7 @@ struct ExamBudgetView: View {
     }
 
     private func breakdown(_ budget: ExamBudget) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Sur les 168 h de la semaine")
             PLTListGroup {
                 PLTRow(title: "Cours", value: Formatting.duration(minutes: budget.classMinutes))

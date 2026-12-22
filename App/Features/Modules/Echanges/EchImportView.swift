@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 
+/// Coller, ouvrir ou photographier un planning, vérifier, ajouter.
 struct EchShareImportView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -9,44 +10,49 @@ struct EchShareImportView: View {
     @State private var status: String? = nil
 
     var body: some View {
-        PLTScreen(title: "Importer un planning reçu") {
-            sources
-            if let status = status { Text(status).font(.footnote) }
-            preview
-        }
-    }
-
-    private var sources: some View {
-        PLTCard {
-            EchPasteBar { text in
-                if let text = text {
-                    load(text)
-                } else {
-                    status = "Fichier illisible ou trop gros."
-                }
+        PLTHeroScreen(title: "Importer un planning reçu") {
+            if events.isEmpty {
+                ToolHeadline(status ?? "Rien à importer pour l'instant")
+            } else {
+                PLTHeroFigure("\(events.count)", suffix: events.count > 1 ? "créneaux à vérifier" : "créneau à vérifier")
+                if let status = status { PLTHeroCaption(status) }
             }
-            DatePicker("Semaine du planning", selection: $week, displayedComponents: .date)
-            NavigationLink {
-                PlanningImportView(week: week)
-            } label: {
-                Label("Lire une photo", systemImage: "camera")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var preview: some View {
-        if !events.isEmpty {
-            PLTSectionHeader(title: "À vérifier avant d'ajouter")
-            PLTListGroup {
-                ForEach(events) { event in
-                    DOMenuRow(title: "\(HorText.day(event.start)), \(HorText.span(event.start, event.end))",
-                              subtitle: event.title.isEmpty ? nil : event.title) {
-                        Button("Ne pas importer", role: .destructive) { events.removeAll { $0.id == event.id } }
+        } content: {
+            PLTCard {
+                EchPasteBar { text in
+                    if let text = text {
+                        load(text)
+                    } else {
+                        status = "Fichier illisible ou trop gros."
                     }
                 }
+                DatePicker("Semaine du planning", selection: $week, displayedComponents: .date)
+                    .frame(minHeight: 44)
             }
-            Button("Ajouter \(DonneesText.plural(events.count, "créneau", "créneaux")) de taf") { apply() }.buttonStyle(.pltPrimary)
+            if !events.isEmpty { preview }
+        } bar: {
+            if events.isEmpty {
+                NavigationLink {
+                    PlanningImportView(week: week)
+                } label: {
+                    Label("Lire une photo", systemImage: "camera")
+                }
+                .buttonStyle(.pltPrimary)
+            } else {
+                Button("Ajouter \(DonneesText.plural(events.count, "créneau", "créneaux")) de taf") { apply() }
+                    .buttonStyle(.pltPrimary)
+            }
+        }
+    }
+
+    private var preview: some View {
+        PLTListGroup {
+            ForEach(events) { event in
+                DOMenuRow(title: "\(HorText.day(event.start)), \(HorText.span(event.start, event.end))",
+                          subtitle: event.title.isEmpty ? nil : event.title) {
+                    Button("Ne pas importer", role: .destructive) { events.removeAll { $0.id == event.id } }
+                }
+            }
         }
     }
 
@@ -60,7 +66,7 @@ struct EchShareImportView: View {
             if read.events.isEmpty { read = message(text) }
         }
         events = read.events
-        status = read.events.isEmpty ? "Je n'ai trouvé aucun créneau daté."
+        status = read.events.isEmpty ? "Aucun créneau daté trouvé"
             : "\(DonneesText.plural(read.events.count, "créneau lu", "créneaux lus")), \(DonneesText.plural(read.skipped, "élément ignoré", "éléments ignorés"))."
     }
 

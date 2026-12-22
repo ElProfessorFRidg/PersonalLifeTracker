@@ -1,14 +1,13 @@
 import SwiftUI
 
+/// Semaines d'un mois : prévu et fait. Deux semaines choisies se comparent.
 struct HorArchiveView: View {
     @State private var monthOffset: Int = 0
     @State private var picked: [Date] = []
 
     var body: some View {
-        PLTScreen(title: "Historique des plannings") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts.confirmedOnly)
         }
     }
 
@@ -32,27 +31,37 @@ struct HorArchiveView: View {
         return HorLoadRules.load(shifts: facts.shifts.filter { $0.activity == .work }, monday: monday, calendar: Calendar.current).total
     }
 
-    @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
-        let month: DateInterval = FactPeriods.month(Date(), calendar: Calendar.current, offset: monthOffset)
+        let calendar: Calendar = Calendar.current
+        let month: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: monthOffset)
         let weeks: [Date] = mondays(month).filter { !isEmpty($0, facts: facts) }
-        DOPeriodNav(title: DonneesText.capitalized(monthTitle(month.start)), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
-                    canGoForward: monthOffset < 0, move: { monthOffset += $0 })
-        if weeks.isEmpty {
-            PLTEmptyState(symbol: "calendar", title: "Rien ce mois-ci", message: "Ni planning, ni heure de taf.")
-        } else {
-            PLTListGroup {
-                ForEach(weeks, id: \.self) { monday in
-                    PLTRow(symbol: picked.contains(monday) ? "checkmark.circle.fill" : "circle",
-                           title: HorText.week(monday), subtitle: summary(monday, facts: facts),
-                           action: { toggle(monday) })
-                        .accessibilityAddTraits(picked.contains(monday) ? [.isSelected] : [])
-                }
+        let total: Int = facts.minutes(in: month, activity: .work, now: Date(), calendar: calendar)
+        return PLTHeroScreen(title: "Historique des plannings") {
+            DOPeriodNav(title: DonneesText.capitalized(monthTitle(month.start)), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
+                        canGoForward: monthOffset < 0, move: { monthOffset += $0 })
+            if weeks.isEmpty {
+                ToolHeadline("Rien ce mois-ci")
+            } else {
+                PLTHeroFigure(Formatting.duration(minutes: total), suffix: "de taf fait")
+            }
+        } content: {
+            if !weeks.isEmpty { weekList(weeks, facts: facts) }
+            if picked.count == 2 { comparison(facts) }
+            ForEach(picked, id: \.self) { monday in
+                detail(monday, facts: facts)
             }
         }
-        if picked.count == 2 { comparison(facts) }
-        ForEach(picked, id: \.self) { monday in
-            detail(monday, facts: facts)
+    }
+
+    private func weekList(_ weeks: [Date], facts: AppFacts) -> some View {
+        PLTListGroup {
+            ForEach(weeks, id: \.self) { monday in
+                PLTRow(symbol: picked.contains(monday) ? "checkmark.circle.fill" : "circle",
+                       title: HorText.week(monday), subtitle: summary(monday, facts: facts),
+                       showsSeparator: monday != weeks.last,
+                       action: { toggle(monday) })
+                    .accessibilityAddTraits(picked.contains(monday) ? [.isSelected] : [])
+            }
         }
     }
 
@@ -75,17 +84,25 @@ struct HorArchiveView: View {
         let sorted: [Date] = picked.sorted()
         let gap: Int = done(sorted[1], facts: facts) - done(sorted[0], facts: facts)
         let sign: String = gap < 0 ? "- " : "+ "
-        return StatTile(label: "Taf fait, seconde semaine contre première", value: gap == 0 ? "Pareil" : sign + Formatting.duration(minutes: abs(gap)), tone: .work)
+        return PLTCard(raised: true) {
+            Text("Taf fait, seconde semaine contre première").font(.subheadline)
+            ToolFigure(gap == 0 ? "Pareil" : sign + Formatting.duration(minutes: abs(gap)))
+        }
     }
 
     private func detail(_ monday: Date, facts: AppFacts) -> some View {
-        let shifts: [ShiftFact] = facts.shifts(in: FactPeriods.week(monday, calendar: Calendar.current))
+        let calendar: Calendar = Calendar.current
+        let shifts: [ShiftFact] = facts.shifts(in: FactPeriods.week(monday, calendar: calendar))
         return PLTCard {
             Text(HorText.week(monday)).font(.headline)
-            if shifts.isEmpty { Text("Aucun créneau prévu.").font(.subheadline) }
+            if shifts.isEmpty {
+                Text("Aucun créneau prévu.").font(.subheadline)
+            } else {
+                HorMiniWeek(slots: shifts.map { HorPatternRules.slot(for: $0, calendar: calendar) })
+            }
             ForEach(shifts) { s in
                 Text("\(HorText.day(s.start)) : \(HorText.span(s.start, s.end)) (\(s.activity.title))")
-                    .font(.subheadline)
+                    .font(.subheadline.monospacedDigit())
             }
             ShareLink(item: export(monday, shifts: shifts, facts: facts)) {
                 Label("Partager le résumé", systemImage: "square.and.arrow.up")

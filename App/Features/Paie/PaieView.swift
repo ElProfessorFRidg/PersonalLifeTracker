@@ -43,15 +43,29 @@ enum PaieFormat {
     }
 }
 
-/// Écran Paie (sections 20 et 69, prototype 52_paie.html). Poussé depuis Emploi, sans argument.
-/// Tous les montants sont des estimations d'après les sessions de taf et les taux saisis.
+/// Écran Paie, ouvert depuis Outils, Emploi ou une fonction. Stats montre la même page dans son troisième onglet.
 struct PaieView: View {
+    var body: some View {
+        PaiePage(isRoot: false, tone: .neutral) { EmptyView() }
+    }
+
+    static func firstOfMonth(_ date: Date) -> Date {
+        let cal: Calendar = Calendar.current
+        let comps: DateComponents = cal.dateComponents([.year, .month], from: date)
+        return cal.date(from: comps) ?? date
+    }
+}
+
+/// Page Paie (sections 20 et 69) : le net du mois en grand, sa courbe, le ticket du calcul, puis taux, convention et exports.
+/// Tous les montants sont des estimations d'après les sessions de taf et les taux saisis.
+struct PaiePage<Top: View>: View {
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
     @Query(sort: \Contract.startDate, order: .reverse) private var contracts: [Contract]
     @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
+    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
 
     @AppStorage(PayPreferences.Key.netRatio) private var netRatioStored: Double = PayPreferences.defaultNetRatio
     @AppStorage(PayPreferences.Key.hideAmounts) private var hideAmounts: Bool = false
@@ -66,76 +80,33 @@ struct PaieView: View {
     @State private var csvURL: URL? = nil
     @State private var exportFailed: Bool = false
 
-    private var calendar: Calendar { return Calendar.current }
+    private let isRoot: Bool
+    private let tone: PLTTone
+    private let top: Top
 
-    static func firstOfMonth(_ date: Date) -> Date {
-        let cal: Calendar = Calendar.current
-        let comps: DateComponents = cal.dateComponents([.year, .month], from: date)
-        return cal.date(from: comps) ?? date
+    /// `top` : ce que Stats pose au-dessus du montant (titre et sélecteur).
+    init(isRoot: Bool, tone: PLTTone, @ViewBuilder top: () -> Top) {
+        self.isRoot = isRoot
+        self.tone = tone
+        self.top = top()
     }
+
+    private var calendar: Calendar { return Calendar.current }
 
     // MARK: Données
 
     private var selectedContract: Contract? {
-        if let uid = selectedContractUID {
-            for c in contracts where c.uid == uid { return c }
-        }
-        let today: Date = Date()
-        for c in contracts {
-            if let end = c.endDate {
-                if end >= today { return c }
-            } else {
-                return c
-            }
-        }
-        return contracts.first
+        if let uid = selectedContractUID, let found = contracts.first(where: { $0.uid == uid }) { return found }
+        return PaieMois.defaultContract(contracts, today: Date())
     }
 
-    private func entries(for contract: Contract) -> [PayRateEntry] {
-        var list: [PayRateEntry] = []
-        for r in payRates where r.contractUID == contract.uid {
-            list.append(PayRateEntry(effectiveDate: r.effectiveDate, hourlyGross: PayMath.decimal(r.hourlyGross)))
-        }
-        if list.isEmpty, let rate = contract.hourlyGrossRate, rate > 0 {
-            // Taux saisi sur le contrat, sans historique : il vaut depuis le début du contrat.
-            list.append(PayRateEntry(effectiveDate: contract.startDate, hourlyGross: PayMath.decimal(rate)))
-        }
-        return list
+    private func hasRate(_ contract: Contract) -> Bool {
+        return !PaieData.rateEntries(contract: contract, payRates: payRates).isEmpty
     }
 
-    private func inputs(for contract: Contract) -> [PaySessionInput] {
-        let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
-        var list: [PaySessionInput] = []
-        for s in sessions where s.activity == .work {
-            if !contract.placeUIDs.isEmpty {
-                guard let placeUID = s.place?.uid, contract.placeUIDs.contains(placeUID) else { continue }
-            }
-            list.append(PaySessionInput(id: s.uid, start: s.startDate, end: s.endDate,
-                                        chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed,
-                                        unpaid: unpaid[s.uid] ?? []))
-        }
-        return list
-    }
-
-    private var netRatioDecimal: Decimal {
-        return PayMath.decimal(PayPreferences.clampedRatio(netRatioStored))
-    }
-
-    private func computeResult(for contract: Contract) -> PayMonthResult {
-        let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
-        return PayCalculator.month(year: comps.year ?? 0, month: comps.month ?? 1,
-                                   sessions: inputs(for: contract), rates: entries(for: contract),
-                                   base: settings.calculationBase, netRatio: netRatioDecimal,
-                                   now: Date(), calendar: calendar)
-    }
-
-    private func computeDetail(for contract: Contract, context ctx: PaieRulesContext) -> PayDetailResult {
-        let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
-        return PayCalculator.monthDetail(year: comps.year ?? 0, month: comps.month ?? 1,
-                                         sessions: inputs(for: contract), rates: entries(for: contract),
-                                         base: settings.calculationBase, netRatio: netRatioDecimal,
-                                         rules: ctx.rules, premiums: ctx.premiums,
-                                         now: Date(), calendar: calendar)
+    private func compute(_ contract: Contract) -> PaieMois {
+        return PaieMois.compute(contract: contract, sessions: sessions, payRates: payRates, shifts: shifts, monthStart: monthStart,
+                                base: settings.calculationBase, netRatio: netRatioStored, now: Date(), calendar: calendar)
     }
 
     private var isCurrentMonth: Bool {
@@ -144,59 +115,58 @@ struct PaieView: View {
 
     private var showsAmountsToggle: Bool {
         guard modules.isActive("pay"), let c = selectedContract else { return false }
-        return !entries(for: c).isEmpty
+        return hasRate(c)
     }
 
-    private var amountsAreMasked: Bool { return hideAmounts && !revealed }
+    private var money: PaieMontants { return PaieMontants(settings: settings, isMasked: hideAmounts && !revealed) }
 
-    private func amount(_ cents: Int) -> String {
-        if amountsAreMasked { return "••••" }
-        return "≈\u{00A0}" + settings.formatMoney(PayMath.units(fromCents: cents))
-    }
+    private func amount(_ cents: Int) -> String { return money.about(cents) }
 
-    private func amountLabel(_ cents: Int) -> String {
-        if amountsAreMasked { return "Montant masqué. Touche deux fois pour l'afficher." }
-        return "environ " + settings.formatMoney(PayMath.units(fromCents: cents))
-    }
+    private var monthTitle: String { return PaieFormat.monthTitle(monthStart, calendar: calendar) }
 
     // MARK: Corps
 
     var body: some View {
-        PLTScreen(title: "Paie") {
-            content
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if showsAmountsToggle {
-                    Button {
-                        hideAmounts.toggle()
-                        revealed = false
-                    } label: {
-                        Image(systemName: hideAmounts ? "eye.slash.fill" : "eye.fill")
-                            .frame(width: 44, height: 44)
+        page
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    // Dans Stats, l'œil est à côté du titre.
+                    if showsAmountsToggle && !isRoot {
+                        Button {
+                            hideAmounts.toggle()
+                            revealed = false
+                        } label: {
+                            Image(systemName: hideAmounts ? "eye.slash.fill" : "eye.fill")
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(hideAmounts ? "Afficher les montants" : "Masquer les montants")
                     }
-                    .accessibilityLabel(hideAmounts ? "Afficher les montants" : "Masquer les montants")
                 }
             }
-        }
-        .sheet(item: $formRequest) { (request: PaieRateFormRequest) in
-            PaieTauxFormView(request: request)
-        }
-        .sheet(isPresented: $showCalc) {
-            calcSheet
-        }
+            .sheet(item: $formRequest) { (request: PaieRateFormRequest) in
+                PaieTauxFormView(request: request)
+            }
+            .sheet(isPresented: $showCalc) {
+                calcSheet
+            }
     }
 
     @ViewBuilder
-    private var content: some View {
+    private var page: some View {
+        if modules.isActive("pay"), let contract = selectedContract, hasRate(contract) {
+            estimate(compute(contract))
+        } else {
+            PLTHeroScreen(title: "Paie", isRoot: isRoot, tone: tone, hero: { top }, content: { missing })
+        }
+    }
+
+    /// Ce qui manque pour estimer la paie, avec le bouton qui le règle.
+    @ViewBuilder
+    private var missing: some View {
         if !modules.isActive("pay") {
             disabledSection
         } else if let contract = selectedContract {
-            if entries(for: contract).isEmpty {
-                noRateSection(contract)
-            } else {
-                estimateSections(contract)
-            }
+            noRateSection(contract)
         } else {
             noContractSection
         }
@@ -234,31 +204,28 @@ struct PaieView: View {
 
     // MARK: Estimation
 
-    private func estimateSections(_ contract: Contract) -> some View {
-        let r: PayMonthResult = computeResult(for: contract)
-        let ctx: PaieRulesContext = PaieRulesContext.load(employer: contract.employer)
-        let d: PayDetailResult = computeDetail(for: contract, context: ctx)
+    private func estimate(_ mois: PaieMois) -> some View {
+        let r: PayMonthResult = mois.detail.month
         let key: String = "\(r.year)-\(r.month)-\(r.grossCents)-\(r.netCents)-\(r.retainedSeconds)-\(r.exactSeconds)-\(r.sessionCount)-\(r.doubtSessionCount)-\(settings.currencyCode)-\(settings.calculationBase.rawValue)"
-        return VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            if contracts.count > 1 {
-                contractPicker
-            }
+        return PLTHeroScreen(title: "Paie", isRoot: isRoot, tone: tone, hero: {
+            top
             monthNavigator
             if r.hasAnySession {
-                monthSection(r, d)
-                flagsSection(r)
-                minimumRateSection(r, ctx)
-                breakdownSection(r, d, ctx)
+                PaieNetHero(revealed: $revealed, mois: mois, settings: settings, monthTitle: monthTitle)
             } else {
-                emptyMonthSection(r)
+                ReponseHero(label: "Net estimé", value: "Aucune session")
             }
-            conventionSection(contract, ctx)
-            ratesSection(contract)
+        }, content: {
+            if contracts.count > 1 { contractPicker }
             if r.hasAnySession {
-                exportSection(r)
+                breakdownSection(mois)
             }
+            flagsSection(r)
+            minimumRateSection(r, mois.context)
+            conventionSection(mois.contract, mois.context)
+            if r.hasAnySession { exportSection(r) }
             sourcesSection
-        }
+        })
         .task(id: key) {
             prepareExports(r)
         }
@@ -267,44 +234,19 @@ struct PaieView: View {
     private var contractPicker: some View {
         let binding = Binding<UUID>(get: { selectedContract?.uid ?? UUID() },
                                     set: { selectedContractUID = $0 })
-        return HStack {
-            Text("Contrat")
-                .font(.body)
-                .foregroundStyle(palette.textPrimary)
-            Spacer(minLength: Theme.Spacing.s)
-            Picker("Contrat", selection: binding) {
+        return PLTCard {
+            PLTPickerRow("Contrat", selection: binding) {
                 ForEach(contracts) { (c: Contract) in
                     Text((c.employer?.name ?? "Sans employeur") + ", " + c.kind.title).tag(c.uid)
                 }
             }
-            .pickerStyle(.menu)
         }
-        .frame(minHeight: 44)
     }
 
     private var monthNavigator: some View {
-        HStack {
-            Button {
-                shiftMonth(-1)
-            } label: {
-                Image(systemName: "chevron.left")
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Mois précédent")
-            Spacer(minLength: Theme.Spacing.s)
-            Text(PaieFormat.monthTitle(monthStart, calendar: calendar))
-                .font(.headline)
-                .foregroundStyle(palette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: Theme.Spacing.s)
-            Button {
-                shiftMonth(1)
-            } label: {
-                Image(systemName: "chevron.right")
-                    .frame(width: 44, height: 44)
-            }
-            .disabled(isCurrentMonth)
-            .accessibilityLabel("Mois suivant")
+        DOPeriodNav(title: monthTitle, previousLabel: "Mois précédent", nextLabel: "Mois suivant",
+                    canGoForward: !isCurrentMonth) { (delta: Int) in
+            shiftMonth(delta)
         }
     }
 
@@ -315,116 +257,120 @@ struct PaieView: View {
         }
     }
 
-    private func emptyMonthSection(_ r: PayMonthResult) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            CTEmpty(symbol: "clock", title: "Aucune session de taf ce mois-ci")
-            if r.unconfirmedSessionCount > 0 {
-                PLTBanner(kind: .info,
-                          title: PaieFormat.plural(r.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"))
-            }
+    @ViewBuilder
+    private func flagsSection(_ r: PayMonthResult) -> some View {
+        if r.doubtSessionCount > 0 {
+            PLTBanner(kind: .warning,
+                      title: PaieFormat.plural(r.doubtSessionCount, "session est dans la zone de doute", "sessions sont dans la zone de doute"),
+                      message: "Heure exacte comptée en attendant ton choix.")
+        }
+        if r.liveSessionCount > 0 {
+            PLTBanner(kind: .info,
+                      title: "Session en cours comptée jusqu'à maintenant")
+        }
+        if r.unconfirmedSessionCount > 0 {
+            PLTBanner(kind: .info,
+                      title: PaieFormat.plural(r.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"))
+        }
+        if r.unratedSeconds > 0 {
+            PLTBanner(kind: .warning,
+                      title: "\(Formatting.duration(seconds: r.unratedSeconds)) sans taux",
+                      message: "Avant ton premier taux : pas comptées en euros.")
         }
     }
 
-    private func monthSection(_ r: PayMonthResult, _ d: PayDetailResult) -> some View {
-        let title: String = isCurrentMonth
-            ? "\(PaieFormat.monthTitle(monthStart, calendar: calendar)), au \(calendar.component(.day, from: Date()))"
-            : PaieFormat.monthTitle(monthStart, calendar: calendar)
-        // Espaces insécables : la durée ne se coupe pas entre deux lignes.
-        let hours: String = Formatting.duration(seconds: r.retainedSeconds).replacingOccurrences(of: " ", with: "\u{00A0}")
+    /// SMIC du mois affiché, ou celui saisi par toi.
+    private var monthSmic: Decimal? {
+        if smicOverride > 0 { return PayMath.decimal(smicOverride) }
+        return SmicReference.hourlyGross(on: monthStart, calendar: calendar)
+    }
+
+    private func smicWarning(_ rate: Decimal) -> String? {
+        guard let smic = monthSmic, rate < smic else { return nil }
+        return "Sous le SMIC (\(PaieFormat.rateText(smic, settings: settings))), à vérifier"
+    }
+
+    private func breakdownSection(_ mois: PaieMois) -> some View {
+        let d: PayDetailResult = mois.detail
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            HStack {
-                Text(title)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Theme.Spacing.s)
-                PLTChip("Estimation", kind: .doubt)
+            PLTTicket(resultLabel: "Net estimé", result: amount(d.netCents)) {
+                hoursAndRates(mois)
+                rulesAndPremiums(d, mois.context)
+                PLTTicketLine(label: "Brut estimé", value: amount(d.grossCents), isStrong: true)
+                Button { showCalc = true } label: {
+                    PaieTicketLien(label: "Net sur brut", value: "x " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Modifier")
             }
-            HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                PaieEstimateTile(label: "Brut estimé", value: amount(d.grossCents),
-                         note: "Sur \(hours)", tone: .work)
-                    .accessibilityLabel("Brut estimé, " + amountLabel(d.grossCents))
-                    .onTapGesture { if hideAmounts { revealed.toggle() } }
-                PaieEstimateTile(label: "Net estimé", value: amount(d.netCents),
-                         note: "Ratio \(PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored)))", tone: .accent)
-                    .accessibilityLabel("Net estimé, " + amountLabel(d.netCents))
-                    .onTapGesture { if hideAmounts { revealed.toggle() } }
+            ticketNotes(d, mois.context)
+        }
+    }
+
+    /// Heures et taux : toucher une ligne ouvre sa valeur.
+    @ViewBuilder
+    private func hoursAndRates(_ mois: PaieMois) -> some View {
+        let r: PayMonthResult = mois.detail.month
+        Button { showCalc = true } label: {
+            PaieTicketLien(label: r.base == .fullHours ? "Heures pleines" : "Heures exactes", value: Formatting.duration(seconds: r.retainedSeconds))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Modifier la base")
+        ForEach(0..<r.rateLines.count, id: \.self) { i in
+            let line: PayRateLine = r.rateLines[i]
+            NavigationLink {
+                PaieTauxView(contractUID: mois.contract.uid, contractStart: mois.contract.startDate)
+            } label: {
+                PaieTicketLien(label: r.rateLines.count > 1 ? "Taux brut, \(Formatting.duration(seconds: line.seconds))" : "Taux horaire brut",
+                               value: "x " + PaieFormat.rateText(line.hourlyGross, settings: settings), warning: smicWarning(line.hourlyGross))
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Text("Ta fiche de paie fait foi.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            .buttonStyle(.plain)
+            .accessibilityHint("Modifier les taux")
         }
     }
 
     @ViewBuilder
-    private func flagsSection(_ r: PayMonthResult) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if r.doubtSessionCount > 0 {
-                PLTBanner(kind: .warning,
-                          title: PaieFormat.plural(r.doubtSessionCount, "session est dans la zone de doute", "sessions sont dans la zone de doute"),
-                          message: "Heure exacte comptée en attendant ton choix.")
-            }
-            if r.liveSessionCount > 0 {
-                PLTBanner(kind: .info,
-                          title: "Session en cours comptée jusqu'à maintenant")
-            }
-            if r.unconfirmedSessionCount > 0 {
-                PLTBanner(kind: .info,
-                          title: PaieFormat.plural(r.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"))
-            }
-            if r.unratedSeconds > 0 {
-                PLTBanner(kind: .warning,
-                          title: "\(Formatting.duration(seconds: r.unratedSeconds)) sans taux",
-                          message: "Avant ton premier taux : pas comptées en euros.")
-            }
+    private func rulesAndPremiums(_ d: PayDetailResult, _ ctx: PaieRulesContext) -> some View {
+        ForEach(0..<d.rules.lines.count, id: \.self) { i in
+            let line: PayRuleLine = d.rules.lines[i]
+            PLTTicketLine(label: PaieRuleText.lineTitle(line, rules: ctx.rules) + ", " + Formatting.duration(seconds: line.seconds),
+                          value: amount(line.majorationCents))
+        }
+        ForEach(0..<d.premiums.lines.count, id: \.self) { i in
+            let line: PremiumLine = d.premiums.lines[i]
+            PLTTicketLine(label: "\(line.name), \(line.quantityText) (\(line.basis.title.lowercased()))", value: amount(line.cents))
         }
     }
 
-    private func breakdownSection(_ r: PayMonthResult, _ d: PayDetailResult, _ ctx: PaieRulesContext) -> some View {
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Comment je l'estime", actionTitle: "Détail du calcul", action: { showCalc = true })
-            PLTListGroup {
-                PLTRow(title: "Heures de taf",
-                       subtitle: r.base == .fullHours ? "Heures pleines" : "Heure exacte",
-                       value: Formatting.duration(seconds: r.retainedSeconds))
-                ForEach(0..<r.rateLines.count, id: \.self) { i in
-                    let line: PayRateLine = r.rateLines[i]
-                    PLTRow(title: "Taux horaire brut \(PaieFormat.rateText(line.hourlyGross, settings: settings))",
-                           subtitle: "\(Formatting.duration(seconds: line.seconds)) à ce taux",
-                           value: amount(line.grossCents))
-                }
-                ForEach(0..<d.rules.lines.count, id: \.self) { i in
-                    let line: PayRuleLine = d.rules.lines[i]
-                    PLTRow(title: PaieRuleText.lineTitle(line, rules: ctx.rules),
-                           subtitle: "\(Formatting.duration(seconds: line.seconds)) sur \(PaieFormat.rateText(line.hourlyGross, settings: settings)) de l'heure. Source : \(PaieRuleText.source(for: line, rules: ctx.rules))",
-                           value: amount(line.majorationCents))
-                }
-                ForEach(0..<d.premiums.lines.count, id: \.self) { i in
-                    let line: PremiumLine = d.premiums.lines[i]
-                    PLTRow(title: line.name,
-                           subtitle: "\(line.kind.title), \(line.quantityText), \(line.basis.title.lowercased())",
-                           value: amount(line.cents))
-                }
-                PLTRow(title: "Total brut estimé", value: amount(d.grossCents))
-                PLTRow(title: "Net estimé",
-                       subtitle: "Ratio \(PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored))), plus les primes nettes",
-                       value: amount(d.netCents),
-                       showsSeparator: false)
+    /// Sources des majorations, primes laissées de côté et règles inconnues.
+    @ViewBuilder
+    private func ticketNotes(_ d: PayDetailResult, _ ctx: PaieRulesContext) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            Text("Ta fiche de paie fait foi.")
+            ForEach(ruleSources(d, ctx), id: \.self) { (source: String) in
+                Text("Source : \(source)")
             }
             ForEach(0..<d.premiums.notCounted.count, id: \.self) { i in
                 Text("Prime non comptée, \(d.premiums.notCounted[i].name) : \(d.premiums.notCounted[i].reason)")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
-            if ctx.premiumsLoadFailed {
-                PLTBanner(kind: .warning, title: "Primes illisibles",
-                          message: "Elles ne sont pas comptées ici.")
             }
             Text(rulesFootnote(ctx))
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
+        .font(.footnote)
+        .foregroundStyle(palette.textSecondary)
+        if ctx.premiumsLoadFailed {
+            PLTBanner(kind: .warning, title: "Primes illisibles",
+                      message: "Elles ne sont pas comptées ici.")
+        }
+    }
+
+    /// Chaque source une seule fois.
+    private func ruleSources(_ d: PayDetailResult, _ ctx: PaieRulesContext) -> [String] {
+        var list: [String] = []
+        for line in d.rules.lines {
+            let source: String = PaieRuleText.source(for: line, rules: ctx.rules)
+            if !list.contains(source) { list.append(source) }
+        }
+        return list
     }
 
     private func rulesFootnote(_ ctx: PaieRulesContext) -> String {
@@ -458,7 +404,7 @@ struct PaieView: View {
 
     private func conventionSection(_ contract: Contract, _ ctx: PaieRulesContext) -> some View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Convention, primes et relevé")
+            PLTSectionHeader(title: "Règles et relevé")
             PLTListGroup {
                 if let employer = contract.employer {
                     NavigationLink {
@@ -486,6 +432,12 @@ struct PaieView: View {
                     .buttonStyle(.plain)
                 }
                 NavigationLink {
+                    PaieTauxView(contractUID: contract.uid, contractStart: contract.startDate)
+                } label: {
+                    PLTRow(symbol: "chart.line.uptrend.xyaxis", tone: .accent, title: "Historique des taux", showsChevron: true)
+                }
+                .buttonStyle(.plain)
+                NavigationLink {
                     PaieReleveView(contract: contract)
                 } label: {
                     PLTRow(symbol: "doc.text", tone: .accent, title: "Relevé d'heures",
@@ -496,30 +448,11 @@ struct PaieView: View {
         }
     }
 
-    // MARK: Taux
-
-    private func ratesSection(_ contract: Contract) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Taux horaires")
-            PLTListGroup {
-                NavigationLink {
-                    PaieTauxView(contractUID: contract.uid, contractStart: contract.startDate)
-                } label: {
-                    PLTRow(symbol: "chart.line.uptrend.xyaxis", tone: .accent,
-                           title: "Historique des taux",
-                           showsChevron: true,
-                           showsSeparator: false)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
     // MARK: Export
 
     private func exportSection(_ r: PayMonthResult) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Relevé du mois")
+            PLTSectionHeader(title: "Exports")
             if exportFailed {
                 PLTBanner(kind: .error, title: "Fichier pas préparé")
             }
@@ -576,12 +509,18 @@ struct PaieView: View {
         let smic = smicValue
         let date: String = PaieFormat.longDate(SmicReference.effectiveDate(calendar: calendar), calendar: calendar)
         let isStale: Bool = SmicReference.isOlderThanSixMonths(now: Date(), calendar: calendar)
-        let origin: String = smic.isOverride ? "Modifié par toi" : "Au \(date), \(SmicReference.sourceName)"
-        return PLTListGroup {
-            PLTRow(title: "SMIC horaire brut",
-                   subtitle: origin + (isStale ? ". Plus de 6 mois, à vérifier" : ". À vérifier"),
-                   value: PaieFormat.rateText(smic.hourlyGross, settings: settings),
-                   showsSeparator: false)
+        let origin: String = smic.isOverride ? "Modifié par toi" : "Au \(date)"
+        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            PLTListGroup {
+                PLTRow(title: "SMIC horaire brut",
+                       subtitle: origin + (isStale ? ". Plus de 6 mois, à vérifier" : ". À vérifier"),
+                       value: PaieFormat.rateText(smic.hourlyGross, settings: settings),
+                       showsSeparator: false)
+            }
+            if let url = URL(string: SmicReference.sourceURL) {
+                Link("Source : \(SmicReference.sourceName)", destination: url)
+                    .buttonStyle(.pltText)
+            }
         }
     }
 
@@ -597,62 +536,55 @@ struct PaieView: View {
     }
 
     private var calcSheet: some View {
-        let result: PayMonthResult? = selectedContract.map { computeResult(for: $0) }
+        let result: PayMonthResult? = selectedContract.map { compute($0).detail.month }
         return NavigationStack {
             PLTScreen(title: "Base et ratio") {
                 if let r = result {
                     PLTListGroup {
                         PLTRow(title: "Heures pleines",
-                               subtitle: r.base == .fullHours ? "Base utilisée ici" : nil,
                                value: Formatting.duration(seconds: r.fullHoursSeconds))
                         PLTRow(title: "Exact",
-                               subtitle: r.base == .exact ? "Base utilisée ici" : nil,
                                value: Formatting.duration(seconds: r.exactSeconds),
                                showsSeparator: false)
                     }
                 }
                 PLTCard {
+                    PLTPickerRow("Base de calcul", selection: Binding<CalculationBase>(get: { settings.calculationBase },
+                                                                                      set: { settings.calculationBase = $0 })) {
+                        ForEach(CalculationBase.allCases) { (b: CalculationBase) in
+                            Text(b.title).tag(b)
+                        }
+                    }
                     PLTStepperRow("Ratio net sur brut, indicatif",
                                   valueText: PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored)),
                                   value: ratioPercent, in: ratioRange)
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { showCalc = false }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("OK") { showCalc = false }
                 }
             }
         }
     }
 }
 
-
-/// Tuile "Brut estimé / Net estimé" du prototype : libellé en gras, gros montant, note.
-private struct PaieEstimateTile: View {
+/// Ligne de ticket qui s'ouvre d'un toucher : même mise en page que `PLTTicketLine`, avec un crayon.
+private struct PaieTicketLien: View {
     @Environment(\.palette) private var palette
     let label: String
     let value: String
-    let note: String
-    let tone: PLTTone
+    var warning: String? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            Text(label)
-                .font(.subheadline.weight(.semibold))
+        HStack(spacing: 0) {
+            PLTTicketLine(label: label, value: value, warning: warning)
+            Image(systemName: "pencil")
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.textSecondary)
-            Text(value)
-                .font(.title.weight(.bold).monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-            Text(note)
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+                .padding(.trailing, Theme.Spacing.m)
+                .accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(Theme.Spacing.m)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
     }
 }

@@ -3,7 +3,6 @@ import SwiftUI
 /// Détail d'une fonctionnalité : ce qu'elle fait, l'interrupteur, ce qu'il lui faut et ce qui se coupe avec elle.
 struct ModuleDetailView: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.palette) private var palette
 
     let moduleID: String
 
@@ -17,10 +16,15 @@ struct ModuleDetailView: View {
         if let module = definition {
             content(for: module)
         } else {
-            PLTScreen(title: "Fonctionnalité") {
-                PLTEmptyState(symbol: "questionmark.circle",
-                              title: "Je ne connais pas cette fonctionnalité.",
-                              message: "Choisis-en une autre dans la liste.")
+            PLTHeroScreen(title: "Fonctionnalité") {
+                ToolHeadline("Fonctionnalité inconnue")
+            } content: {
+                NavigationLink {
+                    FonctionnalitesView()
+                } label: {
+                    Text("Voir la liste")
+                }
+                .buttonStyle(.pltPrimary)
             }
         }
     }
@@ -34,28 +38,18 @@ struct ModuleDetailView: View {
         let dependents: [ModuleDefinition] = titles(of: ModuleRules.dependents(of: module.id))
         let missing: [ModuleDefinition] = titles(of: ModuleRules.missingRequirements(for: module.id, enabled: modules.enabledIDs))
         let isOn: Bool = module.isAvailable && modules.isEnabled(module.id)
-        return PLTScreen(title: module.isMandatory ? module.title : "Fonctionnalité") {
+        return PLTHeroScreen(title: module.isMandatory ? module.title : "Fonctionnalité") {
+            PLTHeroCaption("\(ModuleCatalog.theme(for: module.id)), \(statusText(module: module, isOn: isOn))")
+            ToolHeadline(module.title)
+        } content: {
             PLTCard {
-                HStack {
-                    PLTChip(ModuleCatalog.theme(for: module.id), kind: .neutral)
-                    Spacer(minLength: Theme.Spacing.s)
-                    Text(statusText(module: module, isOn: isOn))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(isOn ? palette.success : palette.textSecondary)
-                }
-                Text(module.title)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
                 Text(module.summary)
                     .font(.body)
-                    .foregroundStyle(palette.textSecondary)
-                if module.isMandatory {
-                    EmptyView()
-                } else {
+                if !module.isMandatory {
                     Toggle("Activer", isOn: switchBinding(for: module))
-                    .disabled(!module.isAvailable)
-                    .frame(minHeight: 44)
+                        .font(.headline)
+                        .disabled(!module.isAvailable)
+                        .frame(minHeight: 44)
                 }
             }
             if !missing.isEmpty && !module.isMandatory {
@@ -67,11 +61,9 @@ struct ModuleDetailView: View {
                 NavigationLink {
                     ModuleScreenHost(moduleID: module.id)
                 } label: {
-                    PLTListGroup {
-                        PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: "Ouvrir", showsChevron: true, showsSeparator: false)
-                    }
+                    Text("Ouvrir")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltPrimary)
             }
             relationSection(title: "Ce qu'il lui faut", items: requirements)
             relationSection(title: "Se coupe avec elle", items: dependents)
@@ -87,12 +79,13 @@ struct ModuleDetailView: View {
                 modules.setEnabled(request.moduleID, request.turnOn)
             }
             .presentationDetents([.medium, .large])
+            .presentationCornerRadius(Theme.Radius.sheet)
         }
     }
 
     private func statusText(module: ModuleDefinition, isOn: Bool) -> String {
-        if module.isMandatory { return "Toujours actif" }
-        return isOn ? "Activée" : "Coupée"
+        if module.isMandatory { return "toujours active" }
+        return isOn ? "activée" : "coupée"
     }
 
     private func switchBinding(for module: ModuleDefinition) -> Binding<Bool> {
@@ -111,7 +104,7 @@ struct ModuleDetailView: View {
     @ViewBuilder
     private func relationSection(title: String, items: [ModuleDefinition]) -> some View {
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            VStack(alignment: .leading, spacing: 12) {
                 PLTSectionHeader(title: title)
                 PLTListGroup {
                     ForEach(items) { (item: ModuleDefinition) in

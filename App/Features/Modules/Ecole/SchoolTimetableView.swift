@@ -20,22 +20,35 @@ struct SchoolTimetableView: View {
     private static let dayNames: [String] = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 
     var body: some View {
-        PLTScreen(title: "Emploi du temps") {
-            if let text = message {
-                PLTBanner(kind: .info, title: text)
-            }
-            upcomingSection
+        let hasCourses: Bool = !store.timetable.courses.isEmpty
+        let next: [CourseOccurrence] = Array(occurrences(days: 14).filter { $0.end > Date() }.prefix(6))
+        return PLTHeroScreen(title: "Emploi du temps") {
+            hero(next, hasCourses: hasCourses)
+        } content: {
+            if let text = message { ToolNote(text) }
+            upcomingSection(next)
             weekSection
+            if hasCourses {
+                Button("Mettre 2 semaines au planning") { sendToPlanning() }
+                    .buttonStyle(.pltSecondary)
+            }
+        } bar: {
+            DOAddButton(title: "Ajouter un cours") { showAdd = true }
+        }
+        .toolSettings {
             alternanceSection
-            actionsSection
+            Button("Importer un fichier .ics") { showFiles = true }
+                .buttonStyle(.pltSecondary)
+                .fileImporter(isPresented: $showFiles, allowedContentTypes: [UTType(filenameExtension: "ics") ?? UTType.data]) { result in
+                    importICS(result)
+                }
+            DOMention(text: "Les cours répétés d'un .ics ne sont pas repris.")
+            if let text = message { ToolNote(text) }
         }
         .sheet(isPresented: $showAdd) {
             SchoolCourseSheet { (course: SchoolCourse) in
                 store.update { (t: inout SchoolTimetable) in t.courses.append(course) }
             }
-        }
-        .fileImporter(isPresented: $showFiles, allowedContentTypes: [UTType(filenameExtension: "ics") ?? UTType.data]) { result in
-            importICS(result)
         }
         .confirmationDialog("Supprimer ce cours de la semaine type ?", isPresented: Binding<Bool>(
             get: { return pendingDelete != nil },
@@ -56,32 +69,35 @@ struct SchoolTimetableView: View {
             calendar: cal)
     }
 
+    /// Le prochain cours qui a vraiment lieu.
     @ViewBuilder
-    private var upcomingSection: some View {
-        let list: [CourseOccurrence] = Array(occurrences(days: 14).filter { $0.end > Date() }.prefix(6))
-        if store.timetable.courses.isEmpty {
-            PLTEmptyState(symbol: "book", title: "Pas encore de cours",
-                          message: "Répétés chaque semaine, hors vacances.",
-                          actionTitle: "Ajouter un cours", action: { showAdd = true })
+    private func hero(_ next: [CourseOccurrence], hasCourses: Bool) -> some View {
+        if let course = next.first(where: { !$0.isCancelled }) {
+            PLTHeroCaption(DonneesText.dayTitle(course.start, calendar: calendar))
+            PLTHeroFigure(Formatting.clock(course.start, calendar: calendar))
+            PLTHeroCaption("\(course.subject), jusqu'à \(Formatting.clock(course.end, calendar: calendar))")
         } else {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            ToolHeadline(hasCourses ? "Aucun cours dans les 14 jours" : "Pas encore de cours")
+        }
+    }
+
+    @ViewBuilder
+    private func upcomingSection(_ list: [CourseOccurrence]) -> some View {
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
                 PLTSectionHeader(title: "Prochains cours")
-                if list.isEmpty {
-                    DOMention(text: "Aucun cours dans les 14 jours.")
-                } else {
-                    PLTListGroup {
-                        ForEach(list) { (o: CourseOccurrence) in
-                            occurrenceRow(o)
-                        }
+                PLTListGroup {
+                    ForEach(list) { (o: CourseOccurrence) in
+                        occurrenceRow(o)
                     }
                 }
                 if list.contains(where: { $0.isCancelled }) && modules.isActive("study_slots") {
                     NavigationLink {
                         CreneauxRevisionView()
                     } label: {
-                        PLTRow(symbol: "book.fill", tone: .study, title: "Créneaux de révision", showsChevron: true, showsSeparator: false)
+                        Text("Créneaux de révision")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltSecondary)
                 }
             }
         }
@@ -94,23 +110,29 @@ struct SchoolTimetableView: View {
         }
     }
 
+    @ViewBuilder
     private var weekSection: some View {
         let sorted: [SchoolCourse] = store.timetable.courses.sorted { (a: SchoolCourse, b: SchoolCourse) -> Bool in
             return a.weekday != b.weekday ? a.weekday < b.weekday : a.startMinutes < b.startMinutes
         }
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if !sorted.isEmpty {
+        if !sorted.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
                 PLTSectionHeader(title: "Semaine type")
+                PLTCard { HorMiniWeek(slots: sorted.map { slot($0) }) }
                 PLTListGroup {
                     ForEach(sorted) { (c: SchoolCourse) in
                         DOMenuRow(title: c.subject, subtitle: describe(c)) {
                             Button("Supprimer", role: .destructive) { pendingDelete = c }
                         }
                     }
-                    PLTRow(symbol: "plus", title: "Ajouter un cours", showsSeparator: false, action: { showAdd = true })
                 }
             }
         }
+    }
+
+    private func slot(_ c: SchoolCourse) -> HorSlot {
+        return HorSlot(day: max(0, min(6, c.weekday - 1)), startMinutes: c.startMinutes, endMinutes: c.endMinutes,
+                       activity: ActivityType.education.rawValue)
     }
 
     private func describe(_ c: SchoolCourse) -> String {
@@ -151,18 +173,6 @@ struct SchoolTimetableView: View {
             if store.timetable.referenceWeekA != nil {
                 DOMention(text: "Les semaines de vacances comptent dans l'alternance.")
             }
-        }
-    }
-
-    private var actionsSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if !store.timetable.courses.isEmpty {
-                Button("Mettre 2 semaines au planning") { sendToPlanning() }
-                    .buttonStyle(.pltSecondary)
-            }
-            Button("Importer un fichier .ics") { showFiles = true }
-                .buttonStyle(.pltSecondary)
-            DOMention(text: "Les cours répétés d'un .ics ne sont pas repris.")
         }
     }
 
@@ -274,11 +284,11 @@ private struct SchoolCourseSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Matière", text: $subject)
-                    .frame(minHeight: 44)
-                Picker("Jour", selection: $weekday) {
+        ToolSheet("Nouveau cours", close: "Annuler") {
+            TextField("Matière", text: $subject)
+                .textFieldStyle(.plt)
+            PLTCard {
+                PLTPickerRow("Jour", selection: $weekday) {
                     Text("Lundi").tag(1)
                     Text("Mardi").tag(2)
                     Text("Mercredi").tag(3)
@@ -289,35 +299,29 @@ private struct SchoolCourseSheet: View {
                 }
                 DatePicker("Début", selection: $start, displayedComponents: [.hourAndMinute])
                 DatePicker("Fin", selection: $end, displayedComponents: [.hourAndMinute])
-                Picker("Semaine", selection: $week) {
-                    Text("Toutes").tag("all")
-                    Text("A").tag("A")
-                    Text("B").tag("B")
-                }
-                .pickerStyle(.segmented)
-                Picker("Lieu", selection: $placeUID) {
+                PLTPickerRow("Lieu", selection: $placeUID) {
                     Text("Aucun").tag(Optional<UUID>.none)
                     ForEach(places) { (p: Place) in
                         Text(p.name).tag(Optional<UUID>.some(p.uid))
                     }
                 }
             }
-            .navigationTitle("Nouveau cours")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") {
-                        onSave(SchoolCourse(subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
-                                            weekday: weekday, startMinutes: minutes(start), endMinutes: minutes(end),
-                                            week: week, placeUID: placeUID))
-                        dismiss()
-                    }
-                    .disabled(!isValid)
-                }
+            Picker("Semaine", selection: $week) {
+                Text("Toutes").tag("all")
+                Text("A").tag("A")
+                Text("B").tag("B")
             }
+            .pickerStyle(.segmented)
+            Button("Enregistrer") { save() }
+                .buttonStyle(.pltPrimary)
+                .disabled(!isValid)
         }
+    }
+
+    private func save() {
+        onSave(SchoolCourse(subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
+                            weekday: weekday, startMinutes: minutes(start), endMinutes: minutes(end),
+                            week: week, placeUID: placeUID))
+        dismiss()
     }
 }

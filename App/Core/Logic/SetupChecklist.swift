@@ -3,7 +3,7 @@ import Foundation
 // Assistant de configuration : règles pures (Foundation seulement). Les vues et SetupAutomation lisent l'état réel,
 // le transforment en SetupFacts, et cette liste dit quoi faire ensuite.
 
-/// Localisation, version simplifiée (restreinte se traite comme refusée).
+/// Localisation en quatre états (restreinte se traite comme refusée). Seul `always` valide l'étape.
 enum SetupLocationLevel: Equatable {
     case always
     case whenInUse
@@ -110,7 +110,7 @@ struct SetupStep: Equatable {
     let id: SetupStepID
     let status: SetupStatus
     let title: String
-    /// Pourquoi cette étape sert, en une ou deux phrases.
+    /// À quoi sert l'étape, ou ce qui la bloque, en une phrase.
     let why: String
     /// Libellé du bouton. Nil quand l'étape est faite ou sans objet.
     let actionTitle: String?
@@ -199,7 +199,7 @@ enum SetupChecklist {
 
     private static func locationStep(_ f: SetupFacts) -> SetupStep {
         let title: String = "Localisation « Toujours »"
-        let why: String = "Sans « Toujours », l'app rate tes arrivées et tes départs quand l'écran est éteint. C'est ce qui lance et arrête tes sessions tout seul."
+        let why: String = "Pour noter tes arrivées et tes départs."
         switch f.location {
         case .always:
             return SetupStep(id: .location, status: .done, title: title, why: why, actionTitle: nil, action: nil, isAutomatic: false)
@@ -208,18 +208,18 @@ enum SetupChecklist {
                              actionTitle: "Autoriser la localisation", action: .requestLocation, isAutomatic: true)
         case .whenInUse:
             return SetupStep(id: .location, status: .blocked, title: title,
-                             why: "Tu as choisi « Pendant l'utilisation » : l'app rate les arrivées et départs écran éteint. iOS ne redemande pas, il faut passer sur « Toujours » dans les réglages.",
-                             actionTitle: "Ouvrir les réglages iOS", action: .openSystemSettings, isAutomatic: false)
+                             why: "Réglée sur « Pendant l'utilisation ». Choisis « Toujours ».",
+                             actionTitle: "Ouvrir Réglages", action: .openSystemSettings, isAutomatic: false)
         case .denied:
             return SetupStep(id: .location, status: .blocked, title: title,
-                             why: "La localisation est refusée : aucune arrivée ni aucun départ ne peut être détecté. Dans les réglages iOS, choisis « Toujours ».",
-                             actionTitle: "Ouvrir les réglages iOS", action: .openSystemSettings, isAutomatic: false)
+                             why: "Refusée. Choisis « Toujours ».",
+                             actionTitle: "Ouvrir Réglages", action: .openSystemSettings, isAutomatic: false)
         }
     }
 
     private static func notificationsStep(_ f: SetupFacts) -> SetupStep {
         let title: String = "Notifications"
-        let why: String = "Pour te prévenir quand une session démarre ou s'arrête, et quand un horaire est à vérifier. Rien n'est envoyé hors de ton téléphone."
+        let why: String = "Pour te prévenir quand une session démarre ou s'arrête."
         switch f.notifications {
         case .allowed:
             return SetupStep(id: .notifications, status: .done, title: title, why: why, actionTitle: nil, action: nil, isAutomatic: false)
@@ -228,14 +228,14 @@ enum SetupChecklist {
                              actionTitle: "Autoriser les notifications", action: .requestNotifications, isAutomatic: true)
         case .denied:
             return SetupStep(id: .notifications, status: .blocked, title: title,
-                             why: "Les notifications sont refusées : tu ne seras pas prévenu quand une session démarre. Tu peux les réactiver dans les réglages iOS.",
-                             actionTitle: "Ouvrir les réglages iOS", action: .openSystemSettings, isAutomatic: false)
+                             why: "Refusées.",
+                             actionTitle: "Ouvrir Réglages", action: .openSystemSettings, isAutomatic: false)
         }
     }
 
     private static func firstPlaceStep(_ f: SetupFacts) -> SetupStep {
         let title: String = "Ton premier lieu (taf)"
-        let why: String = "Un lieu de type taf est ce qui permet à l'app de savoir quand tu arrives et quand tu pars. Sans lui, rien n'est détecté."
+        let why: String = "Pour savoir quand tu arrives et quand tu pars."
         if f.hasTafPlace {
             return SetupStep(id: .firstPlace, status: .done, title: title, why: why, actionTitle: nil, action: nil, isAutomatic: false)
         }
@@ -250,7 +250,7 @@ enum SetupChecklist {
 
     private static func employerStep(_ f: SetupFacts) -> SetupStep {
         let title: String = "Employeur et contrat"
-        let why: String = "Pour compter tes heures face à ton contrat et préparer la paie. C'est facultatif, tes heures sont suivies sans."
+        let why: String = "Facultatif. Pour comparer tes heures à ton contrat."
         if !f.employmentActive {
             return notApplicable(.employer, title: title)
         }
@@ -267,7 +267,7 @@ enum SetupChecklist {
 
     private static func payRateStep(_ f: SetupFacts) -> SetupStep {
         let title: String = "Taux horaire"
-        let why: String = "Sans taux horaire, l'estimation de ta paie ne peut pas être calculée. Recopie-le depuis ton contrat ou ta fiche de paie."
+        let why: String = "Pour estimer ta paie."
         if !f.payActive {
             return notApplicable(.payRate, title: title)
         }
@@ -276,7 +276,7 @@ enum SetupChecklist {
         }
         if !f.hasContract {
             return SetupStep(id: .payRate, status: .blocked, title: title,
-                             why: "Le taux s'attache à un contrat. Ajoute d'abord ton employeur et ton contrat.",
+                             why: "Ajoute d'abord ton contrat.",
                              actionTitle: f.hasEmployer ? "Ajouter mon contrat" : "Préparer mon employeur et mon contrat",
                              action: f.hasEmployer ? .openEmployment : .createEmployerDraft,
                              isAutomatic: false)
@@ -287,7 +287,7 @@ enum SetupChecklist {
 
     private static func planningStep(_ f: SetupFacts) -> SetupStep {
         let title: String = "Ton planning"
-        let why: String = "Prends ton planning en photo : l'app lit les horaires et te prévient s'ils changent. Tu peux aussi les saisir à la main."
+        let why: String = "Pour connaître tes horaires."
         if !f.planningOCRActive {
             return notApplicable(.planning, title: title)
         }
@@ -300,7 +300,7 @@ enum SetupChecklist {
 
     private static func contractHoursStep(_ f: SetupFacts) -> SetupStep {
         let title: String = "Heures du contrat"
-        let why: String = "Avec tes heures par semaine, l'app te montre où tu en es face à ton quota. Recopie le chiffre de ton contrat, je n'en invente aucun."
+        let why: String = "Pour suivre ton quota."
         if !f.contractHoursActive {
             return notApplicable(.contractHours, title: title)
         }
@@ -309,7 +309,7 @@ enum SetupChecklist {
         }
         if !f.hasContract {
             return SetupStep(id: .contractHours, status: .blocked, title: title,
-                             why: "Les heures se règlent dans un contrat. Ajoute d'abord ton employeur et ton contrat.",
+                             why: "Ajoute d'abord ton contrat.",
                              actionTitle: f.hasEmployer ? "Ajouter mon contrat" : "Préparer mon employeur et mon contrat",
                              action: f.hasEmployer ? .openEmployment : .createEmployerDraft,
                              isAutomatic: false)

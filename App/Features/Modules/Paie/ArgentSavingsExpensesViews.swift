@@ -34,22 +34,26 @@ private struct ArgentSavingsBody: View {
     }
 
     var body: some View {
-        if data.goals.isEmpty {
-            CTEmpty(symbol: "star", title: "Aucun objectif")
-        }
-        ForEach(data.goals) { (goal: ArgentGoal) in
-            card(goal)
-        }
-        addCard
-            .confirmationDialog("Supprimer cet objectif ?",
-                                isPresented: Binding<Bool>(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
-                                titleVisibility: .visible) {
-                Button("Supprimer", role: .destructive) {
-                    data.goals.removeAll { $0.id == toDelete?.id }
-                    toDelete = nil
-                    save()
-                }
+        let saved: Int = data.goals.reduce(0) { $0 + $1.savedCents }
+        let target: Int = data.goals.reduce(0) { $0 + $1.targetCents }
+        FonctionPage(title: "Épargne", hero: {
+            ReponseHero(label: "Mis de côté", value: data.goals.isEmpty ? "Aucun objectif" : money.text(saved),
+                        note: data.goals.isEmpty ? nil : "Sur " + money.text(target))
+        }, content: {
+            ForEach(data.goals) { (goal: ArgentGoal) in
+                card(goal)
             }
+            addCard
+        })
+        .confirmationDialog("Supprimer cet objectif ?",
+                            isPresented: Binding<Bool>(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
+                            titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                data.goals.removeAll { $0.id == toDelete?.id }
+                toDelete = nil
+                save()
+            }
+        }
     }
 
     private func summary(_ goal: ArgentGoal) -> String {
@@ -79,7 +83,8 @@ private struct ArgentSavingsBody: View {
                 }
                 .accessibilityLabel("Supprimer \(goal.name)")
             }
-            ProgressView(value: min(1, Double(goal.savedCents) / Double(max(1, goal.targetCents))))
+            PLTGauge(done: Double(goal.savedCents), target: Double(max(1, goal.targetCents)),
+                     summary: money.text(goal.savedCents) + " sur " + money.text(goal.targetCents))
             Text(money.text(goal.savedCents) + " sur " + money.text(goal.targetCents))
                 .font(.body.monospacedDigit())
             ArgentNote(summary(goal))
@@ -167,22 +172,22 @@ private struct ArgentExpensesBody: View {
     var body: some View {
         let list: [ArgentExpense] = ArgentExpenses.list(data.expenses, in: month)
         let own: Int = list.reduce(0) { $0 + $1.ownCents }
-        if list.isEmpty {
-            CTEmpty(symbol: "cart", title: "Aucun frais ce mois-ci")
-        } else {
-            ArgentHeadline(label: "À ta charge ce mois-ci", value: money.text(own), note: netNote(own))
-        }
-        addCard
-        categories(list)
-        if !data.expenses.isEmpty { entries }
-        export
+        FonctionPage(title: "Frais", hero: {
+            ReponseHero(label: "À ta charge ce mois-ci", value: list.isEmpty ? "Aucun frais" : money.text(own),
+                        note: list.isEmpty ? nil : netNote(own))
+        }, content: {
+            addCard
+            categories(list)
+            if !data.expenses.isEmpty { entries }
+            export
+        })
     }
 
     private func netNote(_ own: Int) -> String? {
         guard modules.isActive("pay"), ctx.job.hasRate else { return nil }
         let net: Int = ctx.estimate(month).netCents
         guard net > 0 else { return nil }
-        return "Net estimé moins frais : " + money.text(net - own) + ", soit \(own * 100 / net) % de moins."
+        return "Net moins frais " + money.about(net - own) + ", soit \(own * 100 / net) % de moins."
     }
 
     private var addCard: some View {

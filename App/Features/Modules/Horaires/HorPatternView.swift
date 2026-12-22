@@ -1,10 +1,10 @@
 import SwiftData
 import SwiftUI
 
+/// Ce qui se répète dans tes semaines de taf.
 struct HorPatternView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(\.palette) private var palette
     @AppStorage("plt.pattern_detection.tolerance") private var tolerance: Int = 30
     @AppStorage("plt.pattern_detection.rejected") private var rejected: Int = 0
     @State private var weekOffset: Int = 1
@@ -12,9 +12,12 @@ struct HorPatternView: View {
     @State private var result: String? = nil
 
     var body: some View {
-        PLTScreen(title: "Mes habitudes de planning") {
-            FactsReader { facts in
-                content(facts)
+        FactsReader { facts in
+            content(facts)
+        }
+        .toolSettings {
+            PLTCard {
+                PLTStepperRow("Tolérance", valueText: Formatting.duration(minutes: tolerance), value: $tolerance, in: 0...120, step: 15)
             }
         }
     }
@@ -25,45 +28,51 @@ struct HorPatternView: View {
         let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: weekOffset, calendar: calendar)
         let weeks: [HorWeek] = HorPatternRules.weeks(shifts: facts.shifts, before: Date(), calendar: calendar)
         if let pattern = HorPatternRules.detect(weeks, tolerance: tolerance), rejected != pattern.period {
-            found(pattern, weeks: weeks, monday: monday, facts: facts)
+            found(pattern, slots: HorPatternRules.suggestion(weeks, pattern: pattern, monday: monday, calendar: calendar), monday: monday, facts: facts)
         } else if weeks.count < HorPatternRules.minimumRepeats {
-            HorNoPlanningCard(message: "\(weeks.count) sur \(HorPatternRules.minimumRepeats) semaines de planning.")
-        } else {
-            PLTCard {
-                Text(rejected > 0 ? "Motif rejeté." : "Pas de motif net : tes semaines changent trop.")
-                    .font(.headline)
-                if rejected > 0 { Button("Le proposer de nouveau") { rejected = 0 } }
+            PLTHeroScreen(title: "Mes habitudes de planning") {
+                ToolHeadline("Pas assez de semaines")
+                PLTSegmentBar(done: weeks.count, total: HorPatternRules.minimumRepeats)
+                PLTHeroCaption("\(weeks.count) sur \(HorPatternRules.minimumRepeats) semaines de planning")
+            } content: {
+                HorImportButton()
             }
-        }
-        PLTCard {
-            PLTStepperRow("Tolérance", valueText: Formatting.duration(minutes: tolerance), value: $tolerance, in: 0...120, step: 15)
+        } else {
+            PLTHeroScreen(title: "Mes habitudes de planning") {
+                ToolHeadline(rejected > 0 ? "Motif rejeté" : "Pas de motif net")
+            } content: {
+                if rejected > 0 {
+                    Button("Le proposer de nouveau") { rejected = 0 }.buttonStyle(.pltSecondary)
+                }
+            }
         }
     }
 
-    @ViewBuilder
-    private func found(_ pattern: HorPattern, weeks: [HorWeek], monday: Date, facts: AppFacts) -> some View {
-        let slots: [HorSlot] = HorPatternRules.suggestion(weeks, pattern: pattern, monday: monday, calendar: Calendar.current)
-        PLTCard {
-            Text("\(HorPatternRules.explanation(pattern)) Confiance \(pattern.percent) %.")
-                .font(.headline)
+    private func found(_ pattern: HorPattern, slots: [HorSlot], monday: Date, facts: AppFacts) -> some View {
+        PLTHeroScreen(title: "Mes habitudes de planning") {
+            PLTHeroFigure("\(pattern.percent) %", suffix: "de confiance")
+            PLTHeroCaption(HorPatternRules.explanation(pattern))
+        } content: {
             HorWeekPicker(offset: $weekOffset)
-            if slots.isEmpty {
-                Text("Semaine sans créneau.").font(.subheadline)
+            PLTCard {
+                HorMiniWeek(slots: slots)
+                if slots.isEmpty {
+                    Text("Semaine sans créneau.").font(.subheadline)
+                }
+                ForEach(slots, id: \.self) { slot in
+                    Text(HorPatternRules.describe(slot)).font(.body.monospacedDigit())
+                }
             }
-            ForEach(slots, id: \.self) { slot in
-                Text(HorPatternRules.describe(slot)).font(.body.monospacedDigit())
-            }
-            if !slots.isEmpty {
-                Button("Ajouter à mon planning") { confirming = true }
-                    .buttonStyle(.pltPrimary)
-            }
+            if let result = result { ToolNote(result) }
+        } bar: {
+            Button("Ajouter à mon planning") { confirming = true }
+                .buttonStyle(.pltPrimary)
+                .disabled(slots.isEmpty)
+                .confirmationDialog("Ajouter ces créneaux prévus ?", isPresented: $confirming, titleVisibility: .visible) {
+                    Button("Ajouter") { apply(slots, monday: monday, facts: facts) }
+                }
             Button("Ce n'est pas un motif") { rejected = pattern.period }
-            if let result = result {
-                Text(result).font(.footnote).foregroundStyle(palette.textSecondary)
-            }
-        }
-        .confirmationDialog("Ajouter ces créneaux prévus ?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Ajouter") { apply(slots, monday: monday, facts: facts) }
+                .buttonStyle(.pltSecondary)
         }
     }
 

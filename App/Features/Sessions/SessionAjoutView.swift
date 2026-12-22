@@ -76,26 +76,28 @@ struct SessionAjoutView: View {
     // MARK: Vue
 
     var body: some View {
-        let currentErrors = errors
+        let currentErrors: [SessionValidationError] = errors
         return NavigationStack {
-            PLTScreen(title: "Session passée") {
+            PLTHeroScreen(title: "Session passée", tone: activity.tone) {
+                PLTHeroFigure(durationText)
+                PLTHeroCaption(selectedPlace?.name ?? activity.title)
+            } content: {
                 if !currentErrors.isEmpty {
                     PLTBanner(kind: .error,
-                              title: "Je peux pas enregistrer ça",
-                              message: currentErrors.map { (e: SessionValidationError) -> String in e.message }.joined(separator: " "))
+                              title: currentErrors.map { (e: SessionValidationError) -> String in e.message }.joined(separator: " "))
                 }
                 if saveFailed {
                     PLTBanner(kind: .error,
                               title: "Session pas enregistrée",
                               message: "Réessaie.")
                 }
-                placeSection
                 whenSection
+                placeSection
+            } bar: {
                 Button("Enregistrer la session") { save() }
                     .buttonStyle(.pltPrimary)
                     .disabled(!currentErrors.isEmpty)
             }
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { dismiss() }
@@ -156,7 +158,7 @@ struct SessionAjoutView: View {
 
     private var durationText: String {
         let seconds: Int = Int(endDate.timeIntervalSince(startDate))
-        if seconds <= 0 { return "à corriger" }
+        if seconds <= 0 { return "0 h" }
         return Formatting.duration(seconds: seconds)
     }
 
@@ -172,9 +174,6 @@ struct SessionAjoutView: View {
                     .frame(minHeight: 44)
                 Toggle("Ça finit le lendemain", isOn: $endsNextDay)
                     .frame(minHeight: 44)
-                Text("Durée : \(durationText)")
-                    .font(.body.monospacedDigit())
-                    .foregroundStyle(palette.textPrimary)
             }
         }
     }

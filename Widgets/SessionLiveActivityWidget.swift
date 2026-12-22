@@ -17,7 +17,7 @@ struct SessionLiveActivityWidget: Widget {
                     SessionIslandTitle(state: context.state)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    SessionIslandDuration(state: context.state).font(.headline)
+                    SessionIslandDuration(state: context.state, maxWidth: 96).font(.system(.title3, design: .rounded).weight(.bold))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     SessionIslandBottom(sessionID: context.attributes.sessionID, state: context.state)
@@ -25,9 +25,9 @@ struct SessionLiveActivityWidget: Widget {
             } compactLeading: {
                 SessionIslandIcon(state: context.state)
             } compactTrailing: {
-                SessionIslandDuration(state: context.state).font(.caption.weight(.semibold))
+                SessionIslandDuration(state: context.state).font(.system(.caption, design: .rounded).weight(.bold))
             } minimal: {
-                SessionIslandIcon(state: context.state)
+                SessionIslandMinimal(state: context.state)
             }
         }
     }
@@ -40,6 +40,7 @@ private struct SessionLockScreenView: View {
     let isStale: Bool
 
     private var palette: Palette { return WidgetPalette.current(scheme) }
+    private var colors: WidgetColors { return WidgetColors(tone: state.activity.tone, palette: palette) }
     private var calendar: Calendar { return Calendar.current }
 
     var body: some View {
@@ -47,27 +48,34 @@ private struct SessionLockScreenView: View {
             header
             if state.phase == .running { runningBody } else { endedBody }
         }
-        .padding(Theme.Spacing.m)
+        .padding(14)
+        .activityBackgroundTint(colors.base)
+        .activitySystemActionForegroundColor(palette.heroOn)
     }
 
     private var header: some View {
         HStack(spacing: Theme.Spacing.s) {
             Image(systemName: state.phase == .toConfirm ? "questionmark" : state.activity.symbolName)
-                .foregroundStyle(state.activity.tone.color(palette))
+                .font(.body.weight(.bold))
+                .foregroundStyle(state.phase == .toConfirm ? palette.warning : colors.fill)
+                .frame(width: 40, height: 40)
+                .background(colors.well, in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
-                Text(state.activity.title).font(.headline).foregroundStyle(palette.textPrimary)
+                Text(state.activity.title).font(.system(.headline, design: .rounded)).foregroundStyle(palette.heroOn)
                 if let place = state.placeName {
-                    Text(place).font(.subheadline).foregroundStyle(palette.textSecondary).lineLimit(1).privacySensitive()
+                    Text(place).font(.subheadline).foregroundStyle(colors.secondary).lineLimit(1).privacySensitive()
                 }
             }
             Spacer(minLength: Theme.Spacing.s)
             if state.phase == .running {
                 ElapsedTimerText(start: state.start)
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(palette.textPrimary)
+                    .font(.system(size: 38, weight: .bold, design: .rounded))
+                    .foregroundStyle(palette.heroOn)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 120, alignment: .trailing)
+                    .frame(maxWidth: 160, alignment: .trailing)
             }
         }
     }
@@ -75,7 +83,7 @@ private struct SessionLockScreenView: View {
     @ViewBuilder
     private var runningBody: some View {
         if let end = state.plannedEnd, end > state.start {
-            SessionProgressBar(start: state.start, end: end, tint: state.activity.tone.color(palette))
+            SessionProgressBar(start: state.start, end: end, tint: colors.fill)
         }
         HStack {
             VStack(alignment: .leading, spacing: 0) {
@@ -83,21 +91,21 @@ private struct SessionLockScreenView: View {
                 Text(isStale ? WidgetTexts.expired : WidgetTexts.plannedEnd(state.plannedEnd, calendar: calendar))
             }
             .font(.footnote.monospacedDigit())
-            .foregroundStyle(palette.textSecondary)
+            .foregroundStyle(colors.secondary)
             Spacer(minLength: Theme.Spacing.s)
             WidgetActionButton(title: "Terminer", symbol: "stop.fill", intent: EndSessionLiveIntent(sessionID: sessionID.uuidString),
-                               foreground: palette.accentOn, background: palette.accent)
+                               foreground: palette.onVivid, background: colors.fill)
         }
     }
 
     private var endedBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(state.phase == .toConfirm ? WidgetTexts.toConfirm : WidgetTexts.ended)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(state.phase == .toConfirm ? palette.warning : palette.textPrimary)
+                .font(.system(.title3, design: .rounded).weight(.bold))
+                .foregroundStyle(palette.heroOn)
             Text(SessionEndedText.summary(state, calendar: calendar))
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(colors.secondary)
         }
     }
 }
@@ -123,15 +131,35 @@ private struct SessionIslandIcon: View {
     }
 }
 
+/// Îlot réduit : l'icône dans un cadran qui avance tout seul quand la fin est connue.
+private struct SessionIslandMinimal: View {
+    let state: SessionActivityAttributes.ContentState
+
+    var body: some View {
+        if state.phase == .running, let end = state.plannedEnd, end > state.start {
+            ProgressView(timerInterval: state.start...end, countsDown: false, label: { EmptyView() }, currentValueLabel: {
+                SessionIslandIcon(state: state).font(.caption2)
+            })
+            .progressViewStyle(.circular)
+            .tint(state.activity.tone.color(Theme.dark))
+        } else {
+            SessionIslandIcon(state: state)
+        }
+    }
+}
+
 private struct SessionIslandDuration: View {
     let state: SessionActivityAttributes.ContentState
+    var maxWidth: CGFloat = 64
 
     var body: some View {
         if state.phase == .running {
             // Un texte de chrono prend toute la largeur disponible : on la borne.
             ElapsedTimerText(start: state.start)
                 .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 64, alignment: .trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: maxWidth, alignment: .trailing)
         } else {
             Text(Formatting.duration(seconds: max(0, Int((state.end ?? state.start).timeIntervalSince(state.start)))))
                 .monospacedDigit()
@@ -144,7 +172,7 @@ private struct SessionIslandTitle: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(state.activity.title).font(.headline)
+            Text(state.activity.title).font(.system(.headline, design: .rounded))
             if let place = state.placeName {
                 Text(place).font(.caption).foregroundStyle(Theme.dark.textSecondary).lineLimit(1).privacySensitive()
             }
@@ -167,7 +195,8 @@ private struct SessionIslandBottom: View {
                 .foregroundStyle(Theme.dark.textSecondary)
                 Spacer(minLength: Theme.Spacing.s)
                 WidgetActionButton(title: "Terminer", symbol: "stop.fill", intent: EndSessionLiveIntent(sessionID: sessionID.uuidString),
-                                   foreground: Theme.dark.accentOn, background: Theme.dark.accent)
+                                   foreground: Theme.dark.onVivid,
+                                   background: WidgetColors(tone: state.activity.tone, palette: Theme.dark).fill)
             }
         } else {
             Text(SessionEndedText.summary(state, calendar: Calendar.current))

@@ -56,7 +56,6 @@ struct ContratRegleSheet: View {
 
 struct ContratAlerteSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.palette) private var palette
 
     let enabled: Binding<Bool>
     let threshold2h: Binding<Bool>
@@ -88,9 +87,6 @@ struct ContratAlerteSheet: View {
                             .frame(minHeight: 44)
                     }
                 }
-                Text("Affichée en haut de Mon contrat, sans notification, même pendant tes congés.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

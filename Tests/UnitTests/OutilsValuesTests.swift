@@ -1,0 +1,121 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Valeurs des favoris d'Outils. Le 16 novembre 2026 est un lundi. Résultats attendus calculés à la main.
+final class OutilsValuesTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.utc
+
+    private func nov18(_ hour: Int) -> Date { return makeDate(cal, 2026, 11, 18, hour, 0) }
+
+    private func workFacts() -> AppFacts {
+        var facts: AppFacts = AppFacts()
+        facts.base = .exact
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 9, 1, 0, 0), weeklyHours: 13, hourlyGross: 12)]
+        facts.sessions = [
+            SessionFact(start: nov16(14, 0), end: nov16(17, 0)),
+            SessionFact(start: nov17(9, 0), end: nov17(11, 0), isConfirmed: false)
+        ]
+        facts.shifts = [ShiftFact(start: nov18(18), end: nov18(21))]
+        return facts
+    }
+
+    func testContractHoursLeavesUnconfirmedOut() {
+        let value: OutilsValue? = OutilsValues.contractHours(facts: workFacts(), now: nov17(20, 0), calendar: cal)
+        XCTAssertEqual(value, OutilsValue(text: "3 h", caption: "sur 13 h, 1 à confirmer", activity: .work, done: 180, planned: 180, target: 780))
+    }
+
+    func testNoContractMeansNoValue() {
+        var facts: AppFacts = workFacts()
+        facts.contracts = []
+        XCTAssertNil(OutilsValues.contractHours(facts: facts, now: nov17(20, 0), calendar: cal))
+    }
+
+    func testPayIsNetOfConfirmedHours() {
+        let facts: AppFacts = workFacts()
+        var config: ArgentConfig = ArgentConfig()
+        config.netRatio = 80
+        let job: ArgentJob = ArgentJob.from(facts: facts, now: nov17(20, 0), calendar: cal)
+        // 3 h à 12 € : 36 € brut, 28,80 € net à 80 %.
+        let value: OutilsValue? = OutilsValues.pay(facts: facts, config: config, job: job, now: nov17(20, 0), calendar: cal,
+                                                   money: { (amount: Double) -> String in "\(Int((amount * 100).rounded())) c" })
+        XCTAssertEqual(value?.text, "≈ 2880 c")
+        XCTAssertEqual(value?.caption, "net ce mois")
+    }
+
+    func testPayWithoutRateOrHoursIsNil() {
+        var facts: AppFacts = workFacts()
+        facts.contracts[0].hourlyGross = nil
+        let noRate: ArgentJob = ArgentJob.from(facts: facts, now: nov17(20, 0), calendar: cal)
+        XCTAssertNil(OutilsValues.pay(facts: facts, config: ArgentConfig(), job: noRate, now: nov17(20, 0), calendar: cal, money: { "\($0)" }))
+        facts = workFacts()
+        facts.sessions = []
+        let noHours: ArgentJob = ArgentJob.from(facts: facts, now: nov17(20, 0), calendar: cal)
+        XCTAssertNil(OutilsValues.pay(facts: facts, config: ArgentConfig(), job: noHours, now: nov17(20, 0), calendar: cal, money: { "\($0)" }))
+    }
+
+    func testNextClassSkipsTheOneAlreadyStarted() {
+        let classes: [ClassSlot] = [
+            ClassSlot(subject: "Physique", start: nov16(10, 0), end: nov16(12, 0), placeUID: nil),
+            ClassSlot(subject: "Maths", start: nov17(8, 0), end: nov17(10, 0), placeUID: nil)
+        ]
+        let value: OutilsValue? = OutilsValues.nextClass(classes, now: nov16(11, 0), calendar: cal)
+        XCTAssertEqual(value?.text, "08:00")
+        XCTAssertEqual(value?.caption, "demain, Maths")
+        XCTAssertNil(OutilsValues.nextClass(classes, now: nov17(9, 0), calendar: cal))
+    }
+
+    func testEndOfDayFollowsThePlanning() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(start: nov16(18, 0), end: nil)]
+        XCTAssertNil(OutilsValues.endOfDay(facts: facts, now: nov16(20, 0), calendar: cal))
+        facts.shifts = [ShiftFact(start: nov16(18, 0), end: nov16(21, 0))]
+        let value: OutilsValue? = OutilsValues.endOfDay(facts: facts, now: nov16(20, 0), calendar: cal)
+        XCTAssertEqual(value, OutilsValue(text: "21:00", caption: "fin prévue", activity: .work, done: 120, target: 180))
+        XCTAssertNil(OutilsValues.endOfDay(facts: facts, now: nov16(21, 30), calendar: cal))
+    }
+
+    func testFreeSlotsAndNextWeekLoad() {
+        XCTAssertNil(OutilsValues.freeSlots([]))
+        XCTAssertEqual(OutilsValues.freeSlots([[.free, .busy, .rather], [.free, .free, .busy]])?.text, "3")
+        XCTAssertEqual(OutilsValues.freeSlots([[.free, .busy, .busy]])?.caption, "moment libre la semaine prochaine")
+        var facts: AppFacts = AppFacts()
+        XCTAssertNil(OutilsValues.nextWeekLoad(facts: facts, now: nov16(12, 0), calendar: cal))
+        facts.shifts = [
+            ShiftFact(start: nov18(14), end: nov18(17)),
+            ShiftFact(start: makeDate(cal, 2026, 11, 24, 14, 0), end: makeDate(cal, 2026, 11, 24, 18, 30)),
+            ShiftFact(start: makeDate(cal, 2026, 11, 25, 8, 0), end: makeDate(cal, 2026, 11, 25, 12, 0), activity: .education)
+        ]
+        XCTAssertEqual(OutilsValues.nextWeekLoad(facts: facts, now: nov16(12, 0), calendar: cal)?.text, "4 h 30")
+    }
+
+    func testNextLeaveIgnoresPastOnes() {
+        var facts: AppFacts = AppFacts()
+        facts.leaves = [LeaveFact(startDay: makeDate(cal, 2026, 11, 2, 0, 0), endDay: makeDate(cal, 2026, 11, 3, 0, 0))]
+        XCTAssertNil(OutilsValues.nextLeave(facts: facts, now: nov16(12, 0), calendar: cal))
+        facts.leaves.append(LeaveFact(startDay: nov16(0, 0), endDay: nov17(0, 0)))
+        XCTAssertEqual(OutilsValues.nextLeave(facts: facts, now: nov17(12, 0), calendar: cal)?.text, "En cours")
+        XCTAssertEqual(OutilsValues.nextLeave(facts: facts, now: makeDate(cal, 2026, 11, 15, 12, 0), calendar: cal)?.caption, "prochain congé")
+    }
+
+    func testToConfirm() {
+        XCTAssertEqual(OutilsValues.toConfirm(facts: workFacts())?.text, "1")
+        XCTAssertNil(OutilsValues.toConfirm(facts: AppFacts()))
+    }
+
+    func testFeaturedTool() {
+        let value: OutilsValue = OutilsValue(text: "1", caption: "")
+        let all: [String: OutilsValue] = ["pay": value, "contract_hours": value, "school_timetable": value, "leave": value]
+        let pinned: [String] = ["leave", "pay", "contract_hours", "school_timetable"]
+        let now: Date = nov16(20, 0)
+        XCTAssertEqual(OutilsValues.featured(pinned: pinned, values: all, isRunning: false, nextClass: nov17(8, 0), now: now), "school_timetable")
+        XCTAssertEqual(OutilsValues.featured(pinned: pinned, values: all, isRunning: false, nextClass: nov17(14, 0), now: now), "contract_hours")
+        XCTAssertEqual(OutilsValues.featured(pinned: ["leave", "pay"], values: all, isRunning: false, nextClass: nil, now: now), "pay")
+        XCTAssertEqual(OutilsValues.featured(pinned: ["leave"], values: all, isRunning: false, nextClass: nil, now: now), "leave")
+        XCTAssertNil(OutilsValues.featured(pinned: ["glossary"], values: all, isRunning: false, nextClass: nil, now: now))
+        // Une session sans fin connue n'a pas de valeur : on garde le choix normal.
+        XCTAssertEqual(OutilsValues.featured(pinned: pinned, values: all, isRunning: true, nextClass: nil, now: now), "contract_hours")
+        var running: [String: OutilsValue] = all
+        running["end_of_day_countdown"] = value
+        XCTAssertEqual(OutilsValues.featured(pinned: pinned, values: running, isRunning: true, nextClass: nil, now: now), "end_of_day_countdown")
+    }
+}

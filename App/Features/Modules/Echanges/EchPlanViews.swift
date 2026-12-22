@@ -1,24 +1,23 @@
 import SwiftData
 import SwiftUI
 
+/// Plannings possibles pour une semaine : un choix, sa semaine en barres, puis ses créneaux.
 struct EchProposalView: View {
     @Environment(\.modelContext) private var context
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(\.palette) private var palette
     @AppStorage("plt.plan_proposals.hours") private var hours: Int = 0
     @AppStorage("plt.plan_proposals.length") private var length: Int = 5
     @AppStorage("plt.plan_proposals.start") private var startHour: Int = 9
     @AppStorage("plt.plan_proposals.avoidSunday") private var avoidSunday: Bool = true
     @State private var offset: Int = 1
-    @State private var chosen: EchProposal? = nil
+    @State private var selected: String? = nil
+    @State private var isConfirming: Bool = false
     @State private var result: String? = nil
 
     var body: some View {
-        PLTScreen(title: "Plannings proposés") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
     }
 
@@ -30,15 +29,77 @@ struct EchProposalView: View {
         let suggested: Int = suggestion(facts, monday: monday, quota: quota)
         let target: Int = hours > 0 ? hours : suggested
         let proposals: [EchProposal] = make(facts, monday: monday, target: target)
+        if let shown = proposals.first(where: { $0.name == selected }) ?? proposals.first {
+            PLTHeroScreen(title: "Plannings proposés") {
+                hero(figure: Formatting.duration(minutes: shown.minutes), suffix: "en plus")
+            } content: {
+                choices(proposals, shown: shown)
+                week(shown, facts: facts, monday: monday)
+                slots(shown)
+                if let result = result { ToolNote(result) }
+            } bar: {
+                Button("Ajouter à mon planning") { isConfirming = true }
+                    .buttonStyle(.pltPrimary)
+                    .confirmationDialog("Ajouter « \(shown.name) » à ton planning prévu ?", isPresented: $isConfirming, titleVisibility: .visible) {
+                        Button("Ajouter") { apply(shown) }
+                    }
+                ShareLink(item: text(shown)) {
+                    Label("Envoyer comme proposition", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.pltSecondary)
+            }
+            .toolSettings { settingsCard(quota: quota, suggested: suggested, target: target) }
+        } else {
+            PLTHeroScreen(title: "Plannings proposés") {
+                HorWeekPicker(offset: $offset)
+                ToolHeadline(emptyText(facts, monday: monday, target: target))
+            } content: {
+                if let result = result { ToolNote(result) }
+                settingsCard(quota: quota, suggested: suggested, target: target)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func hero(figure: String, suffix: String) -> some View {
         HorWeekPicker(offset: $offset)
-        if proposals.isEmpty {
-            PLTCard { Text(emptyText(facts, monday: monday, target: target)).font(.subheadline) }
+        PLTHeroFigure(figure, suffix: suffix)
+    }
+
+    @ViewBuilder
+    private func choices(_ proposals: [EchProposal], shown: EchProposal) -> some View {
+        if proposals.count > 1 {
+            DOFlowLayout {
+                ForEach(proposals) { proposal in
+                    DOPill(title: proposal.name, isOn: proposal.id == shown.id) { selected = proposal.name }
+                }
+            }
         }
-        ForEach(proposals) { proposal in
-            card(proposal)
+    }
+
+    /// La semaine : déjà prévu en plein, proposé au-dessus.
+    private func week(_ p: EchProposal, facts: AppFacts, monday: Date) -> some View {
+        let calendar: Calendar = Calendar.current
+        let days: [Date] = PlanningRules.days(ofWeekStarting: monday, calendar: calendar)
+        let load: [Int] = HorLoadRules.load(shifts: facts.shifts.filter { $0.activity == .work }, monday: monday, calendar: calendar).days
+        let items: [PLTBarItem] = days.indices.map { (i: Int) -> PLTBarItem in
+            let known: Int = load.indices.contains(i) ? load[i] : 0
+            let added: Int = p.slots.filter { calendar.isDate($0.start, inSameDayAs: days[i]) }
+                .reduce(0) { $0 + Int($1.end.timeIntervalSince($1.start)) / 60 }
+            let name: String = DonneesText.dayTitle(days[i], calendar: calendar)
+            return PLTBarItem(id: i, label: String(name.prefix(1)).uppercased(), done: Double(known), planned: Double(added),
+                              summary: "\(name), \(Formatting.duration(minutes: known)) prévues, \(Formatting.duration(minutes: added)) proposées")
         }
-        if let result = result { Text(result).font(.footnote) }
-        settingsCard(quota: quota, suggested: suggested, target: target)
+        return PLTCard { PLTBarChart(items: items) }
+    }
+
+    private func slots(_ p: EchProposal) -> some View {
+        PLTListGroup {
+            ForEach(p.slots.indices, id: \.self) { i in
+                PLTRow(symbol: ActivityType.work.symbolName, tone: .work, title: DonneesText.dayTitle(p.slots[i].start, calendar: Calendar.current),
+                       value: HorText.span(p.slots[i].start, p.slots[i].end), showsSeparator: i < p.slots.count - 1)
+            }
+        }
     }
 
     /// Heures du contrat, sinon la moyenne des semaines passées, sinon 10 h.
@@ -52,7 +113,7 @@ struct EchProposalView: View {
     private func emptyText(_ facts: AppFacts, monday: Date, target: Int) -> String {
         let week: DateInterval = FactPeriods.week(monday, calendar: Calendar.current)
         let already: Int = facts.shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
-        return already >= target * 60 ? "\(target) h déjà prévues cette semaine-là." : "Aucune place avec ces contraintes."
+        return already >= target * 60 ? "\(target) h déjà prévues" : "Aucune place libre"
     }
 
     private func make(_ facts: AppFacts, monday: Date, target: Int) -> [EchProposal] {
@@ -67,25 +128,6 @@ struct EchProposalView: View {
         return EchPlanRules.proposals(request, busy: c.hard, work: c.work, blocked: c.soft, now: Date(), calendar: calendar)
     }
 
-    private func card(_ p: EchProposal) -> some View {
-        return PLTCard {
-            Text(p.name).font(.headline)
-            ForEach(p.slots.indices, id: \.self) { i in
-                Text(line(p.slots[i])).font(.body.monospacedDigit())
-            }
-            Text("\(Formatting.duration(minutes: p.minutes)) en plus").font(.subheadline).foregroundStyle(palette.textSecondary)
-            ShareLink(item: text(p)) {
-                Label("Envoyer comme proposition", systemImage: "square.and.arrow.up")
-            }
-            Button("Ajouter à mon planning") { chosen = p }.buttonStyle(.pltSecondary)
-        }
-        .confirmationDialog("Ajouter « \(p.name) » à ton planning prévu ?",
-                            isPresented: Binding(get: { chosen?.id == p.id }, set: { if !$0 { chosen = nil } }),
-                            titleVisibility: .visible) {
-            Button("Ajouter") { apply(p) }
-        }
-    }
-
     private func line(_ slot: EchBusy) -> String {
         return "\(DonneesText.dayTitle(slot.start, calendar: Calendar.current)) : \(HorText.span(slot.start, slot.end))"
     }
@@ -98,7 +140,6 @@ struct EchProposalView: View {
         let items: [HorPlanned] = p.slots.map { HorPlanned(start: $0.start, end: $0.end, activity: .work) }
         let added: Int? = HorShiftWriter.add(items, source: "manual", note: "Proposition", context: context, undo: undoCenter)
         result = added.map { "\(DonneesText.plural($0, "créneau ajouté", "créneaux ajoutés"))." } ?? "L'enregistrement a échoué."
-        chosen = nil
     }
 
     private func targetText(quota: Int, target: Int) -> String {
@@ -122,6 +163,7 @@ struct EchProposalView: View {
     }
 }
 
+/// Une semaine de disponibilités à envoyer. Toucher une case change la réponse.
 struct EchAvailabilityView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
@@ -129,40 +171,37 @@ struct EchAvailabilityView: View {
     @State private var overrides: [String: EchAvailability] = [:]
 
     var body: some View {
-        PLTScreen(title: "Mes disponibilités") {
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { facts in
+            content(facts)
         }
         .onAppear { if modules.isActive("calendar_constraints") { EchCalendarReader.refresh() } }
     }
 
-    @ViewBuilder
     private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
-        let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: offset, calendar: calendar)
-        let days: [Date] = PlanningRules.days(ofWeekStarting: monday, calendar: calendar)
+        let days: [Date] = EchAvailabilityReader.days(offset: offset, now: Date(), calendar: calendar)
         let statuses: [[EchAvailability]] = grid(facts, days: days)
-        HorWeekPicker(offset: $offset)
-        ShareLink(item: DonneesText.ordinal(EchAvailabilityRules.message(days: days, statuses: statuses, calendar: calendar))) {
-            Label("Envoyer mes disponibilités", systemImage: "square.and.arrow.up")
+        let free: Int = statuses.flatMap { $0 }.filter { $0 == .free }.count
+        return PLTHeroScreen(title: "Mes disponibilités") {
+            HorWeekPicker(offset: $offset)
+            PLTHeroFigure("\(free)", suffix: free > 1 ? "moments libres" : "moment libre")
+        } content: {
+            table(days, statuses: statuses)
+        } bar: {
+            ShareLink(item: DonneesText.ordinal(EchAvailabilityRules.message(days: days, statuses: statuses, calendar: calendar))) {
+                Label("Envoyer mes disponibilités", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.pltPrimary)
         }
-        .buttonStyle(.pltPrimary)
-        table(days, statuses: statuses)
     }
 
+    /// Le calcul, puis les réponses changées à la main.
     private func grid(_ facts: AppFacts, days: [Date]) -> [[EchAvailability]] {
         let calendar: Calendar = Calendar.current
-        guard let first = days.first else { return [] }
-        let week: DateInterval = FactPeriods.week(first, calendar: calendar)
-        let range: DateInterval = DateInterval(start: week.start.addingTimeInterval(-86_400), end: week.end.addingTimeInterval(86_400))
-        let c: EchConstraints = EchConstraints.make(facts: facts, blocksActive: modules.isActive("blocked_periods"),
-                                                    calendarActive: modules.isActive("calendar_constraints"), range: range, calendar: calendar)
-        return days.map { (day: Date) -> [EchAvailability] in
-            return EchAvailabilityRules.bands.indices.map { (band: Int) -> EchAvailability in
-                if let chosen = overrides[EchAvailabilityRules.key(day: day, band: band, calendar: calendar)] { return chosen }
-                return EchAvailabilityRules.status(day: day, band: EchAvailabilityRules.bands[band], busy: c.all, soft: c.soft,
-                                                   work: c.work, calendar: calendar)
+        let computed: [[EchAvailability]] = EchAvailabilityReader.statuses(facts: facts, offset: offset, active: modules.enabledIDs, now: Date(), calendar: calendar)
+        return zip(days, computed).map { (day: Date, row: [EchAvailability]) -> [EchAvailability] in
+            return row.indices.map { (band: Int) -> EchAvailability in
+                overrides[EchAvailabilityRules.key(day: day, band: band, calendar: calendar)] ?? row[band]
             }
         }
     }
@@ -179,12 +218,12 @@ struct EchAvailabilityView: View {
                 }
             }
             .accessibilityHidden(true)
-            ForEach(days.indices, id: \.self) { i in
+            ForEach(statuses.indices, id: \.self) { i in
                 dayRow(days[i], row: statuses[i])
             }
         }
-        .padding(Theme.Spacing.s)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .padding(12)
+        .modifier(PLTGroupBackground(color: palette.surface))
     }
 
     private func dayRow(_ day: Date, row: [EchAvailability]) -> some View {
@@ -192,7 +231,9 @@ struct EchAvailabilityView: View {
             VStack(spacing: 0) {
                 Text(String(DonneesText.dayTitle(day, calendar: Calendar.current).prefix(3)).uppercased())
                     .font(.caption2.weight(.semibold))
-                Text("\(Calendar.current.component(.day, from: day))").font(.headline.monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+                Text("\(Calendar.current.component(.day, from: day))")
+                    .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
             }
             .frame(width: 44)
             .accessibilityHidden(true)

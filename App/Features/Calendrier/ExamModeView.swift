@@ -14,7 +14,9 @@ struct ExamModeView: View {
 
     var body: some View {
         let now: Date = Date()
-        return PLTScreen(title: "Mode examens") {
+        return PLTHeroScreen(title: "Mode examens", tone: isRunning(now) ? .study : .neutral) {
+            hero(now: now)
+        } content: {
             content(now: now)
         }
         .onAppear {
@@ -32,59 +34,56 @@ struct ExamModeView: View {
         }
     }
 
+    private func isRunning(_ now: Date) -> Bool {
+        guard let period = period else { return false }
+        if case .active = ExamModeRules.phase(of: period, now: now, calendar: calendar) { return true }
+        return false
+    }
+
     @ViewBuilder
     private func content(now: Date) -> some View {
         if let period = period {
-            periodCard(period, now: now)
-            skipBlock(period, now: now)
             examsSection(period, now: now)
-            quietMention
+            skipBlock(period, now: now)
+        }
+        quietMention
+    }
+
+    @ViewBuilder
+    private func hero(now: Date) -> some View {
+        if let period = period {
+            periodHero(period, now: now)
         } else {
             PLTEmptyState(symbol: "graduationcap",
                           title: "Pas de période d'examens",
                           message: "Révisions, bac blanc ou bac.",
                           actionTitle: "Définir ma période",
                           action: { showEdit = true })
-            quietMention
         }
     }
 
-    private func periodCard(_ period: ExamPeriod, now: Date) -> some View {
-        let phase: ExamPhase = ExamModeRules.phase(of: period, now: now, calendar: calendar)
-        let status: String
-        let kind: PLTChipKind
-        switch phase {
-        case .active:
-            status = "En cours"
-            kind = .study
-        case .upcoming(let days):
-            status = days == 1 ? "Demain" : "Dans \(days) jours"
-            kind = .neutral
-        case .over:
-            status = "Terminée"
-            kind = .neutral
-        }
+    @ViewBuilder
+    private func periodHero(_ period: ExamPeriod, now: Date) -> some View {
         let name: String = period.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let range: String = SchoolCalendarRules.rangeText(start: period.startDay, end: period.endDay, calendar: calendar)
-        let rangeTitle: String = DonneesText.capitalized(DonneesText.ordinal(range))
-        return PLTCard {
-            HStack {
-                Text(name.isEmpty ? "Période d'examens" : name)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                Spacer(minLength: Theme.Spacing.s)
-                PLTChip(status, kind: kind)
-            }
-            Text(rangeTitle)
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            Button {
-                showEdit = true
-            } label: {
-                Label("Modifier", systemImage: "pencil")
-            }
-            .buttonStyle(.pltSecondary)
+        Text(name.isEmpty ? "Période d'examens" : name)
+            .font(.headline)
+            .foregroundStyle(palette.heroOn)
+        switch ExamModeRules.phase(of: period, now: now, calendar: calendar) {
+        case .active: status("En cours")
+        case .upcoming(let days): PLTHeroFigure("\(days)", suffix: days > 1 ? "jours" : "jour")
+        case .over: status("Terminée")
         }
+        PLTHeroCaption(DonneesText.capitalized(DonneesText.ordinal(range)))
+        Button(action: { showEdit = true }) {
+            Label("Modifier", systemImage: "pencil")
+        }
+    }
+
+    private func status(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.largeTitle, design: .rounded).weight(.bold))
+            .foregroundStyle(palette.heroOn)
     }
 
     private func examsSection(_ period: ExamPeriod, now: Date) -> some View {
@@ -165,70 +164,71 @@ struct ExamPeriodSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Période") {
-                    TextField("Nom (révisions, bac blanc, bac)", text: $title)
-                        .frame(minHeight: 44)
-                    DatePicker("Premier jour", selection: $startDay, displayedComponents: [.date])
-                    DatePicker("Dernier jour", selection: $endDay, displayedComponents: [.date])
-                }
-                if !isValid {
-                    Section { PLTBanner(kind: .error, title: "Le dernier jour doit être après le premier") }
-                }
-                Section("Épreuves (facultatif)") {
-                    ForEach(exams) { (exam: ExamEntry) in
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(exam.title.isEmpty ? "Épreuve" : exam.title)
-                                Text(describe(exam))
-                                    .font(.footnote)
-                                    .foregroundStyle(palette.textSecondary)
-                            }
-                            Spacer(minLength: Theme.Spacing.s)
-                            Button {
-                                exams.removeAll(where: { $0.id == exam.id })
-                            } label: {
-                                Image(systemName: "trash")
-                                    .frame(minWidth: 44, minHeight: 44)
-                            }
-                            .accessibilityLabel("Retirer l'épreuve \(exam.title)")
-                        }
-                    }
-                    TextField("Nom de l'épreuve", text: $newTitle)
-                        .frame(minHeight: 44)
-                    DatePicker("Date et heure", selection: $newStart, displayedComponents: [.date, .hourAndMinute])
-                    Button("Ajouter l'épreuve") { addExam() }
-                        .frame(minHeight: 44)
-                        .disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                if hasInitial {
-                    Section {
-                        Button("Retirer la période", role: .destructive) { confirmRemove = true }
-                            .frame(minHeight: 44)
-                    }
+        PlanningFormSheet(title: "Période d'examens", isEnabled: isValid, action: { save() }) {
+            PLTCard {
+                TextField("Nom (révisions, bac blanc, bac)", text: $title)
+                    .textFieldStyle(.plt)
+                DatePicker("Premier jour", selection: $startDay, displayedComponents: [.date])
+                    .frame(minHeight: 44)
+                DatePicker("Dernier jour", selection: $endDay, displayedComponents: [.date])
+                    .frame(minHeight: 44)
+            }
+            if !isValid {
+                PLTBanner(kind: .error, title: "Le dernier jour doit être après le premier")
+            }
+            PLTSectionHeader(title: "Épreuves (facultatif)")
+            if !exams.isEmpty {
+                PLTListGroup {
+                    ForEach(exams) { (exam: ExamEntry) in examRow(exam) }
                 }
             }
-            .navigationTitle("Période d'examens")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") { save() }
-                        .disabled(!isValid)
-                }
+            newExamCard
+            if hasInitial {
+                Button("Retirer la période", role: .destructive) { confirmRemove = true }
+                    .buttonStyle(.pltText)
+                    .frame(maxWidth: .infinity)
             }
-            .confirmationDialog("Retirer la période ?", isPresented: $confirmRemove, titleVisibility: .visible) {
-                Button("Retirer", role: .destructive) {
-                    onSave(nil)
-                    dismiss()
-                }
-                Button("Annuler", role: .cancel) { }
-            } message: {
-                Text("Tes sessions et tes heures ne bougent pas.")
+        }
+        .confirmationDialog("Retirer la période ?", isPresented: $confirmRemove, titleVisibility: .visible) {
+            Button("Retirer", role: .destructive) {
+                onSave(nil)
+                dismiss()
             }
+            Button("Annuler", role: .cancel) { }
+        } message: {
+            Text("Tes sessions et tes heures ne bougent pas.")
+        }
+    }
+
+    private func examRow(_ exam: ExamEntry) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            PLTRow(title: exam.title.isEmpty ? "Épreuve" : exam.title, subtitle: describe(exam), showsSeparator: false)
+            Button {
+                exams.removeAll(where: { $0.id == exam.id })
+            } label: {
+                Image(systemName: "trash")
+                    .foregroundStyle(palette.danger)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, Theme.Spacing.s)
+            .accessibilityLabel("Retirer l'épreuve \(exam.title)")
+        }
+        .overlay(alignment: .bottom) {
+            if exam.id != exams.last?.id { DODivider() }
+        }
+    }
+
+    private var newExamCard: some View {
+        PLTCard {
+            TextField("Nom de l'épreuve", text: $newTitle)
+                .textFieldStyle(.plt)
+            DatePicker("Date et heure", selection: $newStart, displayedComponents: [.date, .hourAndMinute])
+                .frame(minHeight: 44)
+            Button("Ajouter l'épreuve") { addExam() }
+                .buttonStyle(.pltText)
+                .disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
 

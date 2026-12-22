@@ -35,13 +35,22 @@ private struct ArgentPayslipBody: View {
     private var key: String { return ctx.job.employerKey + "|" + ArgentPeriod.key(month, calendar: ctx.calendar) }
 
     var body: some View {
-        PLTCard {
-            PLTStepperRow("Fiche de paie", valueText: ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -24...0)
-        }
-        results
-        form
-        draft
-        ArgentNote("Estimation, pas un conseil juridique. Ton entreprise peut avoir ses propres règles.")
+        let lines: [ArgentSlipLine] = checks
+        let gaps: Int = lines.filter { $0.status != .match }.count
+        let verdict: String = gaps == 0 ? "Tout correspond" : DonneesText.plural(gaps, "écart", "écarts")
+        FonctionPage(title: "Fiche de paie", hero: {
+            ReponseHero(label: "Fiche contre estimation", value: lines.isEmpty ? "À comparer" : verdict)
+            DOPeriodNav(title: DonneesText.capitalized(ArgentPeriod.monthTitle(month, calendar: ctx.calendar)),
+                        previousLabel: "Fiche précédente", nextLabel: "Fiche suivante",
+                        canGoBack: offset > -24, canGoForward: offset < 0) { (delta: Int) in
+                offset = min(0, max(-24, offset + delta))
+            }
+        }, content: {
+            results(lines)
+            form
+            draft
+            ArgentNote("Estimation, pas un conseil juridique. Ton entreprise peut avoir ses propres règles.")
+        })
     }
 
     private var checks: [ArgentSlipLine] {
@@ -60,8 +69,7 @@ private struct ArgentPayslipBody: View {
     }
 
     @ViewBuilder
-    private var results: some View {
-        let lines: [ArgentSlipLine] = checks
+    private func results(_ lines: [ArgentSlipLine]) -> some View {
         if !lines.isEmpty {
             PLTListGroup {
                 ForEach(lines, id: \.label) { (line: ArgentSlipLine) in
@@ -225,12 +233,22 @@ private struct ArgentReconciliationBody: View {
         let isReady: Bool = list.contains(where: { $0.gapMinutes != nil })
         let total: Int = ArgentReconciliation.totalGapMinutes(list)
         let recent: [ArgentReconciliationRow] = Array(list.reversed())
-        if isReady {
-            ArgentHeadline(label: "Écart cumulé, fait moins payé", value: signed(total), note: note(total))
-        } else {
-            ArgentHeadline(label: "Fait contre payé", value: "Aucun mois à comparer")
-        }
-        warning(list)
+        FonctionPage(title: "Heures payées", hero: {
+            ReponseHero(label: "Écart cumulé, fait moins payé", value: isReady ? signed(total) : "Aucun mois à comparer",
+                        note: isReady ? note(total) : nil)
+        }, content: {
+            warning(list)
+            months(recent)
+            entry
+            dossier(list)
+            ArgentNote("Congés et lissages non comptés : un écart peut être normal.")
+        }, settings: {
+            alertCard
+        })
+    }
+
+    @ViewBuilder
+    private func months(_ recent: [ArgentReconciliationRow]) -> some View {
         if !recent.isEmpty {
             PLTListGroup {
                 ForEach(recent, id: \.key) { (row: ArgentReconciliationRow) in
@@ -239,10 +257,6 @@ private struct ArgentReconciliationBody: View {
                 }
             }
         }
-        entry
-        dossier(list)
-        alertCard
-        ArgentNote("Congés et lissages non comptés : un écart peut être normal.")
     }
 
     private var alertCard: some View {

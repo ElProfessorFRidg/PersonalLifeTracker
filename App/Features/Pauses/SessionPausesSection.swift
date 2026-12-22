@@ -56,13 +56,11 @@ struct SessionPausesSection: View {
                            tone: .accent,
                            title: "Finir la pause",
                            subtitle: "Commencée à \(Formatting.clock(current.start, calendar: cal))",
-                               showsSeparator: true,
                            action: { stopBreak() })
                 } else if session.endDate == nil {
                     PLTRow(symbol: "pause.circle",
                            tone: .accent,
                            title: "Démarrer une pause",
-                               showsSeparator: true,
                            action: { startBreak() })
                 }
                 PLTRow(symbol: "plus",
@@ -111,35 +109,11 @@ struct SessionPausesSection: View {
     // MARK: Actions
 
     private func startBreak() {
-        let center: UndoCenter? = undoCenter
-        let breaks: BreakStore = store
-        do {
-            let created: BreakRecord = try breaks.start(sessionUID: session.uid)
-            errorMessage = nil
-            let createdID: UUID = created.id
-            center?.register(message: "Pause démarrée") {
-                _ = breaks.delete(id: createdID)
-            }
-        } catch {
-            errorMessage = "Une pause est déjà en cours."
-        }
-        syncReminder()
+        errorMessage = SessionBreaks.start(session, modules: modules, undo: undoCenter)
     }
 
     private func stopBreak() {
-        let center: UndoCenter? = undoCenter
-        let breaks: BreakStore = store
-        guard let before = breaks.runningBreak(for: session.uid) else { return }
-        do {
-            _ = try breaks.stop(sessionUID: session.uid)
-            errorMessage = nil
-            center?.register(message: "Pause terminée") {
-                breaks.restore(before)
-            }
-        } catch {
-            errorMessage = "Aucune pause en cours."
-        }
-        syncReminder()
+        errorMessage = SessionBreaks.stop(session, modules: modules, undo: undoCenter)
     }
 
     private func addManual(start: Date, end: Date) {
@@ -171,24 +145,8 @@ struct SessionPausesSection: View {
         syncReminder()
     }
 
-    /// Planifie ou annule le rappel de cette session (une seule fois par session, jamais pendant une pause ni les examens).
     private func syncReminder() {
-        var reminders: [ModuleReminder] = []
-        let intervals: [BreakInterval] = store.breaks(for: session.uid).map { (r: BreakRecord) -> BreakInterval in return r.interval }
-        let quiet: Bool = modules.isActive("exam_mode") && ExamMode.isActive()
-        if settings.mode == .reminder, session.endDate == nil, !quiet, !settings.hasReminded(sessionUID: session.uid),
-           let date = BreaksRules.reminderDate(sessionStart: session.startDate, sessionEnd: session.endDate,
-                                               breaks: intervals, afterHours: settings.reminderHours) {
-            if date <= Date() {
-                settings.markReminded(sessionUID: session.uid)
-            } else {
-                reminders.append(ModuleReminder(key: session.uid.uuidString, date: date, title: "Une pause ?",
-                                                body: BreaksRules.reminderMessage(hours: settings.reminderHours)))
-            }
-        }
-        Task {
-            await ModuleReminderScheduler.replace(moduleID: "breaks", with: reminders)
-        }
+        SessionBreaks.syncReminder(session, modules: modules)
     }
 }
 
@@ -220,12 +178,14 @@ struct BreakAddSheet: View {
                 if let text = errorText {
                     PLTBanner(kind: .error, title: text)
                 }
-                DatePicker("Début", selection: $start, in: session.startDate...max(session.startDate, upper),
-                           displayedComponents: [.date, .hourAndMinute])
-                    .frame(minHeight: 44)
-                DatePicker("Fin", selection: $end, in: session.startDate...max(session.startDate, upper),
-                           displayedComponents: [.date, .hourAndMinute])
-                    .frame(minHeight: 44)
+                PLTCard {
+                    DatePicker("Début", selection: $start, in: session.startDate...max(session.startDate, upper),
+                               displayedComponents: [.date, .hourAndMinute])
+                        .frame(minHeight: 44)
+                    DatePicker("Fin", selection: $end, in: session.startDate...max(session.startDate, upper),
+                               displayedComponents: [.date, .hourAndMinute])
+                        .frame(minHeight: 44)
+                }
                 Button("Enregistrer") { save() }
                     .buttonStyle(.pltPrimary)
             }

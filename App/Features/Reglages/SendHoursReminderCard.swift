@@ -47,8 +47,9 @@ struct SendHoursReminderCard: View {
             PLTSectionHeader(title: "Rappel d'envoi des heures")
             if notificationsBlocked {
                 PLTBanner(kind: .warning,
-                          title: "Les notifications sont coupées",
-                          message: "Sans elles, le rappel ne sonnera pas.")
+                          title: "Notifications coupées, le rappel ne sonnera pas",
+                          actionTitle: "Ouvrir Réglages",
+                          action: { PermissionRequester().openSystemSettings() })
             }
             PLTCard {
                 PLTPickerRow("Jour", selection: dayBinding) {

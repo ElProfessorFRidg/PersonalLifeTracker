@@ -79,7 +79,7 @@ struct PaiePrimesView: View {
         let list: [PayPremium] = mine
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if list.isEmpty {
-                CTNote(text: "Aucune prime")
+                CTEmpty(symbol: "gift", title: "Aucune prime")
             } else {
                 PLTListGroup {
                     ForEach(0..<list.count, id: \.self) { i in

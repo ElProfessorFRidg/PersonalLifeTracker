@@ -4,34 +4,45 @@ struct BLHolidayView: View {
     @State private var showsPast: Bool = false
 
     var body: some View {
-        PLTScreen(title: "Jours fériés") {
-            FactsReader { facts in
-                content(facts)
-            }
-            CTNote(text: "Hors Alsace-Moselle et outre-mer.")
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
         .onAppear { schedule() }
     }
 
     @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
+    private func page(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let today: Date = calendar.startOfDay(for: Date())
         let year: Int = calendar.component(.year, from: today)
         let current: [BLHoliday] = BilansStats.holidays(year: year, calendar: calendar)
         let coming: [BLHoliday] = current.filter { $0.date >= today }
         let past: [BLHoliday] = current.filter { $0.date < today }
-        if !coming.isEmpty {
-            PLTSectionHeader(title: String(year))
-            group(coming, facts)
-        }
-        PLTSectionHeader(title: String(year + 1))
-        group(BilansStats.holidays(year: year + 1, calendar: calendar), facts)
-        if !past.isEmpty {
-            DisclosureGroup("Déjà passés (\(past.count))", isExpanded: $showsPast) {
-                group(past, facts)
+        let nextYear: [BLHoliday] = BilansStats.holidays(year: year + 1, calendar: calendar)
+        let next: BLHoliday? = coming.first ?? nextYear.first
+        FonctionPage(title: "Jours fériés", hero: {
+            ReponseHero(label: next?.name ?? "Prochain férié", value: next.map { countdown($0.date, today: today) } ?? "Aucun",
+                        note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
+        }, content: {
+            if !coming.isEmpty {
+                PLTSectionHeader(title: String(year))
+                group(coming, facts)
             }
-        }
+            PLTSectionHeader(title: String(year + 1))
+            group(nextYear, facts)
+            if !past.isEmpty {
+                DisclosureGroup("Déjà passés (\(past.count))", isExpanded: $showsPast) {
+                    group(past, facts)
+                }
+            }
+            CTNote(text: "Hors Alsace-Moselle et outre-mer.")
+        })
+    }
+
+    private func countdown(_ date: Date, today: Date) -> String {
+        let left: Int = Calendar.current.dateComponents([.day], from: today, to: date).day ?? 0
+        if left <= 0 { return "Aujourd'hui" }
+        return left == 1 ? "Demain" : "\(left) jours"
     }
 
     private func group(_ list: [BLHoliday], _ facts: AppFacts) -> some View {

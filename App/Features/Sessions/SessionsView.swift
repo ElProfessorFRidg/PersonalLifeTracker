@@ -94,16 +94,23 @@ struct SessionsView: View {
     }
 
     var body: some View {
-        PLTScreen(title: "Sessions") {
-            if let message = actionMessage {
-                PLTBanner(kind: actionFailed ? .error : .info, title: message)
-            }
+        Group {
             if sessions.isEmpty {
-                PLTEmptyState(symbol: "clock", title: "Aucune session", message: "La première s'ajoute à ta prochaine arrivée.",
-                              actionTitle: "Ajouter une session", action: { showAdd = true })
+                PLTScreen(title: "Sessions") {
+                    PLTEmptyState(symbol: "clock", title: "Aucune session", message: "La première s'ajoute à ta prochaine arrivée.",
+                                  actionTitle: "Ajouter une session", action: { showAdd = true })
+                }
             } else {
-                filterBar
-                listContent
+                PLTHeroScreen(title: "Sessions", tone: heroTone) {
+                    PLTHeroFigure("\(visibleCount)", suffix: visibleCount > 1 ? "sessions" : "session")
+                    confirmFilter
+                } content: {
+                    if let message = actionMessage {
+                        PLTBanner(kind: actionFailed ? .error : .info, title: message)
+                    }
+                    typeFilter
+                    listContent
+                }
             }
         }
         .toolbar {
@@ -136,11 +143,10 @@ struct SessionsView: View {
     // MARK: Actions rapides
 
     private func confirm(_ session: WorkSession) {
-        session.isConfirmed = true
-        context.saveOrReport()
-        HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
-        actionFailed = false
-        actionMessage = "Session confirmée."
+        SessionControls.confirm(session, context: context, undo: undoCenter) { (message: String?) in
+            actionFailed = message != nil
+            actionMessage = message
+        }
     }
 
     private func duplicate(_ session: WorkSession) {
@@ -177,39 +183,36 @@ struct SessionsView: View {
         return SessionRules.filter(items, by: filter).count
     }
 
-    private var filterBar: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Picker("Filtrer par type", selection: $filter) {
-                ForEach(segmentFilters) { (f: SessionFilter) in
-                    Text(f.title).tag(f)
-                }
+    /// Le haut de l'écran prend la couleur du type filtré.
+    private var heroTone: PLTTone {
+        switch filter {
+        case .work: return .work
+        case .education: return .study
+        case .shopping: return .errand
+        case .all, .toConfirm: return .neutral
+        }
+    }
+
+    @ViewBuilder
+    private var confirmFilter: some View {
+        let selected: Bool = (filter == .toConfirm)
+        if selected || toConfirmCount > 0 {
+            Button(chipTitle(.toConfirm)) {
+                filter = selected ? .all : .toConfirm
             }
-            .pickerStyle(.segmented)
-            .frame(minHeight: 44)
-            HStack {
-                Button {
-                    filter = (filter == .toConfirm) ? .all : .toConfirm
-                } label: {
-                    let selected: Bool = (filter == .toConfirm)
-                    Text(chipTitle(.toConfirm))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(selected ? palette.accent : palette.textSecondary)
-                        .padding(.horizontal, Theme.Spacing.m)
-                        .frame(minHeight: 44)
-                        .background(selected ? palette.accentSoft : palette.surface, in: Capsule())
-                        .overlay {
-                            Capsule().strokeBorder(selected ? palette.accent : palette.textSecondary,
-                                                   style: StrokeStyle(lineWidth: 1, dash: selected ? [] : [3, 2]))
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(filter == .toConfirm ? AccessibilityTraits.isSelected : AccessibilityTraits())
-                Spacer(minLength: Theme.Spacing.s)
-                Text(visibleCount > 1 ? "\(visibleCount) sessions" : "\(visibleCount) session")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+            .buttonStyle(PLTHeroButtonStyle(tone: heroTone, isPrimary: selected))
+            .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : AccessibilityTraits())
+        }
+    }
+
+    private var typeFilter: some View {
+        Picker("Filtrer par type", selection: $filter) {
+            ForEach(segmentFilters) { (f: SessionFilter) in
+                Text(f.title).tag(f)
             }
         }
+        .pickerStyle(.segmented)
+        .frame(minHeight: 44)
     }
 
     // MARK: Liste
@@ -237,7 +240,8 @@ struct SessionsView: View {
                                 NavigationLink {
                                     SessionDetailView(session: session)
                                 } label: {
-                                    SessionRowView(session: session, base: settings.calculationBase, now: now)
+                                    SessionRowView(session: session, base: settings.calculationBase, now: now,
+                                                   showsSeparator: entry.id != group.items.last?.id)
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
@@ -275,6 +279,7 @@ private struct SessionRowView: View {
     let session: WorkSession
     let base: CalculationBase
     let now: Date
+    let showsSeparator: Bool
 
     var body: some View {
         let needs = SessionRules.needsConfirmation(session.listItem)
@@ -284,8 +289,7 @@ private struct SessionRowView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(session.activity.tone.color(palette))
                 .frame(width: 36, height: 36)
-                .background(session.activity.tone.soft(palette),
-                            in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                .background(palette.fill, in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(SessionDisplay.title(session))
@@ -304,7 +308,7 @@ private struct SessionRowView: View {
                 PLTChip("En cours", kind: session.activity.chipKind)
             } else {
                 Text(DonneesText.glued(duration))
-                    .font(.body.monospacedDigit())
+                    .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
                     .fixedSize()
                     .foregroundStyle(palette.textPrimary)
             }
@@ -318,10 +322,12 @@ private struct SessionRowView: View {
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
         .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(palette.separator)
-                .frame(height: 0.5)
-                .padding(.leading, Theme.Spacing.m)
+            if showsSeparator {
+                Rectangle()
+                    .fill(palette.separator)
+                    .frame(height: 0.5)
+                    .padding(.leading, Theme.Spacing.m)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText(needs: needs, duration: duration))

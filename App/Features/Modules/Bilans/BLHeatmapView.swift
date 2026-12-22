@@ -11,22 +11,8 @@ struct BLHeatmapView: View {
     private let monthHeight: CGFloat = 14
 
     var body: some View {
-        PLTScreen(title: "Carte de chaleur") {
-            Picker("Période", selection: $range) {
-                Text("Année").tag(0)
-                Text("Scolaire").tag(1)
-                Text("12 mois").tag(2)
-            }
-            .pickerStyle(.segmented)
-            Picker("Activité", selection: $mode) {
-                Text("Les deux").tag(0)
-                Text("Taf").tag(1)
-                Text("Cours").tag(2)
-            }
-            .pickerStyle(.segmented)
-            FactsReader { facts in
-                content(facts)
-            }
+        FactsReader { (facts: AppFacts) in
+            page(facts)
         }
     }
 
@@ -52,38 +38,53 @@ struct BLHeatmapView: View {
     }
 
     private func color(_ c: BLCell) -> Color {
-        if mode == 1 { return palette.work }
-        if mode == 2 { return palette.study }
-        return c.work >= c.study ? palette.work : palette.study
+        if mode == 1 { return palette.chartWork }
+        if mode == 2 { return palette.chartStudy }
+        return c.work >= c.study ? palette.chartWork : palette.chartStudy
     }
 
     @ViewBuilder
-    private func content(_ facts: AppFacts) -> some View {
+    private func page(_ facts: AppFacts) -> some View {
         let cells: [Date: BLCell] = BilansStats.cells(facts: facts, in: interval, now: Date(), calendar: Calendar.current)
-        let days: [Date] = FactPeriods.days(in: interval, calendar: Calendar.current)
-        let leading: Int = BilansStats.weekdayIndex(interval.start, calendar: Calendar.current) - 1
-        summaryTile(cells)
-        PLTCard {
-            HStack(alignment: .top, spacing: Theme.Spacing.s) {
-                weekdayLabels
-                scroller(days: days, leading: leading, cells: cells, leaves: facts.leaves)
-            }
-            legend
-        }
-        if let day = selected {
-            detail(day, facts: facts)
-        }
-    }
-
-    @ViewBuilder
-    private func summaryTile(_ cells: [Date: BLCell]) -> some View {
         let total: Int = cells.values.reduce(0) { $0 + minutes($1) }
         let count: Int = cells.values.filter { minutes($0) > 0 }.count
-        if total == 0 {
-            CTNote(text: "Aucune session sur cette période.")
-        } else {
-            StatTile(label: "Total", value: Formatting.duration(minutes: total),
-                     note: bestText(cells, count: count), tone: mode == 2 ? .study : .work)
+        FonctionPage(title: "Carte de chaleur", hero: {
+            ReponseHero(label: "Total", value: total == 0 ? "Aucune session" : Formatting.duration(minutes: total),
+                        note: total == 0 ? nil : bestText(cells, count: count))
+            pickers
+        }, content: {
+            mapCard(cells, leaves: facts.leaves)
+            if let day = selected {
+                detail(day, facts: facts)
+            }
+        })
+    }
+
+    @ViewBuilder
+    private var pickers: some View {
+        Picker("Période", selection: $range) {
+            Text("Année").tag(0)
+            Text("Scolaire").tag(1)
+            Text("12 mois").tag(2)
+        }
+        .pickerStyle(.segmented)
+        Picker("Activité", selection: $mode) {
+            Text("Les deux").tag(0)
+            Text("Taf").tag(1)
+            Text("Cours").tag(2)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private func mapCard(_ cells: [Date: BLCell], leaves: [LeaveFact]) -> some View {
+        let days: [Date] = FactPeriods.days(in: interval, calendar: Calendar.current)
+        let leading: Int = BilansStats.weekdayIndex(interval.start, calendar: Calendar.current) - 1
+        return PLTCard {
+            HStack(alignment: .top, spacing: Theme.Spacing.s) {
+                weekdayLabels
+                scroller(days: days, leading: leading, cells: cells, leaves: leaves)
+            }
+            legend
         }
     }
 
@@ -194,7 +195,7 @@ struct BLHeatmapView: View {
     }
 
     private var legend: some View {
-        let tone: Color = mode == 2 ? palette.study : palette.work
+        let tone: Color = mode == 2 ? palette.chartStudy : palette.chartWork
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(spacing: Theme.Spacing.xs) {
                 Text("0 h").font(.caption)

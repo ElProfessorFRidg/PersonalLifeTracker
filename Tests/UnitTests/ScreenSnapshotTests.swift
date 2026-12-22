@@ -126,8 +126,9 @@ final class ScreenSnapshotTests: XCTestCase {
     }
 
     func test08Doute() {
-        let results: [ShotResult] = shoot("08-doute", height: 844, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(DouteView(session: h.doubtSession))
+        let results: [ShotResult] = shoot("08-doute", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            // Le choix de l'heure pleine se fait maintenant dans le détail de la session.
+            return AnyView(SessionDetailView(session: h.doubtSession))
         }
         XCTAssertEqual(results.count, 2)
         assertRendered(results)
