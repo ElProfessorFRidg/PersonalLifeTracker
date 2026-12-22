@@ -5,10 +5,12 @@ private func pltButtonBody(label: AnyView, fill: Color, foreground: Color, press
         .font(.headline)
         .foregroundStyle(foreground)
         .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: 52)
         .padding(.horizontal, Theme.Spacing.m)
-        .background(fill, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-        .opacity(enabled ? (pressed ? 0.8 : 1) : 0.4)
+        .background(fill, in: Capsule())
+        .contentShape(Capsule())
+        .scaleEffect(pressed ? 0.97 : 1)
+        .opacity(enabled ? (pressed ? 0.85 : 1) : 0.4)
 }
 
 /// Action principale : une seule par écran.

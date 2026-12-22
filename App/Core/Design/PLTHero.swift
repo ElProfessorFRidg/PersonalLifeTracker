@@ -33,7 +33,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Bandeau pleine largeur en haut d'un écran, dans la couleur de l'activité. Un seul par écran.
+/// Tête d'écran : la réponse en grand, posée sur l'ambiance de l'activité. Une seule par écran, jamais dans une carte.
 struct PLTHero<Content: View>: View {
     @Environment(\.palette) private var palette
     private let tone: PLTTone
@@ -45,8 +45,7 @@ struct PLTHero<Content: View>: View {
     }
 
     var body: some View {
-        let colors: PLTHeroColors = PLTHeroColors(tone: tone, palette: palette)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,11 +55,6 @@ struct PLTHero<Content: View>: View {
         .buttonStyle(PLTHeroButtonStyle(tone: tone))
         .foregroundStyle(palette.heroOn)
         .environment(\.pltHeroTone, tone)
-        .background(colors.base)
-        .background(alignment: .top) {
-            // Couvre la barre d'état et le rebond du défilement vers le bas.
-            colors.base.frame(height: 900).offset(y: -899)
-        }
     }
 }
 
@@ -88,8 +82,8 @@ struct PLTHeroFigure: View {
 
     @Environment(\.palette) private var palette
     @Environment(\.pltHeroTone) private var tone
-    @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 68
-    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 50
+    @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 72
+    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 54
     private let value: String
     private let suffix: String?
     private let size: Size
@@ -104,12 +98,13 @@ struct PLTHeroFigure: View {
         let points: CGFloat = min(size == .timer ? timerSize : figureSize, 96)
         return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
             Text(value.replacingOccurrences(of: " ", with: "\u{00A0}"))
-                .font(.system(size: points, weight: .bold).monospacedDigit())
+                .font(.system(size: points, weight: .bold, design: .rounded).monospacedDigit())
+                .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             if let suffix = suffix {
                 Text(suffix.replacingOccurrences(of: " ", with: "\u{00A0}"))
-                    .font(.title3.weight(.semibold))
+                    .font(.system(.title3, design: .rounded).weight(.semibold))
                     .foregroundStyle(tone.map { PLTHeroColors(tone: $0, palette: palette).secondary } ?? palette.textSecondary)
                     .lineLimit(1)
             }
@@ -118,43 +113,47 @@ struct PLTHeroFigure: View {
     }
 }
 
-/// Bouton posé sur un bandeau : puits plus foncé, texte blanc. `isPrimary` : l'inverse.
+/// Bouton pilule d'une tête d'écran. `isPrimary` : plein, dans la couleur vive de l'activité.
 struct PLTHeroButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
     @Environment(\.isEnabled) private var isEnabled
     let tone: PLTTone
-    /// L'action principale du bandeau (« Arrêter ») : fond clair plein.
+    /// L'action principale du bandeau (« Arrêter ») : pilule pleine.
     var isPrimary: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(isPrimary ? PLTHeroColors(tone: tone, palette: palette).well : palette.heroOn)
+            .foregroundStyle(isPrimary ? palette.onVivid : palette.heroOn)
             .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: 56)
             .padding(.horizontal, Theme.Spacing.s)
-            .background(isPrimary ? palette.heroOn : PLTHeroColors(tone: tone, palette: palette).well,
-                        in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .background(isPrimary ? PLTHeroColors(tone: tone, palette: palette).fill : PLTHeroColors(tone: tone, palette: palette).well,
+                        in: Capsule())
+            .contentShape(Capsule())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.5)
     }
 }
 
-/// Bouton icône d'un bandeau (44 pt), sans fond.
+/// Bouton rond d'une tête d'écran (44 pt).
 struct PLTHeroIcon: View {
     @Environment(\.palette) private var palette
     let systemName: String
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.title3.weight(.medium))
+            .font(.body.weight(.semibold))
             .foregroundStyle(palette.heroOn)
             .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
+            .background(palette.surfaceRaised, in: Circle())
+            .overlay { Circle().strokeBorder(palette.edge, lineWidth: 1) }
+            .contentShape(Circle())
     }
 }
 
-/// Écran avec bandeau : bandeau pleine largeur, contenu en groupes, barre d'action en bas.
-/// `isRoot` pour un onglet (pas de barre de navigation, le bandeau porte le titre) ; sinon la barre prend la couleur du bandeau.
+/// Écran avec tête : l'ambiance de l'activité fond vers le noir, contenu en cartes, barre d'action en bas.
+/// `isRoot` pour un onglet (pas de barre de navigation, le bandeau porte le titre) ; sinon la barre prend la couleur de l'ambiance.
 struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -188,7 +187,6 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
                 VStack(alignment: .leading, spacing: 20) {
                     content
                 }
-                .environment(\.pltBand, true)
                 .padding(.horizontal, Theme.Spacing.m)
                 .padding(.bottom, Theme.Spacing.l)
             }
@@ -201,13 +199,17 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if hasBar && !inlineBar { PLTActionBar { bar } }
         }
-        .background(palette.background.ignoresSafeArea())
+        .background {
+            // Le haut de l'écran dit l'état : vert au taf, rose en cours, bleu aux courses, neutre sinon.
+            LinearGradient(stops: [Gradient.Stop(color: base, location: 0), Gradient.Stop(color: palette.background, location: 0.5)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+        }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(isRoot ? .hidden : .automatic, for: .navigationBar)
         .toolbarBackground(base, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }
 
@@ -233,9 +235,14 @@ struct PLTActionBar<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Theme.Spacing.m)
-        .padding(.vertical, Theme.Spacing.s + Theme.Spacing.xs)
-        .background(palette.surface)
-        .overlay(alignment: .top) { palette.separator.frame(height: 0.5) }
+        .padding(.top, Theme.Spacing.m)
+        .padding(.bottom, Theme.Spacing.s)
+        .background {
+            // Le contenu s'efface sous les boutons au lieu de buter sur une barre.
+            LinearGradient(stops: [Gradient.Stop(color: palette.background.opacity(0), location: 0), Gradient.Stop(color: palette.background, location: 0.3)],
+                           startPoint: .top, endPoint: .bottom)
+                .allowsHitTesting(false)
+        }
         .background {
             GeometryReader { proxy in
                 Color.clear

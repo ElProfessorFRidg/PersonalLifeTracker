@@ -56,26 +56,27 @@ struct PLTRow: View {
         }
     }
 
+    /// Pictogramme dans une pastille ronde : la couleur dit l'activité, le texte aussi.
+    private func rowSymbol(_ name: String, ink: Color, fill: Color) -> some View {
+        Image(systemName: name)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(ink)
+            .frame(width: 36, height: 36)
+            .background(fill, in: Circle())
+            .accessibilityHidden(true)
+    }
+
     private var rowContent: some View {
         let vertical: CGFloat = density == .compact ? Theme.Spacing.xs : Theme.Spacing.s
-        return HStack(spacing: Theme.Spacing.m) {
+        return HStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
             if isActivity {
-                // Barre de couleur : taf, cours ou courses d'un coup d'oeil, le texte le dit aussi.
-                Capsule()
-                    .fill(tone.chart(palette))
-                    .frame(width: 5)
-                    .padding(.vertical, Theme.Spacing.xs)
-                    .accessibilityHidden(true)
+                rowSymbol(symbol ?? "circle.fill", ink: tone.color(palette), fill: tone.soft(palette))
             } else if let symbol = symbol {
-                Image(systemName: symbol)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(tone.color(palette))
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
+                rowSymbol(symbol, ink: tone.color(palette), fill: tone == .danger ? palette.dangerSoft : palette.fill)
             }
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(title)
-                    .font(.body)
+                    .font(.body.weight(.medium))
                     .foregroundStyle(palette.textPrimary)
                 if let subtitle = subtitle {
                     Text(subtitle)
@@ -98,7 +99,7 @@ struct PLTRow: View {
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, vertical)
-        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .contentShape(Rectangle())
         .overlay(alignment: .bottom) {
             if showsSeparator {

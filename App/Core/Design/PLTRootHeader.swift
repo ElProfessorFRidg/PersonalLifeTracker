@@ -18,14 +18,13 @@ struct PLTRootHeader<Trailing: View>: View {
         HStack(alignment: .bottom, spacing: Theme.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
                 if let eyebrow = eyebrow {
-                    Text(eyebrow.uppercased())
-                        .font(.footnote.weight(.semibold))
-                        .tracking(0.6)
+                    Text(eyebrow)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textSecondary)
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(.title.weight(.bold))
+                    .font(.system(.title, design: .rounded).weight(.bold))
                     .foregroundStyle(palette.textPrimary)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -57,7 +56,8 @@ struct PLTIconButton: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(palette.accent)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(palette.surface))
+                .background(Circle().fill(palette.surfaceRaised))
+                .overlay { Circle().strokeBorder(palette.edge, lineWidth: 1) }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

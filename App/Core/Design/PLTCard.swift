@@ -1,33 +1,32 @@
 import SwiftUI
 
-private struct PLTBandKey: EnvironmentKey {
-    static let defaultValue: Bool = false
-}
-
-extension EnvironmentValues {
-    /// Vrai directement dans un écran : les groupes vont d'un bord à l'autre, sans coins arrondis.
-    /// Faux dans un groupe, une grille ou une feuille à soi : bloc arrondi classique.
-    var pltBand: Bool {
-        get { return self[PLTBandKey.self] }
-        set { self[PLTBandKey.self] = newValue }
-    }
-}
-
+/// Fond commun des groupes : bloc arrondi, plus clair que l'écran, avec un liseré qui prend la lumière en haut.
 struct PLTGroupBackground: ViewModifier {
-    @Environment(\.pltBand) private var isBand
-    let color: Color
+    @Environment(\.palette) private var palette
+    let top: Color
+    let bottom: Color
+
+    init(color: Color) {
+        self.top = color
+        self.bottom = color
+    }
+
+    init(top: Color, bottom: Color) {
+        self.top = top
+        self.bottom = bottom
+    }
 
     func body(content: Content) -> some View {
-        content
-            .environment(\.pltBand, false)
-            // En bande, le groupe déborde des marges de l'écran ; son contenu reste aligné sur les titres.
-            .background(color)
-            .clipShape(RoundedRectangle(cornerRadius: isBand ? 0 : Theme.Radius.group, style: .continuous))
-            .padding(.horizontal, isBand ? -Theme.Spacing.m : 0)
+        let shape: RoundedRectangle = RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous)
+        let light: LinearGradient = LinearGradient(colors: [palette.edge, palette.edge.opacity(0.25)], startPoint: .top, endPoint: .bottom)
+        return content
+            .background(LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(light, lineWidth: 1).allowsHitTesting(false) }
     }
 }
 
-/// Carte à fond de surface. `isNow: true` : aplat fort dans la couleur de `tone` (une seule par écran). `raised` : élément mis en avant.
+/// Carte arrondie. `isNow: true` : teintée dans la couleur de `tone` (une seule par écran). `raised` : élément mis en avant.
 struct PLTCard<Content: View>: View {
     @Environment(\.palette) private var palette
     @Environment(\.pltDensity) private var density
@@ -44,23 +43,28 @@ struct PLTCard<Content: View>: View {
         self.content = content()
     }
 
-    private var background: Color {
+    private var top: Color {
+        if isNow { return PLTHeroColors(tone: tone, palette: palette).well }
+        return raised ? palette.surfaceRaised : palette.surface
+    }
+
+    private var bottom: Color {
         if isNow { return PLTHeroColors(tone: tone, palette: palette).base }
         return raised ? palette.surfaceRaised : palette.surface
     }
 
     var body: some View {
-        let padding: CGFloat = density == .compact ? Theme.Spacing.s + Theme.Spacing.xs : Theme.Spacing.m
+        let padding: CGFloat = density == .compact ? Theme.Spacing.s + Theme.Spacing.xs : 18
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, padding)
-        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.horizontal, 20)
         .buttonStyle(PLTTextButtonStyle(onAccent: isNow))
         .foregroundStyle(isNow ? palette.heroOn : palette.textPrimary)
         .environment(\.pltHeroTone, isNow ? tone : nil)
-        .modifier(PLTGroupBackground(color: background))
+        .modifier(PLTGroupBackground(top: top, bottom: bottom))
     }
 }
 
@@ -100,14 +104,13 @@ struct PLTSectionHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(.title3.weight(.semibold))
+                .font(.system(.title3, design: .rounded).weight(.bold))
                 .foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Theme.Spacing.s)
             if let actionTitle = actionTitle, let action = action {
                 Button(actionTitle, action: action)
-                    .font(.subheadline)
-                    .frame(minHeight: 44)
+                    .buttonStyle(PLTTextButtonStyle())
             }
         }
     }
@@ -129,12 +132,11 @@ struct PLTScreen<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 content
             }
-            .environment(\.pltBand, true)
             .padding(.horizontal, Theme.Spacing.m)
-            .padding(.vertical, Theme.Spacing.m)
+            .padding(.vertical, Theme.Spacing.s)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(palette.background.ignoresSafeArea())

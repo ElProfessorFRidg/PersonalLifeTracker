@@ -1,16 +1,22 @@
 import SwiftUI
 
-/// Bouton texte : couleur d'accent, 44 pt. Style par défaut dans les cartes, pour qu'une action ne ressemble jamais à du texte.
+/// Petite pilule, zone de touche de 44 pt. Style par défaut dans les cartes, pour qu'une action ne ressemble jamais à du texte.
 struct PLTTextButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.pltHeroTone) private var heroTone
     var onAccent: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let well: Color = heroTone.map { PLTHeroColors(tone: $0, palette: palette).well } ?? palette.accentSoft
+        let fill: Color = configuration.role == .destructive ? palette.dangerSoft : well
+        return configuration.label
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(configuration.role == .destructive ? palette.danger : (onAccent ? palette.heroOn : palette.accent))
             .multilineTextAlignment(.leading)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .background(fill, in: Capsule())
             .frame(minHeight: 44)
             .contentShape(Rectangle())
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
@@ -27,9 +33,9 @@ struct PLTFieldStyle: TextFieldStyle {
 
     func _body(configuration: TextField<Self._Label>) -> some View {
         configuration
-            .padding(.horizontal, Theme.Spacing.s + Theme.Spacing.xs)
+            .padding(.horizontal, Theme.Spacing.m)
             .padding(.vertical, Theme.Spacing.s)
-            .frame(minHeight: 44)
+            .frame(minHeight: 48)
             .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
     }
 }

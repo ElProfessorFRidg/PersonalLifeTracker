@@ -1,0 +1,74 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class PLTInstrumentsTests: XCTestCase {
+
+    // MARK: Cadran
+
+    func testDialPutsNoonOnTopAndSixPmOnTheRight() {
+        let center: CGPoint = CGPoint(x: 100, y: 100)
+        let noon: CGPoint = DialMath.point(hour: 12, radius: 50, center: center)
+        XCTAssertEqual(noon.x, 100, accuracy: 0.001)
+        XCTAssertEqual(noon.y, 50, accuracy: 0.001)
+        let evening: CGPoint = DialMath.point(hour: 18, radius: 50, center: center)
+        XCTAssertEqual(evening.x, 150, accuracy: 0.001)
+        XCTAssertEqual(evening.y, 100, accuracy: 0.001)
+    }
+
+    func testDialSegmentStaysInsideTheDay() {
+        let night: (start: Double, end: Double)? = DialMath.clamped(DialSegment(startHour: 22, endHour: 26, tone: .work))
+        XCTAssertEqual(night?.start, 22)
+        XCTAssertEqual(night?.end, 24)
+        XCTAssertNil(DialMath.clamped(DialSegment(startHour: 25, endHour: 27, tone: .work)))
+        XCTAssertNil(DialMath.clamped(DialSegment(startHour: 9, endHour: 9, tone: .work)))
+    }
+
+    func testDialHourOfDate() throws {
+        var calendar: Calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Paris"))
+        let day: Date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 23)))
+        let evening: Date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 18, minute: 30)))
+        XCTAssertEqual(DialMath.hour(of: evening, day: day, calendar: calendar), 18.5, accuracy: 0.0001)
+        XCTAssertEqual(DialMath.hour(of: day.addingTimeInterval(-60), day: day, calendar: calendar), 0)
+        XCTAssertEqual(DialMath.hour(of: day.addingTimeInterval(30 * 3600), day: day, calendar: calendar), 24)
+    }
+
+    // MARK: Grille de semaine
+
+    private func block(_ day: Int, _ start: Double, _ end: Double) -> WeekBlock {
+        return WeekBlock(id: UUID(), day: day, startHour: start, endHour: end, tone: .work, label: "")
+    }
+
+    func testOverlappingBlocksShareTheColumn() {
+        let course: WeekBlock = block(0, 13, 16)
+        let work: WeekBlock = block(0, 14, 17)
+        let evening: WeekBlock = block(0, 18, 21)
+        let other: WeekBlock = block(1, 14, 17)
+        let lanes = WeekGridMath.lanes([evening, work, course, other])
+        XCTAssertEqual(lanes[course.id]?.lane, 0)
+        XCTAssertEqual(lanes[work.id]?.lane, 1)
+        XCTAssertEqual(lanes[course.id]?.count, 2)
+        XCTAssertEqual(lanes[evening.id]?.count, 1)
+        XCTAssertEqual(lanes[other.id]?.count, 1)
+    }
+
+    func testTouchingBlocksDoNotOverlap() {
+        let first: WeekBlock = block(0, 8, 12)
+        let second: WeekBlock = block(0, 12, 14)
+        XCTAssertEqual(WeekGridMath.lanes([first, second])[second.id]?.count, 1)
+    }
+
+    func testGridHoursGrowWithTheBlocks() {
+        XCTAssertEqual(WeekGridMath.hours(for: []), 8...20)
+        XCTAssertEqual(WeekGridMath.hours(for: [block(0, 6.5, 9), block(1, 18, 21.5)]), 6...22)
+        XCTAssertEqual(WeekGridMath.hours(for: [block(0, 10, 12)]), 8...20)
+    }
+
+    // MARK: Courbe
+
+    func testCurvePositionsRunLeftToRightAndUp() {
+        let points: [CGPoint] = PLTAreaCurve.positions([0, 50, 100], from: 0, count: 5, top: 200)
+        XCTAssertEqual(points.map { $0.x }, [0, 0.25, 0.5])
+        XCTAssertEqual(points.map { $0.y }, [1, 0.75, 0.5])
+    }
+}

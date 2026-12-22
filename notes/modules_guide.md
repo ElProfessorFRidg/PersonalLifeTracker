@@ -52,3 +52,6 @@ Référence : `design/reviews/2026-12-22-refonte/05-prototype/` (PNG et spec.md)
 - Groupes : `PLTSectionHeader` puis `PLTListGroup` ou `PLTCard` ; `raised: true` pour LE groupe mis en avant (un seul). 2 à 4 zones par écran.
 - `PLTRow` : valeur à droite, icône seulement si elle aide ; avec une tonalité d'activité elle devient une barre de couleur ; `isValuePlaceholder: true` pour une valeur grisée.
 - `PLTChoiceButton` (deux réponses), `PLTTwinFigures` (deux chiffres), `HourRibbon(planned:conflicts:showsAxis:)`.
+
+## Direction V2 (22/12/2026, remplace les bandes pleine largeur)
+Règles et modèles : `design/reviews/2026-12-22-refonte/06-implementation/DIRECTION-V2.md`. Composants dessinés : `PLTDayDial`, `PLTWeekGrid`, `PLTArcGauge`, `PLTBarChart`, `PLTAreaCurve`, `PLTProgressTrack`, `PLTSheetPanel`. `pltBand` n'existe plus.
