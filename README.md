@@ -37,7 +37,8 @@ Ce kit a été généré sans Mac : le Swift n'a pas été compilé et les workf
 - Release stable : pousse un tag v1.2.3 ou modifie release/STABLE_VERSION.
 - Bêta : pousse un tag v1.2.3-beta.1 ou modifie release/BETA_VERSION. Ces deux canaux mettent aussi à jour la source AltStore.
 
-Les IPA sont non signés et doivent être resignés pour être installés, par exemple avec AltStore. Une PR seule ne publie pas de release.
+Les IPA sont non signés et doivent être resignés pour être installés, par exemple avec AltStore. Chaque compilation verte d'une PR publie une bêta (v0.2.1-beta.N) dans la source AltStore bêta :
+https://raw.githubusercontent.com/ElProfessorFRidg/PersonalLifeTracker/altstore-source/source-beta.json
 
 ## Dernier build de la PR
 [Télécharger directement le dernier IPA de la PR #1](https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/pr-1-latest/PersonalLifeTracker.ipa).

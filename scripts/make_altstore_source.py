@@ -58,6 +58,8 @@ if entry is None:
              "iconURL": f"{raw}/icon.png", "tintColor": app["tintColor"].lstrip("#"),
              "screenshotURLs": [], "versions": [], "appPermissions": {"entitlements": [], "privacy": {}}}
     src["apps"].append(entry)
+# Même bundle ID dans les deux canaux : la bêta remplace la version stable et garde les données. Seul le nom de la fiche change.
+entry["name"] = app["name"] + (" Bêta" if a.channel == "beta" else "")
 if perms is not None: entry["appPermissions"] = perms
 entry["versions"] = [v for v in entry["versions"] if v.get("marketingVersion", v["version"]) != shown]
 entry["versions"].insert(0, {"version": version, "buildVersion": build, "marketingVersion": shown, "date": date, "downloadURL": a.ipa_url,

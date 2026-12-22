@@ -46,7 +46,9 @@ jobs:
         run: |
           IPA=$(ls dl/*.ipa | head -1); SIZE=$(stat -c%s "$IPA"); NAME=$(basename "$IPA")
           URL="https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/$NAME"
-          python3 scripts/extract_changelog.py "${{ inputs.tag }}" > notes.md
+          # Une bêta garde les notes de sa release ; une version stable prend sa section du CHANGELOG.
+          if [ "${{ inputs.channel }}" = beta ]; then gh release view "${{ inputs.tag }}" --json body --jq .body > notes.md
+          else python3 scripts/extract_changelog.py "${{ inputs.tag }}" > notes.md; fi
           python3 scripts/make_altstore_source.py --config altstore/config.json --repo "${{ github.repository }}" \
             --tag "${{ inputs.tag }}" --ipa "$IPA" --ipa-url "$URL" --size "$SIZE" --channel "${{ inputs.channel }}" \
             --branch-dir src-branch --notes notes.md --build "${{ github.run_number }}"
