@@ -42,9 +42,11 @@ private struct ArgentForecastBody: View {
         let forecast: ArgentForecast = ArgentForecast.compute(job: ctx.job, config: ctx.config, base: ctx.base, interval: period,
                                                               deductionsCents: expenses + savings + extraCents,
                                                               now: ctx.now, calendar: ctx.calendar)
+        let low: String = money.text(forecast.lowCents)
+        let high: String = money.text(forecast.highCents)
         ArgentHeadline(label: "Reste estimé, " + ArgentPeriod.rangeText(period, calendar: ctx.calendar),
                        value: money.about(forecast.likelyCents),
-                       note: "Entre " + money.text(forecast.lowCents) + " et " + money.text(forecast.highCents) + ".")
+                       note: "Entre \(low) et \(high).")
         details(forecast, expenses: expenses, savings: savings)
         received(period)
         PLTCard {

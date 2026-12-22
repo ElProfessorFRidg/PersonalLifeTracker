@@ -38,6 +38,7 @@ struct SessionService {
         let session = WorkSession(activity: activity, start: now, end: nil, place: place, source: .manual, isConfirmed: true)
         context.insert(session)
         try context.save()
+        LiveActivityService.sessionDidChange()
         return session
     }
 
@@ -49,6 +50,7 @@ struct SessionService {
         }
         session.endDate = max(now, session.startDate)
         try context.save()
+        LiveActivityService.sessionDidChange()
         return session
     }
 

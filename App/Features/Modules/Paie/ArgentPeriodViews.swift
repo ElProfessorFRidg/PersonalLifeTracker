@@ -27,10 +27,12 @@ private struct ArgentPayPeriodBody: View {
         let current: DateInterval = interval(0)
         let estimate: ArgentEstimate = ctx.estimate(current)
         let left: Int = ArgentPeriod.daysBeforeClosing(current, now: ctx.now, calendar: ctx.calendar)
-        ArgentHeadline(label: "Période en cours, " + ArgentPeriod.rangeText(current, calendar: ctx.calendar),
+        let range: String = ArgentPeriod.rangeText(current, calendar: ctx.calendar)
+        let hours: String = ArgentFormat.hours(estimate.seconds)
+        let closing: String = left == 0 ? "Clôture ce soir." : "Clôture dans \(left) j, vérifie tes heures."
+        ArgentHeadline(label: "Période en cours, \(range)",
                        value: money.about(estimate.netCents),
-                       note: "Net estimé pour " + ArgentFormat.hours(estimate.seconds) + ". "
-                           + (left == 0 ? "Clôture ce soir." : "Clôture dans \(left) j, vérifie tes heures."))
+                       note: "Net estimé pour \(hours). \(closing)")
         previousPeriod
         settingsCard
         ArgentNote("Une session à cheval sur la clôture est coupée à minuit. Demande la date de clôture à ton employeur : je ne la devine pas.")
@@ -138,10 +140,11 @@ private struct ArgentPayDateBody: View {
     private func nextCard(_ rule: ArgentPayDayRule) -> some View {
         let next = ArgentPayDay.next(after: ctx.now, rule: rule, calendar: ctx.calendar)
         let amount: ArgentEstimate = estimate(closingMonth: next.closingMonth)
+        let month: String = ArgentPeriod.monthTitle(next.closingMonth, calendar: ctx.calendar)
+        let net: String = money.text(amount.netCents)
         return ArgentHeadline(label: "Virement attendu",
                               value: ArgentFormat.date(next.date, calendar: ctx.calendar),
-                              note: "Paie de " + ArgentPeriod.monthTitle(next.closingMonth, calendar: ctx.calendar)
-                                  + ", environ " + money.text(amount.netCents) + " net avant impôt.")
+                              note: "Paie de \(month), environ \(net) net avant impôt.")
     }
 
     /// Dernier virement déjà passé.
@@ -158,7 +161,7 @@ private struct ArgentPayDateBody: View {
         return PLTCard {
             PLTSectionHeader(title: "Reçu pour " + ArgentPeriod.monthTitle(month, calendar: ctx.calendar))
             if let got = data.received[key] {
-                Text("Reçu " + money.text(got) + ", estimé " + money.text(expected) + ", écart " + money.text(got - expected) + ".")
+                Text(verbatim: receivedLine(got: got, expected: expected))
                     .font(.body.monospacedDigit())
             }
             ArgentField(label: "Montant net reçu", text: $receivedText)
@@ -171,6 +174,13 @@ private struct ArgentPayDateBody: View {
             .buttonStyle(.pltSecondary)
             .disabled(ArgentParse.cents(receivedText) == nil)
         }
+    }
+
+    private func receivedLine(got: Int, expected: Int) -> String {
+        let a: String = money.text(got)
+        let b: String = money.text(expected)
+        let c: String = money.text(got - expected)
+        return "Reçu \(a), estimé \(b), écart \(c)."
     }
 
     private func binding<V>(_ keyPath: WritableKeyPath<ArgentPayDayRule, V>, _ rule: ArgentPayDayRule) -> Binding<V> {

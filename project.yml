@@ -12,7 +12,9 @@ targets:
   PersonalLifeTracker:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
+    dependencies:
+      - target: LifeTrackerWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker
@@ -25,9 +27,36 @@ targets:
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Pour détecter quand tu arrives au travail ou en cours."
         INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "Pour détecter ton arrivée et ton départ même quand l'app est fermée."
         INFOPLIST_KEY_UIBackgroundModes: location
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Pour éviter tes rendez-vous dans tes disponibilités. Lecture seule, rien ne quitte ton téléphone."
         INFOPLIST_KEY_NSCameraUsageDescription: "Pour scanner ton planning papier. La photo reste sur ton téléphone."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Pour lire ton planning depuis une photo ou une capture d'écran. Rien ne quitte ton téléphone."
+  # Widgets et Live Activity. Versions héritées des réglages du projet, donc toujours égales à celles de l'app.
+  LifeTrackerWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+      # Fichiers purs de l'app réutilisés tels quels : ils ne doivent dépendre d'aucun autre fichier de l'app.
+      - path: App/Core/Models/Enums.swift
+      - path: App/Core/Logic/Formatting.swift
+      - path: App/Core/Design/Theme.swift
+      - path: App/Core/Design/Tones.swift
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Life Tracker
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker.widgets
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LIFE_TRACKER_WIDGETS"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
   UnitTests:
     type: bundle.unit-test
     platform: iOS

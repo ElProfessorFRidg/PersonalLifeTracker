@@ -38,10 +38,12 @@ private struct ArgentSimulatorBody: View {
         let result = ArgentSimulator.week(job: ctx.job, config: ctx.config, slots: slots, rate: simulatedRate, base: ctx.base,
                                           weekStart: weekStart, now: ctx.now, calendar: ctx.calendar)
         let gap: Int = result.simulated.netCents - result.current.netCents
+        let simulatedHours: String = ArgentFormat.hours(result.simulated.seconds)
+        let currentHours: String = ArgentFormat.hours(result.current.seconds)
+        let gapText: String = (gap >= 0 ? "+" : "") + money.text(gap)
         ArgentHeadline(label: "Semaine du " + ArgentPeriod.dayText(weekStart, calendar: ctx.calendar),
                        value: money.about(result.simulated.netCents),
-                       note: ArgentFormat.hours(result.simulated.seconds) + " au lieu de " + ArgentFormat.hours(result.current.seconds)
-                           + ", soit " + (gap >= 0 ? "+" : "") + money.text(gap) + " net.")
+                       note: "\(simulatedHours) au lieu de \(currentHours), soit \(gapText) net.")
         Picker("Semaine", selection: $weekOffset) {
             Text("Cette semaine").tag(0)
             Text("La suivante").tag(1)

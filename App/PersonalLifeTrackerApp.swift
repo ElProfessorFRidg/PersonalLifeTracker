@@ -28,6 +28,7 @@ struct PersonalLifeTrackerApp: App {
             let notifier = DetectionNotifier(container: container)
             let geofence = GeofenceService(container: container, notifier: notifier)
             geofence.start()
+            LiveActivityService.start(container: container)
             retainedServices.append(notifier)
             retainedServices.append(geofence)
             return OpenStore(container: container, geofence: geofence)

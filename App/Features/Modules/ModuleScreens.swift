@@ -24,6 +24,7 @@ enum ModuleScreens {
         case "undo_safety": return AnyView(InstantanesView())
         case "detection_help": return AnyView(DepannageView(session: nil))
         case "clock_check", "battery_recovery": return AnyView(DiagnosticView())
+        case "live_activity_widgets": return AnyView(WidgetsModuleView())
         default: break
         }
         for group in groups {

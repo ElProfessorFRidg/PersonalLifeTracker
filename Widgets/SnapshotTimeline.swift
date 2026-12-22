@@ -1,0 +1,69 @@
+import Foundation
+import WidgetKit
+
+struct WidgetSnapshotEntry: TimelineEntry {
+    let date: Date
+    let content: WidgetContent
+    let relevance: TimelineEntryRelevance?
+
+    init(date: Date, content: WidgetContent) {
+        self.date = date
+        self.content = content
+        var score: Float = 10
+        if case .ready(let snapshot) = content {
+            if snapshot.running != nil {
+                score = 100
+            } else if let next = snapshot.nextSlot(after: date), next.start.timeIntervalSince(date) < 2 * 3600 {
+                score = 60
+            }
+        }
+        self.relevance = TimelineEntryRelevance(score: score)
+    }
+}
+
+/// Lit l'instantané écrit par l'app. Ne calcule rien d'autre, ne plante jamais : sans App Group, le contenu est `.unavailable`.
+struct SnapshotProvider: TimelineProvider {
+    func placeholder(in context: Context) -> WidgetSnapshotEntry {
+        return WidgetSnapshotEntry(date: Date(), content: .ready(SnapshotProvider.sample(now: Date())))
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (WidgetSnapshotEntry) -> Void) {
+        let real: WidgetContent = WidgetContent.from(data: WidgetSnapshotFile.read())
+        // La galerie du système montre un exemple tant que l'app n'a rien écrit.
+        if context.isPreview && real == .unavailable {
+            completion(placeholder(in: context))
+        } else {
+            completion(WidgetSnapshotEntry(date: Date(), content: real))
+        }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<WidgetSnapshotEntry>) -> Void) {
+        let now: Date = Date()
+        let content: WidgetContent = WidgetContent.from(data: WidgetSnapshotFile.read())
+        guard case .ready(let snapshot) = content else {
+            // L'app recharge les widgets quand elle écrit : une relecture par heure suffit comme filet.
+            completion(Timeline(entries: [WidgetSnapshotEntry(date: now, content: content)], policy: .after(now.addingTimeInterval(3600))))
+            return
+        }
+        let dates: [Date] = WidgetTimelinePlan.dates(snapshot: snapshot, now: now, calendar: Calendar.current)
+        let entries: [WidgetSnapshotEntry] = dates.map { WidgetSnapshotEntry(date: $0, content: content) }
+        completion(Timeline(entries: entries, policy: .atEnd))
+    }
+
+    /// Exemple pour la galerie de widgets du système, jamais présenté comme des vraies données.
+    static func sample(now: Date) -> WidgetSnapshot {
+        let calendar: Calendar = Calendar.current
+        let today: Date = calendar.startOfDay(for: now)
+        return WidgetSnapshot(
+            generatedAt: now,
+            moduleEnabled: true,
+            running: WidgetSnapshot.Running(id: UUID(), activityRaw: ActivityType.work.rawValue, placeName: nil,
+                                            start: now.addingTimeInterval(-74 * 60), plannedEnd: now.addingTimeInterval(110 * 60)),
+            weekStart: today,
+            weekEnd: today.addingTimeInterval(7 * 86_400),
+            days: [WidgetSnapshot.Day(date: today, workMinutes: 0, studyMinutes: 237)],
+            upcoming: [WidgetSnapshot.Slot(start: today.addingTimeInterval(86_400 + 8 * 3600),
+                                           end: today.addingTimeInterval(86_400 + 12 * 3600),
+                                           activityRaw: ActivityType.education.rawValue)])
+    }
+}

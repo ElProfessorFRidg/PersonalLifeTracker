@@ -19,7 +19,7 @@ Pourquoi `workflow_call` : une release créée avec GITHUB_TOKEN ne déclenche p
 Le dépôt doit être public pour que raw.githubusercontent.com réponde sans authentification.
 
 ## IPA non signé
-AltStore resigne l'IPA avec ton compte Apple gratuit à l'installation. Les entitlements (App Group...) sont limités par le compte gratuit : voir section 54 et ENABLE_CLOUDKIT. `ldid` n'est utilisé que si présent et si App/PersonalLifeTracker.entitlements existe (effet à vérifier sur appareil).
+AltStore resigne l'IPA avec ton compte Apple gratuit à l'installation. Les entitlements (App Group...) sont limités par le compte gratuit : voir section 54 et ENABLE_CLOUDKIT. `build_ipa.sh` inscrit l'App Group des widgets avec `ldid`. La source AltStore déclare les permissions lues dans l'IPA : AltStore refuse d'installer une app dont une permission n'est pas déclarée.
 
 ## Publier
 ```

@@ -53,9 +53,17 @@ jobs:
             done
             scoped_args+=(-parallel-testing-enabled NO)
           fi
+          mkdir -p build
+          STATUS=0
           xcodebuild test -project PersonalLifeTracker.xcodeproj -scheme PersonalLifeTracker \
             -destination "id=$UDID" -resultBundlePath build/tests.xcresult \
-            CODE_SIGNING_ALLOWED=NO "${scoped_args[@]}" | tail -80
+            -IDEBuildingContinueBuildingAfterErrors=YES \
+            CODE_SIGNING_ALLOWED=NO "${scoped_args[@]}" > build/xcodebuild.log 2>&1 || STATUS=$?
+          echo "=== erreurs ==="
+          grep -E "error: |: fatal|Fatal error" build/xcodebuild.log | sort -u | head -150 || true
+          echo "=== fin du journal ==="
+          tail -40 build/xcodebuild.log | cut -c1-400
+          exit $STATUS
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

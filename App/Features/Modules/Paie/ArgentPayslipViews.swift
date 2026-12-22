@@ -53,6 +53,11 @@ private struct ArgentPayslipBody: View {
             money: { (cents: Int) -> String in money.text(cents) })
     }
 
+    private func slipText(_ line: ArgentSlipLine) -> String {
+        let head: String = "Fiche \(line.paid), estimé \(line.expected)"
+        return line.detail.isEmpty ? head : "\(head). \(line.detail)"
+    }
+
     @ViewBuilder
     private var results: some View {
         let lines: [ArgentSlipLine] = checks
@@ -62,7 +67,7 @@ private struct ArgentPayslipBody: View {
                     PLTRow(symbol: line.status == .match ? "checkmark.circle" : "exclamationmark.triangle",
                            tone: line.status == .likely ? .danger : .accent,
                            title: line.label + " : " + line.status.title,
-                           subtitle: "Fiche " + line.paid + ", estimé " + line.expected + (line.detail.isEmpty ? "" : ". " + line.detail))
+                           subtitle: slipText(line))
                 }
             }
         }
@@ -172,6 +177,14 @@ private struct ArgentReconciliationBody: View {
         return out
     }
 
+    private func hoursText(_ row: ArgentReconciliationRow) -> String {
+        let contract: String = Formatting.duration(minutes: row.contractMinutes)
+        let done: String = Formatting.duration(minutes: row.doneMinutes)
+        var paid: String = "à saisir"
+        if let minutes = row.paidMinutes { paid = Formatting.duration(minutes: minutes) }
+        return "Contrat \(contract), fait \(done), payé \(paid)"
+    }
+
     var body: some View {
         let list: [ArgentReconciliationRow] = rows
         let total: Int = ArgentReconciliation.totalGapMinutes(list)
@@ -180,9 +193,7 @@ private struct ArgentReconciliationBody: View {
         PLTListGroup {
             ForEach(list, id: \.key) { (row: ArgentReconciliationRow) in
                 PLTRow(title: row.title,
-                       subtitle: "Contrat " + Formatting.duration(minutes: row.contractMinutes) + ", fait "
-                           + Formatting.duration(minutes: row.doneMinutes) + ", payé "
-                           + (row.paidMinutes.map { Formatting.duration(minutes: $0) } ?? "à saisir"),
+                       subtitle: hoursText(row),
                        value: row.gapMinutes.map { signed($0) })
             }
         }

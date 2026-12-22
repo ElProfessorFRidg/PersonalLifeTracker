@@ -48,7 +48,7 @@ jobs:
           URL="https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/$NAME"
           python3 scripts/extract_changelog.py "${{ inputs.tag }}" > notes.md
           python3 scripts/make_altstore_source.py --config altstore/config.json --repo "${{ github.repository }}" \
-            --tag "${{ inputs.tag }}" --ipa-url "$URL" --size "$SIZE" --channel "${{ inputs.channel }}" \
+            --tag "${{ inputs.tag }}" --ipa "$IPA" --ipa-url "$URL" --size "$SIZE" --channel "${{ inputs.channel }}" \
             --branch-dir src-branch --notes notes.md --build "${{ github.run_number }}"
           [ -f altstore/icon.png ] && cp altstore/icon.png src-branch/icon.png || echo "pas d'icône (altstore/icon.png)"
           F=source.json; [ "${{ inputs.channel }}" = beta ] && F=source-beta.json
