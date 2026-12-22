@@ -95,8 +95,8 @@ struct CTContactsView: View {
 
     private func form(_ facts: AppFacts) -> some View {
         CTAddForm("Ajouter un contact", isOpen: $isAdding) {
-            TextField("Nom", text: $name).textFieldStyle(.plt)
-            TextField("Téléphone", text: $phone).textFieldStyle(.plt).keyboardType(.phonePad)
+            PLTTextField("Nom", text: $name).textFieldStyle(.plt)
+            PLTTextField("Téléphone", text: $phone).textFieldStyle(.plt).keyboardType(.phonePad)
             PLTPickerRow("Rôle", selection: $role) {
                 ForEach(roles, id: \.self) { Text($0).tag($0) }
             }

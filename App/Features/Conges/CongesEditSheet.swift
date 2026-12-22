@@ -103,7 +103,7 @@ struct CongesEditSheet: View {
                 }
             DatePicker("Dernier jour", selection: $endDay, displayedComponents: .date)
                 .frame(minHeight: 44)
-            TextField("Note (facultatif)", text: $note)
+            PLTTextField("Note (facultatif)", text: $note)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Note du congé")
         }

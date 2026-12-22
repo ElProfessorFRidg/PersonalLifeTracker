@@ -223,7 +223,7 @@ struct DiscoveredPlaceCard: View {
 
             PLTCard {
                 PlaceCategoryPicker(type: $type, alsoWorksHere: $alsoWorksHere)
-                TextField(currentCandidate.context?.name ?? "Nom du lieu (facultatif)", text: $name)
+                PLTTextField(currentCandidate.context?.name ?? "Nom du lieu (facultatif)", text: $name)
                     .textContentType(.organizationName)
                     .textFieldStyle(.plt)
                     .accessibilityLabel("Nom du lieu")

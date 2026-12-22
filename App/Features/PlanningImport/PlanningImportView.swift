@@ -189,7 +189,7 @@ struct PlanningImportView: View {
             Text("Ton nom sur le planning")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            TextField("Prénom, nom, initiales", text: $profileNames)
+            PLTTextField("Prénom, nom, initiales", text: $profileNames)
                 .textFieldStyle(.plt)
             if hasMessage {
                 photoPicker("Choisir dans Photos").buttonStyle(.pltText)

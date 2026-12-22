@@ -346,11 +346,8 @@ enum ArgentLive {
     /// Ce que la session en cours a ajouté à la semaine (majorations et heures au-delà du seuil comprises).
     static func gain(job: ArgentJob, config: ArgentConfig, base: CalculationBase, now: Date, calendar: Calendar) -> ArgentEstimate? {
         guard let running = job.sessions.last(where: { $0.end == nil && $0.isConfirmed }), now > running.start else { return nil }
-        var start: Date = running.start
-        if base == .fullHours,
-           let rounded = SessionDurations.resolvedBound(exact: running.start, chosen: running.chosenStart, calendar: calendar) {
-            start = rounded
-        }
+        // Même durée que le chrono et les totaux : l'exact jusqu'à maintenant, l'arrondi vient à l'arrêt.
+        let start: Date = running.start
         let weekStart: Date = PayRules.weekStart(of: start, calendar: calendar)
         let interval: DateInterval = DateInterval(start: weekStart, end: ArgentPeriod.addDays(14, to: weekStart, calendar: calendar))
         let others: [PaySessionInput] = job.sessions.filter { $0.id != running.id && ($0.end ?? now) > weekStart }

@@ -34,7 +34,7 @@ struct AskView: View {
                 card(item)
             }
         } bar: {
-            TextField("Combien j'ai bossé en octobre ?", text: $question)
+            PLTTextField("Combien j'ai bossé en octobre ?", text: $question)
                 .textFieldStyle(.plt)
                 .submitLabel(.send)
                 .onSubmit { ask(question, facts: facts) }
@@ -135,7 +135,7 @@ struct VoiceCorrectionsView: View {
         case .some(.choose(let title, _)):
             ToolHeadline(title)
         case .some(.failure), .none:
-            TextField("J'ai fini à 21 h 30 hier", text: $phrase, axis: .vertical)
+            PLTTextField("J'ai fini à 21 h 30 hier", text: $phrase, axis: .vertical)
                 .lineLimit(1...4)
                 .textFieldStyle(.plt)
                 .focused($isFocused)

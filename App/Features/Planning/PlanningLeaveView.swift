@@ -43,7 +43,7 @@ struct PlanningLeaveView: View {
                     Text("Maladie").tag("sick")
                     Text("Autre").tag("other")
                 }
-                TextField("Note, facultatif", text: $note)
+                PLTTextField("Note, facultatif", text: $note)
                     .textFieldStyle(.plt)
             }
             if dayCount == 0 {

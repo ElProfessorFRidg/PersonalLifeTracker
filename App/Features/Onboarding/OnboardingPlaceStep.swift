@@ -69,7 +69,7 @@ struct OnboardingPlaceStep: View {
         OnboardingPage(symbol: chosen == .cours ? "graduationcap.fill" : "briefcase.fill", title: "Il s'appelle comment ?",
                        actionTitle: isSaving ? "Recherche de ta position..." : "Ajouter ce lieu",
                        isActionEnabled: trimmedName.count >= 2 && !isSaving, action: { save(chosen) }) {
-            TextField("Nom du lieu", text: $name)
+            PLTTextField("Nom du lieu", text: $name)
                 .focused($nameFocused)
                 .textInputAutocapitalization(.sentences)
                 .submitLabel(.done)

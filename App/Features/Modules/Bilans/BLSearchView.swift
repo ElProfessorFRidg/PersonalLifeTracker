@@ -9,7 +9,7 @@ struct BLSearchView: View {
 
     var body: some View {
         PLTScreen(title: "Recherche") {
-            TextField("Lieu, jour, note, employeur, outil", text: $query)
+            PLTTextField("Lieu, jour, note, employeur, outil", text: $query)
                 .textFieldStyle(.plt)
                 .autocorrectionDisabled()
                 .frame(minHeight: 44)

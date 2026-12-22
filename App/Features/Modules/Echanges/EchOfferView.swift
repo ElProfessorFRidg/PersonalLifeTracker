@@ -40,7 +40,7 @@ struct EchOfferView: View {
     }
 
     private var messageField: some View {
-        TextField("Colle le message reçu", text: $message, axis: .vertical)
+        PLTTextField("Colle le message reçu", text: $message, axis: .vertical)
             .lineLimit(4...8)
             .textFieldStyle(.plt)
     }

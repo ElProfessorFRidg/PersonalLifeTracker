@@ -34,7 +34,7 @@ struct CTInterviewView: View {
         }
         PLTCard {
             Text("Tes mots").font(.headline)
-            TextField("Responsabilités, demande, questions", text: $mine, axis: .vertical)
+            PLTTextField("Responsabilités, demande, questions", text: $mine, axis: .vertical)
                 .lineLimit(4...10)
                 .textFieldStyle(.plt)
             ShareLink("Partager la fiche", item: text(lines))

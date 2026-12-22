@@ -48,7 +48,7 @@ struct LieuAjoutView: View {
                 PlacePositionEditor(center: $center, radius: $radius, address: $address, positionChosen: $positionChosen,
                                     others: places.map { PlaceMapItem($0) }, tone: type?.tone ?? .accent,
                                     startsAtUser: true, asksPermission: locateOnOpen)
-                TextField("Nom du lieu", text: $name)
+                PLTTextField("Nom du lieu", text: $name)
                     .textInputAutocapitalization(.sentences)
                     .textFieldStyle(.plt)
                     .accessibilityLabel("Nom du lieu")

@@ -166,7 +166,7 @@ struct ExamPeriodSheet: View {
     var body: some View {
         PlanningFormSheet(title: "Période d'examens", isEnabled: isValid, action: { save() }) {
             PLTCard {
-                TextField("Nom (révisions, bac blanc, bac)", text: $title)
+                PLTTextField("Nom (révisions, bac blanc, bac)", text: $title)
                     .textFieldStyle(.plt)
                 DatePicker("Premier jour", selection: $startDay, displayedComponents: [.date])
                     .frame(minHeight: 44)
@@ -222,7 +222,7 @@ struct ExamPeriodSheet: View {
 
     private var newExamCard: some View {
         PLTCard {
-            TextField("Nom de l'épreuve", text: $newTitle)
+            PLTTextField("Nom de l'épreuve", text: $newTitle)
                 .textFieldStyle(.plt)
             DatePicker("Date et heure", selection: $newStart, displayedComponents: [.date, .hourAndMinute])
                 .frame(minHeight: 44)

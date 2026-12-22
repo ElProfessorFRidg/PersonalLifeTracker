@@ -101,6 +101,16 @@ enum SessionRules {
 
     // MARK: Validation
 
+    /// Dernier moment libre de cette durée avant `now` : la saisie à la main ne s'ouvre pas sur un chevauchement.
+    static func lastFreeSlot(before now: Date, duration: TimeInterval, others: [SessionInterval]) -> SessionInterval {
+        var end: Date = now
+        for other in others.sorted(by: { $0.end > $1.end }) {
+            let slot: SessionInterval = SessionInterval(start: end.addingTimeInterval(-duration), end: end)
+            if hasOverlap(slot, with: [other]) { end = min(end, other.start) }
+        }
+        return SessionInterval(start: end.addingTimeInterval(-duration), end: end)
+    }
+
     /// Valide une session passée. `others` : les autres sessions (sans celle qu'on corrige).
     static func validate(start: Date, end: Date, now: Date, others: [SessionInterval]) -> [SessionValidationError] {
         var errors: [SessionValidationError] = []

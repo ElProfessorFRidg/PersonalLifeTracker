@@ -155,7 +155,7 @@ struct PlanningShiftEditor: View {
             Text(label)
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            TextField("09:00", text: text)
+            PLTTextField("09:00", text: text)
                 .keyboardType(.numbersAndPunctuation)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

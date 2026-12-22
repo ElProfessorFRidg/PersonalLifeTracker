@@ -79,6 +79,24 @@ struct PLTStepperRow: View {
     }
 }
 
+/// Champ de texte : la valeur connue ou le nom du champ reste lisible en grisé (le gris du système est trop pâle ici).
+struct PLTTextField: View {
+    @Environment(\.palette) private var palette
+    private let title: String
+    @Binding private var text: String
+    private let axis: Axis
+
+    init(_ title: String, text: Binding<String>, axis: Axis = .horizontal) {
+        self.title = title
+        self._text = text
+        self.axis = axis
+    }
+
+    var body: some View {
+        TextField(title, text: $text, prompt: Text(title).foregroundStyle(palette.textSecondary), axis: axis)
+    }
+}
+
 /// Choix dans un menu : nom à gauche, choix à droite.
 struct PLTPickerRow<Value: Hashable, Options: View>: View {
     private let title: String

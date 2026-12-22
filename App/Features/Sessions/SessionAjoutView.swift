@@ -16,6 +16,7 @@ struct SessionAjoutView: View {
     @State private var endTime: Date
     @State private var endsNextDay: Bool
     @State private var saveFailed: Bool = false
+    @State private var hasPrefilled: Bool = false
 
     private let source: SessionSource
     private let suggestedInterval: DateInterval?
@@ -58,14 +59,28 @@ struct SessionAjoutView: View {
 
     private var errors: [SessionValidationError] {
         let now = Date()
-        var others: [SessionInterval] = []
-        for s in allSessions {
+        return SessionRules.validate(start: startDate, end: endDate, now: now, others: otherSessions(now: now))
+    }
+
+    private func otherSessions(now: Date) -> [SessionInterval] {
+        return allSessions.compactMap { (s: WorkSession) -> SessionInterval? in
             let end: Date = s.endDate ?? now
-            if end > s.startDate {
-                others.append(SessionInterval(start: s.startDate, end: end))
-            }
+            return end > s.startDate ? SessionInterval(start: s.startDate, end: end) : nil
         }
-        return SessionRules.validate(start: startDate, end: endDate, now: now, others: others)
+    }
+
+    /// Sans horaire proposé : le dernier trou libre, et le lieu de taf s'il n'y en a qu'un.
+    private func prefill() {
+        if hasPrefilled { return }
+        hasPrefilled = true
+        guard suggestedInterval == nil, source == .manual else { return }
+        let slot: SessionInterval = SessionRules.lastFreeSlot(before: endTime, duration: 3600, others: otherSessions(now: Date()))
+        day = calendar.startOfDay(for: slot.start)
+        startTime = slot.start
+        endTime = slot.end
+        endsNextDay = !calendar.isDate(slot.start, inSameDayAs: slot.end)
+        let workPlaces: [Place] = places.filter { (p: Place) -> Bool in p.type == .taf }
+        if workPlaces.count == 1 { selectedPlaceID = workPlaces.first?.uid }
     }
 
     private var selectedPlace: Place? {
@@ -103,6 +118,7 @@ struct SessionAjoutView: View {
                     Button("Fermer") { dismiss() }
                 }
             }
+            .onAppear { prefill() }
         }
     }
 

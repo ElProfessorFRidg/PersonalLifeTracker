@@ -108,7 +108,7 @@ struct SuppressionTotaleSheet: View {
             Text("Écris SUPPRIMER pour confirmer.")
                 .font(.body)
                 .foregroundStyle(palette.textPrimary)
-            TextField("SUPPRIMER", text: $typed)
+            PLTTextField("SUPPRIMER", text: $typed)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
                 .textFieldStyle(.plt)

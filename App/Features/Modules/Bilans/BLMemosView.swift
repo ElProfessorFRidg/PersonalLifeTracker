@@ -70,7 +70,7 @@ struct BLMemosView: View {
                     Text("Choisir").tag(UUID?.none)
                     ForEach(facts.places) { Text($0.name).tag(UUID?.some($0.id)) }
                 }
-                TextField("Mémo", text: $text, axis: .vertical).textFieldStyle(.plt)
+                PLTTextField("Mémo", text: $text, axis: .vertical).textFieldStyle(.plt)
                 Toggle("Une seule fois", isOn: $once).frame(minHeight: 44)
                 Toggle("Avec une date de fin", isOn: $hasExpiry).frame(minHeight: 44)
                 if hasExpiry { DatePicker("Jusqu'au", selection: $expiry, displayedComponents: .date) }

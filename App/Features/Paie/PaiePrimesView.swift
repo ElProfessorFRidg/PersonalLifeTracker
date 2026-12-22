@@ -207,7 +207,7 @@ struct PaiePrimeFormView: View {
 
     private var nameCard: some View {
         PLTCard {
-            TextField("Nom", text: $name)
+            PLTTextField("Nom", text: $name)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de la prime")
             PLTPickerRow("Type", selection: $kind) {
@@ -229,7 +229,7 @@ struct PaiePrimeFormView: View {
             .onChange(of: amountType) { _, newValue in
                 if newValue == .percentOfGross && frequency.supportsCondition { frequency = .monthly }
             }
-            TextField(amountType == .fixed ? "Montant en euros" : "Pourcentage du brut", text: $amountText)
+            PLTTextField(amountType == .fixed ? "Montant en euros" : "Pourcentage du brut", text: $amountText)
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.plt)
                 .font(.title3.monospacedDigit())
@@ -292,7 +292,7 @@ struct PaiePrimeFormView: View {
                 }
             }
             .pickerStyle(.segmented)
-            TextField("Note (facultatif)", text: $note)
+            PLTTextField("Note (facultatif)", text: $note)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Note")
         }

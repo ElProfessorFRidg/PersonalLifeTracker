@@ -59,13 +59,13 @@ struct CTJournalView: View {
 
     private func form(_ facts: AppFacts) -> some View {
         CTAddForm("Ajouter au journal", isOpen: $isAdding) {
-            TextField("Titre", text: $title).textFieldStyle(.plt)
+            PLTTextField("Titre", text: $title).textFieldStyle(.plt)
             PLTPickerRow("Type", selection: $kind) {
                 ForEach(kinds, id: \.self) { Text($0).tag($0) }
             }
             DatePicker("Date", selection: $date, displayedComponents: .date).frame(minHeight: 44)
             CTEmployerPicker(employers: facts.employers, selection: $employerID)
-            TextField("Note", text: $note, axis: .vertical).textFieldStyle(.plt)
+            PLTTextField("Note", text: $note, axis: .vertical).textFieldStyle(.plt)
             Button("Enregistrer") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)

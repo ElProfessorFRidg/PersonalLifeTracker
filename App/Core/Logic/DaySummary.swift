@@ -60,6 +60,8 @@ struct NowCandidate: Equatable {
     let hasUnresolvedDoubt: Bool
     /// Session détectée que l'utilisateur n'a pas encore confirmée.
     var needsConfirmation: Bool = false
+    /// Taf et cours d'abord : une session qui ne compte dans aucun total peut attendre.
+    var isCounted: Bool = true
 }
 
 /// « Pas maintenant » : la même question revient plus tard, de moins en moins souvent.
@@ -214,7 +216,10 @@ enum DaySummary {
     static func waiting(candidates: [NowCandidate]) -> [NowCandidate] {
         return candidates
             .filter { $0.needsConfirmation || ($0.end != nil && $0.hasUnresolvedDoubt) }
-            .sorted { $0.start > $1.start }
+            .sorted { (a: NowCandidate, b: NowCandidate) -> Bool in
+                if a.isCounted != b.isCounted { return a.isCounted }
+                return a.start > b.start
+            }
     }
 
     /// Vrai si une session en cours devrait être finie : fin prévue dépassée, ou plus de 10 h sans fin prévue (choix de l'app).

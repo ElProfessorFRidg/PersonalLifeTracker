@@ -294,12 +294,14 @@ private struct PlanningWeekScreen: View {
             if data.workPlanned == 0 { return "Rien de prévu" }
             return "\(planned) prévu, \(PlanningSupport.differenceText(minutes: data.workDone - data.workPlanned).lowercased())"
         }
-        guard let balance = data.balance else { return "\(planned) prévu" }
+        // Le même chiffre que la partie en pointillé de la barre.
+        let upcoming: String = data.workUpcoming > 0 ? "Encore \(DonneesText.glued(Formatting.duration(minutes: data.workUpcoming))) prévu" : "Plus rien de prévu"
+        guard let balance = data.balance else { return upcoming }
         switch balance.gap {
         case .over(let minutes):
-            return "\(planned) prévu, dépasse de \(DonneesText.glued(Formatting.duration(minutes: minutes)))"
+            return "\(upcoming), dépasse de \(DonneesText.glued(Formatting.duration(minutes: minutes)))"
         case .remaining(let minutes):
-            return "\(planned) prévu, reste \(DonneesText.glued(Formatting.duration(minutes: minutes)))"
+            return "\(upcoming), reste \(DonneesText.glued(Formatting.duration(minutes: minutes)))"
         }
     }
 

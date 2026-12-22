@@ -68,9 +68,9 @@ struct EchReplacementView: View {
         PLTCard {
             DatePicker("Jour", selection: $date, displayedComponents: .date)
             PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length), value: $length, in: 30...960, step: 30)
-            TextField("Pour qui (facultatif)", text: $forWhom).textFieldStyle(.plt)
-            TextField("Demandé par (facultatif)", text: $askedBy).textFieldStyle(.plt)
-            TextField("Motif (facultatif)", text: $reason).textFieldStyle(.plt)
+            PLTTextField("Pour qui (facultatif)", text: $forWhom).textFieldStyle(.plt)
+            PLTTextField("Demandé par (facultatif)", text: $askedBy).textFieldStyle(.plt)
+            PLTTextField("Motif (facultatif)", text: $reason).textFieldStyle(.plt)
             Button("Ajouter le remplacement") {
                 add(EchReplacement(date: date, minutes: length, forWhom: forWhom, askedBy: askedBy, reason: reason))
                 forWhom = ""

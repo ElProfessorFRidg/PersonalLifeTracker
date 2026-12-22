@@ -29,7 +29,7 @@ struct NotesView: View {
                               actionTitle: "Ajouter une note", action: { addNote() })
             } else {
                 DOAddButton(title: "Ajouter une note") { addNote() }
-                TextField("Chercher dans tes notes", text: $query)
+                PLTTextField("Chercher dans tes notes", text: $query)
                     .textFieldStyle(.plt)
                     .accessibilityLabel("Chercher dans tes notes")
             }

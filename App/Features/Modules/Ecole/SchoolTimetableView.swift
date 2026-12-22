@@ -285,7 +285,7 @@ private struct SchoolCourseSheet: View {
 
     var body: some View {
         ToolSheet("Nouveau cours", close: "Annuler") {
-            TextField("Matière", text: $subject)
+            PLTTextField("Matière", text: $subject)
                 .textFieldStyle(.plt)
             PLTCard {
                 PLTPickerRow("Jour", selection: $weekday) {

@@ -25,7 +25,8 @@ enum PaieFormat {
 
     /// "16 novembre 2026"
     static func longDate(_ date: Date, calendar: Calendar) -> String {
-        return formatter("d MMMM yyyy", calendar: calendar).string(from: date)
+        let text: String = formatter("d MMMM yyyy", calendar: calendar).string(from: date)
+        return text.hasPrefix("1 ") ? "1er " + text.dropFirst(2) : text
     }
 
     /// 0,79 donne "0,79".
@@ -312,7 +313,7 @@ struct PaiePage<Top: View>: View {
     private func hoursAndRates(_ mois: PaieMois) -> some View {
         let r: PayMonthResult = mois.detail.month
         Button { showCalc = true } label: {
-            PaieTicketLien(label: r.base == .fullHours ? "Heures pleines" : "Heures exactes", value: Formatting.duration(seconds: r.retainedSeconds))
+            PaieTicketLien(label: r.base == .fullHours ? "Heures comptées" : "Heures exactes", value: Formatting.duration(seconds: r.retainedSeconds))
         }
         .buttonStyle(.plain)
         .accessibilityHint("Modifier la base")

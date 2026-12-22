@@ -52,7 +52,7 @@ struct SemaineCadran: View {
             : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
         return layout {
             if plan.remainingSeconds > 0 {
-                Text("Prévu \(text(plan.plannedSeconds))")
+                Text("Encore \(text(plan.remainingSeconds)) prévu")
             }
             if let gap = gapText {
                 Text(gap)

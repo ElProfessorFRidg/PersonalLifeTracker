@@ -23,7 +23,7 @@ struct LieuRenommerView: View {
 
     var body: some View {
         PlanningFormSheet(title: "Renommer le lieu", isEnabled: issue == nil, action: { save() }) {
-            TextField("Nom du lieu", text: $name)
+            PLTTextField("Nom du lieu", text: $name)
                 .textInputAutocapitalization(.sentences)
                 .textFieldStyle(.plt)
                 .submitLabel(.done)

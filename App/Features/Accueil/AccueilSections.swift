@@ -81,7 +81,8 @@ struct AccueilQuestionCard: View {
                                                                   unpaid: UnpaidBreaks.intervals(for: session.uid), calendar: session.calendar)
         return SessionButtonPair {
             ForEach(choices) { (choice: SessionChoice) in
-                PLTChoiceButton(title: choice.durationText, detail: choice.answer.title, isProminent: false) {
+                PLTChoiceButton(title: choices.count == 1 ? "Confirmer \(choice.durationText)" : choice.durationText,
+                                detail: choice.answer.title, isProminent: false) {
                     onAnswer(choice, choices.count > 1)
                 }
             }

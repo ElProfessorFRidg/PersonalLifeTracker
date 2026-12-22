@@ -72,10 +72,10 @@ struct CTInternshipView: View {
         CTAddForm("Noter une journée", isOpen: $isWriting) {
             DatePicker("Jour", selection: Binding<Date>(get: { draft.date }, set: { loadDraft($0) }), displayedComponents: .date)
                 .frame(minHeight: 44)
-            TextField("Tâches faites", text: $draft.tasks, axis: .vertical).textFieldStyle(.plt)
-            TextField("Compétences et outils", text: $draft.skills, axis: .vertical).textFieldStyle(.plt)
-            TextField("Difficultés", text: $draft.difficulties, axis: .vertical).textFieldStyle(.plt)
-            TextField("Ce que j'ai appris", text: $draft.learned, axis: .vertical).textFieldStyle(.plt)
+            PLTTextField("Tâches faites", text: $draft.tasks, axis: .vertical).textFieldStyle(.plt)
+            PLTTextField("Compétences et outils", text: $draft.skills, axis: .vertical).textFieldStyle(.plt)
+            PLTTextField("Difficultés", text: $draft.difficulties, axis: .vertical).textFieldStyle(.plt)
+            PLTTextField("Ce que j'ai appris", text: $draft.learned, axis: .vertical).textFieldStyle(.plt)
             Button("Enregistrer la journée") { save() }.buttonStyle(.pltPrimary)
         }
     }

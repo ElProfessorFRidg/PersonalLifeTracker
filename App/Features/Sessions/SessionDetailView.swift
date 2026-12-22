@@ -151,7 +151,9 @@ struct SessionDetailView: View {
             HStack {
                 PLTHeroCaption("Arrivée \(Formatting.clock(session.startDate, calendar: calendar))")
                 Spacer(minLength: Theme.Spacing.s)
-                PLTHeroCaption("Fin prévue \(endText)")
+                PLTHeroCaption(now.timeIntervalSince(end) >= 60
+                               ? "Prévue \(endText), +\(Formatting.duration(seconds: Int(now.timeIntervalSince(end))))"
+                               : "Fin prévue \(endText)")
             }
         }
     }
@@ -382,7 +384,7 @@ struct SessionDetailView: View {
     private var noteSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Note de session")
-            TextField("Note", text: noteBinding, axis: .vertical)
+            PLTTextField("Note", text: noteBinding, axis: .vertical)
                 .lineLimit(1...5)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Note de la session")

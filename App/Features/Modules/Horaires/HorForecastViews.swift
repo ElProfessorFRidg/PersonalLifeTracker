@@ -166,7 +166,7 @@ struct HorLowView: View {
         let weeks: [HorLowWeek] = HorLowRules.weeks(facts: facts, blocks: HorStores.activeBlocks(modules.isActive("blocked_periods")),
                                                     from: next, count: count, calendar: calendar)
         return PLTHeroScreen(title: "Périodes creuses") {
-            hero(weeks)
+            hero(weeks, hasPastContract: !facts.contracts.isEmpty)
         } content: {
             if weeks.isEmpty {
                 NavigationLink { EmploiView() } label: { Text("Renseigner mon emploi") }
@@ -188,11 +188,11 @@ struct HorLowView: View {
 
     /// Ce qui manque au total sur les semaines qui ont un planning.
     @ViewBuilder
-    private func hero(_ weeks: [HorLowWeek]) -> some View {
+    private func hero(_ weeks: [HorLowWeek], hasPastContract: Bool) -> some View {
         let known: [HorLowWeek] = weeks.filter { $0.hasPlanning && !$0.contractEnded }
         let missing: Int = known.reduce(0) { $0 + $1.shortfallMinutes }
         if weeks.isEmpty {
-            ToolHeadline("Pas de contrat avec des heures")
+            ToolHeadline(hasPastContract ? "Pas de contrat à venir" : "Pas de contrat avec des heures")
         } else if known.isEmpty {
             ToolHeadline("Pas encore de planning")
         } else if missing == 0 {

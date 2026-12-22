@@ -18,7 +18,7 @@ struct CTExperienceView: View {
     private func page(_ facts: AppFacts) -> some View {
         let minutes: Int = confirmedMinutes(facts)
         FonctionPage(title: "Carnet d'expériences", hero: {
-            ReponseHero(label: "Taf confirmé", value: minutes == 0 ? "Aucune heure" : Formatting.duration(minutes: minutes))
+            ReponseHero(label: "Taf terminé", value: minutes == 0 ? "Aucune heure" : Formatting.duration(minutes: minutes))
         }, content: {
             measured(facts)
             manual
@@ -83,10 +83,10 @@ struct CTExperienceView: View {
 
     private var form: some View {
         CTAddForm("Ajouter une expérience", isOpen: $isAdding) {
-            TextField("Poste (stage, job d'été...)", text: $draft.role).textFieldStyle(.plt)
-            TextField("Structure", text: $draft.organisation).textFieldStyle(.plt)
-            TextField("Période", text: $draft.period).textFieldStyle(.plt)
-            TextField("Missions", text: $draft.missions, axis: .vertical).textFieldStyle(.plt)
+            PLTTextField("Poste (stage, job d'été...)", text: $draft.role).textFieldStyle(.plt)
+            PLTTextField("Structure", text: $draft.organisation).textFieldStyle(.plt)
+            PLTTextField("Période", text: $draft.period).textFieldStyle(.plt)
+            PLTTextField("Missions", text: $draft.missions, axis: .vertical).textFieldStyle(.plt)
             Button("Ajouter") {
                 past.append(draft)
                 CTExperienceView.store.save(past)

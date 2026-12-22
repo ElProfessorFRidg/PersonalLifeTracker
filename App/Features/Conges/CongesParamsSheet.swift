@@ -90,7 +90,7 @@ struct CongesParamsSheet: View {
                 .font(.body)
                 .foregroundStyle(palette.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
-            TextField(placeholder, text: text)
+            PLTTextField(placeholder, text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit())

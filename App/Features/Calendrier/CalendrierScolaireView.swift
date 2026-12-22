@@ -257,7 +257,7 @@ struct SchoolBreakEditSheet: View {
     var body: some View {
         PlanningFormSheet(title: isExisting ? "Modifier la pause" : "Nouvelle pause", isEnabled: validation == .valid, action: { save() }) {
             PLTCard {
-                TextField("Nom (par exemple stage, voyage)", text: $name)
+                PLTTextField("Nom (par exemple stage, voyage)", text: $name)
                     .textFieldStyle(.plt)
                 DatePicker("Premier jour", selection: $start, displayedComponents: [.date])
                     .frame(minHeight: 44)

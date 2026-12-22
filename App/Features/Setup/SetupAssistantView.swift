@@ -163,7 +163,7 @@ struct SetupAssistantView: View {
     private var placeDraftCard: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Nom de ton taf")
-            TextField("Nom du lieu", text: $placeName)
+            PLTTextField("Nom du lieu", text: $placeName)
                 .textInputAutocapitalization(.sentences)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de ton taf")
@@ -190,11 +190,11 @@ struct SetupAssistantView: View {
                 Text("CDD").tag(ContractKind.cdd)
             }
             .pickerStyle(.segmented)
-            TextField("Nom de l'employeur", text: $employerName)
+            PLTTextField("Nom de l'employeur", text: $employerName)
                 .textInputAutocapitalization(.sentences)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de l'employeur")
-            TextField("Heures par semaine", text: $hoursText)
+            PLTTextField("Heures par semaine", text: $hoursText)
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Heures par semaine")

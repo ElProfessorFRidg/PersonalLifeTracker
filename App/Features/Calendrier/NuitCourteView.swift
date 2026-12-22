@@ -46,8 +46,13 @@ struct NuitCourteView: View {
                     .font(.headline)
                     .foregroundStyle(palette.heroOver)
             }
-            PLTHeroFigure(Formatting.duration(minutes: result.restMinutes))
-            PLTHeroCaption("Pour dormir, au plus")
+            if result.restMinutes >= 12 * 60 {
+                PLTHeroFigure("Nuit tranquille")
+                PLTHeroCaption("Plus de 12 h avant de reprendre")
+            } else {
+                PLTHeroFigure(Formatting.duration(minutes: result.restMinutes))
+                PLTHeroCaption("Pour dormir, au plus")
+            }
         } else {
             PLTEmptyState(symbol: "moon.zzz", title: "Prochaine nuit inconnue", message: "Aucun créneau ni cours à venir.")
         }

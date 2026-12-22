@@ -368,7 +368,7 @@ private struct DepartureChecklistContent: View {
         let missing: [String] = QuoChecklistRules.examples.filter { !list.items(for: activity).contains($0) }
         return PLTCard {
             HStack {
-                TextField("Ajouter un objet", text: $newItem)
+                PLTTextField("Ajouter un objet", text: $newItem)
                     .textFieldStyle(.plt)
                     .submitLabel(.done)
                     .onSubmit { add(newItem) }

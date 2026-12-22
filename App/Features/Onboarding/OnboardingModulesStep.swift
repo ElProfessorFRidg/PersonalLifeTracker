@@ -84,7 +84,7 @@ struct OnboardingModulesStep: View {
         return PLTRow(symbol: isSelected ? "checkmark.circle.fill" : "circle",
                       tone: isSelected ? .accent : .neutral,
                       title: title,
-                      value: "\(count) sur \(OnboardingFlow.offeredModuleIDs.count)",
+                      value: preset == .choix ? nil : "\(count)",
                       showsSeparator: !isLast,
                       action: { choose(preset) })
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])

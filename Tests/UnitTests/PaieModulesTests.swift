@@ -199,6 +199,18 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(j.sessions.count, 1)
     }
 
+    /// Le montant en cours suit le chrono, même en heures pleines : 1 h 14 vaut 1 h 14, pas 1 h 29.
+    func testLiveGainMatchesTheTimer() {
+        let start: Date = d(2026, 12, 22, 20, 14)
+        let now: Date = d(2026, 12, 22, 21, 28)
+        let timer: Int = SessionDurations.worked(base: .fullHours, start: start, end: nil, chosenStart: nil, chosenEnd: nil,
+                                                 unpaid: [], now: now, calendar: cal).seconds
+        let g: ArgentEstimate? = ArgentLive.gain(job: job([session(start, nil)]), config: plain, base: .fullHours, now: now, calendar: cal)
+        XCTAssertEqual(timer, 74 * 60)
+        XCTAssertEqual(g?.grossCents, 1233)
+        XCTAssertEqual(g?.seconds, timer)
+    }
+
     func testLiveGain() {
         let j = job([session(d(2026, 12, 22, 9, 0), nil)])
         let g = ArgentLive.gain(job: j, config: plain, base: .exact, now: d(2026, 12, 22, 10, 30), calendar: cal)

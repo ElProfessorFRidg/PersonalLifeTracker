@@ -53,7 +53,7 @@ struct EchSwapView: View {
 
     private var form: some View {
         PLTCard {
-            TextField("Avec qui", text: $person).textFieldStyle(.plt)
+            PLTTextField("Avec qui", text: $person).textFieldStyle(.plt)
             DOFlowLayout {
                 ForEach(EchSwapDirection.allCases) { item in
                     DOPill(title: item.title, isOn: direction == item) { direction = item }

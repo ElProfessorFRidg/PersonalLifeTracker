@@ -61,7 +61,7 @@ enum ReliabilityCenterRules {
             list.append(CenterAction(target: .settings, title: "Active la position exacte", detail: "En position approximative, je confonds les lieux proches.", isBlocking: false))
         }
         if i.toReview > 0 {
-            list.append(CenterAction(target: .review, title: DonneesText.plural(i.toReview, "session à vérifier", "sessions à vérifier"), detail: "Confirme-les pour que tes totaux soient justes.", isBlocking: false))
+            list.append(CenterAction(target: .review, title: DonneesText.plural(i.toReview, "session à vérifier", "sessions à vérifier"), detail: "Pas encore dans tes totaux.", isBlocking: false))
         }
         if i.backupActive && i.sessionCount > 0 && (i.backupAgeDays ?? Int.max) > oldBackupDays {
             let detail: String = i.backupAgeDays.map { "La dernière date d'il y a \($0) jours." } ?? "Si tu perds ton téléphone, tu perds tes heures."

@@ -340,7 +340,7 @@ struct SetupContractSheet: View {
             PLTScreen(title: "Ton contrat") {
                 PLTCard {
                     field("Employeur") {
-                        TextField(knownName, text: $name)
+                        PLTTextField(knownName, text: $name)
                             .textInputAutocapitalization(.words)
                     }
                     if contract == nil {
@@ -352,7 +352,7 @@ struct SetupContractSheet: View {
                         .frame(minHeight: 44)
                     }
                     field("Heures par semaine") {
-                        TextField(SetupContractSheet.text(knownHours), text: $hours)
+                        PLTTextField(SetupContractSheet.text(knownHours), text: $hours)
                             .keyboardType(.decimalPad)
                     }
                     if let message = error {

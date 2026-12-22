@@ -214,7 +214,7 @@ struct PlacePositionEditor: View {
     private var addressSearch: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack(spacing: Theme.Spacing.s) {
-                TextField("Adresse (facultative)", text: $address)
+                PLTTextField("Adresse (facultative)", text: $address)
                     .textContentType(.fullStreetAddress)
                     .submitLabel(.search)
                     .textFieldStyle(.plt)

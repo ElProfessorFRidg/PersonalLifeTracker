@@ -43,7 +43,7 @@ struct CTMultiEmployerView: View {
                 .pickerStyle(.segmented)
             }, content: {
                 alerts(facts)
-                totals(rows)
+                totals(rows, facts: facts)
             }, settings: {
                 places(facts)
             })
@@ -75,19 +75,24 @@ struct CTMultiEmployerView: View {
     }
 
     @ViewBuilder
-    private func totals(_ rows: [CTEmployerTotal]) -> some View {
+    private func totals(_ rows: [CTEmployerTotal], facts: AppFacts) -> some View {
         if !rows.isEmpty {
             PLTListGroup {
                 ForEach(rows) { row in
-                    PLTRow(title: row.name, subtitle: grossText(row),
+                    PLTRow(title: row.name, subtitle: grossText(row, facts: facts),
                            value: Formatting.duration(minutes: row.minutes), showsSeparator: row.id != rows.last?.id)
                 }
             }
         }
     }
 
-    private func grossText(_ row: CTEmployerTotal) -> String {
-        guard let gross = row.gross else { return "Brut inconnu, pas de taux" }
+    private func grossText(_ row: CTEmployerTotal, facts: AppFacts) -> String {
+        guard let gross = row.gross else {
+            let hasRate: Bool = facts.contracts.contains { (c: ContractFact) -> Bool in
+                return c.employerID == row.id && facts.hourlyGross(on: c.end ?? Date(), contract: c) != nil
+            }
+            return hasRate ? "Hors dates du contrat, brut pas compté" : "Brut inconnu, pas de taux"
+        }
         let suffix: String = row.grossIsPartial ? " (partiel)" : ""
         return "≈\u{00A0}\(settings.formatMoney(gross)) brut hors majorations\(suffix)"
     }

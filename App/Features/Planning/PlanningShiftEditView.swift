@@ -214,7 +214,7 @@ struct PlanningShiftEditView: View {
                     }
                 }
             }
-            TextField("Note, facultatif", text: $note)
+            PLTTextField("Note, facultatif", text: $note)
                 .textFieldStyle(.plt)
         }
     }

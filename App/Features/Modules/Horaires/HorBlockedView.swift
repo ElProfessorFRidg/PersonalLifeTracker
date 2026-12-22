@@ -99,7 +99,7 @@ struct HorBlockedView: View {
                 Text("Les dimanches").tag(6)
             }
             Toggle("Impossible pour moi", isOn: $isHard)
-            TextField("Motif (facultatif)", text: $reason)
+            PLTTextField("Motif (facultatif)", text: $reason)
                 .textFieldStyle(.plt)
         }
     }

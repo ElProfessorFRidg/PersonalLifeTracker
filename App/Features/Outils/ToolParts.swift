@@ -177,7 +177,7 @@ struct ToolSearchField: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(palette.textSecondary)
                 .accessibilityHidden(true)
-            TextField(placeholder, text: $query)
+            PLTTextField(placeholder, text: $query)
                 .foregroundStyle(palette.textPrimary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

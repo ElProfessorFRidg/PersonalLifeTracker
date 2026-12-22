@@ -129,7 +129,7 @@ struct RoughDayView: View {
                     }
                 }
             }
-            TextField("Un mot, si tu veux", text: noteBinding, axis: .vertical)
+            PLTTextField("Un mot, si tu veux", text: noteBinding, axis: .vertical)
                 .textFieldStyle(.plt)
                 .lineLimit(1...5)
         }
@@ -354,7 +354,7 @@ private struct GoingHomeContent: View {
                               value: Binding<Int>(get: { minutes }, set: { (m: Int) in setMinutes(m) }), in: 1...180)
             }
             PLTCard {
-                TextField("Message", text: binding, axis: .vertical)
+                PLTTextField("Message", text: binding, axis: .vertical)
                     .textFieldStyle(.plt)
                     .lineLimit(1...5)
                 if editedText != nil {

@@ -207,7 +207,8 @@ struct AccueilView: View {
     private func candidates(now: Date) -> [NowCandidate] {
         return sessions.map { (s: WorkSession) -> NowCandidate in
             NowCandidate(id: s.uid, start: s.startDate, end: s.endDate, hasUnresolvedDoubt: s.hasUnresolvedDoubt,
-                         needsConfirmation: DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.startDate, now: now))
+                         needsConfirmation: DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.startDate, now: now),
+                         isCounted: s.activity == .work || s.activity == .education)
         }
     }
 

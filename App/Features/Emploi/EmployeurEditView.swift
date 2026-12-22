@@ -63,7 +63,7 @@ struct EmployeurEditView: View {
     private var nameSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Nom de l'employeur")
-            TextField("Nom de l'employeur", text: $name)
+            PLTTextField("Nom de l'employeur", text: $name)
                 .textInputAutocapitalization(.sentences)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de l'employeur")

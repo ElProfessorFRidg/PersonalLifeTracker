@@ -42,14 +42,14 @@ struct NoteEditSheet: View {
                     DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
                         .frame(minHeight: 44)
                         .environment(\.locale, Locale(identifier: "fr_FR"))
-                    TextField("Une phrase sur ta journée", text: $text, axis: .vertical)
+                    PLTTextField("Une phrase sur ta journée", text: $text, axis: .vertical)
                         .lineLimit(2...6)
                         .textFieldStyle(.plt)
                         .accessibilityLabel("Texte de la note")
                     if text.count * 10 > DayNotesRules.maxTextLength * 8 {
                         DOMention(text: "\(text.count) sur \(DayNotesRules.maxTextLength) signes")
                     }
-                    TextField("Tags, séparés par des virgules", text: $tagsText)
+                    PLTTextField("Tags, séparés par des virgules", text: $tagsText)
                         .textInputAutocapitalization(.never)
                         .textFieldStyle(.plt)
                         .accessibilityLabel("Tags de la note")

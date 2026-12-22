@@ -257,7 +257,7 @@ struct PaieTauxFormView: View {
             Text("Taux horaire")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            TextField(knownText ?? "0,00", text: $text)
+            PLTTextField(knownText ?? "0,00", text: $text)
                 .textFieldStyle(.plt)
                 .keyboardType(.decimalPad)
                 .font(.title3.monospacedDigit())
@@ -280,7 +280,7 @@ struct PaieTauxFormView: View {
         PLTCard {
             DatePicker("À partir du", selection: $date, displayedComponents: .date)
                 .frame(minHeight: 44)
-            TextField("Note (facultatif)", text: $note)
+            PLTTextField("Note (facultatif)", text: $note)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Note")
         }

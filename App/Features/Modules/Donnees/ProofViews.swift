@@ -86,7 +86,7 @@ struct TamperLogView: View {
             Text("Vérifier une ancienne empreinte")
                 .font(.headline)
                 .foregroundStyle(palette.textPrimary)
-            TextField("Colle l'empreinte ici", text: $typed)
+            PLTTextField("Colle l'empreinte ici", text: $typed)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .textFieldStyle(.plt)
@@ -172,7 +172,7 @@ struct ProofPackView: View {
                 .frame(minHeight: 44)
             Toggle("Afficher les lieux", isOn: $showsPlaces)
                 .frame(minHeight: 44)
-            TextField("Ton nom (facultatif)", text: $name)
+            PLTTextField("Ton nom (facultatif)", text: $name)
                 .textFieldStyle(.plt)
         }
     }

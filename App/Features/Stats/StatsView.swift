@@ -143,7 +143,10 @@ struct StatsView: View {
         let now: Date = Date()
         let confirmed: [DaySessionInput] = inputs
         let r: StatsResult = aggregate(reference, confirmed, now: now)
-        let before: StatsResult = aggregate(StatsAggregator.shifted(reference: reference, period: period, by: -1, calendar: calendar), confirmed, now: now)
+        // Période en cours : on compare au même moment de la période d'avant, pas à la période entière.
+        let sameMoment: Date = StatsAggregator.shifted(reference: now, period: period, by: -1, calendar: calendar)
+        let earlier: [DaySessionInput] = offset == 0 ? confirmed.filter { $0.start < sameMoment } : confirmed
+        let before: StatsResult = aggregate(StatsAggregator.shifted(reference: reference, period: period, by: -1, calendar: calendar), earlier, now: now)
         let work: StatsWeekPlan = plan(r, activity: .work, now: now)
         let study: StatsWeekPlan = plan(r, activity: .education, now: now)
         let mois: PaieMois? = pay(PaieView.firstOfMonth(r.start < now && now < r.end ? now : r.start), now: now)
@@ -363,9 +366,9 @@ struct StatsView: View {
                 PLTRow(symbol: ActivityType.education.symbolName, tone: .study, title: "Cours",
                        subtitle: average(total: r.studySeconds, exact: r.studyExactSeconds, days: r.studyDayCount),
                        value: Formatting.duration(seconds: r.studySeconds))
-                PLTRow(title: "Taf, face à \(what)", subtitle: offset == 0 ? "Période pas encore finie" : nil,
+                PLTRow(title: "Taf, face à \(what)", subtitle: offset == 0 ? "À la même date" : nil,
                        value: StatsAggregator.signedDuration(seconds: r.workSeconds - before.workSeconds))
-                PLTRow(title: "Cours, face à \(what)", subtitle: offset == 0 ? "Période pas encore finie" : nil,
+                PLTRow(title: "Cours, face à \(what)", subtitle: offset == 0 ? "À la même date" : nil,
                        value: StatsAggregator.signedDuration(seconds: r.studySeconds - before.studySeconds), showsSeparator: false)
             }
         }

@@ -242,4 +242,21 @@ final class SessionRulesTests: XCTestCase {
                                                 chosenStart: nil, chosenEnd: nil, calendar: utc)
         XCTAssertEqual(options, [])
     }
+
+    // MARK: Trou libre et ordre des questions
+
+    func testLastFreeSlotSkipsBusyTime() {
+        let running: SessionInterval = SessionInterval(start: nov16(20, 0), end: nov16(21, 30))
+        let before: SessionInterval = SessionInterval(start: nov16(18, 30), end: nov16(19, 30))
+        XCTAssertEqual(SessionRules.lastFreeSlot(before: nov16(21, 30), duration: 3600, others: [before, running]),
+                       SessionInterval(start: nov16(17, 30), end: nov16(18, 30)))
+        XCTAssertEqual(SessionRules.lastFreeSlot(before: nov16(21, 30), duration: 3600, others: []),
+                       SessionInterval(start: nov16(20, 30), end: nov16(21, 30)))
+    }
+
+    func testCountedSessionsAreAskedFirst() {
+        let shopping: NowCandidate = NowCandidate(id: UUID(), start: nov17(14, 0), end: nov17(15, 0), hasUnresolvedDoubt: true, isCounted: false)
+        let work: NowCandidate = NowCandidate(id: UUID(), start: nov16(14, 0), end: nov16(18, 0), hasUnresolvedDoubt: true)
+        XCTAssertEqual(DaySummary.waiting(candidates: [shopping, work]).map { $0.id }, [work.id, shopping.id])
+    }
 }

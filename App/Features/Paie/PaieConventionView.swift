@@ -66,7 +66,7 @@ struct PaieConventionView: View {
 
     private var searchSection: some View {
         PLTCard {
-            TextField("Nom, secteur ou numéro IDCC", text: $query)
+            PLTTextField("Nom, secteur ou numéro IDCC", text: $query)
                 .textFieldStyle(.plt)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
@@ -447,7 +447,7 @@ struct PaieRuleOverrideView: View {
                 .font(.body)
                 .foregroundStyle(palette.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
-            TextField("0", text: text)
+            PLTTextField("0", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit())
@@ -512,7 +512,7 @@ struct PaieRuleOverrideView: View {
                 .font(.body)
                 .foregroundStyle(palette.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
-            TextField("35", text: text)
+            PLTTextField("35", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit())
@@ -531,7 +531,7 @@ struct PaieRuleOverrideView: View {
                         .font(.body)
                         .foregroundStyle(palette.textPrimary)
                     Spacer(minLength: Theme.Spacing.s)
-                    TextField("0,00", text: $minimumText)
+                    PLTTextField("0,00", text: $minimumText)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(.body.monospacedDigit())

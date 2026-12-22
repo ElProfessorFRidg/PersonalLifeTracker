@@ -89,9 +89,9 @@ struct EchTeamView: View {
 
     private var form: some View {
         PLTCard {
-            TextField("Prénom ou initiales", text: $name).textFieldStyle(.plt)
+            PLTTextField("Prénom ou initiales", text: $name).textFieldStyle(.plt)
             DatePicker("Semaine", selection: $week, displayedComponents: .date)
-            TextField("Lundi 9h-17h, un jour par ligne", text: $message, axis: .vertical)
+            PLTTextField("Lundi 9h-17h, un jour par ligne", text: $message, axis: .vertical)
                 .lineLimit(3...10)
                 .textFieldStyle(.plt)
             Button("Enregistrer") { add() }

@@ -156,7 +156,7 @@ struct ArgentField: View {
             Text(label)
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            TextField(placeholder ?? (keyboard == .decimalPad ? "0" : ""), text: $text)
+            PLTTextField(placeholder ?? (keyboard == .decimalPad ? "0" : ""), text: $text)
                 .accessibilityLabel(label)
                 .keyboardType(keyboard)
                 .textFieldStyle(.plt)

@@ -127,7 +127,7 @@ private struct EmploiHero: View {
     var body: some View {
         if let c = EmploiContrat.current(of: employer, calendar: calendar) {
             ReponseHero(label: employer.name, value: EmploiContrat.hours(c),
-                        note: "\(c.kind.title), \(EmploiContrat.status(c, calendar: calendar).title.lowercased())")
+                        note: "par semaine, \(c.kind.title), \(EmploiContrat.status(c, calendar: calendar).title.lowercased())")
             if let end = c.endDate { countdown(c, end: end) }
         } else {
             ReponseHero(label: employer.name, value: "Pas encore de contrat")
