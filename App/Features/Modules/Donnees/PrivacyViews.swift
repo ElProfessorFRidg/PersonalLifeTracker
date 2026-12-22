@@ -3,7 +3,6 @@ import SwiftUI
 /// Écran `privacy_shield` : qui peut voir mes heures par-dessus mon épaule ?
 @MainActor
 struct PrivacyShieldView: View {
-    @Environment(\.palette) private var palette
     @AppStorage(SecurityKeys.hideInSwitcher) private var hidesInSwitcher: Bool = true
     @AppStorage(SecurityKeys.hideOnCapture) private var hidesOnCapture: Bool = true
     @State private var failed: Bool = false
@@ -14,13 +13,12 @@ struct PrivacyShieldView: View {
         } content: {
             PLTCard {
                 Toggle("Masquer dans le sélecteur d'apps", isOn: $hidesInSwitcher)
-                    .tint(palette.accent)
                     .frame(minHeight: 44)
                 Toggle("Masquer en enregistrement d'écran", isOn: $hidesOnCapture)
-                    .tint(palette.accent)
                     .frame(minHeight: 44)
             }
             DOMention(text: "Une capture d'écran simple n'est pas masquée.")
+            DOMention(text: "Chercher une adresse envoie le texte tapé à Apple Plans.")
             if failed {
                 PLTBanner(kind: .error, title: "Le mode démo n'a pas pu démarrer", message: "Ferme puis rouvre l'app et réessaie.")
             }

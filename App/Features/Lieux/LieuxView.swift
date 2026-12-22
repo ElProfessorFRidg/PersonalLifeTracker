@@ -238,7 +238,6 @@ struct LieuxView: View {
                     if discoveryActive {
                         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                             Toggle("Identifier les lieux avec Plans", isOn: $automaticMapsLookup)
-                                .tint(palette.accent)
                                 .frame(minHeight: 44)
                             DOMention(text: "Plans reçoit la position de ces arrêts.")
                         }

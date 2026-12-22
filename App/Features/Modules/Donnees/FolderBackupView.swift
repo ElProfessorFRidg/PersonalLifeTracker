@@ -262,7 +262,6 @@ private struct BackupPreviewSheet: View {
     private var changedCard: some View {
         PLTCard {
             Toggle("Remettre aussi les anciennes valeurs", isOn: $prefersBackup)
-                .tint(palette.accent)
                 .frame(minHeight: 44)
             Text("\(DonneesText.plural(preview.changedSessions + preview.changedOthers, "élément a changé", "éléments ont changé")) depuis.")
                 .font(.footnote)

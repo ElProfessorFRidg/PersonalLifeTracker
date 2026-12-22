@@ -264,7 +264,6 @@ struct LieuDetailView: View {
             if place.type == .courses {
                 Toggle("J'y travaille aussi", isOn: alsoWorksBinding)
                     .frame(minHeight: 44)
-                    .tint(palette.accent)
             }
             DOMention(text: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere))
         }

@@ -91,7 +91,6 @@ struct LieuAjoutView: View {
             }
             if type == .courses {
                 Toggle("J'y travaille aussi", isOn: $alsoWorksHere)
-                    .tint(palette.accent)
                     .frame(minHeight: 44)
             }
             if let type = type {

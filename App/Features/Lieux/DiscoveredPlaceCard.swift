@@ -258,7 +258,6 @@ struct PlaceCategoryPicker: View {
             }
             if type == .courses {
                 Toggle("J'y travaille aussi", isOn: $alsoWorksHere)
-                    .tint(palette.accent)
                     .frame(minHeight: 44)
                     .transition(.opacity)
             }

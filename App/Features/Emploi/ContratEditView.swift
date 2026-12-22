@@ -157,7 +157,6 @@ struct ContratEditView: View {
                 Toggle("Date de fin", isOn: $hasEnd)
                     .font(.body)
                     .frame(minHeight: 44)
-                    .tint(palette.accent)
                 if hasEnd {
                     DatePicker("Fin", selection: $endDate, displayedComponents: .date)
                         .font(.body)
@@ -215,7 +214,6 @@ struct ContratEditView: View {
                 Toggle("Période d'essai", isOn: $hasTrial)
                     .font(.body)
                     .frame(minHeight: 44)
-                    .tint(palette.accent)
                 if hasTrial {
                     DatePicker("Fin de l'essai", selection: $trialEnd, displayedComponents: .date)
                         .font(.body)
