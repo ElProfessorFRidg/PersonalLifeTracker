@@ -249,8 +249,8 @@ final class ScreenSnapshotTests: XCTestCase {
     func test22ChaqueFonction() {
         for group in ModuleScreens.groups {
             for id in group.ids {
-                let light: [ShotTheme] = [ShotTheme.light]
-                let results: [ShotResult] = shoot("m-\(id)", height: 1100, themes: light, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                let shown: [ShotTheme] = [ShotTheme.dark]
+                let results: [ShotResult] = shoot("m-\(id)", height: 1100, themes: shown, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
                     return AnyView(ModuleScreenHost(moduleID: id))
                 }
                 assertRendered(results)

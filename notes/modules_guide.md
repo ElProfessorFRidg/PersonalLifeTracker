@@ -45,7 +45,7 @@ Référence : `design/reviews/2026-12-22-refonte/05-prototype/` (PNG et spec.md)
 - `PLTHeroScreen(title:isRoot:tone:) { bandeau } content: { groupes } bar: { action }` remplace `PLTScreen` dès qu'un écran a une réponse principale. Omettre `bar` s'il n'y a rien à faire. Ne jamais passer un `bar` qui peut être vide.
 - Dans le bandeau : `PLTHeroCaption` (contexte), `PLTHeroFigure(valeur, suffix:, size:)` (le chiffre), `PLTGauge` ou `PLTSegmentBar`. Boutons simples = `Button` sans style. Bouton icône = `PLTHeroIcon` avec `.buttonStyle(.plain)`.
 - Tonalité : `.work` vert, `.study` prune, `.errand` ocre, `.neutral` si aucune activité.
-- Groupes en bandes d'un bord à l'autre, sans rayon (automatique dans `PLTScreen` et `PLTHeroScreen`). Jamais un groupe dans un groupe. Côte à côte dans une grille : ajoute `.environment(\.pltBand, false)` sur la grille.
+- Groupes arrondis posés sur le fond (V2). Jamais un groupe dans un groupe.
 - Bandeau neutre dès que rien ne tourne ; couleur de la session en cours sur les onglets seulement. `PLTHeroButtonStyle(tone:, isPrimary: true)` pour l'action principale du bandeau.
 - Contrat dépassé : « dépasse de 2 h 37 », `palette.warning` (dans un bandeau : `palette.heroOver`).
 - `PLTTicket` et `PLTTicketLine` pour un calcul.
