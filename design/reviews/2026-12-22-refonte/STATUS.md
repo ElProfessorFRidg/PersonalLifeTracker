@@ -8,3 +8,4 @@ Critique à l'aveugle (X = C, Y = A, Z = B) : A 78, C 73, B 63. Scores subjectif
 Décision : ossature A corrigée, 5 onglets gardés. G3 : prototype rendu et inspecté par moi, critique à froid indépendante demandée. PAS ENCORE PASSÉ. Contrat fonctionnel, inventaire et plan : 06-implementation/.
 Erreur : les implémenteurs ont été lancés avant la critique avec la mention « gate passé ». Ils ont refusé, rien n'avait été modifié.
 G3, premier passage (22/12, critique indépendante à froid sur les 25 captures et les parcours) : 70/100, REFUSÉ. Bloquants : recherche et correction d'une session impossibles à terminer. Cycle de correction 1 lancé.
+G3, deuxième passage (autre critique indépendante, 42 captures, parcours joués à 390 et 375) : 75/100, REFUSÉ. Bandes, relief, session et paie jugés solides. Bloquants : horaire impossible accepté au Planning, ajout de lieu sans position. Cycle de correction 2 lancé (dernier du mode standard).

@@ -26,14 +26,24 @@ enum ModuleCatalog {
 
     /// Ordre d'affichage des thèmes.
     static let themeOrder: [String] = [
+        "Paie",
+        "Contrat",
+        "Équipe",
+        "Congés",
         "Planning",
-        "Emploi et paie",
         "Études",
         "Trajets",
         "Lieux et détection",
         "Confort",
         "Sécurité et données",
         "Autres"
+    ]
+
+    /// Les thèmes rangés en grands ensembles, pour l'onglet Outils. « Autres » suit le dernier.
+    static let sections: [(title: String, themes: [String])] = [
+        (title: "Argent et contrat", themes: ["Paie", "Contrat", "Équipe", "Congés"]),
+        (title: "Semaine", themes: ["Planning", "Études", "Trajets"]),
+        (title: "App", themes: ["Lieux et détection", "Confort", "Sécurité et données", "Autres"])
     ]
 
     /// Thème de chaque module du registre. Un identifiant absent d'ici tombe dans "Autres".
@@ -45,21 +55,21 @@ enum ModuleCatalog {
         "month_forecast": "Planning", "load_forecast": "Planning", "availability_planner": "Planning",
         "blocked_periods": "Planning", "calendar_constraints": "Planning", "school_calendar": "Planning",
         "holiday_outlook": "Planning", "share_import": "Planning", "low_period_alert": "Planning",
-        // Emploi et paie
-        "employment": "Emploi et paie", "pay": "Emploi et paie", "contract_hours": "Emploi et paie",
-        "multi_employer": "Emploi et paie", "leave": "Emploi et paie", "simulator": "Emploi et paie",
-        "pay_date": "Emploi et paie", "tax_threshold": "Emploi et paie", "replacements": "Emploi et paie",
-        "contract_journal": "Emploi et paie", "work_contacts": "Emploi et paie", "shift_swaps": "Emploi et paie",
-        "team_swaps": "Emploi et paie", "payslip_check": "Emploi et paie", "interview_prep": "Emploi et paie",
-        "experience_log": "Emploi et paie", "live_earnings": "Emploi et paie", "true_hourly_rate": "Emploi et paie",
-        "notice_check": "Emploi et paie", "pay_reconciliation": "Emploi et paie", "contract_check": "Emploi et paie",
-        "internship_log": "Emploi et paie", "pay_period": "Emploi et paie", "extra_time": "Emploi et paie",
-        "age_rules": "Emploi et paie", "last_minute_offer": "Emploi et paie", "expenses": "Emploi et paie",
-        "savings": "Emploi et paie", "breaks": "Emploi et paie", "short_night": "Emploi et paie",
-        "rest_alert": "Emploi et paie", "proof_pack": "Emploi et paie", "send_hours_reminder": "Emploi et paie",
-        "badge_reminder": "Emploi et paie", "multi_site": "Emploi et paie", "constraint_counters": "Emploi et paie",
-        "missing_hours": "Emploi et paie", "vacation_mode": "Emploi et paie", "vacation_prep": "Emploi et paie",
-        "return_recap": "Emploi et paie",
+        // Paie, Contrat, Équipe, Congés
+        "employment": "Contrat", "pay": "Paie", "contract_hours": "Contrat",
+        "multi_employer": "Contrat", "leave": "Congés", "simulator": "Paie",
+        "pay_date": "Paie", "tax_threshold": "Paie", "replacements": "Équipe",
+        "contract_journal": "Contrat", "work_contacts": "Équipe", "shift_swaps": "Équipe",
+        "team_swaps": "Équipe", "payslip_check": "Paie", "interview_prep": "Contrat",
+        "experience_log": "Contrat", "live_earnings": "Paie", "true_hourly_rate": "Paie",
+        "notice_check": "Contrat", "pay_reconciliation": "Paie", "contract_check": "Contrat",
+        "internship_log": "Contrat", "pay_period": "Paie", "extra_time": "Contrat",
+        "age_rules": "Contrat", "last_minute_offer": "Équipe", "expenses": "Paie",
+        "savings": "Paie", "breaks": "Contrat", "short_night": "Contrat",
+        "rest_alert": "Contrat", "proof_pack": "Contrat", "send_hours_reminder": "Paie",
+        "badge_reminder": "Contrat", "multi_site": "Contrat", "constraint_counters": "Contrat",
+        "missing_hours": "Paie", "vacation_mode": "Congés", "vacation_prep": "Congés",
+        "return_recap": "Congés",
         // Études
         "exam_mode": "Études", "study_slots": "Études", "school_timetable": "Études",
         "class_work_tradeoff": "Études", "exam_budget": "Études",
@@ -95,13 +105,29 @@ enum ModuleCatalog {
         return text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
     }
 
-    /// Chaque mot de la recherche doit se trouver dans le titre ou le résumé. Recherche vide : tout passe.
+    /// Chaque mot de la recherche doit se trouver dans le titre, le résumé ou les mots associés. Recherche vide : tout passe.
     static func matches(_ module: ModuleDefinition, query: String) -> Bool {
         let words: [String] = normalize(query).split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map { String($0) }
         if words.isEmpty { return true }
-        let haystack: String = normalize(module.title + " " + module.summary)
+        let haystack: String = normalize("\(module.title) \(module.summary) \(ModuleKeywords.words(for: module.id))")
         for w in words where !haystack.contains(w) { return false }
         return true
+    }
+
+    /// Résultats du plus proche au moins proche : titre qui commence par la recherche, titre qui la contient, puis le reste.
+    static func ranked(query: String, registry: [ModuleDefinition] = ModuleRegistry.all) -> [ModuleDefinition] {
+        let wanted: String = normalize(query).trimmingCharacters(in: .whitespacesAndNewlines)
+        if wanted.isEmpty { return [] }
+        let found: [ModuleDefinition] = optionalModules(registry: registry).filter { matches($0, query: wanted) }
+        func rank(_ module: ModuleDefinition) -> Int {
+            let title: String = normalize(module.title)
+            if title.hasPrefix(wanted) { return 0 }
+            if title.contains(wanted) { return 1 }
+            return normalize(module.summary).contains(wanted) ? 2 : 3
+        }
+        var result: [ModuleDefinition] = []
+        for level in 0...3 { result.append(contentsOf: found.filter { rank($0) == level }) }
+        return result
     }
 
     /// Modules optionnels (le noyau est affiché à part).

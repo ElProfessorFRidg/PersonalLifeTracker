@@ -42,7 +42,10 @@ final class ModuleCatalogTests: XCTestCase {
     }
 
     func testKnownModulesLandInExpectedThemes() {
-        XCTAssertEqual(ModuleCatalog.theme(for: "pay"), "Emploi et paie")
+        XCTAssertEqual(ModuleCatalog.theme(for: "pay"), "Paie")
+        XCTAssertEqual(ModuleCatalog.theme(for: "contract_hours"), "Contrat")
+        XCTAssertEqual(ModuleCatalog.theme(for: "shift_swaps"), "Équipe")
+        XCTAssertEqual(ModuleCatalog.theme(for: "leave"), "Congés")
         XCTAssertEqual(ModuleCatalog.theme(for: "exam_mode"), "Études")
         XCTAssertEqual(ModuleCatalog.theme(for: "going_home"), "Trajets")
         XCTAssertEqual(ModuleCatalog.theme(for: "biometric_lock"), "Sécurité et données")
@@ -59,11 +62,39 @@ final class ModuleCatalogTests: XCTestCase {
 
     func testGroupsKeepThemeOrderAndRegistryOrderAndSkipEmpty() {
         let groups = ModuleCatalog.groups(registry: mini)
-        XCTAssertEqual(groups.map { $0.theme }, ["Emploi et paie", "Autres"])
-        XCTAssertEqual(groups[0].modules.map { $0.id }, ["employment", "pay", "leave"])
+        XCTAssertEqual(groups.map { $0.theme }, ["Paie", "Contrat", "Congés", "Autres"])
+        let two: [ModuleDefinition] = [mod("pay_date", "B"), mod("pay", "A")]
+        XCTAssertEqual(ModuleCatalog.groups(registry: two).first?.modules.map { $0.id }, ["pay_date", "pay"])
+    }
+
+    func testSectionsCoverEveryThemeOnce() {
+        let listed: [String] = ModuleCatalog.sections.flatMap { $0.themes }
+        XCTAssertEqual(listed.count, Set(listed).count)
+        XCTAssertEqual(Set(listed), Set(ModuleCatalog.themeOrder))
     }
 
     // MARK: recherche
+
+    func testEverydayWordsFindTheRightTool() {
+        func ids(_ query: String) -> [String] { return ModuleCatalog.ranked(query: query).map { $0.id } }
+        XCTAssertTrue(ids("smic").contains("pay"))
+        XCTAssertTrue(ids("heures sup").contains("contract_hours"))
+        XCTAssertTrue(ids("bus").contains("travel_departure"))
+        XCTAssertTrue(ids("férié").contains("holiday_outlook"))
+        XCTAssertTrue(ids("zzzzqq").isEmpty)
+        XCTAssertTrue(ids("  ").isEmpty)
+    }
+
+    func testRankingPutsTitleMatchesFirst() {
+        XCTAssertEqual(ModuleCatalog.ranked(query: "pauses").first?.id, "breaks")
+        XCTAssertEqual(ModuleCatalog.ranked(query: "congés").first?.id, "leave")
+    }
+
+    func testKeywordsOnlyNameKnownModules() {
+        let known: Set<String> = Set(ModuleRegistry.all.map { $0.id })
+        for id in ModuleKeywords.byID.keys { XCTAssertTrue(known.contains(id), id) }
+    }
+
 
     func testSearchIgnoresCaseAndAccents() {
         XCTAssertTrue(ModuleCatalog.matches(mod("leave", "Congés payés"), query: "conges"))
