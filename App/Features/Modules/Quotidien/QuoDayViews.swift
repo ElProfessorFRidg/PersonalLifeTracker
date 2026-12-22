@@ -258,7 +258,7 @@ private struct EndOfDayCountdownContent: View {
         let left: Int = Int((end.date.timeIntervalSince(now) / 60).rounded(.up))
         let total: Double = max(1, end.date.timeIntervalSince(session.start) / 60)
         let clock: String = Formatting.clock(end.date, calendar: Calendar.current)
-        let title: String = left > 0 ? Formatting.duration(minutes: left) : "C'est l'heure"
+        let title: String = left > 0 ? Formatting.duration(minutes: left) : "Fini ?"
         return PLTArcGauge(done: min(total, now.timeIntervalSince(session.start) / 60), target: total, tone: session.activity.tone,
                            summary: left > 0 ? "Encore \(title), fin vers \(clock)" : "C'est l'heure, fin vers \(clock)") {
             VStack(spacing: Theme.Spacing.xs) {

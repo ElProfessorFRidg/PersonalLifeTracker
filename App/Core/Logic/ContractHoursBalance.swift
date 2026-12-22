@@ -235,11 +235,13 @@ enum ContractHoursBalance {
     /// Rapport complet du contrat à la date `today`.
     /// Règle de la semaine partielle (choix hors spec, voir notes/contract_hours.md) : le quota est proratisé
     /// au nombre de jours couverts par le contrat sur 7, arrondi à la minute.
+    /// `trackedSince` : première session connue. Les semaines d'avant n'ont pas été suivies, elles ne sont pas des heures à rattraper.
     static func report(contract: HoursContractInput,
                        sessions: [HoursSessionInput],
                        planned: [HoursPlannedShift],
                        today: Date,
                        rule: HoursCarryRule,
+                       trackedSince: Date? = nil,
                        calendar: Calendar) -> ContractHoursReport {
         let firstDay: Date = calendar.startOfDay(for: contract.start)
         var lastDay: Date? = nil
@@ -260,8 +262,11 @@ enum ContractHoursBalance {
             reference = last
         }
 
-        let firstWeek: Date = weekStart(of: firstDay, calendar: calendar)
         let lastWeek: Date = weekStart(of: reference, calendar: calendar)
+        var firstWeek: Date = weekStart(of: firstDay, calendar: calendar)
+        if let tracked = trackedSince {
+            firstWeek = max(firstWeek, min(weekStart(of: tracked, calendar: calendar), lastWeek))
+        }
         var weeks: [WeekBalance] = []
         var ws: Date = firstWeek
         var guardCount: Int = 0

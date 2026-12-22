@@ -88,7 +88,7 @@ struct PLTChoiceButton: View {
     let action: () -> Void
 
     var body: some View {
-        let shape: RoundedRectangle = RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+        let shape: RoundedRectangle = RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous)
         let ink: Color = isProminent ? palette.accentOn : (isSelected ? palette.textPrimary : palette.accent)
         return Button(action: action) {
             VStack(spacing: 0) {
@@ -98,8 +98,8 @@ struct PLTChoiceButton: View {
             }
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(isProminent ? palette.accent : (isSelected ? palette.accentSoft : Color.clear), in: shape)
-            .overlay { shape.strokeBorder(palette.accent, lineWidth: isProminent ? 0 : 1.5) }
+            .background(isProminent ? palette.accent : palette.accentSoft, in: shape)
+            .overlay { shape.strokeBorder(palette.accent, lineWidth: isSelected ? 2 : 0) }
             .contentShape(shape)
         }
         .buttonStyle(.plain)

@@ -147,7 +147,7 @@ private struct ContractHoursBody: View {
             .filter { (s: PlannedShift) -> Bool in s.activity == .work && (s.employerUID == nil || s.employerUID == employer.uid) }
             .map { (s: PlannedShift) -> HoursPlannedShift in HoursPlannedShift(start: s.start, end: s.end) }
         return ContractHoursBalance.report(contract: c, sessions: inputs, planned: planned,
-                                           today: now, rule: rule, calendar: calendar)
+                                           today: now, rule: rule, trackedSince: inputs.map { $0.start }.min(), calendar: calendar)
     }
 
     private var activeThresholds: [Int] {

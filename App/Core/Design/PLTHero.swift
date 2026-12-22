@@ -95,12 +95,14 @@ struct PLTHeroFigure: View {
     }
 
     var body: some View {
-        let points: CGFloat = min(size == .timer ? timerSize : figureSize, 96)
+        // Une réponse en mots se lit comme un titre ; seuls les chiffres prennent la grande taille.
+        let isWords: Bool = value.rangeOfCharacter(from: .decimalDigits) == nil
+        let points: CGFloat = isWords ? min(figureSize * 0.63, 60) : min(size == .timer ? timerSize : figureSize, 96)
         return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-            Text(value.replacingOccurrences(of: " ", with: "\u{00A0}"))
+            Text(isWords ? value : value.replacingOccurrences(of: " ", with: "\u{00A0}"))
                 .font(.system(size: points, weight: .bold, design: .rounded).monospacedDigit())
                 .contentTransition(.numericText())
-                .lineLimit(1)
+                .lineLimit(isWords ? 2 : 1)
                 .minimumScaleFactor(0.5)
             if let suffix = suffix {
                 Text(suffix.replacingOccurrences(of: " ", with: "\u{00A0}"))

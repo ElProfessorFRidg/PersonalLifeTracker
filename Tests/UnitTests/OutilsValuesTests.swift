@@ -33,7 +33,7 @@ final class OutilsValuesTests: XCTestCase {
     func testPayIsNetOfConfirmedHours() {
         let facts: AppFacts = workFacts()
         var config: ArgentConfig = ArgentConfig()
-        config.netRatio = 80
+        config.netRatio = Decimal(80) / 100
         let job: ArgentJob = ArgentJob.from(facts: facts, now: nov17(20, 0), calendar: cal)
         // 3 h à 12 € : 36 € brut, 28,80 € net à 80 %.
         let value: OutilsValue? = OutilsValues.pay(facts: facts, config: config, job: job, now: nov17(20, 0), calendar: cal,

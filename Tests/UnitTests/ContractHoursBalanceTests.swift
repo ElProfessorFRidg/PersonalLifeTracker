@@ -33,6 +33,21 @@ final class ContractHoursBalanceTests: XCTestCase {
         return r.weeks.first(where: { (w: WeekBalance) -> Bool in w.weekStart == d })
     }
 
+    // MARK: App installée en cours de contrat
+
+    func testWeeksBeforeTrackingAreNotOwedHours() {
+        let sessions: [HoursSessionInput] = [session(u(2026, 11, 11, 9), hours: 8)]
+        let c: HoursContractInput = contract(start: u(2026, 9, 1))
+        let r: ContractHoursReport = ContractHoursBalance.report(contract: c, sessions: sessions, planned: [], today: u(2026, 11, 18, 12),
+                                                                 rule: .unknown, trackedSince: u(2026, 11, 11, 9), calendar: utc)
+        XCTAssertEqual(r.weeks.map { $0.weekStart }, [u(2026, 11, 9), u(2026, 11, 16)])
+        // Suivi commencé après la fin du contrat : la dernière semaine reste affichée, rien d'autre.
+        let ended: ContractHoursReport = ContractHoursBalance.report(contract: contract(start: u(2026, 9, 1), end: u(2026, 10, 30)),
+                                                                     sessions: sessions, planned: [], today: u(2026, 11, 18, 12),
+                                                                     rule: .unknown, trackedSince: u(2026, 11, 11, 9), calendar: utc)
+        XCTAssertEqual(ended.weeks.count, 1)
+    }
+
     // MARK: Exactement 13 h, en dessous, au-dessus
 
     func testExactly13HoursIsPile() {

@@ -68,7 +68,7 @@ final class SessionChoiceRulesTests: XCTestCase {
         job.sessions = [PaySessionInput(id: id, start: nov16(8, 0), end: nov16(12, 0), isConfirmed: false),
                         PaySessionInput(start: nov17(8, 0), end: nov17(10, 0))]
         var config: ArgentConfig = ArgentConfig()
-        config.netRatio = 80
+        config.netRatio = Decimal(80) / 100
         func net(_ uid: UUID, _ job: ArgentJob) -> Int? {
             return SessionPayRules.netCents(sessionID: uid, chosenStart: nil, chosenEnd: nil, job: job, config: config,
                                             base: .fullHours, now: nov17(20, 0), calendar: cal)

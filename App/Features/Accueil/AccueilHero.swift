@@ -71,7 +71,7 @@ struct AccueilDial: View {
         let end: Date? = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: data.facts.shifts)
         if DaySummary.looksFinished(start: session.startDate, plannedEnd: end, now: data.now) {
             guard let planned = end else { return "T'as fini ?" }
-            return "Fin prévue à \(Formatting.clock(planned, calendar: data.calendar)), t'as fini ?"
+            return "Fini à \(Formatting.clock(planned, calendar: data.calendar)) ?"
         }
         if session.activity == .work, let cents = data.liveNetCents {
             return hidesMoney ? "••••" : "≈ \(settings.formatMoney(PayMath.units(fromCents: cents))) net"
