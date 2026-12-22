@@ -13,7 +13,9 @@ struct PlanningImportView: View {
     @Query private var knownShifts: [PlannedShift]
     @AppStorage("plt.planning.profileNames") private var profileNames = ""
     @State private var model = PlanningImportModel()
-    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var selectedPhotos: [PhotosPickerItem] = []
+    @State private var queue: [PlanningImportSource] = []
+    @State private var isLoadingSource = false
     @State private var showsFiles = false
     @State private var showsScanner = false
     @State private var editingID: UUID?
@@ -38,6 +40,7 @@ struct PlanningImportView: View {
             case .failed(let title, let message):
                 PLTBanner(kind: .error, title: title, message: message)
                 if model.image != nil { rotatePhotoButton }
+                if !queue.isEmpty { nextPhotoButton.buttonStyle(.pltSecondary) }
                 importSources
             case .result:
                 review
@@ -48,44 +51,30 @@ struct PlanningImportView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .onChange(of: startText) { (_: String, _: String) in recheckEdit() }
         .onChange(of: endText) { (_: String, _: String) in recheckEdit() }
-        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.image]) { result in
+        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.image, .pdf]) { result in
             do {
                 let url = try result.get()
                 let hasAccess = url.startAccessingSecurityScopedResource()
                 defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
-                guard let image = UIImage(data: try Data(contentsOf: url, options: .mappedIfSafe)) else {
-                    failImage()
-                    return
-                }
-                startReading(image)
+                let data: Data = try Data(contentsOf: url, options: .mappedIfSafe)
+                enqueue(PlanningImportQueue.images(from: data).map { PlanningImportSource.image($0) })
             } catch {
                 failImage()
             }
         }
         .fullScreenCover(isPresented: $showsScanner) {
-            DocumentScannerView { image, pageCount in
+            DocumentScannerView { (pages: [UIImage]) in
                 showsScanner = false
-                if let image {
-                    let notice = pageCount > 1 ? "Seule la première page a été lue. Importe les suivantes séparément." : nil
-                    startReading(image, notice: notice)
-                } else {
-                    failImage()
-                }
+                enqueue(pages.map { PlanningImportSource.image($0) })
             } onCancel: {
                 showsScanner = false
             }
             .ignoresSafeArea()
         }
-        .task(id: selectedPhoto) {
-            guard let item = selectedPhoto else { return }
-            let data = try? await item.loadTransferable(type: Data.self)
-            guard !Task.isCancelled, selectedPhoto == item else { return }
-            selectedPhoto = nil
-            if let data, let image = UIImage(data: data) {
-                startReading(image)
-            } else {
-                failImage()
-            }
+        .onChange(of: selectedPhotos) { (_: [PhotosPickerItem], items: [PhotosPickerItem]) in
+            if items.isEmpty { return }
+            selectedPhotos = []
+            enqueue(items.map { PlanningImportSource.photo($0) })
         }
     }
 
@@ -96,7 +85,10 @@ struct PlanningImportView: View {
             PLTHeroFigure("\(Int((model.progress * 100).rounded())) %")
                 .foregroundStyle(palette.textPrimary)
             ProgressView("Lecture du planning…", value: model.progress)
-            Button("Annuler") { model.cancelReading() }
+            Button("Annuler") {
+                queue = []
+                model.cancelReading()
+            }
                 .buttonStyle(.pltSecondary)
         }
     }
@@ -142,8 +134,12 @@ struct PlanningImportView: View {
             }
         case .saved:
             PLTActionBar {
-                Button("Retour au planning") { dismiss() }
-                    .buttonStyle(.pltPrimary)
+                if queue.isEmpty {
+                    Button("Retour au planning") { dismiss() }
+                        .buttonStyle(.pltPrimary)
+                } else {
+                    nextPhotoButton.buttonStyle(.pltPrimary)
+                }
             }
         }
     }
@@ -172,10 +168,10 @@ struct PlanningImportView: View {
     // MARK: Sources
 
     private func photoPicker(_ title: String) -> some View {
-        PhotosPicker(selection: $selectedPhoto, matching: .images) {
+        PhotosPicker(selection: $selectedPhotos, maxSelectionCount: PlanningImportQueue.limit, matching: .images) {
             Label(title, systemImage: "photo")
         }
-        .disabled(selectedPhoto != nil)
+        .disabled(isLoadingSource)
     }
 
     private var canScan: Bool {
@@ -207,7 +203,7 @@ struct PlanningImportView: View {
                 }
             }
         }
-        .disabled(selectedPhoto != nil)
+        .disabled(isLoadingSource)
         if modules.isActive("planning_text") { pasteCard }
     }
 
@@ -292,7 +288,7 @@ struct PlanningImportView: View {
     private var readingCard: some View {
         if let parse = model.parse {
             PLTCard {
-                if !parse.rowNames.isEmpty { rowMenu(parse.rowNames) }
+                if !parse.rowNames.isEmpty && parse.rowNames != [""] { rowMenu(parse.rowNames) }
                 if let weekStart = parse.weekStart {
                     DOPeriodNav(title: "Semaine du \(PlanningImportFormat.shortDay(weekStart))", previousLabel: "Semaine précédente",
                                 nextLabel: "Semaine suivante") { (delta: Int) in
@@ -376,8 +372,10 @@ struct PlanningImportView: View {
         if let error = model.errorMessage {
             PLTBanner(kind: .error, title: "Créneaux non enregistrés", message: error)
         }
+        if !queue.isEmpty { nextPhotoButton.buttonStyle(.pltSecondary) }
         Button(model.messageWeek == nil ? "Choisir une autre photo" : "Modifier le message") {
             editingID = nil
+            queue = []
             model.reset()
         }
         .buttonStyle(.pltSecondary)
@@ -431,8 +429,30 @@ struct PlanningImportView: View {
         model.shiftWeek(by: offset)
     }
 
-    private func startReading(_ image: UIImage, notice: String? = nil) {
-        model.start(image: image, names: PlanningImportModel.parseNames(profileNames), notice: notice)
+    private var nextPhotoButton: some View {
+        Button(queue.count > 1 ? "Photo suivante (\(queue.count) restantes)" : "Photo suivante") { readNext() }
+            .disabled(isLoadingSource)
+    }
+
+    private func enqueue(_ sources: [PlanningImportSource]) {
+        queue = Array(sources.prefix(PlanningImportQueue.limit))
+        if queue.isEmpty { failImage() } else { readNext() }
+    }
+
+    private func readNext() {
+        if queue.isEmpty || isLoadingSource { return }
+        editingID = nil
+        let source: PlanningImportSource = queue.removeFirst()
+        isLoadingSource = true
+        Task { @MainActor in
+            let image: UIImage? = await source.load()
+            isLoadingSource = false
+            if let image {
+                model.start(image: image, names: PlanningImportModel.parseNames(profileNames))
+            } else {
+                failImage()
+            }
+        }
     }
 
     private func failImage() {

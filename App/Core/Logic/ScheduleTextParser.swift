@@ -349,6 +349,28 @@ enum ScheduleTextParser {
         return restWords.contains(word) || leaveWords.contains(word) || schoolWords.contains(word)
     }
 
+    /// Heures isolées avec leurs minutes : "09:00 17:00", "9h30". Nil si le texte contient autre chose.
+    static func isolatedTimes(in text: String) -> [Int]? {
+        let c = normalizedChars(text)
+        var times: [Int] = []
+        var i = 0
+        while i < c.count {
+            if c[i] == " " { i += 1; continue }
+            guard digitValue(c[i]) != nil, let time = parseTime(c, i), time.next - i >= 4 else { return nil }
+            times.append(time.minutes)
+            i = time.next
+        }
+        return times.isEmpty ? nil : times
+    }
+
+    /// Début et fin écrits l'un sous l'autre dans la même case, sans tiret.
+    private static func pairedTimes(in text: String) -> ShiftTimeRange? {
+        guard let times = isolatedTimes(in: text), times.count == 2, times[0] != times[1] else { return nil }
+        let isNextDay = times[1] < times[0]
+        return ShiftTimeRange(startMinutes: times[0], endMinutes: times[1] + (isNextDay ? 1440 : 0),
+                              crossesMidnight: isNextDay)
+    }
+
     /// Contenu d'une case : horaires, repos, congé, vide ou illisible.
     static func parseCell(_ text: String) -> ScheduleCellContent {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -363,6 +385,7 @@ enum ScheduleTextParser {
             if hasRestWord { return .unreadable }
             return .shifts(ranges)
         }
+        if let pair = pairedTimes(in: trimmed) { return .shifts([pair]) }
         if words.isEmpty { return .unreadable }
         let allKnown = words.allSatisfy { isDayOffWord($0) || fillerWords.contains($0) }
         if allKnown && hasRestWord {
@@ -383,12 +406,27 @@ enum ScheduleTextParser {
         "vendredi": [4], "ven": [4], "ve": [4], "v": [4],
         "samedi": [5], "sam": [5], "sa": [5], "s": [5],
         "dimanche": [6], "dim": [6], "di": [6], "d": [6],
-        "m": [1, 2]
+        "m": [1, 2],
+        "monday": [0], "mon": [0], "tuesday": [1], "tue": [1], "wednesday": [2], "wed": [2],
+        "thursday": [3], "thu": [3], "friday": [4], "fri": [4], "saturday": [5], "sat": [5],
+        "sunday": [6], "sun": [6]
     ]
+
+    /// Jour d'un mot entier d'au moins trois lettres ("lun", "mardi", "Friday"). Nil sinon.
+    static func weekday(ofWord word: String) -> Int? {
+        let folded = fold(word)
+        guard folded.count >= 3, let days = weekdayWords[folded], days.count == 1 else { return nil }
+        return days[0]
+    }
 
     private static let monthNames: [String] = [
         "janvier", "fevrier", "mars", "avril", "mai", "juin",
         "juillet", "aout", "septembre", "octobre", "novembre", "decembre"
+    ]
+
+    private static let englishMonthNames: [String] = [
+        "january", "february", "march", "april", "may", "june",
+        "july", "august", "september", "october", "november", "december"
     ]
 
     /// Numéro de mois (1 à 12) d'un mot replié : "nov", "novembre", "janv". Nil si ambigu ou inconnu.
@@ -396,7 +434,7 @@ enum ScheduleTextParser {
         if token.count < 3 { return nil }
         var found: Int? = nil
         for (index, name) in monthNames.enumerated() {
-            if name.hasPrefix(token) {
+            if name.hasPrefix(token) || englishMonthNames[index].hasPrefix(token) {
                 if found != nil { return nil }
                 found = index + 1
             }
@@ -587,12 +625,12 @@ enum ScheduleTextParser {
 
     // MARK: - Dates
 
-    private static func weekdayIndex(_ date: Date, _ cal: Calendar) -> Int {
+    static func weekdayIndex(_ date: Date, _ cal: Calendar) -> Int {
         return (cal.component(.weekday, from: date) + 5) % 7
     }
 
     /// Date d'un jour du mois la plus proche de `near`, mois et année déduits si absents.
-    private static func resolveDay(day: Int, month: Int?, year: Int?, near: Date, calendar cal: Calendar) -> Date? {
+    static func resolveDay(day: Int, month: Int?, year: Int?, near: Date, calendar cal: Calendar) -> Date? {
         let refYear = cal.component(.year, from: near)
         var years: [Int] = [refYear - 1, refYear, refYear + 1]
         if let y = year { years = [y] }
@@ -619,7 +657,7 @@ enum ScheduleTextParser {
         return best
     }
 
-    private static func searchDate(day: Int, month: Int?, weekday: Int, anchor: Date, calendar cal: Calendar) -> Date? {
+    static func searchDate(day: Int, month: Int?, weekday: Int, anchor: Date, calendar cal: Calendar) -> Date? {
         var offsets: [Int] = [0]
         for step in 1...45 {
             offsets.append(step)
@@ -635,7 +673,7 @@ enum ScheduleTextParser {
         return nil
     }
 
-    private static func firstDate(onOrAfter start: Date, weekday: Int, calendar cal: Calendar) -> Date? {
+    static func firstDate(onOrAfter start: Date, weekday: Int, calendar cal: Calendar) -> Date? {
         for offset in 0...6 {
             guard let d = cal.date(byAdding: .day, value: offset, to: start) else { continue }
             if weekdayIndex(d, cal) == weekday { return cal.startOfDay(for: d) }
@@ -688,12 +726,12 @@ enum ScheduleTextParser {
         var isTransposed: Bool
     }
 
-    private struct RowCluster {
+    struct RowCluster {
         var lines: [OCRTextLine]
         var meanY: Double
     }
 
-    private static func median(_ values: [Double]) -> Double {
+    static func median(_ values: [Double]) -> Double {
         if values.isEmpty { return 0 }
         let sorted = values.sorted()
         let mid = sorted.count / 2
@@ -701,7 +739,7 @@ enum ScheduleTextParser {
         return (sorted[mid - 1] + sorted[mid]) / 2
     }
 
-    private static func clusterRows(_ lines: [OCRTextLine], tolerance: Double) -> [RowCluster] {
+    static func clusterRows(_ lines: [OCRTextLine], tolerance: Double) -> [RowCluster] {
         let sorted = lines.sorted { $0.midY < $1.midY }
         var clusters: [RowCluster] = []
         for line in sorted {
@@ -806,7 +844,11 @@ enum ScheduleTextParser {
                 let slope = shared / spread
                 lines.append((meanAcross - slope * (meanAlong - 0.5), slope))
             }
-            if lines.count < 3 { break }
+            // Trop peu de lignes entières pour mesurer une perspective : une seule pente pour toute la page.
+            if lines.count < 3 {
+                pencil = Pencil(base: median(samples.map { $0.slope }), growth: 0)
+                break
+            }
             pencil = robustPencil(lines)
         }
         let strongest = max(abs(pencil.slope(at: 0)), abs(pencil.slope(at: 1)))
@@ -923,6 +965,8 @@ enum ScheduleTextParser {
             var cells: [Int: [OCRTextLine]] = [:]
             for line in cluster.lines.sorted(by: { $0.midX < $1.midX }) {
                 if line.midX < boundary {
+                    // Axe des heures d'un agenda ("08:00", "09:00"...), pas un nom.
+                    if isolatedTimes(in: line.text)?.count == 1 { continue }
                     let printed = parseRowTotal(line.text)
                     if printed.isTotal {
                         total = printed.minutes ?? total
@@ -990,11 +1034,29 @@ enum ScheduleTextParser {
                                     lines: cluster.lines, totalMinutes: total))
             }
         }
+        if rows.isEmpty && !isTransposed {
+            // Semaine d'une seule personne : des colonnes de jours, aucun nom à gauche.
+            var own = GridRow(name: "", cells: [:], lastY: headerY, lines: [], totalMinutes: nil)
+            for cluster in clusters where cluster.meanY > headerY + 0.0001 {
+                for line in cluster.lines where line.midX >= boundary && line.width <= pitch * 1.5 {
+                    let content = parseCell(line.text)
+                    if content == .empty || (content == .unreadable && isolatedTimes(in: line.text) == nil) { continue }
+                    guard let nearest = columns.indices.min(by: {
+                        abs(columns[$0].midX - line.midX) < abs(columns[$1].midX - line.midX)
+                    }), abs(columns[nearest].midX - line.midX) <= pitch * 0.6 else { continue }
+                    own.cells[nearest, default: []].append(line)
+                    own.lines.append(line)
+                }
+            }
+            if own.cells.isEmpty { return nil }
+            rows = [own]
+            stray = 0
+        }
         if rows.isEmpty { return nil }
         return Grid(columns: columns, rows: rows, pitch: pitch, layoutUncertain: uncertain, strayCount: stray, isTransposed: isTransposed)
     }
 
-    private static func numberedWeek(in text: String, calendar: Calendar) -> Date? {
+    static func numberedWeek(in text: String, calendar: Calendar) -> Date? {
         let pattern = #"\bsemaine\s+(\d{1,2})\s*/\s*(\d{4})\b"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)),
@@ -1019,14 +1081,7 @@ enum ScheduleTextParser {
         return rest == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(rest < 10 ? "0" : "")\(rest)"
     }
 
-    // MARK: - Analyse
-
-    static func parse(lines: [OCRTextLine], options: ScheduleParseOptions) -> ScheduleParseResult {
-        let clean = lines.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        if clean.isEmpty { return ScheduleParseResult.failed(.noText) }
-
-        let cal = options.calendar
-        let refDay = cal.startOfDay(for: options.referenceDate)
+    private static func straighten(_ clean: [OCRTextLine]) -> (lines: [OCRTextLine], rows: Pencil?, columns: Pencil?) {
         // Feuille penchée ou en perspective : lignes remises à plat, puis colonnes remises droites.
         let rowPencil: Pencil? = fitPencil(clean.map { PencilPoint(along: $0.midX, across: $0.midY, reach: 0.6 * $0.height) },
                                            minGap: 0.02, maxGap: 0.25, threshold: 0.004)
@@ -1039,6 +1094,26 @@ enum ScheduleTextParser {
         if let pencil = columnPencil {
             level = level.map { moved($0, midX: pencil.level(across: $0.midX, along: $0.midY), midY: $0.midY) }
         }
+        return (level, rowPencil, columnPencil)
+    }
+
+    /// Page remise à plat, pour les lecteurs qui ont besoin de toute la page.
+    static func straightened(_ lines: [OCRTextLine]) -> [OCRTextLine] {
+        return straighten(lines).lines
+    }
+
+    // MARK: - Analyse
+
+    static func parse(lines: [OCRTextLine], options: ScheduleParseOptions) -> ScheduleParseResult {
+        let clean = lines.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if clean.isEmpty { return ScheduleParseResult.failed(.noText) }
+
+        let cal = options.calendar
+        let refDay = cal.startOfDay(for: options.referenceDate)
+        let straight = straighten(clean)
+        let level: [OCRTextLine] = straight.lines
+        let rowPencil: Pencil? = straight.rows
+        let columnPencil: Pencil? = straight.columns
         let normalGrid = buildGrid(level, isTransposed: false, near: refDay, calendar: cal)
         let flippedGrid = buildGrid(clean.map { transposed($0) }, isTransposed: true, near: refDay, calendar: cal)
         var chosenGrid: Grid? = normalGrid
@@ -1073,6 +1148,8 @@ enum ScheduleTextParser {
         var fuzzyName = false
         if let forced = options.forcedRowIndex, forced >= 0, forced < grid.rows.count {
             chosen = forced
+        } else if grid.rows.count == 1 && grid.rows[0].name.isEmpty {
+            chosen = 0
         } else if candidates.count == 1 {
             chosen = candidates[0].rowIndex
             fuzzyName = candidates[0].score < 0.8

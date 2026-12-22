@@ -110,8 +110,10 @@ final class PlanningImportModel {
                 }
                 if Task.isCancelled { return }
                 guard let self else { return }
-                let initial = ScheduleTextParser.parse(lines: found, options: self.orientationOptions)
-                if triesOtherOrientations && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
+                let initial = ScheduleReader.read(lines: found, options: self.orientationOptions)
+                // Capture d'app ou semaine d'une seule personne, déjà à l'endroit.
+                let isOwnSchedule: Bool = initial.rowNames == [""] && initial.shifts.count >= 2
+                if triesOtherOrientations && !isOwnSchedule && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
                     let orientations: [UIImage.Orientation] = [.left, .right]
                     var bestLines = found
                     var bestImage = image
@@ -121,7 +123,7 @@ final class PlanningImportModel {
                         let rotated = UIImage(cgImage: cgImage, scale: 1, orientation: orientation)
                         guard let upright = ScheduleOCR.normalizedImage(rotated),
                               let candidateLines = try? await ScheduleOCR.recognizeLines(in: upright) else { continue }
-                        let candidate = ScheduleTextParser.parse(lines: candidateLines, options: self.orientationOptions)
+                        let candidate = ScheduleReader.read(lines: candidateLines, options: self.orientationOptions)
                         if self.orientationRank(candidate) > self.orientationRank(best) {
                             best = candidate
                             bestLines = candidateLines
@@ -217,7 +219,7 @@ final class PlanningImportModel {
                                            calendar: Calendar.current,
                                            forcedRowIndex: forcedRow,
                                            guessedWeekOffset: weekOffset)
-        let result = ScheduleTextParser.parse(lines: lines, options: options)
+        let result = ScheduleReader.read(lines: lines, options: options)
         parse = result
         switch result.failure {
         case .some(.noText):

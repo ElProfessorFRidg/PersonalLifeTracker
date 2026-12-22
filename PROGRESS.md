@@ -28,7 +28,7 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 - Tous les écrans refaits selon `design/reviews/2026-12-22-refonte/06-implementation/DIRECTION-V2.md`. Première critique indépendante sur captures réelles : 63/100 (`07-qa/critique-1.md`), corrections faites ensuite, pas renotées.
 - Pauses non payées déduites des stats, de la paie, du contrat, des widgets et de l'activité en direct.
 - Montant en direct aligné sur le chrono. Semaines d'avant le suivi retirées des heures du contrat.
-- CI verte sur fbfdcdd : https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions?query=branch%3Aclaude%2Ffunny-pasteur-a0v12u (1224 tests).
+- CI verte sur 4f11a63 : https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions?query=branch%3Aclaude%2Ffunny-pasteur-a0v12u (1236 tests).
 - Workflows modifiés pendant ces étapes : `_build-test.yml` et `pull-request.yml` (captures et rapports poussés sur `ci-screens`, écriture limitée à ce job), `release.yml` (publication par `release/STABLE_VERSION`).
 - NON TESTÉ sur iPhone : détection en arrière-plan, notifications, widgets, activité en direct, Siri, VoiceOver, très grand texte. Les scénarios de référence n'ont pas été rejoués un par un : ils restent NON COMMENCÉ.
 

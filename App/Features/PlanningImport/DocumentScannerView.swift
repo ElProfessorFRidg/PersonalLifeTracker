@@ -4,8 +4,8 @@ import VisionKit
 /// Scanner de documents du système (détection des bords, correction de perspective). Section 138.
 /// À n'afficher que si `isAvailable` : il n'existe pas dans le simulateur.
 struct DocumentScannerView: UIViewControllerRepresentable {
-    /// Première page scannée et nombre de pages.
-    let onFinish: (UIImage?, Int) -> Void
+    /// Pages scannées, dans l'ordre. Vide si le scan a échoué.
+    let onFinish: ([UIImage]) -> Void
     let onCancel: () -> Void
 
     static var isAvailable: Bool {
@@ -26,19 +26,18 @@ struct DocumentScannerView: UIViewControllerRepresentable {
     }
 
     final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
-        private let onFinish: (UIImage?, Int) -> Void
+        private let onFinish: ([UIImage]) -> Void
         private let onCancel: () -> Void
 
-        init(onFinish: @escaping (UIImage?, Int) -> Void, onCancel: @escaping () -> Void) {
+        init(onFinish: @escaping ([UIImage]) -> Void, onCancel: @escaping () -> Void) {
             self.onFinish = onFinish
             self.onCancel = onCancel
         }
 
         func documentCameraViewController(_ controller: VNDocumentCameraViewController,
                                           didFinishWith scan: VNDocumentCameraScan) {
-            let count = scan.pageCount
-            let image: UIImage? = count > 0 ? scan.imageOfPage(at: 0) : nil
-            onFinish(image, count)
+            let count: Int = min(scan.pageCount, PlanningImportQueue.limit)
+            onFinish((0..<count).map { scan.imageOfPage(at: $0) })
         }
 
         func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
@@ -47,7 +46,7 @@ struct DocumentScannerView: UIViewControllerRepresentable {
 
         func documentCameraViewController(_ controller: VNDocumentCameraViewController,
                                           didFailWithError error: Error) {
-            onFinish(nil, 0)
+            onFinish([])
         }
     }
 }
