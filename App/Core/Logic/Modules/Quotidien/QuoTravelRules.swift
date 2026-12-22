@@ -1,0 +1,121 @@
+import Foundation
+
+/// Trajet observé entre deux lieux : de la fin d'une session au début de la suivante.
+struct QuoTrip: Equatable {
+    let fromID: UUID
+    let toID: UUID
+    let departure: Date
+    let minutes: Int
+}
+
+struct QuoRoute: Identifiable, Equatable {
+    let fromID: UUID
+    let toID: UUID
+    let minutes: [Int]
+
+    var id: String { return "\(fromID.uuidString)-\(toID.uuidString)" }
+    var median: Int { return QuoText.median(minutes) ?? 0 }
+    var shortest: Int { return minutes.min() ?? 0 }
+    var longest: Int { return minutes.max() ?? 0 }
+}
+
+enum QuoTravelRules {
+    /// Au-delà, ce n'est plus un trajet mais une pause au milieu (choix de l'app).
+    static let maxTripMinutes: Int = 90
+    /// Trajets comparables avant de proposer une marge (spec 104 : 8).
+    static let minimumSample: Int = 8
+
+    static func trips(facts: AppFacts) -> [QuoTrip] {
+        var result: [QuoTrip] = []
+        for (a, b) in zip(facts.sessions, facts.sessions.dropFirst()) {
+            guard let end = a.end, let from = a.placeID, let to = b.placeID, from != to else { continue }
+            // Une heure de planning n'est pas une heure observée.
+            if a.source == .planning || b.source == .planning { continue }
+            let minutes: Int = Int((b.start.timeIntervalSince(end) / 60).rounded())
+            if minutes < 1 || minutes > maxTripMinutes { continue }
+            result.append(QuoTrip(fromID: from, toID: to, departure: end, minutes: minutes))
+        }
+        return result
+    }
+
+    /// Un trajet par sens, les plus fréquents d'abord.
+    static func routes(facts: AppFacts) -> [QuoRoute] {
+        var grouped: [String: QuoRoute] = [:]
+        for t in trips(facts: facts) {
+            let key: String = "\(t.fromID.uuidString)-\(t.toID.uuidString)"
+            let before: [Int] = grouped[key]?.minutes ?? []
+            grouped[key] = QuoRoute(fromID: t.fromID, toID: t.toID, minutes: before + [t.minutes])
+        }
+        return grouped.values.sorted { (a: QuoRoute, b: QuoRoute) -> Bool in
+            if a.minutes.count != b.minutes.count { return a.minutes.count > b.minutes.count }
+            return a.id < b.id
+        }
+    }
+
+    /// Marge conseillée : la marge par défaut plus l'écart entre le trajet réel et l'estimation. nil sans assez de trajets.
+    static func suggestedMargin(route: QuoRoute, estimateMinutes: Int) -> Int? {
+        guard route.minutes.count >= minimumSample else { return nil }
+        let wanted: Int = TravelDepartureRules.defaultMarginMinutes + route.median - estimateMinutes
+        return min(max(wanted, 0), TravelDepartureRules.maxMarginMinutes)
+    }
+
+    // MARK: Je rentre (section 37)
+
+    /// Lieu de départ : la session en cours, sinon la dernière finie depuis moins de 3 h.
+    static func currentPlace(facts: AppFacts, now: Date) -> PlaceFact? {
+        if let running = facts.running { return facts.place(running.placeID) }
+        guard let last = facts.sessions.last, let end = last.end, now.timeIntervalSince(end) < 3 * 3600 else { return nil }
+        return facts.place(last.placeID)
+    }
+
+    static func home(facts: AppFacts) -> PlaceFact? {
+        return facts.places.first(where: { $0.type == .domicile })
+    }
+
+    static func homeMessage(minutes: Int, now: Date, calendar: Calendar) -> String {
+        let arrival: Date = now.addingTimeInterval(Double(minutes) * 60)
+        return "J'ai fini, j'arrive vers \(Formatting.clock(arrival, calendar: calendar)) (environ \(Formatting.duration(minutes: minutes)))."
+    }
+
+    static func straightLineMinutes(from: PlaceFact, to: PlaceFact, mode: TravelMode) -> Int {
+        let meters: Double = TravelDepartureRules.straightLineMeters(fromLatitude: from.latitude, fromLongitude: from.longitude,
+                                                                     toLatitude: to.latitude, toLongitude: to.longitude)
+        return max(1, TravelDepartureRules.minutesCeil(TravelDepartureRules.straightLineSeconds(meters: meters, mode: mode)))
+    }
+}
+
+// MARK: Trace de retard (section 105)
+
+struct QuoDelay: Codable, Equatable, Identifiable {
+    var id: UUID = UUID()
+    var date: Date
+    /// "" si non précisée.
+    var cause: String = ""
+    var expectedArrival: Date? = nil
+    /// Début du créneau concerné, s'il est connu.
+    var shiftStart: Date? = nil
+}
+
+enum QuoDelayRules {
+    static let causes: [String] = ["Transport", "Trafic", "Panne", "Autre"]
+
+    /// Créneau concerné : le prochain dans les 3 h, ou celui commencé depuis moins de 2 h.
+    static func shift(facts: AppFacts, now: Date) -> ShiftFact? {
+        return facts.shifts.first(where: { (s: ShiftFact) -> Bool in
+            s.start > now.addingTimeInterval(-2 * 3600) && s.start <= now.addingTimeInterval(3 * 3600) && s.end > now
+        })
+    }
+
+    static func message(cause: String, arrival: Date?, calendar: Calendar) -> String {
+        var text: String = "Bonjour, je vais avoir du retard"
+        switch cause {
+        case "Transport": text += " à cause des transports"
+        case "Trafic": text += " à cause du trafic"
+        case "Panne": text += " à cause d'une panne"
+        default: break
+        }
+        text += "."
+        if let arrival = arrival { text += " J'arrive vers \(Formatting.clock(arrival, calendar: calendar))." }
+        return text
+    }
+}

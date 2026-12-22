@@ -164,4 +164,64 @@ final class DaySummaryTests: XCTestCase {
         let list = [candidate(UUID(), nov16(8, 0), nov16(10, 0), doubt: false)]
         XCTAssertEqual(DaySummary.decideNow(candidates: list), .calm)
     }
+
+    private func detected(_ id: UUID, _ start: Date, _ end: Date?) -> NowCandidate {
+        return NowCandidate(id: id, start: start, end: end, hasUnresolvedDoubt: false, needsConfirmation: true)
+    }
+
+    func testDetectedArrivalAsksForConfirmationUntilPostponed() {
+        let id = UUID()
+        let list = [detected(id, nov16(17, 56), nil)]
+        XCTAssertEqual(DaySummary.decideNow(candidates: list), .confirmDetected(id))
+        XCTAssertEqual(DaySummary.decideNow(candidates: list, postponed: [id]), .confirmRunning(id))
+    }
+
+    func testPostponedQuestionLeavesRoomForTheNextOne() {
+        let recent = UUID()
+        let older = UUID()
+        let list = [candidate(older, nov16(8, 0), nov16(10, 20), doubt: true), detected(recent, nov16(13, 0), nov16(15, 0))]
+        XCTAssertEqual(DaySummary.waiting(candidates: list).map { $0.id }, [recent, older])
+        XCTAssertEqual(DaySummary.decideNow(candidates: list), .confirmDetected(recent))
+        XCTAssertEqual(DaySummary.decideNow(candidates: list, postponed: [recent]), .chooseDoubt(older))
+        XCTAssertEqual(DaySummary.decideNow(candidates: list, postponed: [recent, older]), .calm)
+    }
+
+    func testPostponeComesBackLessAndLessOften() {
+        let isolated = makeIsolatedDefaults()
+        defer { isolated.defaults.removePersistentDomain(forName: isolated.name) }
+        let store = NowPostponeStore(defaults: isolated.defaults)
+        let id = UUID()
+        store.postpone(id, now: nov16(8, 0))
+        XCTAssertEqual(store.active(now: nov16(8, 59)), [id])
+        XCTAssertEqual(store.active(now: nov16(9, 0)), [])
+        store.postpone(id, now: nov16(9, 0))
+        XCTAssertEqual(store.load()[id], NowPostpone(until: nov16(13, 0), count: 2))
+        store.postpone(id, now: nov16(13, 0))
+        XCTAssertEqual(store.load()[id], NowPostpone(until: nov17(13, 0), count: 3))
+    }
+
+    func testRunningSessionLooksFinishedOnlyAfterItsPlannedEnd() {
+        let shift = ShiftFact(start: nov16(18, 0), end: nov16(21, 0))
+        let end = DaySummary.plannedEnd(sessionStart: nov16(17, 56), activity: .work, shifts: [shift])
+        XCTAssertEqual(end, nov16(21, 0))
+        XCTAssertNil(DaySummary.plannedEnd(sessionStart: nov16(17, 56), activity: .education, shifts: [shift]))
+        XCTAssertFalse(DaySummary.looksFinished(start: nov16(17, 56), plannedEnd: end, now: nov16(20, 59)))
+        XCTAssertTrue(DaySummary.looksFinished(start: nov16(17, 56), plannedEnd: end, now: nov16(21, 0)))
+        XCTAssertFalse(DaySummary.looksFinished(start: nov16(8, 0), plannedEnd: nil, now: nov16(17, 59)))
+        XCTAssertTrue(DaySummary.looksFinished(start: nov16(8, 0), plannedEnd: nil, now: nov16(18, 0)))
+    }
+
+    func testCalmMessageMentionsWorkDoneAndTomorrow() {
+        let shift = ShiftFact(start: nov17(8, 0), end: nov17(12, 0), activity: .education)
+        XCTAssertEqual(DaySummary.calmMessage(workSeconds: 3 * 3600, nextShift: shift, now: nov16(21, 30), calendar: cal),
+                       "Bien joué, 3 h 00 de taf aujourd'hui. Demain : cours à 08:00.")
+        XCTAssertEqual(DaySummary.calmMessage(workSeconds: 0, nextShift: nil, now: nov16(21, 30), calendar: cal),
+                       "Je te préviens s'il y a un truc à confirmer.")
+    }
+
+    func testOnlyRecentSessionsAskForConfirmation() {
+        XCTAssertTrue(DaySummary.asksConfirmation(isConfirmed: false, start: nov16(8, 0), now: nov17(8, 0)))
+        XCTAssertFalse(DaySummary.asksConfirmation(isConfirmed: true, start: nov16(8, 0), now: nov17(8, 0)))
+        XCTAssertFalse(DaySummary.asksConfirmation(isConfirmed: false, start: nov16(8, 0), now: makeDate(TestCalendar.utc, 2026, 11, 30, 8, 0)))
+    }
 }

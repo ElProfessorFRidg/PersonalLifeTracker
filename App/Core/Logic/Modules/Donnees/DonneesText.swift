@@ -1,0 +1,70 @@
+import Foundation
+
+/// Petits outils de texte partagés par les modules Données.
+enum DonneesText {
+    static let months: [String] = ["janvier", "février", "mars", "avril", "mai", "juin",
+                                   "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    /// Index = `weekday` du calendrier moins 1.
+    static let weekdays: [String] = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
+
+    /// Minuscules, sans accents, apostrophes droites, espaces simples.
+    static func fold(_ text: String) -> String {
+        let plain: String = text
+            .replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: "\u{00A0}", with: " ")
+            .replacingOccurrences(of: "\u{202F}", with: " ")
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
+            .replacingOccurrences(of: "œ", with: "oe")
+        return plain.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+
+    /// Mots du texte replié (lettres et chiffres).
+    static func words(_ text: String) -> [String] {
+        return fold(text).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { String($0) }
+    }
+
+    /// Un des débuts de mots est présent.
+    static func hasStem(_ words: [String], _ stems: [String]) -> Bool {
+        return words.contains(where: { (w: String) -> Bool in stems.contains(where: { w.hasPrefix($0) }) })
+    }
+
+    /// Toutes les captures d'une expression régulière (groupe absent = chaîne vide). Premier élément : le texte trouvé.
+    static func matches(_ pattern: String, in text: String) -> [[String]] {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else { return [] }
+        let ns: NSString = text as NSString
+        let found: [NSTextCheckingResult] = regex.matches(in: text, options: [], range: NSRange(location: 0, length: ns.length))
+        return found.map { (m: NSTextCheckingResult) -> [String] in
+            return (0..<m.numberOfRanges).map { (i: Int) -> String in
+                let r: NSRange = m.range(at: i)
+                return r.location == NSNotFound ? "" : ns.substring(with: r)
+            }
+        }
+    }
+
+    /// "samedi 14 novembre", dans le calendrier donné.
+    static func day(_ date: Date, calendar: Calendar) -> String {
+        let c: DateComponents = calendar.dateComponents([.weekday, .day, .month], from: date)
+        let w: String = weekdays[max(0, min(6, (c.weekday ?? 1) - 1))]
+        let m: String = months[max(0, min(11, (c.month ?? 1) - 1))]
+        return "\(w) \(c.day ?? 0) \(m)"
+    }
+
+    /// "14/11/2026".
+    static func shortDate(_ date: Date, calendar: Calendar) -> String {
+        let c: DateComponents = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%02d/%02d/%04d", c.day ?? 0, c.month ?? 0, c.year ?? 0)
+    }
+
+    static func plural(_ n: Int, _ one: String, _ many: String) -> String {
+        return "\(n) \(n > 1 ? many : one)"
+    }
+
+    /// Jour nommé dans le texte, au plus tôt aujourd'hui (futur) ou au plus tard aujourd'hui (passé).
+    static func weekdayDate(_ words: [String], now: Date, calendar: Calendar, future: Bool) -> Date? {
+        guard let index = weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }) else { return nil }
+        let today: Date = calendar.startOfDay(for: now)
+        let current: Int = calendar.component(.weekday, from: today) - 1
+        let delta: Int = future ? (index - current + 7) % 7 : -((current - index + 7) % 7)
+        return calendar.date(byAdding: .day, value: delta, to: today)
+    }
+}

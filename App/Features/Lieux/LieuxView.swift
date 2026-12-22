@@ -312,12 +312,18 @@ struct LieuxView: View {
                         NavigationLink {
                             LieuDetailView(place: place)
                         } label: {
-                            PLTRow(symbol: place.type.symbolName,
-                                   tone: place.type.tone,
-                                   title: place.name,
-                                   subtitle: subtitle(for: place),
-                                   showsChevron: true,
-                                   showsSeparator: place.id != places.last?.id)
+                            VStack(alignment: .leading, spacing: 0) {
+                                PLTRow(symbol: place.type.symbolName,
+                                       tone: place.type.tone,
+                                       title: place.name,
+                                       subtitle: subtitle(for: place),
+                                       showsChevron: true,
+                                       showsSeparator: false)
+                                PlaceReliabilityBadge(place: place)
+                                if place.id != places.last?.id {
+                                    Rectangle().fill(palette.separator).frame(height: 0.5).padding(.leading, Theme.Spacing.m)
+                                }
+                            }
                         }
                         .buttonStyle(.plain)
                     }

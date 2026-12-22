@@ -8,8 +8,9 @@ enum DetectionNotifyOutcome: Equatable {
     case skipped(reason: String)
 }
 
-/// Session à corriger demandée depuis une notification : les vues la lisent plus tard.
+/// Session à corriger demandée depuis une notification : l'Accueil l'ouvre dès qu'il est affiché.
 struct PendingCorrectionStore {
+    static let changed: Notification.Name = Notification.Name("plt.pendingCorrectionChanged")
     static let key: String = "plt.pendingCorrectionSessionUID"
     let defaults: UserDefaults
 
@@ -24,6 +25,7 @@ struct PendingCorrectionStore {
 
     func set(_ uid: UUID) {
         defaults.set(uid.uuidString, forKey: PendingCorrectionStore.key)
+        NotificationCenter.default.post(name: PendingCorrectionStore.changed, object: nil)
     }
 
     func clear() {
@@ -95,8 +97,17 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
     func notify(kind: DetectionNotificationKind, sessionUID: UUID, placeName: String, placeType: PlaceType,
                 bound: Date, now: Date = Date()) -> DetectionNotifyOutcome {
         let calendar: Calendar = calendarProvider()
-        let verdict: DetectionNotificationRules.Verdict = DetectionNotificationRules.verdict(now: now, sentDates: sentDates(), calendar: calendar)
+        QuoBackgroundReminders.sessionBoundDetected(kind: kind, placeType: placeType, bound: bound,
+                                                    context: container.mainContext, now: now, calendar: calendar)
+        let verdict: DetectionNotificationRules.Verdict = DetectionNotificationRules.verdict(
+            now: now, sentDates: sentDates(), calendar: calendar,
+            preferences: NotificationPreferencesStore(defaults: defaults).effective(), kind: kind,
+            isOnVacation: VacationPauseStore(defaults: defaults).isPaused(now: now))
         switch verdict {
+        case .mutedType:
+            return .skipped(reason: "ce type de notification est coupé")
+        case .vacation:
+            return .skipped(reason: "mode vacances")
         case .quietHours:
             return .skipped(reason: "heures silencieuses")
         case .dailyLimitReached:
@@ -113,9 +124,10 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         content.sound = UNNotificationSound.default
         content.categoryIdentifier = inDoubt ? DetectionNotifier.doubtCategory : DetectionNotifier.confirmCategory
         content.userInfo = ["sessionUID": sessionUID.uuidString, "kind": kind.rawValue, "doubt": inDoubt]
-        let request = UNNotificationRequest(identifier: "plt.\(kind.rawValue).\(sessionUID.uuidString)",
-                                            content: content, trigger: nil)
+        let identifier: String = "plt.\(kind.rawValue).\(sessionUID.uuidString)"
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         center.add(request) { _ in }
+        NotificationHistoryStore(defaults: defaults).record(id: identifier, type: kind.rawValue, date: now)
         remember(now)
         return .queued(body: text.body)
     }
@@ -132,6 +144,15 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let context: ModelContext = container.mainContext
         let all: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
         return all.first { $0.uid == uid }
+    }
+
+    /// Une notification ouverte ou utilisée n'est pas « ignorée » (section 123).
+    func noteResponse(identifier: String, date: Date) {
+        let history: NotificationHistoryStore = NotificationHistoryStore(defaults: defaults)
+        if let type = PendingReminder(id: identifier, date: date).type {
+            history.record(id: identifier, type: type, date: date)
+        }
+        history.markAnswered(id: identifier)
     }
 
     func handleResponse(actionID: String, sessionUIDText: String?, isDoubt: Bool) {
@@ -162,9 +183,12 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
                                             didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         let actionID: String = response.actionIdentifier
+        let identifier: String = response.notification.request.identifier
+        let date: Date = response.notification.date
         let uidText: String? = response.notification.request.content.userInfo["sessionUID"] as? String
         let doubt: Bool = (response.notification.request.content.userInfo["doubt"] as? Bool) ?? false
         Task { @MainActor in
+            self.noteResponse(identifier: identifier, date: date)
             self.handleResponse(actionID: actionID, sessionUIDText: uidText, isDoubt: doubt)
             completionHandler()
         }

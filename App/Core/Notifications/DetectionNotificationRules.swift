@@ -27,21 +27,34 @@ enum DetectionNotificationRules {
         case send
         case dailyLimitReached
         case quietHours
+        /// L'utilisateur a coupé ce type.
+        case mutedType
+        /// Mode vacances en cours.
+        case vacation
     }
 
-    static func isQuietHour(_ date: Date, calendar: Calendar) -> Bool {
+    static func isQuietHour(_ date: Date, calendar: Calendar, preferences: NotificationPreferences = .standard) -> Bool {
+        if !preferences.quietHoursOn || preferences.quietStartHour == preferences.quietEndHour { return false }
         let hour: Int = calendar.component(.hour, from: date)
-        return hour >= quietStartHour || hour < quietEndHour
+        if preferences.quietStartHour < preferences.quietEndHour {
+            return hour >= preferences.quietStartHour && hour < preferences.quietEndHour
+        }
+        return hour >= preferences.quietStartHour || hour < preferences.quietEndHour
     }
 
     /// Décide si on peut envoyer maintenant. `sentDates` : les dates des notifications déjà envoyées.
-    static func verdict(now: Date, sentDates: [Date], calendar: Calendar) -> Verdict {
-        if isQuietHour(now, calendar: calendar) { return .quietHours }
+    static func verdict(now: Date, sentDates: [Date], calendar: Calendar,
+                        preferences: NotificationPreferences = .standard,
+                        kind: DetectionNotificationKind? = nil,
+                        isOnVacation: Bool = false) -> Verdict {
+        if isOnVacation { return .vacation }
+        if let kind = kind, !preferences.allows(kind.rawValue) { return .mutedType }
+        if isQuietHour(now, calendar: calendar, preferences: preferences) { return .quietHours }
         var today: Int = 0
         for d in sentDates where calendar.isDate(d, inSameDayAs: now) {
             today += 1
         }
-        if today >= maxPerDay { return .dailyLimitReached }
+        if today >= preferences.maxPerDay { return .dailyLimitReached }
         return .send
     }
 

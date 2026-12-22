@@ -105,4 +105,93 @@ final class DetectionNotificationTests: XCTestCase {
         store.clear()
         XCTAssertNil(store.sessionUID)
     }
+
+    // MARK: Réglages (section 123)
+
+    func testCustomQuietHoursMaximumAndMutedTypeAreRead() {
+        var prefs = NotificationPreferences()
+        prefs.quietStartHour = 20
+        prefs.quietEndHour = 8
+        prefs.maxPerDay = 1
+        XCTAssertEqual(DetectionNotificationRules.verdict(now: nov16(20, 0), sentDates: [], calendar: utc, preferences: prefs), .quietHours)
+        XCTAssertEqual(DetectionNotificationRules.verdict(now: nov16(7, 59), sentDates: [], calendar: utc, preferences: prefs), .quietHours)
+        XCTAssertEqual(DetectionNotificationRules.verdict(now: nov16(8, 0), sentDates: [], calendar: utc, preferences: prefs), .send)
+        XCTAssertEqual(DetectionNotificationRules.verdict(now: nov16(10, 0), sentDates: [nov16(9, 0)], calendar: utc, preferences: prefs), .dailyLimitReached)
+        prefs.setMuted("arrival", true)
+        XCTAssertEqual(DetectionNotificationRules.verdict(now: nov16(10, 0), sentDates: [], calendar: utc, preferences: prefs, kind: .arrival), .mutedType)
+        XCTAssertEqual(DetectionNotificationRules.verdict(now: nov16(10, 0), sentDates: [], calendar: utc, preferences: prefs, kind: .departure), .send)
+    }
+
+    func testQuietHoursInsideOneDayAndSwitchedOff() {
+        var prefs = NotificationPreferences()
+        prefs.quietStartHour = 13
+        prefs.quietEndHour = 15
+        XCTAssertFalse(DetectionNotificationRules.isQuietHour(nov16(12, 59), calendar: utc, preferences: prefs))
+        XCTAssertTrue(DetectionNotificationRules.isQuietHour(nov16(13, 0), calendar: utc, preferences: prefs))
+        XCTAssertFalse(DetectionNotificationRules.isQuietHour(nov16(15, 0), calendar: utc, preferences: prefs))
+        prefs.quietHoursOn = false
+        XCTAssertFalse(DetectionNotificationRules.isQuietHour(nov16(14, 0), calendar: utc, preferences: prefs))
+    }
+
+    func testVacationSilencesDetection() {
+        XCTAssertEqual(DetectionNotificationRules.verdict(now: nov16(12, 0), sentDates: [], calendar: utc, isOnVacation: true), .vacation)
+    }
+
+    private func traces(_ type: String, answeredLast: Bool = false) -> [NotificationTrace] {
+        // Cinq rappels, du 11 au 15 novembre à 09:00.
+        return (11...15).map { (day: Int) -> NotificationTrace in
+            NotificationTrace(id: "\(type)-\(day)", type: type, date: makeDate(TestCalendar.utc, 2026, 11, day, 9, 0),
+                              answered: answeredLast && day == 15)
+        }
+    }
+
+    func testFiveUnansweredRemindersLeadToAProposal() {
+        let now = nov16(9, 0)
+        XCTAssertEqual(NotificationLearning.proposal(traces: traces("morning_brief"), muted: [], lastAnswers: [:], now: now), "morning_brief")
+        // Le dernier a moins de 24 h : trop tôt pour dire qu'il est ignoré.
+        XCTAssertNil(NotificationLearning.proposal(traces: traces("morning_brief"), muted: [], lastAnswers: [:], now: nov16(8, 59)))
+        XCTAssertNil(NotificationLearning.proposal(traces: traces("morning_brief", answeredLast: true), muted: [], lastAnswers: [:], now: now))
+        XCTAssertNil(NotificationLearning.proposal(traces: traces("morning_brief"), muted: ["morning_brief"], lastAnswers: [:], now: now))
+        XCTAssertNil(NotificationLearning.proposal(traces: traces("arrival"), muted: [], lastAnswers: [:], now: now), "essentielle, protégée")
+    }
+
+    func testProposalWaitsAMonthAfterAnAnswer() {
+        let list = traces("morning_brief")
+        let answered = nov16(9, 0)
+        XCTAssertNil(NotificationLearning.proposal(traces: list, muted: [], lastAnswers: ["morning_brief": answered],
+                                                   now: makeDate(TestCalendar.utc, 2026, 12, 15, 9, 0)))
+        XCTAssertEqual(NotificationLearning.proposal(traces: list, muted: [], lastAnswers: ["morning_brief": answered],
+                                                     now: makeDate(TestCalendar.utc, 2026, 12, 16, 9, 0)), "morning_brief")
+    }
+
+    func testCoordinatorRemovesOnlyWhatTheUserRefuses() {
+        var prefs = NotificationPreferences()
+        prefs.maxPerDay = 2
+        prefs.mutedTypes = ["badge_reminder"]
+        let pending = [
+            PendingReminder(id: "plt.module.badge_reminder.a", date: nov16(9, 0)),
+            PendingReminder(id: "plt.module.notes.a", date: nov16(10, 0)),
+            PendingReminder(id: "plt.module.notes.b", date: nov16(11, 0)),
+            PendingReminder(id: "plt.module.notes.c", date: nov16(12, 0)),
+            PendingReminder(id: "plt.module.focus.fin", date: nov16(23, 0)),
+            PendingReminder(id: "plt.module.notes.d", date: nov17(22, 30)),
+            PendingReminder(id: "autre.rappel", date: nov16(23, 0))
+        ]
+        XCTAssertEqual(NotificationCoordinator.toRemove(pending, preferences: prefs, pause: nil, calendar: utc),
+                       ["plt.module.badge_reminder.a", "plt.module.notes.c", "plt.module.notes.d"])
+        let pause = VacationPause(start: nov16(0, 0), end: nov17(0, 0))
+        XCTAssertEqual(NotificationCoordinator.toRemove([pending[1], pending[4]], preferences: .standard, pause: pause, calendar: utc),
+                       ["plt.module.notes.a"])
+    }
+
+    func testPauseIsIgnoredWhenTheModuleIsOff() {
+        let isolated = makeIsolatedDefaults()
+        defer { isolated.defaults.removePersistentDomain(forName: isolated.name) }
+        let store = VacationPauseStore(defaults: isolated.defaults)
+        store.save(VacationPause(start: nov16(0, 0), end: nil))
+        isolated.defaults.set(["core"], forKey: ModuleStore.defaultsKey)
+        XCTAssertFalse(store.isPaused(now: nov16(12, 0)))
+        isolated.defaults.set(["core", "vacation_mode"], forKey: ModuleStore.defaultsKey)
+        XCTAssertTrue(store.isPaused(now: nov16(12, 0)))
+    }
 }

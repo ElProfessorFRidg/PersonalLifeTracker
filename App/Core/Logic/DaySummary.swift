@@ -36,7 +36,9 @@ struct ActivityDayTotal: Equatable {
 
 /// Ce que la carte "Maintenant" doit montrer.
 enum NowDecision: Equatable {
-    /// Une session tourne : demander si c'est bon ou l'arrêter.
+    /// Une session détectée (en cours ou finie) attend un « oui, c'est bon ».
+    case confirmDetected(UUID)
+    /// Une session tourne et n'attend rien : la montrer, et proposer l'arrêt quand elle devrait être finie.
     case confirmRunning(UUID)
     /// Une session finie a une borne en zone de doute sans choix.
     case chooseDoubt(UUID)
@@ -52,6 +54,57 @@ struct NowCandidate: Equatable {
     let start: Date
     let end: Date?
     let hasUnresolvedDoubt: Bool
+    /// Session détectée que l'utilisateur n'a pas encore confirmée.
+    var needsConfirmation: Bool = false
+}
+
+/// « Pas maintenant » : la même question revient plus tard, de moins en moins souvent.
+struct NowPostpone: Codable, Equatable {
+    var until: Date
+    var count: Int
+
+    /// 1 h, puis 4 h, puis 24 h (choix de l'app, la spec 122 demande seulement que la priorité baisse).
+    static func next(after previous: NowPostpone?, now: Date) -> NowPostpone {
+        let count: Int = (previous?.count ?? 0) + 1
+        let hours: Double = count == 1 ? 1 : (count == 2 ? 4 : 24)
+        return NowPostpone(until: now.addingTimeInterval(hours * 3600), count: count)
+    }
+}
+
+/// Mémoire des « Pas maintenant », par session.
+struct NowPostponeStore {
+    static let key: String = "plt.now_card.postponed"
+    let defaults: UserDefaults
+
+    init(defaults: UserDefaults = UserDefaults.standard) {
+        self.defaults = defaults
+    }
+
+    func load() -> [UUID: NowPostpone] {
+        guard let data = defaults.data(forKey: NowPostponeStore.key) else { return [:] }
+        return (try? JSONDecoder().decode([UUID: NowPostpone].self, from: data)) ?? [:]
+    }
+
+    func active(now: Date) -> Set<UUID> {
+        return Set(load().filter { $0.value.until > now }.keys)
+    }
+
+    func postpone(_ id: UUID, now: Date) {
+        // Oublie les reports de plus d'un mois.
+        var all: [UUID: NowPostpone] = load().filter { now.timeIntervalSince($0.value.until) < 30 * 86_400 }
+        all[id] = NowPostpone.next(after: all[id], now: now)
+        save(all)
+    }
+
+    func clear(_ id: UUID) {
+        var all: [UUID: NowPostpone] = load()
+        all[id] = nil
+        save(all)
+    }
+
+    private func save(_ all: [UUID: NowPostpone]) {
+        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: NowPostponeStore.key) }
+    }
 }
 
 /// Totaux de la journée et décision de la carte "Maintenant". Logique pure.
@@ -145,9 +198,57 @@ enum DaySummary {
         return "\(total.sessionCount) sessions"
     }
 
-    /// Décision de la carte "Maintenant". Priorité : session en cours (la plus récente), puis doute à lever
-    /// sur une session finie (la plus récente), puis premier jour si aucune session n'existe, sinon calme.
-    static func decideNow(candidates: [NowCandidate]) -> NowDecision {
+    /// Au-delà, une session non confirmée relève de la revue de la semaine, pas de l'Accueil (choix de l'app).
+    static let confirmationWindow: TimeInterval = 14 * 86_400
+
+    static func asksConfirmation(isConfirmed: Bool, start: Date, now: Date) -> Bool {
+        return !isConfirmed && now.timeIntervalSince(start) < confirmationWindow
+    }
+
+    /// Tout ce qui attend une réponse, le plus récent d'abord : confirmations et zones de doute.
+    static func waiting(candidates: [NowCandidate]) -> [NowCandidate] {
+        return candidates
+            .filter { $0.needsConfirmation || ($0.end != nil && $0.hasUnresolvedDoubt) }
+            .sorted { $0.start > $1.start }
+    }
+
+    /// Vrai si une session en cours devrait être finie : fin prévue dépassée, ou plus de 10 h sans fin prévue (choix de l'app).
+    static func looksFinished(start: Date, plannedEnd: Date?, now: Date) -> Bool {
+        if let end = plannedEnd { return now >= end }
+        return now.timeIntervalSince(start) >= 10 * 3600
+    }
+
+    /// Fin prévue du créneau de même activité qui recouvre le début de la session (ou commence dans les 2 h).
+    static func plannedEnd(sessionStart: Date, activity: ActivityType, shifts: [ShiftFact]) -> Date? {
+        return shifts
+            .filter { $0.activity == activity && $0.end > sessionStart && $0.start <= sessionStart.addingTimeInterval(2 * 3600) }
+            .min(by: { $0.start < $1.start })?.end
+    }
+
+    /// "Bien joué, 3 h 00 de taf aujourd'hui. Demain : cours à 08:00."
+    static func calmMessage(workSeconds: Int, nextShift: ShiftFact?, now: Date, calendar: Calendar) -> String {
+        var parts: [String] = []
+        if workSeconds >= 60 {
+            parts.append("Bien joué, \(Formatting.duration(seconds: workSeconds)) de taf aujourd'hui.")
+        }
+        if let shift = nextShift {
+            let today: Date = calendar.startOfDay(for: now)
+            let gap: Int = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: shift.start)).day ?? 0
+            let what: String = "\(shift.activity.title.lowercased()) à \(Formatting.clock(shift.start, calendar: calendar))"
+            if gap == 0 {
+                parts.append("Plus tard aujourd'hui : \(what).")
+            } else if gap == 1 {
+                parts.append("Demain : \(what).")
+            }
+        }
+        if parts.isEmpty { return "Je te préviens s'il y a un truc à confirmer." }
+        return parts.joined(separator: " ")
+    }
+
+    /// Décision de la carte "Maintenant". Priorité : arrivée détectée à confirmer, session en cours (la plus récente),
+    /// puis doute à lever ou confirmation sur une session finie (la plus récente), puis premier jour si aucune session
+    /// n'existe, sinon calme. `postponed` : questions repoussées par « Pas maintenant ».
+    static func decideNow(candidates: [NowCandidate], postponed: Set<UUID> = []) -> NowDecision {
         var running: NowCandidate?
         for c in candidates where c.end == nil {
             if let r = running {
@@ -156,17 +257,14 @@ enum DaySummary {
                 running = c
             }
         }
-        if let r = running { return .confirmRunning(r.id) }
-
-        var doubt: NowCandidate?
-        for c in candidates where c.end != nil && c.hasUnresolvedDoubt {
-            if let d = doubt {
-                if c.start > d.start { doubt = c }
-            } else {
-                doubt = c
-            }
+        if let r = running {
+            let asks: Bool = r.needsConfirmation && !postponed.contains(r.id)
+            return asks ? .confirmDetected(r.id) : .confirmRunning(r.id)
         }
-        if let d = doubt { return .chooseDoubt(d.id) }
+
+        if let first = waiting(candidates: candidates).first(where: { !postponed.contains($0.id) }) {
+            return first.hasUnresolvedDoubt ? .chooseDoubt(first.id) : .confirmDetected(first.id)
+        }
 
         if candidates.isEmpty { return .firstDay }
         return .calm

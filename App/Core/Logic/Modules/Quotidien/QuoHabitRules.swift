@@ -1,0 +1,228 @@
+import Foundation
+
+// MARK: Check avant de partir (section 76)
+
+struct QuoChecklist: Codable, Equatable {
+    var workItems: [String] = []
+    var studyItems: [String] = []
+    var leadMinutes: Int = 60
+    var remindersOn: Bool = true
+    /// Ce qui est coché, valable pour `checkedDay` seulement.
+    var checked: Set<String> = []
+    var checkedDay: String = ""
+
+    func items(for activity: ActivityType) -> [String] {
+        switch activity {
+        case .work: return workItems
+        case .education: return studyItems
+        case .shopping, .personal, .travel, .unknown: return []
+        }
+    }
+
+    mutating func setItems(_ items: [String], for activity: ActivityType) {
+        if activity == .education { studyItems = items } else { workItems = items }
+    }
+
+    func isChecked(_ item: String, day: String) -> Bool {
+        return checkedDay == day && checked.contains(item)
+    }
+
+    mutating func toggle(_ item: String, day: String) {
+        if checkedDay != day {
+            checkedDay = day
+            checked = []
+        }
+        if checked.contains(item) { checked.remove(item) } else { checked.insert(item) }
+    }
+
+    mutating func checkAll(_ activity: ActivityType, day: String) {
+        if checkedDay != day { checked = [] }
+        checkedDay = day
+        checked.formUnion(items(for: activity))
+    }
+
+    func isComplete(_ activity: ActivityType, day: String) -> Bool {
+        return items(for: activity).allSatisfy { isChecked($0, day: day) }
+    }
+}
+
+enum QuoChecklistRules {
+    static let examples: [String] = ["Clés", "Badge", "Tenue", "Sac", "Carte", "Chargeur"]
+
+    /// Un rappel avant chaque prochain créneau dont la liste n'est pas vide, un seul par jour et par activité.
+    static func reminders(list: QuoChecklist, facts: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {
+        if !list.remindersOn { return [] }
+        var seen: Set<String> = []
+        var result: [ModuleReminder] = []
+        for s in facts.shifts where s.start > now {
+            let items: [String] = list.items(for: s.activity)
+            let day: String = QuoText.dayKey(s.start, calendar: calendar)
+            let key: String = "\(day)-\(s.activity.rawValue)"
+            if items.isEmpty || seen.contains(key) || list.isComplete(s.activity, day: day) { continue }
+            seen.insert(key)
+            let date: Date = s.start.addingTimeInterval(-Double(list.leadMinutes) * 60)
+            if date <= now { continue }
+            result.append(ModuleReminder(key: key, date: date, title: "Check rapide avant de partir ?",
+                                         body: items.joined(separator: ", ") + "."))
+            if result.count == 5 { break }
+        }
+        return result
+    }
+}
+
+// MARK: Rappel de badgeuse (section 75)
+
+struct QuoEmployerHours: Codable, Equatable, Identifiable {
+    /// Minuit du jour.
+    var day: Date
+    var minutes: Int
+    var id: Date { return day }
+}
+
+struct QuoBadgeData: Codable, Equatable {
+    var remindsArrival: Bool = true
+    var remindsDeparture: Bool = true
+    var delayMinutes: Int = 10
+    var entries: [QuoEmployerHours] = []
+
+    mutating func set(day: Date, minutes: Int) {
+        entries.removeAll(where: { $0.day == day })
+        entries.append(QuoEmployerHours(day: day, minutes: minutes))
+        entries.sort { $0.day > $1.day }
+    }
+}
+
+enum QuoBadgeRules {
+    /// Écart à partir duquel un jour compte comme différent, et nombre de jours pour parler d'écart récurrent (choix de l'app).
+    static let gapMinutes: Int = 5
+    static let recurringDays: Int = 3
+
+    static func appMinutes(day: Date, facts: AppFacts, now: Date, calendar: Calendar) -> Int {
+        return facts.sessions(in: FactPeriods.day(day, calendar: calendar), activity: .work, now: now)
+            .filter { calendar.isDate($0.start, inSameDayAs: day) }
+            .reduce(0) { $0 + $1.exactMinutes(now: now) }
+    }
+
+    /// "Selon l'app 6 h 30, selon ton employeur 6 h 15, écart 15 min."
+    static func comparison(app: Int, employer: Int) -> String {
+        let gap: Int = abs(app - employer)
+        let tail: String = gap == 0 ? "pareil" : "écart \(Formatting.duration(minutes: gap))"
+        return "Selon l'app \(Formatting.duration(minutes: app)), selon ton employeur \(Formatting.duration(minutes: employer)), \(tail)."
+    }
+
+    /// Écart médian (app moins employeur) s'il est récurrent dans le même sens, sinon nil.
+    static func recurringGap(_ gaps: [Int]) -> Int? {
+        let above: [Int] = gaps.filter { $0 >= gapMinutes }
+        let below: [Int] = gaps.filter { $0 <= -gapMinutes }
+        if above.count >= recurringDays && above.count > below.count { return QuoText.median(above) }
+        if below.count >= recurringDays && below.count > above.count { return QuoText.median(below) }
+        return nil
+    }
+
+    /// Jamais avant la 6e minute : la détection attend 5 minutes de présence.
+    static func arrivalReminderDate(start: Date, delayMinutes: Int) -> Date {
+        return start.addingTimeInterval(Double(max(6, delayMinutes)) * 60)
+    }
+}
+
+// MARK: Journée difficile (section 83)
+
+struct RoughDay: Codable, Equatable, Identifiable {
+    var id: UUID = UUID()
+    var date: Date
+    var tags: [String] = []
+    var note: String = ""
+}
+
+enum RoughDayStore {
+    /// Date de la dernière journée marquée : l'Accueil adoucit son message ce jour-là.
+    static let lastDayKey: String = "plt.rough_day.last"
+    static let tags: [String] = ["Rush", "Clients", "Fatigue", "Stress", "Conflit"]
+    static let words: [String] = [
+        "Ça arrive. C'est fini pour aujourd'hui, repose-toi.",
+        "Noté. Prends soin de toi ce soir.",
+        "C'était lourd, et t'es arrivé au bout. Souffle un peu."
+    ]
+
+    static func word(for date: Date, calendar: Calendar) -> String {
+        let day: Int = calendar.component(.day, from: date)
+        return words[day % words.count]
+    }
+
+    static func count(_ days: [RoughDay], inMonthOf date: Date, calendar: Calendar) -> Int {
+        let month: DateInterval = FactPeriods.month(date, calendar: calendar)
+        return days.filter { $0.date >= month.start && $0.date < month.end }.count
+    }
+}
+
+// MARK: Vacances (sections 73 et 119)
+
+enum QuoVacationRules {
+    /// "jusqu'au lundi 4 janvier" : `end` est le minuit du jour de reprise.
+    static func stateText(_ pause: VacationPause?, now: Date, calendar: Calendar) -> String {
+        guard let pause = pause, !pause.isOver(now) else { return "Le suivi tourne normalement." }
+        if pause.start > now {
+            return "Pause programmée à partir du \(Formatting.dayTitle(pause.start, calendar: calendar))."
+        }
+        guard let end = pause.end else { return "Tout est en pause jusqu'à nouvel ordre." }
+        return "Tout est en pause. Reprise le \(Formatting.dayTitle(end, calendar: calendar))."
+    }
+
+    /// Dernier jour de vacances choisi, inclus : la reprise est le minuit suivant.
+    static func pause(firstDay: Date, lastDay: Date?, calendar: Calendar) -> VacationPause {
+        let start: Date = calendar.startOfDay(for: firstDay)
+        guard let last = lastDay else { return VacationPause(start: start, end: nil) }
+        let lastStart: Date = max(calendar.startOfDay(for: last), start)
+        return VacationPause(start: start, end: calendar.date(byAdding: .day, value: 1, to: lastStart))
+    }
+}
+
+struct QuoPrepData: Codable, Equatable {
+    var departure: Date? = nil
+    var done: Set<String> = []
+}
+
+struct QuoPrepStep: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let detail: String
+    /// Module exigé : l'étape disparaît s'il est coupé. nil : toujours là.
+    let moduleID: String?
+}
+
+enum QuoPrepRules {
+    static let all: [QuoPrepStep] = [
+        QuoPrepStep(id: "leave", title: "Poser tes congés", detail: "Pour que les jours soient comptés.", moduleID: "leave"),
+        QuoPrepStep(id: "blocked", title: "Bloquer la période", detail: "Pour voir ce que ça change dans ton planning.", moduleID: "blocked_periods"),
+        QuoPrepStep(id: "vacation", title: "Programmer le mode vacances", detail: "Détection et rappels en pause pendant ton absence.", moduleID: "vacation_mode"),
+        QuoPrepStep(id: "employer", title: "Prévenir ton employeur", detail: "Un message prêt, c'est toi qui l'envoies.", moduleID: nil),
+        QuoPrepStep(id: "planning", title: "Vérifier les semaines autour", detail: "Celle d'avant et celle du retour, dans l'onglet Planning.", moduleID: nil),
+        QuoPrepStep(id: "export", title: "Exporter tes données", detail: "Un fichier à garder ailleurs que sur ce tel.", moduleID: nil),
+        QuoPrepStep(id: "state", title: "Vérifier l'état de l'app", detail: "Autorisations et surveillance des lieux.", moduleID: nil)
+    ]
+
+    static func steps(active: Set<String>) -> [QuoPrepStep] {
+        return all.filter { (s: QuoPrepStep) -> Bool in
+            guard let id = s.moduleID else { return true }
+            return active.contains(id)
+        }
+    }
+
+    static func remaining(_ data: QuoPrepData, active: Set<String>) -> Int {
+        return steps(active: active).filter { !data.done.contains($0.id) }.count
+    }
+
+    /// Un rappel à 18:00 trois jours avant le départ.
+    static func reminder(_ data: QuoPrepData, active: Set<String>, now: Date, calendar: Calendar) -> [ModuleReminder] {
+        guard let departure = data.departure, remaining(data, active: active) > 0,
+              let day = calendar.date(byAdding: .day, value: -3, to: departure),
+              let date = QuoText.date(on: day, minutes: 18 * 60, calendar: calendar), date > now else { return [] }
+        return [ModuleReminder(key: "depart", date: date, title: "Tu pars dans 3 jours",
+                               body: "Il te reste des trucs à préparer, jette un œil à ta liste.")]
+    }
+
+    static func employerMessage(departure: Date?, calendar: Calendar) -> String {
+        guard let d = departure else { return "Bonjour, je serai bientôt en congés. Je vous donne les dates dès que possible." }
+        return "Bonjour, je serai en congés à partir du \(Formatting.dayTitle(d, calendar: calendar)). N'hésitez pas à me dire s'il y a quelque chose à régler avant."
+    }
+}

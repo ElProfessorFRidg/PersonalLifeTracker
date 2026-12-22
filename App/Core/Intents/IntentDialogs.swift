@@ -20,6 +20,13 @@ enum IntentDialogs {
         return "Une session tourne déjà : \(activity.title) depuis \(Formatting.clock(since, calendar: calendar)). Arrête-la d'abord."
     }
 
+    /// Signal d'arrivée reçu alors qu'une session tourne déjà : rien ne change, ce n'est pas une erreur.
+    static func arrivalIgnored(activity: ActivityType, since: Date, calendar: Calendar) -> String {
+        return "Déjà noté : \(activity.title) depuis \(Formatting.clock(since, calendar: calendar))."
+    }
+
+    static let departureTooEarly: String = "Tu viens d'arriver, j'attends 5 minutes avant de noter un départ."
+
     /// "Session arrêtée : Taf, 3 h 04."
     static func stopped(activity: ActivityType, seconds: Int) -> String {
         return "Session arrêtée : \(activity.title), \(Formatting.duration(seconds: seconds))."

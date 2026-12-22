@@ -328,4 +328,90 @@ final class DetectionEngineTests: XCTestCase {
         _ = engine.handle(.tick(date: nov16(11, 6, 0)))
         XCTAssertEqual(engine.handle(.exited(place: courses, date: nov16(12, 0, 0))), [])
     }
+
+    // MARK: Délais gardés sur disque (l'app est tuée pendant une attente)
+
+    /// Passe par le JSON, comme GeofenceService.
+    private func restarted(_ engine: DetectionEngine, runningSince: Date?, now: Date) throws -> DetectionEngine {
+        let data = try JSONEncoder().encode(engine.openDelays)
+        var next = DetectionEngine()
+        next.restoreDelays(try JSONDecoder().decode(OpenDetectionDelays.self, from: data),
+                           places: [taf, lycee], runningSince: runningSince, now: now)
+        return next
+    }
+
+    func testArrivalDelaySurvivesRestartBeforeItsEnd() throws {
+        var before = DetectionEngine()
+        _ = before.handle(.entered(place: taf, date: nov16(17, 56), accuracy: 30))
+        var after = try restarted(before, runningSince: nil, now: nov16(17, 58))
+        XCTAssertEqual(after.nextDeadline(), nov16(18, 1))
+        XCTAssertEqual(after.handle(.tick(date: nov16(18, 1))).first,
+                       .startSession(place: taf, date: nov16(17, 56), isUncertain: false))
+    }
+
+    func testLateRestoredArrivalNeedsProofOfPresence() throws {
+        var before = DetectionEngine()
+        _ = before.handle(.entered(place: taf, date: nov16(8, 0), accuracy: 30))
+        var after = try restarted(before, runningSince: nil, now: nov16(14, 0))
+        // Personne ne sait si on est resté : un tick seul ne crée rien et ne garde pas le GPS allumé.
+        XCTAssertEqual(after.handle(.tick(date: nov16(14, 0))), [])
+        XCTAssertFalse(after.hasPendingWork)
+        XCTAssertNil(after.nextDeadline())
+        // iOS confirme qu'on est dans la zone : l'arrivée compte à son heure d'origine, marquée incertaine.
+        XCTAssertEqual(after.handle(.entered(place: taf, date: nov16(14, 0, 5), accuracy: 30)), [])
+        XCTAssertEqual(after.handle(.tick(date: nov16(14, 0, 6))).first,
+                       .startSession(place: taf, date: nov16(8, 0), isUncertain: true))
+    }
+
+    func testLateRestoredArrivalIsDroppedWhenOutside() throws {
+        var before = DetectionEngine()
+        _ = before.handle(.entered(place: taf, date: nov16(8, 0), accuracy: 30))
+        var after = try restarted(before, runningSince: nil, now: nov16(14, 0))
+        XCTAssertTrue(after.awaitsPresenceProof(for: taf.uid))
+        XCTAssertEqual(after.handle(.absenceVerified(place: taf, date: nov16(14, 0))), [])
+        XCTAssertTrue(after.openDelays.isEmpty)
+        // Une vraie arrivée plus tard repart de zéro.
+        _ = after.handle(.entered(place: taf, date: nov16(18, 0), accuracy: 30))
+        XCTAssertEqual(after.handle(.tick(date: nov16(18, 5))).first,
+                       .startSession(place: taf, date: nov16(18, 0), isUncertain: false))
+    }
+
+    func testAbsenceNeverDropsALiveArrival() {
+        var engine = DetectionEngine()
+        _ = engine.handle(.entered(place: taf, date: nov16(8, 0), accuracy: 30))
+        _ = engine.handle(.absenceVerified(place: taf, date: nov16(8, 1)))
+        XCTAssertEqual(engine.nextDeadline(), nov16(8, 5))
+    }
+
+    func testDepartureDelaySurvivesRestart() throws {
+        var before = DetectionEngine()
+        before.syncRunningSession(isRunning: true, place: taf)
+        _ = before.handle(.exited(place: taf, date: nov16(22, 3)))
+        var after = try restarted(before, runningSince: nov16(17, 56), now: nov16(22, 30))
+        after.syncRunningSession(isRunning: true, place: taf)
+        XCTAssertEqual(after.handle(.tick(date: nov16(22, 30))).first, .stopSession(place: taf, date: nov16(22, 3)))
+    }
+
+    func testOldDepartureDoesNotStopASessionStartedAfterIt() throws {
+        var before = DetectionEngine()
+        before.syncRunningSession(isRunning: true, place: taf)
+        _ = before.handle(.exited(place: taf, date: nov16(12, 0)))
+        var after = try restarted(before, runningSince: nov16(13, 0), now: nov16(13, 30))
+        after.syncRunningSession(isRunning: true, place: taf)
+        XCTAssertEqual(after.handle(.tick(date: nov16(13, 30))), [])
+        XCTAssertTrue(after.isSessionRunning)
+    }
+
+    func testReturnAfterTheGraceDelayIsANewArrivalEvenWithoutTick() {
+        // iOS a endormi l'app : aucun tick entre la sortie et le retour, 90 minutes plus tard.
+        var engine = DetectionEngine()
+        engine.syncRunningSession(isRunning: true, place: taf)
+        _ = engine.handle(.exited(place: taf, date: nov16(12, 0)))
+        XCTAssertEqual(engine.handle(.entered(place: taf, date: nov16(13, 30), accuracy: 20)), [
+            .stopSession(place: taf, date: nov16(12, 0)),
+            .askConfirmation(place: taf, bound: .departure, date: nov16(12, 0))
+        ])
+        XCTAssertEqual(engine.handle(.tick(date: nov16(13, 35))).first,
+                       .startSession(place: taf, date: nov16(13, 30), isUncertain: false))
+    }
 }

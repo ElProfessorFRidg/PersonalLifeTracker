@@ -21,12 +21,27 @@ enum UndoSnapshots {
                                placeUID: s.place?.uid.uuidString)
     }
 
+    /// La base sans le journal de détection : sert aux instantanés quotidiens (léger).
     static func currentDocument(context: ModelContext, now: Date) throws -> ExportDocument {
         let places: [Place] = try context.fetch(FetchDescriptor<Place>())
         let sessions: [WorkSession] = try context.fetch(FetchDescriptor<WorkSession>())
-        return DataExport.makeDocument(places: places.map { exportedPlace($0) },
-                                       sessions: sessions.map { exportedSession($0) },
-                                       exportedAt: now)
+        var document: ExportDocument = DataExport.makeDocument(places: places.map { exportedPlace($0) },
+                                                               sessions: sessions.map { exportedSession($0) },
+                                                               exportedAt: now)
+        document.formatVersion = DataExport.currentFormatVersion
+        try BackupRecords.fill(&document, context: context)
+        return document
+    }
+
+    /// Tout : la base, le journal de détection, les fichiers des modules et les réglages. Pour l'export et la sauvegarde.
+    static func fullDocument(context: ModelContext, now: Date) throws -> ExportDocument {
+        var document: ExportDocument = try currentDocument(context: context, now: now)
+        try BackupRecords.fillJournal(&document, context: context)
+        if !DemoMode.shared.isOn {
+            document.moduleFiles = BackupSideData.readFiles(directory: BackupSideData.defaultDirectory())
+            document.preferences = BackupSideData.readPreferences(UserDefaults.standard)
+        }
+        return document
     }
 
     // MARK: Reconstruction
@@ -90,7 +105,8 @@ enum UndoSnapshots {
         try context.save()
     }
 
-    /// Remplace tous les lieux et toutes les sessions par le contenu du document. En cas d'erreur, annule tout.
+    /// Remplace chaque famille de données présente dans le document. Une famille absente (nil) n'est jamais touchée.
+    /// En cas d'erreur, annule tout.
     static func replaceAll(with document: ExportDocument, context: ModelContext) throws {
         do {
             let oldSessions: [WorkSession] = try context.fetch(FetchDescriptor<WorkSession>())
@@ -106,6 +122,7 @@ enum UndoSnapshots {
                 if let placeUID = e.placeUID { place = byUID[placeUID] }
                 insertSession(e, place: place, context: context)
             }
+            try BackupRecords.replace(with: document, context: context)
             try context.save()
         } catch {
             context.rollback()
@@ -121,10 +138,11 @@ enum UndoSnapshots {
                                        store: SnapshotStore,
                                        now: Date,
                                        calendar: Calendar) -> SnapshotInfo? {
+        if DemoMode.shared.isOn { return nil }
         let last: Date? = store.list().first?.createdAt
         if !SnapshotPlan.isDue(lastSnapshot: last, now: now, calendar: calendar) { return nil }
         guard let document = try? currentDocument(context: context, now: now) else { return nil }
-        if document.places.isEmpty && document.sessions.isEmpty { return nil }
+        if document.isEmpty { return nil }
         let info: SnapshotInfo? = try? store.write(document)
         store.prune(now: now, calendar: calendar)
         return info

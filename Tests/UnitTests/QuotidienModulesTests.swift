@@ -1,0 +1,220 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class QuotidienModulesTests: XCTestCase {
+    private let utc: Calendar = TestCalendar.utc
+    private let taf = PlaceFact(name: "Supérette", type: .taf)
+    private let fac = PlaceFact(name: "Fac", type: .cours)
+
+    private func work(_ start: Date, _ end: Date?) -> SessionFact {
+        return SessionFact(activity: .work, start: start, end: end, source: .gps, placeID: taf.id, placeName: taf.name)
+    }
+
+    private func study(_ start: Date, _ end: Date?) -> SessionFact {
+        return SessionFact(activity: .education, start: start, end: end, source: .gps, placeID: fac.id, placeName: fac.name)
+    }
+
+    /// `day` novembre 2026 en UTC.
+    private func nov(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        return makeDate(utc, 2026, 11, day, hour, minute)
+    }
+
+    // MARK: Brief du matin
+
+    func testBriefSentenceAndAutomaticHour() {
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(8, 0), end: nov16(17, 0), activity: .education),
+                        ShiftFact(start: nov16(18, 0), end: nov16(22, 0))]
+        XCTAssertEqual(QuoBriefRules.sentence(day: nov16(0, 0), facts: facts, calendar: utc), "Cours 08:00 à 17:00, taf 18:00 à 22:00.")
+        let list = QuoBriefRules.reminders(facts: facts, settings: QuoBriefSettings(), now: nov16(5, 0), calendar: utc)
+        XCTAssertEqual(list.map { $0.date }, [nov16(7, 0)])
+        // Une heure après, le brief du jour est passé et rien n'est prévu ensuite.
+        XCTAssertEqual(QuoBriefRules.reminders(facts: facts, settings: QuoBriefSettings(), now: nov16(7, 0), calendar: utc), [])
+    }
+
+    func testBriefNeverBeforeTheEarliestHour() {
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(6, 30), end: nov16(12, 0))]
+        XCTAssertEqual(QuoBriefRules.fireDate(day: nov16(0, 0), facts: facts, settings: QuoBriefSettings(), calendar: utc), nov16(6, 0))
+    }
+
+    func testFixedBriefAfterTheShiftStartIsNotSent() {
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(6, 30), end: nov16(12, 0))]
+        var settings = QuoBriefSettings()
+        settings.isAutomatic = false
+        settings.fixedMinutes = 7 * 60
+        XCTAssertEqual(QuoBriefRules.reminders(facts: facts, settings: settings, now: nov16(5, 0), calendar: utc), [])
+    }
+
+    func testFixedHourFollowsTheClockOnDaylightSavingDay() {
+        // Le 25 octobre 2026 à Paris, l'heure recule de 03:00 à 02:00 : 07:00 reste 07:00 (06:00 UTC).
+        let day = makeDate(TestCalendar.paris, 2026, 10, 25, 0, 0)
+        XCTAssertEqual(QuoText.date(on: day, minutes: 7 * 60, calendar: TestCalendar.paris), makeDate(utc, 2026, 10, 25, 6, 0))
+    }
+
+    // MARK: Assistant de journée
+
+    func testDepartureLaterThanPlannedIsReportedAtTheThreshold() {
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(18, 0), end: nov16(21, 0))]
+        facts.sessions = [work(nov16(17, 56), nov16(21, 29))]
+        XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(23, 0), calendar: utc), [])
+        facts.sessions = [work(nov16(17, 56), nov16(21, 45))]
+        let odd = QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(23, 0), calendar: utc)
+        XCTAssertEqual(odd.map { $0.title }, ["Départ 45 min après la fin prévue"])
+        XCTAssertEqual(odd.first?.reason, "Prévu 21:00, réel 21:45.")
+    }
+
+    func testPlannedShiftWithoutSessionWaitsOneHourAndRespectsLeave() {
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(8, 0), end: nov16(12, 0))]
+        XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(12, 59), calendar: utc), [])
+        XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(13, 0), calendar: utc).map { $0.title },
+                       ["Taf prévu, rien de noté"])
+        facts.leaves = [LeaveFact(startDay: nov16(0, 0), endDay: nov16(0, 0))]
+        XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(13, 0), calendar: utc), [])
+    }
+
+    func testHabitNeedsEightComparableSessions() {
+        var facts = AppFacts()
+        // Du 9 au 15 : sept sessions de 4 h, puis 6 h 10 le 16.
+        facts.sessions = (9...15).map { work(nov($0, 8, 0), nov($0, 12, 0)) } + [work(nov16(8, 0), nov16(14, 10))]
+        XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(20, 0), calendar: utc), [])
+        facts.sessions.insert(work(nov(8, 8, 0), nov(8, 12, 0)), at: 0)
+        let odd = QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(20, 0), calendar: utc)
+        XCTAssertEqual(odd.first?.title, "Taf plus long que d'habitude")
+        XCTAssertEqual(odd.first?.reason, "D'habitude 4 h 00 ici, cette fois 6 h 10 (8 sessions comparées).")
+    }
+
+    func testStoryReadsLikeASentence() {
+        var facts = AppFacts()
+        facts.sessions = [study(nov16(8, 5), nov16(12, 2)), work(nov16(17, 56), nil)]
+        XCTAssertEqual(QuoDayStory.story(day: nov16(0, 0), facts: facts, calendar: utc), "Cours de 08:05 à 12:02, taf depuis 17:56.")
+    }
+
+    // MARK: Compte à rebours
+
+    func testCountdownRemindersKeepOnlyFutureEnabledThresholds() {
+        let list = QuoCountdownRules.reminders(end: nov16(21, 0), enabled: [60, 15], now: nov16(18, 0))
+        XCTAssertEqual(list.map { $0.date }, [nov16(20, 0), nov16(20, 45)])
+        XCTAssertEqual(QuoCountdownRules.reminders(end: nov16(21, 0), enabled: [60, 30, 15], now: nov16(20, 30)).map { $0.date }, [nov16(20, 45)])
+    }
+
+    func testExpectedEndFromHabitNeedsFourSameWeekdays() {
+        // Lundis 26 octobre, 2 et 9 novembre : trois seulement, on ne devine rien.
+        let running = work(nov16(18, 0), nil)
+        var facts = AppFacts()
+        facts.sessions = [work(makeDate(utc, 2026, 10, 26, 18, 0), makeDate(utc, 2026, 10, 26, 22, 0)),
+                          work(nov(2, 18, 0), nov(2, 22, 0)), work(nov(9, 18, 0), nov(9, 22, 0)), running]
+        XCTAssertNil(QuoCountdownRules.expectedEnd(for: running, facts: facts, calendar: utc))
+        facts.sessions.insert(work(makeDate(utc, 2026, 10, 19, 18, 0), makeDate(utc, 2026, 10, 19, 22, 0)), at: 0)
+        XCTAssertEqual(QuoCountdownRules.expectedEnd(for: running, facts: facts, calendar: utc), QuoExpectedEnd(date: nov16(22, 0), isPlanned: false))
+    }
+
+    // MARK: Check avant de partir
+
+    func testChecksAreForgottenTheNextDay() {
+        var list = QuoChecklist()
+        list.workItems = ["Badge", "Tenue"]
+        list.toggle("Badge", day: "2026-11-16")
+        XCTAssertFalse(list.isComplete(.work, day: "2026-11-16"))
+        list.checkAll(.work, day: "2026-11-16")
+        XCTAssertTrue(list.isComplete(.work, day: "2026-11-16"))
+        XCTAssertFalse(list.isChecked("Badge", day: "2026-11-17"))
+        list.toggle("Tenue", day: "2026-11-17")
+        XCTAssertEqual(list.checked, ["Tenue"])
+    }
+
+    func testChecklistRemindsOncePerDayAndSkipsEmptyLists() {
+        var list = QuoChecklist()
+        list.workItems = ["Badge"]
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(9, 0), end: nov16(12, 0)), ShiftFact(start: nov16(14, 0), end: nov16(18, 0)),
+                        ShiftFact(start: nov17(8, 0), end: nov17(12, 0), activity: .education)]
+        XCTAssertEqual(QuoChecklistRules.reminders(list: list, facts: facts, now: nov16(6, 0), calendar: utc).map { $0.date }, [nov16(8, 0)])
+    }
+
+    // MARK: Badgeuse
+
+    func testBadgeComparisonAndRecurringGap() {
+        XCTAssertEqual(QuoBadgeRules.comparison(app: 390, employer: 375), "Selon l'app 6 h 30, selon ton employeur 6 h 15, écart 15 min.")
+        XCTAssertNil(QuoBadgeRules.recurringGap([15, 10, 0]))
+        XCTAssertEqual(QuoBadgeRules.recurringGap([15, 10, 20, 0]), 15)
+        XCTAssertEqual(QuoBadgeRules.recurringGap([-15, -10, -20, 6]), -15)
+    }
+
+    func testBadgeReminderNeverBeforeDetectionIsPossible() {
+        XCTAssertEqual(QuoBadgeRules.arrivalReminderDate(start: nov16(18, 0), delayMinutes: 0), nov16(18, 6))
+        XCTAssertEqual(QuoBadgeRules.arrivalReminderDate(start: nov16(18, 0), delayMinutes: 10), nov16(18, 10))
+    }
+
+    // MARK: Trajets
+
+    func testTripsComeFromConsecutiveSessionsInDifferentPlaces() {
+        var facts = AppFacts()
+        facts.sessions = [study(nov16(8, 0), nov16(17, 0)), work(nov16(17, 25), nov16(20, 0)), work(nov16(20, 10), nov16(22, 0)),
+                          study(nov17(8, 0), nov17(12, 0)), work(nov17(13, 31), nov17(18, 0))]
+        // 25 min gardées ; même lieu, nuit et 91 min écartés.
+        XCTAssertEqual(QuoTravelRules.trips(facts: facts).map { $0.minutes }, [25])
+        facts.sessions[4].start = nov17(13, 30)
+        XCTAssertEqual(QuoTravelRules.routes(facts: facts).map { $0.minutes }, [[25, 90]])
+    }
+
+    func testMarginFollowsTheSpecExample() {
+        // Section 104 : 6 min de plus que prévu, marge par défaut 10, donc 16. Il faut 8 trajets.
+        let eight = QuoRoute(fromID: fac.id, toID: taf.id, minutes: [26, 26, 26, 26, 26, 26, 26, 26])
+        XCTAssertEqual(QuoTravelRules.suggestedMargin(route: eight, estimateMinutes: 20), 16)
+        let seven = QuoRoute(fromID: fac.id, toID: taf.id, minutes: [26, 26, 26, 26, 26, 26, 26])
+        XCTAssertNil(QuoTravelRules.suggestedMargin(route: seven, estimateMinutes: 20))
+    }
+
+    func testGoingHomeMessageAcrossMidnight() {
+        XCTAssertEqual(QuoTravelRules.homeMessage(minutes: 15, now: nov16(23, 50), calendar: utc), "J'ai fini, j'arrive vers 00:05 (environ 15 min).")
+    }
+
+    func testDelayMessage() {
+        XCTAssertEqual(QuoDelayRules.message(cause: "Trafic", arrival: nov16(8, 20), calendar: utc),
+                       "Bonjour, je vais avoir du retard à cause du trafic. J'arrive vers 08:20.")
+        XCTAssertEqual(QuoDelayRules.message(cause: "", arrival: nil, calendar: utc), "Bonjour, je vais avoir du retard.")
+    }
+
+    // MARK: Vacances
+
+    func testPauseIncludesTheLastDay() {
+        let pause = QuoVacationRules.pause(firstDay: nov16(15, 0), lastDay: nov(20, 9, 0), calendar: utc)
+        XCTAssertEqual(pause, VacationPause(start: nov16(0, 0), end: nov(21, 0, 0)))
+        XCTAssertTrue(pause.contains(nov(20, 23, 59)))
+        XCTAssertFalse(pause.contains(nov(21, 0, 0)))
+        XCTAssertFalse(pause.contains(nov(15, 23, 59)))
+        let open = QuoVacationRules.pause(firstDay: nov16(15, 0), lastDay: nil, calendar: utc)
+        XCTAssertTrue(open.contains(makeDate(utc, 2027, 5, 1, 0, 0)))
+    }
+
+    func testPrepStepsFollowActiveModulesAndRemindThreeDaysBefore() {
+        XCTAssertEqual(QuoPrepRules.steps(active: []).map { $0.id }, ["employer", "planning", "export", "state"])
+        var data = QuoPrepData(departure: nov(20, 0, 0), done: [])
+        XCTAssertEqual(QuoPrepRules.reminder(data, active: [], now: nov16(8, 0), calendar: utc).map { $0.date }, [nov17(18, 0)])
+        data.done = ["employer", "planning", "export", "state"]
+        XCTAssertEqual(QuoPrepRules.reminder(data, active: [], now: nov16(8, 0), calendar: utc), [])
+    }
+
+    // MARK: Messages d'Accueil
+
+    func testPrepNudgeOnlyInTheLastWeek() {
+        let data = QuoPrepData(departure: nov(24, 0, 0), done: [])
+        XCTAssertNil(QuotidienModules.prepNudge(data: data, active: [], now: nov16(12, 0), calendar: utc))
+        XCTAssertEqual(QuotidienModules.prepNudge(data: data, active: [], now: nov17(12, 0), calendar: utc)?.title, "Tu pars dans 7 jours")
+    }
+
+    func testChecklistNudgeOnlyJustBeforeTheShift() {
+        var list = QuoChecklist()
+        list.workItems = ["Badge"]
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(9, 0), end: nov16(12, 0))]
+        XCTAssertNil(QuotidienModules.checklistNudge(list: list, facts: facts, now: nov16(7, 59), calendar: utc))
+        XCTAssertEqual(QuotidienModules.checklistNudge(list: list, facts: facts, now: nov16(8, 0), calendar: utc)?.message, "Badge")
+        list.checkAll(.work, day: QuoText.dayKey(nov16(9, 0), calendar: utc))
+        XCTAssertNil(QuotidienModules.checklistNudge(list: list, facts: facts, now: nov16(8, 0), calendar: utc))
+    }
+}

@@ -93,16 +93,6 @@ struct BLRecapsView: View {
 
     /// Un rappel le dernier jour du mois à 18 h.
     private func schedule() {
-        let calendar: Calendar = Calendar.current
-        var reminders: [ModuleReminder] = []
-        for step in 0...1 {
-            let month: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: step)
-            if let last = calendar.date(byAdding: .day, value: -1, to: month.end),
-               let date = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: last) {
-                reminders.append(ModuleReminder(key: "month\(step)", date: date, title: "Ton bilan du mois",
-                                                body: "Le mois se termine, viens voir ce que ça donne."))
-            }
-        }
-        Task { await ModuleReminderScheduler.replace(moduleID: "recaps", with: reminders) }
+        Task { await ModuleReminderSync.recaps() }
     }
 }

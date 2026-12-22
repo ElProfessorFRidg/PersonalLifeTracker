@@ -93,7 +93,8 @@ struct DiagnosticView: View {
                          monitoringError: geofence.lastError,
                          monitoredCount: geofence.monitoredPlaceUIDs.count,
                          lastEventDate: geofence.lastEventDate ?? events.first?.date,
-                         now: Date())
+                         now: Date(),
+                         isPaused: VacationPauseStore().isPaused(now: Date()))
     }
 
     private var locationState: DiagLocationState {

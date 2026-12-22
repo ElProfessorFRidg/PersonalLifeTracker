@@ -31,6 +31,14 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored private var activeObserver: NSObjectProtocol?
     @ObservationIgnored private var savedMixedVisits: [UUID: OpenMixedVisit] = [:]
     private static let mixedVisitsKey = "plt.geofence.openMixedVisits"
+    @ObservationIgnored private var savedDelays: OpenDetectionDelays = OpenDetectionDelays()
+    private static let delaysKey = "plt.geofence.openDelays"
+    /// Vrai pendant le mode vacances : les zones restent enregistrées (reprise automatique), mais leurs événements sont ignorés.
+    private var isPaused: Bool { return VacationPauseStore().isPaused(now: Date()) }
+    private var hasRunningSession: Bool {
+        let running: WorkSession? = (try? SessionService(context: container.mainContext).runningSession()) ?? nil
+        return running != nil
+    }
 
     init(container: ModelContainer, notifier: DetectionNotifier, manager: CLLocationManager = CLLocationManager()) {
         self.discovery = PlaceDiscovery(container: container)
@@ -74,8 +82,15 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             savedMixedVisits = visits
             engine.restoreMixedVisits(visits, places: fetchPlaces().map(detectionPlace), now: Date())
         }
+        if let data = UserDefaults.standard.data(forKey: Self.delaysKey),
+           let delays = try? JSONDecoder().decode(OpenDetectionDelays.self, from: data) {
+            savedDelays = delays
+            let running: WorkSession? = (try? SessionService(context: container.mainContext).runningSession()) ?? nil
+            engine.restoreDelays(delays, places: fetchPlaces().map(detectionPlace), runningSince: running?.startDate, now: Date())
+        }
         applyAuthorization(manager.authorizationStatus, shouldLog: false)
-        refreshMonitoredPlaces()
+        // Un délai repris a besoin de savoir si on est encore dans la zone.
+        refreshMonitoredPlaces(checkExisting: !savedDelays.isEmpty)
         tick()
     }
 
@@ -99,7 +114,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         }
         authorizationMessage = message
         updateLastError()
-        if status == .authorizedAlways && CLLocationManager.significantLocationChangeMonitoringAvailable() {
+        if status == .authorizedAlways && !isPaused && CLLocationManager.significantLocationChangeMonitoringAvailable() {
             manager.startMonitoringSignificantLocationChanges()
         } else {
             manager.stopMonitoringSignificantLocationChanges()
@@ -139,7 +154,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         if !allowed {
             stopAllRegions()
             engine = DetectionEngine()
-            persistMixedVisits()
+            persistOpenState()
             updateTracking()
             scheduleTick()
             isMonitoring = false
@@ -161,7 +176,8 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         for uid in engine.openMixedVisits.keys where !mixedIDs.contains(uid) {
             engine.discardMixedVisit(for: uid)
         }
-        persistMixedVisits()
+        if isPaused && !hasRunningSession { engine = DetectionEngine() }
+        persistOpenState()
         var candidates: [RegionCandidate] = []
         for p in places {
             candidates.append(RegionCandidate(uid: p.uid, latitude: p.latitude, longitude: p.longitude))
@@ -226,6 +242,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
 
     private func regionEntered(identifier: String, date: Date, fix: RegionFix?, fromState: Bool = false) {
         lastEventDate = date
+        if isPaused { return }
         guard let uid = UUID(uuidString: identifier), let place = fetchPlace(uid: uid) else { return }
         let dp: DetectionPlace = detectionPlace(place)
         if let fix, rejectsEntry(for: place, fix: fix) {
@@ -252,10 +269,21 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
 
     private func regionExited(identifier: String, date: Date, accuracy: Double?) {
         lastEventDate = date
+        // Même en vacances, une session déjà en cours doit pouvoir se terminer.
+        if isPaused && !hasRunningSession { return }
         guard let uid = UUID(uuidString: identifier), let place = fetchPlace(uid: uid) else { return }
         let dp: DetectionPlace = detectionPlace(place)
         log(.regionExited, place: dp, detail: "Sortie de la zone", date: date, accuracy: accuracy)
         feed(.exited(place: dp, date: date))
+    }
+
+    /// État « dehors » donné par iOS : sert seulement à oublier une arrivée restaurée dont on n'a jamais vu la fin.
+    private func regionOutside(identifier: String, date: Date) {
+        guard let uid = UUID(uuidString: identifier), engine.awaitsPresenceProof(for: uid),
+              let place = fetchPlace(uid: uid) else { return }
+        let dp: DetectionPlace = detectionPlace(place)
+        log(.ignoredShortVisit, place: dp, detail: "Arrivée abandonnée : l'app était fermée et tu n'es plus dans la zone", date: date)
+        feed(.absenceVerified(place: dp, date: date))
     }
 
     func tick() {
@@ -273,9 +301,21 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         engine.syncRunningSession(isRunning: running != nil, place: runningPlace)
         let decisions: [DetectionDecision] = engine.handle(input)
         apply(decisions)
-        persistMixedVisits()
+        persistOpenState()
         updateTracking()
         scheduleTick()
+    }
+
+    private func persistOpenState() {
+        persistMixedVisits()
+        let delays: OpenDetectionDelays = engine.openDelays
+        guard delays != savedDelays else { return }
+        if delays.isEmpty {
+            UserDefaults.standard.removeObject(forKey: Self.delaysKey)
+        } else if let data = try? JSONEncoder().encode(delays) {
+            UserDefaults.standard.set(data, forKey: Self.delaysKey)
+        }
+        savedDelays = delays
     }
 
     private func persistMixedVisits() {
@@ -541,9 +581,17 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
-        guard state == .inside else { return }
         let identifier: String = region.identifier
         let now: Date = Date()
+        if state == .outside {
+            // Si l'app vient d'être relancée par une sortie de zone, l'événement de sortie (avec son heure) doit passer d'abord.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                self?.regionOutside(identifier: identifier, date: now)
+            }
+            return
+        }
+        guard state == .inside else { return }
         let fix = recentFix(from: manager, now: now)
         Task { @MainActor [weak self] in
             self?.regionEntered(identifier: identifier, date: now, fix: fix, fromState: true)

@@ -26,6 +26,7 @@ struct RootView: View {
                 .padding(.bottom, 64)
         }
         .environment(undoCenter)
+        .modifier(SecurityOverlay())
         .pltTheme()
         .onChange(of: modules.isActive("place_discovery"), initial: true) { _, _ in
             geofence.discovery.refresh()
@@ -82,6 +83,15 @@ struct MainTabView: View {
             .onChange(of: placesSignature, initial: false) { (_: String, _: String) in
                 geofence.refreshMonitoredPlaces()
             }
+            .onAppear { showPendingCorrection() }
+            .onReceive(NotificationCenter.default.publisher(for: PendingCorrectionStore.changed)) { _ in
+                showPendingCorrection()
+            }
+    }
+
+    /// « Corriger » dans une notification : la session s'ouvre depuis l'Accueil.
+    private func showPendingCorrection() {
+        if PendingCorrectionStore().sessionUID != nil { selection = .accueil }
     }
 
     private var tabs: some View {

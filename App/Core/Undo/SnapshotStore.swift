@@ -23,7 +23,8 @@ struct SnapshotStore {
     static func defaultDirectory() -> URL {
         let base: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Snapshots", isDirectory: true)
+        // Mode démo : dossier à part, les données fictives ne se mélangent jamais aux vraies copies.
+        return base.appendingPathComponent(DemoMode.shared.isOn ? "Snapshots-demo" : "Snapshots", isDirectory: true)
     }
 
     private static let filePrefix: String = "snapshot-"

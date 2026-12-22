@@ -60,6 +60,17 @@ final class AppFactsTests: XCTestCase {
         XCTAssertEqual(ModuleReminderScheduler.usable(list, now: nov16(12, 0), calendar: cal).map { $0.key }, ["ok"])
     }
 
+    func testRemindersOfDisabledModulesAreRemoved() {
+        let pending: [String] = ["plt.module.recaps.month0", "plt.module.short_night.2026-11-17", "autre.id"]
+        let removed: [String] = ModuleReminderScheduler.identifiersToRemove(pending, isEnabled: { $0 == "recaps" })
+        XCTAssertEqual(removed, ["plt.module.short_night.2026-11-17"])
+    }
+
+    func testWipeRemovesModuleDataButKeepsSettingsAndLock() {
+        let keys: [String] = ["plt.recaps.x", "plt.biometric_lock.on", "plt.modules.enabled", "AppleLanguages"]
+        XCTAssertEqual(DataWipe.keysToRemove(keys), ["plt.recaps.x"])
+    }
+
     func testPinnedToolsToggle() {
         XCTAssertEqual(PinnedTools.toggled("b", in: "a"), "a,b")
         XCTAssertEqual(PinnedTools.toggled("a", in: "a,b"), "b")

@@ -106,6 +106,7 @@ struct SessionDetailView: View {
                  : "\(settings.calculationBase.title), exact \(Formatting.duration(seconds: exact)).")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
+            SessionReliabilityBadge(session: session, others: allSessions)
         }
         .accessibilityElement(children: .combine)
     }

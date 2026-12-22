@@ -1,26 +1,24 @@
 import SwiftUI
 import SwiftData
 
-/// Passage des modèles SwiftData vers les structures pures de DataExport.
+/// Export complet demandé depuis les réglages. Les lieux et sessions reçus servent à retrouver la base de l'écran
+/// (la vraie, ou celle du mode démo) : tout le reste est lu dedans.
 extension DataExport {
     static func document(places: [Place], sessions: [WorkSession], now: Date = Date()) -> ExportDocument {
-        var exportedPlaces: [ExportedPlace] = []
-        for p in places {
-            exportedPlaces.append(ExportedPlace(uid: p.uid.uuidString, name: p.name, type: p.typeRaw,
-                                                latitude: p.latitude, longitude: p.longitude, radius: p.radius,
-                                                address: p.address, alsoWorksHere: p.alsoWorksHere,
-                                                createdAt: p.createdAt))
+        let context: ModelContext? = places.first?.modelContext ?? sessions.first?.modelContext ?? fallbackContext()
+        if let context = context, let full = try? UndoSnapshots.fullDocument(context: context, now: now) {
+            return full
         }
-        var exportedSessions: [ExportedSession] = []
-        for s in sessions {
-            exportedSessions.append(ExportedSession(uid: s.uid.uuidString, activity: s.activityRaw,
-                                                    start: s.startDate, end: s.endDate,
-                                                    chosenStart: s.chosenStart, chosenEnd: s.chosenEnd,
-                                                    source: s.sourceRaw, isConfirmed: s.isConfirmed, note: s.note,
-                                                    timeZoneID: s.timeZoneID, createdAt: s.createdAt,
-                                                    placeUID: s.place?.uid.uuidString))
-        }
-        return makeDocument(places: exportedPlaces, sessions: exportedSessions, exportedAt: now)
+        return makeDocument(places: places.map { UndoSnapshots.exportedPlace($0) },
+                            sessions: sessions.map { UndoSnapshots.exportedSession($0) },
+                            exportedAt: now)
+    }
+
+    /// Aucun lieu ni session : il peut rester des contrats ou un planning. Appelé depuis une vue, donc sur le fil principal.
+    private static func fallbackContext() -> ModelContext? {
+        if DemoMode.shared.isOn || !Thread.isMainThread { return nil }
+        let container: ModelContainer? = MainActor.assumeIsolated { try? IntentStore.sharedContainer() }
+        return container.map { ModelContext($0) }
     }
 }
 
@@ -110,7 +108,7 @@ struct SuppressionTotaleSheet: View {
             Text("Étape 1 sur 2")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
-            Text("Ça efface \(summary) de ce tel. C'est définitif : sans export, impossible de revenir en arrière.")
+            Text("Ça efface \(summary) de ce tel, plus ton planning, tes contrats, ta paie, tes congés, tes notes et les instantanés. C'est définitif : sans export, impossible de revenir en arrière.")
                 .font(.body)
                 .foregroundStyle(palette.textPrimary)
             Button("Continuer") { step = 2 }

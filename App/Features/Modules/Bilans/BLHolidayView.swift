@@ -62,15 +62,6 @@ struct BLHolidayView: View {
     }
 
     private func schedule() {
-        let calendar: Calendar = Calendar.current
-        let current: Int = calendar.component(.year, from: Date())
-        let all: [BLHoliday] = BilansStats.holidays(year: current, calendar: calendar) + BilansStats.holidays(year: current + 1, calendar: calendar)
-        let reminders: [ModuleReminder] = all.compactMap { (h: BLHoliday) -> ModuleReminder? in
-            guard let eve = calendar.date(byAdding: .day, value: -3, to: h.date),
-                  let date = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: eve) else { return nil }
-            return ModuleReminder(key: "\(Int(h.date.timeIntervalSince1970))", date: date, title: "Férié bientôt : \(h.name)",
-                                  body: "Vérifie ton planning.")
-        }
-        Task { await ModuleReminderScheduler.replace(moduleID: "holiday_outlook", with: reminders) }
+        Task { await ModuleReminderSync.holidays() }
     }
 }

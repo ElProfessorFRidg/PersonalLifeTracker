@@ -28,6 +28,8 @@ enum DetectionInput: Equatable {
     case entered(place: DetectionPlace, date: Date, accuracy: Double?)
     case exited(place: DetectionPlace, date: Date)
     case presenceVerified(place: DetectionPlace, date: Date)
+    /// iOS dit qu'on est hors de la zone, sans avoir vu l'heure de sortie : oublie une arrivée restaurée sans preuve de présence.
+    case absenceVerified(place: DetectionPlace, date: Date)
     /// Le temps passe : les délais (présence minimale, délai de grâce) sont évalués.
     case tick(date: Date)
 }
@@ -41,6 +43,22 @@ struct OpenMixedVisit: Codable, Equatable {
     let entered: Date
     let dwellConfirmed: Bool
     var exited: Date? = nil
+}
+
+/// Délais en cours des lieux ordinaires (présence minimale, délai de grâce), gardés sur disque pour survivre à la mort de l'app.
+/// Les lieux à double usage ont leur propre sauvegarde (`OpenMixedVisit`).
+struct OpenDetectionDelays: Codable, Equatable {
+    struct Arrival: Codable, Equatable {
+        let entered: Date
+        let accuracy: Double?
+        /// Vrai si l'arrivée attend une preuve de présence (l'app était morte à la fin du délai).
+        var needsPresence: Bool = false
+    }
+
+    var arrivals: [UUID: Arrival] = [:]
+    var departures: [UUID: Date] = [:]
+
+    var isEmpty: Bool { return arrivals.isEmpty && departures.isEmpty }
 }
 
 /// Ce que le moteur demande à l'extérieur de faire. Les dates sont exactes, jamais arrondies.
@@ -85,6 +103,10 @@ struct DetectionEngine {
         let place: DetectionPlace
         let entered: Date
         let accuracy: Double?
+        /// Arrivée restaurée après la fin de son délai : un simple tick ne suffit pas, il faut une preuve de présence.
+        var needsPresence: Bool = false
+        /// La présence n'a pas été suivie en continu : l'arrivée comptée est marquée incertaine.
+        var wasInterrupted: Bool = false
     }
 
     private struct PendingDeparture {
@@ -137,6 +159,42 @@ struct DetectionEngine {
         if pendingDepartures[uid]?.place.isMixedUse == true { pendingDepartures[uid] = nil }
     }
 
+    /// Délais en cours à sauvegarder (hors lieux à double usage).
+    var openDelays: OpenDetectionDelays {
+        var delays: OpenDetectionDelays = OpenDetectionDelays()
+        for arrival in pendingArrivals.values where !arrival.place.isMixedUse {
+            delays.arrivals[arrival.place.uid] = OpenDetectionDelays.Arrival(entered: arrival.entered, accuracy: arrival.accuracy,
+                                                                            needsPresence: arrival.needsPresence)
+        }
+        for departure in pendingDepartures.values where !departure.place.isMixedUse {
+            delays.departures[departure.place.uid] = departure.exited
+        }
+        return delays
+    }
+
+    /// Reprend les délais sauvegardés. Une arrivée dont le délai s'est terminé pendant que l'app était morte ne compte
+    /// qu'avec une preuve : retour « dans la zone » donné par iOS, ou vraie sortie. Jamais de présence inventée.
+    /// `runningSince` : début de la session en cours, pour ne pas appliquer un vieux départ à une session démarrée après lui.
+    mutating func restoreDelays(_ delays: OpenDetectionDelays, places: [DetectionPlace], runningSince: Date?, now: Date) {
+        for place in places where !place.isMixedUse {
+            if let saved = delays.arrivals[place.uid], saved.entered <= now,
+               now.timeIntervalSince(saved.entered) <= Self.maxOpenMixedVisitSeconds {
+                let isLate: Bool = now.timeIntervalSince(saved.entered) >= Self.minimumDwellSeconds
+                pendingArrivals[place.uid] = PendingArrival(place: place, entered: saved.entered, accuracy: saved.accuracy,
+                                                            needsPresence: isLate || saved.needsPresence,
+                                                            wasInterrupted: isLate || saved.needsPresence)
+            }
+            if let exited = delays.departures[place.uid], let since = runningSince, since <= exited, exited <= now {
+                pendingDepartures[place.uid] = PendingDeparture(place: place, exited: exited)
+            }
+        }
+    }
+
+    /// Vrai s'il reste une arrivée restaurée qui attend une preuve de présence.
+    func awaitsPresenceProof(for uid: UUID) -> Bool {
+        return pendingArrivals[uid]?.needsPresence == true
+    }
+
     /// À appeler avant chaque événement : l'état réel de la base (une session peut avoir été démarrée ou arrêtée à la main,
     /// ou l'app relancée). Le moteur ne devine rien tout seul.
     mutating func syncRunningSession(isRunning: Bool, place: DetectionPlace?) {
@@ -149,7 +207,7 @@ struct DetectionEngine {
 
     /// Vrai s'il reste un délai en cours (utile pour garder le suivi actif le temps nécessaire).
     var hasPendingWork: Bool {
-        return !pendingArrivals.isEmpty || !pendingDepartures.isEmpty
+        return pendingArrivals.values.contains(where: { !$0.needsPresence }) || !pendingDepartures.isEmpty
     }
 
     var placesAwaitingDeparture: [DetectionPlace] { pendingDepartures.values.map(\.place) }
@@ -157,7 +215,7 @@ struct DetectionEngine {
     /// Prochaine date où un tick changerait quelque chose, nil s'il n'y a rien à attendre.
     func nextDeadline() -> Date? {
         var dates: [Date] = []
-        for pending in pendingArrivals.values {
+        for pending in pendingArrivals.values where !pending.needsPresence {
             dates.append(pending.entered.addingTimeInterval(DetectionEngine.minimumDwellSeconds))
         }
         for pending in pendingDepartures.values {
@@ -169,10 +227,13 @@ struct DetectionEngine {
     mutating func handle(_ input: DetectionInput) -> [DetectionDecision] {
         let date: Date
         switch input {
-        case .entered(_, let time, _), .exited(_, let time), .presenceVerified(_, let time), .tick(let time): date = time
+        case .entered(_, let time, _), .exited(_, let time), .presenceVerified(_, let time),
+             .absenceVerified(_, let time), .tick(let time): date = time
         }
         let cutoff = date.addingTimeInterval(-Self.maxOpenMixedVisitSeconds)
-        pendingArrivals = pendingArrivals.filter { !$0.value.place.isMixedUse || $0.value.entered >= cutoff }
+        pendingArrivals = pendingArrivals.filter {
+            !($0.value.place.isMixedUse || $0.value.needsPresence) || $0.value.entered >= cutoff
+        }
         notedVisits = notedVisits.filter { !$0.value.place.isMixedUse || $0.value.entered >= cutoff }
         switch input {
         case .entered(let place, let date, let accuracy):
@@ -183,6 +244,9 @@ struct DetectionEngine {
             guard let departure = pendingDepartures[place.uid], date >= departure.exited else { return [] }
             pendingDepartures[place.uid] = nil
             return [.departureCancelled(place: place, date: date)]
+        case .absenceVerified(let place, _):
+            if awaitsPresenceProof(for: place.uid) { pendingArrivals[place.uid] = nil }
+            return []
         case .tick(let date):
             return handleTick(now: date)
         }
@@ -192,15 +256,22 @@ struct DetectionEngine {
 
     private mutating func handleEntered(place: DetectionPlace, date: Date, accuracy: Double?) -> [DetectionDecision] {
         // Retour dans la zone pendant le délai de grâce : le départ n'a jamais eu lieu.
-        if pendingDepartures[place.uid] != nil {
-            pendingDepartures[place.uid] = nil
-            return [.departureCancelled(place: place, date: date)]
+        if let departure = pendingDepartures[place.uid] {
+            if date.timeIntervalSince(departure.exited) < DetectionEngine.departureGraceSeconds {
+                pendingDepartures[place.uid] = nil
+                return [.departureCancelled(place: place, date: date)]
+            }
+            // Le délai était fini mais iOS a endormi l'app avant le tick : c'était un vrai départ, puis une nouvelle arrivée.
+            let late: [DetectionDecision] = handleTick(now: date)
+            return late + handleEntered(place: place, date: date, accuracy: accuracy)
         }
         // Déjà en cours dans ce lieu, ou déjà noté : doublon d'événement.
         if isSessionRunning, let running = runningPlace, running.uid == place.uid {
             return []
         }
         if pendingArrivals[place.uid] != nil || notedVisits[place.uid] != nil {
+            // Preuve de présence pour une arrivée restaurée : le prochain tick peut la compter à son heure d'origine.
+            pendingArrivals[place.uid]?.needsPresence = false
             return []
         }
         pendingArrivals[place.uid] = PendingArrival(place: place, entered: date, accuracy: accuracy)
@@ -270,7 +341,7 @@ struct DetectionEngine {
         }
 
         let arrivals: [PendingArrival] = pendingArrivals.values
-            .filter { now.timeIntervalSince($0.entered) >= DetectionEngine.minimumDwellSeconds }
+            .filter { !$0.needsPresence && now.timeIntervalSince($0.entered) >= DetectionEngine.minimumDwellSeconds }
             .sorted { $0.entered < $1.entered }
         for arrival in arrivals {
             pendingArrivals[arrival.place.uid] = nil
@@ -292,7 +363,7 @@ struct DetectionEngine {
         }
         isSessionRunning = true
         runningPlace = place
-        var uncertain: Bool = false
+        var uncertain: Bool = arrival.wasInterrupted
         if let accuracy = arrival.accuracy, accuracy > DetectionEngine.maxTrustedAccuracyMeters {
             uncertain = true
         }

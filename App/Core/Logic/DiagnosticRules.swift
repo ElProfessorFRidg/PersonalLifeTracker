@@ -72,6 +72,8 @@ struct DiagInput: Equatable {
     var monitoredCount: Int
     var lastEventDate: Date?
     var now: Date
+    /// Mode vacances en cours : la surveillance ignore volontairement les passages.
+    var isPaused: Bool = false
 }
 
 struct DiagSummary: Equatable {
@@ -214,6 +216,10 @@ enum DiagnosticRules {
             return DiagCheck(id: .monitoring, title: title,
                              detail: "La surveillance n'est pas démarrée. Je ne vois ni tes arrivées ni tes départs.",
                              status: .blocking, fix: .restartMonitoring, fixTitle: "Relancer la surveillance")
+        }
+        if input.isPaused {
+            return DiagCheck(id: .monitoring, title: title, detail: "En pause, mode vacances. Je ne note rien jusqu'à la reprise.",
+                             status: .ok, fix: .none, fixTitle: nil)
         }
         return DiagCheck(id: .monitoring, title: title, detail: "En cours.",
                          status: .ok, fix: .none, fixTitle: nil)

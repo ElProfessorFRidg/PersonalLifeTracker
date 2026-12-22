@@ -1,0 +1,36 @@
+import Foundation
+import SwiftData
+
+/// « Tout supprimer » : la base, les fichiers des modules, leurs données gardées dans les réglages et les instantanés.
+/// Les réglages de l'app (thème, devise, fonctions actives, verrouillage) restent.
+enum DataWipe {
+    static func run(context: ModelContext) throws {
+        try context.delete(model: WorkSession.self)
+        try context.delete(model: Place.self)
+        try context.delete(model: PlannedShift.self)
+        try context.delete(model: LeaveEntry.self)
+        try context.delete(model: PayRate.self)
+        try context.delete(model: Contract.self)
+        try context.delete(model: Employer.self)
+        try context.delete(model: PlaceSample.self)
+        try context.delete(model: DetectionEvent.self)
+        try context.save()
+        let directory: URL = BackupSideData.defaultDirectory()
+        for name in BackupSideData.readFiles(directory: directory).keys {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
+        BackupLiveStores.syncWithFiles()
+        let defaults: UserDefaults = UserDefaults.standard
+        for key in keysToRemove(Array(defaults.dictionaryRepresentation().keys)) { defaults.removeObject(forKey: key) }
+        let snapshots: SnapshotStore = SnapshotStore(directory: SnapshotStore.defaultDirectory())
+        for info in snapshots.list() { try? snapshots.delete(fileName: info.fileName) }
+    }
+
+    /// Pur : clés "plt.<module>.xxx" qui portent des données d'un module. Le verrouillage est gardé.
+    static func keysToRemove(_ keys: [String]) -> [String] {
+        let prefixes: [String] = ModuleRegistry.all
+            .filter { $0.id != "biometric_lock" && $0.id != "privacy_shield" }
+            .map { "plt.\($0.id)." }
+        return keys.filter { (key: String) -> Bool in prefixes.contains(where: { key.hasPrefix($0) }) }.sorted()
+    }
+}

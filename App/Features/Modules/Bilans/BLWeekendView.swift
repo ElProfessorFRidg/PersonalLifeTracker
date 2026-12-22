@@ -69,13 +69,6 @@ struct BLWeekendView: View {
     }
 
     private func schedule() {
-        let calendar: Calendar = Calendar.current
-        var reminders: [ModuleReminder] = []
-        let block: [Date] = BilansStats.nextBlock(selected: selected, from: Date().addingTimeInterval(86_400), calendar: calendar)
-        if let first = block.first, let eve = calendar.date(byAdding: .day, value: -1, to: first),
-           let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: eve) {
-            reminders.append(ModuleReminder(key: "eve", date: date, title: "Ta fin de semaine", body: "Regarde ce qui t'attend."))
-        }
-        Task { await ModuleReminderScheduler.replace(moduleID: "weekend_preview", with: reminders) }
+        Task { await ModuleReminderSync.weekend() }
     }
 }

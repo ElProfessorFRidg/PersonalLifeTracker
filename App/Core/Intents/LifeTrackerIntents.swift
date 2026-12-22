@@ -74,6 +74,78 @@ enum IntentActions {
         }
     }
 
+    /// Arrivée ou départ envoyé par une automatisation Raccourcis (Wi-Fi, CarPlay, chargeur, tag NFC). La session créée reste
+    /// à confirmer : un signal est un indice, pas une preuve.
+    static func signalArrival(option: StartActivityOption?, signal: String?) -> String {
+        let container: ModelContainer
+        do {
+            container = try IntentStore.sharedContainer()
+        } catch {
+            return IntentDialogs.storeUnavailable
+        }
+        let context: ModelContext = container.mainContext
+        let service: SessionService = SessionService(context: context)
+        do {
+            if let running = try service.runningSession() {
+                return IntentDialogs.arrivalIgnored(activity: running.activity, since: running.startDate, calendar: running.calendar)
+            }
+        } catch {
+            return IntentDialogs.failure
+        }
+        let store: LastStartStore = LastStartStore()
+        let activity: ActivityType = option?.activity ?? store.activity ?? ActivityType.work
+        var place: Place? = nil
+        if activity == store.activity, let uid = store.placeUID {
+            let places: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
+            place = places.first(where: { (p: Place) -> Bool in p.uid == uid })
+        }
+        do {
+            let session: WorkSession = try service.start(activity: activity, place: place, now: Date())
+            session.isConfirmed = false
+            session.note = SignalRules.note(signal: signal)
+            context.insert(DetectionEvent(kind: .sessionStarted, placeName: place?.name, placeUID: place?.uid,
+                                          detail: SignalRules.note(signal: signal)))
+            try context.save()
+            return IntentDialogs.started(activity: activity, placeName: place?.name)
+        } catch {
+            return IntentDialogs.failure
+        }
+    }
+
+    static func signalDeparture(signal: String?) -> String {
+        let container: ModelContainer
+        do {
+            container = try IntentStore.sharedContainer()
+        } catch {
+            return IntentDialogs.storeUnavailable
+        }
+        let context: ModelContext = container.mainContext
+        let service: SessionService = SessionService(context: context)
+        let now: Date = Date()
+        do {
+            guard let running = try service.runningSession() else { return IntentDialogs.nothingRunning }
+            if !SignalRules.acceptsDeparture(start: running.startDate, now: now) { return IntentDialogs.departureTooEarly }
+            let stopped: WorkSession = try service.stop(running, now: now)
+            context.insert(DetectionEvent(kind: .sessionStopped, placeName: stopped.place?.name, placeUID: stopped.place?.uid,
+                                          detail: SignalRules.note(signal: signal)))
+            try context.save()
+            return IntentDialogs.stopped(activity: stopped.activity, seconds: stopped.exactSeconds(now: now))
+        } catch {
+            return IntentDialogs.failure
+        }
+    }
+
+    /// Un seul tag pour les deux sens : arrivée si rien ne tourne, départ sinon.
+    static func signalToggle(option: StartActivityOption?, signal: String?) -> String {
+        do {
+            let container: ModelContainer = try IntentStore.sharedContainer()
+            let running: WorkSession? = try SessionService(context: container.mainContext).runningSession()
+            return running == nil ? signalArrival(option: option, signal: signal) : signalDeparture(signal: signal)
+        } catch {
+            return IntentDialogs.storeUnavailable
+        }
+    }
+
     static func stopSession() -> String {
         let container: ModelContainer
         do {
@@ -155,6 +227,57 @@ struct TodayHoursIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let text: String = IntentActions.todayHours()
+        return .result(dialog: "\(text)")
+    }
+}
+
+struct SignalArrivalIntent: AppIntent {
+    static var title: LocalizedStringResource = "Signal d'arrivée"
+    static var description: IntentDescription = IntentDescription("Pour une automatisation (Wi-Fi, CarPlay, chargeur) : note ton arrivée, à confirmer. Ne fait rien si une session tourne déjà.")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Activité")
+    var activity: StartActivityOption?
+
+    @Parameter(title: "Nom du signal")
+    var signal: String?
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text: String = IntentActions.signalArrival(option: activity, signal: signal)
+        return .result(dialog: "\(text)")
+    }
+}
+
+struct SignalDepartureIntent: AppIntent {
+    static var title: LocalizedStringResource = "Signal de départ"
+    static var description: IntentDescription = IntentDescription("Pour une automatisation : note ton départ. Ignoré pendant les 5 minutes qui suivent l'arrivée.")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Nom du signal")
+    var signal: String?
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text: String = IntentActions.signalDeparture(signal: signal)
+        return .result(dialog: "\(text)")
+    }
+}
+
+struct TogglePointageIntent: AppIntent {
+    static var title: LocalizedStringResource = "Pointer (arrivée ou départ)"
+    static var description: IntentDescription = IntentDescription("Pour un tag NFC : le premier passage note ton arrivée, le suivant ton départ.")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Activité")
+    var activity: StartActivityOption?
+
+    @Parameter(title: "Nom du signal")
+    var signal: String?
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text: String = IntentActions.signalToggle(option: activity, signal: signal)
         return .result(dialog: "\(text)")
     }
 }

@@ -416,10 +416,10 @@ struct ReglagesView: View {
                 PLTRow(symbol: "trash.fill",
                        tone: .danger,
                        title: "Tout supprimer",
-                       subtitle: "Lieux et sessions. Avec double confirmation.",
+                       subtitle: DemoMode.shared.isOn ? "Indisponible en mode démo." : "Heures, lieux, planning, paie. Avec double confirmation.",
                        showsChevron: true,
                        showsSeparator: false,
-                       action: { showDeleteAll = true })
+                       action: { if !DemoMode.shared.isOn { showDeleteAll = true } })
             }
             Text("Le fichier est lisible par n'importe quel outil. Rien n'est envoyé nulle part.")
                 .font(.footnote)
@@ -438,10 +438,10 @@ struct ReglagesView: View {
     }
 
     private func deleteEverything() {
+        // En mode démo, l'écran montre une base fictive : on ne touche jamais aux vraies données.
+        if DemoMode.shared.isOn { return }
         do {
-            try context.delete(model: WorkSession.self)
-            try context.delete(model: Place.self)
-            try context.save()
+            try DataWipe.run(context: context)
             geofence.discovery.clearHistory()
             dataError = nil
             prepareExport()
