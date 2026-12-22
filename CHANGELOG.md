@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.2.0
+- Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.
+- Toutes les fonctions de la liste ont leur écran : contrat, équipe, école, trajets, épargne, bilans, sauvegarde et le reste.
+- Pauses non payées retirées des heures, de la paie, du contrat et des widgets.
+- Les mêmes heures et les mêmes montants d'un écran à l'autre. Les semaines d'avant l'installation ne comptent plus comme des heures à rattraper.
+- Saisie à la main préremplie dans le dernier trou libre. Le taf à confirmer passe avant les courses.
+- Widgets et activité en direct redessinés.
+- Pas testé sur un iPhone réel par l'équipe : détection en arrière-plan, notifications, widgets, Siri.
+
 ## 0.1.0
 - Icône de l'app : un cadran avec un ruban horaire (vert taf, prune cours, ocre courses).
 - Petites fonctions pratiques : partage de tes heures en texte, Siri et Raccourcis (démarrer, arrêter, heures du jour), démarrage « comme la dernière fois », dupliquer une session, rappel mensuel d'envoi des heures.

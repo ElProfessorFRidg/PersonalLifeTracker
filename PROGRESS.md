@@ -23,6 +23,15 @@ Le workflow pull-request.yml produit les IPA en version 0.0.1 comme les bêtas p
 
 Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche de préversion de la PR #2 d’exécuter les tests du module des heures manquantes. Les autres builds utilisent la suite complète par défaut.
 
+## Refonte V2 et version 0.2.0 du 2026-12-22
+
+- Tous les écrans refaits selon `design/reviews/2026-12-22-refonte/06-implementation/DIRECTION-V2.md`. Première critique indépendante sur captures réelles : 63/100 (`07-qa/critique-1.md`), corrections faites ensuite, pas renotées.
+- Pauses non payées déduites des stats, de la paie, du contrat, des widgets et de l'activité en direct.
+- Montant en direct aligné sur le chrono. Semaines d'avant le suivi retirées des heures du contrat.
+- CI verte sur 73377a3 : https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions?query=branch%3Aclaude%2Ffunny-pasteur-a0v12u (1224 tests).
+- Workflows modifiés pendant ces étapes : `_build-test.yml` et `pull-request.yml` (captures et rapports poussés sur `ci-screens`, écriture limitée à ce job), `release.yml` (publication par `release/STABLE_VERSION`).
+- NON TESTÉ sur iPhone : détection en arrière-plan, notifications, widgets, activité en direct, Siri, VoiceOver, très grand texte. Les scénarios de référence n'ont pas été rejoués un par un : ils restent NON COMMENCÉ.
+
 ## Phases
 
 | ID | Titre | Étape | Statut | Preuve | Note |
@@ -51,110 +60,110 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 | module:place_discovery | Découverte automatique des lieux | 10 (avancée à la demande) | CODÉ NON TESTÉ |  | Arrivées et départs CLVisit rapprochés, liste de suggestions, catégories et adresses via Plans à la demande. Régressions ajoutées. Détails et état des vérifications dans notes/place_discovery.md. |
 | module:employment | Employeurs, contrats, fin de contrat | 5 | TESTS AUTO OK | https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/43956320212 | Logique testée en CI. Écrans jamais vus, rien vérifié sur iPhone. Détail et limites : notes/employment.md. Rappels de fin de contrat calculés mais pas envoyés. |
 | module:pay | Salaire, paie, conventions, primes, historique des taux | 5 (base), 6 (conventions, primes) | EN COURS |  | Base de l'étape 5 testée en CI (heures, brut et net estimés, historique des taux, export). SMIC 12,02 NON VÉRIFIÉ. Conventions et primes (étape 6) pas faites. |
-| module:school_calendar | Calendrier scolaire, vacances, jours fériés | 9 | NON COMMENCÉ |  |  |
-| module:notes | Notes de journée | 9 | NON COMMENCÉ |  |  |
-| module:search | Recherche globale | 10 | NON COMMENCÉ |  |  |
+| module:school_calendar | Calendrier scolaire, vacances, jours fériés | 9 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:notes | Notes de journée | 9 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:search | Recherche globale | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:weekly_review | Revue de la semaine | 10 | CODÉ NON TESTÉ |  | File de sessions terminées à vérifier dans Accueil et Planning. Notification dominicale non implémentée. Vérification iOS dans la PR #2. |
-| module:recaps | Bilans mensuels et annuels | 10 | NON COMMENCÉ |  |  |
-| module:live_activity_widgets | Live Activity, widgets, App Intents, contrôles, galerie de widgets | 8 (base, contrôles), 10 (galerie) | NON COMMENCÉ |  |  |
+| module:recaps | Bilans mensuels et annuels | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:live_activity_widgets | Live Activity, widgets, App Intents, contrôles, galerie de widgets | 8 (base, contrôles), 10 (galerie) | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:missing_hours | Détection d'heures manquantes | 10 | CODÉ NON TESTÉ |  | Détection de trous du planning saisi, revue, motifs et saisie préremplie. Rappels automatiques et estimation par contrat non raccordés. |
-| module:contract_hours | Équilibrage des heures du contrat, compteurs, repos compensateur, alerte de quota | 6 | NON COMMENCÉ |  |  |
-| module:pattern_detection | Détection de motifs de planning | 10 | NON COMMENCÉ |  |  |
-| module:schedule_archive | Historique des plannings | 10 | NON COMMENCÉ |  |  |
-| module:now_card | Carte Maintenant (ActionEngine) | 10 | NON COMMENCÉ |  |  |
-| module:smart_notifications | Notifications qui apprennent (coordinateur) | 10 | NON COMMENCÉ |  |  |
-| module:data_trust | Score de fiabilité des données | 10 | NON COMMENCÉ |  |  |
+| module:contract_hours | Équilibrage des heures du contrat, compteurs, repos compensateur, alerte de quota | 6 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:pattern_detection | Détection de motifs de planning | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:schedule_archive | Historique des plannings | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:now_card | Carte Maintenant (ActionEngine) | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:smart_notifications | Notifications qui apprennent (coordinateur) | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:data_trust | Score de fiabilité des données | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:undo_safety | Annuler partout et instantanés | 2 | TESTS AUTO OK | https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/43889057891 | Toast Annuler, instantanés quotidiens, restauration : logique testée en CI. Écrans jamais vus. Pas fait : secousse, annulation des modifications d'heure, restauration sélective. |
 | module:place_calibration | Auto-calibration des lieux | 3 | TESTS AUTO OK | https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/43956320212 | Logique testée en CI. Écrans jamais vus, rien vérifié sur iPhone. Détail et limites : notes/place_calibration.md. Aucune mesure n'est encore enregistrée par la détection : la carte reste vide. |
 | module:battery_recovery | Récupération après batterie vide | 3 | TESTS AUTO OK | https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/43956320212 | Logique testée en CI. Écrans jamais vus, rien vérifié sur iPhone. Détail et limites : notes/battery_recovery.md. |
 | module:detection_help | Assistant de dépannage de la détection | 3 | TESTS AUTO OK | https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/43956320212 | Logique testée en CI. Écrans jamais vus, rien vérifié sur iPhone. Détail et limites : notes/detection_help.md. |
-| module:multi_employer | Plusieurs employeurs | 10 | NON COMMENCÉ |  |  |
-| module:leave | Congés payés | 6 | NON COMMENCÉ |  |  |
-| module:simulator | Simulateur et semaine en direct | 10 (simulateur), 11 (semaine en direct) | NON COMMENCÉ |  |  |
-| module:pay_date | Date de paie attendue | 10 | NON COMMENCÉ |  |  |
-| module:tax_threshold | Seuil fiscal | 11 | NON COMMENCÉ |  |  |
-| module:exam_mode | Mode examens | 9 | NON COMMENCÉ |  |  |
-| module:breaks | Pauses | 9 | NON COMMENCÉ |  |  |
-| module:short_night | Alerte nuit courte | 9 | NON COMMENCÉ |  |  |
-| module:study_slots | Créneaux libres de révision | 9 | NON COMMENCÉ |  |  |
-| module:travel_departure | Trajet et Pars maintenant | 9 | NON COMMENCÉ |  |  |
-| module:travel_cost | Coût du trajet | 11 | NON COMMENCÉ |  |  |
-| module:going_home | Je rentre | 11 | NON COMMENCÉ |  |  |
-| module:savings | Objectifs d'épargne | 10 | NON COMMENCÉ |  |  |
-| module:send_hours_reminder | Rappel d'envoi des heures | 10 | NON COMMENCÉ |  |  |
-| module:focus | Concentration | 11 | NON COMMENCÉ |  |  |
-| module:nfc | Tag NFC | 11 | NON COMMENCÉ |  |  |
-| module:biometric_lock | Verrouillage Face ID | 11 | NON COMMENCÉ |  |  |
-| module:icloud | Sauvegarde iCloud | 11 | NON COMMENCÉ |  |  |
-| module:expenses | Suivi des frais | 11 | NON COMMENCÉ |  |  |
-| module:replacements | Remplacements | 10 | NON COMMENCÉ |  |  |
-| module:regularity | Statistiques de régularité | 10 | NON COMMENCÉ |  |  |
-| module:contract_journal | Journal de contrat | 11 | NON COMMENCÉ |  |  |
-| module:vacation_mode | Mode vacances de l'app | 10 | NON COMMENCÉ |  |  |
-| module:work_contacts | Contacts du taf | 11 | NON COMMENCÉ |  |  |
-| module:badge_reminder | Rappel de badgeuse | 11 | NON COMMENCÉ |  |  |
-| module:departure_checklist | Check avant de partir | 11 | NON COMMENCÉ |  |  |
-| module:voice_corrections | Corrections à la voix | 11 | NON COMMENCÉ |  |  |
-| module:weekly_balance | Équilibre de la semaine | 11 | NON COMMENCÉ |  |  |
-| module:share_summary | Résumé partageable | 11 | NON COMMENCÉ |  |  |
-| module:proof_pack | Dossier justificatif | 11 | NON COMMENCÉ |  |  |
-| module:shift_swaps | Carnet d'échanges de créneaux | 11 | NON COMMENCÉ |  |  |
-| module:end_of_day_countdown | Compte à rebours de fin de journée | 11 | NON COMMENCÉ |  |  |
-| module:rough_day | Journée difficile | 11 | NON COMMENCÉ |  |  |
-| module:premium_planner | Primes de dimanche et de férié à venir | 11 | NON COMMENCÉ |  |  |
-| module:month_forecast | Prévision du solde de fin de mois | 11 | NON COMMENCÉ |  |  |
-| module:morning_brief | Brief du matin | 10 | NON COMMENCÉ |  |  |
-| module:schedule_rotation | Rotation de planning A/B | 10 | NON COMMENCÉ |  |  |
-| module:rest_alert | Alerte de jours consécutifs et de repos | 11 | NON COMMENCÉ |  |  |
-| module:share_import | Import par la feuille de partage (et planning par texte) | 11 | NON COMMENCÉ |  |  |
-| module:payslip_check | Vérificateur de fiche de paie | 11 | NON COMMENCÉ |  |  |
-| module:interview_prep | Préparation d'entretien | 11 | NON COMMENCÉ |  |  |
-| module:availability_planner | Générateur de disponibilités | 11 | NON COMMENCÉ |  |  |
-| module:end_prediction | Prédiction d'heure de fin | 11 | NON COMMENCÉ |  |  |
-| module:experience_log | Carnet d'expériences | 11 | NON COMMENCÉ |  |  |
-| module:planning_diff | Détecteur de changements de planning | 10 | NON COMMENCÉ |  |  |
-| module:tamper_log | Journal infalsifiable | 11 | NON COMMENCÉ |  |  |
-| module:load_forecast | Prévision de charge | 11 | NON COMMENCÉ |  |  |
-| module:exam_budget | Mode bac en approche | 11 | NON COMMENCÉ |  |  |
-| module:return_recap | Retour de congé | 11 | NON COMMENCÉ |  |  |
-| module:heatmap | Carte de chaleur annuelle | 11 | NON COMMENCÉ |  |  |
-| module:place_memos | Mémos de lieu | 11 | NON COMMENCÉ |  |  |
-| module:travel_calibration | Cohérence du trajet | 11 | NON COMMENCÉ |  |  |
-| module:delay_log | Trace de retard | 11 | NON COMMENCÉ |  |  |
-| module:pay_reconciliation | Régularisation des heures payées | 11 | NON COMMENCÉ |  |  |
-| module:plan_proposals | Plannings proposés | 11 | NON COMMENCÉ |  |  |
-| module:holiday_outlook | Jours fériés de l'année | 11 | NON COMMENCÉ |  |  |
-| module:self_compare | Comparaison avec ton passé | 11 | NON COMMENCÉ |  |  |
-| module:blocked_periods | Périodes bloquées | 10 | NON COMMENCÉ |  |  |
-| module:class_work_tradeoff | Arbitrage cours contre travail | 11 | NON COMMENCÉ |  |  |
-| module:weekend_preview | Aperçu de ta fin de semaine | 11 | NON COMMENCÉ |  |  |
-| module:low_period_alert | Anticipation des périodes creuses | 11 | NON COMMENCÉ |  |  |
-| module:vacation_prep | Prêt à partir en vacances | 11 | NON COMMENCÉ |  |  |
-| module:team_swaps | Équipe et échanges malins | 11 | NON COMMENCÉ |  |  |
+| module:multi_employer | Plusieurs employeurs | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:leave | Congés payés | 6 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:simulator | Simulateur et semaine en direct | 10 (simulateur), 11 (semaine en direct) | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:pay_date | Date de paie attendue | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:tax_threshold | Seuil fiscal | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:exam_mode | Mode examens | 9 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:breaks | Pauses | 9 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:short_night | Alerte nuit courte | 9 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:study_slots | Créneaux libres de révision | 9 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:travel_departure | Trajet et Pars maintenant | 9 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:travel_cost | Coût du trajet | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:going_home | Je rentre | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:savings | Objectifs d'épargne | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:send_hours_reminder | Rappel d'envoi des heures | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:focus | Concentration | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:nfc | Tag NFC | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:biometric_lock | Verrouillage Face ID | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:icloud | Sauvegarde iCloud | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:expenses | Suivi des frais | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:replacements | Remplacements | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:regularity | Statistiques de régularité | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:contract_journal | Journal de contrat | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:vacation_mode | Mode vacances de l'app | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:work_contacts | Contacts du taf | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:badge_reminder | Rappel de badgeuse | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:departure_checklist | Check avant de partir | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:voice_corrections | Corrections à la voix | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:weekly_balance | Équilibre de la semaine | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:share_summary | Résumé partageable | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:proof_pack | Dossier justificatif | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:shift_swaps | Carnet d'échanges de créneaux | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:end_of_day_countdown | Compte à rebours de fin de journée | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:rough_day | Journée difficile | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:premium_planner | Primes de dimanche et de férié à venir | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:month_forecast | Prévision du solde de fin de mois | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:morning_brief | Brief du matin | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:schedule_rotation | Rotation de planning A/B | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:rest_alert | Alerte de jours consécutifs et de repos | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:share_import | Import par la feuille de partage (et planning par texte) | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:payslip_check | Vérificateur de fiche de paie | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:interview_prep | Préparation d'entretien | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:availability_planner | Générateur de disponibilités | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:end_prediction | Prédiction d'heure de fin | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:experience_log | Carnet d'expériences | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:planning_diff | Détecteur de changements de planning | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:tamper_log | Journal infalsifiable | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:load_forecast | Prévision de charge | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:exam_budget | Mode bac en approche | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:return_recap | Retour de congé | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:heatmap | Carte de chaleur annuelle | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:place_memos | Mémos de lieu | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:travel_calibration | Cohérence du trajet | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:delay_log | Trace de retard | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:pay_reconciliation | Régularisation des heures payées | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:plan_proposals | Plannings proposés | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:holiday_outlook | Jours fériés de l'année | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:self_compare | Comparaison avec ton passé | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:blocked_periods | Périodes bloquées | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:class_work_tradeoff | Arbitrage cours contre travail | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:weekend_preview | Aperçu de ta fin de semaine | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:low_period_alert | Anticipation des périodes creuses | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:vacation_prep | Prêt à partir en vacances | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:team_swaps | Équipe et échanges malins | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:planning_text | Planning par texte | 10 | CODÉ NON TESTÉ |  | Collage d’une semaine datée, un jour par ligne, relecture et correction. Feuille de partage et apprentissage non implémentés. Vérification iOS dans la PR #2. |
-| module:live_earnings | Compteur de gains en direct | 11 | NON COMMENCÉ |  |  |
-| module:true_hourly_rate | Vrai taux horaire | 11 | NON COMMENCÉ |  |  |
-| module:notice_check | Délai de prévenance | 11 | NON COMMENCÉ |  |  |
-| module:backup_signals | Signaux de secours (Wi-Fi, Bluetooth, CarPlay, charge, NFC) | 10 | NON COMMENCÉ |  |  |
-| module:folder_backup | Sauvegarde automatique dans un dossier Fichiers | 10 | NON COMMENCÉ |  |  |
-| module:privacy_shield | Protection à la capture et mode démo | 10 | NON COMMENCÉ |  |  |
-| module:ask_assistant | Demande-moi tout (assistant local) | 11 | NON COMMENCÉ |  |  |
-| module:break_in | Phase de rodage | 10 | NON COMMENCÉ |  |  |
+| module:live_earnings | Compteur de gains en direct | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:true_hourly_rate | Vrai taux horaire | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:notice_check | Délai de prévenance | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:backup_signals | Signaux de secours (Wi-Fi, Bluetooth, CarPlay, charge, NFC) | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:folder_backup | Sauvegarde automatique dans un dossier Fichiers | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:privacy_shield | Protection à la capture et mode démo | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:ask_assistant | Demande-moi tout (assistant local) | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:break_in | Phase de rodage | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:clock_check | Contrôle de l'horloge | 3 | TESTS AUTO OK | https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/43956320212 | Logique testée en CI. Écrans jamais vus, rien vérifié sur iPhone. Détail et limites : notes/clock_check.md. |
-| module:age_rules | Règles selon l'âge | 11 | NON COMMENCÉ |  |  |
-| module:last_minute_offer | Demande de dernière minute | 11 | NON COMMENCÉ |  |  |
-| module:school_timetable | Emploi du temps scolaire | 9 | NON COMMENCÉ |  |  |
-| module:extra_time | Temps annexes | 11 | NON COMMENCÉ |  |  |
-| module:constraint_counters | Compteurs de contraintes | 11 | NON COMMENCÉ |  |  |
-| module:pay_period | Période de paie personnalisée | 10 | NON COMMENCÉ |  |  |
-| module:contract_check | Vérificateur de contrat avant signature | 11 | NON COMMENCÉ |  |  |
-| module:internship_log | Carnet de stage ou d'alternance | 11 | NON COMMENCÉ |  |  |
-| module:day_replay | Rejouer ma journée | 11 | NON COMMENCÉ |  |  |
-| module:glossary | Termes expliqués | 10 | NON COMMENCÉ |  |  |
-| module:multi_site | Déplacements entre sites | 11 | NON COMMENCÉ |  |  |
-| module:calendar_constraints | Agenda perso comme contrainte | 11 | NON COMMENCÉ |  |  |
-| module:day_assistant | Assistant de journée (détection de l'inhabituel) | 10 | NON COMMENCÉ |  |  |
-| module:reliability_center | Centre de fiabilité | 10 | NON COMMENCÉ |  |  |
+| module:age_rules | Règles selon l'âge | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:last_minute_offer | Demande de dernière minute | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:school_timetable | Emploi du temps scolaire | 9 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:extra_time | Temps annexes | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:constraint_counters | Compteurs de contraintes | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:pay_period | Période de paie personnalisée | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:contract_check | Vérificateur de contrat avant signature | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:internship_log | Carnet de stage ou d'alternance | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:day_replay | Rejouer ma journée | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:glossary | Termes expliqués | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:multi_site | Déplacements entre sites | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:calendar_constraints | Agenda perso comme contrainte | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:day_assistant | Assistant de journée (détection de l'inhabituel) | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:reliability_center | Centre de fiabilité | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 
 ## Scénarios de référence (section 4)
 

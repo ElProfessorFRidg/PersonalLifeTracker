@@ -100,7 +100,8 @@ struct PLTHeroFigure: View {
         let points: CGFloat = isWords ? min(figureSize * 0.63, 60) : min(size == .timer ? timerSize : figureSize, 96)
         return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
             Text(isWords ? value : value.replacingOccurrences(of: " ", with: "\u{00A0}"))
-                .font(.system(size: points, weight: .bold, design: .rounded).monospacedDigit())
+                .font(isWords ? .system(size: points, weight: .bold, design: .rounded)
+                              : .system(size: points, weight: .bold, design: .rounded).monospacedDigit())
                 .contentTransition(.numericText())
                 .lineLimit(isWords ? 2 : 1)
                 .minimumScaleFactor(0.5)
