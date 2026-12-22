@@ -646,7 +646,7 @@ final class ScheduleTextParserTests: XCTestCase {
     // MARK: - Tableau d'équipe matin / après-midi (feuille imprimée, noms inventés)
 
     /// Nom sur deux lignes, total d'heures dessous, deux demi-colonnes par jour et dates sous le nom des jours.
-    private func teamSheet(dayNames: [String], tilt: Double = 0) -> [OCRTextLine] {
+    private func teamSheet(dayNames: [String], tilt: Double = 0, fan: Double = 0) -> [OCRTextLine] {
         let dates: [String] = ["28/12", "29/12", "30/12", "31/12", "01/01", "02/01", "03/01"]
         let r = "Repos"
         let rows: [(first: String, last: String, total: String, cells: [String])] = [
@@ -658,7 +658,9 @@ final class ScheduleTextParserTests: XCTestCase {
         ]
         var lines: [OCRTextLine] = []
         func add(_ text: String, _ x: Double, _ y: Double, _ width: Double) {
-            lines.append(OCRTextLine(text: text, minX: x - width / 2, minY: y - 0.0055 + tilt * (x - 0.5),
+            let slope: Double = tilt + fan * (y - 0.265)
+            let shift: Double = fan * (x - 0.5) * (y - 0.265)
+            lines.append(OCRTextLine(text: text, minX: x - width / 2 + shift, minY: y - 0.0055 + slope * (x - 0.5),
                                      width: width, height: 0.011))
         }
         for day in 0..<7 {
@@ -719,6 +721,19 @@ final class ScheduleTextParserTests: XCTestCase {
         assertTomShifts(readTeamSheet(teamSheet(dayNames: allDays, tilt: 0.06)))
         XCTAssertEqual(readTeamSheet(teamSheet(dayNames: allDays, tilt: -0.06)).shifts.count, 5)
         assertTomShifts(readTeamSheet(teamSheet(dayNames: allDays, tilt: -0.06)))
+    }
+
+    func testTeamSheetInPerspective() {
+        // Le haut du tableau est presque droit, le bas penche nettement.
+        let sheet: [OCRTextLine] = teamSheet(dayNames: allDays, tilt: -0.015, fan: -0.35)
+        XCTAssertEqual(readTeamSheet(sheet).shifts.count, 5)
+        assertTomShifts(readTeamSheet(sheet))
+    }
+
+    func testSuspensionIsAnAbsence() {
+        XCTAssertEqual(ScheduleTextParser.parseCell("Mise à Pied"), .rest(.leave))
+        XCTAssertEqual(ScheduleTextParser.parseCell("Congé Paternité"), .rest(.leave))
+        XCTAssertEqual(ScheduleTextParser.parseCell("École (4h00)"), .rest(.school))
     }
 
     func testTeamSheetSchoolAndPaternityAreNotShifts() {

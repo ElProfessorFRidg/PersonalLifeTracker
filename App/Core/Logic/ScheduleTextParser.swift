@@ -341,9 +341,9 @@ enum ScheduleTextParser {
 
     private static let restWords: Set<String> = ["r", "repos", "rh", "off", "rc"]
     private static let leaveWords: Set<String> = ["conge", "conges", "cp", "rtt", "vacances", "ferie", "maladie", "absent", "abs",
-                                                  "paternite", "maternite", "parental"]
+                                                  "paternite", "maternite", "parental", "pied"]
     private static let schoolWords: Set<String> = ["ecole", "cours", "cfa", "formation"]
-    private static let fillerWords: Set<String> = ["paye", "payes", "jour", "de", "du", "le", "en", "h", "sans", "solde", "annuel"]
+    private static let fillerWords: Set<String> = ["paye", "payes", "jour", "de", "du", "le", "en", "h", "sans", "solde", "annuel", "mise", "a"]
 
     private static func isDayOffWord(_ word: String) -> Bool {
         return restWords.contains(word) || leaveWords.contains(word) || schoolWords.contains(word)
@@ -723,27 +723,98 @@ enum ScheduleTextParser {
                            width: line.height, height: line.width, confidence: line.confidence)
     }
 
-    /// Pente des lignes d'une feuille photographiée de travers, mesurée entre voisins d'une même ligne.
-    private static func rowSlope(_ lines: [OCRTextLine]) -> Double {
-        var slopes: [Double] = []
-        for line in lines {
-            var nearestGap = 0.25
-            var slope: Double? = nil
-            for other in lines {
-                let gap = other.midX - line.midX
-                if gap < 0.02 || gap >= nearestGap { continue }
-                let drop = other.midY - line.midY
-                if abs(drop) > 0.6 * min(line.height, other.height) { continue }
-                nearestGap = gap
-                slope = drop / gap
-            }
-            if let found = slope { slopes.append(found) }
+    /// Faisceau de droites presque parallèles : la pente change peu à peu d'un bord à l'autre, comme les lignes d'une
+    /// feuille photographiée en perspective. `base` est la pente à 0, `growth` ce qu'elle gagne jusqu'à 1.
+    private struct Pencil {
+        var base: Double = 0
+        var growth: Double = 0
+
+        func slope(at across: Double) -> Double { return base + growth * across }
+
+        /// Position ramenée au milieu de la photo.
+        func level(across: Double, along: Double) -> Double {
+            let t = along - 0.5
+            let scale = 1 + growth * t
+            return scale > 0.5 ? (across - base * t) / scale : across
         }
-        return slopes.count >= 6 ? median(slopes) : 0
+
+        /// Inverse de `level`.
+        func restore(across: Double, along: Double) -> Double {
+            return across + slope(at: across) * (along - 0.5)
+        }
     }
 
-    private static func sheared(_ line: OCRTextLine, slope: Double) -> OCRTextLine {
-        return OCRTextLine(text: line.text, minX: line.minX, minY: line.minY - slope * (line.midX - 0.5),
+    private struct PencilPoint {
+        let along: Double
+        let across: Double
+        let reach: Double
+    }
+
+    /// Droite robuste (médiane des pentes entre paires) à travers des couples position, pente.
+    private static func robustPencil(_ samples: [(across: Double, slope: Double)]) -> Pencil {
+        var growths: [Double] = []
+        for i in 0..<samples.count {
+            for j in 0..<i {
+                let gap = samples[i].across - samples[j].across
+                if abs(gap) < 0.05 { continue }
+                growths.append((samples[i].slope - samples[j].slope) / gap)
+            }
+        }
+        let growth = growths.count >= 3 ? median(growths) : 0
+        return Pencil(base: median(samples.map { $0.slope - growth * $0.across }), growth: growth)
+    }
+
+    /// Mesure le faisceau entre voisins d'une même ligne (ou colonne), puis l'affine sur les lignes entières.
+    private static func fitPencil(_ points: [PencilPoint], minGap: Double, maxGap: Double, threshold: Double) -> Pencil? {
+        if points.count > 400 { return nil }
+        var samples: [(across: Double, slope: Double)] = []
+        for point in points {
+            var nearest = maxGap
+            var slope: Double? = nil
+            for other in points {
+                let gap = other.along - point.along
+                if gap < minGap || gap >= nearest { continue }
+                let drop = other.across - point.across
+                if abs(drop) > min(point.reach, other.reach) { continue }
+                nearest = gap
+                slope = drop / gap
+            }
+            if let found = slope { samples.append((point.across, found)) }
+        }
+        if samples.count < 12 { return nil }
+        var pencil = robustPencil(samples)
+        let tolerance = median(points.map { $0.reach })
+        for _ in 0..<2 {
+            let current = pencil
+            let leveled = points.map { (point: $0, level: current.level(across: $0.across, along: $0.along)) }
+                .sorted { $0.level < $1.level }
+            var groups: [[PencilPoint]] = []
+            var lastLevel = -Double.infinity
+            for item in leveled {
+                if item.level - lastLevel > tolerance * 0.5 { groups.append([]) }
+                groups[groups.count - 1].append(item.point)
+                lastLevel = item.level
+            }
+            var lines: [(across: Double, slope: Double)] = []
+            for group in groups where group.count >= 4 {
+                let count = Double(group.count)
+                let meanAlong = group.reduce(0.0) { $0 + $1.along } / count
+                let meanAcross = group.reduce(0.0) { $0 + $1.across } / count
+                let spread = group.reduce(0.0) { $0 + ($1.along - meanAlong) * ($1.along - meanAlong) }
+                if spread / count < 0.005 { continue }
+                let shared = group.reduce(0.0) { $0 + ($1.along - meanAlong) * ($1.across - meanAcross) }
+                let slope = shared / spread
+                lines.append((meanAcross - slope * (meanAlong - 0.5), slope))
+            }
+            if lines.count < 3 { break }
+            pencil = robustPencil(lines)
+        }
+        let strongest = max(abs(pencil.slope(at: 0)), abs(pencil.slope(at: 1)))
+        return strongest > threshold && strongest < 0.5 ? pencil : nil
+    }
+
+    private static func moved(_ line: OCRTextLine, midX: Double, midY: Double) -> OCRTextLine {
+        return OCRTextLine(text: line.text, minX: midX - line.width / 2, minY: midY - line.height / 2,
                            width: line.width, height: line.height, confidence: line.confidence)
     }
 
@@ -904,7 +975,7 @@ enum ScheduleTextParser {
                 group.allSatisfy { parseCell($0.text) == .unreadable || parseCell($0.text) == .rest(.leave) }
             }
             if !isTransposed, var previous = rows.last, cells.isEmpty != previous.cells.isEmpty || isDetail,
-               cluster.meanY - previous.lastY <= tolerance * 2.0 {
+               cluster.meanY - previous.lastY <= tolerance * 2.5 {
                 // Le prénom et le nom peuvent être imprimés sur deux lignes dans la même case.
                 previous.name += " " + name
                 previous.lastY = cluster.meanY
@@ -956,9 +1027,18 @@ enum ScheduleTextParser {
 
         let cal = options.calendar
         let refDay = cal.startOfDay(for: options.referenceDate)
-        let measured = rowSlope(clean)
-        let slope = abs(measured) > 0.004 ? measured : 0
-        let level = slope == 0 ? clean : clean.map { sheared($0, slope: slope) }
+        // Feuille penchée ou en perspective : lignes remises à plat, puis colonnes remises droites.
+        let rowPencil: Pencil? = fitPencil(clean.map { PencilPoint(along: $0.midX, across: $0.midY, reach: 0.6 * $0.height) },
+                                           minGap: 0.02, maxGap: 0.25, threshold: 0.004)
+        var level: [OCRTextLine] = clean
+        if let pencil = rowPencil {
+            level = level.map { moved($0, midX: $0.midX, midY: pencil.level(across: $0.midY, along: $0.midX)) }
+        }
+        let columnPencil: Pencil? = fitPencil(level.map { PencilPoint(along: $0.midY, across: $0.midX, reach: 0.35 * $0.width) },
+                                              minGap: 0.02, maxGap: 0.15, threshold: 0.02)
+        if let pencil = columnPencil {
+            level = level.map { moved($0, midX: pencil.level(across: $0.midX, along: $0.midY), midY: $0.midY) }
+        }
         let normalGrid = buildGrid(level, isTransposed: false, near: refDay, calendar: cal)
         let flippedGrid = buildGrid(clean.map { transposed($0) }, isTransposed: true, near: refDay, calendar: cal)
         var chosenGrid: Grid? = normalGrid
@@ -1071,7 +1151,11 @@ enum ScheduleTextParser {
         let row = grid.rows[rowIndex]
         if !row.lines.isEmpty {
             // Retour aux positions de la photo d'origine.
-            let shown = grid.isTransposed ? row.lines : row.lines.map { sheared($0, slope: -slope) }
+            let shown: [OCRTextLine] = grid.isTransposed ? row.lines : row.lines.map { line in
+                let x = columnPencil?.restore(across: line.midX, along: line.midY) ?? line.midX
+                let y = rowPencil?.restore(across: line.midY, along: x) ?? line.midY
+                return moved(line, midX: x, midY: y)
+            }
             let minX = shown.map { $0.minX }.min() ?? 0
             let maxX = shown.map { $0.minX + $0.width }.max() ?? 1
             let minY = shown.map { $0.minY }.min() ?? 0

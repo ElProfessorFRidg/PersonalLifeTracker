@@ -111,7 +111,7 @@ final class PlanningImportModel {
                 if Task.isCancelled { return }
                 guard let self else { return }
                 let initial = ScheduleTextParser.parse(lines: found, options: self.orientationOptions)
-                if triesOtherOrientations && (initial.rowNames.isEmpty || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
+                if triesOtherOrientations && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
                     let orientations: [UIImage.Orientation] = [.left, .right]
                     var bestLines = found
                     var bestImage = image
