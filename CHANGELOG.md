@@ -8,6 +8,7 @@
 - Pauses non payées retirées des heures, de la paie, du contrat et des widgets.
 - Les mêmes heures et les mêmes montants d'un écran à l'autre. Les semaines d'avant l'installation ne comptent plus comme des heures à rattraper.
 - Saisie à la main préremplie dans le dernier trou libre. Le taf à confirmer passe avant les courses.
+- Import de planning : tableaux d'équipe matin / après-midi, dates sans nom de jour, feuille penchée, école et congé paternité reconnus. Le total imprimé sous ton nom est comparé aux heures lues.
 - Widgets et activité en direct redessinés.
 - Pas testé sur un iPhone réel par l'équipe : détection en arrière-plan, notifications, widgets, Siri.
 

@@ -642,4 +642,113 @@ final class ScheduleTextParserTests: XCTestCase {
         XCTAssertEqual(end, makeDate(paris, 2026, 10, 25, 6, 0))
         XCTAssertEqual(end.timeIntervalSince(start), 9 * 3600, accuracy: 0.5)
     }
+
+    // MARK: - Tableau d'équipe matin / après-midi (feuille imprimée, noms inventés)
+
+    /// Nom sur deux lignes, total d'heures dessous, deux demi-colonnes par jour et dates sous le nom des jours.
+    private func teamSheet(dayNames: [String], tilt: Double = 0) -> [OCRTextLine] {
+        let dates: [String] = ["28/12", "29/12", "30/12", "31/12", "01/01", "02/01", "03/01"]
+        let r = "Repos"
+        let rows: [(first: String, last: String, total: String, cells: [String])] = [
+            ("Karim", "DURAND", "-35h00", Array(repeating: "Congé|Paternité", count: 14)),
+            ("Nina", "MOREAU", "31h00 -4h00", ["École|(4h00)", "École|(3h00)", r, "14:00-22:00", r, "14:00-22:00", r,
+                                               "14:00-22:00", r, r, r, r, r, r]),
+            ("Tom", "PETIT", "35h00 +17h00", ["06:00-14:00", r, "06:00-14:00", r, "06:00-14:00", r, r,
+                                              "14:00-20:00", r, r, r, r, "08:00-13:00", r])
+        ]
+        var lines: [OCRTextLine] = []
+        func add(_ text: String, _ x: Double, _ y: Double, _ width: Double) {
+            lines.append(OCRTextLine(text: text, minX: x - width / 2, minY: y - 0.0055 + tilt * (x - 0.5),
+                                     width: width, height: 0.011))
+        }
+        for day in 0..<7 {
+            let x = 0.16 + 0.10 * Double(day)
+            if !dayNames[day].isEmpty { add(dayNames[day], x, 0.265, 0.03) }
+            add(dates[day], x, 0.275, 0.02)
+            add("Matin", x - 0.025, 0.293, 0.02)
+            add("Après-midi", x + 0.025, 0.293, 0.036)
+        }
+        for (index, row) in rows.enumerated() {
+            let y = 0.313 + 0.043 * Double(index)
+            add(row.first, 0.08, y, 0.03)
+            add(row.last, 0.08, y + 0.011, 0.03)
+            add(row.total, 0.08, y + 0.022, 0.05)
+            for (c, cell) in row.cells.enumerated() {
+                for (k, part) in cell.split(separator: "|").enumerated() {
+                    add(String(part), 0.135 + 0.05 * Double(c), y + 0.010 * Double(k), 0.037)
+                }
+            }
+        }
+        add("Société : Exemple, généré le 16/12/2026 à 13h29", 0.43, 0.66, 0.22)
+        return lines
+    }
+
+    private func readTeamSheet(_ lines: [OCRTextLine], forced: Int? = nil) -> ScheduleParseResult {
+        let reference: Date = makeDate(TestCalendar.utc, 2026, 12, 22, 9, 0)
+        return ScheduleTextParser.parse(lines: lines, options: ScheduleParseOptions(
+            names: ["Tom"], referenceDate: reference, calendar: TestCalendar.utc, forcedRowIndex: forced))
+    }
+
+    private func assertTomShifts(_ result: ScheduleParseResult, line: UInt = #line) {
+        XCTAssertNil(result.failure, line: line)
+        XCTAssertEqual(result.rowNames, ["Karim DURAND", "Nina MOREAU", "Tom PETIT"], line: line)
+        let days: [Date] = [28, 29, 30, 31].map { makeDate(TestCalendar.utc, 2026, 12, $0, 0, 0) }
+            + [makeDate(TestCalendar.utc, 2027, 1, 3, 0, 0)]
+        XCTAssertEqual(result.shifts.map { $0.day }, days, line: line)
+        XCTAssertEqual(result.shifts.map { $0.startMinutes }, [360, 360, 360, 840, 480], line: line)
+        XCTAssertEqual(result.shifts.map { $0.endMinutes }, [840, 840, 840, 1200, 780], line: line)
+        XCTAssertTrue(result.shifts.allSatisfy { $0.level == .high }, line: line)
+        XCTAssertFalse(result.datesGuessed, line: line)
+        XCTAssertEqual(result.warnings, [], line: line)
+    }
+
+    private let allDays: [String] = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+
+    func testTeamSheetWithMorningAndAfternoon() {
+        XCTAssertEqual(readTeamSheet(teamSheet(dayNames: allDays)).shifts.count, 5)
+        assertTomShifts(readTeamSheet(teamSheet(dayNames: allDays)))
+    }
+
+    func testTeamSheetWithHiddenDayNamesUsesTheDates() {
+        XCTAssertEqual(readTeamSheet(teamSheet(dayNames: ["", "", "", "", "", "Samedi", "Dimanche"])).shifts.count, 5)
+        assertTomShifts(readTeamSheet(teamSheet(dayNames: ["", "", "", "", "", "Samedi", "Dimanche"])))
+    }
+
+    func testTiltedTeamSheet() {
+        XCTAssertEqual(readTeamSheet(teamSheet(dayNames: allDays, tilt: 0.06)).shifts.count, 5)
+        assertTomShifts(readTeamSheet(teamSheet(dayNames: allDays, tilt: 0.06)))
+        XCTAssertEqual(readTeamSheet(teamSheet(dayNames: allDays, tilt: -0.06)).shifts.count, 5)
+        assertTomShifts(readTeamSheet(teamSheet(dayNames: allDays, tilt: -0.06)))
+    }
+
+    func testTeamSheetSchoolAndPaternityAreNotShifts() {
+        let lines: [OCRTextLine] = teamSheet(dayNames: allDays)
+        let leave: ScheduleParseResult = readTeamSheet(lines, forced: 0)
+        XCTAssertEqual(leave.restDays.map { $0.kind }, Array(repeating: ScheduleRestKind.leave, count: 7))
+        XCTAssertTrue(leave.unreadable.isEmpty)
+        let school: ScheduleParseResult = readTeamSheet(lines, forced: 1)
+        XCTAssertEqual(school.restDays.first?.kind, .school)
+        XCTAssertEqual(school.shifts.map { $0.startMinutes }, [840, 840, 840])
+        XCTAssertTrue(school.unreadable.isEmpty)
+    }
+
+    func testPrintedTotalThatDisagreesIsReported() {
+        let lines: [OCRTextLine] = teamSheet(dayNames: allDays).filter { $0.text != "08:00-13:00" }
+        XCTAssertEqual(readTeamSheet(lines).warnings, ["La feuille indique 35 h, j'ai lu 30 h."])
+    }
+
+    func testRowTotalFormats() {
+        XCTAssertEqual(ScheduleTextParser.parseRowTotal("35h00 +17h00").minutes, 2100)
+        XCTAssertEqual(ScheduleTextParser.parseRowTotal("31h30 -4h00").minutes, 1890)
+        XCTAssertTrue(ScheduleTextParser.parseRowTotal("-35h00").isTotal)
+        XCTAssertNil(ScheduleTextParser.parseRowTotal("-35h00").minutes)
+        XCTAssertFalse(ScheduleTextParser.parseRowTotal("Tom").isTotal)
+    }
+
+    func testDateHeaderIsNeverAnHourRange() {
+        XCTAssertEqual(ScheduleTextParser.parseDateHeader("28/12")?.month, 12)
+        XCTAssertEqual(ScheduleTextParser.parseDateHeader("01/01/2027")?.day, 1)
+        XCTAssertNil(ScheduleTextParser.parseDateHeader("8-12"))
+        XCTAssertNil(ScheduleTextParser.parseDateHeader("35/12"))
+    }
 }
