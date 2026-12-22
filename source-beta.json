@@ -15,6 +15,16 @@
       "versions": [
         {
           "version": "0.2.1",
+          "buildVersion": "107",
+          "marketingVersion": "0.2.1-beta.107",
+          "date": "2026-12-22T23:36:14Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.1-beta.107/PersonalLifeTracker-0.2.1-beta.107.ipa",
+          "size": 5732450,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Relance la publication de la 0.2.0"
+        },
+        {
+          "version": "0.2.1",
           "buildVersion": "106",
           "marketingVersion": "0.2.1-beta.106",
           "date": "2026-12-22T23:16:51Z",
