@@ -69,7 +69,7 @@ final class AppSettingsTests: XCTestCase {
         let iso = makeIsolatedDefaults()
         defer { UserDefaults.standard.removePersistentDomain(forName: iso.name) }
         let settings = AppSettings(defaults: iso.defaults)
-        XCTAssertEqual(settings.themeChoice, .auto)
+        XCTAssertEqual(settings.themeChoice, .dark)
         XCTAssertEqual(settings.currencyCode, "EUR")
         XCTAssertEqual(settings.calculationBase, .fullHours)
         XCTAssertEqual(settings.density, .comfortable)
@@ -101,14 +101,14 @@ final class AppSettingsTests: XCTestCase {
         let iso = makeIsolatedDefaults()
         defer { UserDefaults.standard.removePersistentDomain(forName: iso.name) }
         let settings = AppSettings(defaults: iso.defaults)
-        settings.themeChoice = .dark
+        settings.themeChoice = .light
         settings.currencyCode = "CAD"
         settings.hasCompletedOnboarding = true
         settings.resetToDefaults()
-        XCTAssertEqual(settings.themeChoice, .auto)
+        XCTAssertEqual(settings.themeChoice, .dark)
         XCTAssertEqual(settings.currencyCode, "EUR")
         XCTAssertTrue(settings.hasCompletedOnboarding)
-        XCTAssertEqual(AppSettings(defaults: iso.defaults).themeChoice, .auto)
+        XCTAssertEqual(AppSettings(defaults: iso.defaults).themeChoice, .dark)
     }
 
     // MARK: thème

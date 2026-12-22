@@ -1,15 +1,19 @@
 import SwiftUI
 
-/// Carte à fond de surface. `isNow: true` donne la carte "Maintenant" en aplat d'accent (une seule par écran).
+/// Carte à fond de surface. `isNow: true` : aplat fort dans la couleur de `tone` (une seule par écran). `raised` : élément mis en avant.
 struct PLTCard<Content: View>: View {
     @Environment(\.palette) private var palette
     @Environment(\.pltDensity) private var density
 
     private let isNow: Bool
+    private let raised: Bool
+    private let tone: PLTTone
     private let content: Content
 
-    init(isNow: Bool = false, @ViewBuilder content: () -> Content) {
+    init(isNow: Bool = false, tone: PLTTone = .work, raised: Bool = false, @ViewBuilder content: () -> Content) {
         self.isNow = isNow
+        self.tone = tone
+        self.raised = raised
         self.content = content()
     }
 
@@ -21,18 +25,21 @@ struct PLTCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(padding)
         .buttonStyle(PLTTextButtonStyle(onAccent: isNow))
-        .foregroundStyle(isNow ? palette.accentOn : palette.textPrimary)
-        .background(isNow ? palette.accent : palette.surface,
-                    in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .foregroundStyle(isNow ? palette.heroOn : palette.textPrimary)
+        .environment(\.pltHeroTone, isNow ? tone : nil)
+        .background(isNow ? PLTHeroColors(tone: tone, palette: palette).base : (raised ? palette.surfaceRaised : palette.surface),
+                    in: RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
     }
 }
 
 /// Conteneur de lignes PLTRow : fond de surface, coins arrondis, lignes collées.
 struct PLTListGroup<Content: View>: View {
     @Environment(\.palette) private var palette
+    private let raised: Bool
     private let content: Content
 
-    init(@ViewBuilder content: () -> Content) {
+    init(raised: Bool = false, @ViewBuilder content: () -> Content) {
+        self.raised = raised
         self.content = content()
     }
 
@@ -41,8 +48,8 @@ struct PLTListGroup<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .background(raised ? palette.surfaceRaised : palette.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
     }
 }
 
@@ -62,7 +69,7 @@ struct PLTSectionHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Theme.Spacing.s)

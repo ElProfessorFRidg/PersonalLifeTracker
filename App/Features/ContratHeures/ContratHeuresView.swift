@@ -112,6 +112,7 @@ private struct ContractHoursBody: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
+    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
 
     let employer: Employer
     let contract: Contract
@@ -158,8 +159,11 @@ private struct ContractHoursBody: View {
             .filter { (s: WorkSession) -> Bool in s.activity == .work }
             .map { (s: WorkSession) -> HoursSessionInput in input(s) }
         let c: HoursContractInput = HoursContractInput(weeklyMinutes: weeklyMinutes, start: contract.startDate, end: contract.endDate)
-        let noShifts: [HoursPlannedShift] = []
-        return ContractHoursBalance.report(contract: c, sessions: inputs, planned: noShifts,
+        // Créneaux de taf de cet employeur, ou sans employeur précisé.
+        let planned: [HoursPlannedShift] = shifts
+            .filter { (s: PlannedShift) -> Bool in s.activity == .work && (s.employerUID == nil || s.employerUID == employer.uid) }
+            .map { (s: PlannedShift) -> HoursPlannedShift in HoursPlannedShift(start: s.start, end: s.end) }
+        return ContractHoursBalance.report(contract: c, sessions: inputs, planned: planned,
                                            today: now, rule: rule, calendar: calendar)
     }
 

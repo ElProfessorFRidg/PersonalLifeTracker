@@ -31,53 +31,86 @@ struct Palette {
     let warning: Color
     let warningSoft: Color
     let success: Color
-    /// Aplats de graphiques seulement (barres, ruban) : distincts aussi pour les daltoniens. Jamais pour du texte.
     let chartWork: Color
     let chartStudy: Color
     let chartErrand: Color
+    let heroWork: Color
+    let heroStudy: Color
+    let heroErrand: Color
+    let heroNeutral: Color
+    let heroOn: Color
+    let heroWorkOn2: Color
+    let heroStudyOn2: Color
+    let heroErrandOn2: Color
+    let heroNeutralOn2: Color
+    let heroWorkWell: Color
+    let heroStudyWell: Color
+    let heroErrandWell: Color
+    let heroNeutralWell: Color
+    let heroWorkFill: Color
+    let heroStudyFill: Color
+    let heroErrandFill: Color
+    let heroNeutralFill: Color
 }
 
 enum Theme {
     static let light = Palette(
-        background: Color(hex: 0xEDF0F5),
-        surface: Color(hex: 0xFFFFFF),
-        surfaceRaised: Color(hex: 0xF5F7FA),
-        fill: Color(hex: 0xE0E5EE),
-        separator: Color(hex: 0xD3D9E4),
+        background: Color(hex: 0xC6D2E6),
+        surface: Color(hex: 0xE4EBF6),
+        surfaceRaised: Color(hex: 0xF6F8FC),
+        fill: Color(hex: 0xCBD6E8),
+        separator: Color(hex: 0xC3CFE3),
         textPrimary: Color(hex: 0x101726),
-        textSecondary: Color(hex: 0x4A566C),
-        textTertiary: Color(hex: 0x5F6A7F),
-        accent: Color(hex: 0x2447B8),
+        textSecondary: Color(hex: 0x3C4860),
+        textTertiary: Color(hex: 0x3C4860),
+        accent: Color(hex: 0x1F3EA6),
         accentOn: Color(hex: 0xFFFFFF),
-        accentSoft: Color(hex: 0xDCE4FA),
-        work: Color(hex: 0x146B45),
+        accentSoft: Color(hex: 0xCBD6F6),
+        work: Color(hex: 0x115C3B),
         workSoft: Color(hex: 0xD8EEE2),
         study: Color(hex: 0x962A70),
         studySoft: Color(hex: 0xF5DEEB),
-        errand: Color(hex: 0x755400),
+        errand: Color(hex: 0x6B4C00),
         errandSoft: Color(hex: 0xF5E9C8),
-        danger: Color(hex: 0xB82828),
+        danger: Color(hex: 0xA32020),
         dangerOn: Color(hex: 0xFFFFFF),
         dangerSoft: Color(hex: 0xF9DEDC),
-        warning: Color(hex: 0x99440A),
+        warning: Color(hex: 0x8A3C06),
         warningSoft: Color(hex: 0xFAE0CC),
-        success: Color(hex: 0x146B45),
-        chartWork: Color(hex: 0x097144),
+        success: Color(hex: 0x115C3B),
+        chartWork: Color(hex: 0x066A3F),
         chartStudy: Color(hex: 0xB92786),
-        chartErrand: Color(hex: 0xAA7E0E)
+        chartErrand: Color(hex: 0x94690A),
+        heroWork: Color(hex: 0x146B45),
+        heroStudy: Color(hex: 0x962A70),
+        heroErrand: Color(hex: 0x755400),
+        heroNeutral: Color(hex: 0x34456A),
+        heroOn: Color(hex: 0xFFFFFF),
+        heroWorkOn2: Color(hex: 0xD8F0E3),
+        heroStudyOn2: Color(hex: 0xF8DFEE),
+        heroErrandOn2: Color(hex: 0xF7EBCB),
+        heroNeutralOn2: Color(hex: 0xDDE5F3),
+        heroWorkWell: Color(hex: 0x0D4A2F),
+        heroStudyWell: Color(hex: 0x6B1B4E),
+        heroErrandWell: Color(hex: 0x523A00),
+        heroNeutralWell: Color(hex: 0x233252),
+        heroWorkFill: Color(hex: 0xA5EBC7),
+        heroStudyFill: Color(hex: 0xF7B9DD),
+        heroErrandFill: Color(hex: 0xF3D383),
+        heroNeutralFill: Color(hex: 0xC3D1EE)
     )
     static let dark = Palette(
-        background: Color(hex: 0x0E131D),
-        surface: Color(hex: 0x182030),
-        surfaceRaised: Color(hex: 0x212B3E),
-        fill: Color(hex: 0x2A3449),
-        separator: Color(hex: 0x2E384C),
+        background: Color(hex: 0x0A0F19),
+        surface: Color(hex: 0x1A2437),
+        surfaceRaised: Color(hex: 0x2A3853),
+        fill: Color(hex: 0x33425F),
+        separator: Color(hex: 0x2F3D59),
         textPrimary: Color(hex: 0xEEF2FA),
-        textSecondary: Color(hex: 0xA9B4C9),
-        textTertiary: Color(hex: 0x909CB4),
+        textSecondary: Color(hex: 0xB4BFD3),
+        textTertiary: Color(hex: 0xB4BFD3),
         accent: Color(hex: 0x93ABFF),
         accentOn: Color(hex: 0x0A1230),
-        accentSoft: Color(hex: 0x22305C),
+        accentSoft: Color(hex: 0x2A3A6E),
         work: Color(hex: 0x5FCD96),
         workSoft: Color(hex: 0x173B2C),
         study: Color(hex: 0xF09ACF),
@@ -91,21 +124,38 @@ enum Theme {
         warningSoft: Color(hex: 0x48290F),
         success: Color(hex: 0x5FCD96),
         chartWork: Color(hex: 0x25B16B),
-        chartStudy: Color(hex: 0xD7429E),
-        chartErrand: Color(hex: 0xC68A10)
+        chartStudy: Color(hex: 0xE35CB0),
+        chartErrand: Color(hex: 0xC68A10),
+        heroWork: Color(hex: 0x16603F),
+        heroStudy: Color(hex: 0x7A2A60),
+        heroErrand: Color(hex: 0x6B4D0A),
+        heroNeutral: Color(hex: 0x2C3B59),
+        heroOn: Color(hex: 0xFFFFFF),
+        heroWorkOn2: Color(hex: 0xCFEBDC),
+        heroStudyOn2: Color(hex: 0xF3D3E6),
+        heroErrandOn2: Color(hex: 0xF2E2B8),
+        heroNeutralOn2: Color(hex: 0xD3DCEC),
+        heroWorkWell: Color(hex: 0x0C4029),
+        heroStudyWell: Color(hex: 0x551A42),
+        heroErrandWell: Color(hex: 0x493404),
+        heroNeutralWell: Color(hex: 0x1B2740),
+        heroWorkFill: Color(hex: 0x8FE3B8),
+        heroStudyFill: Color(hex: 0xF2A6D2),
+        heroErrandFill: Color(hex: 0xEFCB72),
+        heroNeutralFill: Color(hex: 0xAFC0E4)
     )
     static let amoled = Palette(
         background: Color(hex: 0x000000),
-        surface: Color(hex: 0x0C0F15),
-        surfaceRaised: Color(hex: 0x151A23),
-        fill: Color(hex: 0x1C222D),
-        separator: Color(hex: 0x1F2631),
+        surface: Color(hex: 0x121926),
+        surfaceRaised: Color(hex: 0x1F2A40),
+        fill: Color(hex: 0x2B3851),
+        separator: Color(hex: 0x263249),
         textPrimary: Color(hex: 0xEEF2FA),
-        textSecondary: Color(hex: 0xA3AEC4),
-        textTertiary: Color(hex: 0x8490A8),
+        textSecondary: Color(hex: 0xB4BFD3),
+        textTertiary: Color(hex: 0xB4BFD3),
         accent: Color(hex: 0x93ABFF),
         accentOn: Color(hex: 0x0A1230),
-        accentSoft: Color(hex: 0x141D3D),
+        accentSoft: Color(hex: 0x1E2B58),
         work: Color(hex: 0x5FCD96),
         workSoft: Color(hex: 0x0F2A1F),
         study: Color(hex: 0xF09ACF),
@@ -119,13 +169,31 @@ enum Theme {
         warningSoft: Color(hex: 0x301A09),
         success: Color(hex: 0x5FCD96),
         chartWork: Color(hex: 0x25B16B),
-        chartStudy: Color(hex: 0xD7429E),
-        chartErrand: Color(hex: 0xC68A10)
+        chartStudy: Color(hex: 0xE35CB0),
+        chartErrand: Color(hex: 0xC68A10),
+        heroWork: Color(hex: 0x16603F),
+        heroStudy: Color(hex: 0x7A2A60),
+        heroErrand: Color(hex: 0x6B4D0A),
+        heroNeutral: Color(hex: 0x2C3B59),
+        heroOn: Color(hex: 0xFFFFFF),
+        heroWorkOn2: Color(hex: 0xCFEBDC),
+        heroStudyOn2: Color(hex: 0xF3D3E6),
+        heroErrandOn2: Color(hex: 0xF2E2B8),
+        heroNeutralOn2: Color(hex: 0xD3DCEC),
+        heroWorkWell: Color(hex: 0x0C4029),
+        heroStudyWell: Color(hex: 0x551A42),
+        heroErrandWell: Color(hex: 0x493404),
+        heroNeutralWell: Color(hex: 0x1B2740),
+        heroWorkFill: Color(hex: 0x8FE3B8),
+        heroStudyFill: Color(hex: 0xF2A6D2),
+        heroErrandFill: Color(hex: 0xEFCB72),
+        heroNeutralFill: Color(hex: 0xAFC0E4)
     )
     static func palette(_ mode: ThemeMode) -> Palette { switch mode { case .light: return light; case .dark: return dark; case .amoled: return amoled } }
     enum Radius {
         static let small: CGFloat = 8
         static let medium: CGFloat = 14
+        static let group: CGFloat = 18
         static let large: CGFloat = 22
         static let sheet: CGFloat = 28
         static let pill: CGFloat = 999

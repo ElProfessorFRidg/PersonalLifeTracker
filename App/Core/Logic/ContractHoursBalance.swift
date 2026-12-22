@@ -23,7 +23,7 @@ struct HoursSessionInput: Equatable {
     }
 }
 
-/// Un créneau planifié (106.2). Liste vide pour l'instant côté écran.
+/// Un créneau planifié (106.2).
 struct HoursPlannedShift: Equatable {
     let start: Date
     let end: Date

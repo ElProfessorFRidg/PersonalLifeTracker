@@ -39,3 +39,12 @@ fonctions et propriétés privées aux fichiers. Relis chaque fichier une fois �
 - `Formatting.formatter(pattern, calendar:)` : formateur réutilisé, jamais `DateFormatter()` dans une vue.
 - Graphiques : `tone.chart(palette)` ou `palette.chartWork/chartStudy/chartErrand` (contrôlées pour les daltoniens). `palette.work/study/errand` pour texte et icônes.
 - `PLTEmptyState` : une ligne, `message` seulement si indispensable.
+
+## Direction visuelle (22/12, demande d'Aubin) : à suivre partout
+Référence : `design/reviews/2026-12-22-refonte/05-prototype/` (PNG et spec.md). Sombre d'abord, jamais de fond blanc, relief en trois niveaux.
+- `PLTHeroScreen(title:isRoot:tone:) { bandeau } content: { groupes } bar: { action }` remplace `PLTScreen` dès qu'un écran a une réponse principale. Omettre `bar` s'il n'y a rien à faire. Ne jamais passer un `bar` qui peut être vide.
+- Dans le bandeau : `PLTHeroCaption` (contexte), `PLTHeroFigure(valeur, suffix:, size:)` (le chiffre), `PLTGauge` ou `PLTSegmentBar`. Boutons simples = `Button` sans style. Bouton icône = `PLTHeroIcon` avec `.buttonStyle(.plain)`.
+- Tonalité : `.work` vert, `.study` prune, `.errand` ocre, `.neutral` si aucune activité.
+- Groupes : `PLTSectionHeader` puis `PLTListGroup` ou `PLTCard` ; `raised: true` pour LE groupe mis en avant (un seul). 2 à 4 zones par écran.
+- `PLTRow` : valeur à droite, icône seulement si elle aide ; avec une tonalité d'activité elle devient une barre de couleur ; `isValuePlaceholder: true` pour une valeur grisée.
+- `PLTChoiceButton` (deux réponses), `PLTTwinFigures` (deux chiffres), `HourRibbon(planned:conflicts:showsAxis:)`.

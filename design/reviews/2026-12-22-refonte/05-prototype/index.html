@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Personal Life Tracker, prototype</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+/* Sombre : thème de référence */
+.phone{--bg:#0A0F19;--sf:#1A2437;--rs:#2A3853;--fl:#33425F;--sep:#2F3D59;
+--t1:#EEF2FA;--t2:#B4BFD3;--ac:#93ABFF;--acOn:#0A1230;--acSoft:#2A3A6E;
+--work:#5FCD96;--study:#F09ACF;--errand:#EDBA52;--warn:#FFA465;--dan:#FF8A81;
+--cw:#25B16B;--cs:#E35CB0;--ce:#C68A10;
+--hw:#16603F;--hs:#7A2A60;--he:#6B4D0A;--hn:#2C3B59;--hOn:#FFFFFF;--hw2:#CFEBDC;--hs2:#FBDDEF;--he2:#F8E6BD;--hn2:#D3DCEC;
+--hBtn:#0C4029;--hTrack:#0C4029;--hFill:#8FE3B8;--nBtn:#1B2740;--nFill:#AFC0E4;
+--sgT:#1A2437;--sgO:#3A4B6E;--mapL:#1F2B42;--mapR:#33425F;--mapW:#1D4463;--mapB:#263450}
+.phone.light{--bg:#C6D2E6;--sf:#E4EBF6;--rs:#F6F8FC;--fl:#CBD6E8;--sep:#C3CFE3;
+--t1:#101726;--t2:#3C4860;--ac:#1F3EA6;--acOn:#FFFFFF;--acSoft:#CBD6F6;
+--work:#115C3B;--study:#962A70;--errand:#6B4C00;--warn:#8A3C06;--dan:#A32020;
+--cw:#097144;--cs:#B92786;--ce:#94690A;
+--hw:#146B45;--hs:#962A70;--he:#755400;--hn:#34456A;--hw2:#D8F0E3;--hs2:#FCE3F2;--he2:#FBEBC6;--hn2:#DDE5F3;
+--hBtn:#0D4A2F;--hTrack:#0D4A2F;--hFill:#A5EBC7;--nBtn:#233252;--nFill:#C3D1EE;
+--sgT:#E4EBF6;--sgO:#F6F8FC;--mapL:#D5DFEE;--mapR:#F6F8FC;--mapW:#9CC3E0;--mapB:#C3CFE3}
+body{background:#05070C;color:#DCE3F0;font:17px/1.3 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;padding:32px}
+body>h1{font-size:28px;margin-bottom:24px}
+#wall{display:flex;flex-wrap:wrap;gap:40px 32px}
+figure{width:390px}figcaption{font-size:15px;color:#A9B4C9;margin-bottom:10px}
+.phone{position:relative;width:390px;height:844px;overflow:hidden;background:var(--bg);color:var(--t1);display:flex;flex-direction:column;font-size:17px;line-height:22px;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:inherit;cursor:pointer}
+button:active{opacity:.75}button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:-3px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+svg.i.s{width:14px;height:14px;stroke-width:2.6}
+.nw{white-space:nowrap}
+.scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.status{position:absolute;top:0;left:0;right:0;height:50px;padding:16px 30px 0;display:flex;justify-content:space-between;font-weight:600;font-size:16px;z-index:5;color:var(--hOn);pointer-events:none}
+.bat{width:26px;height:13px;border:1.5px solid;border-radius:4px;padding:1.5px;margin-top:4px}.bat:before{content:"";display:block;width:68%;height:100%;background:currentColor;border-radius:1.5px}
+/* zone 1 : bloc principal, pleine largeur, couleur de l'activité */
+.hero{background:var(--hw);color:var(--hOn);--h2:var(--hw2);padding:50px 16px 18px;border-radius:0 0 22px 22px}
+.hero.n{background:var(--hn);--h2:var(--hn2);--hBtn:var(--nBtn);--hTrack:var(--nBtn);--hFill:var(--nFill)}
+.hero .sub{color:var(--h2)}
+.top{display:flex;align-items:center;min-height:44px;gap:4px}.top .g{flex:1}
+.top h2{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.3px}
+.top .date{font-size:15px;font-weight:600;color:var(--h2)}
+.ib{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:22px}
+.top>.ib:last-child{margin-right:-10px}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px}
+.nav b{font-weight:600}.nav .bk{display:flex;align-items:center;gap:5px;min-height:44px;justify-self:start;margin-left:-4px;padding-right:8px}.nav .r{justify-self:end;margin-right:-10px;display:flex}
+.who{display:flex;align-items:center;gap:7px;min-height:44px;font-weight:600;font-size:20px;line-height:25px}
+.xxl{font-size:76px;line-height:78px;font-weight:700;letter-spacing:-3px;white-space:nowrap}
+.xl{font-size:54px;line-height:58px;font-weight:700;letter-spacing:-1.8px;white-space:nowrap}
+.xl small{font-size:22px;letter-spacing:-.2px;font-weight:600;color:var(--h2);margin-left:6px}
+.lg{font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.8px;white-space:nowrap}
+.sub{font-size:15px;line-height:20px;color:var(--t2)}
+.gauge{height:14px;border-radius:7px;background:var(--hTrack);position:relative;overflow:hidden;margin:10px 0 8px}
+.gauge i{position:absolute;inset:0 auto 0 0;background:var(--hFill);border-radius:7px 0 0 7px}
+.gauge em{position:absolute;top:0;bottom:0;border:2px dashed var(--hFill);border-left:0;border-radius:0 7px 7px 0}
+.gauge u{position:absolute;top:0;bottom:0;width:3px;background:var(--t1)}.hero .gauge u{background:#fff}
+.grp .gauge{--hTrack:var(--fl);--hFill:var(--cw)}
+.ends{display:flex;justify-content:space-between;gap:8px;font-size:15px;line-height:20px}.ends b{font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bt{min-height:50px;border-radius:14px;padding:6px 14px;font-weight:600;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px;line-height:21px}
+.bt.p{background:var(--ac);color:var(--acOn)}.bt.s{background:var(--acSoft);color:var(--t1)}.bt.h{background:var(--hBtn);color:var(--hOn)}
+.bt.o{border:2px solid var(--ac);color:var(--ac)}.bt.f{background:var(--fl);color:var(--t1)}
+.bt.big{flex-direction:column;gap:0;min-height:58px}.bt.big b{font-size:21px;line-height:25px;font-weight:700}.bt.big span{font-size:14px;line-height:18px;font-weight:500}
+.lk{min-height:44px;color:var(--ac);font-weight:600;display:inline-flex;align-items:center;gap:6px}
+/* zone 2 et suivantes */
+.body{padding:16px 16px 24px;display:flex;flex-direction:column;gap:20px}
+.sec>h3{font-size:20px;line-height:25px;font-weight:700;letter-spacing:-.2px}
+.sh{display:flex;justify-content:space-between;align-items:center;min-height:30px;margin-bottom:6px;padding:0 2px}.sh .lk{margin:-9px 0;font-size:16px}
+.sh .sub{white-space:nowrap}
+.grp{background:var(--sf);border-radius:18px;overflow:hidden}.grp.r{background:var(--rs)}.pad{padding:14px 16px}
+.row{display:flex;align-items:center;width:100%;min-height:50px;padding:7px 16px;gap:10px;position:relative}
+.row+.row:before,.row.l:before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--sep)}
+.row .k{flex:1;min-width:0}.row .k .sub{display:block}.row .v{font-weight:600;white-space:nowrap;text-align:right}.row .v .sub{display:block;font-weight:400}
+.row svg.s{color:var(--t2)}.gh{color:var(--t2);font-weight:400!important}
+.grp.r .row:before{background:var(--fl)!important}
+.stat{padding:12px 16px}.stat b{display:block;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.6px;white-space:nowrap}
+.split{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--sep)}.split>*+*{border-left:1px solid var(--sep)}
+.dock{background:var(--sf);padding:12px 16px;border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--sep);z-index:2}.dock.r{background:var(--rs)}
+.dock .bt.w{width:100%}.dock .links{display:flex;justify-content:space-around;margin:4px 0 -8px}
+.q{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-height:44px}.q b{font-weight:600;line-height:20px}.q b .sub{display:block;font-weight:400}
+.tabs{height:83px;background:var(--sf);display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 26px;box-shadow:0 -1px 0 var(--sep);z-index:3;flex:none}
+.dock+.tabs{box-shadow:0 -1px 0 var(--sep)}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;line-height:13px;font-weight:500;color:var(--t2);min-height:56px}
+.tabs button.on{color:var(--ac);font-weight:700}.tabs svg.i{width:24px;height:24px}
+.toast{position:absolute;left:12px;right:12px;bottom:95px;background:var(--t1);color:var(--bg);border-radius:14px;display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 16px;z-index:9;font-weight:500}
+.toast button{min-height:44px;padding:0 12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* ruban, blocs */
+.rib{position:relative;height:34px;border-radius:8px;background:var(--fl);overflow:hidden}
+.bk1{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--c)}
+.bk1.plan{background:none;border:2px solid var(--c)}.bk1.dbt{background:none;border:2px dashed var(--c)}
+.bk1.hat{background:repeating-linear-gradient(-45deg,var(--warn) 0 4px,transparent 4px 8px);border:2px solid var(--warn)}
+.nowm{position:absolute;top:0;bottom:0;width:3px;background:var(--t1)}
+.ax{position:relative;height:16px;font-size:12px;line-height:16px;color:var(--t2);margin-top:4px}.ax span{position:absolute;transform:translateX(-50%)}.ax span:first-child{transform:none}.ax span:last-child{transform:translateX(-100%)}
+.cw{--c:var(--cw)}.cs{--c:var(--cs)}.ce{--c:var(--ce)}
+.bar4{width:5px;align-self:stretch;min-height:30px;border-radius:3px;background:var(--c);flex:none;margin:3px 0}
+/* planning */
+.wk{display:flex;align-items:center;justify-content:space-between}.wk b{font-size:18px;font-weight:700}
+.day{display:grid;grid-template-columns:42px 1fr 122px;gap:9px;align-items:center;width:100%;min-height:47px;padding:4px 12px;position:relative}
+.dayw+.dayw{border-top:1px solid var(--sep)}
+.dayw.today,.dayw.open{background:var(--rs)}
+.day .d{font-size:13px;line-height:15px;color:var(--t2)}.day .d b{display:block;font-size:19px;line-height:21px;color:var(--t1)}
+.day .rib{height:28px}.day.off{color:var(--t2)}
+.day .h{font-size:15px;line-height:19px;font-weight:600;white-space:nowrap}.day .h .sub{display:block;font-size:13px;line-height:16px;font-weight:500}
+.day.off .h{font-weight:400}
+.conf{color:var(--warn)!important;font-weight:600!important}
+.det{padding:2px 0 12px}.det .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px 0}.det .bt{min-height:44px;font-size:15px;padding:4px}
+.det .row{min-height:46px;padding:4px 12px}.det .row:before{background:var(--fl)!important;left:12px!important}
+.tf{background:var(--fl);border-radius:10px;min-width:70px;min-height:44px;display:inline-grid;place-items:center;font-weight:600;margin-left:6px}
+.strip{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:10px;background:var(--hBtn);border-radius:12px;padding:6px 12px;font-weight:600;font-size:16px}.strip .g{flex:1}
+.hat0{width:22px;height:22px;border-radius:5px;border:2px solid #FFB37D;background:repeating-linear-gradient(-45deg,#FFB37D 0 3px,transparent 3px 6px);flex:none}
+/* segments */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sgT);border-radius:12px;padding:3px}
+.seg button{min-height:44px;border-radius:10px;text-align:center;font-weight:600;font-size:16px;color:var(--t2)}.seg button.on{background:var(--sgO);color:var(--t1)}
+.hero .seg{background:var(--hBtn)}.hero .seg button{color:var(--h2)}.hero .seg button.on{background:#fff;color:#101726}
+.per{display:flex;align-items:center;justify-content:space-between;margin:4px -10px -4px}.per b{font-weight:600}
+/* graphique */
+.chart{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;height:174px;padding:12px 14px}
+.chart>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:13px;line-height:16px;color:var(--t2)}
+.chart .n{font-weight:600;color:var(--t1);margin-bottom:4px;white-space:nowrap;letter-spacing:-.4px}
+.chart .b{width:100%;background:var(--cw);border-radius:6px 6px 0 0}.chart .b.pl{background:none;border:2px dashed var(--cw);border-bottom:0}.chart .b.pl+.b{border-radius:0}
+.chart .z{width:100%;height:3px;background:var(--fl);border-radius:2px}
+.chart .x{margin-top:6px}.chart .on .x{color:var(--t1);font-weight:700}
+/* ticket */
+.tk{background:var(--rs);border-radius:18px 18px 0 0;padding-top:4px}.tk .row{min-height:46px}.tk .row:before{background:var(--fl)!important}
+.tk .sum{border-top:2px dashed var(--t2);margin-top:2px}.tk .sum:before{display:none}.tk .sum .k,.tk .sum .v{font-weight:700}.tk .sum .v{font-size:22px}
+.tk .row.net{background:var(--hw);color:#fff;min-height:58px;border:0}.tk .net .k{font-weight:600}.tk .net .v{font-size:26px}
+.zig{height:9px;background:conic-gradient(from 135deg at 50% 0,var(--hw) 90deg,transparent 0) 0 0/14px 9px;transform:scaleY(1)}
+.ed{border-bottom:2px solid var(--ac);padding-bottom:1px}
+/* carte */
+.map{position:relative;display:block;width:100%}.maph{position:absolute;top:50px;left:16px;right:16px;color:var(--t1)}
+.maph .ib,.maph .bk,.maph h2{background:var(--sf);box-shadow:0 0 0 1px var(--sep)}.maph h2{border-radius:22px;padding:5px 16px;font-size:22px}.maph .bk{border-radius:22px;padding:0 14px 0 8px;margin:0!important}.maph .ib:last-child{margin:0}.maph .r{margin:0}
+.lb{font-size:13px;font-weight:700;fill:var(--t1);paint-order:stroke;stroke:var(--mapL);stroke-width:4px}
+.lift{margin-top:-24px;position:relative;border-radius:22px;padding-top:16px}
+/* recherche */
+.top .srch{flex:1;min-width:0;width:auto}.srch{display:flex;align-items:center;gap:10px;min-height:50px;border-radius:14px;background:var(--hBtn);padding:0 14px;color:var(--h2);width:100%}
+.srch input{flex:1;min-width:0;background:none;border:0;font:inherit;color:#fff;height:50px;outline:0}.srch input::placeholder{color:var(--h2);opacity:1}
+.srch:focus-within{box-shadow:0 0 0 2px var(--nFill)}
+.kb{background:var(--rs);padding:8px 4px 34px;display:grid;gap:9px;flex:none;border-top:1px solid var(--sep)}.kb div{display:flex;gap:6px;justify-content:center}
+.kb button{background:var(--fl);border-radius:7px;height:44px;flex:0 0 33px;text-align:center;font-size:22px}.kb button.wd{flex:1;font-size:16px}
+.kb.num{padding:8px 6px 34px;gap:6px}.kb.num button{flex:1;height:48px;font-size:25px;display:grid;place-items:center}.kb.num button.nob{background:none}
+/* session */
+.tm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.tm button{background:var(--hBtn);border-radius:14px;padding:10px 14px;min-height:96px}
+.tm .lab{font-size:15px;color:var(--h2)}.tm .t{font-size:38px;line-height:44px;font-weight:700;letter-spacing:-1px;white-space:nowrap}.tm .t.w{font-size:25px}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ch button{background:var(--sf);border-radius:14px;padding:12px 14px;border:2px solid transparent;min-height:70px}.ch button.on{background:var(--rs);border-color:var(--ac)}
+.ch b{display:flex;justify-content:space-between;align-items:center;font-size:24px;line-height:30px;font-weight:700}.ch svg{color:var(--ac)}
+.hero.dbt{background:var(--sf);color:var(--t1);--h2:var(--t2);--hBtn:var(--rs)}
+/* listes à cocher */
+.ck{width:28px;height:28px;border-radius:8px;border:2px solid var(--t2);display:grid;place-items:center;flex:none}.done .ck{background:var(--cw);border-color:var(--cw);color:var(--acOn)}.light .done .ck{color:#fff}
+.done{color:var(--t2)}
+.seg5{display:grid;grid-auto-flow:column;gap:5px;height:14px;margin:10px 0 4px}.seg5 i{background:var(--hTrack);border-radius:4px}.seg5 i.on{background:var(--hFill)}
+.fld{display:flex;align-items:center;background:var(--fl);border-radius:14px;min-height:50px;padding:0 6px 0 16px}.fld input{flex:1;min-width:0;background:none;border:0;font:inherit;color:var(--t1);height:50px;outline:0}.fld input::placeholder{color:var(--t2);opacity:1}
+.blk{display:flex;gap:6px;height:58px}.blk div{border:2px solid var(--cw);border-radius:10px;padding:7px 10px;font-size:14px;line-height:19px;white-space:nowrap;overflow:hidden}.blk b{display:block;font-size:16px}
+.mini{width:92px;height:8px;border-radius:4px;background:var(--fl);overflow:hidden}.mini i{display:block;height:100%;background:var(--cw)}
+.rng{height:6px;border-radius:3px;background:var(--fl);position:relative;flex:1}.rng i{position:absolute;left:0;top:0;bottom:0;width:26%;background:var(--ac);border-radius:3px}.rng u{position:absolute;left:26%;top:-11px;width:28px;height:28px;margin-left:-14px;border-radius:14px;background:#fff;box-shadow:0 1px 4px #0006}
+.rel{display:inline-flex;align-items:flex-end;gap:3px;margin-right:8px}.rel i{width:5px;background:var(--work);border-radius:2px}
+/* 200 % */
+.ax200 .status{font-size:16px}
+.ax200 .hero .date{font-size:26px;line-height:32px;white-space:normal}.ax200 .top{align-items:flex-start}.ax200 .who{font-size:32px;line-height:38px;padding:6px 0}
+.ax200 .xxl{font-size:86px;line-height:90px;letter-spacing:-4.5px}.ax200 .ends{font-size:30px;line-height:36px;flex-direction:column;gap:0}
+.ax200 .bt{font-size:34px;line-height:40px;min-height:66px;padding:12px}.ax200 .two{grid-template-columns:1fr}.ax200 .bt.big b{font-size:38px;line-height:44px}.ax200 .bt.big span{font-size:30px;line-height:36px}
+.ax200 .q{flex-direction:column;align-items:flex-start;font-size:34px;margin:0 0 10px}.ax200 .q b{line-height:42px}.ax200 .q .sub,.ax200 .sub{font-size:30px;line-height:36px}.ax200 .lk{font-size:34px;line-height:40px;min-height:54px}
+.ax200 .sec>h3,.ax200 .sh h3{font-size:36px;line-height:42px}.ax200 .xl{font-size:62px;line-height:70px}.ax200 .xl small{display:block;font-size:34px;line-height:40px;margin:0}
+.ax200 .split{grid-template-columns:1fr}.ax200 .split>*+*{border-left:0;border-top:1px solid var(--sep)}.ax200 .stat b{font-size:46px;line-height:54px}
+.ax200 .row{font-size:34px;line-height:41px;flex-wrap:wrap;padding:12px 16px}.ax200 .row .k{flex:1 1 100%}.ax200 .row .v{white-space:normal;text-align:left;flex:1}.ax200 .lg{font-size:46px;line-height:54px;white-space:normal}
+.ax200 .sh{flex-wrap:wrap}.ax200 .ribbox{display:none}
+@media(prefers-reduced-motion:no-preference){.toast{animation:up .2s ease-out}@keyframes up{from{transform:translateY(16px);opacity:0}}}
+</style></head><body>
+<h1>Personal Life Tracker, haute fidélité</h1><div id="wall"></div>
+<script>
+const N=' ',P={
+home:'<path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.7" r="2.3"/>',bars:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',
+grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+r:'<path d="m9 5 7 7-7 7"/>',l:'<path d="m15 5-7 7 7 7"/>',d:'<path d="m5 9 7 7 7-7"/>',u:'<path d="m5 15 7-7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+set:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>',
+share:'<path d="M12 15V4M8 7.5 12 4l4 3.500M6 11H5v9h14v-9h-1"/>',eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+cam:'<path d="M4 8h3.500L9 5.500h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.3"/>',find:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
+stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',pause:'<path d="M8.5 6v12M15.5 6v12" stroke-width="3.5"/>',play:'<path d="M8 5.500v13l10.5-6.500z" fill="currentColor"/>',ok:'<path d="m5 12.5 4.5 4.500L19 7.5"/>',del:'<path d="M9 6h11v12H9l-6-6zM12 9.500l5 5M17 9.500l-5 5"/>'};
+const I=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const d=m=>m<60?m+N+'min':Math.floor(m/60)+N+'h'+N+String(m%60).padStart(2,'0');
+const eu=v=>v.toFixed(2).replace('.',',')+N+'€',pay=m=>m/60*12*.79;
+// Une seule source pour tous les totaux. Les 25 min d'hier n'y entrent qu'une fois confirmées.
+const T=s=>{const add=s.ans==='pleine'?60:s.ans==='exacte'?25:0,st=s.st||'run',run=st==='run'||st==='stop'?68:0,td=st==='run'?176:st==='stop'?68:180;const wk=581+run+add,mo=761+run+add;return{run,rem:td-run,st,add,wk,mo,prev:581+td+180+add,fin:761+td+360+add}};
+const dash='<span class="nw">';
+const row=(k,v='',o={})=>`<button class="row ${o.c||''}" ${o.a?`data-a="${o.a}"`:''}><span class="k">${k}${o.sub?`<span class="sub ${o.sc||''}">${o.sub}</span>`:''}</span>${v!==''?`<span class="v ${o.g?'gh':''}">${v}</span>`:''}${o.n?'':I(o.i||'r','s')}</button>`;
+const sec=(t,b,r='')=>`<section class="sec"><div class="sh"><h3>${t}</h3>${r}</div>${b}</section>`;
+const grp=(x,c='')=>`<div class="grp ${c}">${x}</div>`;
+const ib=(i,l,a='')=>`<button class="ib" aria-label="${l}" ${a?`data-a="${a}"`:''}>${I(i)}</button>`;
+const rib=(b,f=6,t=24,now)=>{const x=h=>((h-f)/(t-f)*100).toFixed(2);return`<div class="rib">${b.map(e=>`<i class="bk1 ${e[2]} ${e[3]||''}" style="left:${x(e[0])}%;width:${(x(e[1])-x(e[0])).toFixed(2)}%"></i>`).join('')}${now?`<i class="nowm" style="left:${x(now)}%"></i>`:''}</div>`};
+const axis=(a,f,t)=>`<div class="ax" aria-hidden="true">${a.map(h=>`<span style="left:${(h-f)/(t-f)*100}%">${h}</span>`).join('')}</div>`;
+const gauge=(v,max,plan=0,mark=0)=>{const p=x=>Math.min(100,x/max*100);return`<div class="gauge"><i style="width:${p(v)}%"></i>${plan>v?`<em style="left:${p(v)}%;width:${p(plan)-p(v)}%"></em>`:''}${mark?`<u style="left:${p(mark)}%"></u>`:''}</div>`};
+const nav=(b,t,r='',a='')=>`<div class="nav"><button class="bk" data-a="${a}">${I('l')}${b}</button><b>${t}</b><span class="r">${r}</span></div>`;
+const tabs=o=>`<nav class="tabs">${[['home','Accueil'],['cal','Planning'],['pin','Lieux'],['bars','Stats'],['grid','Outils']].map(([i,l],k)=>`<button class="${k===o?'on':''}" data-a="tab:${k}" ${k===o?'aria-current="page"':''}>${I(i)}${l}</button>`).join('')}</nav>`;
+const out=(s,scr,dock,tab)=>`<div class="scroll">${scr}</div>${dock||''}${tab>=0?tabs(tab):''}${s.toast?`<div class="toast" role="status"><span>${s.toast}</span><button data-a="undo">Annuler</button></div>`:''}`;
+const ques=(c)=>`<div class="q"><b>Hier, 12:04 à 12:29<span class="sub">pas compté</span></b><button class="lk" data-a="go:sess">Corriger</button></div><div class="two"><button class="bt big ${c}" data-a="ans:pleine"><b>1${N}h${N}00</b><span>pleine</span></button><button class="bt big ${c}" data-a="ans:exacte"><b>25${N}min</b><span>exacte</span></button></div>`;
+
+const S={
+home(s){const t=T(s),st=s.st||'run',ax=s.ax;const top=`<div class="top"><span class="date g">${ax?'Mer. 23 déc.':'Mercredi 23 décembre'}</span>${ib('plus','Ajouter')}${ib('set','Réglages')}</div>`;
+let hero,dock='',mid='';
+if(st==='run')hero=`<div class="hero">${top}<button class="who" data-a="go:run">Taf, Marché du Canal ${I('r','s')}</button><div class="xxl">1:08:24</div>${gauge(68,176)}<div class="ends"><span class="sub">depuis <b>18:04</b></span><span class="sub">reste <b class="nw">1${N}h${N}48</b></span><span class="sub">fin <b>21:00</b></span></div><div class="two" style="margin-top:12px"><button class="bt h" data-a="stop">${I('stop')}Arrêter</button><button class="bt h" data-a="go:run">Corriger</button></div></div>`;
+if(st==='idle')hero=`<div class="hero n">${top}<div class="who">Rien en cours</div><div class="xxl">18:00</div><div class="ends" style="margin-top:6px"><span class="sub">Taf ce soir, jusqu’à <b>21:00</b></span><span class="sub">dans <b class="nw">3${N}h${N}40</b></span></div></div>`;
+if(st==='stop')hero=`<div class="hero n">${top}<div class="who">Rien en cours</div><div class="xxl">${d(68)}</div><div class="ends" style="margin-top:6px"><span class="sub">Taf terminé, <b>18:04</b> à <b>19:12</b></span></div></div>`;
+if(st==='deny')hero=`<div class="hero n">${top}<div class="who">Taf prévu, pas démarré</div><div class="xxl">18:00</div><div class="ends" style="margin-top:6px"><span class="sub">Marché du Canal, jusqu’à <b>21:00</b></span></div></div>`;
+if(st==='first')return out(s,`<div class="hero n">${top}<div class="who">Rien en cours</div><div class="xl">0 sur 5<small>réglés</small></div><div class="seg5">${'<i></i>'.repeat(5)}</div></div><div class="body">${sec('À régler',grp(row('Localisation','À autoriser')+row('Notifications','À autoriser')+row('Heures du contrat','À renseigner',{g:1})+row('Taux horaire brut',`12,51${N}€`,{g:1})+row('Planning','À importer',{g:1}),'r'))}</div>`,`<div class="dock"><button class="bt p w" data-a="tab:2">Ajouter ton lieu de taf</button><div class="links"><button class="lk">Démarrer sans lieu</button></div></div>`,0);
+const q=!s.ans;
+if(st==='run'&&q&&!ax)dock=`<div class="dock r" style="padding-top:14px">${ques('p')}</div>`;
+if(st==='idle'||st==='stop')dock=`<div class="dock"><button class="bt p w" data-a="start">${I('play')}Démarrer au Marché du Canal</button><div class="links"><button class="lk">Autre</button></div></div>`;
+if(st==='deny')dock=`<div class="dock"><button class="bt p w" data-a="start">${I('play')}Démarrer à 18:00</button><div class="links"><button class="lk">Autre heure</button><button class="lk">Pas venu</button></div></div>`;
+if(st==='deny')mid+=grp(`<div class="row"><span class="k" style="font-weight:600;color:var(--warn)">Localisation refusée</span><button class="bt f" style="min-height:44px">Autoriser</button></div>`,'r');
+if(q&&(st!=='run'||ax))mid+=grp(`<div class="pad">${ques(ax?'p':'o')}</div>`,'r');
+const wk=grp(`<button data-a="tab:3" style="display:block;width:100%" class="pad"><div class="ends" style="align-items:baseline"><span class="xl" style="font-size:${ax?62:38}px;line-height:${ax?70:44}px">${d(t.wk)}<small style="color:var(--t2);font-size:${ax?34:19}px">/ 13${N}h</small></span><span class="sub">${t.wk<780?`reste <b class="nw">${d(780-t.wk)}</b>`:'atteintes'}</span></div>${gauge(t.wk,1000,t.prev,780)}<div class="sub">prévu dimanche <b class="nw">${d(t.prev)}</b></div></button><div class="split"><button class="stat" data-a="stats:mois"><span class="sub">Décembre</span><b>${d(t.mo)}</b></button><button class="stat" data-a="stats:paie"><span class="sub">Net estimé</span><b>≈${N}${eu(pay(t.mo))}</b></button></div>`);
+const next=grp(`<button class="row cw" data-a="tab:1" style="min-height:66px"><i class="bar4"></i><span class="k"><b class="lg" style="font-size:${ax?40:22}px;line-height:${ax?46:27}px;letter-spacing:-.4px">Ven. 25, 18:00 à 21:00</b><span class="sub">férié, aucun conflit</span></span>${I('r','s')}</button>`);
+const now=st==='idle'?14.33:19.2,b=[[10.53,11.2,'ce']];if(st==='run')b.push([18.07,19.2,'cw'],[19.2,21,'cw','plan']);else if(st==='stop')b.push([18.07,19.2,'cw']);else b.push([18,21,'cw','plan']);
+const today=grp(`<div class="pad ribbox" style="padding-bottom:6px">${rib(b,6,24,now)}${axis([6,9,12,15,18,21,24],6,24)}</div>${st==='run'?`<button class="row cw" data-a="go:run"><i class="bar4"></i><span class="k">Taf<span class="sub">depuis 18:04</span></span><span class="v">${d(68)}</span>${I('r','s')}</button>`:''}<button class="row l ce"><i class="bar4"></i><span class="k">Courses<span class="sub">10:32 à 11:12</span></span><span class="v">40${N}min</span>${I('r','s')}</button>`);
+const sav=grp(row('Conflit lun. 4 janvier',`2${N}h${N}00`,{a:'conf'})+row('Sauvegarde','Jamais faite'));
+return out(s,hero+`<div class="body">${mid}${sec('Cette semaine',wk)}${sec('Prochain taf',next)}${sec('Aujourd’hui',today,'<button class="lk">Tout voir</button>')}${sec('À savoir',sav,'<button class="lk">Tout voir</button>')}</div>`,dock,0)},
+
+plan(s){const w=s.w||0,t=T(s),W=[
+{n:'21 au 27 décembre',tot:t.prev,done:t.wk,dd:[['lun',21,'9:58 à 14:58','',[[9.97,14.97,'cw']]],['mar',22,'16:19 à 21:00',s.ans?`et ${s.ans==='pleine'?'12:00 à 13:00':'12:04 à 12:29'}`:`25${N}min à confirmer`,[[s.ans==='pleine'?12:12.07,s.ans?(s.ans==='pleine'?13:12.48):12.9,'cw',s.ans?'':'dbt'],[16.32,21,'cw']]],['mer',23,t.st==='stop'?'18:04 à 19:12':t.st==='run'?'18:04 à 21:00':'18:00 à 21:00',t.st==='run'?'en cours':'',t.run?[[18.07,19.2,'cw'],...(t.rem?[[19.2,21,'cw','plan']]:[])]:[[18,21,'cw','plan']]],['jeu',24,'','',[]],['ven',25,'18:00 à 21:00','férié',[[18,21,'cw','plan']]],['sam',26,'','',[]],['dim',27,'','',[]]]},
+{n:'28 déc. au 3 janvier',tot:180,done:0,dd:[['lun',28,'','',[]],['mar',29,'','',[]],['mer',30,'18:00 à 21:00','',[[18,21,'cw','plan']]],['jeu',31,'','',[]],['ven',1,'','férié',[]],['sam',2,'','',[]],['dim',3,'','',[]]]},
+{n:'4 au 10 janvier',tot:360,done:0,dd:[['lun',4,'14:00 à 17:00',`conflit 2${N}h${N}00`,[[13,14,'cs'],[14,16,'cw','hat'],[16,17,'cw','plan']]],['mar',5,'8:00 à 12:00','cours',[[8,12,'cs']]],['mer',6,'','',[]],['jeu',7,'8:00 à 12:00','cours',[[8,12,'cs']]],['ven',8,'18:00 à 21:00','',[[18,21,'cw','plan']]],['sam',9,'','',[]],['dim',10,'','',[]]]}][w];
+const det=(x,i)=>{const c=w===2&&i===0,taf=x[4].some(b=>b[2]==='cw'),[a,b]=x[2].split(' à ');return`<div class="det">${taf?`<div class="row l"><span class="k">Taf</span><button class="tf">${a}</button><button class="tf" style="margin-left:0">${b}</button></div>`:''}${row('Cours',c?'13:00 à 16:00':w===2?(x[3]==='cours'?x[2]:'Aucun'):'Vacances',{c:'l',g:!c&&x[3]!=='cours'})}${c?`<div class="row"><span class="k conf">Conflit</span><span class="v conf">14:00 à 16:00</span></div>`:''}${x[3]==='férié'?row(x[1]===25?'Noël':'Jour de l’an','Majoration',{g:1}):''}<div class="acts"><button class="bt f">Congé</button>${taf?`<button class="bt f">Échanger</button><button class="bt f" style="background:none;color:var(--dan)">Supprimer</button>`:''}</div></div>`};
+const days=W.dd.map((x,i)=>{const o=s.open===i,td=w===0&&i===2;return`<div class="dayw ${td?'today':''} ${o?'open':''}"><button class="day ${x[2]?'':'off'}" data-a="day:${i}" aria-expanded="${o}"><span class="d">${x[0]}<b>${x[1]}</b></span>${rib(x[4],7,22,td?19.2:0)}<span class="h">${x[2]||'Rien'}${x[3]?`<span class="sub ${/conflit|confirmer/.test(x[3])?'conf':''}">${x[3]}</span>`:''}</span></button>${o?det(x,i):''}</div>`}).join('');
+return out(s,`<div class="hero"><div class="top"><h2 class="g">Planning</h2>${ib('more','Plus')}</div><div class="sub">Vendredi 25, férié</div><div class="lg">18:00 à 21:00</div><button class="strip" data-a="conf"><i class="hat0"></i><span class="g">Conflit lun. 4 janvier</span><span class="nw">2${N}h${N}00</span>${I('r','s')}</button></div><div class="body" style="gap:10px;padding-top:6px;padding-bottom:16px"><div><div class="wk">${ib('l','Semaine d’avant','wk:-1')}<b>${W.n}</b>${ib('r','Semaine d’après','wk:1')}</div><div class="grp pad" style="padding:9px 12px 3px;margin-top:2px"><div class="ends"><span><b class="nw">${d(W.tot)}</b> prévues</span><span class="sub">contrat <b class="nw">13${N}h</b></span></div>${gauge(W.done,1000,W.tot,780)}</div></div>${grp(days)}</div>`,`<div class="dock"><div style="display:grid;grid-template-columns:1fr 128px;gap:10px"><button class="bt p">${I('plus')}Créneau</button><button class="bt s">${I('cam')}Photo</button></div></div>`,1)},
+
+stats(s){const t=T(s),v=s.v||'sem';const seg=`<div class="seg">${[['sem','Semaine'],['mois','Mois'],['paie','Paie']].map(([k,l])=>`<button class="${v===k?'on':''}" data-a="stats:${k}">${l}</button>`).join('')}</div>`;
+const head=`<div class="top"><h2 class="g">Stats</h2>${v==='paie'?ib('eye','Masquer les montants'):''}${ib('share','Partager')}</div>${seg}<div class="per">${ib('l','Avant')}<b>${v==='sem'?'21 au 27 décembre':'Décembre 2026'}</b>${ib('r','Après')}</div>`;
+const col=(x,n,p,h,on)=>`<div class="${on?'on':''}">${n+p?`<span class="n">${d(n||p)}</span>`:''}${p?`<i class="b pl" style="height:${p/h*108}px"></i>`:''}${n?`<i class="b" style="height:${n/h*108}px"></i>`:''}${n+p?'':'<i class="z"></i>'}<span class="x">${x}</span></div>`;
+if(v==='paie')return out(s,`<div class="hero">${head}<div class="xl">≈${N}${eu(pay(t.mo))}<small>net</small></div>${gauge(t.mo,t.fin,t.fin)}<div class="ends"><span class="sub">fait <b class="nw">${d(t.mo)}</b></span><span class="sub">au 31 <b class="nw">≈${N}${eu(pay(t.fin))}</b></span></div></div><div class="body"><div><div class="tk">${row('Heures',d(t.mo),{n:1})}${row('Taux brut',`<span class="ed">×${N}12,00${N}€</span>`,{n:1,sub:`sous le SMIC, 12,51${N}€`,sc:'conf'})}${row('Primes',`<span class="ed gh">0,00${N}€</span>`,{n:1})}${row('Brut',`≈${N}${eu(t.mo/5)}`,{n:1,c:'sum'})}${row('Ratio net',`<span class="ed">×${N}0,79</span>`,{n:1})}${row('Net',`≈${N}${eu(pay(t.mo))}`,{n:1,c:'net'})}</div><div class="zig"></div></div>${sec('Ce mois-ci',grp(row('Prévu au 31',d(t.fin))+(s.ans?'':row('À confirmer',`25${N}min`,{sub:'pas compté',a:'go:sess'}))+row('Vérifier ma fiche','Aucune fiche',{g:1})))}${sec('Réglages de paie',grp(row('Convention','Code du travail')+row('Historique des taux','1')+row('Relevé','CSV, JSON')))}</div>`,'',3);
+const m=v==='mois',D=m?[['1 au 6',0,0],['7 au 13',0,0],['14 au 20',180,0],['21 au 27',t.wk,t.prev-t.wk,1],['28 au 31',0,180]]:[['lun',300,0],['mar',281+t.add,0],['mer',t.run,t.rem,1],['jeu',0,0],['ven',0,180],['sam',0,0],['dim',0,0]];const mx=Math.max(...D.map(x=>x[1]+x[2]));
+return out(s,`<div class="hero">${head}<div class="xl">${d(m?t.mo:t.wk)}${m?'':`<small>/ 13${N}h</small>`}</div>${m?gauge(t.mo,t.fin,t.fin):gauge(t.wk,1000,t.prev,780)}<div class="ends">${m?'':`<span class="sub">reste <b class="nw">${t.wk<780?d(780-t.wk):'0'+N+'h'}</b></span>`}<span class="sub">prévu ${m?'au 31':'dimanche'} <b class="nw">${d(m?t.fin:t.prev)}</b></span></div></div><div class="body">${sec(m?'Par semaine':'Par jour',grp(`<div class="chart">${D.map(x=>col(x[0],x[1],x[2],mx,x[3])).join('')}</div>`,'r'))}${sec('Détail',grp((s.ans?'':row('À confirmer',`25${N}min`,{sub:'pas compté',a:'go:sess'}))+row('Cours',m?`8${N}h${N}00`:'0'+N+'h',{g:!m})+(m?'':row('Moyenne par jour',d(Math.round(t.wk/3)))+row('Semaine d’avant',`3${N}h${N}00`))+row('Base de calcul','Exactes',{i:'d'})))}</div>`,'',3)},
+
+lieux(s){return out(s,`<div style="position:relative">${map(1)}<div class="maph top"><h2>Lieux</h2><span class="g"></span>${ib('plus','Ajouter un lieu')}</div></div><div class="hero lift"><button data-a="go:lieu" style="display:block;width:100%"><div class="sub">Tu y es, depuis 18:04</div><div class="lg" style="white-space:normal;display:flex;align-items:center;gap:10px">Marché du Canal ${I('r','s')}</div><div class="ends" style="margin-top:4px"><span class="sub">Taf</span><span class="sub">décembre <b class="nw">${d(T(s).mo)}</b></span></div></button></div><div class="body">${s.zone?'':grp(`<div class="pad"><b style="font-weight:600;color:var(--warn)">Marché et Supérette se touchent</b><div class="two" style="margin-top:10px"><button class="bt o" data-a="zone:1">Réduire</button><button class="bt f" data-a="zone:1">Ignorer</button></div></div>`,'r')}${sec('Tes autres lieux',grp(`<button class="row ce" style="min-height:58px"><i class="bar4"></i><span class="k">Supérette du Canal<span class="sub">Courses</span></span><span class="v gh">auj. 11:12</span>${I('r','s')}</button><button class="row cs" style="min-height:58px"><i class="bar4"></i><span class="k">Fac de lettres<span class="sub">Cours</span></span><span class="v gh">ven. 18</span>${I('r','s')}</button>`))}${sec('Réglages des lieux',grp(row('Découverte','Active')+row('Plans','Auto')+row('Fusionner deux lieux')+row('Lieux ignorés','0',{g:1})))}</div>`,'',2)},
+lieu(s){const t=T(s);return out(s,`<div style="position:relative">${map(0)}<div class="maph nav"><button class="bk" data-a="tab:2">${I('l')}Lieux</button><b></b><span class="r">${ib('more','Plus')}</span></div></div><div class="hero lift"><div class="sub">Taf, en cours</div><div class="lg" style="white-space:normal">Marché du Canal</div><div class="ends" style="margin-top:10px;align-items:baseline"><span class="xl" style="font-size:44px;line-height:48px">${d(t.mo)}<small>en décembre</small></span></div></div><div class="body">${sec('Zone',grp(`<div class="row" style="min-height:58px"><span>Rayon</span><span class="rng" style="margin:0 8px"><i></i><u></u></span><span class="v">80${N}m</span></div>${row('Type','Taf',{i:'d'})}<div class="row"><span class="k">Fiabilité</span><span class="v" style="display:flex;align-items:center"><span class="rel"><i style="height:7px"></i><i style="height:12px"></i><i style="height:17px"></i></span>Fiable</span></div>`,'r'))}${sec('Dernières sessions',grp([['Aujourd’hui','18:04, en cours',d(68),'cw'],['Mar. 22','16:19 à 21:00',d(281),'cw'],...(s.ans?[]:[['Mar. 22','à confirmer, pas compté',`25${N}min`,'cw']]),['Lun. 21','9:58 à 14:58',d(300),'cw']].map((x,i)=>`<button class="row" style="min-height:56px" ${/confirmer/.test(x[1])?'data-a="go:sess"':''}><span class="k">${x[0]}<span class="sub ${/confirmer/.test(x[1])?'conf':''}">${x[1]}</span></span><span class="v">${x[2]}</span>${I('r','s')}</button>`).join('')),'<button class="lk">Tout voir</button>')}${sec('Gérer',grp(row('Renommer')+row('Fusionner')+`<button class="row"><span class="k" style="color:var(--dan)">Supprimer</span></button>`))}</div>`,'',2)},
+
+outils(s){const t=T(s),th=(n,c)=>{const o=s.th===n;return row(o?`<b style="font-weight:700">${n}</b>`:n,c,{i:o?'u':'d',a:'th:'+n,g:1})+(o?`<div style="background:var(--rs)">${[['Paie du mois','≈'+N+eu(pay(t.mo)),'stats:paie'],['Fin de mois','≈'+N+eu(pay(t.fin)),'go:rep'],['Gains en direct','≈'+N+'10,74'+N+'€','go:run'],['Frais','0,00'+N+'€','go:form']].map(x=>row(x[0],x[1],{a:x[2],c:'l'})).join('')}</div>`:'')};
+return out(s,`<div class="hero n"><div class="top"><h2 class="g">Outils</h2>${ib('set','Réglages')}</div><button class="srch" data-a="go:search" style="margin-top:4px">${I('find')}Férié, frais, congés</button></div><div class="body">${sec('Favoris',grp(`<button class="pad" data-a="tab:3" style="display:block;width:100%"><div class="ends" style="align-items:baseline"><span style="font-size:17px">Heures du contrat</span><span class="lg" style="font-size:26px;line-height:32px">${d(t.wk)}<span class="sub"> / 13${N}h</span></span></div>${gauge(t.wk,1000,t.prev,780)}</button>${row('Gains en direct',`≈${N}10,74${N}€`,{c:'l',a:'go:run'})}${row('Fin de mois',`≈${N}${eu(pay(t.fin))}`,{a:'go:rep'})}${row('Avant de partir','2 sur 5',{a:'go:list'})}`,'r'),'<button class="lk">Modifier</button>')}${sec('Argent et contrat',grp(th('Paie','13')+th('Contrat','18')+th('Équipe','5')+th('Congés','4')))}${sec('Semaine',grp(th('Planning','18')+th('Études','5')+th('Trajets','7')))}${sec('App',grp(th('Lieux et détection','12')+th('Confort','18')+th('Sécurité et données','8')+row('Activer ou couper','108 sur 108')))}</div>`,'',4)},
+search(s){return out(s,`<div class="hero n"><div class="top" style="gap:12px"><label class="srch g">${I('find')}<input value="férié" aria-label="Chercher"></label><button class="lk" data-a="tab:4" style="color:#fff">Annuler</button></div></div><div class="body" style="gap:14px"><div class="grp r"><button class="pad" style="display:block;width:100%"><div class="ends"><span style="font-size:17px;font-weight:600">Fériés de l’année</span>${I('r','s')}</div><div class="lg" style="margin-top:4px">Ven. 25, Noël</div></button></div>${sec('Fonctions',grp(row('Vacances et fériés','ven. 25')+row('Primes à venir','ven. 25')))}${sec('Tes données',grp(`<button class="row cw" data-a="tab:1"><i class="bar4"></i><span class="k">Ven. 25, 18:00 à 21:00</span><span class="v">3${N}h${N}00</span>${I('r','s')}</button>`))}</div>`,`<div class="kb">${['azertyuiop','qsdfghjklm'].map(l=>`<div>${[...l].map(c=>`<button>${c}</button>`).join('')}</div>`).join('')}<div>${[...'wxcvbn'].map(c=>`<button>${c}</button>`).join('')}<button class="wd" style="flex:0 0 56px" aria-label="Effacer"><span style="display:grid;place-items:center">${I('del')}</span></button></div><div><button class="wd" style="flex:0 0 80px">123</button><button class="wd">espace</button><button class="wd" style="flex:0 0 96px">chercher</button></div></div>`,-1)},
+
+sess(s){const p=(s.ch||'pleine')==='pleine';return out(s,`<div class="hero dbt">${nav('Accueil','Mar. 22 décembre',ib('more','Dupliquer, supprimer'),'tab:0')}<button class="who">Marché du Canal ${I('d','s')}</button><div class="tm"><button><span class="lab">Arrivée</span><div class="t">${p?'12:00':'12:04'}</div><span class="sub">détectée 12:04</span></button><button><span class="lab">Départ</span><div class="t">${p?'13:00':'12:29'}</div><span class="sub">détecté 12:29</span></button></div><div style="margin-top:14px">${rib([[p?12:12.07,p?13:12.48,'cw','dbt'],[16.32,21,'cw']],6,24)}${axis([6,9,12,15,18,21,24],6,24)}</div></div><div class="body">${sec('Heure à compter',`<div class="ch"><button class="${p?'on':''}" data-a="ch:pleine" aria-pressed="${p}"><b><span>1${N}h${N}00</span>${p?I('ok'):''}</b><span class="sub">pleine</span></button><button class="${p?'':'on'}" data-a="ch:exacte" aria-pressed="${!p}"><b><span>25${N}min</span>${p?'':I('ok')}</b><span class="sub">exacte</span></button></div>`)}${sec('Détails',`<div class="seg" style="margin-bottom:10px"><button class="on">Taf</button><button>Cours</button><button>Courses</button></div>`+grp(row('Net estimé',`≈${N}${p?'9,48':'3,95'}${N}€`,{n:1})+row('Pauses',`0${N}min`,{g:1})+row('Note','Ajouter',{g:1})))}</div>`,`<div class="dock"><button class="bt p w" data-a="ans:${p?'pleine':'exacte'}">Confirmer ${p?`1${N}h${N}00`:`25${N}min`}</button></div>`,0)},
+run(s){return out(s,`<div class="hero">${nav('Accueil','Mer. 23 décembre',ib('more','Dupliquer, supprimer'),'tab:0')}<button class="who">Marché du Canal ${I('d','s')}</button><div class="xxl">1:08:24</div>${gauge(68,176)}<div class="tm" style="margin-top:12px"><button><span class="lab">Arrivée</span><div class="t">18:04</div><span class="sub">détectée 18:04</span></button><button><span class="lab">Départ</span><div class="t w">En cours</div><span class="sub">prévu 21:00</span></button></div></div><div class="body">${sec('Détails',`<div class="seg" style="margin-bottom:10px"><button class="on">Taf</button><button>Cours</button><button>Courses</button></div>`+grp(row('Net estimé',`<span style="font-size:22px;font-weight:700">≈${N}10,74${N}€</span>`,{n:1})+row('Pauses',s.pz?'En pause':`0${N}min`,{g:1})+row('Note','Ajouter',{g:1})))}</div>`,`<div class="dock"><div class="two"><button class="bt s" data-a="pz">${I(s.pz?'play':'pause')}${s.pz?'Reprendre':'Pause'}</button><button class="bt p" data-a="stop">${I('stop')}Arrêter</button></div></div>`,0)},
+
+rep(s){const t=T(s),a=pay(t.mo),f=pay(t.fin),r=+f.toFixed(2)-+a.toFixed(2);return out(s,`<div class="hero">${nav('Outils','Fin de mois',ib('set','Réglages de la fonction'),'tab:4')}<div class="sub" style="margin-top:8px">Net au 31 décembre</div><div class="xl" style="font-size:60px;line-height:66px">≈${N}${eu(f)}</div>${gauge(t.mo,t.fin,t.fin)}<div class="ends"><span class="sub">fait <b class="nw">${d(t.mo)}</b></span><span class="sub">prévu <b class="nw">${d(t.fin)}</b></span></div></div><div class="body">${sec('Calcul',`<div class="tk" style="border-radius:18px;padding-bottom:2px">${row(`Déjà fait, <span class="nw">${d(t.mo)}</span>`,`≈${N}${eu(a)}`,{n:1})}${row(`Encore prévu, <span class="nw">${d(t.fin-t.mo)}</span>`,`≈${N}${eu(r)}`,{n:1})}${row('Primes',`<span class="ed gh">0,00${N}€</span>`,{n:1})}${row('Total',`≈${N}${eu(f)}`,{n:1,c:'sum'})}</div>`)}${sec('Encore prévu',grp(`<div class="pad"><div class="blk"><div style="flex:108"><b>1${N}h${N}48</b>ce soir</div><div style="flex:180"><b>3${N}h${N}00</b>ven. 25</div><div style="flex:180"><b>3${N}h${N}00</b>mer. 30</div></div></div>`))}</div>`,'',4)},
+list(s){const L=s.L||[['Badge',0],['Tenue',0],['Carte',0],['Clés',1],['Sac',1]],n=L.filter(x=>x[1]).length,li=k=>L.map((x,i)=>x[1]==k?`<button class="row ${k?'done':''}" data-a="ck:${i}" role="checkbox" aria-checked="${!!k}" style="min-height:${k?48:54}px"><span class="ck">${k?I('ok','s'):''}</span><span class="k">${x[0]}</span></button>`:'').join('');return out(s,`<div class="hero">${nav('Outils','Avant de partir',ib('set','Réglages de la fonction'),'tab:4')}<div class="sub" style="margin-top:8px">Taf, vendredi 18:00</div><div class="xl" style="font-size:60px;line-height:66px">${n} sur ${L.length}</div><div class="seg5">${L.map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div></div><div class="body">${n<L.length?sec('À prendre',grp(li(0),'r')):''}${n?sec('Dans le sac',grp(li(1))):''}${grp(row('Rappel',`60${N}min avant`))}</div>`,`<div class="dock"><label class="fld"><input placeholder="Parapluie" aria-label="Ajouter un objet">${ib('plus','Ajouter')}</label></div>`,4)},
+form(s){return out(s,`<div class="hero n">${nav('Outils','Frais',ib('set','Réglages de la fonction'),'tab:4')}<div class="sub" style="margin-top:6px">Montant</div><div class="xxl">4,50${N}€</div></div><div class="body" style="gap:12px;padding-bottom:12px"><div class="seg"><button class="on">Repas</button><button>Transport</button><button>Autre</button></div>${grp(row('Date','aujourd’hui',{g:1})+row('Lieu','Marché du Canal',{g:1})+row('Remboursable','Non',{i:'d',g:1}))}</div>`,`<div class="dock" style="border-radius:0"><button class="bt p w">Noter 4,50${N}€</button></div><div class="kb num">${['123','456','789'].map(l=>`<div>${[...l].map(c=>`<button>${c}</button>`).join('')}</div>`).join('')}<div><button>,</button><button>0</button><button class="nob" aria-label="Effacer">${I('del')}</button></div></div>`,-1)}
+};
+function map(all){const h=all?270:236,cx=all?168:195,cy=all?158:136;return`<svg class="map" viewBox="0 0 390 ${h}" height="${h}" role="img" aria-label="Carte des lieux"><rect width="390" height="${h}" fill="var(--mapL)"/><g fill="var(--mapB)"><path d="M0 0h70v60H0zM86 0h96v44H86zM0 78h64v52H0zM300 0h90v70h-90zM318 92h72v60h-72zM206 0h76v36h-76zM20 214h90v60H20zM250 228h140v50H250z"/></g><g stroke="var(--mapR)" fill="none"><path stroke-width="9" d="M-5 70 200 48 395 82M75-5 100 280M292-5 268 280"/><path stroke-width="5" d="M190-5 205 110M95 210l180 6M300 160l95 8"/></g><path d="M-10 190C80 150 120 ${cy+58} 200 ${cy+52}S330 130 400 190" fill="none" stroke="var(--mapW)" stroke-width="22"/>
+${all?`<circle cx="236" cy="176" r="44" fill="var(--ce)" fill-opacity=".34" stroke="var(--errand)" stroke-width="2.5"/><circle cx="338" cy="142" r="28" fill="var(--cs)" fill-opacity=".34" stroke="var(--study)" stroke-width="2.5"/>`:''}<circle cx="${cx}" cy="${cy}" r="${all?42:62}" fill="var(--cw)" fill-opacity=".38" stroke="var(--work)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="var(--hw)" stroke-width="4"/>
+${all?`<text class="lb" x="${cx-52}" y="${cy-49}">Marché du Canal</text><text class="lb" x="214" y="180">Supérette</text><text class="lb" x="327" y="146">Fac</text>`:''}</svg>`}
+
+const TABS=['home','plan','lieux','stats','outils'];
+const F=[
+['01-accueil','Accueil, taf en cours',{p:'home'}],['02-accueil-suite','Accueil, suite après réponse',{p:'home',ans:'exacte',toast:'25'+N+'min comptées',sc:308}],['02b-accueil-a-savoir','Accueil, bas de page',{p:'home',ans:'exacte',sc:999}],
+['03-accueil-rien','Rien en cours',{p:'home',st:'idle'}],['04-accueil-localisation','Localisation refusée',{p:'home',st:'deny'}],['05-accueil-premier-jour','Premier jour',{p:'home',st:'first'}],
+['06-planning','Planning, semaine',{p:'plan'}],['07-planning-conflit','Jour déplié, conflit',{p:'plan',w:2,open:0,sc:172}],
+['08-stats','Stats, semaine',{p:'stats'}],['09-paie','Stats, paie',{p:'stats',v:'paie'}],['10-lieux','Lieux',{p:'lieux'}],['11-lieu','Un lieu',{p:'lieu'}],
+['12-outils','Outils',{p:'outils'}],['13-outils-recherche','Outils, recherche',{p:'search'}],['14-session-confirmer','Session à confirmer',{p:'sess'}],['15-session-en-cours','Session en cours',{p:'run'}],
+['16-fonction-reponse','Gabarit réponse',{p:'rep'}],['17-fonction-liste','Gabarit liste',{p:'list'}],['18-fonction-formulaire','Gabarit formulaire',{p:'form'}],
+['19-accueil-200','Accueil, texte à 200 %',{p:'home',ax:1}],['20-accueil-200-suite','Accueil à 200 %, suite',{p:'home',ax:1,sc:792}],
+['21-clair-accueil','Clair, Accueil',{p:'home',L1:1}],['22-clair-planning','Clair, Planning',{p:'plan',L1:1}],['23-clair-lieux','Clair, Lieux',{p:'lieux',L1:1}],['24-clair-stats','Clair, Stats',{p:'stats',L1:1}],['25-clair-outils','Clair, Outils',{p:'outils',L1:1}]];
+const only=new URLSearchParams(location.search).get('f');
+F.forEach(([id,cap,s0])=>{if(only&&id!==only)return;const s={...s0},f=document.createElement('figure');f.innerHTML=`<figcaption>${cap}</figcaption><div class="phone ${s.L1?'light':''} ${s.ax?'ax200':''}" id="f${id}"></div>`;wall.append(f);const ph=f.lastChild;
+const draw=sc=>{const time=s.st==='idle'?'14:20':'19:12',nh=s.p==='lieux'||s.p==='lieu'||s.p==='sess'?'color:var(--t1)':'';ph.innerHTML=`<div class="status" style="${nh}"><span>${time}</span><span class="bat"></span></div>`+S[s.p](s);const q=ph.querySelector('.scroll'),b=ph.querySelector('.status'),e=ph.querySelector('.hero');q.onscroll=()=>{const y=q.scrollTop,m=e.offsetTop+(e.offsetParent===q?0:0),h=m<=y&&y<m+e.offsetHeight-50;b.style.background=y<2?'':h?getComputedStyle(e).backgroundColor:'var(--bg)';if(nh==='')b.style.color=y<2||h?'':'var(--t1)'};q.scrollTop=sc||0;q.onscroll()};draw(s0.sc);
+ph.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!b.dataset.a)return;const[a,x]=b.dataset.a.split(':');let sc=ph.querySelector('.scroll').scrollTop;const go=p=>{s.p=p;s.toast=0;sc=0};
+if(a==='tab')go(TABS[x]);if(a==='go')go(x);if(a==='stats'){if(s.p!=='stats')go('stats');s.v=x;sc=0}
+if(a==='ans'){go('home');s.ans=x;s.toast=(x==='pleine'?`1${N}h${N}00`:`25${N}min`)+(x==='pleine'?' comptée':' comptées');s.un=()=>{s.ans=0}}
+if(a==='stop'){const o=s.st;go('home');s.st='stop';s.toast='Taf arrêté';s.un=()=>{s.st=o}}
+if(a==='start'){const o=s.st;go('home');s.st='run';s.toast='Taf démarré';s.un=()=>{s.st=o}}
+if(a==='undo'){s.un?s.un():s.ans=0;s.toast=0}
+if(a==='day')s.open=s.open===+x?-1:+x;if(a==='wk'){s.w=Math.max(0,Math.min(2,(s.w||0)+ +x));s.open=-1}
+if(a==='conf'){go('plan');s.w=2;s.open=0}if(a==='zone')s.zone=1;if(a==='th')s.th=s.th===x?0:x;if(a==='ch')s.ch=x;if(a==='pz')s.pz=!s.pz;
+if(a==='ck'){s.L=s.L||[['Badge',0],['Tenue',0],['Carte',0],['Clés',1],['Sac',1]];s.L[x][1]^=1}
+draw(sc)})});
+</script></body></html>

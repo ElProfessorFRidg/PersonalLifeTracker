@@ -13,6 +13,8 @@ struct PLTRow: View {
     let value: String?
     let showsChevron: Bool
     let showsSeparator: Bool
+    /// Valeur connue mais pas encore choisie, ou à renseigner : en grisé.
+    let isValuePlaceholder: Bool
     let action: (() -> Void)?
 
     init(symbol: String? = nil,
@@ -22,6 +24,7 @@ struct PLTRow: View {
          value: String? = nil,
          showsChevron: Bool = false,
          showsSeparator: Bool = true,
+         isValuePlaceholder: Bool = false,
          action: (() -> Void)? = nil) {
         self.symbol = symbol
         self.tone = tone
@@ -30,6 +33,7 @@ struct PLTRow: View {
         self.value = value
         self.showsChevron = showsChevron
         self.showsSeparator = showsSeparator
+        self.isValuePlaceholder = isValuePlaceholder
         self.action = action
     }
 
@@ -44,15 +48,29 @@ struct PLTRow: View {
         }
     }
 
+    private var isActivity: Bool {
+        guard symbol != nil else { return false }
+        switch tone {
+        case .work, .study, .errand: return true
+        case .accent, .danger, .neutral: return false
+        }
+    }
+
     private var rowContent: some View {
         let vertical: CGFloat = density == .compact ? Theme.Spacing.xs : Theme.Spacing.s
         return HStack(spacing: Theme.Spacing.m) {
-            if let symbol = symbol {
+            if isActivity {
+                // Barre de couleur : taf, cours ou courses d'un coup d'oeil, le texte le dit aussi.
+                Capsule()
+                    .fill(tone.chart(palette))
+                    .frame(width: 5)
+                    .padding(.vertical, Theme.Spacing.xs)
+                    .accessibilityHidden(true)
+            } else if let symbol = symbol {
                 Image(systemName: symbol)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(tone.color(palette))
-                    .frame(width: 36, height: 36)
-                    .background(tone.soft(palette), in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                    .frame(width: 24)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
@@ -68,8 +86,8 @@ struct PLTRow: View {
             Spacer(minLength: Theme.Spacing.s)
             if let value = value {
                 Text(value)
-                    .font(.body.monospacedDigit())
-                    .foregroundStyle(palette.textPrimary)
+                    .font(.body.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(isValuePlaceholder ? palette.textSecondary : palette.textPrimary)
             }
             if showsChevron {
                 Image(systemName: "chevron.right")
@@ -80,7 +98,7 @@ struct PLTRow: View {
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, vertical)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
         .contentShape(Rectangle())
         .overlay(alignment: .bottom) {
             if showsSeparator {

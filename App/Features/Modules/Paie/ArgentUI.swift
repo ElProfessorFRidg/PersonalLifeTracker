@@ -130,14 +130,9 @@ struct ArgentHeadline: View {
 
     var body: some View {
         PLTCard(isNow: true) {
-            Text(label)
-                .font(.subheadline)
-            Text(value)
-                .font(.largeTitle.weight(.bold).monospacedDigit())
-            if let note = note {
-                Text(note)
-                    .font(.footnote)
-            }
+            PLTHeroCaption(label)
+            PLTHeroFigure(value)
+            if let note = note { PLTHeroCaption(note) }
         }
         .accessibilityElement(children: .combine)
     }

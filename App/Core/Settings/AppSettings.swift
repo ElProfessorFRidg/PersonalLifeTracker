@@ -104,7 +104,7 @@ final class AppSettings {
     var themeChoice: ThemeChoice {
         get {
             access(keyPath: \.themeChoice)
-            return ThemeChoice(rawValue: defaults.string(forKey: Key.theme) ?? "") ?? .auto
+            return ThemeChoice(rawValue: defaults.string(forKey: Key.theme) ?? "") ?? .dark
         }
         set {
             withMutation(keyPath: \.themeChoice) {
@@ -184,7 +184,7 @@ final class AppSettings {
 
     /// Remet l'apparence, la devise, la base, la densité et les animations par défaut (ne touche pas aux données ni à l'onboarding).
     func resetToDefaults() {
-        themeChoice = .auto
+        themeChoice = .dark
         currencyCode = "EUR"
         calculationBase = .fullHours
         density = .comfortable

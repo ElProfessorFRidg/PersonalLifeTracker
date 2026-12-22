@@ -5,12 +5,20 @@ import SwiftUI
 struct HourRibbon: View {
     @Environment(\.palette) private var palette
     private let segments: [DaySegment]
+    private let planned: [DaySegment]
+    private let conflicts: [DaySegment]
+    private let showsAxis: Bool
     private let range: HourRange
     private let nowHour: Double?
     private let summary: String
 
-    init(segments: [DaySegment], range: HourRange = HourRange(from: 6, to: 24), nowHour: Double? = nil, summary: String) {
+    /// `planned` : créneaux prévus, en contour. `conflicts` : chevauchements, hachurés (le mot « conflit » reste écrit à côté).
+    init(segments: [DaySegment], planned: [DaySegment] = [], conflicts: [DaySegment] = [],
+         range: HourRange = HourRange(from: 6, to: 24), nowHour: Double? = nil, showsAxis: Bool = true, summary: String) {
         self.segments = segments
+        self.planned = planned
+        self.conflicts = conflicts
+        self.showsAxis = showsAxis
         self.range = range
         self.nowHour = nowHour
         self.summary = summary
@@ -47,13 +55,26 @@ struct HourRibbon: View {
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
                         .fill(palette.fill)
+                    ForEach(planned) { segment in
+                        plannedView(segment, width: proxy.size.width)
+                    }
                     ForEach(segments) { segment in
                         segmentView(segment, width: proxy.size.width)
+                    }
+                    ForEach(conflicts) { segment in
+                        conflictView(segment, width: proxy.size.width)
                     }
                     nowMarker(width: proxy.size.width)
                 }
             }
             .frame(height: 28)
+            if showsAxis { axis }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary)
+    }
+
+    private var axis: some View {
             HStack {
                 ForEach(Array(HourRibbon.axisLabels(range: range).enumerated()), id: \.offset) { item in
                     Text("\(item.element)")
@@ -63,9 +84,29 @@ struct HourRibbon: View {
                 }
             }
             .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func plannedView(_ segment: DaySegment, width: CGFloat) -> some View {
+        if let g = geometry(startHour: segment.startHour, endHour: segment.endHour, width: width) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .strokeBorder(color(for: segment), lineWidth: 2)
+                .frame(width: g.w, height: 20)
+                .offset(x: g.x)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary)
+    }
+
+    @ViewBuilder
+    private func conflictView(_ segment: DaySegment, width: CGFloat) -> some View {
+        if let g = geometry(startHour: segment.startHour, endHour: segment.endHour, width: width) {
+            HatchedShape(step: 6)
+                .stroke(palette.warning, lineWidth: 2)
+                .background(palette.background)
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(palette.warning, lineWidth: 1.5) }
+                .frame(width: g.w, height: 20)
+                .offset(x: g.x)
+        }
     }
 
     @ViewBuilder
@@ -92,6 +133,22 @@ struct HourRibbon: View {
                 .frame(width: 2, height: 28)
                 .offset(x: g.x)
         }
+    }
+}
+
+/// Hachures en diagonale, réservées aux conflits.
+struct HatchedShape: Shape {
+    let step: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path: Path = Path()
+        var x: CGFloat = -rect.height
+        while x < rect.width {
+            path.move(to: CGPoint(x: rect.minX + x, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + x + rect.height, y: rect.minY))
+            x += step
+        }
+        return path
     }
 }
 
@@ -132,7 +189,7 @@ struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.m)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

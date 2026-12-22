@@ -9,7 +9,7 @@ struct PLTTextButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(configuration.role == .destructive ? palette.danger : (onAccent ? palette.accentOn : palette.accent))
+            .foregroundStyle(configuration.role == .destructive ? palette.danger : (onAccent ? palette.heroOn : palette.accent))
             .multilineTextAlignment(.leading)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -30,8 +30,7 @@ struct PLTFieldStyle: TextFieldStyle {
             .padding(.horizontal, Theme.Spacing.s + Theme.Spacing.xs)
             .padding(.vertical, Theme.Spacing.s)
             .frame(minHeight: 44)
-            .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).stroke(palette.separator, lineWidth: 1))
+            .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
     }
 }
 
