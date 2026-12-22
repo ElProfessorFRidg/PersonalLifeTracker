@@ -174,6 +174,29 @@ final class ModuleRegistryTests: XCTestCase {
         XCTAssertFalse(store.isActive("n_existe_pas"))
     }
 
+    func testRecommendedModulesTurnOnOnlyOnce() {
+        let iso = makeIsolatedDefaults()
+        defer { UserDefaults.standard.removePersistentDomain(forName: iso.name) }
+        let store = ModuleStore(defaults: iso.defaults)
+        store.enableRecommendedOnce()
+        XCTAssertTrue(store.isActive("heatmap"))
+        XCTAssertTrue(Set(ModuleStore.recommendedIDs).isSubset(of: store.enabledIDs))
+        store.setEnabled("heatmap", false)
+        let reloaded = ModuleStore(defaults: iso.defaults)
+        reloaded.enableRecommendedOnce()
+        XCTAssertFalse(reloaded.isEnabled("heatmap"), "coupé exprès, reste coupé")
+    }
+
+    func testRecommendedModulesNeverTurnBackOnWhatTheyNeed() {
+        let iso = makeIsolatedDefaults()
+        defer { UserDefaults.standard.removePersistentDomain(forName: iso.name) }
+        let store = ModuleStore(defaults: iso.defaults)
+        store.setEnabled("pay", false)
+        store.enableRecommendedOnce()
+        XCTAssertFalse(store.isEnabled("pay"))
+        XCTAssertFalse(store.isEnabled("live_earnings"))
+    }
+
     func testResetToDefaults() {
         let iso = makeIsolatedDefaults()
         defer { UserDefaults.standard.removePersistentDomain(forName: iso.name) }

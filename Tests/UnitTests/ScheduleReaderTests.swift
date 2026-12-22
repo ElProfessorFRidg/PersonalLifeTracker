@@ -223,6 +223,93 @@ final class ScheduleReaderTests: XCTestCase {
         XCTAssertEqual(summary(read()), ["21/12 07:00-14:00", "24/12 14:00-22:00"])
     }
 
+    // MARK: - En-tête abîmé
+
+    private let staff: [(first: String, last: String, total: String, cells: [String])] = [
+        ("Lina", "MOREL", "36h00 +1h00", ["07:00-14:00", "Repos", "07:00-13:00", "Repos", "06:00-14:00", "Repos", "07:00-14:00", "Repos",
+                                         "Repos", "Repos", "06:00-14:00", "Repos", "Repos", "Repos"]),
+        ("Hugo", "LEROUX", "28h00 -7h00", ["Repos", "14:00-22:00", "Repos", "14:00-22:00", "Repos", "14:00-22:00", "Repos", "14:00-18:00",
+                                          "Repos", "Repos", "Repos", "Repos", "Repos", "Repos"]),
+        ("Tom", "GARNIER", "35h00 +17h00", ["06:00-14:00", "Repos", "06:00-14:00", "Repos", "06:00-14:00", "Repos", "Repos", "14:00-20:00",
+                                           "Repos", "Repos", "Repos", "Repos", "08:00-13:00", "Repos"]),
+        ("Sarah", "BENALI", "31h00 -4h00", ["07:00-14:00", "Repos", "Repos", "14:00-22:00", "06:00-14:00", "Repos", "Repos", "14:00-22:00",
+                                           "Repos", "Repos", "Repos", "Repos", "Repos", "Repos"])
+    ]
+
+    /// Tableau d'équipe, matin et après-midi, dont l'en-tête ne garde que les dates données.
+    private func staffTable(dates: [String?], halves: Bool = true) {
+        for (index, date) in dates.enumerated() {
+            let x: Double = 0.165 + 0.1 * Double(index)
+            if let date { put(date, x, 0.27) }
+            if halves {
+                put("Matin", x - 0.025, 0.29)
+                put("Après-midi", x + 0.025, 0.29, height: 0.012)
+            }
+        }
+        for (row, person) in staff.enumerated() {
+            let y: Double = 0.33 + 0.045 * Double(row)
+            put(person.first, 0.07, y, height: 0.011)
+            put(person.last, 0.07, y + 0.011, height: 0.011)
+            put(person.total, 0.07, y + 0.022, height: 0.011)
+            for (index, cell) in person.cells.enumerated() {
+                put(cell, 0.14 + 0.05 * Double(index), y + 0.003, height: 0.0085)
+            }
+        }
+    }
+
+    private let staffNames: [String] = ["Lina MOREL", "Hugo LEROUX", "Tom GARNIER", "Sarah BENALI"]
+    private let tomWeek: [String] = ["28/12 06:00-14:00", "29/12 06:00-14:00", "30/12 06:00-14:00", "31/12 14:00-20:00", "03/01 08:00-13:00"]
+
+    func testMissingHeaderDateKeepsItsColumn() {
+        let all: [String] = ["28/12", "29/12", "30/12", "31/12", "01/01", "02/01", "03/01"]
+        for missing in all.indices {
+            page = []
+            staffTable(dates: all.indices.map { $0 == missing ? nil : all[$0] })
+            let result = read()
+            XCTAssertEqual(result.rowNames, staffNames, "sans \(all[missing])")
+            XCTAssertEqual(summary(result), tomWeek, "sans \(all[missing])")
+            XCTAssertTrue(result.warnings.isEmpty, "sans \(all[missing]) : \(result.warnings)")
+        }
+    }
+
+    func testMissingFirstAndLastDates() {
+        staffTable(dates: [nil, "29/12", "30/12", "31/12", "01/01", "02/01", nil])
+        XCTAssertEqual(read().rowNames, staffNames)
+        XCTAssertEqual(summary(read()), tomWeek)
+    }
+
+    func testMissingDateWithoutHalfDayLabels() {
+        staffTable(dates: [nil, "29/12", "30/12", "31/12", "01/01", "02/01", "03/01"], halves: false)
+        XCTAssertEqual(read().rowNames, staffNames)
+        XCTAssertEqual(summary(read()), tomWeek)
+    }
+
+    func testMisreadHeaderDateIsCorrectedByItsPlace() {
+        for misread in ["20/12", "26/12", "23/12"] {
+            page = []
+            staffTable(dates: [misread, "29/12", "30/12", "31/12", "01/01", "02/01", "03/01"])
+            XCTAssertEqual(summary(read()), tomWeek, misread)
+        }
+    }
+
+    // MARK: - Qui je suis
+
+    func testLearnsMyRowAndForgetsWhatMatchesSomeoneElse() {
+        let rows: [String] = ["Tom GARNIER", "Tom LEROUX", "Sarah BENALI"]
+        XCTAssertEqual(ScheduleTextParser.learnedNames(["Tom", "TG"], rowNames: rows, chosen: 0), ["Tom GARNIER", "TG"])
+        XCTAssertEqual(ScheduleTextParser.learnedNames(["Sarah"], rowNames: rows, chosen: 0), ["Tom GARNIER"])
+        XCTAssertEqual(ScheduleTextParser.learnedNames(["Tom"], rowNames: [""], chosen: 0), ["Tom"])
+        XCTAssertEqual(ScheduleTextParser.learnedNames([], rowNames: rows, chosen: 9), [])
+    }
+
+    func testLearnedFullNameFindsPartialRows() {
+        let mine: [String] = ["Tom GARNIER"]
+        XCTAssertGreaterThanOrEqual(ScheduleTextParser.nameScore(rowName: "GARNIER", variants: mine), 0.8)
+        XCTAssertGreaterThanOrEqual(ScheduleTextParser.nameScore(rowName: "Tom GARNI...", variants: mine), 0.8)
+        XCTAssertLessThan(ScheduleTextParser.nameScore(rowName: "Tom LEROUX", variants: mine), 0.5)
+        XCTAssertLessThan(ScheduleTextParser.nameScore(rowName: "Sarah BENALI", variants: mine), 0.5)
+    }
+
     // MARK: - Heures mal lues
 
     func testRepairsMisreadTimes() {

@@ -126,9 +126,11 @@ struct PlanningImportView: View {
             }
         case .loading:
             EmptyView()
+        case .result where model.needsLineSelection:
+            EmptyView()
         case .result:
             PLTActionBar {
-                Button(keepTitle) { model.keep(in: context) }
+                Button(keepTitle) { keep() }
                     .buttonStyle(.pltPrimary)
                     .disabled(!canKeep)
             }
@@ -146,6 +148,11 @@ struct PlanningImportView: View {
 
     private var hasMessage: Bool {
         return modules.isActive("planning_text") && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func keep() {
+        model.keep(in: context)
+        if case .saved = model.phase, let learned = model.learnedProfile { profileNames = learned }
     }
 
     private var canKeep: Bool {
@@ -251,6 +258,7 @@ struct PlanningImportView: View {
     @ViewBuilder
     private var review: some View {
         reviewHead
+        if model.needsLineSelection, let names = model.parse?.rowNames { personPicker(names) }
         if let image = model.image {
             Image(uiImage: image)
                 .resizable()
@@ -259,7 +267,7 @@ struct PlanningImportView: View {
                 .frame(maxWidth: .infinity, maxHeight: 260)
                 .accessibilityLabel("Photo du planning d’origine")
         }
-        readingCard
+        if !model.needsLineSelection { readingCard } else if model.image != nil { rotatePhotoButton }
         if !model.skippedMessageLines.isEmpty { skippedCard }
         reviewDrafts
     }
@@ -267,8 +275,12 @@ struct PlanningImportView: View {
     private var reviewHead: some View {
         let pending: Int = model.pendingCount
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            PLTHeroFigure("\(model.drafts.count)", suffix: model.drafts.count > 1 ? "créneaux" : "créneau")
-                .foregroundStyle(palette.textPrimary)
+            if model.needsLineSelection {
+                PLTHeroFigure("Tu es qui ?").foregroundStyle(palette.textPrimary)
+            } else {
+                PLTHeroFigure("\(model.drafts.count)", suffix: model.drafts.count > 1 ? "créneaux" : "créneau")
+                    .foregroundStyle(palette.textPrimary)
+            }
             if pending > 0 {
                 Text("\(pending) à relire")
                     .font(.headline)
@@ -309,6 +321,21 @@ struct PlanningImportView: View {
                         .foregroundStyle(palette.textSecondary)
                 }
                 if model.image != nil { rotatePhotoButton }
+            }
+        }
+    }
+
+    /// Une personne par ligne du planning. Le choix est retenu à l'enregistrement.
+    private func personPicker(_ names: [String]) -> some View {
+        PLTListGroup {
+            ForEach(names.indices, id: \.self) { (index: Int) in
+                Button {
+                    editingID = nil
+                    model.chooseRow(index)
+                } label: {
+                    PLTRow(symbol: "person", title: names[index], showsChevron: true, showsSeparator: index != names.count - 1)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -357,11 +384,13 @@ struct PlanningImportView: View {
 
     @ViewBuilder
     private var reviewDrafts: some View {
-        PLTSectionHeader(title: "Créneaux à vérifier")
-        if model.drafts.isEmpty {
-            Text(model.needsLineSelection ? "Choisis la ligne qui correspond à ton nom." : "Aucun créneau lisible sur cette ligne.")
+        if model.needsLineSelection {
+            EmptyView()
+        } else if model.drafts.isEmpty {
+            Text("Aucun créneau lisible sur cette ligne.")
                 .foregroundStyle(palette.textSecondary)
         } else {
+            PLTSectionHeader(title: "Créneaux à vérifier")
             PLTListGroup {
                 ForEach(model.drafts) { (draft: PlanningShiftDraft) in
                     draftRow(draft)

@@ -29,6 +29,9 @@ struct RootView: View {
         .modifier(SaveFailureAlert())
         .modifier(SecurityOverlay())
         .pltTheme()
+        .onChange(of: settings.hasCompletedOnboarding, initial: true) { (_: Bool, isDone: Bool) in
+            if isDone { modules.enableRecommendedOnce() }
+        }
         .onChange(of: modules.isActive("place_discovery"), initial: true) { _, _ in
             geofence.discovery.refresh()
         }

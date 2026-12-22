@@ -7,6 +7,7 @@ struct FonctionnalitesView: View {
 
     @State private var query: String = ""
     @State private var pending: ModuleChangeRequest? = nil
+    @State private var detailID: String? = nil
 
     private struct CoreItem: Identifiable {
         let id: String
@@ -47,9 +48,10 @@ struct FonctionnalitesView: View {
                 coreSection
             }
         }
+        .navigationDestination(item: $detailID) { (id: String) in ModuleDetailView(moduleID: id) }
         .sheet(item: $pending) { request in
             ModuleChangeSheet(request: request) {
-                modules.setEnabled(request.moduleID, request.turnOn)
+                modules.setEnabled(request.moduleID, false)
             }
             .presentationDetents([.medium, .large])
             .presentationCornerRadius(Theme.Radius.sheet)
@@ -86,7 +88,7 @@ struct FonctionnalitesView: View {
                     ModuleRow(module: module,
                               symbol: ModuleIcons.symbol(for: module.id),
                               isOn: toggleBinding(for: module),
-                              showsSeparator: module.id != group.modules.last?.id)
+                              showsSeparator: module.id != group.modules.last?.id) { detailID = module.id }
                 }
             }
         }
@@ -108,7 +110,8 @@ struct FonctionnalitesView: View {
     }
 
     private func requestChange(_ id: String, on: Bool) {
-        if let request = ModuleCatalog.changeRequest(for: id, turnOn: on, enabled: modules.enabledIDs) {
+        // Activer allume aussi ce qu'il lui faut, sans question. Couper en demande une seulement si d'autres tombent avec.
+        if !on, let request = ModuleCatalog.changeRequest(for: id, turnOn: false, enabled: modules.enabledIDs) {
             pending = request
         } else {
             modules.setEnabled(id, on)
@@ -157,62 +160,51 @@ private struct FonCoreRow: View {
     }
 }
 
-/// Une ligne de module : tuile d'icône, texte qui ouvre le détail, interrupteur à droite.
+/// Une ligne de module. Coupé : toute la ligne l'active. Actif : la ligne ouvre la fonction, l'interrupteur la coupe.
 struct ModuleRow: View {
     @Environment(\.palette) private var palette
     @Environment(\.pltDensity) private var density
-    @Environment(ModuleStore.self) private var store
 
     let module: ModuleDefinition
     let symbol: String
     let isOn: Binding<Bool>
     let showsSeparator: Bool
+    let onDetail: () -> Void
 
-    init(module: ModuleDefinition, symbol: String = "square.grid.2x2.fill", isOn: Binding<Bool>, showsSeparator: Bool) {
-        self.module = module
-        self.symbol = symbol
-        self.isOn = isOn
-        self.showsSeparator = showsSeparator
-    }
+    private var opens: Bool { return isOn.wrappedValue && ModuleScreens.idsWithScreen.contains(module.id) }
 
     var body: some View {
-        let missing: [String] = module.requires.filter { !store.isEnabled($0) }
-            .map { (id: String) -> String in return ModuleRegistry.definition(for: id).map { ModuleIcons.shortTitle(for: $0) } ?? id }
         let vertical: CGFloat = density == .compact ? Theme.Spacing.xs : Theme.Spacing.s
-        return HStack(spacing: Theme.Spacing.m) {
-            Image(systemName: symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(palette.accent)
-                .frame(width: 36, height: 36)
-                .background(palette.accentSoft, in: Circle())
-                .accessibilityHidden(true)
-            NavigationLink {
-                ModuleDetailView(moduleID: module.id)
-            } label: {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    Text(ModuleIcons.shortTitle(for: module))
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(palette.textPrimary)
-                        .multilineTextAlignment(.leading)
-                    if !missing.isEmpty {
-                        Text("Demande : \(missing.joined(separator: ", "))")
-                            .font(.caption)
-                            .foregroundStyle(palette.warning)
-                            .multilineTextAlignment(.leading)
-                    }
+        return HStack(spacing: Theme.Spacing.s) {
+            if opens {
+                NavigationLink {
+                    ModuleScreenHost(moduleID: module.id)
+                } label: {
+                    label
                 }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityHint(module.summary)
+            } else {
+                Button(action: flip) { label }
+                    .buttonStyle(.plain)
+                    .accessibilityHidden(true)
+            }
+            Button(action: flip) {
+                PLTSwitch(isOn: isOn.wrappedValue, tint: palette.toggleOn)
+                    .frame(minWidth: 64, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint(module.summary)
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .frame(minWidth: 44, minHeight: 44)
-                .accessibilityLabel(module.title)
+            .sensoryFeedback(.selection, trigger: isOn.wrappedValue)
+            .accessibilityRepresentation {
+                Toggle(module.title, isOn: isOn).toggleStyle(SwitchToggleStyle(tint: palette.toggleOn))
+            }
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, vertical)
+        .contextMenu {
+            Button("Détails", systemImage: "info.circle", action: onDetail)
+        }
         .overlay(alignment: .bottom) {
             if showsSeparator {
                 Rectangle()
@@ -222,9 +214,37 @@ struct ModuleRow: View {
             }
         }
     }
+
+    private var label: some View {
+        HStack(spacing: Theme.Spacing.m) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.accent)
+                .frame(width: 36, height: 36)
+                .background(palette.accentSoft, in: Circle())
+                .accessibilityHidden(true)
+            Text(ModuleIcons.shortTitle(for: module))
+                .font(.body.weight(.medium))
+                .foregroundStyle(palette.textPrimary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if opens {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+
+    private func flip() {
+        withAnimation(.snappy(duration: 0.2)) { isOn.wrappedValue.toggle() }
+    }
 }
 
-/// Feuille de confirmation quand un changement touche d'autres modules.
+/// Feuille de confirmation quand couper une fonction en coupe d'autres.
 struct ModuleChangeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
@@ -236,14 +256,7 @@ struct ModuleChangeSheet: View {
         return ModuleRegistry.definition(for: request.moduleID)?.title ?? request.moduleID
     }
 
-    private var heading: String {
-        return request.turnOn ? "Ça va en allumer d'autres" : "Ça va en couper d'autres"
-    }
-
     private var explanation: String {
-        if request.turnOn {
-            return "« \(moduleTitle) » en a besoin."
-        }
         return "Elles dépendent de « \(moduleTitle) ». Tes données restent gardées."
     }
 
@@ -257,30 +270,22 @@ struct ModuleChangeSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                     PLTListGroup {
                         ForEach(request.others) { other in
-                            PLTRow(symbol: request.turnOn ? "plus.circle.fill" : "minus.circle.fill",
-                                   tone: request.turnOn ? .accent : .danger,
+                            PLTRow(symbol: "minus.circle.fill",
+                                   tone: .danger,
                                    title: other.title,
                                    showsSeparator: other.id != request.others.last?.id)
                         }
                     }
-                    if request.turnOn {
-                        Button("Tout activer") {
-                            onConfirm()
-                            dismiss()
-                        }
-                        .buttonStyle(.pltPrimary)
-                    } else {
-                        Button("Tout couper") {
-                            onConfirm()
-                            dismiss()
-                        }
-                        .buttonStyle(.pltDestructive)
+                    Button("Tout couper") {
+                        onConfirm()
+                        dismiss()
                     }
+                    .buttonStyle(.pltDestructive)
                 }
                 .padding(Theme.Spacing.m)
             }
             .background(palette.background.ignoresSafeArea())
-            .navigationTitle(heading)
+            .navigationTitle("Ça va en couper d'autres")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

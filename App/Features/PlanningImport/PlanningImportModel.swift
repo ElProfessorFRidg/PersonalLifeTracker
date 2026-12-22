@@ -282,6 +282,12 @@ final class PlanningImportModel {
         phase = .failed(title: title, message: message)
     }
 
+    /// Après un import enregistré : la prochaine photo trouve la bonne ligne toute seule.
+    var learnedProfile: String? {
+        guard let result = parse, let index = result.chosenRowIndex, !(chosenRowName ?? "").isEmpty else { return nil }
+        return ScheduleTextParser.learnedNames(names, rowNames: result.rowNames, chosen: index).joined(separator: ", ")
+    }
+
     func shiftWeek(by delta: Int) {
         weekOffset += delta
         rebuild()

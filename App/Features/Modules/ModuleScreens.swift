@@ -34,7 +34,11 @@ enum ModuleScreens {
     }
 
     @MainActor
-    static func hasScreen(_ id: String) -> Bool { return screen(for: id) != nil }
+    static func hasScreen(_ id: String) -> Bool { return idsWithScreen.contains(id) }
+
+    /// Calculé une fois : la liste des fonctionnalités le demande à chaque ligne.
+    @MainActor
+    static let idsWithScreen: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { screen(for: $0) != nil })
 
     static func nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> [ModuleNudge] {
         var all: [ModuleNudge] = []

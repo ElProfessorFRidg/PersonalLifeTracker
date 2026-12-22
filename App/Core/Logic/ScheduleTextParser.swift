@@ -607,6 +607,13 @@ enum ScheduleTextParser {
                 score = 1.0
             } else if vt.allSatisfy({ rt.contains($0) }) {
                 score = 0.9
+            } else if vt.count >= 2 && vt.allSatisfy({ word in
+                rt.contains { $0 == word || (min($0.count, word.count) >= 4 && ($0.hasPrefix(word) || word.hasPrefix($0))) }
+            }) {
+                score = 0.85
+            } else if vt.count >= 2 && rt.contains(where: { $0.count >= 4 }) && rt.allSatisfy({ vt.contains($0) }) {
+                // Une seule des deux lignes du nom a été lue.
+                score = 0.8
             } else if rt.count >= 2 && vc.count >= 2 && vc.count <= 3 && String(rt.compactMap { $0.first }) == vc {
                 score = 0.8
             } else {
@@ -621,6 +628,18 @@ enum ScheduleTextParser {
             best = max(best, score)
         }
         return best
+    }
+
+    /// Noms à retenir après un import validé : la ligne choisie, plus les anciennes variantes qui ne désignent personne d'autre.
+    static func learnedNames(_ names: [String], rowNames: [String], chosen: Int) -> [String] {
+        guard rowNames.indices.contains(chosen), !normalizeName(rowNames[chosen]).isEmpty else { return names }
+        let mine = rowNames[chosen].replacingOccurrences(of: ",", with: " ")
+        let kept = names.filter { name in
+            normalizeName(name) != normalizeName(mine) && !rowNames.indices.contains {
+                $0 != chosen && nameScore(rowName: rowNames[$0], variants: [name]) >= 0.5
+            }
+        }
+        return [mine] + kept
     }
 
     // MARK: - Dates
@@ -860,6 +879,107 @@ enum ScheduleTextParser {
                            width: line.width, height: line.height, confidence: line.confidence)
     }
 
+    /// Une date à moitié cachée peut être mal lue ("20/12" pour "28/12") : écartée si les autres avancent d'un jour
+    /// par colonne sans elle. Sa colonne est ensuite retrouvée par sa place.
+    private static func withoutMisreadDates(_ lines: [OCRTextLine], near: Date, calendar cal: Calendar) -> [OCRTextLine] {
+        let sorted = lines.sorted { $0.midX < $1.midX }
+        if sorted.count < 5 || sorted.count > 7 { return lines }
+        let dates: [Date?] = sorted.map { line in
+            parseDateHeader(line.text).flatMap { resolveDay(day: $0.day, month: $0.month, year: nil, near: near, calendar: cal) }
+        }
+        func days(_ i: Int, _ j: Int) -> Int? {
+            guard let a = dates[i], let b = dates[j] else { return nil }
+            return cal.dateComponents([.day], from: a, to: b).day
+        }
+        let steps: [Int] = (1..<sorted.count).map { days($0 - 1, $0) ?? 0 }
+        if steps.allSatisfy({ $0 >= 1 }) && steps.reduce(0, +) <= 6 { return lines }
+        let pitch = median((1..<sorted.count).map { sorted[$0].midX - sorted[$0 - 1].midX })
+        if pitch < 0.005 { return lines }
+        var best: [Int] = []
+        for anchor in sorted.indices {
+            let agreeing = sorted.indices.filter { index in
+                days(anchor, index) == Int(((sorted[index].midX - sorted[anchor].midX) / pitch).rounded())
+            }
+            if agreeing.count > best.count { best = agreeing }
+        }
+        return best.count >= 4 && sorted.count - best.count <= 2 ? best.map { sorted[$0] } : lines
+    }
+
+    /// "(4h00)" : une durée, pas un nom.
+    private static func isDuration(_ text: String) -> Bool {
+        let letters = fold(text).filter { $0.isLetter }
+        return letters == "h" && text.contains { $0.isNumber }
+    }
+
+    private static func isCell(_ text: String) -> Bool {
+        switch parseCell(text) {
+        case .shifts, .rest: return true
+        case .empty: return false
+        case .unreadable: return !parseRanges(in: text).isEmpty
+        }
+    }
+
+    /// Jour voisin d'une colonne connue, nil s'il sort de la semaine sans date pour le confirmer.
+    private static func neighbour(of column: GridColumn, by offset: Int, midX: Double,
+                                  near: Date, calendar cal: Calendar) -> GridColumn? {
+        if let day = column.dayOfMonth, let month = column.month,
+           let date = resolveDay(day: day, month: month, year: nil, near: near, calendar: cal),
+           let moved = cal.date(byAdding: .day, value: offset, to: date) {
+            return GridColumn(weekday: weekdayIndex(moved, cal), dayOfMonth: cal.component(.day, from: moved),
+                              month: cal.component(.month, from: moved), midX: midX)
+        }
+        let weekday = column.weekday + offset
+        if weekday < 0 || weekday > 6 { return nil }
+        return GridColumn(weekday: weekday, dayOfMonth: nil, month: nil, midX: midX)
+    }
+
+    /// Jours dont l'en-tête n'a pas été lu (page repliée, reflet, ombre), retrouvés par leur place.
+    /// Entre deux jours : l'écart et le nombre de jours doivent dire la même chose. Au bord : il faut des cases à cet endroit.
+    private static func completed(_ known: [GridColumn], lines: [OCRTextLine], isTransposed: Bool, headerY: Double,
+                                  near: Date, calendar cal: Calendar) -> [GridColumn] {
+        if known.count < 3 || known.count >= 7 { return known }
+        let pitch = median((1..<known.count).map { known[$0].midX - known[$0 - 1].midX })
+        if pitch < 0.005 { return known }
+        var columns: [GridColumn] = [known[0]]
+        for next in known.dropFirst() {
+            let last = columns[columns.count - 1]
+            let step = next.weekday > last.weekday ? next.weekday - last.weekday : next.weekday + 7 - last.weekday
+            let gap = next.midX - last.midX
+            if step > 1 && step < 7 && Int((gap / pitch).rounded()) == step {
+                for k in 1..<step {
+                    if let added = neighbour(of: last, by: k, midX: last.midX + gap * Double(k) / Double(step),
+                                             near: near, calendar: cal) { columns.append(added) }
+                }
+            }
+            columns.append(next)
+        }
+        if isTransposed { return columns }
+        let below: [(midX: Double, isCell: Bool)] = lines.filter { $0.midY > headerY + 0.0001 && $0.width <= pitch }
+            .map { ($0.midX, isHalfDayLabel($0.text) || (isCell($0.text) && !parseRowTotal($0.text).isTotal)) }
+        /// Des cases, pas la colonne des noms : là, les totaux et les noms sont plus nombreux que les horaires.
+        func hasCells(at x: Double, _ width: Double) -> Bool {
+            let here = below.filter { abs($0.midX - x) <= width * 0.4 }
+            let cells = here.filter { $0.isCell }.count
+            return cells >= 2 && cells * 2 > here.count
+        }
+        while columns.count < 7 {
+            let width = columns[1].midX - columns[0].midX
+            let x = columns[0].midX - width
+            guard width < pitch * 1.5, hasCells(at: x, width),
+                  let added = neighbour(of: columns[0], by: -1, midX: x, near: near, calendar: cal) else { break }
+            columns.insert(added, at: 0)
+        }
+        while columns.count < 7 {
+            let last = columns[columns.count - 1]
+            let width = last.midX - columns[columns.count - 2].midX
+            let x = last.midX + width
+            guard width < pitch * 1.5, hasCells(at: x, width),
+                  let added = neighbour(of: last, by: 1, midX: x, near: near, calendar: cal) else { break }
+            columns.append(added)
+        }
+        return columns
+    }
+
     /// Colonnes tirées des dates seules, quand le nom des jours manque ou est imprimé sur une autre ligne.
     private static func dateColumns(_ clusters: [RowCluster], near: Date,
                                     calendar cal: Calendar) -> (index: Int, columns: [GridColumn])? {
@@ -867,7 +987,8 @@ enum ScheduleTextParser {
         let dates: [OCRTextLine] = clusters.flatMap { $0.lines }.filter { parseDateHeader($0.text) != nil }
         for (index, cluster) in clusters.enumerated() {
             // Une date lue un peu plus haut ou plus bas que les autres compte quand même.
-            let nearby = dates.filter { abs($0.midY - cluster.meanY) <= $0.height }
+            let nearby = withoutMisreadDates(dates.filter { abs($0.midY - cluster.meanY) <= $0.height },
+                                             near: near, calendar: cal)
             var columns: [GridColumn] = []
             var previous: Date? = nil
             var isOrdered = true
@@ -946,6 +1067,10 @@ enum ScheduleTextParser {
             }
         }
 
+        if !uncertain {
+            columns = completed(columns, lines: allLines, isTransposed: isTransposed, headerY: clusters[headerIndex].meanY,
+                                near: near, calendar: calendar)
+        }
         var gaps: [Double] = []
         for k in 1..<columns.count {
             gaps.append(columns[k].midX - columns[k - 1].midX)
@@ -970,6 +1095,11 @@ enum ScheduleTextParser {
                     let printed = parseRowTotal(line.text)
                     if printed.isTotal {
                         total = printed.minutes ?? total
+                        continue
+                    }
+                    // Une case collée au nom n'en fait pas partie.
+                    if isCell(line.text) || isDuration(line.text) {
+                        stray += 1
                         continue
                     }
                     nameLines.append(line)
@@ -1012,6 +1142,11 @@ enum ScheduleTextParser {
                 }
                 continue
             }
+            // Prénom au-dessus du nom : l'ordre est vertical, même si le cadrage les met sur la même ligne.
+            let isStacked = nameLines.count > 1 && !isTransposed && nameLines.allSatisfy { a in
+                nameLines.allSatisfy { b in abs(a.midX - b.midX) < (a.width + b.width) / 2 }
+            }
+            if isStacked { nameLines.sort { $0.midY < $1.midY } }
             let name = nameLines.map { $0.text.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
             if name.contains("=") { continue }
             // Une deuxième ligne de case ("(4h00)", "Paternité") accompagne parfois le nom de famille.
@@ -1100,6 +1235,21 @@ enum ScheduleTextParser {
     /// Page remise à plat, pour les lecteurs qui ont besoin de toute la page.
     static func straightened(_ lines: [OCRTextLine]) -> [OCRTextLine] {
         return straighten(lines).lines
+    }
+
+    /// Deux cases par jour, matin et après-midi, même quand ces libellés n'ont pas été lus.
+    private static func hasHalfDayColumns(_ grid: Grid) -> Bool {
+        var total = 0
+        var halved = 0
+        for row in grid.rows {
+            for (k, lines) in row.cells where lines.contains(where: { isCell($0.text) }) {
+                total += 1
+                let left = lines.filter { $0.midX < grid.columns[k].midX - grid.pitch * 0.12 }
+                let right = lines.filter { $0.midX > grid.columns[k].midX + grid.pitch * 0.12 }
+                if left.contains(where: { isCell($0.text) }) && right.contains(where: { isCell($0.text) }) { halved += 1 }
+            }
+        }
+        return total >= 4 && halved * 10 >= total * 7
     }
 
     // MARK: - Analyse
@@ -1249,8 +1399,9 @@ enum ScheduleTextParser {
             }
         }
 
-        let splitDayColumns = clean.lazy.filter { tokens($0.text).joined(separator: " ") == "matin" }.prefix(2).count == 2
-            && clean.contains { tokens($0.text).joined(separator: " ") == "apres midi" }
+        let splitDayColumns = !grid.isTransposed && (hasHalfDayColumns(grid)
+            || clean.lazy.filter { tokens($0.text).joined(separator: " ") == "matin" }.prefix(2).count == 2
+            && clean.contains { tokens($0.text).joined(separator: " ") == "apres midi" })
         for (k, column) in grid.columns.enumerated() {
             let day = columnDates[k]
             let cellLines: [OCRTextLine] = (row.cells[k] ?? []).sorted { a, b in

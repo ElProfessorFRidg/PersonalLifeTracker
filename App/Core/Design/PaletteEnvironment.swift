@@ -58,7 +58,7 @@ struct PLTThemeModifier: ViewModifier {
             .environment(\.pltReduceAnimations, settings.reduceAnimations)
             .preferredColorScheme(preferredScheme)
             .tint(palette.accent)
-            .toggleStyle(SwitchToggleStyle(tint: palette.toggleOn))
+            .toggleStyle(PLTToggleStyle(tint: palette.toggleOn))
     }
 }
 

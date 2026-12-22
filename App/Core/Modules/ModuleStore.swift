@@ -60,6 +60,27 @@ final class ModuleStore {
         apply(next)
     }
 
+    /// Fonctions utiles, sans notification ni effet sur les heures ou la paie, allumées une seule fois.
+    /// Ce qui est coupé ensuite reste coupé. Les valeurs par défaut du registre (spec/MODULES.md) ne changent pas.
+    static let recommendedIDs: [String] = [
+        "live_earnings", "true_hourly_rate", "simulator", "pay_date", "premium_planner", "month_forecast", "payslip_check",
+        "expenses", "leave", "shift_swaps", "planning_text", "planning_diff", "availability_planner", "study_slots",
+        "weekly_balance", "self_compare", "regularity", "heatmap", "share_summary", "end_prediction", "day_replay"
+    ]
+    static let recommendedKey: String = "plt.modules.recommended.v1"
+
+    func enableRecommendedOnce() {
+        if defaults.bool(forKey: ModuleStore.recommendedKey) { return }
+        defaults.set(true, forKey: ModuleStore.recommendedKey)
+        var next: Set<String> = enabledIDs
+        for id in ModuleStore.recommendedIDs {
+            // Une fonction dont la base a été coupée exprès ne la rallume pas.
+            guard ModuleRules.missingRequirements(for: id, enabled: next).isEmpty else { continue }
+            next = ModuleRules.enabling(id, in: next)
+        }
+        apply(next)
+    }
+
     /// Remet les valeurs par défaut du registre.
     func resetToDefaults() {
         apply(ModuleRegistry.defaultEnabledIDs)

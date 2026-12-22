@@ -55,7 +55,7 @@ struct ModuleDetailView: View {
             if !missing.isEmpty && !module.isMandatory {
                 PLTBanner(kind: .warning,
                           title: "Il lui faut : " + missing.map { $0.title }.joined(separator: ", "),
-                          message: "Activés avec elle.")
+                          message: "Activé avec elle.")
             }
             if isOn && ModuleScreens.hasScreen(module.id) {
                 NavigationLink {
@@ -76,7 +76,7 @@ struct ModuleDetailView: View {
         }
         .sheet(item: $pending) { request in
             ModuleChangeSheet(request: request) {
-                modules.setEnabled(request.moduleID, request.turnOn)
+                modules.setEnabled(request.moduleID, false)
             }
             .presentationDetents([.medium, .large])
             .presentationCornerRadius(Theme.Radius.sheet)
@@ -92,7 +92,7 @@ struct ModuleDetailView: View {
         return Binding<Bool>(
             get: { module.isAvailable && modules.isEnabled(module.id) },
             set: { newValue in
-                if let request = ModuleCatalog.changeRequest(for: module.id, turnOn: newValue, enabled: modules.enabledIDs) {
+                if !newValue, let request = ModuleCatalog.changeRequest(for: module.id, turnOn: false, enabled: modules.enabledIDs) {
                     pending = request
                 } else {
                     modules.setEnabled(module.id, newValue)
