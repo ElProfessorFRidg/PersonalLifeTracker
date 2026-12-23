@@ -124,16 +124,15 @@ struct StatsView: View {
             }
         let remaining: [Int] = StatsWeekPlan.remaining(days: r.days.map { $0.day }, shifts: facts, activity: activity, now: now, calendar: calendar)
         let done: Int = activity == .work ? r.workSeconds : r.studySeconds
-        return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: quota(current, on: day))
+        let target: Int? = quota(current, week: DateInterval(start: r.start, end: r.end), doneSeconds: done, now: now)
+        return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: target)
     }
 
-    /// Même quota que Mon contrat, réduit la semaine où le contrat commence ou finit.
-    private func quota(_ contract: Contract?, on day: Date) -> Int? {
+    /// Même quota que Mon contrat : rien à comparer sur une semaine finie vide ou coupée par le contrat.
+    private func quota(_ contract: Contract?, week: DateInterval, doneSeconds: Int, now: Date) -> Int? {
         guard let c = contract, c.weeklyHours > 0 else { return nil }
         let input: HoursContractInput = HoursContractInput(weeklyMinutes: Int((c.weeklyHours * 60).rounded()), start: c.startDate, end: c.endDate)
-        let report: ContractHoursReport = ContractHoursBalance.report(contract: input, sessions: [], planned: [], today: day,
-                                                                      rule: .unknown, calendar: calendar)
-        return report.current.map { $0.quotaMinutes * 60 }
+        return ContractHoursBalance.quota(contract: input, week: week, doneMinutes: doneSeconds / 60, now: now, calendar: calendar).map { $0 * 60 }
     }
 
     /// Le mois de paie, nil sans module, contrat ou taux.

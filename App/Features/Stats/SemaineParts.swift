@@ -33,7 +33,7 @@ struct SemaineCadran: View {
             PLTArcGauge(done: Double(plan.doneSeconds), planned: Double(plan.remainingSeconds),
                         target: plan.targetSeconds.map { Double($0) }, tone: tone, summary: summary) {
                 VStack(spacing: Theme.Spacing.xxs) {
-                    GrandChiffre(Formatting.duration(seconds: plan.doneSeconds), size: 50)
+                    GrandChiffre(plan.doneSeconds == 0 ? "0 h" : Formatting.duration(seconds: plan.doneSeconds), size: 50)
                     if let target = plan.targetSeconds {
                         PLTHeroCaption("sur \(text(target))")
                     } else {

@@ -297,6 +297,17 @@ enum ContractHoursBalance {
                                    distribution: distribution(weeks: weeks))
     }
 
+    /// Quota à afficher pour une semaine regardée seule (Stats). Nil sur une semaine finie vide ou coupée par le contrat, comme dans Mon contrat.
+    static func quota(contract: HoursContractInput, week: DateInterval, doneMinutes: Int, now: Date, calendar: Calendar) -> Int? {
+        let isFinished: Bool = week.end <= now
+        let found: ContractHoursReport = report(contract: contract, sessions: [], planned: [], today: isFinished ? week.end : now,
+                                                rule: .unknown, calendar: calendar)
+        let monday: Date = weekStart(of: week.start, calendar: calendar)
+        guard let balance = found.weeks.first(where: { $0.weekStart == monday }) else { return nil }
+        if isFinished && (balance.isPartial || doneMinutes == 0) { return nil }
+        return balance.quotaMinutes
+    }
+
     private static func emptyCounters(_ rule: HoursCarryRule) -> HoursCounters {
         return HoursCounters(rule: rule, advanceMinutes: 0, catchUpMinutes: 0, paidExtraMinutes: 0,
                              weeksCounted: 0, weeksSkippedPending: 0)

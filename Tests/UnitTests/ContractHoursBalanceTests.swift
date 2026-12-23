@@ -84,6 +84,21 @@ final class ContractHoursBalanceTests: XCTestCase {
         XCTAssertEqual(r.distribution?.averageMinutes, 780)
     }
 
+    /// Stats suit la même règle : 13 h la semaine en cours et sur une semaine entière suivie, rien sur une semaine vide ou incomplète.
+    func testStatsWeekQuotaFollowsTheSameRule() {
+        let c: HoursContractInput = contract(start: u(2026, 11, 6))
+        let now: Date = u(2026, 11, 18, 12)
+        func quota(_ monday: Date, _ done: Int) -> Int? {
+            let week: DateInterval = DateInterval(start: monday, end: ContractHoursBalance.addDays(7, to: monday, calendar: utc))
+            return ContractHoursBalance.quota(contract: c, week: week, doneMinutes: done, now: now, calendar: utc)
+        }
+        XCTAssertNil(quota(u(2026, 11, 2), 240))
+        XCTAssertNil(quota(u(2026, 11, 9), 0))
+        XCTAssertEqual(quota(u(2026, 11, 9), 600), 780)
+        XCTAssertEqual(quota(u(2026, 11, 16), 0), 780)
+        XCTAssertNil(quota(u(2026, 10, 26), 600))
+    }
+
     // MARK: Exactement 13 h, en dessous, au-dessus
 
     func testExactly13HoursIsPile() {
