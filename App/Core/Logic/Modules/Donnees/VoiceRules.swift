@@ -56,6 +56,7 @@ enum VoiceRules {
         if let kind = changedActivity(text) { return changeActivity(kind, words: words, facts: facts, now: now, calendar: calendar) }
 
         if words.contains("demain") { return .failure("C'est dans le futur. Je ne corrige que des heures passées.") }
+        if let minutes = added(text) { return extend(by: minutes, words: words, facts: facts, now: now, calendar: calendar) }
         if isRemoval(text) { return remove(words, facts: facts, now: now, calendar: calendar) }
         if let shift = moved(text) { return move(by: shift, words: words, facts: facts, now: now, calendar: calendar) }
         let clocks: [Clock] = times(text)
@@ -142,6 +143,15 @@ enum VoiceRules {
         if !m[5].isEmpty { minutes = 30 }
         if !m[6].isEmpty { minutes = 15 }
         return ["tot", "avance", "moins"].contains(m[7]) ? -minutes : minutes
+    }
+
+    /// « Ajoute 30 minutes », « enlève un quart d'heure hier » : la fin bouge d'autant, la session n'est pas supprimée.
+    private static func added(_ text: String) -> Int? {
+        let length: String = "\\d{1,3} ?(?:min(?:utes?)?|mn)|(?:\\d{1,2}|une) ?h(?:eures?)?(?: ?[0-5]\\d| et demie?)?|une demi[- ]heure|un quart d'heure"
+        // « Ajoute 8h à 11h » est une plage.
+        guard times(text).count < 2,
+              let m = DonneesText.matches("\\b(r?ajoute|enleve|retire)r?(?:[- ]moi)? (\(length))(?! ?\\d)\\b", in: text).first else { return nil }
+        return moved(m[2] + (m[1].hasSuffix("ajoute") ? " de plus" : " de moins"))
     }
 
     private static func move(by minutes: Int, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
@@ -267,7 +277,9 @@ enum VoiceRules {
     /// Texte après « note », dans la phrase d'origine (accents gardés).
     private static func noteText(_ raw: String) -> String? {
         let found: [[String]] = DonneesText.matches("(?is)^\\s*(?:ajoute(?:r)?|mets|met|nouvelle)\\s+(?:une\\s+|la\\s+)?note\\s*:?\\s*(.+)$", in: raw)
-        guard let text = found.first?[1].trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        // « Note : ton texte », « note que c'était un remplacement ».
+        let short: [[String]] = DonneesText.matches("(?is)^\\s*note\\s*(?::|que\\s|qu')\\s*(.+)$", in: raw)
+        guard let text = (found.first ?? short.first)?[1].trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
         return text
     }
 
