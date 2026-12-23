@@ -164,6 +164,7 @@ struct PLTBarChart: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.summary)
         .accessibilityAddTraits(onSelect == nil ? [] : .isButton)
+        .accessibilityAddTraits(onSelect != nil && selectedID == item.id ? .isSelected : [])
     }
 }
 

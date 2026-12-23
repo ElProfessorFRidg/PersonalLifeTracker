@@ -40,25 +40,47 @@ struct SemaineCadran: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Une ligne si tout tient, sinon l'écart au-dessus et le détail dessous : jamais une durée coupée en deux.
     private var footer: some View {
-        let layout: AnyLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.xs))
-            : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
-        return layout {
-            if plan.remainingSeconds > 0 {
-                Text(DonneesText.glued("Prévu \(text(plan.remainingSeconds))"))
-            }
-            if plan.waitingSeconds > 0 {
-                Text(DonneesText.glued("À confirmer \(text(plan.waitingSeconds))"))
-            }
-            if let gap = plan.gap(isFinished: isFinished) {
-                Text(gap.text)
-                    .foregroundStyle(gap.isMore ? palette.heroOver : palette.heroOn)
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: Theme.Spacing.xs) {
+                    parts
+                    gapLabel
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Spacing.m) {
+                        parts
+                        gapLabel
+                    }
+                    .lineLimit(1)
+                    VStack(spacing: Theme.Spacing.xs) {
+                        gapLabel
+                        HStack(spacing: Theme.Spacing.m) { parts }
+                    }
+                }
             }
         }
         .font(.system(.headline, design: .rounded).monospacedDigit())
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var parts: some View {
+        if plan.remainingSeconds > 0 {
+            Text(DonneesText.glued("Prévu \(text(plan.remainingSeconds))"))
+        }
+        if plan.waitingSeconds > 0 {
+            Text(DonneesText.glued("À confirmer \(text(plan.waitingSeconds))"))
+        }
+    }
+
+    @ViewBuilder private var gapLabel: some View {
+        if let gap = plan.gap(isFinished: isFinished) {
+            Text(gap.text)
+                .foregroundStyle(gap.isMore ? palette.heroOver : palette.heroOn)
+        }
     }
 }
 

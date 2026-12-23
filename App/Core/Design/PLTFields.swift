@@ -54,19 +54,35 @@ struct PLTStepperRow: View {
     private let range: ClosedRange<Int>
     private let step: Int
     private let isKnown: Bool
+    private let wraps: Bool
 
-    /// `isKnown` : valeur trouvée par l'app, en grisé tant que tu n'y touches pas.
-    init(_ title: String, valueText: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1, isKnown: Bool = false) {
+    /// `isKnown` : valeur trouvée par l'app, en grisé tant que tu n'y touches pas. `wraps` : après la dernière valeur, la première.
+    init(_ title: String, valueText: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1, isKnown: Bool = false, wraps: Bool = false) {
         self.title = title
         self.valueText = valueText
+        self.wraps = wraps
         self._value = value
         self.range = range
         self.step = step
         self.isKnown = isKnown
     }
 
+    nonisolated static func wrapped(_ value: Int, in range: ClosedRange<Int>) -> Int {
+        if value < range.lowerBound { return range.upperBound }
+        return value > range.upperBound ? range.lowerBound : value
+    }
+
+    private var stepped: Binding<Int> {
+        if !wraps { return $value }
+        return Binding(get: { value }, set: { (new: Int) in value = PLTStepperRow.wrapped(new, in: range) })
+    }
+
+    private var bounds: ClosedRange<Int> {
+        return wraps ? (range.lowerBound - step)...(range.upperBound + step) : range
+    }
+
     var body: some View {
-        Stepper(value: $value, in: range, step: step) {
+        Stepper(value: stepped, in: bounds, step: step) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(title)
                     .font(.subheadline)

@@ -138,7 +138,7 @@ private struct ArgentPayDateBody: View {
             }, content: {
                 PLTCard {
                     PLTStepperRow("Jour du virement", valueText: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)",
-                                  value: $draft.day, in: 0...31)
+                                  value: $draft.day, in: 0...31, wraps: true)
                     Picker("Mois du virement", selection: $draft.monthOffset) {
                         Text("Le mois travaillé").tag(0)
                         Text("Le mois suivant").tag(1)
@@ -227,7 +227,7 @@ private struct ArgentPayDateBody: View {
     private func settingsCard(_ rule: ArgentPayDayRule) -> some View {
         PLTCard {
             PLTStepperRow("Jour du virement", valueText: rule.day == 0 ? "Dernier du mois" : "Le \(rule.day)",
-                          value: binding(\.day, rule), in: 0...31)
+                          value: binding(\.day, rule), in: 0...31, wraps: true)
             Picker("Mois du virement", selection: binding(\.monthOffset, rule)) {
                 Text("Le mois travaillé").tag(0)
                 Text("Le mois suivant").tag(1)

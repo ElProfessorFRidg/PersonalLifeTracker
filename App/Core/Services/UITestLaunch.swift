@@ -41,7 +41,7 @@ enum UITestLaunch {
         case "reglages": return AnyView(ReglagesView())
         case "icone_app": return AnyView(IconeAppView())
         case "sessions": return AnyView(SessionsView())
-        case "session_ajout": return AnyView(SessionAjoutView())
+        case "session_ajout": return AnyView(UITestSheet { SessionAjoutView() })
         case "accueil": return AnyView(AccueilView(onReviewPlaces: {}))
         case "planning": return AnyView(PlanningView())
         case "lieux": return AnyView(LieuxView())
@@ -56,4 +56,14 @@ enum UITestLaunch {
     static func fill(_ container: ModelContainer) {}
     static var screen: AnyView? { return nil }
 #endif
+}
+
+/// Écran ouvert en feuille, comme dans l'app : son bouton « Fermer » a quelque chose à fermer.
+private struct UITestSheet<Content: View>: View {
+    @State private var isShown: Bool = true
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        Color.clear.sheet(isPresented: $isShown, content: content)
+    }
 }

@@ -79,4 +79,11 @@ final class PLTInstrumentsTests: XCTestCase {
         XCTAssertEqual(WeekGridMath.hour(at: -1, in: 0...24), 0)
         XCTAssertEqual(WeekGridMath.hour(at: 24, in: 0...24), 23)
     }
+
+    /// Jour de paie : moins sur « Dernier du mois » (0) donne le 31, plus sur le 31 revient au début.
+    func testStepperGoesAroundItsRange() {
+        XCTAssertEqual(PLTStepperRow.wrapped(-1, in: 0...31), 31)
+        XCTAssertEqual(PLTStepperRow.wrapped(32, in: 0...31), 0)
+        XCTAssertEqual(PLTStepperRow.wrapped(28, in: 0...31), 28)
+    }
 }
