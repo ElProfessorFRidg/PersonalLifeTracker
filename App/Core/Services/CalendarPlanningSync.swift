@@ -89,7 +89,7 @@ enum CalendarPlanningSync {
         guard let end = Calendar.current.date(byAdding: .day, value: CalendarPlanningRules.horizonDays, to: start) else { return [] }
         return store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: calendars))
             .map { (e: EKEvent) -> CalendarPlanningEvent in
-                CalendarPlanningEvent(calendarID: e.calendar.calendarIdentifier, title: e.title ?? "", start: e.startDate, end: e.endDate,
+                CalendarPlanningEvent(calendarID: e.calendar.calendarIdentifier, title: ICSReader.withRoom(e.title ?? "", location: e.location), start: e.startDate, end: e.endDate,
                                       isAllDay: e.isAllDay, isCancelled: e.status == .canceled)
             }
             .sorted { $0.start < $1.start }

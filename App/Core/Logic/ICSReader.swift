@@ -20,6 +20,7 @@ enum ICSReader {
     private struct Raw {
         var uid: String = ""
         var title: String = ""
+        var location: String = ""
         var start: Date? = nil
         var zone: TimeZone? = nil
         var end: Date? = nil
@@ -44,7 +45,7 @@ enum ICSReader {
                 continue
             }
             guard let rule = raw.rule else {
-                result.items.append(ICSItem(title: raw.title, start: start, end: end))
+                result.items.append(ICSItem(title: withRoom(raw.title, location: raw.location), start: start, end: end))
                 continue
             }
             var local: Calendar = calendar
@@ -55,11 +56,19 @@ enum ICSReader {
             }
             let hidden: Set<Date> = raw.excluded.union(raw.uid.isEmpty ? [] : replaced[raw.uid] ?? [])
             for date in dates where !hidden.contains(date) {
-                result.items.append(ICSItem(title: raw.title, start: date, end: date.addingTimeInterval(end.timeIntervalSince(start))))
+                result.items.append(ICSItem(title: withRoom(raw.title, location: raw.location), start: date, end: date.addingTimeInterval(end.timeIntervalSince(start))))
             }
         }
         result.items.sort { $0.start < $1.start }
         return result
+    }
+
+    /// « Maths » et « Salle B204 » : « Maths, B204 ». Une adresse n'est pas une salle.
+    static func withRoom(_ title: String, location: String?) -> String {
+        let first: String = (location ?? "").components(separatedBy: CharacterSet(charactersIn: ",;\n")).first?.trimmingCharacters(in: .whitespaces) ?? ""
+        guard !title.isEmpty, !first.isEmpty, first.count <= 20, let room = TimetablePhotoReader.room(first)?.room,
+              title.range(of: room, options: [.caseInsensitive, .diacriticInsensitive]) == nil else { return title }
+        return title + ", " + room
     }
 
     // MARK: Lignes
@@ -106,6 +115,7 @@ enum ICSReader {
             switch head[0].uppercased() {
             case "UID": raw.uid = value
             case "SUMMARY": raw.title = unescaped(value)
+            case "LOCATION": raw.location = unescaped(value)
             case "DTSTART":
                 raw.start = date(value, zone: zone, calendar: calendar)
                 raw.zone = value.hasSuffix("Z") ? TimeZone(identifier: "UTC") : zone

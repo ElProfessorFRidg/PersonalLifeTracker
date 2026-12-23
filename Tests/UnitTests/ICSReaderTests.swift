@@ -77,4 +77,15 @@ final class ICSReaderTests: XCTestCase {
         XCTAssertEqual(read(["DTSTART;VALUE=DATE:20261102", "DTEND;VALUE=DATE:20261103"], now: at(11, 2, 7)).skipped, 1)
         XCTAssertEqual(read(["DTSTART:20261102T080000Z", "DTEND:20261102T090000Z", "RRULE:FREQ=WEEKLY;BYSETPOS=1"], now: at(11, 2, 7)).skipped, 1)
     }
+
+    /// Pronote écrit la salle à part : elle suit la matière. Une adresse ou une salle déjà dans le titre ne s'ajoute pas.
+    func testRoomFollowsTheSubject() {
+        let result: ICSReader.Result = read(["DTSTART;TZID=Europe/Paris:20261102T080000", "DTEND;TZID=Europe/Paris:20261102T090000",
+                                             "SUMMARY:Maths", "LOCATION:Salle B204"], now: at(11, 2, 7))
+        XCTAssertEqual(result.items.first?.title, "Maths, B204")
+        XCTAssertEqual(ICSReader.withRoom("Maths - B204", location: "B204"), "Maths - B204")
+        XCTAssertEqual(ICSReader.withRoom("CM Droit", location: "Amphi A, bâtiment 3"), "CM Droit, Amphi A")
+        XCTAssertEqual(ICSReader.withRoom("Taf", location: "12 rue des Lilas, 37000 Tours"), "Taf")
+        XCTAssertEqual(ICSReader.withRoom("Taf", location: nil), "Taf")
+    }
 }

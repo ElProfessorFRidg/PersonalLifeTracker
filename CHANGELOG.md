@@ -63,7 +63,7 @@
 - Contrat en photo : CDD courts, missions d'intérim, apprentissage et contrats étudiants reconnus ; taux, essai et convention lus même écrits autrement.
 - Fiche de paie en photo : libellés abrégés ou inconnus, heures rondes et montants à l'anglaise (« 1,986.88 ») lus aussi.
 - Message « mêmes horaires que la semaine dernière, sauf samedi 10h-14h » : la semaine est recopiée avec tes exceptions.
-- Emploi du temps : la salle est lue sur la photo et affichée avec le prochain cours. Captures d'une seule journée et plannings de fac (CM, TD, TP) reconnus.
+- Emploi du temps : la salle est lue sur la photo, dans un fichier ou dans le calendrier Pronote, et affichée avec le prochain cours. Captures d'une seule journée et plannings de fac (CM, TD, TP) reconnus.
 - Demande-moi : « j'ai quoi demain ? », « j'ai maths quand ? », « quelle salle ? ».
 - Lieux : un stage aux heures de cours n'est plus pris pour l'école ; soirées chez un ami, arrêt de bus et repas du dimanche ne sont plus proposés comme taf ou courses.
 
