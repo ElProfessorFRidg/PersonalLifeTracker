@@ -8,8 +8,10 @@ struct SchoolTimetableView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query private var shifts: [PlannedShift]
+    @Query private var places: [Place]
 
     private let store: SchoolTimetableStore = SchoolTimetableStore.shared
+    @State private var addsSchool: Bool = false
 
     @State private var editing: CourseDraft? = nil
     @State private var showFiles: Bool = false
@@ -27,6 +29,9 @@ struct SchoolTimetableView: View {
         } content: {
             if let text = message { ToolNote(text) }
             if needsLetter { alternanceSection }
+            if hasCourses && !places.contains(where: { $0.type == .cours }) {
+                PLTBanner(kind: .info, title: "Où as-tu cours ?", actionTitle: "Ajouter le lieu", action: { addsSchool = true })
+            }
             if !hasCourses { otherSources }
             upcomingSection(next)
             weekSection
@@ -51,6 +56,7 @@ struct SchoolTimetableView: View {
             NavigationLink("Calendrier de l'iPhone") { CalendarPlanningView() }
                 .buttonStyle(.pltSecondary)
         }
+        .sheet(isPresented: $addsSchool) { LieuAjoutView(locateOnOpen: false, initialType: .cours) }
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [UTType(filenameExtension: "ics") ?? UTType.data]) { result in
             importICS(result)
         }
