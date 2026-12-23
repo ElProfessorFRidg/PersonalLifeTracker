@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 /// Premier contrat, sur place, depuis n'importe quel écran qui en a besoin : employeur, dates, heures et taux en une feuille.
 /// Les valeurs grisées sont celles enregistrées si le champ reste vide.
@@ -17,6 +18,8 @@ struct PremierContratSheet: View {
 
     /// Employeur déjà connu, nil pour en créer un.
     let employer: Employer?
+    /// Fiche de paie déjà lue : elle remplit le taux et les heures.
+    var payslip: PayslipReading? = nil
 
     @State private var name: String = ""
     @State private var kind: ContractKind = .cdi
@@ -28,6 +31,8 @@ struct PremierContratSheet: View {
     @State private var rateText: String = ""
     @State private var errorMessage: String? = nil
     @State private var isClosed: Bool = false
+    @State private var isReading: Bool = false
+    @State private var slipNote: String? = nil
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -53,6 +58,7 @@ struct PremierContratSheet: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Ton contrat") {
+                if showsRate { payslipCard }
                 employerCard
                 datesCard
                 payCard
@@ -70,6 +76,29 @@ struct PremierContratSheet: View {
                 }
             }
         }
+    }
+
+    private var payslipCard: some View {
+        PLTCard {
+            PLTSectionHeader(title: "Remplir avec une fiche de paie")
+            ImageSourceButtons(isBusy: isReading) { (images: [UIImage]) in
+                if images.isEmpty { return }
+                isReading = true
+                Task { @MainActor in
+                    let found: PayslipReading = await PayslipPhotoService.read(images)
+                    isReading = false
+                    use(found)
+                }
+            }
+            if let slipNote = slipNote { ToolNote(slipNote) }
+        }
+        .onAppear { if let known = payslip, slipNote == nil { use(known) } }
+    }
+
+    private func use(_ found: PayslipReading) {
+        if let rate = found.hourlyRate { rateText = String(rate).replacingOccurrences(of: ".", with: ",") }
+        if let weekly = found.weeklyHours { hoursText = EmploiFormat.plain(weekly) }
+        slipNote = found.hourlyRate == nil ? "Taux illisible sur cette fiche." : "Lu sur la fiche, à vérifier."
     }
 
     private var employerCard: some View {

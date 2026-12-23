@@ -11,6 +11,18 @@ struct PayslipReading: Equatable {
 
     /// Un brut et un net sur la même feuille : c'est une fiche de paie.
     var isPayslip: Bool { return slip.grossCents != nil && slip.netCents != nil }
+
+    /// Taux horaire brut crédible : ni une cotisation, ni un montant mal lu.
+    var hourlyRate: Double? { return slip.rate.flatMap { $0 >= 5 && $0 <= 100 ? $0 : nil } }
+
+    /// Heures du contrat par semaine, d'après le salaire de base mensualisé (heures x 52 / 12). Nil si le mois n'était pas complet :
+    /// le calcul ne retombe alors pas sur une demi-heure.
+    var weeklyHours: Double? {
+        guard let rate = hourlyRate, let base = slip.baseCents, base > 0 else { return nil }
+        let weekly: Double = Double(base) / 100 / rate * 12 / 52
+        let rounded: Double = (weekly * 2).rounded() / 2
+        return rounded >= 1 && rounded <= 48 && abs(weekly - rounded) < 0.03 ? rounded : nil
+    }
 }
 
 /// Fiche de paie lue ligne par ligne : libellé à gauche, base, taux et montant à droite. Pur : Foundation seulement.

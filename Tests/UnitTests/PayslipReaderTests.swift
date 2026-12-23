@@ -55,4 +55,19 @@ final class PayslipReaderTests: XCTestCase {
         XCTAssertFalse(PayslipReader.read(row(0, "Net payé", "693,00")).isPayslip)
         XCTAssertEqual(PayslipReader.numbers("01/11/2026  12,50  1 234,56"), [12.5, 1234.56])
     }
+
+    /// 12,31 € x 65 h = 800,15 € : 15 h par semaine. 12,31 € x 151,67 h = 1 867,06 € : 35 h. Un mois incomplet ne donne rien.
+    func testContractHoursComeFromTheMonthlyBase() {
+        func weekly(_ rate: Double?, _ cents: Int?) -> Double? {
+            var reading: PayslipReading = PayslipReading()
+            reading.slip.rate = rate
+            reading.slip.baseCents = cents
+            return reading.weeklyHours
+        }
+        XCTAssertEqual(weekly(12.31, 80_015), 15)
+        XCTAssertEqual(weekly(12.31, 186_706), 35)
+        XCTAssertNil(weekly(12.31, 61_550))
+        XCTAssertNil(weekly(nil, 80_015))
+        XCTAssertNil(weekly(0.55, 80_015))
+    }
 }

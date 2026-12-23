@@ -27,11 +27,14 @@ struct ArgentContext {
 struct ArgentScreen<Content: View>: View {
     private let title: String
     private let needsRate: Bool
+    /// Fiche de paie reçue : sert aussi à remplir le contrat ou le taux qui manque.
+    private let payslip: PayslipReading?
     private let content: (ArgentContext) -> Content
 
-    init(title: String, needsRate: Bool = true, @ViewBuilder content: @escaping (ArgentContext) -> Content) {
+    init(title: String, needsRate: Bool = true, payslip: PayslipReading? = nil, @ViewBuilder content: @escaping (ArgentContext) -> Content) {
         self.title = title
         self.needsRate = needsRate
+        self.payslip = payslip
         self.content = content
     }
 
@@ -47,11 +50,11 @@ struct ArgentScreen<Content: View>: View {
         let context: ArgentContext = makeContext(facts)
         if needsRate && context.job.contract == nil {
             PLTScreen(title: title) {
-                ArgentSetupCard(contract: nil)
+                ArgentSetupCard(contract: nil, payslip: payslip)
             }
         } else if needsRate && !context.job.hasRate {
             PLTScreen(title: title) {
-                ArgentSetupCard(contract: context.job.contract)
+                ArgentSetupCard(contract: context.job.contract, payslip: payslip)
             }
         } else {
             content(context)
@@ -70,13 +73,23 @@ struct ArgentScreen<Content: View>: View {
 private struct ArgentSetupCard: View {
     /// Contrat sans taux, nil s'il n'y a pas encore de contrat.
     let contract: ContractFact?
+    let payslip: PayslipReading?
 
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var showContract: Bool = false
     @State private var rateRequest: PaieRateFormRequest? = nil
 
     var body: some View {
         VStack(spacing: Theme.Spacing.s) {
             if let known = contract {
+                if let rate = payslip?.hourlyRate {
+                    Button("Prendre le taux de la fiche, \(EmploiFormat.plain(rate))") {
+                        _ = PaieTauxActions.save([PayRateEntry(effectiveDate: known.start, hourlyGross: PayMath.decimal(rate))],
+                                                 note: "Fiche de paie", editing: nil, contractUID: known.id, context: context, undo: undoCenter)
+                    }
+                    .buttonStyle(.pltSecondary)
+                }
                 CTEmpty(symbol: "eurosign", title: "Il me faut ton taux horaire",
                         actionTitle: "Saisir mon taux", action: { ask(known, isSmic: false) })
                 Button("Je suis au SMIC") { ask(known, isSmic: true) }
@@ -87,7 +100,7 @@ private struct ArgentSetupCard: View {
             }
         }
         .sheet(isPresented: $showContract) {
-            PremierContratSheet(employer: nil)
+            PremierContratSheet(employer: nil, payslip: payslip)
         }
         .sheet(item: $rateRequest) { (request: PaieRateFormRequest) in
             PaieTauxFormView(request: request)

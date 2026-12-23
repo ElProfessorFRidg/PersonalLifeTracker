@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import UIKit
 
@@ -8,7 +9,7 @@ struct ArgentPayslipView: View {
     var received: PayslipReading? = nil
 
     var body: some View {
-        ArgentScreen(title: "Fiche de paie") { (ctx: ArgentContext) in
+        ArgentScreen(title: "Fiche de paie", payslip: received) { (ctx: ArgentContext) in
             ArgentPayslipBody(ctx: ctx, received: received)
         }
     }
@@ -17,6 +18,8 @@ struct ArgentPayslipView: View {
 private struct ArgentPayslipBody: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
     let ctx: ArgentContext
     let received: PayslipReading?
@@ -96,6 +99,13 @@ private struct ArgentPayslipBody: View {
             ImageSourceButtons(isBusy: isReading) { (images: [UIImage]) in load(images) }
             if let read = read {
                 ToolNote(read.isEmpty ? "Rien de lisible sur cette fiche." : "Lu sur la fiche, à vérifier.")
+                if let rate = newRate(read), let contract = ctx.job.contract {
+                    Button(hidden ? "Prendre le taux de la fiche" : "Prendre le taux de la fiche, \(ArgentFormat.rate(rate) ?? "")") {
+                        _ = PaieTauxActions.save([PayRateEntry(effectiveDate: max(contract.start, interval.start), hourlyGross: rate)],
+                                                 note: "Fiche de paie", editing: nil, contractUID: contract.id, context: context, undo: undoCenter)
+                    }
+                    .buttonStyle(.pltSecondary)
+                }
             }
             field(0)
             field(5)
@@ -120,6 +130,13 @@ private struct ArgentPayslipBody: View {
             if let received = received { use(received) }
         }
         .onChange(of: offset) { _, _ in fill() }
+    }
+
+    /// Taux de la fiche quand il n'est pas celui que l'app connaît pour ce mois.
+    private func newRate(_ found: PayslipReading) -> Decimal? {
+        guard let rate = found.hourlyRate.map({ PayMath.decimal($0) }) else { return nil }
+        let day: Date = ArgentPeriod.addDays(-1, to: interval.end, calendar: ctx.calendar)
+        return ctx.job.rate(on: day, calendar: ctx.calendar) == rate ? nil : rate
     }
 
     private func load(_ images: [UIImage]) {

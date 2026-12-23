@@ -13,7 +13,7 @@
 - Accueil : ta prochaine journée de cours s'affiche à côté du prochain taf. Au lycée, la fin prévue est celle du dernier cours, dans les widgets et l'activité en direct aussi.
 - Planning : touche une heure vide du jour choisi dans la grille, le créneau s'ouvre à cette heure.
 - Emploi du temps en photo : une capture de Pronote ou EcoleDirecte, ou la feuille du lycée. Jours, heures, semaines A et B lus sur l'iPhone, tu vérifies puis tu ajoutes. Une photo donnée à l'import de planning est reconnue toute seule.
-- Fiche de paie en photo ou en PDF : heures, taux, brut, net et mois se remplissent, tu vérifies puis tu compares. Partagée avec l'app, elle est reconnue toute seule.
+- Fiche de paie en photo ou en PDF : heures, taux, brut, net et mois se remplissent, tu vérifies puis tu compares. Partagée avec l'app, elle est reconnue toute seule. Elle remplit aussi ton contrat : taux horaire et heures par semaine.
 - Vacances scolaires : ta zone est trouvée avec l'adresse de ton école.
 - Rappel d'envoi des heures : son écran s'ouvre directement. « Enregistré » s'affiche quand c'est fait.
 - Cours : ton arrivée et ton départ se comparent directement à ton emploi du temps, même la pause de midi.
