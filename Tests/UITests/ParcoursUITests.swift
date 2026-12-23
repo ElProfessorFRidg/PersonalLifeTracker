@@ -123,9 +123,16 @@ final class ParcoursUITests: XCTestCase {
         return element.exists && element.isHittable
     }
 
+    private static let pixel: Data = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40)).pngData { context in
+        UIColor.white.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
+    }
+
     /// Touche chaque bouton de l'écran. Rend les boutons sans effet.
     private func crawl(_ screen: String, _ arguments: [String]) -> [String] {
         let options: [String] = arguments + ["-plt.uitest.screen", screen]
+        // « Coller » reste grisé quand il n'y a rien à coller.
+        UIPasteboard.general.items = [["public.utf8-plain-text": "samedi 10h-18h"], ["public.png": Self.pixel]]
         var app: XCUIApplication = launch(options)
         if let alert = systemAlert() {
             note("DEMANDE SANS TOUCHER|\(screen)|\(alert.label)")
