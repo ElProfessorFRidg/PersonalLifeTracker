@@ -9,9 +9,29 @@ struct PaieMois {
     let curve: PayCumulativeCurve
     /// Heures de congé payé comprises dans le mois.
     let paidLeaveSeconds: Int
+    /// Le salaire du mois quand c'est le même chaque mois, nil à l'heure.
+    let monthly: ArgentMonthlyStatement?
+    private let monthlyEndCents: Int?
 
-    /// Net avec les créneaux encore prévus, nil sans planning.
-    var projectedNetCents: Int? { return curve.projectedCents.last }
+    var netCents: Int { return monthly?.estimate.netCents ?? detail.netCents }
+    var grossCents: Int { return monthly?.estimate.grossCents ?? detail.grossCents }
+    /// Quelque chose à montrer : une session, ou un salaire qui n'en a pas besoin.
+    var hasPay: Bool { return monthly != nil || detail.month.hasAnySession }
+
+    /// Net avec les créneaux encore prévus, nil sans planning. Au mois, seulement si des heures en plus le font bouger.
+    var projectedNetCents: Int? {
+        guard monthly != nil else { return curve.projectedCents.last }
+        return monthlyEndCents == netCents ? nil : monthlyEndCents
+    }
+
+    /// Les heures payées, ligne par ligne, quand le salaire est mensuel.
+    var monthlyLines: [(label: String, value: String)] {
+        guard let m = monthly else { return [] }
+        var lines: [(label: String, value: String)] = [("Base du mois", Formatting.duration(minutes: m.baseMinutes))]
+        if m.extraMinutes > 0 { lines.append(("Heures en plus", "+ " + Formatting.duration(minutes: m.extraMinutes))) }
+        if m.absentMinutes > 0 { lines.append(("Absences non payées", "- " + Formatting.duration(minutes: m.absentMinutes))) }
+        return lines
+    }
 
     /// Contrat suivi par défaut, le même que dans les fonctions Argent.
     static func defaultContract(_ contracts: [Contract], today: Date) -> Contract? {
@@ -21,7 +41,8 @@ struct PaieMois {
 
     /// Deux calculs au plus : le mois réel, et le même avec le planning si le mois est en cours.
     static func compute(contract: Contract, sessions: [WorkSession], payRates: [PayRate], shifts: [PlannedShift],
-                        monthStart: Date, base: CalculationBase, netRatio: Double, now: Date, calendar: Calendar) -> PaieMois {
+                        monthStart: Date, base: CalculationBase, netRatio: Double, basis: ArgentPayBasisData = ArgentPayBasisData.load(),
+                        now: Date, calendar: Calendar) -> PaieMois {
         let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
         let context: PaieRulesContext = PaieRulesContext.load(contract: contract)
         let worked: [PaySessionInput] = PaieData.inputs(sessions: sessions, contract: contract)
@@ -44,13 +65,47 @@ struct PaieMois {
 
         let real: PayDetailResult = detail(inputs)
         var projection: PayDetailResult? = nil
+        var coming: [PaySessionInput] = []
         if calendar.isDate(monthStart, equalTo: now, toGranularity: .month) {
-            let coming: [PaySessionInput] = planned(shifts, contract: contract, leaves: leaves, now: now)
+            coming = planned(shifts, contract: contract, leaves: leaves, now: now)
             if !coming.isEmpty { projection = detail(inputs + coming) }
+        }
+
+        var job: ArgentJob = ArgentJob()
+        job.contract = PaieData.fact(contract)
+        job.employerKey = context.employerKey
+        job.rates = rates
+        job.sessions = worked
+        job.paidLeave = paidLeave
+        job.unpaidLeave = missed(shifts, contract: contract, leaves: leaves)
+        var config: ArgentConfig = ArgentConfig()
+        config.rules = context.rules
+        config.premiums = context.premiums
+        config.netRatio = ratio
+        config.isMonthly = isMonthly(contract, basis: basis)
+        func monthly(_ job: ArgentJob) -> ArgentMonthlyStatement? {
+            return ArgentMonthlyPay.statement(job: job, config: config, base: base, interval: DateInterval(start: monthStart, end: monthEnd),
+                                              now: now, calendar: calendar)
         }
         let curve: PayCumulativeCurve = PayDailyCumulative.curve(detail: real, projection: projection, monthStart: monthStart,
                                                                  today: now, calendar: calendar)
-        return PaieMois(contract: contract, context: context, detail: real, curve: curve, paidLeaveSeconds: leaveSeconds)
+        return PaieMois(contract: contract, context: context, detail: real, curve: curve, paidLeaveSeconds: leaveSeconds, monthly: monthly(job),
+                        monthlyEndCents: coming.isEmpty ? nil : monthly(job.adding(coming))?.estimate.netCents)
+    }
+
+    /// Le même salaire chaque mois, d'après ton choix ou tes fiches de paie.
+    static func isMonthly(_ contract: Contract, basis: ArgentPayBasisData) -> Bool {
+        return basis.isMonthly(employerKey: contract.employer?.uid.uuidString ?? "none", weeklyHours: contract.weeklyHours,
+                               slips: ArgentPayslipData.load())
+    }
+
+    /// Créneaux de cet employeur tombés sur une maladie ou un congé sans solde.
+    private static func missed(_ shifts: [PlannedShift], contract: Contract, leaves: [LeaveFact]) -> [ShiftFact] {
+        let away: [LeaveFact] = ArgentJob.withoutPay(leaves)
+        if away.isEmpty { return [] }
+        return shifts.filter { $0.activity == .work && ($0.employerUID == nil || $0.employerUID == contract.employer?.uid) }
+            .map { (s: PlannedShift) -> ShiftFact in ShiftFact(id: s.uid, start: s.start, end: s.end, employerID: s.employerUID) }
+            .filter { PlanningWeekRules.isOnLeave($0, leaves: away, calendar: Calendar.current) }
     }
 
     /// Congés de cet employeur, ou sans employeur précisé.
@@ -73,6 +128,18 @@ struct PaieMois {
             .map { (s: PlannedShift) -> PaySessionInput in
                 PaySessionInput(id: s.uid, start: s.start, end: s.end, isConfirmed: true)
             }
+    }
+}
+
+/// Base du mois, heures en plus et absences d'un salaire mensuel, dans un ticket.
+struct PaieMoisLignes: View {
+    let mois: PaieMois
+
+    var body: some View {
+        let lines: [(label: String, value: String)] = mois.monthlyLines
+        ForEach(0..<lines.count, id: \.self) { (i: Int) in
+            PLTTicketLine(label: lines[i].label, value: lines[i].value)
+        }
     }
 }
 
@@ -103,7 +170,7 @@ struct PaieNetHero: View {
     private var money: PaieMontants { return PaieMontants(settings: settings, isMasked: hideAmounts && !revealed) }
 
     var body: some View {
-        let net: Int = mois.detail.netCents
+        let net: Int = mois.netCents
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             VStack(alignment: .leading, spacing: 0) {
                 PLTHeroCaption("Net estimé")
@@ -117,7 +184,8 @@ struct PaieNetHero: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Net estimé, \(monthTitle), " + money.spoken(net))
             .accessibilityAddTraits(hideAmounts ? .isButton : [])
-            if !mois.curve.isEmpty && !money.isMasked {
+            // Un salaire fixe ne monte pas jour après jour.
+            if mois.monthly == nil && !mois.curve.isEmpty && !money.isMasked {
                 PLTAreaCurve(points: mois.curve.netCents.map { Double($0) }, projected: mois.curve.projectedCents.map { Double($0) },
                              summary: curveSummary(net))
             }

@@ -61,8 +61,8 @@ struct AccueilData {
         let job: ArgentJob = active.contains("pay") ? ArgentJob.from(facts: facts, now: now, calendar: calendar) : ArgentJob()
         if job.hasRate {
             let config: ArgentConfig = ArgentConfig.load(facts: facts, job: job)
-            monthNetCents = ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: facts.base,
-                                                   interval: FactPeriods.month(now, calendar: calendar), now: now, calendar: calendar).netCents
+            monthNetCents = ArgentMonthlyPay.estimate(job: job, config: config, base: facts.base, interval: FactPeriods.month(now, calendar: calendar),
+                                                      now: now, calendar: calendar).netCents
             liveNetCents = ArgentLive.gain(job: job, config: config, base: facts.base, now: now, calendar: calendar)?.netCents
         } else {
             monthNetCents = nil

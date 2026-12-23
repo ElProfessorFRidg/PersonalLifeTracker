@@ -70,7 +70,7 @@ private struct ArgentPayslipBody: View {
         let day: Date = ArgentPeriod.addDays(-1, to: interval.end, calendar: ctx.calendar)
         // SMIC du début de période : une hausse en cours de mois ne doit pas créer une fausse alerte.
         return ArgentPayslipCheck.lines(
-            slip: slip, expected: ctx.payslipEstimate(interval, slips: data), expectedRate: ctx.job.rate(on: day, calendar: ctx.calendar),
+            slip: slip, expected: ctx.pay(interval, slips: data), expectedRate: ctx.job.rate(on: day, calendar: ctx.calendar),
             smic: SmicReference.hourlyGross(on: interval.start, calendar: ctx.calendar), rules: ctx.config.rules,
             money: { (cents: Int) -> String in money.text(cents) })
     }
@@ -177,7 +177,7 @@ private struct ArgentPayslipBody: View {
     }
 
     private func estimateText(_ i: Int) -> String? {
-        let e: ArgentEstimate = ctx.payslipEstimate(interval, slips: data)
+        let e: ArgentEstimate = ctx.pay(interval, slips: data)
         if e.seconds == 0 { return "Pas d'estimation" }
         if i == 0 { return "≈ " + ArgentFormat.decimalHours(minutes: e.seconds / 60) }
         if hidden { return "••••" }
@@ -273,7 +273,7 @@ private struct ArgentReconciliationBody: View {
     }
 
     private var isMonthly: Bool {
-        return ArgentMonthlyPay.isMonthly(data, employerKey: ctx.job.employerKey, weeklyHours: ctx.job.contract?.weeklyHours ?? 0)
+        return ctx.isMonthly(data)
     }
 
     /// Les 6 dernières périodes terminées, de la plus ancienne à la plus récente.
@@ -288,7 +288,7 @@ private struct ArgentReconciliationBody: View {
                                                                    start: contract.start, end: contract.end, calendar: ctx.calendar)
             out.append(ArgentReconciliationRow(key: key(month), title: ArgentPeriod.monthTitle(month, calendar: ctx.calendar),
                                                contractMinutes: quota, doneMinutes: ctx.estimate(period).seconds / 60,
-                                               dueMinutes: ctx.payslipEstimate(period, slips: data).seconds / 60,
+                                               dueMinutes: ctx.pay(period, slips: data).seconds / 60,
                                                paidMinutes: data.slips[key(month)]?.paidMinutes))
         }
         return out
@@ -363,7 +363,7 @@ private struct ArgentReconciliationBody: View {
 
     private var entry: some View {
         let month: Date = ArgentPeriod.closingMonth(of: interval(offset), calendar: ctx.calendar)
-        let done: Int = ctx.payslipEstimate(interval(offset), slips: data).seconds / 60
+        let done: Int = ctx.pay(interval(offset), slips: data).seconds / 60
         return CTAddForm("Saisir une fiche", isOpen: $isTyping) {
             PLTStepperRow("Mois", valueText: ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -6 ... -1)
             ArgentField(label: "Heures payées", text: $paidText,

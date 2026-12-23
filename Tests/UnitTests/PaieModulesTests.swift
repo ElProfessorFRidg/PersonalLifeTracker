@@ -336,6 +336,64 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(e.grossCents, 43_333 - 1000)
     }
 
+    // MARK: le salaire du mois, partout pareil
+
+    private var monthlyPlain: ArgentConfig {
+        var c: ArgentConfig = plain
+        c.isMonthly = true
+        return c
+    }
+
+    /// 10 h par semaine à 10 EUR, 0,8 net : 346,66 EUR nets dès le 5 du mois, avec 4 h faites ou aucune.
+    func testMonthlySalaryDoesNotFollowTheHoursDone() {
+        let november: DateInterval = interval(d(2026, 11, 1), d(2026, 12, 1))
+        func pay(_ j: ArgentJob, _ config: ArgentConfig, _ period: DateInterval, now: Date) -> ArgentEstimate {
+            return ArgentMonthlyPay.estimate(job: j, config: config, base: .exact, interval: period, now: now, calendar: cal)
+        }
+        let worked: ArgentJob = job([session(d(2026, 11, 3, 8, 0), d(2026, 11, 3, 12, 0))])
+        XCTAssertEqual(pay(worked, monthlyPlain, november, now: d(2026, 11, 5)).netCents, 34_666)
+        XCTAssertEqual(pay(job([]), monthlyPlain, november, now: d(2026, 11, 5)).netCents, 34_666)
+        XCTAssertEqual(pay(worked, plain, november, now: d(2026, 11, 5)).netCents, 3200)
+        // Une semaine reste comptée à l'heure.
+        XCTAssertEqual(pay(worked, monthlyPlain, interval(d(2026, 11, 2), d(2026, 11, 9)), now: d(2026, 11, 9)).netCents, 3200)
+        // Une année additionne ses mois commencés, celui de l'heure d'été et celui de l'heure d'hiver compris.
+        XCTAssertEqual(pay(worked, monthlyPlain, interval(d(2026, 1, 1), d(2027, 1, 1)), now: d(2026, 11, 5)).netCents, 34_666 * 11)
+        // Contrat commencé le 2 : ce mois-là suit les heures.
+        var late: ArgentJob = worked
+        late.contract?.start = d(2026, 11, 2)
+        XCTAssertNil(ArgentMonthlyPay.statement(job: late, config: monthlyPlain, base: .exact, interval: november, now: d(2026, 11, 5), calendar: cal))
+        XCTAssertEqual(pay(late, monthlyPlain, november, now: d(2026, 11, 5)).netCents, 3200)
+    }
+
+    /// Le planning ne bouge la fin de mois que s'il dépasse le contrat : 12 h prévues pour 10 h, soit 2 h en plus (16 EUR nets).
+    func testMonthlyForecastOnlyAddsExtraHours() {
+        var j: ArgentJob = job([session(d(2026, 11, 3, 8, 0), d(2026, 11, 3, 18, 0))])
+        func forecast() -> ArgentForecast {
+            return ArgentForecast.compute(job: j, config: monthlyPlain, base: .exact, interval: interval(d(2026, 11, 1), d(2026, 12, 1)),
+                                          deductionsCents: 0, now: d(2026, 11, 12), calendar: cal)
+        }
+        XCTAssertTrue(forecast().isMonthly)
+        XCTAssertEqual(forecast().likelyCents, 34_666)
+        XCTAssertEqual(forecast().usualNetCents, 0)
+        j.shifts = [ShiftFact(start: d(2026, 11, 17, 8, 0), end: d(2026, 11, 17, 18, 0))]
+        XCTAssertEqual(forecast().toComeNetCents, 0)
+        j.shifts.append(ShiftFact(start: d(2026, 11, 18, 8, 0), end: d(2026, 11, 18, 10, 0)))
+        XCTAssertEqual(forecast().toComeNetCents, 1600)
+    }
+
+    /// Ton choix passe avant la fiche. Sans choix ni fiche, ce sont tes heures.
+    func testYourChoiceComesBeforeThePayslip() {
+        let slips: ArgentPayslipData = ArgentPayslipData(slips: ["a|2026-10": ArgentPayslip(paidMinutes: 3380)])
+        func isMonthly(_ basis: ArgentPayBasisData, _ key: String, hours: Double = 13) -> Bool {
+            return basis.isMonthly(employerKey: key, weeklyHours: hours, slips: slips)
+        }
+        XCTAssertTrue(isMonthly(ArgentPayBasisData(), "a"))
+        XCTAssertFalse(isMonthly(ArgentPayBasisData(), "b"))
+        XCTAssertFalse(isMonthly(ArgentPayBasisData(monthly: ["a": false]), "a"))
+        XCTAssertTrue(isMonthly(ArgentPayBasisData(monthly: ["b": true]), "b"))
+        XCTAssertFalse(isMonthly(ArgentPayBasisData(monthly: ["b": true]), "b", hours: 0))
+    }
+
     // MARK: ce que le contrat paie
 
     /// Un planning en photo n'a pas de lieu : payé par ton seul employeur, pas par un contrat au hasard quand il y en a deux.

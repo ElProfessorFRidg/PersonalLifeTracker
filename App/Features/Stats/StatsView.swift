@@ -158,7 +158,7 @@ struct StatsView: View {
     private func hoursPage(now: Date) -> some View {
         let confirmed: [DaySessionInput] = inputs
         let r: StatsResult = aggregate(reference, confirmed, now: now)
-        // Période en cours : on compare au même moment de la période d'avant, pas à la période entière.
+        // Semaine en cours : on la compare au même moment de la semaine d'avant, pas à la semaine entière.
         let sameMoment: Date = StatsAggregator.shifted(reference: now, period: period, by: -1, calendar: calendar)
         let earlier: [DaySessionInput] = offset == 0 ? confirmed.filter { $0.start < sameMoment } : confirmed
         let before: StatsResult = aggregate(StatsAggregator.shifted(reference: reference, period: period, by: -1, calendar: calendar), earlier, now: now)
@@ -179,8 +179,8 @@ struct StatsView: View {
             } else {
                 chart(r, work: work, study: study, now: now)
             }
-            if let mois = mois, mois.detail.month.hasAnySession { payCard(mois) }
-            if !r.isEmpty { details(r, before: before) }
+            if let mois = mois, mois.hasPay { payCard(mois) }
+            if !r.isEmpty { details(r, before: before, now: now, inputs: confirmed) }
             notes(r)
             basePicker
         })
@@ -296,7 +296,7 @@ struct StatsView: View {
 
     @ViewBuilder
     private func monthHero(_ r: StatsResult, mois: PaieMois?) -> some View {
-        if let mois = mois, mois.detail.month.hasAnySession {
+        if let mois = mois, mois.hasPay {
             PaieNetHero(revealed: $revealed, mois: mois, settings: settings, monthTitle: periodTitle)
         } else {
             ReponseHero(label: "Taf", value: Formatting.duration(seconds: r.workSeconds),
@@ -368,7 +368,7 @@ struct StatsView: View {
                                 .foregroundStyle(palette.textSecondary)
                         }
                         Spacer(minLength: Theme.Spacing.s)
-                        GrandChiffre(money.about(d.netCents), size: 30)
+                        GrandChiffre(money.about(mois.netCents), size: 30)
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(palette.textTertiary)
@@ -379,9 +379,13 @@ struct StatsView: View {
             .buttonStyle(.plain)
             .accessibilityHint("Ouvre le mois")
         } else {
-            PLTTicket(resultLabel: "Net estimé", result: money.about(d.netCents)) {
-                PLTTicketLine(label: "Heures comptées", value: Formatting.duration(seconds: d.month.retainedSeconds))
-                PLTTicketLine(label: "Brut estimé", value: money.about(d.grossCents))
+            PLTTicket(resultLabel: "Net estimé", result: money.about(mois.netCents)) {
+                if mois.monthly == nil {
+                    PLTTicketLine(label: "Heures comptées", value: Formatting.duration(seconds: d.month.retainedSeconds))
+                } else {
+                    PaieMoisLignes(mois: mois)
+                }
+                PLTTicketLine(label: "Brut estimé", value: money.about(mois.grossCents))
                 PLTTicketLine(label: "Net sur brut", value: "x " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatio)))
             }
         }
@@ -402,8 +406,15 @@ struct StatsView: View {
     // MARK: Détails
 
     /// Total, exact, moyenne et écart, une ligne par activité.
-    private func details(_ r: StatsResult, before: StatsResult) -> some View {
-        let what: String = period == .week ? "la semaine d'avant" : "le mois d'avant"
+    private func details(_ r: StatsResult, before: StatsResult, now: Date, inputs: [DaySessionInput]) -> some View {
+        let away: [LeaveFact] = leaves.map { (l: LeaveEntry) -> LeaveFact in
+            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
+        }
+        let earlier: Date = StatsAggregator.shifted(reference: r.start, period: .month, by: -1, calendar: calendar)
+        let months: [StatsMonthPace] = period == .week ? [] : [r.start, earlier].map { (day: Date) -> StatsMonthPace in
+            StatsMonthPace.of(month: day, inputs: inputs, leaves: away, base: settings.calculationBase, now: now, calendar: calendar)
+        }
+        let hasPace: Bool = months.first.map { $0.workSeconds != nil || $0.studySeconds != nil } ?? false
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Détails")
             PLTListGroup {
@@ -412,12 +423,29 @@ struct StatsView: View {
                        value: Formatting.duration(seconds: r.workSeconds))
                 PLTRow(symbol: ActivityType.education.symbolName, tone: .study, title: "Cours",
                        subtitle: average(total: r.studySeconds, exact: r.studyExactSeconds, days: r.studyDayCount),
-                       value: Formatting.duration(seconds: r.studySeconds))
-                PLTRow(title: "Taf, face à \(what)", subtitle: offset == 0 ? "À la même date" : nil,
-                       value: StatsAggregator.signedDuration(seconds: r.workSeconds - before.workSeconds))
-                PLTRow(title: "Cours, face à \(what)", subtitle: offset == 0 ? "À la même date" : nil,
-                       value: StatsAggregator.signedDuration(seconds: r.studySeconds - before.studySeconds), showsSeparator: false)
+                       value: Formatting.duration(seconds: r.studySeconds), showsSeparator: period == .week || hasPace)
+                if period == .week {
+                    PLTRow(title: "Taf, face à la semaine d'avant", subtitle: offset == 0 ? "Au même moment" : nil,
+                           value: StatsAggregator.signedDuration(seconds: r.workSeconds - before.workSeconds))
+                    PLTRow(title: "Cours, face à la semaine d'avant", subtitle: offset == 0 ? "Au même moment" : nil,
+                           value: StatsAggregator.signedDuration(seconds: r.studySeconds - before.studySeconds), showsSeparator: false)
+                } else if hasPace {
+                    paceRows(months[0], before: months[1], month: Formatting.formatter("LLLL", calendar: calendar).string(from: earlier))
+                }
             }
+        }
+    }
+
+    /// Mois : le rythme par semaine entière, face à celui du mois d'avant.
+    @ViewBuilder
+    private func paceRows(_ pace: StatsMonthPace, before: StatsMonthPace, month name: String) -> some View {
+        if let work = pace.workSeconds {
+            PLTRow(title: "Taf par semaine", subtitle: StatsMonthPace.gapText(work, before: before.workSeconds, month: name),
+                   value: Formatting.duration(seconds: work), showsSeparator: pace.studySeconds != nil)
+        }
+        if let study = pace.studySeconds {
+            PLTRow(title: "Cours par semaine", subtitle: StatsMonthPace.gapText(study, before: before.studySeconds, month: name),
+                   value: Formatting.duration(seconds: study), showsSeparator: false)
         }
     }
 

@@ -30,7 +30,7 @@ struct PaieRulesContext {
 
 /// Entrées de la paie pour un contrat (même règle que les outils Argent : `ArgentWorkedRules`).
 enum PaieData {
-    private static func fact(_ c: Contract) -> ContractFact {
+    static func fact(_ c: Contract) -> ContractFact {
         return ContractFact(id: c.uid, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, employerID: c.employer?.uid, placeIDs: c.placeUIDs)
     }
 

@@ -47,6 +47,20 @@ final class AskWeekTests: XCTestCase {
         XCTAssertEqual(answer().basis, "Sur une seule semaine notée.")
     }
 
+    /// « Demande-moi » donne le montant de l'écran Paie, avec le planning seulement quand la question regarde devant.
+    func testEarningsComeFromThePayScreen() {
+        var asked: [Bool] = []
+        func answer(_ question: String) -> AskAnswer {
+            return AskRules.answer(question, facts: AppFacts(), now: at(18, 12), calendar: cal, pay: { (_: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
+                asked.append(withPlanning)
+                return ArgentEstimate(grossCents: 45_000, netCents: withPlanning ? 40_000 : 35_550)
+            }, money: { "\($0)" })
+        }
+        XCTAssertEqual(answer("combien j'ai gagné ce mois-ci").text, "Environ 355.5 net (450.0 brut) ce mois-ci.")
+        XCTAssertEqual(answer("combien je vais gagner ce mois-ci").text, "Environ 400.0 net (450.0 brut) ce mois-ci, avec ton planning.")
+        XCTAssertEqual(asked, [false, true])
+    }
+
     func testTheBusiestDay() {
         XCTAssertEqual(ask("quel jour j'ai le plus bossé"), "Samedi 7 novembre, 8 h 00.")
     }

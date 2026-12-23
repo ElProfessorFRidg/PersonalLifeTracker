@@ -31,10 +31,11 @@ enum AskRules {
         basis: nil, understood: false)
 
     /// `netRatio` : part du brut gardée en net, en pour cent. `payday` : prochain jour de paie réglé dans l'app.
-    /// `classes` : cours des prochains jours, matière et salle.
+    /// `classes` : cours des prochains jours, matière et salle. `pay` : la paie d'une période, avec ou sans le planning à venir.
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
-                       travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, money: (Double) -> String) -> AskAnswer {
+                       travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0,
+                       pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
         let folded: String = words.joined(separator: " ")
@@ -61,7 +62,7 @@ enum AskRules {
         if DonneesText.hasStem(words, ["conge", "vacance"]) { return leaves(words, facts: facts, now: now, calendar: calendar) }
         if isMoney {
             if asksWhen { return ask.payday(payday) }
-            return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
+            return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),
            folded.contains("combien de \(DonneesText.weekdays[index])") {
@@ -189,8 +190,15 @@ enum AskRules {
                          basis: "\(DonneesText.plural(next.count, "créneau", "créneaux")) de ton planning.", understood: true)
     }
 
-    private static func earned(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?, money: (Double) -> String) -> AskAnswer {
+    private static func earned(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?,
+                               pay: ((DateInterval, Bool) -> ArgentEstimate?)?, money: (Double) -> String) -> AskAnswer {
         let p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
+        // Le même montant que l'écran Paie, majorations et primes comprises.
+        let isAhead: Bool = p.interval.end > now && (AskContext.isAhead(words) || p.interval.start > now)
+        if let found = pay?(p.interval, isAhead), found.netCents > 0 {
+            let text: String = "Environ \(money(Double(found.netCents) / 100)) net (\(money(Double(found.grossCents) / 100)) brut) \(p.label)"
+            return AskAnswer(text: text + (isAhead ? ", avec ton planning." : "."), basis: "Même calcul que Paie. Ta fiche de paie fait foi.", understood: true)
+        }
         func amount(_ gross: Double) -> String {
             guard let ratio = netRatio else { return "\(money(gross)) brut" }
             return "\(money(gross * ratio / 100)) net (\(money(gross)) brut)"

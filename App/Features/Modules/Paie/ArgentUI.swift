@@ -16,22 +16,26 @@ struct ArgentContext {
         return periodActive ? ArgentPeriodData.load().closingDay(job.employerKey) : 0
     }
 
+    /// Tes heures faites x ton taux.
     func estimate(_ interval: DateInterval) -> ArgentEstimate {
         return ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
                                       interval: interval, now: now, calendar: calendar)
     }
 
-    /// Ce que la fiche de cette période devrait payer : tes heures, ou la base du mois plus les heures en plus si tes fiches sont mensualisées.
-    func payslipEstimate(_ interval: DateInterval, slips: ArgentPayslipData) -> ArgentEstimate {
-        let done: ArgentEstimate = estimate(interval)
-        guard let contract = job.contract,
-              ArgentMonthlyPay.isMonthly(slips, employerKey: job.employerKey, weeklyHours: contract.weeklyHours),
-              ArgentMonthlyPay.coversWhole(interval, start: contract.start, end: contract.end, calendar: calendar),
-              let rate = job.rate(on: ArgentPeriod.addDays(-1, to: interval.end, calendar: calendar), calendar: calendar) else { return done }
-        let extra: Int = ArgentMonthlyPay.extraMinutes(job: job, config: config, base: base, weeklyHours: contract.weeklyHours, interval: interval,
-                                                       now: now, calendar: calendar)
-        return ArgentMonthlyPay.expected(done, extraMinutes: extra,
-                                         absentMinutes: ArgentMonthlyPay.absentMinutes(job: job, interval: interval, now: now), weeklyHours: contract.weeklyHours, rate: rate, config: config)
+    /// Ce que tu devrais toucher pour cette période : le salaire du mois si tu es mensualisé, tes heures sinon.
+    func pay(_ interval: DateInterval) -> ArgentEstimate {
+        return ArgentMonthlyPay.estimate(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
+    }
+
+    /// La même chose avec les fiches en cours de saisie.
+    func pay(_ interval: DateInterval, slips: ArgentPayslipData) -> ArgentEstimate {
+        var current: ArgentConfig = config
+        current.isMonthly = isMonthly(slips)
+        return ArgentMonthlyPay.estimate(job: job, config: current, base: base, interval: interval, now: now, calendar: calendar)
+    }
+
+    func isMonthly(_ slips: ArgentPayslipData) -> Bool {
+        return ArgentPayBasisData.load().isMonthly(employerKey: job.employerKey, weeklyHours: job.contract?.weeklyHours ?? 0, slips: slips)
     }
 }
 

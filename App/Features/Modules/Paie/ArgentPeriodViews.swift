@@ -25,7 +25,7 @@ private struct ArgentPayPeriodBody: View {
 
     var body: some View {
         let current: DateInterval = interval(0)
-        let estimate: ArgentEstimate = ctx.estimate(current)
+        let estimate: ArgentEstimate = ctx.pay(current)
         let left: Int = ArgentPeriod.daysBeforeClosing(current, now: ctx.now, calendar: ctx.calendar)
         let range: String = ArgentPeriod.rangeText(current, calendar: ctx.calendar)
         let hours: String = ArgentFormat.hours(estimate.seconds)
@@ -43,7 +43,7 @@ private struct ArgentPayPeriodBody: View {
 
     private var previousPeriod: some View {
         let previous: DateInterval = interval(-1)
-        let estimate: ArgentEstimate = ctx.estimate(previous)
+        let estimate: ArgentEstimate = ctx.pay(previous)
         let range: String = ArgentPeriod.rangeText(previous, calendar: ctx.calendar)
         let isKnown: Bool = estimate.seconds > 0
         return PLTListGroup {
@@ -152,7 +152,7 @@ private struct ArgentPayDateBody: View {
     }
 
     private func estimate(closingMonth: Date) -> ArgentEstimate {
-        return ctx.estimate(ArgentPeriod.interval(closingMonth: closingMonth, closingDay: closingDay, calendar: ctx.calendar))
+        return ctx.pay(ArgentPeriod.interval(closingMonth: closingMonth, closingDay: closingDay, calendar: ctx.calendar))
     }
 
     private func nextHero(_ rule: ArgentPayDayRule) -> some View {

@@ -249,8 +249,7 @@ struct ArgentTaxThreshold: Equatable {
             let interval: DateInterval = ArgentPeriod.interval(closingMonth: month, closingDay: closingDay, calendar: calendar)
             if interval.start > now || interval.end <= contract.start { continue }
             if let end = contract.end, interval.start > end { continue }
-            total = total + ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
-                                                   interval: interval, now: now, calendar: calendar)
+            total = total + ArgentMonthlyPay.estimate(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
         }
         return total
     }
@@ -288,27 +287,31 @@ struct ArgentForecast: Equatable {
     let deductionsCents: Int
     /// Part de « à faire » sans planning, d'après les jours où tu bosses d'habitude.
     let usualNetCents: Int
+    /// Salaire mensuel : la base du mois est acquise, seules les heures en plus la font bouger.
+    var isMonthly: Bool = false
     /// Rien de prévu : tout ce qui reste vient de tes habitudes.
     var usesAverage: Bool { return usualNetCents > 0 && usualNetCents == toComeNetCents }
 
     static func compute(job: ArgentJob, config: ArgentConfig, base: CalculationBase, interval: DateInterval,
                         deductionsCents: Int, now: Date, calendar: Calendar) -> ArgentForecast {
-        let done: ArgentEstimate = ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
-                                                          interval: interval, now: now, calendar: calendar)
+        let isMonthly: Bool = ArgentMonthlyPay.statement(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar) != nil
+        let done: ArgentEstimate = ArgentMonthlyPay.estimate(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
         let planned: [PaySessionInput] = job.plannedSessions(after: now).filter { $0.start < interval.end }
         var plannedNet: Int = 0
         if !planned.isEmpty {
-            let all: ArgentEstimate = ArgentEstimate.compute(sessions: job.paid + planned, rates: job.rates, config: config,
-                                                             base: base, interval: interval, now: now, calendar: calendar)
+            let all: ArgentEstimate = ArgentMonthlyPay.estimate(job: job.adding(planned), config: config, base: base, interval: interval,
+                                                                now: now, calendar: calendar)
             plannedNet = max(0, all.netCents - done.netCents)
         }
-        let usualNet: Int = ArgentUsualWeek.netToCome(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
-        let unconfirmed: [PaySessionInput] = job.paid.map { (s: PaySessionInput) -> PaySessionInput in
+        // Les jours habituels sont déjà dans la base du mois.
+        let usualNet: Int = isMonthly ? 0 : ArgentUsualWeek.netToCome(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
+        var confirmed: ArgentJob = job
+        confirmed.sessions = job.sessions.map { (s: PaySessionInput) -> PaySessionInput in
             return PaySessionInput(id: s.id, start: s.start, end: s.end, chosenStart: s.chosenStart, chosenEnd: s.chosenEnd,
                                    unpaid: s.unpaid)
         }
-        let withUnconfirmed: ArgentEstimate = ArgentEstimate.compute(sessions: unconfirmed, rates: job.rates, config: config,
-                                                                     base: base, interval: interval, now: now, calendar: calendar)
+        let withUnconfirmed: ArgentEstimate = ArgentMonthlyPay.estimate(job: confirmed, config: config, base: base, interval: interval,
+                                                                        now: now, calendar: calendar)
         let extra: Int = max(0, withUnconfirmed.netCents - done.netCents)
         let likely: Int = done.netCents + plannedNet + usualNet
         // Fourchette : ce qui vient des habitudes est moins sûr que le planning (rien en bas, moitié en plus en haut).
@@ -316,7 +319,7 @@ struct ArgentForecast: Equatable {
         let high: Int = likely + extra + usualNet / 2
         return ArgentForecast(realisedNetCents: done.netCents, lowCents: low - deductionsCents, likelyCents: likely - deductionsCents,
                               highCents: high - deductionsCents, toComeNetCents: plannedNet + usualNet, deductionsCents: deductionsCents,
-                              usualNetCents: usualNet)
+                              usualNetCents: usualNet, isMonthly: isMonthly)
     }
 }
 

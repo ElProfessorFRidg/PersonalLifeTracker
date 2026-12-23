@@ -75,9 +75,9 @@ private struct ArgentForecastBody: View {
 
     private func details(_ f: ArgentForecast, expenses: Int, savings: Int) -> some View {
         PLTTicket(resultLabel: "Reste estimé", result: money.about(f.likelyCents)) {
-            PLTTicketLine(label: "Déjà fait (net)", value: money.about(f.realisedNetCents))
-            if f.usualNetCents < f.toComeNetCents || f.toComeNetCents == 0 {
-                PLTTicketLine(label: "À faire, d'après le planning (net)", value: money.about(f.toComeNetCents - f.usualNetCents))
+            PLTTicketLine(label: f.isMonthly ? "Salaire du mois (net)" : "Déjà fait (net)", value: money.about(f.realisedNetCents))
+            if f.usualNetCents < f.toComeNetCents || (f.toComeNetCents == 0 && !f.isMonthly) {
+                PLTTicketLine(label: f.isMonthly ? "Heures en plus, d'après le planning (net)" : "À faire, d'après le planning (net)", value: money.about(f.toComeNetCents - f.usualNetCents))
             }
             if f.usualNetCents > 0 {
                 PLTTicketLine(label: "À faire, d'après tes jours habituels (net)", value: money.about(f.usualNetCents))
@@ -101,7 +101,7 @@ private struct ArgentForecastBody: View {
                 offset: -1, calendar: ctx.calendar)
             PLTListGroup {
                 PLTRow(title: "Ce que tu touches ce mois-ci", subtitle: "La paie de la période d'avant",
-                       value: money.about(ctx.estimate(previous).netCents), showsSeparator: false)
+                       value: money.about(ctx.pay(previous).netCents), showsSeparator: false)
             }
         }
     }

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Paie : si ton salaire est le même chaque mois, le net affiché est celui du mois entier (13 h par semaine font 56 h 20), avec les heures en plus et les absences non payées à part. L'app le voit sur ta fiche de paie, ou tu le choisis dans Paie, ligne « Salaire ». Accueil, Outils, Stats, fin de mois et seuil d'impôt donnent le même montant.
+- Stats, mois : « Taf par semaine » face au mois d'avant, sur des semaines entières, au lieu de comparer du 1er au même jour.
+- Demande-moi : « combien j'ai gagné » donne le montant de l'écran Paie. Le net était affiché cent fois trop petit.
 - Mon contrat : tes heures tombent sur deux ou trois jours, l'app raisonne comme ça. Fini « 1 h 48 par jour sur 5 jours » et les 13 h coupées en morceaux : « Il manque 9 h au planning, soit 2 créneaux de 4 h 30 environ », d'après tes vrais créneaux.
 - Congé ou maladie : les heures des créneaux tombés dessus ne sont plus réclamées. Accueil, Planning, Mon contrat, Stats, semaines creuses, Bilans, Demande-moi et l'alerte d'heures suivent la même règle.
 - Paie : un congé payé reste compté une fois le jour passé, avec sa ligne « Dont congé payé ». Des heures notées sans lieu sont payées par ton seul employeur au lieu d'être oubliées.

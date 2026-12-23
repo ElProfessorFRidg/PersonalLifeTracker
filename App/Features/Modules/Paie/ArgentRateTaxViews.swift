@@ -48,7 +48,7 @@ private struct ArgentTravelBody: View {
 
     private func netNote(cost: Int, month: DateInterval) -> String? {
         guard modules.isActive("pay"), ctx.job.hasRate else { return nil }
-        let net: Int = ctx.estimate(month).netCents
+        let net: Int = ctx.pay(month).netCents
         guard net > 0 else { return nil }
         return "Net après trajet : " + money.text(net - cost) + ", soit \(cost * 100 / net) % de moins."
     }

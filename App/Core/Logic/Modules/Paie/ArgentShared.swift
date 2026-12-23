@@ -61,6 +61,13 @@ struct ArgentJob {
         }
     }
 
+    /// Le même contrat avec les créneaux encore à faire.
+    func adding(_ planned: [PaySessionInput]) -> ArgentJob {
+        var job: ArgentJob = self
+        job.sessions += planned
+        return job
+    }
+
     /// Taux brut du jour, sinon le premier connu (pour les conversions "en heures de taf").
     func rate(on day: Date, calendar: Calendar) -> Decimal? {
         return PayCalculator.rate(on: day, rates: rates, calendar: calendar)
@@ -74,6 +81,8 @@ struct ArgentConfig {
     var premiums: [PayPremium] = []
     var netRatio: Decimal = PayMath.decimal(PayPreferences.defaultNetRatio)
     var packName: String = ""
+    /// Le même salaire chaque mois, d'après ton choix ou tes fiches.
+    var isMonthly: Bool = false
 
     static func load(facts: AppFacts, job: ArgentJob, defaults: UserDefaults = UserDefaults.standard) -> ArgentConfig {
         let conventionID: String? = facts.employers.first(where: { $0.id == job.contract?.employerID })?.conventionID
@@ -85,6 +94,8 @@ struct ArgentConfig {
         config.premiums = PremiumStore.premiums(for: job.employerKey, in: PremiumStore.load(defaults: defaults).premiums)
         config.netRatio = PayMath.decimal(PayPreferences.netRatio(defaults: defaults))
         config.packName = pack.name
+        config.isMonthly = ArgentPayBasisData.load().isMonthly(employerKey: job.employerKey, weeklyHours: job.contract?.weeklyHours ?? 0,
+                                                               slips: ArgentPayslipData.load())
         return config
     }
 

@@ -13,11 +13,17 @@ enum AskSource {
         let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
         let payday: Date? = ArgentPayDateData.load().rules[job.employerKey].map { ArgentPayDay.next(after: now, rule: $0, calendar: calendar).date }
         return AskRules.answer(text, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
-                               netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard), payday: payday,
+                               netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard) * 100, payday: payday,
                                classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),
                                team: ModuleStore.isActive("team_swaps", in: UserDefaults.standard) ? EchStores.team.load(defaultValue: []) : nil,
                                wake: WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()), travel: { WakeAlarmService.minutes(to: $0, facts: facts) },
                                marginMinutes: TravelSettingsStore.shared.settings.marginMinutes,
+                               pay: { (interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
+                                   if !job.hasRate { return nil }
+                                   return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,
+                                                                    config: ArgentConfig.load(facts: facts, job: job), base: facts.base,
+                                                                    interval: interval, now: now, calendar: calendar)
+                               },
                                money: { amounts.text(Int(($0 * 100).rounded())) })
     }
 }
