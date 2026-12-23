@@ -30,6 +30,7 @@ enum QuoBackgroundReminders {
                                      context: ModelContext, now: Date, calendar: Calendar) {
         if VacationPauseStore().isPaused(now: now) { return }
         QuotaReminder.sessionChanged(context: context, now: now, calendar: calendar)
+        LateEndReminder.sessionChanged(context: context, now: now, calendar: calendar)
         let badgeOn: Bool = placeType == .taf && ModuleFlag.isEnabled("badge_reminder")
         let countdownOn: Bool = ModuleFlag.isEnabled("end_of_day_countdown")
         if !badgeOn && !countdownOn { return }

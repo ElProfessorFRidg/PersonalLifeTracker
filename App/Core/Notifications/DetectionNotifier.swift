@@ -82,6 +82,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
                                                      actions: [before, after, correct], intentIdentifiers: [], options: []))
         }
         categories.insert(MissedShiftReminder.notificationCategory)
+        for late in LateEndReminder.notificationCategories { categories.insert(late) }
         center.setNotificationCategories(categories)
     }
 
@@ -234,10 +235,14 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let kindText: String? = response.notification.request.content.userInfo["kind"] as? String
         let doubt: Bool = (response.notification.request.content.userInfo["doubt"] as? Bool) ?? false
         let shiftInfo: [String: String]? = MissedShiftReminder.info(response.notification.request.content)
+        let lateInfo: [String: String]? = LateEndReminder.info(response.notification.request.content)
         Task { @MainActor in
             self.noteResponse(identifier: identifier, date: date)
             if let info = shiftInfo {
                 MissedShiftReminder.answer(actionID: actionID, info: info, context: self.container.mainContext)
+            }
+            if let info = lateInfo {
+                LateEndReminder.answer(actionID: actionID, info: info, context: self.container.mainContext)
             }
             if actionID == UNNotificationDefaultActionIdentifier, let screen = PendingReminder.screen(for: identifier) {
                 AppEntry.shared.openedModule = OpenedModule(id: screen)

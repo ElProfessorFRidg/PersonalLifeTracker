@@ -12,6 +12,7 @@ enum ModuleReminderSync {
         await WakeAlarmService.sync(facts: facts, now: now, calendar: calendar)
         await LatePlanningReminderStore.sync(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled(MissedShiftReminder.moduleID) { await MissedShiftReminder.sync(facts: facts, now: now, calendar: calendar) }
+        await LateEndReminder.sync(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled("weekend_preview") { await weekend(facts: facts, now: now, calendar: calendar) }
         if ModuleFlag.isEnabled("recaps") { await recaps(now: now, calendar: calendar) }
         if ModuleFlag.isEnabled("holiday_outlook") { await holidays(facts: facts, now: now, calendar: calendar) }
