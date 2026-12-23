@@ -123,8 +123,8 @@ struct WidgetsModuleView: View {
         VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Siri")
             PLTListGroup {
-                ForEach(Array(WidgetsModuleView.phrases.enumerated()), id: \.offset) { (index: Int, item: (symbol: String, text: String)) in
-                    PLTRow(symbol: item.symbol, title: item.text, showsSeparator: index < WidgetsModuleView.phrases.count - 1)
+                ForEach(WidgetsModuleView.phrases, id: \.text) { phrase in
+                    PLTRow(symbol: phrase.symbol, title: phrase.text, showsSeparator: phrase.text != WidgetsModuleView.phrases.last?.text)
                 }
             }
             ShortcutsLink()
