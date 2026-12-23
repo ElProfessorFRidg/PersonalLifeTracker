@@ -13,7 +13,7 @@ enum ShiftChain {
     static func merged(_ shifts: [ShiftFact]) -> [ShiftFact] {
         var result: [ShiftFact] = []
         for s in shifts.sorted(by: { $0.start < $1.start }) {
-            if s.end > s.start, let i = result.lastIndex(where: { joins($0, s, within: gap) }) {
+            if s.end > s.start, let i = result.indices.suffix(4).last(where: { joins(result[$0], s, within: gap) }) {
                 result[i].end = max(result[i].end, s.end)
                 result[i].placeID = result[i].placeID ?? s.placeID
                 result[i].employerID = result[i].employerID ?? s.employerID
@@ -74,9 +74,11 @@ enum ShiftChain {
     /// Fin prévue d'une session commencée à cette heure. Un créneau presque fini laisse la place au suivant.
     /// `now` : une session qui tourne encore dans la deuxième partie de la journée finit avec elle.
     static func plannedEnd(start: Date, activity: ActivityType, shifts: [ShiftFact], now: Date? = nil) -> Date? {
-        let near: [ShiftFact] = merged(shifts).filter { $0.activity == activity && $0.end > start && $0.start <= start.addingTimeInterval(earlyStart) }
+        // Relu à chaque seconde sur l'Accueil : seulement les créneaux autour de la session.
+        let around: [ShiftFact] = shifts.filter { $0.end > start.addingTimeInterval(-86_400) && $0.start < start.addingTimeInterval(86_400) }
+        let near: [ShiftFact] = merged(around).filter { $0.activity == activity && $0.end > start && $0.start <= start.addingTimeInterval(earlyStart) }
         guard let first = near.first else { return nil }
         let slot: ShiftFact = near.count > 1 && first.end.timeIntervalSince(start) < 20 * 60 ? near[1] : first
-        return now.map { reached(slot, in: shifts, by: $0).end } ?? slot.end
+        return now.map { reached(slot, in: around, by: $0).end } ?? slot.end
     }
 }
