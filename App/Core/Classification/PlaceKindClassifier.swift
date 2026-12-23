@@ -404,7 +404,10 @@ enum PlaceKindClassifier {
                                                                    nights: nights)
         var home: PlaceIdentityHome = PlaceIdentityRules.home(nights, others: signals.others)
         // Des nuits à l'hôtel ne font pas un domicile.
-        if home == .home && signals.poi?.lowercased().contains("hotel") == true { home = .passing }
+        let poi: String = signals.poi?.lowercased() ?? ""
+        if home == .home && poi.contains("hotel") { home = .passing }
+        // Quelques nuits à l'hôpital ou à l'hôtel : on ne demande pas « Tu habites ici ? ».
+        if (poi.contains("hotel") || poi.contains("hospital")) && nights.count < 10 { home = .none }
         let work: SchedulePlaceMatch = SchedulePlaceRules.match(visits: signals.visits, context: schedule, placeUID: signals.placeUID,
                                                                 now: signals.now, calendar: signals.calendar)
         var school: SchedulePlaceMatch = SchedulePlaceRules.classMatch(visits: signals.visits, context: schedule,

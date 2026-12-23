@@ -525,6 +525,18 @@ final class PlaceIdentityScenariosTests: XCTestCase {
         world.poi["hôtel"] = (raw: "MKPOICategoryHotel", category: .autre)
         for day in 1...5 { world.night("hôtel", 0, day) }
         XCTAssertEqual(world.decide("hôtel").verdict, .ask)
+        XCTAssertNotEqual(world.decide("hôtel").leaning, .domicile)
+    }
+
+    /// Cinq nuits à l'hôpital : ni domicile ni taf. Habiter à côté, plusieurs semaines : domicile.
+    func testAFewNightsInHospitalAreNotHome() {
+        var world: PlaceIdentityWorld = student()
+        world.poi["hopital"] = (raw: "MKPOICategoryHospital", category: .autre)
+        world.stay("hopital", 4, 1, 9, 24 * 5 + 11)
+        XCTAssertNotEqual(world.decide("hopital").leaning, .domicile)
+        XCTAssertEqual(world.decide("hopital").verdict, .ask)
+        world.poi["maison"] = (raw: "MKPOICategoryHospital", category: .autre)
+        XCTAssertEqual(world.decide("maison").leaning, .domicile)
     }
 
     /// Sorti d'un bar à 2 h du matin, trois samedis de suite.
