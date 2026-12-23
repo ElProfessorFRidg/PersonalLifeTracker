@@ -37,6 +37,14 @@ enum EchTeamRules {
         return team.filter { m in m.slots.contains { $0.start < end && start < $0.end } }.map { $0.name }
     }
 
+    /// « Avec Karim, Zoé et 2 autres », nil si personne n'est connu.
+    static func company(_ team: [EchMember], start: Date, end: Date) -> String? {
+        let names: [String] = present(team, start: start, end: end)
+        if names.isEmpty { return nil }
+        if names.count <= 3 { return "Avec " + names.joined(separator: ", ") }
+        return "Avec \(names[0]), \(names[1]) et \(names.count - 2) autres"
+    }
+
     /// Personnes dont on connaît la semaine et qui n'ont rien ce jour-là d'après le planning.
     static func free(_ team: [EchMember], on day: Date, calendar: Calendar) -> [String] {
         let monday: Date = PlanningRules.weekStart(for: day, calendar: calendar)

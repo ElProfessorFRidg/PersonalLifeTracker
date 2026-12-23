@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Collègues saisis à la main : avec qui la prochaine fois, puis les créneaux et l'équipe.
+/// Collègues lus sur un planning ou saisis à la main : avec qui la prochaine fois, puis les créneaux et l'équipe.
 struct EchTeamView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(\.palette) private var palette
@@ -10,6 +10,7 @@ struct EchTeamView: View {
     @State private var week: Date = Date()
     @State private var feedback: String? = nil
     @State private var isAdding: Bool = false
+    @AppStorage(TeamImport.key) private var fromPlanning: String = ""
 
     var body: some View {
         FactsReader { facts in
@@ -30,6 +31,19 @@ struct EchTeamView: View {
             if !team.isEmpty {
                 shifts(Array(upcoming.prefix(5)))
                 members
+            } else {
+                NavigationLink {
+                    PlanningImportView(week: Date())
+                } label: {
+                    Label("Lire un planning d'équipe", systemImage: "camera")
+                }
+                .buttonStyle(.pltSecondary)
+            }
+            PLTCard {
+                Toggle("Remplir avec mes plannings importés", isOn: Binding<Bool>(
+                    get: { fromPlanning == TeamImport.yes },
+                    set: { (on: Bool) in fromPlanning = on ? TeamImport.yes : TeamImport.no }))
+                    .frame(minHeight: 44)
             }
         } bar: {
             DOAddButton(title: "Ajouter des horaires") {

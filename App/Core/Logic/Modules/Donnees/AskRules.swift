@@ -32,12 +32,14 @@ enum AskRules {
     /// `netRatio` : part du brut gardée en net, en pour cent. `payday` : prochain jour de paie réglé dans l'app.
     /// `classes` : cours des prochains jours, matière et salle.
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
-                       classes: [ClassSlot] = [], money: (Double) -> String) -> AskAnswer {
+                       classes: [ClassSlot] = [], team: [EchMember]? = nil, money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
         let folded: String = words.joined(separator: " ")
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar)
 
+        // nil : le module Équipe est coupé.
+        if let team = team, let mates = AskTeam(words: words, team: team, facts: facts, now: now, calendar: calendar).answer() { return mates }
         if let course = AskClasses(words: words, classes: classes, facts: facts, now: now, calendar: calendar).answer() { return course }
         if (folded.contains("c est quoi") && !AskContext.namesPlanning(words)) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }

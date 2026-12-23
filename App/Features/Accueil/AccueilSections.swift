@@ -139,8 +139,15 @@ struct AccueilNextSection: View {
     let isRunning: Bool
 
     @Environment(ModuleStore.self) private var modules
+    @State private var team: [EchMember] = []
 
     var body: some View {
+        content
+            .onAppear { team = modules.isActive("team_swaps") ? EchStores.team.load(defaultValue: []) : [] }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         let work: AccueilSlot? = data.nextWork.flatMap { isUseful($0) ? $0 : nil }
         let school: AccueilSlot? = data.nextSchoolDay.flatMap { data.isOnDial($0, isRunning: isRunning) ? nil : $0 }
         if work != nil || school != nil {
@@ -174,7 +181,7 @@ struct AccueilNextSection: View {
         } label: {
             PLTRow(symbol: ActivityType.work.symbolName, tone: .work,
                    title: "\(dayName(slot.start)), \(AccueilRules.range(slot, calendar: data.calendar))",
-                   subtitle: data.isHoliday(slot) ? "\(data.name(slot)), férié" : data.name(slot),
+                   subtitle: workSubtitle(slot),
                    showsChevron: true, showsSeparator: data.conflict != nil || showsSeparator)
         }
         .buttonStyle(.plain)
@@ -189,6 +196,12 @@ struct AccueilNextSection: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private func workSubtitle(_ slot: AccueilSlot) -> String {
+        let place: String = data.isHoliday(slot) ? "\(data.name(slot)), férié" : data.name(slot)
+        guard let company = EchTeamRules.company(team, start: slot.start, end: slot.end) else { return place }
+        return "\(place)\n\(company)"
     }
 
     private func isUseful(_ slot: AccueilSlot) -> Bool {

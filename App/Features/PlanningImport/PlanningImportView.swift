@@ -71,6 +71,7 @@ struct PlanningImportView: View {
                 review
             case .saved(let count, let skipped, let confirmed):
                 saved(count: count, skipped: skipped, confirmed: confirmed)
+                PlanningTeamCard(model: model)
                 if queue.isEmpty { FactsReader { facts in LatePlanningCard(facts: facts) } }
             }
         }

@@ -31,6 +31,13 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertEqual(EchTeamRules.free(team, on: at(25, 0), calendar: cal), [])
     }
 
+    func testCompanyText() {
+        let team: [EchMember] = ["Lea", "Sam", "Max", "Ines", "Tom"].map { EchMember(name: $0, slots: [EchTeamSlot(start: at(17, 9), end: at(17, 17))]) }
+        XCTAssertNil(EchTeamRules.company([], start: at(17, 9), end: at(17, 12)))
+        XCTAssertEqual(EchTeamRules.company(Array(team.prefix(3)), start: at(17, 9), end: at(17, 12)), "Avec Lea, Sam, Max")
+        XCTAssertEqual(EchTeamRules.company(team, start: at(17, 9), end: at(17, 12)), "Avec Lea, Sam et 3 autres")
+    }
+
     func testProposalsRespectBusyAndRest() {
         let request = EchPlanRequest(monday: at(16, 0), targetMinutes: 600, shiftMinutes: 300, startHour: 9)
         // Cours le lundi, taf finissant à 23 h le mardi : mercredi 9 h est à 10 h de là.

@@ -299,13 +299,30 @@ final class PlanningImportModel {
         rebuild()
     }
 
-    private func rebuild() {
+    private var readOptions: ScheduleParseOptions {
         var options = ScheduleParseOptions(names: names,
                                            referenceDate: Date(),
                                            calendar: Calendar.current,
                                            forcedRowIndex: forcedRow,
                                            guessedWeekOffset: weekOffset)
         options.codes = knownCodes
+        return options
+    }
+
+    /// Les collègues du planning lu, calculés hors de l'écran : une relecture par ligne.
+    func mates() async -> [ScheduleTeamReader.Mate] {
+        guard let parse = parse else { return [] }
+        let found: [OCRTextLine] = lines
+        let options: ScheduleParseOptions = readOptions
+        let names: [String] = parse.rowNames
+        let mine: Int? = parse.chosenRowIndex
+        return await Task.detached(priority: .userInitiated) {
+            ScheduleTeamReader.mates(lines: found, options: options, rowNames: names, mine: mine)
+        }.value
+    }
+
+    private func rebuild() {
+        let options: ScheduleParseOptions = readOptions
         var result = ScheduleReader.read(lines: lines, options: options)
         if isSheet {
             // Un total ou un titre à côté du tableau : normal dans une feuille de calcul.

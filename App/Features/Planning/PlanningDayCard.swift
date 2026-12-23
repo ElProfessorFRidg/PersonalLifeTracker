@@ -29,6 +29,7 @@ struct PlanningDayCard: View {
     /// Vrai au Planning : le titre ouvre le détail du jour.
     var linksToDay: Bool = false
     let actions: PlanningDayActions
+    @State private var team: [EchMember] = []
 
     private var calendar: Calendar { return PlanningSupport.calendar }
 
@@ -87,6 +88,11 @@ struct PlanningDayCard: View {
         return !sessions.contains(where: { $0.activity == .work && calendar.isDate($0.startDate, inSameDayAs: day) })
     }
 
+    /// Les collègues qui bossent en même temps.
+    private func company(_ shift: PlannedShift) -> String? {
+        return shift.activity == .work ? EchTeamRules.company(team, start: shift.start, end: shift.end) : nil
+    }
+
     /// Une période bloquée touche ce jour (section 114).
     private var isBlocked: Bool {
         let blocks: [HorBlock] = HorStores.activeBlocks(modules.isActive("blocked_periods"))
@@ -131,6 +137,7 @@ struct PlanningDayCard: View {
                 .padding(.vertical, Theme.Spacing.s)
             }
         }
+        .onAppear { team = modules.isActive("team_swaps") ? EchStores.team.load(defaultValue: []) : [] }
     }
 
     /// Une session sur plusieurs créneaux, ou l'inverse : l'écart se lit sur la journée.
@@ -203,7 +210,7 @@ struct PlanningDayCard: View {
                     SessionDetailView(session: session)
                 } label: {
                     HStack(spacing: Theme.Spacing.s) {
-                        line(item, tag: sessionTag(session), isDone: session.isConfirmed, planned: match.map { plannedText($0) })
+                        line(item, tag: sessionTag(session), isDone: session.isConfirmed, detail: match.map { plannedText($0) })
                         if planned == nil { chevron }
                     }
                     .contentShape(Rectangle())
@@ -224,7 +231,7 @@ struct PlanningDayCard: View {
         case .shift(let shift, let isMissed):
             HStack(spacing: Theme.Spacing.s) {
                 Button(action: { actions.edit(shift) }) {
-                    line(item, tag: isMissed ? "prévu, rien de noté" : "prévu", isDone: false).contentShape(Rectangle())
+                    line(item, tag: isMissed ? "prévu, rien de noté" : "prévu", isDone: false, detail: company(shift)).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Modifier les heures")
@@ -281,7 +288,7 @@ struct PlanningDayCard: View {
         return max(0, Int((item.end ?? data.now).timeIntervalSince(item.start)) / 60)
     }
 
-    private func line(_ item: Item, tag: String, isDone: Bool, planned: String? = nil) -> some View {
+    private func line(_ item: Item, tag: String, isDone: Bool, detail: String? = nil) -> some View {
         let hours: String = item.end.map { PlanningSupport.range(start: item.start, end: $0) }
             ?? "depuis \(Formatting.clock(item.start, calendar: calendar))"
         let stacked: Bool = typeSize.isAccessibilitySize
@@ -301,8 +308,8 @@ struct PlanningDayCard: View {
                     Text("\(item.title), \(tag)")
                         .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
-                    if let planned = planned {
-                        Text(planned)
+                    if let detail = detail {
+                        Text(detail)
                             .font(.subheadline.monospacedDigit())
                             .foregroundStyle(palette.textSecondary)
                     }
