@@ -246,6 +246,14 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    func test23IconeApp() {
+        let results: [ShotResult] = shoot("23-icone-app", height: 844, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(IconeAppView())
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
     /// Un écran par fonction livrée : chacun doit se construire et montrer quelque chose.
     func test22ChaqueFonction() {
         for group in ModuleScreens.groups {
