@@ -10,6 +10,11 @@ struct WeekBlock: Identifiable, Equatable {
     let tone: PLTTone
     var isPlanned: Bool = false
     var isConflict: Bool = false
+    /// Passé, rien de noté : contour en pointillé.
+    var isMissed: Bool = false
+    /// Écrits dans le bloc quand il est assez grand : « 14:00 », « 18:00 ».
+    var startText: String = ""
+    var endText: String = ""
     /// Lu par VoiceOver : « Taf, lundi, 14:00 à 17:00 ».
     let label: String
 }
@@ -163,6 +168,24 @@ struct PLTWeekGrid: View {
             .accessibilityHidden(true)
     }
 
+    /// Début en haut, fin en bas. Un bloc fait porte sa coche.
+    private func hours(_ block: WeekBlock, height: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            if height >= 22 { Text(block.startText) }
+            Spacer(minLength: 0)
+            if height >= 62 && !block.isPlanned { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
+            Spacer(minLength: 0)
+            if height >= 44 { Text(block.endText) }
+        }
+        .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .foregroundStyle(block.isPlanned ? palette.textPrimary : palette.accentOn)
+        .padding(.vertical, 4)
+        .padding(.horizontal, 2)
+        .accessibilityHidden(true)
+    }
+
     private func blockView(_ block: WeekBlock, lane: (lane: Int, count: Int), width: CGFloat, firstHour: Int) -> some View {
         let count: CGFloat = CGFloat(max(lane.count, 1))
         let slot: CGFloat = (width - 4) / count
@@ -172,10 +195,12 @@ struct PLTWeekGrid: View {
         let radius: CGFloat = min(12, height / 2, slot / 2)
         let shape: RoundedRectangle = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let color: Color = block.tone.chart(palette)
+        let stroke: StrokeStyle = StrokeStyle(lineWidth: block.isConflict ? 2.5 : (block.isPlanned ? 1.5 : 0), dash: block.isMissed ? [4, 3] : [])
         return Button(action: { onSelectDay(block.day) }) {
             shape
-                .fill(color.opacity(block.isPlanned ? 0.38 : 1))
-                .overlay { shape.strokeBorder(block.isConflict ? palette.warning : color, lineWidth: block.isConflict ? 2.5 : (block.isPlanned ? 1.5 : 0)) }
+                .fill(color.opacity(block.isMissed ? 0.12 : (block.isPlanned ? 0.38 : 1)))
+                .overlay { shape.strokeBorder(block.isConflict ? palette.warning : color, style: stroke) }
+                .overlay { if lane.count == 1 { hours(block, height: height) } }
                 .contentShape(shape)
         }
         .buttonStyle(.plain)

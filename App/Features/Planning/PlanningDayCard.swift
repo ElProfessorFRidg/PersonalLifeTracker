@@ -7,6 +7,12 @@ struct PlanningDayActions {
     let duplicate: (PlannedShift) -> Void
     /// Le créneau a été fait aux heures prévues.
     let log: (PlannedShift) -> Void
+    /// Fait aux heures mesurées par la position.
+    let logAt: (PlannedShift, DateInterval) -> Void
+    /// Fait à d'autres heures : la saisie s'ouvre.
+    let logOther: (PlannedShift) -> Void
+    /// Pas fait : la raison est demandée.
+    let absent: (PlannedShift) -> Void
     let delete: (PlannedShift) -> Void
     let leave: () -> Void
     /// Nil si le carnet d'échanges est coupé.
@@ -232,10 +238,16 @@ struct PlanningDayCard: View {
             // La réponse la plus probable reste visible, pas cachée dans le menu.
             VStack(alignment: .leading, spacing: 0) {
                 shiftRow(item, shift, isMissed: isMissed)
-                if isMissed && shift.end <= data.now {
-                    Button("C'est fait") { actions.log(shift) }
-                        .buttonStyle(PLTTextButtonStyle())
-                        .padding(.leading, Theme.Spacing.s + Theme.Spacing.xs)
+                if isMissed {
+                    DOFlowLayout {
+                        PlanningTick(label: PlanningSupport.range(start: shift.start, end: shift.end)) { actions.log(shift) }
+                        if let seen = data.seen(shift.uid) {
+                            DOPill(title: PlanningSupport.range(start: seen.start, end: seen.end)) { actions.logAt(shift, seen) }
+                        }
+                        DOPill(title: "J'y étais pas") { actions.absent(shift) }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, Theme.Spacing.s)
                 }
             }
         case .lesson:
@@ -247,14 +259,16 @@ struct PlanningDayCard: View {
     private func shiftRow(_ item: Item, _ shift: PlannedShift, isMissed: Bool) -> some View {
         return HStack(spacing: Theme.Spacing.s) {
             Button(action: { actions.edit(shift) }) {
-                line(item, tag: isMissed ? "prévu, rien de noté" : "prévu", isDone: false, detail: company(shift)).contentShape(Rectangle())
+                line(item, tag: isMissed ? "rien de noté" : "prévu", isDone: false,
+                     detail: isMissed ? data.seen(shift.uid).map { seenText($0) } : company(shift)).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint("Modifier les heures")
             Menu {
                 if !isMissed && shift.activity == .work && shift.end <= data.now {
-                    Button("C'est fait") { actions.log(shift) }
+                    Button("Fait") { actions.log(shift) }
                 }
+                if isMissed { Button("Fait à d'autres heures") { actions.logOther(shift) } }
                 Button("Modifier") { actions.edit(shift) }
                 Button("Dupliquer") { actions.duplicate(shift) }
                 Button("Supprimer", role: .destructive) { actions.delete(shift) }
@@ -271,6 +285,11 @@ struct PlanningDayCard: View {
             .foregroundStyle(palette.textTertiary)
             .frame(width: 44)
             .accessibilityHidden(true)
+    }
+
+    /// « Arrivée 13:52, départ 18:07 ».
+    private func seenText(_ seen: DateInterval) -> String {
+        return "Arrivée \(Formatting.clock(seen.start, calendar: calendar)), départ \(Formatting.clock(seen.end, calendar: calendar))"
     }
 
     /// « Prévu 14:00 à 18:00, 15 min de plus ».

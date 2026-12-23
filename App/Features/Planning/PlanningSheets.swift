@@ -37,6 +37,7 @@ enum PlanningSheet: Identifiable {
 struct PlanningRoute {
     var sheet: PlanningSheet? = nil
     var deleted: PlannedShift? = nil
+    var absent: PlannedShift? = nil
     var deletedLeave: LeaveFact? = nil
     var showsSwaps: Bool = false
 }
@@ -54,6 +55,11 @@ extension PlanningDayActions {
                 let interval: DateInterval = DateInterval(start: shift.start, end: shift.end)
                 if !PlanningActions.logSession(shift, interval: interval, context: context, undo: undo) { route.wrappedValue.sheet = .log(shift) }
             },
+            logAt: { (shift: PlannedShift, interval: DateInterval) in
+                if !PlanningActions.logSession(shift, interval: interval, context: context, undo: undo) { route.wrappedValue.sheet = .log(shift) }
+            },
+            logOther: { (shift: PlannedShift) in route.wrappedValue.sheet = .log(shift) },
+            absent: { (shift: PlannedShift) in route.wrappedValue.absent = shift },
             delete: { (shift: PlannedShift) in route.wrappedValue.deleted = shift },
             leave: { route.wrappedValue.sheet = .leave(day) },
             swap: swap,
@@ -87,6 +93,18 @@ struct PlanningSheetHost: ViewModifier {
                 set: { (shown: Bool) in if !shown { route.deleted = nil } }
             ), titleVisibility: .visible, presenting: route.deleted) { (shift: PlannedShift) in
                 Button("Supprimer", role: .destructive) { PlanningActions.delete(shift, context: context, undo: undoCenter) }
+                Button("Annuler", role: .cancel) { }
+            }
+            .confirmationDialog("Pourquoi pas ?", isPresented: Binding<Bool>(
+                get: { return route.absent != nil },
+                set: { (shown: Bool) in if !shown { route.absent = nil } }
+            ), titleVisibility: .visible, presenting: route.absent) { (shift: PlannedShift) in
+                ForEach(PlanningAbsence.allCases) { (reason: PlanningAbsence) in
+                    Button(reason.rawValue) {
+                        PlanningActions.markAbsent(shift, reason: reason, context: context, undo: undoCenter)
+                        refresh()
+                    }
+                }
                 Button("Annuler", role: .cancel) { }
             }
             .confirmationDialog("Supprimer ce congé ?", isPresented: Binding<Bool>(

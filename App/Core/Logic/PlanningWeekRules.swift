@@ -25,6 +25,8 @@ struct PlanningWeekPiece: Equatable {
     /// Faux : fait et confirmé.
     let isPlanned: Bool
     let isConflict: Bool
+    /// Taf passé, rien de noté.
+    var isMissed: Bool = false
 }
 
 /// Un créneau de taf posé sur un cours ou sur un autre taf.
@@ -162,8 +164,13 @@ enum PlanningWeekRules {
                 s.activity == b.activity && s.start < b.end && (s.end ?? now) > b.start
             })
             let from: Date = isDone ? max(b.start, now) : b.start
+            let isMissed: Bool = !isDone && b.activity == .work && b.end <= now
             result += split(start: from, end: b.end, labelEnd: b.end, activity: b.activity,
-                            isPlanned: true, isConflict: hit, weekStart: weekStart, calendar: calendar)
+                            isPlanned: true, isConflict: hit, weekStart: weekStart, calendar: calendar).map { (piece: PlanningWeekPiece) -> PlanningWeekPiece in
+                var copy: PlanningWeekPiece = piece
+                copy.isMissed = isMissed
+                return copy
+            }
         }
         return result
     }

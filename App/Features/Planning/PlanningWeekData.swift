@@ -11,6 +11,8 @@ struct PlanningWeekData {
     /// Conflit le plus proche, toutes semaines confondues (28 jours).
     let nearest: PlanningClash?
     let pieces: [PlanningWeekPiece]
+    /// La même semaine en liste, sept jours.
+    let days: [PlanningWeekDay]
     /// Sessions qui touchent la semaine.
     let sessions: [SessionFact]
     /// Totaux de la semaine : le même calcul que l'onglet Stats.
@@ -51,6 +53,10 @@ struct PlanningWeekData {
                                                  leaves: facts.leaves, ignored: snapshot.decidedConflicts, now: now, calendar: calendar).first
         self.pieces = PlanningWeekRules.pieces(weekStart: weekStart, busy: occupied, sessions: sessions,
                                                conflictIDs: Set(found.map { $0.shift.id }), now: now, calendar: calendar)
+        let log: PlaceVisitLog? = weekStart <= now ? PlaceVisitLog() : nil
+        self.days = PlanningWeekLines.days(week: interval, busy: occupied, sessions: sessions, visits: { (id: UUID) -> [PlaceVisitObservation] in log?.visits(id) ?? [] },
+                                           skipped: Set(PlannedWorkDismissals.decode(UserDefaults.standard.data(forKey: PlannedWorkDismissals.key) ?? Data()).keys),
+                                           conflictIDs: Set(found.map { $0.shift.id }), base: facts.base, now: now, calendar: calendar)
         self.totals = result
         // Mêmes heures attendues que Mon contrat, congés compris.
         if let target = ContractHoursInputs.target(facts: facts, week: interval, now: now, calendar: calendar) {
@@ -63,6 +69,11 @@ struct PlanningWeekData {
         }
         self.now = now
         self.calendar = calendar
+    }
+
+    /// Arrivée et départ mesurés pendant ce créneau.
+    func seen(_ shiftID: UUID) -> DateInterval? {
+        return days.flatMap { $0.lines }.first(where: { $0.shiftID == shiftID })?.seen
     }
 
     var workDone: Int { return totals.workSeconds / 60 }
@@ -107,6 +118,17 @@ struct PlanningWeekData {
             PlanningWeekRules.knownTravel(from: from, to: to, routes: routes)
         }, now: now, calendar: calendar)
     }
+}
+
+/// Pourquoi le créneau n'a pas été fait.
+enum PlanningAbsence: String, CaseIterable, Identifiable {
+    case leave = "En congé"
+    case sick = "Malade"
+    case cancelled = "Créneau annulé"
+    case swapped = "Remplacé ou échangé"
+    case other = "Autre raison"
+
+    var id: String { return rawValue }
 }
 
 /// Changements du planning, tous annulables.
@@ -201,14 +223,7 @@ enum PlanningActions {
 
     /// Le créneau a été fait : une session aux heures données. Faux si une session y est déjà, rien n'est alors ajouté.
     static func logSession(_ target: PlannedShift, interval: DateInterval, context: ModelContext, undo: UndoCenter?) -> Bool {
-        let start: Date = interval.start
-        let end: Date = interval.end
-        let known: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate < end }))) ?? []
-        if known.contains(where: { ($0.endDate ?? Date()) > start }) { return false }
-        let session: WorkSession = PastPlanning.make(activity: target.activity, start: start, end: end,
-                                                        placeUID: PastPlanning.placeUID(of: target, context: context), context: context)
-        let id: UUID = session.uid
-        context.insert(session)
+        guard let id = insertSession(target, interval: interval, context: context) else { return false }
         context.saveOrReport()
         undo?.register(message: "Session ajoutée") {
             let found: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.uid == id }))) ?? []
@@ -216,6 +231,75 @@ enum PlanningActions {
             context.saveOrReport()
         }
         return true
+    }
+
+    /// Tout ce qui attend une réponse dans la semaine devient fait : créneaux aux heures prévues, sessions détectées confirmées.
+    /// Un seul « Annuler ».
+    static func tickAll(_ lines: [PlanningWeekLine], shifts: [PlannedShift], sessions: [WorkSession], base: CalculationBase,
+                        context: ModelContext, undo: UndoCenter?) {
+        struct Before {
+            let id: UUID
+            let start: Date?
+            let end: Date?
+        }
+        let waiting: [WorkSession] = sessions.filter { (s: WorkSession) -> Bool in
+            lines.contains(where: { $0.state == .toConfirm && $0.sessionID == s.uid })
+        }
+        let before: [Before] = waiting.map { (s: WorkSession) -> Before in Before(id: s.uid, start: s.chosenStart, end: s.chosenEnd) }
+        if let batch = SessionConfirmRules.batches(waiting.map { (s: WorkSession) -> PendingSession in s.pending }, base: base).first {
+            var hasFailed: Bool = false
+            SessionControls.confirmAll(batch, sessions: waiting, isRealChoice: false, context: context, undo: nil,
+                                       report: { (message: String?) in hasFailed = message != nil })
+            if hasFailed { return }
+        }
+        var created: [UUID] = []
+        for line in lines where line.state == .missed {
+            guard let shift = shifts.first(where: { $0.uid == line.shiftID }), shift.end > shift.start,
+                  let id = insertSession(shift, interval: DateInterval(start: shift.start, end: shift.end), context: context) else { continue }
+            created.append(id)
+        }
+        let count: Int = created.count + before.count
+        if count == 0 { return }
+        context.saveOrReport()
+        undo?.register(message: DonneesText.plural(count, "créneau fait", "créneaux faits")) {
+            let known: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
+            for session in known where created.contains(session.uid) { context.delete(session) }
+            for item in before {
+                guard let session = known.first(where: { $0.uid == item.id }) else { continue }
+                session.isConfirmed = false
+                session.chosenStart = item.start
+                session.chosenEnd = item.end
+            }
+            context.saveOrReport()
+        }
+    }
+
+    /// Ajoute la session d'un créneau, sans enregistrer. Nil si une autre session est déjà là.
+    private static func insertSession(_ target: PlannedShift, interval: DateInterval, context: ModelContext) -> UUID? {
+        let start: Date = interval.start
+        let end: Date = interval.end
+        let known: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate < end }))) ?? []
+        if known.contains(where: { ($0.endDate ?? Date()) > start }) { return nil }
+        let session: WorkSession = PastPlanning.make(activity: target.activity, start: start, end: end,
+                                                     placeUID: PastPlanning.placeUID(of: target, context: context), context: context)
+        context.insert(session)
+        return session.uid
+    }
+
+    /// Tu n'y étais pas : chaque réponse met le planning à jour.
+    static func markAbsent(_ target: PlannedShift, reason: PlanningAbsence, context: ModelContext, undo: UndoCenter?) {
+        let day: Date = PlanningSupport.calendar.startOfDay(for: target.start)
+        switch reason {
+        case .leave:
+            addLeave(from: day, to: day, kind: "paid", employerUID: target.employerUID, message: "Congé posé", context: context, undo: undo)
+        case .sick:
+            addLeave(from: day, to: day, kind: "sick", employerUID: target.employerUID, message: "Maladie notée", context: context, undo: undo)
+        case .cancelled, .swapped:
+            delete(target, context: context, undo: undo)
+        case .other:
+            let key: String = PlannedWorkDismissals.id(shift: target.uid, start: target.start, end: target.end)
+            PlannedWorkDismissals.add(key, reason: reason.rawValue, now: Date())
+        }
     }
 
     /// Pose un congé sur ces jours, annulable.

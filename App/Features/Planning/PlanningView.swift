@@ -6,6 +6,8 @@ struct PlanningView: View {
     @Environment(ModuleStore.self) private var modules
     @State private var weekStart: Date = PlanningSupport.currentWeekStart()
     @State private var selectedDay: Date = PlanningSupport.calendar.startOfDay(for: Date())
+    /// Faux : toute la semaine. Vrai : seulement le jour choisi.
+    @State private var isDayOpen: Bool = false
     /// Heure du dernier calcul. Changée au retour sur l'onglet et quand un conflit est réglé (gardé hors de la base).
     @State private var now: Date = Date()
 
@@ -14,7 +16,7 @@ struct PlanningView: View {
         return FactsReader { (facts: AppFacts) in
             PlanningWeekScreen(data: PlanningWeekData(facts: facts, weekStart: weekStart, active: ecoleActiveIDs(modules),
                                                       now: current, calendar: PlanningSupport.calendar),
-                               weekStart: $weekStart, selectedDay: $selectedDay, refresh: { now = Date() })
+                               weekStart: $weekStart, selectedDay: $selectedDay, isDayOpen: $isDayOpen, refresh: { now = Date() })
         }
         .onAppear { now = Date() }
     }
@@ -28,12 +30,14 @@ private struct PlanningWeekScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(AppSettings.self) private var settings
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
     @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
 
     let data: PlanningWeekData
     @Binding var weekStart: Date
     @Binding var selectedDay: Date
+    @Binding var isDayOpen: Bool
     let refresh: () -> Void
 
     @State private var route: PlanningRoute = PlanningRoute()
@@ -48,19 +52,24 @@ private struct PlanningWeekScreen: View {
     }
 
     var body: some View {
-        let clash: PlanningClash? = data.clash(on: selectedDay)
+        let clash: PlanningClash? = isDayOpen ? data.clash(on: selectedDay) : nil
         return PLTHeroScreen(title: "Planning", isRoot: true) {
             header
         } content: {
             grid
-            dayCard
+            if isDayOpen {
+                Button(action: { isDayOpen = false }) { Label("Toute la semaine", systemImage: "chevron.left") }
+                    .buttonStyle(.pltText)
+                dayCard
+            } else {
+                weekList
+            }
             if let clash = clash {
                 PlanningClashCard(clash: clash, moves: data.moves(for: clash),
                                   apply: { (move: PlanningMove) in PlanningActions.apply(move, to: clash, context: context, undo: undoCenter) },
                                   openAll: { route.sheet = .clash(clash) })
             }
             weekCard
-            PlannedWorkReviewSection(week: weekStart)
             emptyWeek
         } bar: {
             actionBar(isCalm: clash == nil)
@@ -129,8 +138,8 @@ private struct PlanningWeekScreen: View {
     /// Le conflit le plus proche, tant que son jour n'est pas ouvert.
     @ViewBuilder
     private var otherClash: some View {
-        if let near = data.clashes.first ?? data.nearest, !calendar.isDate(near.shift.start, inSameDayAs: selectedDay) {
-            Button(action: { show(day: near.shift.start) }) {
+        if let near = data.clashes.first ?? data.nearest, !(isDayOpen && calendar.isDate(near.shift.start, inSameDayAs: selectedDay)) {
+            Button(action: { open(day: near.shift.start) }) {
                 HStack(spacing: Theme.Spacing.s) {
                     Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
                     Text("\(DonneesText.capitalized(DonneesText.dayTitle(near.shift.start, calendar: calendar))), \(DonneesText.glued(Formatting.duration(minutes: near.minutes))) en double")
@@ -164,9 +173,10 @@ private struct PlanningWeekScreen: View {
         let blocks: [WeekBlock] = data.pieces.enumerated().map { (item: (offset: Int, element: PlanningWeekPiece)) -> WeekBlock in
             block(item.element, index: item.offset, days: days)
         }
-        return PLTWeekGrid(columns: columns, blocks: blocks, selectedDay: columnIndex(days), onSelectDay: { (index: Int) in
+        return PLTWeekGrid(columns: columns, blocks: blocks, selectedDay: isDayOpen ? columnIndex(days) : nil, onSelectDay: { (index: Int) in
             guard days.indices.contains(index) else { return }
-            select(days[index])
+            // Retoucher le jour ouvert ramène la semaine.
+            if isDayOpen && calendar.isDate(days[index], inSameDayAs: selectedDay) { isDayOpen = false } else { open(day: days[index]) }
         }, onSelectHour: { (index: Int, hour: Int) in
             guard days.indices.contains(index), let start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: days[index]) else { return }
             route.sheet = .addAt(start)
@@ -181,14 +191,32 @@ private struct PlanningWeekScreen: View {
     /// Identifiant stable d'un rendu à l'autre : la grille n'est pas reconstruite pour rien.
     private func block(_ piece: PlanningWeekPiece, index: Int, days: [Date]) -> WeekBlock {
         let id: UUID = UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index)) ?? UUID()
-        let state: String = piece.isConflict ? ", en conflit" : (piece.isPlanned ? ", prévu" : ", fait")
+        let state: String = piece.isConflict ? ", en conflit" : (piece.isMissed ? ", rien de noté" : (piece.isPlanned ? ", prévu" : ", fait"))
         let day: String = PlanningText.weekday(days[piece.day]).lowercased()
         return WeekBlock(id: id, day: piece.day, startHour: piece.startHour, endHour: piece.endHour, tone: piece.activity.tone,
-                         isPlanned: piece.isPlanned, isConflict: piece.isConflict,
+                         isPlanned: piece.isPlanned, isConflict: piece.isConflict, isMissed: piece.isMissed,
+                         startText: Formatting.clock(piece.start, calendar: calendar), endText: Formatting.clock(piece.end, calendar: calendar),
                          label: "\(piece.activity.title), \(day), \(PlanningSupport.range(start: piece.start, end: piece.end))\(state)")
     }
 
-    // MARK: Jour choisi
+    // MARK: Semaine ou jour choisi
+
+    private var weekList: some View {
+        PlanningWeekList(data: data, shifts: shifts, sessions: sessions,
+                         actions: PlanningDayActions.standard(route: $route, day: selectedDay, hasSwaps: false, context: context, undo: undoCenter),
+                         open: { (day: Date) in open(day: day) },
+                         confirm: { (session: WorkSession) in tick([session.uid]) },
+                         tickAll: { tick(nil) })
+    }
+
+    /// `only` : une seule session. Nil : tout ce qui attend dans la semaine.
+    private func tick(_ only: [UUID]?) {
+        let lines: [PlanningWeekLine] = data.days.flatMap { $0.lines }.filter { (l: PlanningWeekLine) -> Bool in
+            guard let only = only else { return l.isWaiting }
+            return l.sessionID.map { only.contains($0) } ?? false
+        }
+        PlanningActions.tickAll(lines, shifts: shifts, sessions: sessions, base: settings.calculationBase, context: context, undo: undoCenter)
+    }
 
     private var dayCard: some View {
         PlanningDayCard(day: selectedDay, data: data, shifts: shifts, sessions: sessions, linksToDay: true,
@@ -343,7 +371,10 @@ private struct PlanningWeekScreen: View {
     private var moreMenu: some View {
         Menu {
             if !calendar.isDate(selectedDay, inSameDayAs: data.now) {
-                Button("Aller à aujourd'hui") { show(day: data.now) }
+                Button("Aller à aujourd'hui") {
+                    isDayOpen = false
+                    show(day: data.now)
+                }
             }
             if modules.isActive("weekly_review"), weekStart <= data.now {
                 Button("Revoir la semaine") { showsReview = true }
@@ -370,6 +401,11 @@ private struct PlanningWeekScreen: View {
         selectedDay = calendar.startOfDay(for: day)
     }
 
+    private func open(day: Date) {
+        show(day: day)
+        isDayOpen = true
+    }
+
     private func show(day: Date) {
         weekStart = PlanningRules.weekStart(for: day, calendar: calendar)
         select(day)
@@ -377,6 +413,7 @@ private struct PlanningWeekScreen: View {
 
     /// Semaine en cours : aujourd'hui. Sinon : son premier jour occupé, ou le lundi.
     private func showWeek(_ start: Date) {
+        isDayOpen = false
         let end: Date = PlanningRules.shiftWeek(start, by: 1, calendar: calendar)
         weekStart = start
         if data.now >= start && data.now < end {

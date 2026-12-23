@@ -9,6 +9,7 @@ struct PlannedWorkReviewSection: View {
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
     @Query private var sessions: [WorkSession]
     @Query private var leaves: [LeaveEntry]
+    @Query private var places: [Place]
     @AppStorage(PlannedWorkDismissals.key) private var dismissedData = Data()
     @State private var editing: Suggestion?
     @State private var answering: Suggestion?
@@ -25,17 +26,6 @@ struct PlannedWorkReviewSection: View {
         }
 
         var isPartial: Bool { interval.start != shift.start || interval.end != shift.end }
-    }
-
-    /// Pourquoi le créneau n'a pas été fait. Chaque réponse met le planning à jour.
-    private enum Reason: String, CaseIterable, Identifiable {
-        case leave = "En congé"
-        case sick = "Malade"
-        case cancelled = "Créneau annulé"
-        case swapped = "Remplacé ou échangé"
-        case other = "Autre raison"
-
-        var id: String { return rawValue }
     }
 
     private func suggestions(now: Date) -> [Suggestion] {
@@ -76,7 +66,7 @@ struct PlannedWorkReviewSection: View {
                                 isPresented: Binding<Bool>(get: { return answering != nil },
                                                            set: { (shown: Bool) in if !shown { answering = nil } }),
                                 titleVisibility: .visible, presenting: answering) { (item: Suggestion) in
-                ForEach(Reason.allCases) { (reason: Reason) in
+                ForEach(PlanningAbsence.allCases) { (reason: PlanningAbsence) in
                     Button(reason.rawValue) { answer(item, reason) }
                 }
                 Button("Annuler", role: .cancel) {}
@@ -90,14 +80,20 @@ struct PlannedWorkReviewSection: View {
             Text("\(DonneesText.capitalized(PlanningSupport.dayShort(item.interval.start))), \(range)")
                 .font(.body.monospacedDigit())
                 .foregroundStyle(palette.textPrimary)
+            Text(detail(item))
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(palette.textSecondary)
+            if let seen = seen(item) { PlanningSeenText(start: seen.start, end: seen.end) }
             if item.isPartial {
                 DOMention(text: "Une partie du service.")
             }
             DOFlowLayout {
-                DOPill(title: "Oui, à ces heures") { confirm(item) }
+                PlanningTick(label: range) { confirm(item, at: item.interval) }
+                if let seen = seen(item) {
+                    DOPill(title: PlanningSupport.range(start: seen.start, end: seen.end)) { confirm(item, at: seen) }
+                }
                 DOPill(title: "Autres heures") { editing = item }
-                DOPill(title: "Non") { answering = item }
-                DOPill(title: "Ignorer") { dismiss(item, reason: "Ignoré") }
+                DOPill(title: "J'y étais pas") { answering = item }
             }
         }
         .padding(Theme.Spacing.m)
@@ -105,30 +101,35 @@ struct PlannedWorkReviewSection: View {
         .overlay(alignment: .bottom) { DODivider() }
     }
 
-    private func confirm(_ item: Suggestion) {
-        if !PlanningActions.logSession(item.shift, interval: item.interval, context: context, undo: undoCenter) { editing = item }
+    private func seen(_ item: Suggestion) -> DateInterval? {
+        guard let place = place(item) else { return nil }
+        return PlanningWeekLines.seen(start: item.interval.start, end: item.interval.end, visits: PlaceVisitLog().visits(place.uid))
+    }
+
+    /// Le lieu du créneau, ou ton seul taf : un planning en photo n'en a pas.
+    private func place(_ item: Suggestion) -> Place? {
+        if let id = item.shift.placeUID { return places.first(where: { $0.uid == id }) }
+        let work: [Place] = places.filter { $0.type == .taf }
+        return work.count == 1 ? work.first : nil
+    }
+
+    /// « Magasin, 4 h 00 ».
+    private func detail(_ item: Suggestion) -> String {
+        let length: String = DonneesText.glued(Formatting.duration(seconds: Int(item.interval.duration)))
+        return "\(place(item)?.name ?? item.shift.activity.title), \(length)"
+    }
+
+    private func confirm(_ item: Suggestion, at interval: DateInterval) {
+        if !PlanningActions.logSession(item.shift, interval: interval, context: context, undo: undoCenter) { editing = item }
     }
 
     /// Une partie du service seulement : le créneau reste, la question ne revient pas.
-    private func answer(_ item: Suggestion, _ reason: Reason) {
+    private func answer(_ item: Suggestion, _ reason: PlanningAbsence) {
         answering = nil
         if item.isPartial {
             dismiss(item, reason: reason.rawValue)
-            return
-        }
-        let calendar: Calendar = PlanningSupport.calendar
-        let day: Date = calendar.startOfDay(for: item.shift.start)
-        switch reason {
-        case .leave:
-            PlanningActions.addLeave(from: day, to: day, kind: "paid", employerUID: item.shift.employerUID, message: "Congé posé",
-                                     context: context, undo: undoCenter)
-        case .sick:
-            PlanningActions.addLeave(from: day, to: day, kind: "sick", employerUID: item.shift.employerUID, message: "Maladie notée",
-                                     context: context, undo: undoCenter)
-        case .cancelled, .swapped:
-            PlanningActions.delete(item.shift, context: context, undo: undoCenter)
-        case .other:
-            dismiss(item, reason: reason.rawValue)
+        } else {
+            PlanningActions.markAbsent(item.shift, reason: reason, context: context, undo: undoCenter)
         }
     }
 
