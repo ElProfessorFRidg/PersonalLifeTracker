@@ -41,7 +41,13 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 - Ensuite, commit suivant : détection reliée au planning, départs et arrivées ratés proposés, rappel « Tu y es ? », identification des lieux par planning et emploi du temps, onboarding avec retour arrière et demandes iOS directes, contrats, objectifs, frais et examens modifiables, partage de planning vers l'app, raccourcis de l'icône. Règles pures testées en local sous Linux (Swift 6.0.3) ; SwiftUI et SwiftData seulement en CI.
 - Identification des lieux : simulations de 150 vies inventées (`PlaceIdentityScenariosTests`), seuils réglés sur ces mêmes simulations. Ce n'est pas une preuve sur le terrain.
 - `project.yml` : `INFOPLIST_FILE` (`Config/App-Info.plist`) pour recevoir une photo ou un PDF d'une autre app.
-- NON TESTÉ sur iPhone : tout ce qui dépend de la localisation réelle, le partage depuis une autre app, l'appui long sur l'icône.
+- 7e9977f vert, bêta v0.2.1-beta.111 : https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51236938066. 841f103 vert, bêta v0.2.1-beta.112 : https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51239874893.
+- Calendrier de l'iPhone et fichiers `.ics`, zone de vacances trouvée par le code postal, boutons Enregistrer grisés tant que rien n'a changé.
+- Emploi du temps lu sur une photo ou une capture (`TimetablePhotoReader`, `PixelGrid`) : 11 tests sur des grilles inventées, plus un essai hors dépôt sur 8 captures rendues par un navigateur (Pronote simulé, sombre compressé, blanc, bandes de couleur) : 126 cours sur 128 aux bons horaires, les 2 autres marqués « à vérifier ». Jamais essayé sur une vraie capture Pronote.
+- Fiche de paie lue sur une photo ou un PDF (`PayslipReader`) : 5 tests sur des fiches inventées, jamais essayé sur une vraie fiche.
+- Journée de cours en un bloc (`ClassDayRules.planned`) : fin prévue, widgets, activité en direct, compte à rebours et Accueil suivent l'emploi du temps.
+- Robot `parcours.yml` : premier passage plein de fausses alertes (touches perdues par le simulateur lent, segments déjà choisis). Le robot compare maintenant les images, réessaie une fois et ignore ce qui est déjà choisi.
+- NON TESTÉ sur iPhone : tout ce qui dépend de la localisation réelle, le partage depuis une autre app, l'appui long sur l'icône, l'appareil photo, la lecture d'une vraie capture Pronote ou d'une vraie fiche de paie.
 
 ## Phases
 
