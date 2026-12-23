@@ -115,6 +115,7 @@ struct FonctionnalitesView: View {
             pending = request
         } else {
             modules.setEnabled(id, on)
+            if on { ModulePermissions.ask(for: id) }
         }
     }
 }

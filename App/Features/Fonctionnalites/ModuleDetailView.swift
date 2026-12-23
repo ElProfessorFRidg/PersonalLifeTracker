@@ -96,6 +96,7 @@ struct ModuleDetailView: View {
                     pending = request
                 } else {
                     modules.setEnabled(module.id, newValue)
+                    if newValue { ModulePermissions.ask(for: module.id) }
                 }
             }
         )

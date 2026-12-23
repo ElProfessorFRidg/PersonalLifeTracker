@@ -15,8 +15,9 @@ final class ModuleRegistryTests: XCTestCase {
     }
 
     func testRegistryHoldsCorePlusAllRowsOfModulesTable() {
-        // spec/MODULES.md section 1 : 108 lignes, plus le noyau.
-        XCTAssertEqual(ModuleRegistry.all.count, 109)
+        // spec/MODULES.md section 1 : 108 lignes, plus le noyau, plus les ajouts (réveil automatique).
+        XCTAssertEqual(ModuleRegistry.all.count, 109 + ModuleRegistry.extras.count)
+        XCTAssertEqual(ModuleRegistry.extras.map { $0.id }, ["wake_alarm"])
         XCTAssertEqual(ModuleRegistry.all.first?.id, "core")
     }
 

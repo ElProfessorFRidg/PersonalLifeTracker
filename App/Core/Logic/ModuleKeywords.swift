@@ -58,6 +58,7 @@ enum ModuleKeywords {
         "travel_departure": "bus metro train tram voiture partir",
         "travel_cost": "bus metro train essence navigo argent",
         "travel_calibration": "bus metro duree",
+        "wake_alarm": "reveil alarme matin lever sonner",
         "going_home": "sms parents message retour",
         "delay_log": "retard bus chef",
         "departure_checklist": "oublier cles badge sac liste",

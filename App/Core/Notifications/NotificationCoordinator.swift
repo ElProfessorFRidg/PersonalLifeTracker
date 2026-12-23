@@ -20,7 +20,7 @@ struct PendingReminder: Codable, Equatable {
 enum NotificationCoordinator {
     static let lastPendingKey: String = "plt.notifications.lastPending"
     /// Lancés exprès par l'utilisateur, ou annonce de la reprise : jamais retirés.
-    static let untouchable: Set<String> = ["focus", "vacation_mode"]
+    static let untouchable: Set<String> = ["focus", "vacation_mode", "wake_alarm"]
 
     /// Pur : identifiants à retirer (type coupé, heure silencieuse, vacances, ou au-delà du maximum du jour, les premiers du jour gardés).
     static func toRemove(_ pending: [PendingReminder], preferences: NotificationPreferences, pause: VacationPause?,

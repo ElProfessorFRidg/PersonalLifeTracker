@@ -97,6 +97,7 @@ enum ModuleIcons {
         "vacation_mode": ("airplane", "Mode vacances"),
         "vacation_prep": ("suitcase.fill", "Départ en vacances"),
         "travel_calibration": ("road.lanes", "Temps de trajet"),
+        "wake_alarm": ("alarm.fill", "Réveil"),
         "data_trust": ("checkmark.shield.fill", "Fiabilité"),
         "reliability_center": ("cross.case.fill", "Centre de fiabilité"),
         "break_in": ("leaf.fill", "Rodage"),

@@ -16,7 +16,8 @@ enum QuotidienModules: ModuleGroup {
         "delay_log",
         "vacation_mode",
         "vacation_prep",
-        "travel_calibration"
+        "travel_calibration",
+        "wake_alarm"
     ]
 
     /// Écran d'un module, nil tant qu'il n'est pas construit.
@@ -37,6 +38,7 @@ enum QuotidienModules: ModuleGroup {
         case "vacation_mode": return AnyView(VacationModeView())
         case "vacation_prep": return AnyView(VacationPrepView())
         case "travel_calibration": return AnyView(TravelCalibrationView())
+        case "wake_alarm": return AnyView(WakeAlarmView())
         default: return nil
         }
     }

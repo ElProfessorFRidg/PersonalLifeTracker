@@ -22,5 +22,7 @@
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Pour te réveiller à l'heure d'après ton planning.</string>
 </dict>
 </plist>

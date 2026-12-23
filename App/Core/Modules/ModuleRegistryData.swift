@@ -129,5 +129,10 @@ extension ModuleRegistry {
         ModuleDefinition(id: "reliability_center", title: "Centre de fiabilité", summary: "Dit si tout marche et quoi régler en premier.", step: 10, defaultOn: true, requires: [], isAvailable: true),
     ]
 
-    static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6
+    /// Ajoutées hors de la spec.
+    static let extras: [ModuleDefinition] = [
+        ModuleDefinition(id: "wake_alarm", title: "Réveil automatique", summary: "Un réveil réglé tout seul d'après ton taf et tes cours.", step: 11, defaultOn: false, requires: [], isAvailable: true)
+    ]
+
+    static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6 + extras
 }
