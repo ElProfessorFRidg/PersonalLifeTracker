@@ -133,7 +133,7 @@ struct AccueilWeekCard: View {
     }
 }
 
-/// Le prochain taf quand le cadran ne le montre pas déjà, avec le férié et le conflit de cours.
+/// Le prochain taf et la prochaine journée de cours quand le cadran ne les montre pas déjà, avec le férié et le conflit de cours.
 struct AccueilNextSection: View {
     let data: AccueilData
     let isRunning: Bool
@@ -141,32 +141,53 @@ struct AccueilNextSection: View {
     @Environment(ModuleStore.self) private var modules
 
     var body: some View {
-        if let slot = data.nextWork, isUseful(slot) {
+        let work: AccueilSlot? = data.nextWork.flatMap { isUseful($0) ? $0 : nil }
+        let school: AccueilSlot? = data.nextSchoolDay.flatMap { data.isOnDial($0, isRunning: isRunning) ? nil : $0 }
+        if work != nil || school != nil {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Prochain taf")
+                PLTSectionHeader(title: work == nil ? "Prochains cours" : school == nil ? "Prochain taf" : "Ensuite")
                 PLTListGroup {
-                    NavigationLink {
-                        PlanningJourView(day: slot.start)
-                    } label: {
-                        PLTRow(symbol: ActivityType.work.symbolName, tone: .work,
-                               title: "\(dayName(slot.start)), \(AccueilRules.range(slot, calendar: data.calendar))",
-                               subtitle: data.isHoliday(slot) ? "\(data.name(slot)), férié" : data.name(slot),
-                               showsChevron: true, showsSeparator: data.conflict != nil)
-                    }
-                    .buttonStyle(.plain)
-                    if let conflict = data.conflict {
-                        NavigationLink {
-                            conflictScreen(conflict)
-                        } label: {
-                            PLTRow(symbol: "exclamationmark.triangle", tone: .danger,
-                                   title: "Conflit \(dayName(conflict.shift.start).lowercased())",
-                                   subtitle: "\(Formatting.duration(minutes: conflict.missedMinutes)) de cours sur ton taf",
-                                   showsChevron: true, showsSeparator: false)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    if let day = school, day.start < work?.start ?? .distantFuture { schoolRow(day, showsSeparator: work != nil) }
+                    if let slot = work { workRows(slot, showsSeparator: school.map { $0.start >= slot.start } ?? false) }
+                    if let day = school, let slot = work, day.start >= slot.start { schoolRow(day, showsSeparator: false) }
                 }
             }
+        }
+    }
+
+    private func schoolRow(_ day: AccueilSlot, showsSeparator: Bool) -> some View {
+        NavigationLink {
+            PlanningJourView(day: day.start)
+        } label: {
+            PLTRow(symbol: ActivityType.education.symbolName, tone: .study,
+                   title: "\(dayName(day.start)), \(AccueilRules.range(day, calendar: data.calendar))",
+                   subtitle: day.label.isEmpty ? data.name(day) : "\(day.label) en premier",
+                   showsChevron: true, showsSeparator: showsSeparator)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func workRows(_ slot: AccueilSlot, showsSeparator: Bool) -> some View {
+        NavigationLink {
+            PlanningJourView(day: slot.start)
+        } label: {
+            PLTRow(symbol: ActivityType.work.symbolName, tone: .work,
+                   title: "\(dayName(slot.start)), \(AccueilRules.range(slot, calendar: data.calendar))",
+                   subtitle: data.isHoliday(slot) ? "\(data.name(slot)), férié" : data.name(slot),
+                   showsChevron: true, showsSeparator: data.conflict != nil || showsSeparator)
+        }
+        .buttonStyle(.plain)
+        if let conflict = data.conflict {
+            NavigationLink {
+                conflictScreen(conflict)
+            } label: {
+                PLTRow(symbol: "exclamationmark.triangle", tone: .danger,
+                       title: "Conflit \(dayName(conflict.shift.start).lowercased())",
+                       subtitle: "\(Formatting.duration(minutes: conflict.missedMinutes)) de cours sur ton taf",
+                       showsChevron: true, showsSeparator: showsSeparator)
+            }
+            .buttonStyle(.plain)
         }
     }
 

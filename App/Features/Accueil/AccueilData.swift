@@ -24,6 +24,8 @@ struct AccueilData {
     /// Planning avec les journées de cours en un bloc, pour la fin prévue de la session en cours.
     let planned: [ShiftFact]
     let nextWork: AccueilSlot?
+    /// Prochaine journée de cours en un bloc, dans les trois jours, avec sa première matière.
+    let nextSchoolDay: AccueilSlot?
     /// Premier taf posé sur un cours, pas encore tranché.
     let conflict: ClassWorkConflict?
 
@@ -52,6 +54,7 @@ struct AccueilData {
         monthSeconds = StatsAggregator.aggregate(period: .month, reference: now, inputs: confirmed, base: facts.base,
                                                  now: now, calendar: calendar).workSeconds
         nextWork = slots.first(where: { $0.activity == .work && $0.start > now })
+        nextSchoolDay = AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: now)
         conflict = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
             .first(where: { !snapshot.decidedConflicts.contains($0.id) })
 
@@ -85,7 +88,7 @@ struct AccueilData {
     /// Vrai quand le cadran montre déjà ce créneau : inutile de le répéter plus bas.
     func isOnDial(_ slot: AccueilSlot, isRunning: Bool) -> Bool {
         guard !isRunning, case .next(let shown) = idle else { return false }
-        return shown == slot
+        return shown == slot || (slot.activity == .education && shown.activity == .education && shown.start == slot.start)
     }
 
     func isHoliday(_ slot: AccueilSlot) -> Bool {

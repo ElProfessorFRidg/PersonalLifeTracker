@@ -65,6 +65,17 @@ enum AccueilRules {
         return result.sorted { (a: AccueilSlot, b: AccueilSlot) -> Bool in return a.start < b.start }
     }
 
+    /// La prochaine journée de cours si elle commence dans les trois jours : ses heures, et le nom de son premier cours.
+    static func nextSchoolDay(planned: [ShiftFact], slots: [AccueilSlot], now: Date) -> AccueilSlot? {
+        let limit: Date = now.addingTimeInterval(72 * 3600)
+        let next: ShiftFact? = planned.first { (s: ShiftFact) -> Bool in
+            return s.activity == .education && s.note != EcoleClasses.revisionNote && s.start > now && s.start < limit
+        }
+        guard let day = next else { return nil }
+        let first: AccueilSlot? = slots.first(where: { $0.activity == .education && $0.start == day.start })
+        return AccueilSlot(start: day.start, end: day.end, activity: .education, placeID: day.placeID, label: first?.label ?? "")
+    }
+
     /// Vrai si une session de la même activité touche ce créneau : il a eu lieu, même en partie.
     static func isCovered(_ slot: AccueilSlot, sessions: [SessionFact], now: Date) -> Bool {
         return sessions.contains { (s: SessionFact) -> Bool in

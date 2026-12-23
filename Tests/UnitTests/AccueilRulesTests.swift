@@ -142,4 +142,18 @@ final class AccueilRulesTests: XCTestCase {
         XCTAssertEqual(AccueilRules.title(now, calendar: cal), "Lundi 16")
         XCTAssertEqual(AccueilRules.title(makeDate(cal, 2027, 1, 1, 8, 0), calendar: cal), "Vendredi 1er")
     }
+
+    func testNextSchoolDayIsTheWholeDayWithItsFirstSubjectAndStaysClose() {
+        let classes: [ClassSlot] = [ClassSlot(subject: "Maths", start: nov16(8, 0), end: nov16(10, 0), placeUID: nil),
+                                    ClassSlot(subject: "Anglais", start: nov16(15, 0), end: nov16(17, 0), placeUID: nil)]
+        let evening: Date = nov16(8, 0).addingTimeInterval(-12 * 3600)
+        let planned: [ShiftFact] = ClassDayRules.planned([], classes: classes, from: evening, calendar: cal)
+        let slots: [AccueilSlot] = AccueilRules.slots(shifts: [], classes: classes)
+        let next: AccueilSlot? = AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: evening)
+        XCTAssertEqual(next?.start, nov16(8, 0))
+        XCTAssertEqual(next?.end, nov16(17, 0))
+        XCTAssertEqual(next?.label, "Maths")
+        XCTAssertNil(AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: nov16(8, 5)))
+        XCTAssertNil(AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: nov16(8, 0).addingTimeInterval(-5 * 86_400)))
+    }
 }
