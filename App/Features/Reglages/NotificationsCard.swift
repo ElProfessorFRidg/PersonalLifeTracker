@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 /// État des notifications : lu sans rien demander, demandé seulement quand l'utilisateur touche un bouton.
-enum NotificationAccess {
+enum NotificationGate {
     static func status() async -> UNAuthorizationStatus {
         return await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
@@ -49,7 +49,7 @@ struct NotificationAccessBanner: View {
 
     var body: some View {
         Group {
-            if let status, !NotificationAccess.allows(status) {
+            if let status, !NotificationGate.allows(status) {
                 PLTBanner(kind: .warning,
                           title: title,
                           actionTitle: status == .notDetermined ? "Autoriser les notifications" : "Ouvrir Réglages",
@@ -64,16 +64,16 @@ struct NotificationAccessBanner: View {
 
     private func refresh() async {
         let before: UNAuthorizationStatus? = status
-        let now: UNAuthorizationStatus = await NotificationAccess.status()
+        let now: UNAuthorizationStatus = await NotificationGate.status()
         status = now
-        if let before, !NotificationAccess.allows(before), NotificationAccess.allows(now) { onGranted() }
+        if let before, !NotificationGate.allows(before), NotificationGate.allows(now) { onGranted() }
     }
 
     private func repair() {
         Task { @MainActor in
-            let now: UNAuthorizationStatus = await NotificationAccess.repair()
+            let now: UNAuthorizationStatus = await NotificationGate.repair()
             status = now
-            if NotificationAccess.allows(now) { onGranted() }
+            if NotificationGate.allows(now) { onGranted() }
         }
     }
 }
@@ -101,7 +101,7 @@ struct NotificationsCard: View {
             PLTSectionHeader(title: "Notifications")
             PLTListGroup {
                 PLTRow(symbol: "bell.fill",
-                       title: NotificationAccess.allows(status) ? "État" : (status == .notDetermined ? "Autoriser" : "Ouvrir Réglages"),
+                       title: NotificationGate.allows(status) ? "État" : (status == .notDetermined ? "Autoriser" : "Ouvrir Réglages"),
                        value: statusText,
                        showsChevron: true,
                        action: { repair() })
@@ -113,29 +113,29 @@ struct NotificationsCard: View {
             }
         }
         .task(id: scenePhase) {
-            status = await NotificationAccess.status()
+            status = await NotificationGate.status()
         }
     }
 
     private func repair() {
         Task { @MainActor in
             // Déjà autorisées : la ligne mène aux Réglages, pour le son et les bannières.
-            status = await NotificationAccess.repair()
+            status = await NotificationGate.repair()
             onChange()
         }
     }
 
     private func test() {
         Task { @MainActor in
-            var now: UNAuthorizationStatus = await NotificationAccess.status()
-            if now == .notDetermined { now = await NotificationAccess.repair() }
+            var now: UNAuthorizationStatus = await NotificationGate.status()
+            if now == .notDetermined { now = await NotificationGate.repair() }
             status = now
             onChange()
-            if !NotificationAccess.allows(now) {
+            if !NotificationGate.allows(now) {
                 result = "Autorise d'abord les notifications"
                 return
             }
-            result = await NotificationAccess.sendTest() ? "Envoyée, elle arrive dans 3 s" : "Pas envoyée, réessaie"
+            result = await NotificationGate.sendTest() ? "Envoyée, elle arrive dans 3 s" : "Pas envoyée, réessaie"
         }
     }
 }

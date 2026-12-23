@@ -173,7 +173,7 @@ struct ReliabilityCenterView: View {
     private func openSettings() {
         if capability.hasAlwaysLocation && capability.hasPreciseLocation != false && capability.notifications == .notDetermined {
             Task { @MainActor in
-                _ = await NotificationAccess.repair()
+                _ = await NotificationGate.repair()
                 capability.refresh()
             }
             return

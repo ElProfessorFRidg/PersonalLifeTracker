@@ -73,7 +73,7 @@ struct FocusTimerView: View {
         endAt = end.timeIntervalSince1970
         Task { @MainActor in
             // La demande part de ce bouton, pas de l'ouverture de l'écran.
-            if await NotificationAccess.status() == .notDetermined { _ = await NotificationAccess.repair() }
+            if await NotificationGate.status() == .notDetermined { _ = await NotificationGate.repair() }
             schedule()
         }
     }

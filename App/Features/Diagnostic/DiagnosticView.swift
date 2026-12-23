@@ -169,7 +169,7 @@ struct DiagnosticView: View {
 
     private func repairNotifications() {
         Task { @MainActor in
-            _ = await NotificationAccess.repair()
+            _ = await NotificationGate.repair()
             capabilities.refresh()
         }
     }
