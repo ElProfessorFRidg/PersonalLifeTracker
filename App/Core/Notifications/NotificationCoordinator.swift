@@ -14,6 +14,12 @@ struct PendingReminder: Codable, Equatable {
         guard let dot = rest.firstIndex(of: "."), dot != rest.startIndex else { return nil }
         return String(rest[rest.startIndex..<dot])
     }
+
+    /// Fonction à ouvrir quand on touche le rappel. « Tu y es ? » se répond sur l'Accueil.
+    static func screen(for identifier: String) -> String? {
+        let type: String? = PendingReminder(id: identifier, date: Date()).type
+        return type == "missing_hours" ? nil : type
+    }
 }
 
 /// Coordinateur (section 123) : passe après les modules et retire les rappels que l'utilisateur ne veut pas.

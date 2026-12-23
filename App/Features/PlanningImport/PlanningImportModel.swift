@@ -374,43 +374,88 @@ final class PlanningImportModel {
 
     // MARK: - Enregistrement
 
+    /// Créneaux de taf lus, en dates.
+    private var readIntervals: [DateInterval] {
+        return drafts.compactMap { (draft: PlanningShiftDraft) -> DateInterval? in
+            guard let s = draft.startMinutes, let e = draft.endMinutes else { return nil }
+            let start: Date = ScheduleTextParser.date(day: draft.day, minutes: s, calendar: PlanningSupport.calendar)
+            let end: Date = ScheduleTextParser.date(day: draft.day, minutes: e, calendar: PlanningSupport.calendar)
+            return end > start ? DateInterval(start: start, end: end) : nil
+        }
+    }
+
+    /// Ce que ce planning change à celui déjà enregistré.
+    func replacements(_ existing: [PlannedShift]) -> [PlanningReplacement] {
+        let slots: [KnownPlanSlot] = existing.filter { $0.activity == .work }
+            .map { KnownPlanSlot(id: $0.uid, start: $0.start, end: $0.end, isImported: $0.sourceRaw != "manual") }
+        return PlanningReimportRules.changes(existing: slots, new: readIntervals, now: Date(), calendar: PlanningSupport.calendar)
+    }
+
     /// Crée les créneaux prévus (source "photo"). Les créneaux identiques déjà présents ne sont pas doublés.
-    func keep(in context: ModelContext) {
+    /// Un planning refait remplace l'ancien : le lieu, l'employeur et la note suivent. `keptOld` : anciens créneaux que tu gardes.
+    func keep(in context: ModelContext, keptOld: Set<UUID> = [], undo: UndoCenter? = nil) {
         if !canKeep { return }
-        let calendar = PlanningSupport.calendar
+        let intervals: [DateInterval] = readIntervals
+        let ordered: [DateInterval] = intervals.sorted { $0.start < $1.start }
+        if intervals.count < drafts.count || zip(ordered, ordered.dropFirst()).contains(where: { $0.end > $1.start }) {
+            errorMessage = "Deux créneaux lus se chevauchent. Vérifie les horaires avant d’enregistrer."
+            return
+        }
         var inserted: [PlannedShift] = []
         do {
-            var existing = try context.fetch(FetchDescriptor<PlannedShift>())
-            var additions: [PlannedShift] = []
+            let existing: [PlannedShift] = try context.fetch(FetchDescriptor<PlannedShift>())
+            let changes: [PlanningReplacement] = replacements(existing).filter { $0.isRequired || !keptOld.contains($0.id) }
             var skipped = 0
-            for draft in drafts {
-                guard let s = draft.startMinutes, let e = draft.endMinutes else { continue }
-                let start = ScheduleTextParser.date(day: draft.day, minutes: s, calendar: calendar)
-                let end = ScheduleTextParser.date(day: draft.day, minutes: e, calendar: calendar)
-                if existing.contains(where: { $0.start == start && $0.end == end && $0.activity == .work }) {
+            for interval in intervals {
+                if existing.contains(where: { $0.start == interval.start && $0.end == interval.end && $0.activity == .work }) {
                     skipped += 1
                     continue
                 }
-                if end <= start || existing.contains(where: { $0.activity == .work && $0.start < end && $0.end > start }) {
-                    errorMessage = "Deux créneaux de travail se chevauchent. Vérifie les horaires avant d’enregistrer."
-                    return
-                }
-                let shift = PlannedShift(start: start, end: end, activity: .work,
+                let shift = PlannedShift(start: interval.start, end: interval.end, activity: .work,
                                          source: messageWeek == nil ? "photo" : "text")
-                additions.append(shift)
-                existing.append(shift)
-            }
-            for shift in additions {
+                if let change = changes.first(where: { $0.new == interval }), let old = existing.first(where: { $0.uid == change.id }) {
+                    shift.placeUID = old.placeUID
+                    shift.employerUID = old.employerUID
+                    shift.note = old.note
+                }
                 context.insert(shift)
                 inserted.append(shift)
             }
+            let replaced: [PlannedShift] = existing.filter { (shift: PlannedShift) -> Bool in changes.contains(where: { $0.id == shift.uid }) }
+            let restore: () -> Void = undoReplacement(of: replaced, by: inserted, context: context)
+            for shift in replaced { context.delete(shift) }
             try context.save()
             errorMessage = nil
             let confirmed: Int = PlannedConfirmation().confirmPast(in: context, base: AppSettings().calculationBase)
+            if inserted.contains(where: { $0.start > Date() }) { LatePlanningReminderStore.noteImport() }
             phase = .saved(count: inserted.count, skipped: skipped, confirmed: confirmed)
+            if !replaced.isEmpty { undo?.register(message: "Planning mis à jour", undo: restore) }
         } catch {
-            for shift in inserted { context.delete(shift) }
+            context.rollback()
             errorMessage = "Je n'ai pas pu enregistrer les créneaux. Réessaie dans un instant."
+        }
+    }
+
+    /// Remet les anciens créneaux et retire les nouveaux.
+    private func undoReplacement(of old: [PlannedShift], by new: [PlannedShift], context: ModelContext) -> () -> Void {
+        struct Copy {
+            let uid: UUID, start: Date, end: Date, place: UUID?, employer: UUID?, source: String, note: String, created: Date
+        }
+        let copies: [Copy] = old.map {
+            Copy(uid: $0.uid, start: $0.start, end: $0.end, place: $0.placeUID, employer: $0.employerUID, source: $0.sourceRaw, note: $0.note, created: $0.createdAt)
+        }
+        let added: Set<UUID> = Set(new.map { $0.uid })
+        return {
+            let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
+            for shift in all where added.contains(shift.uid) { context.delete(shift) }
+            for copy in copies {
+                let shift: PlannedShift = PlannedShift(start: copy.start, end: copy.end, activity: .work, placeUID: copy.place,
+                                                       employerUID: copy.employer, source: copy.source, note: copy.note)
+                shift.uid = copy.uid
+                shift.createdAt = copy.created
+                context.insert(shift)
+            }
+            context.saveOrReport()
         }
     }
 }

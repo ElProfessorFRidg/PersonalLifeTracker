@@ -239,6 +239,9 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
             if let info = shiftInfo {
                 MissedShiftReminder.answer(actionID: actionID, info: info, context: self.container.mainContext)
             }
+            if actionID == UNNotificationDefaultActionIdentifier, let screen = PendingReminder.screen(for: identifier) {
+                AppEntry.shared.openedModule = OpenedModule(id: screen)
+            }
             self.handleResponse(actionID: actionID, sessionUIDText: uidText,
                                 kind: kindText.flatMap { DetectionNotificationKind(rawValue: $0) }, isDoubt: doubt)
             completionHandler()

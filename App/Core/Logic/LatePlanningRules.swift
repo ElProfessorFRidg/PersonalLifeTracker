@@ -206,3 +206,37 @@ enum LatePlanningRules {
         return LatePlanningSlot(weekday: bestWeekday, minutes: rounded)
     }
 }
+
+/// Un rappel à programmer : quand, et pour la semaine de quel lundi.
+struct LatePlanningDeadline: Equatable {
+    let date: Date
+    let week: Date
+}
+
+extension LatePlanningRules {
+    /// Échéances des prochaines semaines dont le planning manque encore, une par semaine. Programmées d'avance :
+    /// importer un planning les recalcule, et celle de sa semaine disparaît.
+    static func deadlines(slot: LatePlanningSlot, shifts: [ShiftFact], leaves: [LeaveFact], weeks: Int = 3, now: Date, calendar: Calendar) -> [LatePlanningDeadline] {
+        let thisWeek: Date = weekStart(of: now, calendar: calendar)
+        return (0..<weeks).compactMap { (offset: Int) -> LatePlanningDeadline? in
+            guard let week = calendar.date(byAdding: .day, value: 7 * offset, to: thisWeek) else { return nil }
+            let due: Date = deadline(for: slot, now: week, calendar: calendar)
+            let target: Date = nextWeekStart(after: week, calendar: calendar)
+            let end: Date = nextWeekStart(after: target, calendar: calendar)
+            if due <= now || shifts.contains(where: { $0.activity == .work && $0.start >= target && $0.start < end }) { return nil }
+            // Semaine entière en congé : pas de planning à attendre. Ni de rappel un jour de congé.
+            func isOff(_ day: Date) -> Bool {
+                return leaves.contains { calendar.startOfDay(for: $0.startDay) <= day && calendar.startOfDay(for: $0.endDay) >= day }
+            }
+            let days: [Date] = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: target) }
+            if days.allSatisfy(isOff) || isOff(calendar.startOfDay(for: due)) { return nil }
+            return LatePlanningDeadline(date: due, week: target)
+        }
+    }
+
+    /// Le moment proposé : appris de tes imports, sinon le jour de celui-ci en fin d'après-midi.
+    static func proposedSlot(importDates: [Date], now: Date, calendar: Calendar) -> LatePlanningSlot {
+        if let learned = suggestedSlot(importDates: importDates, calendar: calendar) { return learned }
+        return LatePlanningSlot(weekday: calendar.component(.weekday, from: now), minutes: 18 * 60)
+    }
+}

@@ -10,6 +10,7 @@ enum ModuleReminderSync {
         await syncTravel(facts: facts, now: now, calendar: calendar)
         await QuotaReminder.sync(facts: facts, now: now, calendar: calendar)
         await WakeAlarmService.sync(facts: facts, now: now, calendar: calendar)
+        await LatePlanningReminderStore.sync(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled(MissedShiftReminder.moduleID) { await MissedShiftReminder.sync(facts: facts, now: now, calendar: calendar) }
         if ModuleFlag.isEnabled("weekend_preview") { await weekend(now: now, calendar: calendar) }
         if ModuleFlag.isEnabled("recaps") { await recaps(now: now, calendar: calendar) }

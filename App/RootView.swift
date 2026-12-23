@@ -115,6 +115,9 @@ struct MainTabView: View {
             .sheet(isPresented: $entry.showsImport, onDismiss: { selection = .planning }) {
                 SharedPlanningSheet(pages: entry.pages, text: entry.text)
             }
+            .sheet(item: $entry.openedModule) { (module: OpenedModule) in
+                OpenedModuleSheet(moduleID: module.id)
+            }
             .onReceive(NotificationCenter.default.publisher(for: PendingCorrectionStore.changed)) { _ in
                 showPendingCorrection()
             }
@@ -159,6 +162,22 @@ struct MainTabView: View {
                 .tabItem { Label("Outils", systemImage: "square.grid.2x2") }
                 .tag(AppTab.outils)
         }
+    }
+}
+
+/// Écran d'une fonction ouvert par son rappel.
+private struct OpenedModuleSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let moduleID: String
+
+    var body: some View {
+        NavigationStack {
+            ModuleScreenHost(moduleID: moduleID)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                }
+        }
+        .pltTheme()
     }
 }
 

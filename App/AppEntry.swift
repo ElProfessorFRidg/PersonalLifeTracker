@@ -1,7 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// Ce qui ouvre l'app depuis l'extérieur : un planning partagé, l'appui long sur l'icône.
+/// Fonction ouverte par un rappel.
+struct OpenedModule: Identifiable, Equatable {
+    let id: String
+}
+
+/// Ce qui ouvre l'app depuis l'extérieur : un planning partagé, l'appui long sur l'icône, un rappel touché.
 @MainActor
 @Observable
 final class AppEntry {
@@ -16,6 +21,7 @@ final class AppEntry {
     /// Gardée jusqu'à l'affichage des onglets : l'app peut être en plein lancement.
     var action: QuickAction?
     var showsImport: Bool = false
+    var openedModule: OpenedModule?
     /// Pages du planning reçu.
     private(set) var pages: [UIImage] = []
     /// Texte d'un fichier de calendrier ou d'un tableau reçu.

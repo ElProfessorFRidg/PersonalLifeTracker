@@ -192,4 +192,30 @@ final class LatePlanningRulesTests: XCTestCase {
         let imports = [at(5, 18, 0), at(12, 18, 0), at(19, 18, 0), at(9, 8, 0), at(10, 9, 0), at(11, 10, 0)]
         XCTAssertNil(LatePlanningRules.suggestedSlot(importDates: imports, calendar: cal))
     }
+
+    // MARK: Rappels programmés d'avance
+
+    func testDeadlinesSkipWeeksThatAlreadyHaveAPlanning() {
+        let utc: Calendar = TestCalendar.utc
+        let slot: LatePlanningSlot = LatePlanningSlot(weekday: 6, minutes: 18 * 60)
+        // Lundi 16 novembre. Le planning de la semaine du 23 est là, pas celui du 30.
+        let known: [ShiftFact] = [ShiftFact(start: nov16(9, 0).addingTimeInterval(7 * 86_400), end: nov16(12, 0).addingTimeInterval(7 * 86_400))]
+        let list: [LatePlanningDeadline] = LatePlanningRules.deadlines(slot: slot, shifts: known, leaves: [], now: nov16(8, 0), calendar: utc)
+        XCTAssertEqual(list.map { $0.date }, [nov16(18, 0).addingTimeInterval(11 * 86_400), nov16(18, 0).addingTimeInterval(18 * 86_400)])
+        XCTAssertEqual(list.first?.week, nov16(0, 0).addingTimeInterval(14 * 86_400))
+    }
+
+    func testDeadlinesSkipAWholeWeekOff() {
+        let utc: Calendar = TestCalendar.utc
+        let slot: LatePlanningSlot = LatePlanningSlot(weekday: 6, minutes: 18 * 60)
+        let off: LeaveFact = LeaveFact(startDay: nov16(0, 0).addingTimeInterval(7 * 86_400), endDay: nov16(0, 0).addingTimeInterval(13 * 86_400))
+        let list: [LatePlanningDeadline] = LatePlanningRules.deadlines(slot: slot, shifts: [], leaves: [off], weeks: 1, now: nov16(8, 0), calendar: utc)
+        XCTAssertEqual(list, [])
+    }
+
+    func testTappingAReminderOpensItsScreen() {
+        XCTAssertEqual(PendingReminder.screen(for: "plt.module.morning_brief.day1"), "morning_brief")
+        XCTAssertNil(PendingReminder.screen(for: "plt.module.missing_hours.work-1"))
+        XCTAssertNil(PendingReminder.screen(for: "session-arrival"))
+    }
 }

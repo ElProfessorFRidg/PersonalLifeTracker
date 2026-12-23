@@ -15,6 +15,7 @@ private struct WakeAlarmContent: View {
 
     @State private var settings: WakeAlarmSettings = WakeAlarmService.store.load(defaultValue: WakeAlarmSettings())
     @State private var access: WakeAlarmAccess? = nil
+    @State private var hasAsked: Bool = false
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -53,7 +54,14 @@ private struct WakeAlarmContent: View {
                     .frame(minHeight: 44)
             }
         }
-        .task(id: scenePhase) { access = await WakeAlarmService.access() }
+        .task(id: scenePhase) {
+            access = await WakeAlarmService.access()
+            // Ouvrir l'écran du réveil, c'est vouloir qu'il sonne : la fenêtre d'iOS vient tout de suite, une seule fois.
+            if access == .notAsked, !hasAsked, !UITestLaunch.isOn, ModuleFlag.isEnabled(WakeAlarmService.moduleID) {
+                hasAsked = true
+                ask()
+            }
+        }
         .onChange(of: settings) {
             WakeAlarmService.store.save(settings)
             Task { await WakeAlarmService.sync(facts: facts) }
