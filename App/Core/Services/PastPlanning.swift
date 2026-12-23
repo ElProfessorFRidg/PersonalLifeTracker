@@ -16,9 +16,17 @@ enum PastPlanning {
               let sessions = try? context.fetch(FetchDescriptor<WorkSession>()),
               let leaves = try? context.fetch(FetchDescriptor<LeaveEntry>()) else { return [] }
         let records: [UUID: PastPlanningRules.Record] = load(defaults)
-        let facts: [ShiftFact] = shifts.map { (s: PlannedShift) -> ShiftFact in
-            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID, employerID: s.employerUID,
-                      source: s.sourceRaw, note: s.note, createdAt: s.createdAt)
+        // Un planning en photo n'a pas de lieu : celui du contrat, ou de ton seul taf. Un lieu déjà donné ne change plus.
+        var facts: [ShiftFact] = shifts.map { (s: PlannedShift) -> ShiftFact in
+            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID ?? records[s.uid]?.place,
+                      employerID: s.employerUID, source: s.sourceRaw, note: s.note, createdAt: s.createdAt)
+        }
+        if facts.contains(where: { $0.placeID == nil && $0.activity == .work }) {
+            // Une session supprimée ou reprise par toi ne doit pas revenir parce que son créneau a trouvé un lieu.
+            let settled: Set<UUID> = Set(records.filter { (record: (key: UUID, value: PastPlanningRules.Record)) -> Bool in
+                !sessions.contains(where: { $0.uid == record.value.session && isUntouched($0) })
+            }.keys)
+            facts = zip(facts, withPlaces(facts, context: context, calendar: calendar)).map { settled.contains($0.id) ? $0 : $1 }
         }
         let known: [PastPlanningRules.Known] = sessions.map { (s: WorkSession) -> PastPlanningRules.Known in
             PastPlanningRules.Known(id: s.uid, start: s.startDate, end: s.endDate, isUntouched: isUntouched(s))
@@ -58,6 +66,19 @@ enum PastPlanning {
         session.chosenStart = start
         session.chosenEnd = end
         return session
+    }
+
+    /// Lieu d'un créneau : le sien, sinon celui de ton contrat ou de ton seul taf.
+    static func placeUID(of shift: PlannedShift, context: ModelContext, calendar: Calendar = Calendar.current) -> UUID? {
+        let fact: ShiftFact = ShiftFact(id: shift.uid, start: shift.start, end: shift.end, activity: shift.activity, placeID: shift.placeUID,
+                                        employerID: shift.employerUID)
+        return fact.placeID ?? withPlaces([fact], context: context, calendar: calendar).first?.placeID
+    }
+
+    private static func withPlaces(_ shifts: [ShiftFact], context: ModelContext, calendar: Calendar) -> [ShiftFact] {
+        guard var known = try? FactsBuilder.load(context: context, base: .exact) else { return shifts }
+        known.shifts = shifts
+        return known.withShiftPlaces(calendar: calendar).shifts
     }
 
     private static func isUntouched(_ s: WorkSession) -> Bool {

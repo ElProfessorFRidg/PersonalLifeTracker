@@ -124,6 +124,22 @@ final class EcoleModulesTests: XCTestCase {
         XCTAssertEqual(ExamBudgetRules.budget(classMinutes: 100 * 60, classDays: 5, settings: ExamBudgetSettings()).workMinutes, 0)
     }
 
+    /// Dimanche 18 h : 6 h avant minuit, dont 3 h de repos. Il en reste 3, pas les 40 h 40 de la semaine.
+    func testWhatIsStillPossibleShrinksWithTheWeek() {
+        let week: DateInterval = DateInterval(start: nov(16, 0), end: nov(23, 0))
+        let budget: ExamBudget = ExamBudgetRules.budget(classMinutes: 30 * 60, classDays: 5, settings: ExamBudgetSettings())
+        func room(_ now: Date, revision: Int = 600, planned: Int = 0) -> Int {
+            return ExamBudgetRules.room(classes: [], revisionDone: revision, plannedMinutes: planned, settings: ExamBudgetSettings(), week: week,
+                                        now: now, calendar: paris)
+        }
+        XCTAssertEqual(room(nov(22, 18)), 180)
+        XCTAssertEqual(room(nov(22, 18), planned: 60), 120)
+        XCTAssertEqual(room(nov(22, 18), revision: 540), 120)
+        XCTAssertEqual(ExamBudgetRules.left(budget: budget, workMinutes: 0, room: room(nov(22, 18))), 180)
+        XCTAssertEqual(ExamBudgetRules.left(budget: budget, workMinutes: 0, room: room(nov(16, 0))), 2440)
+        XCTAssertEqual(ExamBudgetRules.left(budget: budget, workMinutes: 2500, room: 0), -60)
+    }
+
     func testApproachStartsThirtyDaysBefore() {
         let period = ExamPeriod(title: "Bac", startDay: makeDate(paris, 2026, 12, 16, 0, 0), endDay: makeDate(paris, 2026, 12, 20, 0, 0))
         XCTAssertTrue(ExamBudgetRules.isApproaching(period, now: nov(16, 9), calendar: paris))

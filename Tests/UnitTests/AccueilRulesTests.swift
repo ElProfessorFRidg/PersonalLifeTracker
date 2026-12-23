@@ -126,6 +126,20 @@ final class AccueilRulesTests: XCTestCase {
         XCTAssertEqual(week, AccueilWeek(doneMinutes: 240, plannedMinutes: 180, quotaMinutes: 780))
     }
 
+    /// Congé mardi, posé sur le créneau prévu : il n'est plus à faire, et le contrat attend 10 h. Sans créneau, rien ne « reste ».
+    func testLeaveIsNeitherPlannedNorLeftToDo() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 9, 1, 0, 0), weeklyHours: 13)]
+        facts.sessions = [SessionFact(start: nov16(8, 0), end: nov16(12, 0))]
+        facts.leaves = [LeaveFact(startDay: nov17(0, 0), endDay: nov17(0, 0))]
+        func week() -> AccueilWeek { return AccueilRules.week(facts: facts, confirmed: [], now: nov16(20, 0), calendar: cal) }
+        XCTAssertEqual(week(), AccueilWeek(doneMinutes: 240, plannedMinutes: 0, quotaMinutes: 780, isLackExcused: true))
+        XCTAssertNil(week().gapText)
+        facts.shifts = [ShiftFact(start: nov17(18, 0), end: nov17(21, 0))]
+        XCTAssertEqual(week().gapText, "reste 6 h")
+        XCTAssertEqual(week().quotaMinutes, 600)
+    }
+
     func testWeekWithoutContractIsTheConfirmedTotal() {
         let confirmed: [DaySessionInput] = [DaySessionInput(start: nov16(8, 0), end: nov16(12, 0), activity: .work)]
         let week: AccueilWeek = AccueilRules.week(facts: AppFacts(), confirmed: confirmed, now: nov16(20, 0), calendar: cal)

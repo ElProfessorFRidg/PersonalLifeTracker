@@ -249,7 +249,7 @@ struct ArgentTaxThreshold: Equatable {
             let interval: DateInterval = ArgentPeriod.interval(closingMonth: month, closingDay: closingDay, calendar: calendar)
             if interval.start > now || interval.end <= contract.start { continue }
             if let end = contract.end, interval.start > end { continue }
-            total = total + ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: base,
+            total = total + ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
                                                    interval: interval, now: now, calendar: calendar)
         }
         return total
@@ -286,44 +286,102 @@ struct ArgentForecast: Equatable {
     /// Net des heures pas encore faites, inclus dans "probable".
     let toComeNetCents: Int
     let deductionsCents: Int
-    /// Vrai s'il n'y a aucun créneau prévu : le reste du mois vient de ta moyenne récente.
-    let usesAverage: Bool
+    /// Part de « à faire » sans planning, d'après les jours où tu bosses d'habitude.
+    let usualNetCents: Int
+    /// Rien de prévu : tout ce qui reste vient de tes habitudes.
+    var usesAverage: Bool { return usualNetCents > 0 && usualNetCents == toComeNetCents }
 
     static func compute(job: ArgentJob, config: ArgentConfig, base: CalculationBase, interval: DateInterval,
                         deductionsCents: Int, now: Date, calendar: Calendar) -> ArgentForecast {
-        let done: ArgentEstimate = ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: base,
+        let done: ArgentEstimate = ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
                                                           interval: interval, now: now, calendar: calendar)
         let planned: [PaySessionInput] = job.plannedSessions(after: now).filter { $0.start < interval.end }
-        var toCome: Int = 0
-        var usesAverage: Bool = false
+        var plannedNet: Int = 0
         if !planned.isEmpty {
-            let all: ArgentEstimate = ArgentEstimate.compute(sessions: job.sessions + planned, rates: job.rates, config: config,
+            let all: ArgentEstimate = ArgentEstimate.compute(sessions: job.paid + planned, rates: job.rates, config: config,
                                                              base: base, interval: interval, now: now, calendar: calendar)
-            toCome = max(0, all.netCents - done.netCents)
-        } else if interval.end > now {
-            usesAverage = true
-            let today: Date = calendar.startOfDay(for: now)
-            let past: DateInterval = DateInterval(start: ArgentPeriod.addDays(-28, to: today, calendar: calendar), end: today)
-            let recent: ArgentEstimate = ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: base,
-                                                                interval: past, periodicPremiums: false, now: now, calendar: calendar)
-            let tomorrow: Date = ArgentPeriod.addDays(1, to: today, calendar: calendar)
-            let left: Int = max(0, calendar.dateComponents([.day], from: max(tomorrow, interval.start), to: interval.end).day ?? 0)
-            toCome = recent.netCents * left / 28
+            plannedNet = max(0, all.netCents - done.netCents)
         }
-        let unconfirmed: [PaySessionInput] = job.sessions.map { (s: PaySessionInput) -> PaySessionInput in
+        let usualNet: Int = ArgentUsualWeek.netToCome(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
+        let unconfirmed: [PaySessionInput] = job.paid.map { (s: PaySessionInput) -> PaySessionInput in
             return PaySessionInput(id: s.id, start: s.start, end: s.end, chosenStart: s.chosenStart, chosenEnd: s.chosenEnd,
                                    unpaid: s.unpaid)
         }
         let withUnconfirmed: ArgentEstimate = ArgentEstimate.compute(sessions: unconfirmed, rates: job.rates, config: config,
                                                                      base: base, interval: interval, now: now, calendar: calendar)
         let extra: Int = max(0, withUnconfirmed.netCents - done.netCents)
-        let likely: Int = done.netCents + toCome
-        // Fourchette : sans planning, l'écart est plus large (rien à venir en bas, +50 % de la moyenne en haut).
-        let low: Int = usesAverage ? done.netCents : done.netCents + toCome * 8 / 10
-        let high: Int = likely + extra + (usesAverage ? toCome / 2 : 0)
+        let likely: Int = done.netCents + plannedNet + usualNet
+        // Fourchette : ce qui vient des habitudes est moins sûr que le planning (rien en bas, moitié en plus en haut).
+        let low: Int = done.netCents + plannedNet * 8 / 10
+        let high: Int = likely + extra + usualNet / 2
         return ArgentForecast(realisedNetCents: done.netCents, lowCents: low - deductionsCents, likelyCents: likely - deductionsCents,
-                              highCents: high - deductionsCents, toComeNetCents: toCome, deductionsCents: deductionsCents,
-                              usesAverage: usesAverage)
+                              highCents: high - deductionsCents, toComeNetCents: plannedNet + usualNet, deductionsCents: deductionsCents,
+                              usualNetCents: usualNet)
+    }
+}
+
+/// Ta semaine type, jour par jour : personne ne bosse un peu chaque jour quand son contrat tient en deux ou trois jours. Pur.
+enum ArgentUsualWeek {
+    static let weeks: Int = 8
+
+    /// Minutes payées de lundi à dimanche, en moyenne sur les semaines notées. Semaines vides et congés à part.
+    static func minutes(job: ArgentJob, base: CalculationBase, now: Date, calendar: Calendar) -> (days: [Int], from: Date, to: Date)? {
+        let monday: Date = PayRules.weekStart(of: now, calendar: calendar)
+        var totals: [Int] = [Int](repeating: 0, count: 7)
+        var count: Int = 0
+        var from: Date = monday
+        for back in 1...weeks {
+            let start: Date = ArgentPeriod.addDays(-7 * back, to: monday, calendar: calendar)
+            let end: Date = ArgentPeriod.addDays(7, to: start, calendar: calendar)
+            let hasLeave: Bool = job.leaves.contains { calendar.startOfDay(for: $0.startDay) < end && calendar.startOfDay(for: $0.endDay) >= start }
+            let mine: [PaySessionInput] = job.sessions.filter { $0.isConfirmed && $0.end != nil && $0.start >= start && $0.start < end }
+            if hasLeave || mine.isEmpty { continue }
+            count += 1
+            from = start
+            for s in mine {
+                let kept: Int = SessionDurations.worked(base: base, start: s.start, end: s.end, chosenStart: s.chosenStart, chosenEnd: s.chosenEnd,
+                                                        unpaid: s.unpaid, now: now, calendar: calendar).seconds
+                totals[HorBlockedRules.weekdayIndex(s.start, calendar: calendar)] += kept / 60
+            }
+        }
+        return count == 0 ? nil : (totals.map { $0 / count }, from, monday)
+    }
+
+    /// Net attendu sur les jours sans planning : après ton dernier créneau connu, jusqu'à la fin de la période ou du contrat.
+    static func netToCome(job: ArgentJob, config: ArgentConfig, base: CalculationBase, interval: DateInterval, now: Date, calendar: Calendar) -> Int {
+        guard interval.end > now, let usual = minutes(job: job, base: base, now: now, calendar: calendar) else { return 0 }
+        let past: ArgentEstimate = ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: base,
+                                                          interval: DateInterval(start: usual.from, end: usual.to), periodicPremiums: false,
+                                                          now: now, calendar: calendar)
+        if past.seconds == 0 { return 0 }
+
+        let monday: Date = PayRules.weekStart(of: now, calendar: calendar)
+        var day: Date = max(ArgentPeriod.addDays(1, to: calendar.startOfDay(for: now), calendar: calendar), interval.start)
+        // Un planning donné couvre toute sa semaine : un jour vide y est un jour de repos.
+        if let last = job.shifts.map({ $0.start }).max() {
+            day = max(day, ArgentPeriod.addDays(7, to: PayRules.weekStart(of: last, calendar: calendar), calendar: calendar))
+        }
+        var end: Date = interval.end
+        if let last = job.contract?.end { end = min(end, ArgentPeriod.addDays(1, to: calendar.startOfDay(for: last), calendar: calendar)) }
+        let away: [LeaveFact] = ArgentJob.withoutPay(job.leaves)
+        let thisWeek: Date = ArgentPeriod.addDays(7, to: monday, calendar: calendar)
+        // Semaine déjà faite sur d'autres jours que d'habitude : on ne la compte pas deux fois.
+        let done: Int = ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
+                                               interval: DateInterval(start: monday, end: thisWeek), periodicPremiums: false,
+                                               now: now, calendar: calendar).seconds / 60
+        var leftThisWeek: Int = max(0, usual.days.reduce(0, +) - done)
+        var total: Int = 0
+        while day < end {
+            var expected: Int = usual.days[HorBlockedRules.weekdayIndex(day, calendar: calendar)]
+            if away.contains(where: { PlanningRules.leaveCovers(day: day, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }) { expected = 0 }
+            if day < thisWeek {
+                expected = min(expected, leftThisWeek)
+                leftThisWeek -= expected
+            }
+            total += expected
+            day = ArgentPeriod.addDays(1, to: day, calendar: calendar)
+        }
+        return total * 60 * past.netCents / past.seconds
     }
 }
 
@@ -377,7 +435,7 @@ enum ArgentSimulator {
     static func week(job: ArgentJob, config: ArgentConfig, slots: [ArgentSimSlot], rate: Double?, base: CalculationBase,
                      weekStart: Date, now: Date, calendar: Calendar) -> (current: ArgentEstimate, simulated: ArgentEstimate) {
         let interval: DateInterval = DateInterval(start: weekStart, end: ArgentPeriod.addDays(7, to: weekStart, calendar: calendar))
-        let real: [PaySessionInput] = job.sessions + job.plannedSessions(after: now)
+        let real: [PaySessionInput] = job.paid + job.plannedSessions(after: now)
         let current: ArgentEstimate = ArgentEstimate.compute(sessions: real, rates: job.rates, config: config, base: base,
                                                              interval: interval, periodicPremiums: false, now: now, calendar: calendar)
         var rates: [PayRateEntry] = job.rates
@@ -446,8 +504,8 @@ enum ArgentPayslipCheck {
             let status: ArgentSlipStatus = abs(gap) <= 15 ? .match : (abs(gap) <= 60 ? .possible : .likely)
             out.append(ArgentSlipLine(label: "Heures payées", paid: Formatting.duration(minutes: paid),
                                       expected: Formatting.duration(minutes: mine), status: status,
-                                      detail: gap > 15 ? "L'app a plus d'heures confirmées que la fiche."
-                                          : (gap < -15 ? "La fiche paie plus d'heures que l'app n'en a." : "")))
+                                      detail: gap > 15 ? "La fiche paie moins d'heures que l'estimation."
+                                          : (gap < -15 ? "La fiche paie plus d'heures que l'estimation." : "")))
         }
         if let rate = slip.rate {
             let paid: Decimal = PayMath.decimal(rate)
@@ -509,27 +567,37 @@ enum ArgentPayslipCheck {
 struct ArgentReconciliationRow: Equatable {
     let key: String
     let title: String
-    let contractMinutes: Int
+    /// Heures du contrat sur le mois. Nil si le contrat commence ou finit dedans.
+    let contractMinutes: Int?
     let doneMinutes: Int
+    /// Ce que la fiche devrait payer : les heures faites, ou la base du mois plus les heures en plus si tu es mensualisé.
+    let dueMinutes: Int
     let paidMinutes: Int?
-    /// Fait moins payé : positif = heures peut-être pas payées, négatif = peut-être trop payées.
+    /// Dû moins payé : positif = heures peut-être pas payées, négatif = peut-être trop payées.
     /// nil sans heures dans l'app : on ne sait pas si tu as travaillé, donc rien à comparer.
     var gapMinutes: Int? {
         guard hasData, let paid = paidMinutes else { return nil }
-        return doneMinutes - paid
+        return dueMinutes - paid
     }
     /// Faux pour un mois où l'app n'a aucune heure : « pas de données », pas « 0 min ».
     var hasData: Bool { return doneMinutes > 0 }
+
+    init(key: String, title: String, contractMinutes: Int?, doneMinutes: Int, dueMinutes: Int? = nil, paidMinutes: Int?) {
+        self.key = key
+        self.title = title
+        self.contractMinutes = contractMinutes
+        self.doneMinutes = doneMinutes
+        self.dueMinutes = dueMinutes ?? doneMinutes
+        self.paidMinutes = paidMinutes
+    }
 }
 
 enum ArgentReconciliation {
-    /// Quota du mois : heures par semaine x jours de la période couverts par le contrat / 7 (proratisation simple).
-    static func contractMinutes(weeklyHours: Double, interval: DateInterval, start: Date, end: Date?, calendar: Calendar) -> Int {
-        let from: Date = max(interval.start, calendar.startOfDay(for: start))
-        var to: Date = interval.end
-        if let e = end { to = min(to, ArgentPeriod.addDays(1, to: calendar.startOfDay(for: e), calendar: calendar)) }
-        let days: Int = max(0, calendar.dateComponents([.day], from: from, to: to).day ?? 0)
-        return Int((weeklyHours * 60 * Double(days) / 7).rounded())
+    /// Heures du contrat sur un mois : heures par semaine x 52 / 12, les mêmes en février et en mars.
+    /// Nil si le contrat ne couvre pas toute la période.
+    static func contractMinutes(weeklyHours: Double, interval: DateInterval, start: Date, end: Date?, calendar: Calendar) -> Int? {
+        guard weeklyHours > 0, ArgentMonthlyPay.coversWhole(interval, start: start, end: end, calendar: calendar) else { return nil }
+        return ArgentMonthlyPay.minutes(weeklyHours: weeklyHours)
     }
 
     static func totalGapMinutes(_ rows: [ArgentReconciliationRow]) -> Int {

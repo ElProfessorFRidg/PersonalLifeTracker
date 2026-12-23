@@ -109,13 +109,27 @@ struct AskContext {
 
     /// « Il me reste combien d'heures dans mon contrat ? » : la semaine en cours, faite et prévue.
     func contractLeft() -> AskAnswer {
-        guard let c = facts.contract(on: now, calendar: calendar), c.weeklyHours > 0 else { return contractHours() }
+        guard (facts.contract(on: now, calendar: calendar)?.weeklyHours ?? 0) > 0 else { return contractHours() }
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
-        let ahead: Int = facts.shifts.filter { $0.activity == .work && $0.start >= now && $0.start < week.end }.reduce(0) { $0 + $1.minutes }
-        let left: Int = Int((c.weeklyHours * 60).rounded()) - done
-        return AskAnswer(text: left > 0 ? "Encore \(Formatting.duration(minutes: left)) sur \(hoursText(c)) cette semaine." : "Tes \(hoursText(c)) sont faites cette semaine.",
-                         basis: "\(Formatting.duration(minutes: done)) faites, \(Formatting.duration(minutes: ahead)) prévues.", understood: true)
+        let ahead: Int = facts.shifts.filter {
+            $0.activity == .work && $0.start >= now && $0.start < week.end && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar)
+        }.reduce(0) { $0 + $1.minutes }
+        let basis: String = "\(Formatting.duration(minutes: done)) faites, \(Formatting.duration(minutes: ahead)) prévues."
+        guard let target = ContractHoursInputs.target(facts: facts, week: week, now: now, calendar: calendar) else {
+            return AskAnswer(text: "Rien à rattraper, t'es en congé cette semaine.", basis: basis, understood: true)
+        }
+        let hours: String = Formatting.duration(minutes: target.minutes)
+        let left: Int = target.minutes - done
+        let text: String
+        if left <= 0 {
+            text = "Tes \(hours) sont faites cette semaine."
+        } else if target.isLackExcused {
+            text = "\(Formatting.duration(minutes: done)) faites sur \(hours) cette semaine, mais elle est incomplète."
+        } else {
+            text = "Encore \(Formatting.duration(minutes: left)) sur \(hours) cette semaine."
+        }
+        return AskAnswer(text: text, basis: basis, understood: true)
     }
 
     private var nextNamedDay: Date? {
@@ -188,14 +202,17 @@ struct AskContext {
         return AskAnswer(text: "Encore \(Formatting.duration(minutes: ahead)) prévues \(p.label).", basis: basis, understood: true)
     }
 
-    /// Semaines complètes, de la première avec des heures à la semaine dernière, huit au plus.
+    /// Les huit dernières semaines finies où quelque chose est noté. Une semaine vide n'est pas une semaine à 0 h, comme dans Mon contrat.
     private func average() -> AskAnswer {
         let kind: ActivityType = AskRules.activity(words)
-        var weeks: [Int] = (1...8).map { facts.minutes(in: FactPeriods.week(now, calendar: calendar, offset: -$0), activity: kind, now: now, calendar: calendar) }
-        while let last = weeks.last, last == 0 { weeks.removeLast() }
+        let weeks: [Int] = (1...8).map { FactPeriods.week(now, calendar: calendar, offset: -$0) }
+            .filter { (week: DateInterval) -> Bool in
+                kind != .work || !facts.leaves.contains { calendar.startOfDay(for: $0.startDay) < week.end && calendar.startOfDay(for: $0.endDay) >= week.start }
+            }
+            .map { facts.minutes(in: $0, activity: kind, now: now, calendar: calendar) }.filter { $0 > 0 }
         if weeks.isEmpty { return AskAnswer(text: "Il me faut au moins une semaine complète.", basis: nil, understood: true) }
         return AskAnswer(text: "\(Formatting.duration(minutes: weeks.reduce(0, +) / weeks.count)) par semaine en moyenne.",
-                         basis: weeks.count > 1 ? "Sur les \(weeks.count) dernières semaines complètes." : "Sur la semaine dernière.", understood: true)
+                         basis: weeks.count > 1 ? "Sur \(weeks.count) semaines notées, deux mois au plus." : "Sur une seule semaine notée.", understood: true)
     }
 
     /// Au-dessus du contrat, semaine par semaine.

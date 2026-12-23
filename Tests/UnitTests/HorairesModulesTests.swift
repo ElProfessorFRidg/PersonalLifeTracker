@@ -92,9 +92,20 @@ final class HorairesModulesTests: XCTestCase {
         XCTAssertTrue(HorLoadRules.isHeavy(total: 601, average: nil, maximum: 600))
     }
 
-    func testShortfallCountsLeaveAsFifthOfQuota() {
-        let week = HorLowWeek(monday: at(16, 0), targetMinutes: 1200, plannedMinutes: 600, leaveDays: 1, blockedDays: 0, contractEnded: false)
-        XCTAssertEqual(week.shortfallMinutes, 360)
+    /// Un congé retire les heures du créneau prévu ce jour-là, le samedi comme le lundi. Sans créneau, aucun manque annoncé.
+    func testShortfallRemovesTheRealHoursOfTheLeave() {
+        var facts = AppFacts()
+        facts.contracts = [ContractFact(start: at(1, 0, month: 9), weeklyHours: 13)]
+        facts.shifts = [shift(20, 9, 13), shift(21, 9, 14)]
+        func week() -> HorLowWeek? { return HorLowRules.weeks(facts: facts, blocks: [], from: at(16, 0), count: 1, calendar: cal).first }
+        XCTAssertEqual(week()?.shortfallMinutes, 240)
+        facts.leaves = [LeaveFact(startDay: at(21, 0), endDay: at(21, 0))]
+        XCTAssertEqual(week()?.leaveMinutes, 300)
+        XCTAssertEqual(week()?.plannedMinutes, 240)
+        XCTAssertEqual(week()?.shortfallMinutes, 240)
+        facts.leaves = [LeaveFact(startDay: at(16, 0), endDay: at(16, 0))]
+        XCTAssertEqual(week()?.isLackExcused, true)
+        XCTAssertEqual(week()?.shortfallMinutes, 0)
     }
 
     func testNoticeWeeksAreMondaysWithoutDuplicates() {

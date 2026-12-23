@@ -90,7 +90,8 @@ final class ContractHoursBalanceTests: XCTestCase {
         let now: Date = u(2026, 11, 18, 12)
         func quota(_ monday: Date, _ done: Int) -> Int? {
             let week: DateInterval = DateInterval(start: monday, end: ContractHoursBalance.addDays(7, to: monday, calendar: utc))
-            return ContractHoursBalance.quota(contract: c, week: week, doneMinutes: done, now: now, calendar: utc)
+            let sessions: [HoursSessionInput] = done == 0 ? [] : [HoursSessionInput(start: monday, end: monday.addingTimeInterval(60), minutes: done)]
+            return ContractHoursBalance.target(contract: c, week: week, sessions: sessions, now: now, calendar: utc)?.minutes
         }
         XCTAssertNil(quota(u(2026, 11, 2), 240))
         XCTAssertNil(quota(u(2026, 11, 9), 0))
@@ -199,10 +200,93 @@ final class ContractHoursBalanceTests: XCTestCase {
         XCTAssertEqual(w.doneMinutes, 180)
         XCTAssertEqual(w.status, .inProgress)
         XCTAssertEqual(ContractHoursText.headline(w), "Il te reste 10 h pour tes 13 h.")
-        // Mercredi (aujourd'hui compris), jeudi, vendredi, samedi, dimanche : 5 jours, 600 minutes, 120 par jour.
         XCTAssertEqual(ContractHoursBalance.suggestions(for: w), [HoursSuggestion.placeMissing(minutes: 600, days: 5)])
-        XCTAssertEqual(ContractHoursBalance.evenSplitMinutes(missing: 600, days: 5), 120)
-        XCTAssertEqual(ContractHoursBalance.evenSplitMinutes(missing: 601, days: 5), 121)
+    }
+
+    // MARK: Des créneaux comme les tiens, jamais « X h par jour »
+
+    /// 13 h en deux ou trois jours : 9 h qui manquent font 2 créneaux de 4 h 30, pas 1 h 48 pendant 5 jours.
+    func testMissingHoursBecomeShiftsLikeYours() {
+        func text(_ missing: Int, days: Int, usual: Int?, planned: Bool = false) -> String? {
+            return ContractHoursText.placeMissing(minutes: missing, days: days, hasPlanning: planned, usualDayMinutes: usual)
+        }
+        XCTAssertEqual(text(540, days: 5, usual: 270), "Soit 2 créneaux de 4 h 30 environ.")
+        XCTAssertEqual(text(270, days: 5, usual: 270, planned: true), "Il manque 4 h 30 au planning, soit un créneau.")
+        // Un seul jour pour deux créneaux, une durée loin de l'habitude, ou pas assez de jours notés : rien d'inventé.
+        XCTAssertNil(text(540, days: 1, usual: 270))
+        XCTAssertNil(text(60, days: 5, usual: 270))
+        XCTAssertNil(text(540, days: 5, usual: nil))
+        XCTAssertEqual(text(540, days: 5, usual: nil, planned: true), "Il manque 9 h au planning.")
+    }
+
+    func testUsualDayComesFromTheDaysActuallyWorked() {
+        let c: HoursContractInput = contract(start: u(2026, 11, 2))
+        let sessions: [HoursSessionInput] = [session(u(2026, 11, 6, 9), hours: 4), session(u(2026, 11, 7, 9), hours: 8), session(u(2026, 11, 13, 9), hours: 5)]
+        XCTAssertEqual(run(c, sessions: sessions, today: u(2026, 11, 18, 12)).usualDayMinutes, 300)
+        XCTAssertNil(run(c, sessions: Array(sessions.prefix(2)), today: u(2026, 11, 18, 12)).usualDayMinutes)
+    }
+
+    // MARK: Congés
+
+    private func leave(_ from: Date, _ to: Date, shifts: [HoursPlannedShift] = []) -> HoursLeave {
+        return HoursLeave(days: [DateInterval(start: from, end: to)], shifts: shifts)
+    }
+
+    /// 4 h faites, 9 h de créneaux tombés sur le congé : 4 h attendues, pas 13.
+    func testLeaveRemovesTheRealHoursOfItsShifts() throws {
+        let c: HoursContractInput = contract(start: u(2026, 11, 2))
+        let shifts: [HoursPlannedShift] = [HoursPlannedShift(start: u(2026, 11, 13, 9), end: u(2026, 11, 13, 14)),
+                                           HoursPlannedShift(start: u(2026, 11, 14, 9), end: u(2026, 11, 14, 13))]
+        let r: ContractHoursReport = ContractHoursBalance.report(contract: c, sessions: [session(u(2026, 11, 10, 9), hours: 4)], planned: [],
+                                                                 leave: leave(u(2026, 11, 12), u(2026, 11, 16), shifts: shifts),
+                                                                 today: u(2026, 11, 18, 12), rule: .carried, calendar: utc)
+        let w: WeekBalance = try XCTUnwrap(week(r, starting: u(2026, 11, 9)))
+        XCTAssertEqual(w.leaveMinutes, 540)
+        XCTAssertEqual(w.quotaMinutes, 240)
+        XCTAssertEqual(w.status, .inContract)
+        XCTAssertEqual(r.counters.catchUpMinutes, 0)
+        // Une semaine plus courte à cause d'un congé ne fait pas baisser la moyenne.
+        XCTAssertNil(r.distribution)
+    }
+
+    /// Congé sans créneau prévu : impossible de dire combien d'heures il retire, donc ce qui manque n'est jamais dû.
+    func testLeaveWithoutShiftsIsNeverOwed() throws {
+        let c: HoursContractInput = contract(start: u(2026, 11, 2))
+        func report(_ hours: Int) -> ContractHoursReport {
+            return ContractHoursBalance.report(contract: c, sessions: [session(u(2026, 11, 9, 9), hours: hours)], planned: [],
+                                               leave: leave(u(2026, 11, 11), u(2026, 11, 16)), today: u(2026, 11, 18, 12), rule: .carried, calendar: utc)
+        }
+        let short: WeekBalance = try XCTUnwrap(week(report(4), starting: u(2026, 11, 9)))
+        XCTAssertEqual(short.status, .excused)
+        XCTAssertFalse(short.isComparable)
+        XCTAssertEqual(report(4).counters.catchUpMinutes, 0)
+        XCTAssertEqual(report(15).counters.advanceMinutes, 120)
+    }
+
+    /// Venu bosser pendant un congé : ce jour-là n'est plus un congé.
+    func testWorkedLeaveDayIsNotLeave() throws {
+        let c: HoursContractInput = contract(start: u(2026, 11, 2))
+        let shift: HoursPlannedShift = HoursPlannedShift(start: u(2026, 11, 11, 9), end: u(2026, 11, 11, 13))
+        let r: ContractHoursReport = ContractHoursBalance.report(contract: c, sessions: [session(u(2026, 11, 11, 9), hours: 4)], planned: [],
+                                                                 leave: leave(u(2026, 11, 11), u(2026, 11, 12), shifts: [shift]),
+                                                                 today: u(2026, 11, 18, 12), rule: .unknown, calendar: utc)
+        let w: WeekBalance = try XCTUnwrap(week(r, starting: u(2026, 11, 9)))
+        XCTAssertEqual(w.leaveDays, 0)
+        XCTAssertEqual(w.quotaMinutes, 780)
+    }
+
+    /// Le congé d'un autre employeur, et ses créneaux, ne changent rien à ce contrat.
+    func testSplitKeepsOnlyThisEmployer() {
+        let mine: UUID = UUID()
+        let other: UUID = UUID()
+        let shifts: [ShiftFact] = [ShiftFact(start: u(2026, 11, 10, 9), end: u(2026, 11, 10, 13), employerID: mine),
+                                   ShiftFact(start: u(2026, 11, 12, 9), end: u(2026, 11, 12, 13)),
+                                   ShiftFact(start: u(2026, 11, 12, 15), end: u(2026, 11, 12, 18), employerID: other)]
+        let leaves: [LeaveFact] = [LeaveFact(startDay: u(2026, 11, 12), endDay: u(2026, 11, 12), employerID: mine),
+                                   LeaveFact(startDay: u(2026, 11, 10), endDay: u(2026, 11, 10), employerID: other)]
+        let parts = ContractHoursInputs.split(shifts: shifts, leaves: leaves, employerID: mine, calendar: utc)
+        XCTAssertEqual(parts.planned.map { $0.start }, [u(2026, 11, 10, 9)])
+        XCTAssertEqual(parts.leave, leave(u(2026, 11, 12), u(2026, 11, 13), shifts: [HoursPlannedShift(start: u(2026, 11, 12, 9), end: u(2026, 11, 12, 13))]))
     }
 
     func testSessionToConfirmIsExcludedAndFlagged() {
@@ -248,19 +332,19 @@ final class ContractHoursBalanceTests: XCTestCase {
 
     // MARK: Semaines partielles
 
-    func testPartialFirstWeekQuotaIsFourSevenths() {
-        // Contrat qui commence le jeudi 5 novembre : jeudi, vendredi, samedi, dimanche = 4 jours sur 7. 780 x 4 / 7 = 445,71 donc 446.
+    /// 13 h restent 13 h, jamais 780 x 4 / 7 : personne ne sait sur quels jours elles tombaient. Rien n'est réclamé pour autant.
+    func testPartialWeekKeepsTheContractHoursAndOwesNothing() {
         let r: ContractHoursReport = run(contract(start: u(2026, 11, 5, 10)),
                                          sessions: [session(u(2026, 11, 6, 9), hours: 6)],
                                          today: u(2026, 11, 11, 12))
         XCTAssertEqual(r.weeks.count, 2)
         guard let first = week(r, starting: u(2026, 11, 2)) else { return XCTFail("première semaine absente") }
         XCTAssertTrue(first.isPartial)
-        XCTAssertEqual(first.quotaMinutes, 446)
+        XCTAssertEqual(first.quotaMinutes, 780)
         XCTAssertEqual(first.doneMinutes, 360)
-        XCTAssertEqual(first.deltaMinutes, -86)
-        XCTAssertEqual(first.status, .under)
-        XCTAssertEqual(ContractHoursText.headline(first), "Il te manque 1 h 26 pour tes 7 h 26.")
+        XCTAssertEqual(first.status, .excused)
+        XCTAssertFalse(first.isComparable)
+        XCTAssertEqual(ContractHoursText.headline(first), "6 h, semaine incomplète.")
         guard let second = week(r, starting: u(2026, 11, 9)) else { return XCTFail("deuxième semaine absente") }
         XCTAssertFalse(second.isPartial)
         XCTAssertEqual(second.quotaMinutes, 780)
@@ -274,16 +358,16 @@ final class ContractHoursBalanceTests: XCTestCase {
         XCTAssertEqual(current.quotaMinutes, 780)
         XCTAssertFalse(current.isPartial)
         XCTAssertEqual(current.remainingDays, 5)
-        // Un contrat qui commence et finit dans la semaine reste réduit : du mercredi au vendredi, 780 x 3 / 7.
+        // Un contrat qui finit dans la semaine garde ses 13 h, mais ce qui manque ne « reste » pas à faire.
         let short: HoursContractInput = contract(start: u(2026, 11, 4), end: u(2026, 11, 6))
-        XCTAssertEqual(run(short, sessions: [], today: u(2026, 11, 4, 10)).current?.quotaMinutes, 334)
-        // La semaine finie, elle, ne réclame pas les jours d'avant le contrat.
-        let later: ContractHoursReport = run(c, sessions: [], today: u(2026, 11, 11, 12))
-        XCTAssertEqual(week(later, starting: u(2026, 11, 2))?.quotaMinutes, 557)
+        let last: WeekBalance = try XCTUnwrap(run(short, sessions: [], today: u(2026, 11, 4, 10)).current)
+        XCTAssertEqual(last.quotaMinutes, 780)
+        XCTAssertTrue(last.isLackExcused)
+        XCTAssertEqual(ContractHoursBalance.suggestions(for: last), [])
     }
 
     func testPartialLastWeekAndEndedContract() {
-        // Fin le mercredi 11 novembre : lundi, mardi, mercredi = 3 jours. 780 x 3 / 7 = 334,29 donc 334.
+        // Fin le mercredi 11 novembre.
         let c: HoursContractInput = contract(start: u(2026, 11, 2), end: u(2026, 11, 11))
         let r: ContractHoursReport = run(c, sessions: [], today: u(2026, 11, 18, 12))
         XCTAssertEqual(r.state, .ended)
@@ -291,7 +375,8 @@ final class ContractHoursBalanceTests: XCTestCase {
         XCTAssertNil(r.current)
         guard let last = r.weeks.last else { return XCTFail("pas de semaine") }
         XCTAssertTrue(last.isPartial)
-        XCTAssertEqual(last.quotaMinutes, 334)
+        XCTAssertEqual(last.quotaMinutes, 780)
+        XCTAssertFalse(last.isComparable)
         // Dans la semaine de fin : pas de jour restant dans le contrat.
         let during: ContractHoursReport = run(c, sessions: [], today: u(2026, 11, 13, 12))
         XCTAssertEqual(during.state, .ended)

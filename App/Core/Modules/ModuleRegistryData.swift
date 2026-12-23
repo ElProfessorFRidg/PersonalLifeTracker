@@ -93,7 +93,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "pay_reconciliation", title: "Régularisation des heures payées", summary: "Compare les heures faites et payées sur plusieurs mois.", step: 11, defaultOn: false, requires: ["pay", "contract_hours"], isAvailable: true),
         ModuleDefinition(id: "plan_proposals", title: "Plannings proposés", summary: "Propose des plannings qui respectent tes contraintes.", step: 11, defaultOn: false, requires: ["employment"], isAvailable: true),
         ModuleDefinition(id: "holiday_outlook", title: "Jours fériés de l'année", summary: "Les fériés, ton planning et les ponts.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "self_compare", title: "Comparaison avec ton passé", summary: "Ce mois-ci comparé à tes mois précédents.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "self_compare", title: "Comparaison avec ton passé", summary: "Tes 4 dernières semaines comparées à celles d'avant.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "blocked_periods", title: "Périodes bloquées", summary: "Bloque un jour ou une plage et vois ce que ça change.", step: 10, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "class_work_tradeoff", title: "Arbitrage cours contre travail", summary: "Ce que tu gagnes et ce que tu manques, sans décider à ta place.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "weekend_preview", title: "Aperçu de ta fin de semaine", summary: "Ce qui t'attend sur tes prochains jours.", step: 11, defaultOn: false, requires: [], isAvailable: true),

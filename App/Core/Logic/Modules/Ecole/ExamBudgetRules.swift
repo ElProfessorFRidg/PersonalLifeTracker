@@ -43,6 +43,23 @@ enum ExamBudgetRules {
                           restMinutes: rest, workMinutes: max(0, left))
     }
 
+    /// Temps de travail qui tient encore d'ici la fin de la semaine : ce qui reste de temps, moins le repos, les cours, la révision
+    /// et le taf déjà prévu. `plannedMinutes` : taf pas encore commencé.
+    static func room(classes: [ClassSlot], revisionDone: Int, plannedMinutes: Int, settings: ExamBudgetSettings, week: DateInterval,
+                     now: Date, calendar: Calendar) -> Int {
+        let time: Int = max(0, Int(week.end.timeIntervalSince(max(now, week.start))) / 60)
+        let coming = classLoad(classes.filter { $0.start >= now }, week: week, calendar: calendar)
+        let rest: Int = (max(0, settings.sleepMinutesPerNight) + max(0, settings.lifeMinutesPerDay)) * time / (24 * 60)
+        let revision: Int = max(0, settings.revisionMinutesPerWeek - revisionDone)
+        return max(0, time - rest - coming.minutes - coming.days * max(0, settings.travelMinutesPerClassDay) - revision - plannedMinutes)
+    }
+
+    /// Encore possible (positif) ou de trop (négatif). Le dimanche soir, une semaine presque vide ne laisse plus 30 h.
+    static func left(budget: ExamBudget, workMinutes: Int, room: Int) -> Int {
+        let left: Int = budget.workMinutes - workMinutes
+        return left <= 0 ? left : min(left, room)
+    }
+
     /// Travail de la semaine : ce qui est fait plus ce qui est prévu et pas encore commencé.
     static func workMinutes(facts: AppFacts, week: DateInterval, now: Date, calendar: Calendar) -> Int {
         let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)

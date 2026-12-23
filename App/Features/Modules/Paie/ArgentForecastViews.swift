@@ -76,8 +76,12 @@ private struct ArgentForecastBody: View {
     private func details(_ f: ArgentForecast, expenses: Int, savings: Int) -> some View {
         PLTTicket(resultLabel: "Reste estimé", result: money.about(f.likelyCents)) {
             PLTTicketLine(label: "Déjà fait (net)", value: money.about(f.realisedNetCents))
-            PLTTicketLine(label: f.usesAverage ? "À faire, d'après 28 jours (net)" : "À faire, d'après le planning (net)",
-                          value: money.about(f.toComeNetCents))
+            if f.usualNetCents < f.toComeNetCents || f.toComeNetCents == 0 {
+                PLTTicketLine(label: "À faire, d'après le planning (net)", value: money.about(f.toComeNetCents - f.usualNetCents))
+            }
+            if f.usualNetCents > 0 {
+                PLTTicketLine(label: "À faire, d'après tes jours habituels (net)", value: money.about(f.usualNetCents))
+            }
             if modules.isActive("expenses") {
                 PLTTicketLine(label: "Frais notés", value: money.text(-expenses))
             }

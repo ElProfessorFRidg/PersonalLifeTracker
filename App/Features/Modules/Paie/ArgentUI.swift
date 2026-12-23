@@ -17,8 +17,21 @@ struct ArgentContext {
     }
 
     func estimate(_ interval: DateInterval) -> ArgentEstimate {
-        return ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: base,
+        return ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
                                       interval: interval, now: now, calendar: calendar)
+    }
+
+    /// Ce que la fiche de cette période devrait payer : tes heures, ou la base du mois plus les heures en plus si tes fiches sont mensualisées.
+    func payslipEstimate(_ interval: DateInterval, slips: ArgentPayslipData) -> ArgentEstimate {
+        let done: ArgentEstimate = estimate(interval)
+        guard let contract = job.contract,
+              ArgentMonthlyPay.isMonthly(slips, employerKey: job.employerKey, weeklyHours: contract.weeklyHours),
+              ArgentMonthlyPay.coversWhole(interval, start: contract.start, end: contract.end, calendar: calendar),
+              let rate = job.rate(on: ArgentPeriod.addDays(-1, to: interval.end, calendar: calendar), calendar: calendar) else { return done }
+        let extra: Int = ArgentMonthlyPay.extraMinutes(job: job, config: config, base: base, weeklyHours: contract.weeklyHours, interval: interval,
+                                                       now: now, calendar: calendar)
+        return ArgentMonthlyPay.expected(done, extraMinutes: extra,
+                                         absentMinutes: ArgentMonthlyPay.absentMinutes(job: job, interval: interval, now: now), weeklyHours: contract.weeklyHours, rate: rate, config: config)
     }
 }
 

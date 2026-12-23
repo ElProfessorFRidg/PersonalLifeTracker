@@ -70,7 +70,7 @@ private struct ArgentPayslipBody: View {
         let day: Date = ArgentPeriod.addDays(-1, to: interval.end, calendar: ctx.calendar)
         // SMIC du début de période : une hausse en cours de mois ne doit pas créer une fausse alerte.
         return ArgentPayslipCheck.lines(
-            slip: slip, expected: ctx.estimate(interval), expectedRate: ctx.job.rate(on: day, calendar: ctx.calendar),
+            slip: slip, expected: ctx.payslipEstimate(interval, slips: data), expectedRate: ctx.job.rate(on: day, calendar: ctx.calendar),
             smic: SmicReference.hourlyGross(on: interval.start, calendar: ctx.calendar), rules: ctx.config.rules,
             money: { (cents: Int) -> String in money.text(cents) })
     }
@@ -177,7 +177,7 @@ private struct ArgentPayslipBody: View {
     }
 
     private func estimateText(_ i: Int) -> String? {
-        let e: ArgentEstimate = ctx.estimate(interval)
+        let e: ArgentEstimate = ctx.payslipEstimate(interval, slips: data)
         if e.seconds == 0 { return "Pas d'estimation" }
         if i == 0 { return "≈ " + ArgentFormat.decimalHours(minutes: e.seconds / 60) }
         if hidden { return "••••" }
@@ -272,6 +272,10 @@ private struct ArgentReconciliationBody: View {
         return ctx.job.employerKey + "|" + ArgentPeriod.key(month, calendar: ctx.calendar)
     }
 
+    private var isMonthly: Bool {
+        return ArgentMonthlyPay.isMonthly(data, employerKey: ctx.job.employerKey, weeklyHours: ctx.job.contract?.weeklyHours ?? 0)
+    }
+
     /// Les 6 dernières périodes terminées, de la plus ancienne à la plus récente.
     private var rows: [ArgentReconciliationRow] {
         guard let contract = ctx.job.contract else { return [] }
@@ -280,10 +284,11 @@ private struct ArgentReconciliationBody: View {
             let period: DateInterval = interval(back)
             if period.end <= contract.start { continue }
             let month: Date = ArgentPeriod.closingMonth(of: period, calendar: ctx.calendar)
-            let quota: Int = ArgentReconciliation.contractMinutes(weeklyHours: contract.weeklyHours, interval: period,
-                                                                  start: contract.start, end: contract.end, calendar: ctx.calendar)
+            let quota: Int? = ArgentReconciliation.contractMinutes(weeklyHours: contract.weeklyHours, interval: period,
+                                                                   start: contract.start, end: contract.end, calendar: ctx.calendar)
             out.append(ArgentReconciliationRow(key: key(month), title: ArgentPeriod.monthTitle(month, calendar: ctx.calendar),
                                                contractMinutes: quota, doneMinutes: ctx.estimate(period).seconds / 60,
+                                               dueMinutes: ctx.payslipEstimate(period, slips: data).seconds / 60,
                                                paidMinutes: data.slips[key(month)]?.paidMinutes))
         }
         return out
@@ -292,9 +297,9 @@ private struct ArgentReconciliationBody: View {
     private func hoursText(_ row: ArgentReconciliationRow) -> String {
         let paid: String? = row.paidMinutes.map { "payé " + Formatting.duration(minutes: $0) }
         if !row.hasData { return ["Pas de données", paid].compactMap { $0 }.joined(separator: ", ") }
-        let contract: String = Formatting.duration(minutes: row.contractMinutes)
-        let done: String = Formatting.duration(minutes: row.doneMinutes)
-        return "Contrat \(contract), fait \(done), \(paid ?? "payé à saisir")"
+        let contract: String? = row.contractMinutes.map { "contrat " + Formatting.duration(minutes: $0) }
+        let done: String = "fait " + Formatting.duration(minutes: row.doneMinutes)
+        return DonneesText.capitalized([contract, done, paid ?? "payé à saisir"].compactMap { $0 }.joined(separator: ", "))
     }
 
     var body: some View {
@@ -303,7 +308,7 @@ private struct ArgentReconciliationBody: View {
         let total: Int = ArgentReconciliation.totalGapMinutes(list)
         let recent: [ArgentReconciliationRow] = Array(list.reversed())
         FonctionPage(title: "Heures payées", hero: {
-            ReponseHero(label: "Écart cumulé, fait moins payé", value: isReady ? signed(total) : "Aucun mois à comparer",
+            ReponseHero(label: isMonthly ? "Écart cumulé, dû moins payé" : "Écart cumulé, fait moins payé", value: isReady ? signed(total) : "Aucun mois à comparer",
                         note: isReady ? note(total) : nil)
         }, content: {
             warning(list)
@@ -358,7 +363,7 @@ private struct ArgentReconciliationBody: View {
 
     private var entry: some View {
         let month: Date = ArgentPeriod.closingMonth(of: interval(offset), calendar: ctx.calendar)
-        let done: Int = ctx.estimate(interval(offset)).seconds / 60
+        let done: Int = ctx.payslipEstimate(interval(offset), slips: data).seconds / 60
         return CTAddForm("Saisir une fiche", isOpen: $isTyping) {
             PLTStepperRow("Mois", valueText: ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -6 ... -1)
             ArgentField(label: "Heures payées", text: $paidText,
@@ -392,7 +397,8 @@ private struct ArgentReconciliationBody: View {
     private func dossierText(_ list: [ArgentReconciliationRow]) -> String {
         var text: String = "Bonjour,\n\nJe compare mes heures avec mes fiches de paie et j'aimerais comprendre ces écarts :\n"
         for r in list {
-            text += "- \(r.title) : fait \(Formatting.duration(minutes: r.doneMinutes)), payé "
+            let due: String = r.dueMinutes == r.doneMinutes ? "" : "dû \(Formatting.duration(minutes: r.dueMinutes)), "
+            text += "- \(r.title) : fait \(Formatting.duration(minutes: r.doneMinutes)), \(due)payé "
                 + "\(Formatting.duration(minutes: r.paidMinutes ?? 0)), écart \(signed(r.gapMinutes ?? 0))\n"
         }
         return text + "\nÉcart cumulé : \(signed(ArgentReconciliation.totalGapMinutes(list))). Il y a peut-être une règle que je ne connais pas.\nMerci d'avance."

@@ -26,11 +26,15 @@ struct ExamBudgetView: View {
         let load = ExamBudgetRules.classLoad(classes, week: week, calendar: calendar)
         let budget: ExamBudget = ExamBudgetRules.budget(classMinutes: load.minutes, classDays: load.days, settings: settings)
         let work: Int = ExamBudgetRules.workMinutes(facts: facts, week: week, now: now, calendar: calendar)
+        let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
+        let revisionDone: Int = ExamBudgetRules.revisionDoneMinutes(facts: facts, week: week, now: now, calendar: calendar)
+        let room: Int = ExamBudgetRules.room(classes: classes, revisionDone: revisionDone, plannedMinutes: max(0, work - done), settings: settings,
+                                             week: week, now: now, calendar: calendar)
         let contract: Int = Int(((facts.contract(on: now, calendar: calendar)?.weeklyHours ?? 0) * 60).rounded())
         let isNear: Bool = ExamBudgetRules.isApproaching(snapshot.examPeriod, now: now, calendar: calendar)
         return PLTHeroScreen(title: "Bac en approche") {
             if isNear {
-                gauge(budget: budget, work: work)
+                gauge(budget: budget, work: work, left: ExamBudgetRules.left(budget: budget, workMinutes: work, room: room))
             } else {
                 ToolHeadline("Pas d'épreuves dans les 30 jours")
             }
@@ -48,7 +52,7 @@ struct ExamBudgetView: View {
                         .buttonStyle(.pltSecondary)
                     }
                 }
-                revision(done: ExamBudgetRules.revisionDoneMinutes(facts: facts, week: week, now: now, calendar: calendar))
+                revision(done: revisionDone)
                 breakdown(budget)
             } else {
                 NavigationLink {
@@ -62,8 +66,7 @@ struct ExamBudgetView: View {
     }
 
     /// Travail fait et prévu face à ce que la semaine permet : « encore » ou « de trop », jamais les deux.
-    private func gauge(budget: ExamBudget, work: Int) -> some View {
-        let left: Int = budget.workMinutes - work
+    private func gauge(budget: ExamBudget, work: Int, left: Int) -> some View {
         let total: String = Formatting.duration(minutes: budget.workMinutes)
         let done: String = Formatting.duration(minutes: work)
         return PLTArcGauge(done: Double(work), target: Double(budget.workMinutes), tone: .work,

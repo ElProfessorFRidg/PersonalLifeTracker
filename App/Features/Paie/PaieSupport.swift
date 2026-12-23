@@ -28,15 +28,25 @@ struct PaieRulesContext {
     }
 }
 
-/// Entrées de la paie pour un contrat (mêmes règles que PaieView : lieux du contrat, sinon toutes les sessions de taf).
+/// Entrées de la paie pour un contrat (même règle que les outils Argent : `ArgentWorkedRules`).
 enum PaieData {
+    private static func fact(_ c: Contract) -> ContractFact {
+        return ContractFact(id: c.uid, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, employerID: c.employer?.uid, placeIDs: c.placeUIDs)
+    }
+
+    /// Créneaux passés pendant un congé payé : payés, mais pas travaillés. Le relevé d'heures ne les compte pas.
+    static func paidLeave(shifts: [ShiftFact], leaves: [LeaveFact], sessions: [PaySessionInput], contract: Contract, now: Date) -> [PaySessionInput] {
+        return ArgentWorkedRules.paidLeave(shifts: shifts, leaves: leaves, employerID: contract.employer?.uid, sessions: sessions, now: now,
+                                           calendar: Calendar.current)
+    }
+
     static func inputs(sessions: [WorkSession], contract: Contract) -> [PaySessionInput] {
         let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
+        let mine: ContractFact = fact(contract)
+        let all: [ContractFact] = ((try? contract.modelContext?.fetch(FetchDescriptor<Contract>())) ?? []).map { (c: Contract) -> ContractFact in fact(c) }
         var list: [PaySessionInput] = []
         for s in sessions where s.activity == .work {
-            if !contract.placeUIDs.isEmpty {
-                guard let placeUID = s.place?.uid, contract.placeUIDs.contains(placeUID) else { continue }
-            }
+            if !ArgentWorkedRules.isPaid(place: s.place?.uid, start: s.startDate, by: mine, among: all, calendar: Calendar.current) { continue }
             list.append(PaySessionInput(id: s.uid, start: s.startDate, end: s.endDate,
                                         chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed,
                                         unpaid: unpaid[s.uid] ?? []))

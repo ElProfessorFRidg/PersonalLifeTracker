@@ -41,7 +41,6 @@ struct PlanningWeekData {
         }
         let result: StatsResult = StatsAggregator.aggregate(period: .week, reference: weekStart, inputs: inputs,
                                                             base: facts.base, now: now, calendar: calendar)
-        let day: Date = now >= weekStart && now < end ? now : weekStart
 
         self.week = interval
         self.facts = facts
@@ -53,11 +52,12 @@ struct PlanningWeekData {
         self.pieces = PlanningWeekRules.pieces(weekStart: weekStart, busy: occupied, sessions: sessions,
                                                conflictIDs: Set(found.map { $0.shift.id }), now: now, calendar: calendar)
         self.totals = result
-        if let contract = facts.contract(on: day, calendar: calendar), contract.weeklyHours > 0 {
+        // Mêmes heures attendues que Mon contrat, congés compris.
+        if let target = ContractHoursInputs.target(facts: facts, week: interval, now: now, calendar: calendar) {
             self.balance = PlanningContractBalance(
                 doneMinutes: result.workSeconds / 60,
                 plannedMinutes: PlanningWeekRules.upcomingMinutes(.work, busy: occupied, week: interval, now: now),
-                contractMinutes: Int((contract.weeklyHours * 60).rounded()))
+                contractMinutes: target.minutes, isLackExcused: target.isLackExcused)
         } else {
             self.balance = nil
         }
@@ -205,7 +205,8 @@ enum PlanningActions {
         let end: Date = interval.end
         let known: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate < end }))) ?? []
         if known.contains(where: { ($0.endDate ?? Date()) > start }) { return false }
-        let session: WorkSession = PastPlanning.make(activity: target.activity, start: start, end: end, placeUID: target.placeUID, context: context)
+        let session: WorkSession = PastPlanning.make(activity: target.activity, start: start, end: end,
+                                                        placeUID: PastPlanning.placeUID(of: target, context: context), context: context)
         let id: UUID = session.uid
         context.insert(session)
         context.saveOrReport()

@@ -72,10 +72,13 @@ struct PlanningContractBalance: Equatable {
     /// Prévu et pas encore fait.
     let plannedMinutes: Int
     let contractMinutes: Int
+    /// Congé, ou contrat commencé en cours de semaine : ce qui manque n'est pas à faire.
+    var isLackExcused: Bool = false
 
-    var gap: Gap {
+    var gap: Gap? {
         let total: Int = doneMinutes + plannedMinutes
         if total > contractMinutes { return .over(total - contractMinutes) }
+        if isLackExcused { return nil }
         return .remaining(contractMinutes - doneMinutes)
     }
 }

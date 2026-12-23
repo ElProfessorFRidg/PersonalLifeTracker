@@ -220,7 +220,10 @@ struct HorLowView: View {
 
     private func detail(_ week: HorLowWeek, facts: AppFacts) -> String {
         var lines: [String] = [status(week)]
-        if week.leaveDays > 0 { lines.append("Congés : \(DonneesText.plural(week.leaveDays, "jour", "jours"))") }
+        if week.leaveDays > 0 {
+            let hours: String = week.leaveMinutes > 0 ? ", \(Formatting.duration(minutes: week.leaveMinutes))" : ""
+            lines.append("Congés : \(DonneesText.plural(week.leaveDays, "jour", "jours"))\(hours)")
+        }
         if week.blockedDays > 0 { lines.append("Bloqué : \(DonneesText.plural(week.blockedDays, "jour", "jours"))") }
         if week.hasPlanning, week.shortfallMinutes > 0, let amount = money(week, facts: facts) {
             lines.append("≈ \(settings.privateMoney(amount)) brut en moins")
@@ -231,6 +234,7 @@ struct HorLowView: View {
     private func status(_ week: HorLowWeek) -> String {
         if week.contractEnded { return "Contrat terminé" }
         if !week.hasPlanning { return "Pas encore de planning" }
+        if week.isLackExcused { return "Semaine avec congé" }
         if week.shortfallMinutes == 0 { return "Quota atteint" }
         return "Quota : \(Formatting.duration(minutes: week.targetMinutes))"
     }

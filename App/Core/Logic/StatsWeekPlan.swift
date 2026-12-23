@@ -7,6 +7,8 @@ struct StatsWeekPlan: Equatable {
     let remainingByDay: [Int]
     /// Heures du contrat pour la semaine, nil si elles ne sont pas connues.
     let targetSeconds: Int?
+    /// Congé, ou contrat qui finit cette semaine : ce qui manque ne « reste » pas à faire.
+    var isLackExcused: Bool = false
 
     var remainingSeconds: Int { return remainingByDay.reduce(0, +) }
     /// Fait plus encore prévu.
@@ -18,9 +20,10 @@ struct StatsWeekPlan: Equatable {
         return plannedSeconds - target
     }
 
-    /// Ce qui manque pour le contrat, nil si le prévu le dépasse (jamais les deux).
+    /// Ce qui manque pour le contrat, nil si le prévu le dépasse (jamais les deux) ou si ce manque est normal.
     var leftSeconds: Int? {
         guard let target = targetSeconds, overSeconds == nil else { return nil }
+        if isLackExcused && plannedSeconds < target { return nil }
         return max(0, target - doneSeconds)
     }
 

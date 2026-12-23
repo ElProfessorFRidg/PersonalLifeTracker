@@ -261,6 +261,8 @@ private struct PlanningWeekScreen: View {
             return "\(upcoming), dépasse de \(DonneesText.glued(Formatting.duration(minutes: minutes)))"
         case .remaining(let minutes):
             return "\(upcoming), reste \(DonneesText.glued(Formatting.duration(minutes: minutes)))"
+        case nil:
+            return upcoming
         }
     }
 

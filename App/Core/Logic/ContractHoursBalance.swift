@@ -29,6 +29,12 @@ struct HoursPlannedShift: Equatable {
     let end: Date
 }
 
+/// Congés et maladie vus par le calcul : les jours posés, et les créneaux qui étaient prévus ces jours-là.
+struct HoursLeave: Equatable {
+    var days: [DateInterval] = []
+    var shifts: [HoursPlannedShift] = []
+}
+
 /// Le contrat vu par le calcul : minutes par semaine (13 h = 780) et dates (la date de fin est incluse).
 struct HoursContractInput: Equatable {
     let weeklyMinutes: Int
@@ -75,6 +81,8 @@ enum WeekStatus: Equatable {
     case inProgress
     /// Une session de la semaine attend une confirmation : le total n'est pas définitif.
     case toConfirm
+    /// Moins d'heures à cause d'un congé, ou d'un contrat qui commence ou finit dans la semaine : pas un manque.
+    case excused
 }
 
 struct WeekBalance: Equatable {
@@ -86,9 +94,14 @@ struct WeekBalance: Equatable {
     let isoWeek: Int
     /// Année et mois du jeudi de la semaine (202611 pour novembre 2026) : le mois ISO d'une semaine à cheval.
     let monthKey: Int
-    /// Quota de la semaine, proratisé au nombre de jours couverts par le contrat si la semaine est partielle.
+    /// Heures du contrat, moins les créneaux qui tombaient sur un congé. Jamais réduites au nombre de jours :
+    /// 13 h se font en deux ou trois jours, pas un peu chaque jour.
     let quotaMinutes: Int
+    /// Le contrat commence ou finit dans la semaine.
     let isPartial: Bool
+    /// Jours posés sans aucune heure faite, et les heures prévues ces jours-là.
+    let leaveDays: Int
+    let leaveMinutes: Int
     let doneMinutes: Int
     /// Créneaux planifiés encore à venir (à partir de maintenant), 0 pour une semaine finie.
     let plannedRemainingMinutes: Int
@@ -109,8 +122,10 @@ struct WeekBalance: Equatable {
 
     /// Semaine finie sans aucune heure : rien n'a été noté, ça ne veut pas dire que tu dois ces heures.
     var isUntracked: Bool { return isComplete && doneMinutes == 0 && pendingCount == 0 }
+    /// Il manque des heures, mais on ne sait pas combien étaient attendues : congé sans créneau prévu, ou semaine coupée par le contrat.
+    var isLackExcused: Bool { return projectedMinutes < quotaMinutes && (isPartial || (leaveDays > 0 && leaveMinutes == 0)) }
     /// Le quota n'a de sens que sur une semaine entière et suivie.
-    var isComparable: Bool { return !isPartial && !isUntracked && pendingCount == 0 }
+    var isComparable: Bool { return !isPartial && !isUntracked && pendingCount == 0 && !isLackExcused }
 }
 
 /// 106.4 : compteurs. Le repos compensateur n'est pas calculé : il dépend de la convention (pack absent), "à renseigner".
@@ -149,6 +164,14 @@ struct ContractHoursReport: Equatable {
     let current: WeekBalance?
     let counters: HoursCounters
     let distribution: HoursDistribution?
+    /// Ce que tu fais d'habitude un jour où tu bosses. Nil sans assez de jours notés.
+    var usualDayMinutes: Int? = nil
+}
+
+/// Heures du contrat à afficher pour une semaine regardée seule.
+struct HoursWeekTarget: Equatable {
+    let minutes: Int
+    let isLackExcused: Bool
 }
 
 /// 109 : niveau d'alerte de proximité d'une limite.
@@ -165,7 +188,7 @@ enum HoursSuggestion: Equatable {
     case nothingToChange
     /// Au-dessus du contrat : classement à vérifier (106.5).
     case explainOver(minutes: Int)
-    /// Il manque `minutes` : "il te faut X h sur les jours restants".
+    /// Il manque `minutes`, et il reste `days` jours pour les faire.
     case placeMissing(minutes: Int, days: Int)
 }
 
@@ -238,13 +261,13 @@ enum ContractHoursBalance {
     // MARK: Rapport
 
     /// Rapport complet du contrat à la date `today`.
-    /// Règle de la semaine partielle (choix hors spec, voir notes/contract_hours.md) : le quota est proratisé
-    /// au nombre de jours couverts par le contrat sur 7, arrondi à la minute. La semaine en cours garde le quota entier
-    /// quand le contrat y commence : la date de début est souvent celle de la saisie, et le contrat dit bien 13 h par semaine.
+    /// Une semaine coupée par le contrat garde le quota entier : personne ne sait sur quels jours les heures tombaient.
+    /// Ce qui manque cette semaine-là, ou pendant un congé, n'est jamais compté comme dû.
     /// `trackedSince` : première session connue. Les semaines d'avant n'ont pas été suivies, elles ne sont pas des heures à rattraper.
     static func report(contract: HoursContractInput,
                        sessions: [HoursSessionInput],
                        planned: [HoursPlannedShift],
+                       leave: HoursLeave = HoursLeave(),
                        today: Date,
                        rule: HoursCarryRule,
                        trackedSince: Date? = nil,
@@ -279,7 +302,7 @@ enum ContractHoursBalance {
         while ws <= lastWeek && guardCount < 600 {
             let w: WeekBalance = makeWeek(weekStart: ws, firstDay: firstDay, lastDay: lastDay,
                                           weeklyMinutes: contract.weeklyMinutes,
-                                          sessions: sessions, planned: planned,
+                                          sessions: sessions, planned: planned, leave: leave,
                                           today: today, todayStart: todayStart, calendar: calendar)
             weeks.append(w)
             ws = addDays(7, to: ws, calendar: calendar)
@@ -294,18 +317,27 @@ enum ContractHoursBalance {
                                    weeks: weeks,
                                    current: current,
                                    counters: counters(weeks: weeks, rule: rule),
-                                   distribution: distribution(weeks: weeks))
+                                   distribution: distribution(weeks: weeks),
+                                   usualDayMinutes: usualDayMinutes(weeks: weeks))
     }
 
-    /// Quota à afficher pour une semaine regardée seule (Stats). Nil sur une semaine finie vide ou coupée par le contrat, comme dans Mon contrat.
-    static func quota(contract: HoursContractInput, week: DateInterval, doneMinutes: Int, now: Date, calendar: Calendar) -> Int? {
+    /// Durée du milieu des jours travaillés, sur les huit dernières semaines finies. Trois jours notés au moins.
+    static func usualDayMinutes(weeks: [WeekBalance]) -> Int? {
+        let days: [Int] = weeks.filter { $0.isComplete && $0.pendingCount == 0 }.suffix(8).flatMap { $0.dayDone }.filter { $0 > 0 }.sorted()
+        return days.count < 3 ? nil : days[days.count / 2]
+    }
+
+    /// Heures du contrat pour une semaine regardée seule (Stats). Nil quand il n'y a rien à comparer : semaine finie vide, coupée par
+    /// le contrat ou raccourcie par un congé, et semaine entière de congé. Même règle que Mon contrat.
+    static func target(contract: HoursContractInput, week: DateInterval, sessions: [HoursSessionInput], leave: HoursLeave = HoursLeave(),
+                       now: Date, calendar: Calendar) -> HoursWeekTarget? {
         let isFinished: Bool = week.end <= now
-        let found: ContractHoursReport = report(contract: contract, sessions: [], planned: [], today: isFinished ? week.end : now,
+        let found: ContractHoursReport = report(contract: contract, sessions: sessions, planned: [], leave: leave, today: isFinished ? week.end : max(now, week.start),
                                                 rule: .unknown, calendar: calendar)
         let monday: Date = weekStart(of: week.start, calendar: calendar)
-        guard let balance = found.weeks.first(where: { $0.weekStart == monday }) else { return nil }
-        if isFinished && (balance.isPartial || doneMinutes == 0) { return nil }
-        return balance.quotaMinutes
+        guard let balance = found.weeks.first(where: { $0.weekStart == monday }), balance.quotaMinutes > 0 else { return nil }
+        if isFinished && !balance.isComparable { return nil }
+        return HoursWeekTarget(minutes: balance.quotaMinutes, isLackExcused: balance.isLackExcused)
     }
 
     private static func emptyCounters(_ rule: HoursCarryRule) -> HoursCounters {
@@ -319,6 +351,7 @@ enum ContractHoursBalance {
                                  weeklyMinutes: Int,
                                  sessions: [HoursSessionInput],
                                  planned: [HoursPlannedShift],
+                                 leave: HoursLeave,
                                  today: Date,
                                  todayStart: Date,
                                  calendar: Calendar) -> WeekBalance {
@@ -347,12 +380,9 @@ enum ContractHoursBalance {
                 }
             }
         }
+        // La date de début est souvent celle de la saisie : la semaine en cours reste entière quand le contrat y commence.
         if isCurrent && covered + beforeStart == 7 { covered = 7 }
         let isPartial: Bool = covered < 7
-        var quota: Int = weeklyMinutes
-        if isPartial {
-            quota = Int((Double(weeklyMinutes) * Double(covered) / 7.0).rounded())
-        }
 
         var dayDone: [Int] = [Int](repeating: 0, count: 7)
         var pending: Int = 0
@@ -377,6 +407,18 @@ enum ContractHoursBalance {
             done += v
         }
 
+        // Un jour de congé où tu as quand même bossé n'est plus un congé.
+        var leaveDays: Int = 0
+        var leaveMinutes: Int = 0
+        for i in 0..<7 where dayDone[i] == 0 {
+            guard leave.days.contains(where: { $0.start < bounds[i + 1] && $0.end > bounds[i] }) else { continue }
+            leaveDays += 1
+            for shift in leave.shifts where shift.start >= bounds[i] && shift.start < bounds[i + 1] {
+                leaveMinutes += overlapMinutes(shift.start, shift.end, ws, weekEnd)
+            }
+        }
+        let quota: Int = max(0, weeklyMinutes - leaveMinutes)
+
         var dayPlanned: [Int] = [Int](repeating: 0, count: 7)
         var plannedRemaining: Int = 0
         for p in planned where p.end > p.start {
@@ -396,6 +438,8 @@ enum ContractHoursBalance {
             status = .inProgress
         } else if projected == quota {
             status = .inContract
+        } else if projected < quota && (isPartial || (leaveDays > 0 && leaveMinutes == 0)) {
+            status = .excused
         } else if projected < quota {
             status = .under
         } else {
@@ -410,6 +454,8 @@ enum ContractHoursBalance {
                            monthKey: monthKey(weekStart: ws, calendar: calendar),
                            quotaMinutes: quota,
                            isPartial: isPartial,
+                           leaveDays: leaveDays,
+                           leaveMinutes: leaveMinutes,
                            doneMinutes: done,
                            plannedRemainingMinutes: plannedRemaining,
                            projectedMinutes: projected,
@@ -475,10 +521,10 @@ enum ContractHoursBalance {
 
     // MARK: Distribution (106.6)
 
-    /// Les 8 dernières semaines finies, entières et suivies, sans session à confirmer.
+    /// Les 8 dernières semaines finies, entières et suivies, sans congé ni session à confirmer.
     static func distribution(weeks: [WeekBalance]) -> HoursDistribution? {
         var eligible: [WeekBalance] = weeks.filter { (w: WeekBalance) -> Bool in
-            return w.isComplete && w.isComparable
+            return w.isComplete && w.isComparable && w.leaveDays == 0
         }
         if eligible.count > 8 {
             eligible = Array(eligible.suffix(8))
@@ -536,16 +582,20 @@ enum ContractHoursBalance {
         let delta: Int = week.projectedMinutes - week.quotaMinutes
         if delta == 0 { return [.nothingToChange] }
         if delta > 0 { return [.explainOver(minutes: delta)] }
-        if week.remainingDays > 0 {
+        if week.remainingDays > 0 && !week.isLackExcused {
             return [.placeMissing(minutes: -delta, days: week.remainingDays)]
         }
         return []
     }
 
-    /// Répartition égale arrondie à la minute supérieure : 540 min sur 3 jours = 180 min par jour.
-    static func evenSplitMinutes(missing: Int, days: Int) -> Int {
-        if days <= 0 || missing <= 0 { return 0 }
-        return (missing + days - 1) / days
+    /// Créneaux de ta durée habituelle pour faire ce qui manque. Nil s'ils ne tiennent pas dans les jours restants, ou s'ils sont
+    /// trop loin de ton habitude pour être crédibles.
+    static func usualShifts(missing: Int, days: Int, usualDayMinutes: Int?) -> (count: Int, minutes: Int)? {
+        guard let usual = usualDayMinutes, usual > 0, missing > 0 else { return nil }
+        let count: Int = max(1, Int((Double(missing) / Double(usual)).rounded()))
+        let each: Int = (missing + count - 1) / count
+        if count > days || each * 2 < usual || each * 2 > usual * 3 { return nil }
+        return (count, each)
     }
 }
 
@@ -582,7 +632,16 @@ enum ContractHoursText {
         case .over: return "Au-dessus du contrat"
         case .inProgress: return "En cours"
         case .toConfirm: return "À confirmer"
+        case .excused: return "Congé ou semaine incomplète"
         }
+    }
+
+    /// Ce qui manque au planning, en créneaux comme les tiens. Nil quand « Reste » dit déjà tout.
+    static func placeMissing(minutes: Int, days: Int, hasPlanning: Bool, usualDayMinutes: Int?) -> String? {
+        let shifts: String? = ContractHoursBalance.usualShifts(missing: minutes, days: days, usualDayMinutes: usualDayMinutes)
+            .map { $0.count == 1 ? "un créneau" : "\($0.count) créneaux de \(hours($0.minutes)) environ" }
+        if hasPlanning { return "Il manque \(hours(minutes)) au planning" + (shifts.map { ", soit \($0)." } ?? ".") }
+        return shifts.map { "Soit \($0)." }
     }
 
     /// 106.3 : la phrase claire de la semaine.
@@ -590,6 +649,9 @@ enum ContractHoursText {
         let q: String = hours(w.quotaMinutes)
         if w.status == .toConfirm {
             return "Des sessions sont à confirmer : le total de la semaine n'est pas définitif."
+        }
+        if w.status == .excused {
+            return w.leaveDays > 0 ? "\(hours(w.projectedMinutes)), semaine avec congé." : "\(hours(w.projectedMinutes)), semaine incomplète."
         }
         let delta: Int = w.projectedMinutes - w.quotaMinutes
         if w.isComplete {

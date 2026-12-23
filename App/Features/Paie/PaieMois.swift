@@ -7,6 +7,8 @@ struct PaieMois {
     let context: PaieRulesContext
     let detail: PayDetailResult
     let curve: PayCumulativeCurve
+    /// Heures de congé payé comprises dans le mois.
+    let paidLeaveSeconds: Int
 
     /// Net avec les créneaux encore prévus, nil sans planning.
     var projectedNetCents: Int? { return curve.projectedCents.last }
@@ -22,7 +24,15 @@ struct PaieMois {
                         monthStart: Date, base: CalculationBase, netRatio: Double, now: Date, calendar: Calendar) -> PaieMois {
         let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
         let context: PaieRulesContext = PaieRulesContext.load(contract: contract)
-        let inputs: [PaySessionInput] = PaieData.inputs(sessions: sessions, contract: contract)
+        let worked: [PaySessionInput] = PaieData.inputs(sessions: sessions, contract: contract)
+        let leaves: [LeaveFact] = PaieMois.leaves(contract)
+        let paidLeave: [PaySessionInput] = PaieData.paidLeave(shifts: shifts.map { (s: PlannedShift) -> ShiftFact in
+            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, employerID: s.employerUID)
+        }, leaves: leaves, sessions: worked, contract: contract, now: now)
+        let inputs: [PaySessionInput] = worked + paidLeave
+        let monthEnd: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
+        let leaveSeconds: Int = paidLeave.filter { $0.start >= monthStart && $0.start < monthEnd }
+            .reduce(0) { $0 + Int(($1.end ?? $1.start).timeIntervalSince($1.start)) }
         let rates: [PayRateEntry] = PaieData.rateEntries(contract: contract, payRates: payRates)
         let ratio: Decimal = PayMath.decimal(PayPreferences.clampedRatio(netRatio))
 
@@ -35,21 +45,26 @@ struct PaieMois {
         let real: PayDetailResult = detail(inputs)
         var projection: PayDetailResult? = nil
         if calendar.isDate(monthStart, equalTo: now, toGranularity: .month) {
-            let coming: [PaySessionInput] = planned(shifts, contract: contract, now: now)
+            let coming: [PaySessionInput] = planned(shifts, contract: contract, leaves: leaves, now: now)
             if !coming.isEmpty { projection = detail(inputs + coming) }
         }
         let curve: PayCumulativeCurve = PayDailyCumulative.curve(detail: real, projection: projection, monthStart: monthStart,
                                                                  today: now, calendar: calendar)
-        return PaieMois(contract: contract, context: context, detail: real, curve: curve)
+        return PaieMois(contract: contract, context: context, detail: real, curve: curve, paidLeaveSeconds: leaveSeconds)
+    }
+
+    /// Congés de cet employeur, ou sans employeur précisé.
+    private static func leaves(_ contract: Contract) -> [LeaveFact] {
+        let entries: [LeaveEntry] = (try? contract.modelContext?.fetch(FetchDescriptor<LeaveEntry>())) ?? []
+        return entries.filter { $0.employerUID == nil || $0.employerUID == contract.employer?.uid }.map { (l: LeaveEntry) -> LeaveFact in
+            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
+        }
     }
 
     /// Créneaux de taf à venir de cet employeur, ou sans employeur précisé, hors jours sans paie (maladie, sans solde).
-    private static func planned(_ shifts: [PlannedShift], contract: Contract, now: Date) -> [PaySessionInput] {
+    private static func planned(_ shifts: [PlannedShift], contract: Contract, leaves: [LeaveFact], now: Date) -> [PaySessionInput] {
         let employerUID: UUID? = contract.employer?.uid
-        let entries: [LeaveEntry] = (try? contract.modelContext?.fetch(FetchDescriptor<LeaveEntry>())) ?? []
-        let away: [LeaveFact] = ArgentJob.withoutPay(entries.map { (l: LeaveEntry) -> LeaveFact in
-            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
-        })
+        let away: [LeaveFact] = ArgentJob.withoutPay(leaves)
         return shifts
             .filter { (s: PlannedShift) -> Bool in
                 s.activity == .work && s.start > now && s.end > s.start && (s.employerUID == nil || s.employerUID == employerUID)

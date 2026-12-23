@@ -13,14 +13,8 @@ enum PlannedWorkReview {
         guard let earliest = calendar.date(byAdding: .day, value: -7, to: today),
               shift.activity == .work, shift.start >= earliest, shift.end <= today,
               shift.end > shift.start,
+              // Un férié prévu au planning est un jour de taf comme un autre : la question se pose aussi.
               !leaveDays.contains(where: { $0.start < shift.end && $0.end > shift.start }) else { return [] }
-
-        let lastDay = calendar.startOfDay(for: shift.end.addingTimeInterval(-1))
-        for date in [calendar.startOfDay(for: shift.start), lastDay] {
-            let civil = calendar.dateComponents([.year, .month, .day], from: date)
-            if FrenchHolidays.isHoliday(year: civil.year ?? 0, month: civil.month ?? 0, day: civil.day ?? 0,
-                                       scope: PackHolidayRule.scopeAll, calendar: calendar) { return [] }
-        }
 
         let occupied: [DateInterval] = sessions.compactMap { session in
             let start = max(session.start, shift.start)

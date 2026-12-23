@@ -13,7 +13,7 @@ final class PlannedWorkReviewTests: XCTestCase {
                                                         now: nov17(8, 0), calendar: TestCalendar.utc))
     }
 
-    func testLeaveAndHolidaySuppressTheReviewPrompt() {
+    func testLeaveSuppressesTheReviewPromptButAPlannedHolidayDoesNot() {
         let start = nov16(8, 0)
         let shift = PlanSlot(id: UUID(), start: start, end: nov16(12, 0), activity: .work)
         let leave = DateInterval(start: nov16(0, 0), end: nov17(0, 0))
@@ -22,8 +22,8 @@ final class PlannedWorkReviewTests: XCTestCase {
         let holidayStart = makeDate(TestCalendar.utc, 2026, 11, 11, 8, 0)
         let holidayShift = PlanSlot(id: UUID(), start: holidayStart,
                                     end: holidayStart.addingTimeInterval(4 * 3600), activity: .work)
-        XCTAssertFalse(PlannedWorkReview.hasUnloggedWork(holidayShift, sessions: [], leaveDays: [],
-                                                        now: nov16(8, 0), calendar: TestCalendar.utc))
+        XCTAssertTrue(PlannedWorkReview.hasUnloggedWork(holidayShift, sessions: [], leaveDays: [],
+                                                       now: nov16(8, 0), calendar: TestCalendar.utc))
     }
 
     func testPartialShiftOffersOnlyTheUncoveredHoursAndIgnoresShortBreaks() {

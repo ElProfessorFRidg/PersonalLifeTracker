@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Mon contrat : tes heures tombent sur deux ou trois jours, l'app raisonne comme ça. Fini « 1 h 48 par jour sur 5 jours » et les 13 h coupées en morceaux : « Il manque 9 h au planning, soit 2 créneaux de 4 h 30 environ », d'après tes vrais créneaux.
+- Congé ou maladie : les heures des créneaux tombés dessus ne sont plus réclamées. Accueil, Planning, Mon contrat, Stats, semaines creuses, Bilans, Demande-moi et l'alerte d'heures suivent la même règle.
+- Paie : un congé payé reste compté une fois le jour passé, avec sa ligne « Dont congé payé ». Des heures notées sans lieu sont payées par ton seul employeur au lieu d'être oubliées.
+- Fiche de paie : l'app voit si tu es payé pareil chaque mois ou selon tes heures, et compare avec la bonne base. 13 h par semaine font 56 h 20 par mois, en février comme en mars.
+- Fin de mois sans planning : seuls tes jours habituels comptent, au lieu d'un petit bout de chaque jour.
+- Moyennes : Demande-moi et « Comparaison avec ton passé » ne prennent que des semaines entières et notées, sans les semaines vides ni les congés.
+- Jour férié avec un créneau prévu : l'app te demande aussi si tu y étais.
+- Bac en approche : « Encore possible » tient compte du temps qu'il reste vraiment d'ici dimanche soir.
 - Planning : un créneau déjà passé que tu ajoutes (à la main, en photo, par message) compte tout de suite comme fait. Tu le modifies ou le supprimes, tes heures suivent. Une session que tu as corrigée toi-même ne bouge plus.
 - Planning : un créneau passé sans rien de noté a son bouton « C'est fait » sous les heures.
 - Mon contrat : plus de « 0 h sur 5 h 34 » ni de « -13 h » sur des semaines vides. Rien de noté s'affiche comme ça, avec un accès pour ajouter le planning. La moyenne et les compteurs ne prennent que les semaines entières et suivies, et Stats suit la même règle.

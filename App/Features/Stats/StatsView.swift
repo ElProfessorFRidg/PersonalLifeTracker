@@ -31,6 +31,7 @@ struct StatsView: View {
     @Query(sort: \Contract.startDate, order: .reverse) private var contracts: [Contract]
     @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
+    @Query(sort: \LeaveEntry.startDay) private var leaves: [LeaveEntry]
     @AppStorage(PayPreferences.Key.netRatio) private var netRatio: Double = PayPreferences.defaultNetRatio
     @AppStorage(PayPreferences.Key.hideAmounts) private var hideAmounts: Bool = false
 
@@ -112,27 +113,36 @@ struct StatsView: View {
         let day: Date = min(now, lastDay)
         let current: Contract? = activity == .work ? contract(on: day) : nil
         let employerUID: UUID? = current?.employer?.uid
+        let away: [LeaveFact] = leaves.map { (l: LeaveEntry) -> LeaveFact in
+            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
+        }
         let facts: [ShiftFact] = shifts
-            .filter { (s: PlannedShift) -> Bool in
-                if s.end <= now || s.start >= r.end { return false }
-                // Taf d'un autre employeur : pas dans ce contrat.
-                if current == nil || s.employerUID == nil { return true }
-                return s.employerUID == employerUID
-            }
+            .filter { (s: PlannedShift) -> Bool in s.end > r.start && s.start < r.end }
             .map { (s: PlannedShift) -> ShiftFact in
-                ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity)
+                ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, employerID: s.employerUID)
             }
-        let remaining: [Int] = StatsWeekPlan.remaining(days: r.days.map { $0.day }, shifts: facts, activity: activity, now: now, calendar: calendar)
+            .filter { (s: ShiftFact) -> Bool in
+                // Taf d'un autre employeur : pas dans ce contrat.
+                return activity != .work || current == nil || s.employerID == nil || s.employerID == employerUID
+            }
+        let coming: [ShiftFact] = facts.filter { !PlanningWeekRules.isOnLeave($0, leaves: away, calendar: calendar) }
+        let remaining: [Int] = StatsWeekPlan.remaining(days: r.days.map { $0.day }, shifts: coming, activity: activity, now: now, calendar: calendar)
         let done: Int = activity == .work ? r.workSeconds : r.studySeconds
-        let target: Int? = quota(current, week: DateInterval(start: r.start, end: r.end), doneSeconds: done, now: now)
-        return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: target)
-    }
-
-    /// Même quota que Mon contrat : rien à comparer sur une semaine finie vide ou coupée par le contrat.
-    private func quota(_ contract: Contract?, week: DateInterval, doneSeconds: Int, now: Date) -> Int? {
-        guard let c = contract, c.weeklyHours > 0 else { return nil }
-        let input: HoursContractInput = HoursContractInput(weeklyMinutes: Int((c.weeklyHours * 60).rounded()), start: c.startDate, end: c.endDate)
-        return ContractHoursBalance.quota(contract: input, week: week, doneMinutes: doneSeconds / 60, now: now, calendar: calendar).map { $0 * 60 }
+        guard activity == .work, let contract = current, contract.weeklyHours > 0 else {
+            return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: nil)
+        }
+        // Même quota que Mon contrat.
+        let input: HoursContractInput = HoursContractInput(weeklyMinutes: Int((contract.weeklyHours * 60).rounded()),
+                                                           start: contract.startDate, end: contract.endDate)
+        let days: [HoursSessionInput] = r.days.filter { $0.workSeconds > 0 }.map { (d: StatsDay) -> HoursSessionInput in
+            HoursSessionInput(start: d.day, end: d.day.addingTimeInterval(60), minutes: d.workSeconds / 60)
+        }
+        let leave: HoursLeave = ContractHoursInputs.split(shifts: facts, leaves: away, employerID: employerUID, calendar: calendar).leave
+        let target: HoursWeekTarget? = ContractHoursBalance.target(contract: input, week: DateInterval(start: r.start, end: r.end), sessions: days,
+                                                                   leave: leave, now: now, calendar: calendar)
+        // Ce qui est prévu compte aussi : la semaine n'est courte que s'il manque encore des heures une fois le planning fait.
+        return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: target.map { $0.minutes * 60 },
+                             isLackExcused: target?.isLackExcused ?? false)
     }
 
     /// Le mois de paie, nil sans module, contrat ou taux.

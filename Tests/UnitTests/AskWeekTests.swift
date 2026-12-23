@@ -21,6 +21,32 @@ final class AskWeekTests: XCTestCase {
         XCTAssertEqual(ask("combien d'heures dans mon contrat"), "12 h 00 par semaine dans ton contrat.")
     }
 
+    /// 4 h de congé jeudi, posées sur un créneau : 8 h attendues au lieu de 12. Une semaine entière de congé n'attend rien.
+    func testLeaveIsNotLeftToDo() {
+        func ask(_ from: Date, _ to: Date) -> String {
+            var facts: AppFacts = AppFacts()
+            facts.contracts = [ContractFact(start: at(1, 0), weeklyHours: 12)]
+            facts.sessions = [SessionFact(start: at(17, 14), end: at(17, 18))]
+            facts.shifts = [ShiftFact(start: at(19, 9), end: at(19, 13))]
+            facts.leaves = [LeaveFact(startDay: from, endDay: to)]
+            return AskRules.answer("il me reste combien d'heures dans mon contrat cette semaine", facts: facts, now: at(18, 12), calendar: cal, money: { "\($0)" }).text
+        }
+        XCTAssertEqual(ask(at(19, 0), at(19, 0)), "Encore 4 h 00 sur 8 h 00 cette semaine.")
+        XCTAssertEqual(ask(at(20, 0), at(20, 0)), "4 h 00 faites sur 12 h 00 cette semaine, mais elle est incomplète.")
+    }
+
+    /// 8 h et 4 h sur deux semaines notées : 6 h par semaine. Les six semaines vides et celle en congé ne font pas baisser la moyenne.
+    func testAverageOnlyCountsNotedWeeks() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(start: at(7, 10), end: at(7, 18)), SessionFact(start: at(14, 14), end: at(14, 18))]
+        func answer() -> AskAnswer { return AskRules.answer("je bosse combien en moyenne par semaine", facts: facts, now: at(18, 12), calendar: cal, money: { "\($0)" }) }
+        XCTAssertEqual(answer().text, "6 h 00 par semaine en moyenne.")
+        XCTAssertEqual(answer().basis, "Sur 2 semaines notées, deux mois au plus.")
+        facts.leaves = [LeaveFact(startDay: at(12, 0), endDay: at(12, 0))]
+        XCTAssertEqual(answer().text, "8 h 00 par semaine en moyenne.")
+        XCTAssertEqual(answer().basis, "Sur une seule semaine notée.")
+    }
+
     func testTheBusiestDay() {
         XCTAssertEqual(ask("quel jour j'ai le plus bossé"), "Samedi 7 novembre, 8 h 00.")
     }

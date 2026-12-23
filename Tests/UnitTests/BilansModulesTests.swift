@@ -51,14 +51,16 @@ final class BilansModulesTests: XCTestCase {
         XCTAssertEqual(BilansStats.level(minutes: 480), 4)
     }
 
-    func testMonthComparisonNeedsTwoPastMonths() {
-        var f = facts([work(day(5, 9, month: 10), day(5, 13, month: 10)), work(day(5, 9), day(5, 15))])
-        XCTAssertNil(BilansStats.monthComparison(facts: f, activity: .work, now: day(10, 0), calendar: cal))
-        f.sessions.insert(work(day(7, 9, month: 9), day(7, 13, month: 9)), at: 0)
-        let c = BilansStats.monthComparison(facts: f, activity: .work, now: day(10, 0), calendar: cal)
-        XCTAssertEqual(c?.current, 360)
-        XCTAssertEqual(c?.average, 240)
-        XCTAssertEqual(c?.percent, 50)
+    /// Des semaines entières : 4 h chaque samedi avant, 6 h depuis. La semaine en cours, une semaine vide et une en congé ne comptent pas.
+    func testComparisonUsesWholeWeeks() {
+        // Lundi 30 novembre. Samedis des 4 dernières semaines : 7, 14, 21, 28 novembre. Avant : 10, 17, 24, 31 octobre.
+        var f = facts([10, 17, 24, 31].map { work(day($0, 9, month: 10), day($0, 13, month: 10)) } + [7, 14, 28].map { work(day($0, 9), day($0, 15)) })
+        let now: Date = day(30, 20)
+        f.sessions.append(work(day(30, 8), day(30, 9)))
+        let c = BilansStats.weekComparison(facts: f, activity: .work, now: now, calendar: cal)
+        XCTAssertEqual(c, BLComparison(current: 360, average: 240, periods: 4, percent: 50, topWeekday: 6))
+        f.leaves = [LeaveFact(startDay: day(20, 0, month: 10), endDay: day(20, 0, month: 10))]
+        XCTAssertNil(BilansStats.weekComparison(facts: f, activity: .work, now: now, calendar: cal))
     }
 
     func testNextBlock() {

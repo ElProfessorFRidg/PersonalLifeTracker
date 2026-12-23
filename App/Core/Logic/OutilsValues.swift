@@ -24,29 +24,23 @@ enum OutilsValues {
     /// Heures du contrat cette semaine : fait sur quota. Les sessions à confirmer sont dites, jamais comptées. Nil sans contrat en cours.
     static func contractHours(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         guard let contract = facts.contract(on: now, calendar: calendar), contract.weeklyHours > 0 else { return nil }
-        let sessions: [HoursSessionInput] = facts.sessions.filter { $0.activity == .work }.map { (s: SessionFact) -> HoursSessionInput in
-            let kept = SessionDurations.worked(base: facts.base, start: s.start, end: s.end, chosenStart: s.chosenStart,
-                                               chosenEnd: s.chosenEnd, unpaid: s.unpaid, now: now, calendar: calendar)
-            return HoursSessionInput(start: s.start, end: s.end, minutes: kept.isProvisional ? nil : kept.seconds / 60, isConfirmed: s.isConfirmed)
-        }
-        let planned: [HoursPlannedShift] = facts.shifts
-            .filter { $0.activity == .work && ($0.employerID == nil || $0.employerID == contract.employerID) }
-            .filter { !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar) }
-            .map { HoursPlannedShift(start: $0.start, end: $0.end) }
-        let input: HoursContractInput = HoursContractInput(weeklyMinutes: Int((contract.weeklyHours * 60).rounded()), start: contract.start, end: contract.end)
-        let report: ContractHoursReport = ContractHoursBalance.report(contract: input, sessions: sessions, planned: planned,
-                                                                     today: now, rule: .unknown, calendar: calendar)
+        let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, employerID: contract.employerID, calendar: calendar)
+        let report: ContractHoursReport = ContractHoursBalance.report(
+            contract: ContractHoursInputs.contract(contract),
+            sessions: ContractHoursInputs.sessions(facts.sessions, base: facts.base, now: now, calendar: calendar),
+            planned: parts.planned, leave: parts.leave, today: now, rule: .unknown, calendar: calendar)
         guard let week = report.current else { return nil }
         let waiting: String = week.pendingCount == 0 ? "" : ", \(week.pendingCount) à confirmer"
-        return OutilsValue(text: ContractHoursText.hours(week.doneMinutes), caption: "sur \(ContractHoursText.hours(week.quotaMinutes))\(waiting)",
+        let target: String = week.quotaMinutes > 0 ? "sur \(ContractHoursText.hours(week.quotaMinutes))" : "en congé"
+        return OutilsValue(text: ContractHoursText.hours(week.doneMinutes), caption: target + waiting,
                            activity: .work, done: Double(week.doneMinutes), planned: Double(week.plannedRemainingMinutes),
-                           target: Double(week.quotaMinutes))
+                           target: week.quotaMinutes > 0 ? Double(week.quotaMinutes) : nil)
     }
 
     /// Net estimé du mois, même calcul que l'écran Paie. Nil sans taux ou sans heures.
     static func pay(facts: AppFacts, config: ArgentConfig, job: ArgentJob, now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
         if !job.hasRate { return nil }
-        let estimate: ArgentEstimate = ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: facts.base,
+        let estimate: ArgentEstimate = ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: facts.base,
                                                               interval: FactPeriods.month(now, calendar: calendar), now: now, calendar: calendar)
         if estimate.seconds == 0 { return nil }
         return OutilsValue(text: "≈ \(money(PayMath.units(fromCents: estimate.netCents)))", caption: "net ce mois", activity: .work)

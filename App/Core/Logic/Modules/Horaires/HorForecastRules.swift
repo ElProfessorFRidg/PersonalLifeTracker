@@ -93,12 +93,16 @@ struct HorLowWeek: Equatable, Identifiable {
     let targetMinutes: Int
     let plannedMinutes: Int
     let leaveDays: Int
+    /// Heures des créneaux tombés sur un congé, en plus de `plannedMinutes`.
+    var leaveMinutes: Int = 0
     let blockedDays: Int
     let contractEnded: Bool
-    var hasPlanning: Bool { return plannedMinutes > 0 }
-    /// Manque estimé : quota moins prévu moins congés (un cinquième du quota par jour de semaine posé).
+    var hasPlanning: Bool { return plannedMinutes + leaveMinutes > 0 }
+    /// Congé sans créneau prévu : on ne sait pas combien d'heures il retire, donc on n'annonce pas de manque.
+    var isLackExcused: Bool { return leaveDays > 0 && leaveMinutes == 0 && plannedMinutes < targetMinutes }
+    /// Manque estimé : quota moins prévu, moins les vraies heures des créneaux en congé.
     var shortfallMinutes: Int {
-        return max(0, targetMinutes - plannedMinutes - targetMinutes * min(leaveDays, 5) / 5)
+        return isLackExcused ? 0 : max(0, targetMinutes - plannedMinutes - leaveMinutes)
     }
 }
 
@@ -110,17 +114,23 @@ enum HorLowRules {
             let week: Date = PlanningRules.shiftWeek(monday, by: offset, calendar: calendar)
             let contract: ContractFact? = facts.contract(on: week, calendar: calendar)
             let days: [Date] = PlanningRules.days(ofWeekStarting: week, calendar: calendar)
-            let leave: Int = days.prefix(5).filter { (day: Date) -> Bool in
-                return facts.leaves.contains { PlanningRules.leaveCovers(day: day, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }
-            }.count
+            let parts = ContractHoursInputs.split(shifts: facts.shifts(in: FactPeriods.week(week, calendar: calendar), activity: .work),
+                                                  leaves: facts.leaves, employerID: contract?.employerID, calendar: calendar)
+            let leave: Int = days.filter { (day: Date) -> Bool in parts.leave.days.contains(where: { $0.start <= day && $0.end > day }) }.count
             let blocked: Int = days.filter { (day: Date) -> Bool in
                 let next: Date = calendar.date(byAdding: .day, value: 1, to: day) ?? day
                 return !HorBlockedRules.blocks(blocks, touching: day, end: next, hardOnly: false, calendar: calendar).isEmpty
             }.count
             result.append(HorLowWeek(monday: week, targetMinutes: Int(((contract?.weeklyHours ?? 0) * 60).rounded()),
-                                     plannedMinutes: HorLoadRules.load(shifts: facts.shifts(in: FactPeriods.week(week, calendar: calendar), activity: .work), monday: week, calendar: calendar).total,
-                                     leaveDays: leave, blockedDays: blocked, contractEnded: contract == nil))
+                                     plannedMinutes: minutes(parts.planned, week: week, calendar: calendar), leaveDays: leave,
+                                     leaveMinutes: minutes(parts.leave.shifts, week: week, calendar: calendar), blockedDays: blocked,
+                                     contractEnded: contract == nil))
         }
         return result
+    }
+
+    private static func minutes(_ shifts: [HoursPlannedShift], week: Date, calendar: Calendar) -> Int {
+        let facts: [ShiftFact] = shifts.map { ShiftFact(start: $0.start, end: $0.end) }
+        return HorLoadRules.load(shifts: facts, monday: week, calendar: calendar).total
     }
 }

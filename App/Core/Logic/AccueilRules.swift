@@ -28,8 +28,10 @@ struct AccueilWeek: Equatable {
     let doneMinutes: Int
     /// Reste prévu au planning, en plus du fait.
     let plannedMinutes: Int
-    /// Nil sans contrat en cours.
+    /// Nil sans contrat en cours, ou en congé toute la semaine.
     let quotaMinutes: Int?
+    /// Congé, ou contrat qui finit cette semaine : ce qui manque ne « reste » pas à faire.
+    var isLackExcused: Bool = false
 
     /// Ce que le total prévu ajoute au contrat, 0 s'il tient dedans.
     var overMinutes: Int {
@@ -41,6 +43,7 @@ struct AccueilWeek: Equatable {
     var gapText: String? {
         guard let quota = quotaMinutes else { return nil }
         if overMinutes > 0 { return "dépasse de \(ContractHoursText.hours(overMinutes))" }
+        if isLackExcused { return nil }
         return quota > doneMinutes ? "reste \(ContractHoursText.hours(quota - doneMinutes))" : nil
     }
 }
@@ -169,23 +172,17 @@ enum AccueilRules {
     static func week(facts: AppFacts, confirmed: [DaySessionInput], now: Date, calendar: Calendar) -> AccueilWeek {
         if let contract = facts.contract(on: now, calendar: calendar), contract.weeklyHours > 0 {
             let period: DateInterval = FactPeriods.week(now, calendar: calendar)
-            let sessions: [HoursSessionInput] = facts.sessions
-                .filter { $0.activity == .work && $0.overlaps(period, now: now) }
-                .map { (s: SessionFact) -> HoursSessionInput in
-                    let kept = SessionDurations.worked(base: facts.base, start: s.start, end: s.end, chosenStart: s.chosenStart,
-                                                       chosenEnd: s.chosenEnd, unpaid: s.unpaid, now: now, calendar: calendar)
-                    return HoursSessionInput(start: s.start, end: s.end, minutes: kept.isProvisional ? nil : kept.seconds / 60,
-                                             isConfirmed: s.isConfirmed)
-                }
-            let planned: [HoursPlannedShift] = facts.shifts
-                .filter { $0.activity == .work && ($0.employerID == nil || $0.employerID == contract.employerID) && $0.end > period.start }
-                .map { HoursPlannedShift(start: $0.start, end: $0.end) }
-            let input: HoursContractInput = HoursContractInput(weeklyMinutes: Int((contract.weeklyHours * 60).rounded()),
-                                                               start: contract.start, end: contract.end)
-            let report: ContractHoursReport = ContractHoursBalance.report(contract: input, sessions: sessions, planned: planned,
-                                                                         today: now, rule: .unknown, calendar: calendar)
+            let sessions: [HoursSessionInput] = ContractHoursInputs.sessions(facts.sessions.filter { $0.overlaps(period, now: now) },
+                                                                             base: facts.base, now: now, calendar: calendar)
+            let parts = ContractHoursInputs.split(shifts: facts.shifts.filter { $0.end > period.start }, leaves: facts.leaves,
+                                                  employerID: contract.employerID, calendar: calendar)
+            let report: ContractHoursReport = ContractHoursBalance.report(contract: ContractHoursInputs.contract(contract), sessions: sessions,
+                                                                         planned: parts.planned, leave: parts.leave, today: now, rule: .unknown,
+                                                                         calendar: calendar)
             if let week = report.current {
-                return AccueilWeek(doneMinutes: week.doneMinutes, plannedMinutes: week.plannedRemainingMinutes, quotaMinutes: week.quotaMinutes)
+                // Semaine entière de congé : rien n'est attendu.
+                return AccueilWeek(doneMinutes: week.doneMinutes, plannedMinutes: week.plannedRemainingMinutes,
+                                   quotaMinutes: week.quotaMinutes > 0 ? week.quotaMinutes : nil, isLackExcused: week.isLackExcused)
             }
         }
         let total: StatsResult = StatsAggregator.aggregate(period: .week, reference: now, inputs: confirmed, base: facts.base,

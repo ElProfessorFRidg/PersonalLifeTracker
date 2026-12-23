@@ -353,6 +353,9 @@ struct PaiePage<Top: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Modifier la base")
+        if mois.paidLeaveSeconds > 0 {
+            PLTTicketLine(label: "Dont congé payé", value: Formatting.duration(seconds: mois.paidLeaveSeconds))
+        }
         ForEach(0..<r.rateLines.count, id: \.self) { i in
             let line: PayRateLine = r.rateLines[i]
             NavigationLink {

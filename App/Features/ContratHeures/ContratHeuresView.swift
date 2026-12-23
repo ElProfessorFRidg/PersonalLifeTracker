@@ -130,17 +130,12 @@ private struct ContractHoursBody: View {
             .filter { (s: WorkSession) -> Bool in s.activity == .work }
             .map { (s: WorkSession) -> HoursSessionInput in input(s) }
         let c: HoursContractInput = HoursContractInput(weeklyMinutes: weeklyMinutes, start: contract.startDate, end: contract.endDate)
-        // Créneaux de taf de cet employeur, ou sans employeur précisé, hors jours de congé : les mêmes que dans le Planning.
-        let away: [LeaveFact] = leaves.map { (l: LeaveEntry) -> LeaveFact in
-            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
-        }
-        let planned: [HoursPlannedShift] = shifts
-            .filter { (s: PlannedShift) -> Bool in
-                s.activity == .work && s.end > s.start && (s.employerUID == nil || s.employerUID == employer.uid)
-                    && !PlanningWeekRules.isOnLeave(ShiftFact(start: s.start, end: s.end, employerID: s.employerUID), leaves: away, calendar: calendar)
-            }
-            .map { (s: PlannedShift) -> HoursPlannedShift in HoursPlannedShift(start: s.start, end: s.end) }
-        return ContractHoursBalance.report(contract: c, sessions: inputs, planned: planned,
+        let parts = ContractHoursInputs.split(
+            shifts: shifts.map { (s: PlannedShift) -> ShiftFact in ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, employerID: s.employerUID) },
+            leaves: leaves.map { (l: LeaveEntry) -> LeaveFact in
+                LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
+            }, employerID: employer.uid, calendar: calendar)
+        return ContractHoursBalance.report(contract: c, sessions: inputs, planned: parts.planned, leave: parts.leave,
                                            today: now, rule: rule, trackedSince: inputs.map { $0.start }.min() ?? now, calendar: calendar)
     }
 
@@ -197,9 +192,9 @@ private struct ContractHoursBody: View {
         } else if let w = rep.current {
             PLTHeroCaption(weekLine(w))
             SemaineCadran(plan: StatsWeekPlan(doneSeconds: w.doneMinutes * 60, remainingByDay: [w.plannedRemainingMinutes * 60],
-                                              targetSeconds: w.quotaMinutes * 60),
+                                              targetSeconds: w.quotaMinutes > 0 ? w.quotaMinutes * 60 : nil, isLackExcused: w.isLackExcused),
                           isFinished: w.isComplete)
-            if let advice = adviceText(w) { PLTHeroCaption(advice) }
+            if let advice = adviceText(w, usualDayMinutes: rep.usualDayMinutes) { PLTHeroCaption(advice) }
         } else {
             ReponseHero(label: employer.name, value: "Contrat terminé", note: contract.endDate.map { "Le \(EmploiFormat.date($0))" })
         }
@@ -265,9 +260,8 @@ private struct ContractHoursBody: View {
         if w.pendingCount > 0 {
             parts.append("\(DonneesText.plural(w.pendingCount, "session", "sessions")) à confirmer, hors total.")
         }
-        if w.isPartial {
-            parts.append("Semaine incomplète : quota réduit aux jours couverts, à vérifier.")
-        }
+        if w.leaveMinutes > 0 { parts.append("\(ContractHoursText.hours(w.leaveMinutes)) de congé, retirées du contrat.") }
+        if w.isPartial, let end = contract.endDate { parts.append("Contrat jusqu'au \(EmploiFormat.date(end)).") }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
@@ -296,8 +290,8 @@ private struct ContractHoursBody: View {
 
     // MARK: Répartir ou vérifier (106.3, 106.5, 106.7)
 
-    /// Une seule phrase utile : comment répartir ce qui reste, ou ce qu'il faut vérifier au-delà du contrat.
-    private func adviceText(_ w: WeekBalance) -> String? {
+    /// Une seule phrase utile : les créneaux qui manquent, ou ce qu'il faut vérifier au-delà du contrat.
+    private func adviceText(_ w: WeekBalance, usualDayMinutes: Int?) -> String? {
         guard let first = ContractHoursBalance.suggestions(for: w).first else { return nil }
         switch first {
         case .nothingToChange:
@@ -305,9 +299,8 @@ private struct ContractHoursBody: View {
         case .explainOver:
             return "Majoration à vérifier."
         case .placeMissing(let minutes, let days):
-            let perDay: Int = ContractHoursBalance.evenSplitMinutes(missing: minutes, days: days)
-            let span: String = DonneesText.plural(days, "jour", "jours")
-            return "Environ \(ContractHoursText.hours(perDay)) par jour sur \(span), aujourd'hui compris."
+            return ContractHoursText.placeMissing(minutes: minutes, days: days, hasPlanning: w.plannedRemainingMinutes > 0,
+                                                  usualDayMinutes: usualDayMinutes)
         }
     }
 
@@ -380,28 +373,25 @@ private struct ContractHoursBody: View {
 
     /// Une semaine sans rien de noté ou coupée par le contrat n'est pas comparée au quota.
     private func historyDetail(_ w: WeekBalance) -> String {
-        if w.isUntracked { return isAway(w) ? "En congé" : "Rien de noté" }
+        if w.isUntracked { return w.leaveDays > 0 ? "En congé" : "Rien de noté" }
         let done: String = ContractHoursText.hours(w.doneMinutes)
-        return w.isPartial ? "\(done), semaine incomplète" : "\(done) sur \(ContractHoursText.hours(w.quotaMinutes))"
-    }
-
-    private func isAway(_ w: WeekBalance) -> Bool {
-        return leaves.contains { (l: LeaveEntry) -> Bool in
-            l.startDay < w.weekEnd && l.endDay >= w.weekStart && (l.employerUID == nil || l.employerUID == employer.uid)
-        }
+        if w.isPartial { return "\(done), semaine incomplète" }
+        if w.isLackExcused { return "\(done), semaine avec congé" }
+        let total: String = "\(done) sur \(ContractHoursText.hours(w.quotaMinutes))"
+        return w.leaveMinutes > 0 ? "\(total), \(ContractHoursText.hours(w.leaveMinutes)) de congé" : total
     }
 
     @ViewBuilder
     private func historyRow(_ w: WeekBalance, isLast: Bool) -> some View {
         let title: String = "S\(w.isoWeek), \(rangeText(w))"
-        if w.isUntracked && !isAway(w) {
+        if w.isUntracked && w.leaveDays == 0 {
             NavigationLink {
                 PlanningImportView(week: w.weekStart)
             } label: {
                 PLTRow(title: title, subtitle: historyDetail(w), value: "Ajouter", showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.plain)
-        } else if w.isUntracked || w.isPartial {
+        } else if w.isUntracked || w.isPartial || w.isLackExcused {
             PLTRow(title: title, subtitle: historyDetail(w), showsSeparator: !isLast)
         } else {
             PLTRow(title: title, subtitle: historyDetail(w), value: deltaText(w), showsSeparator: !isLast)
@@ -441,8 +431,8 @@ private struct ContractHoursBody: View {
                 Text(overText(d))
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
-                if finished.contains(where: { (w: WeekBalance) -> Bool in w.isPartial || w.isUntracked }) {
-                    Text("Moyenne sans les semaines vides ou incomplètes.")
+                if finished.contains(where: { (w: WeekBalance) -> Bool in w.isPartial || w.isUntracked || w.leaveDays > 0 }) {
+                    Text("Moyenne sans les semaines vides, incomplètes ou en congé.")
                         .font(.footnote)
                         .foregroundStyle(palette.textSecondary)
                 }

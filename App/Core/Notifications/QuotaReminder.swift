@@ -8,8 +8,15 @@ enum QuotaReminder {
     static func list(facts: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {
         guard ModuleFlag.isEnabled(moduleID), facts.running?.activity == .work,
               let contract = facts.contract(on: now, calendar: calendar), let employer = contract.employerID else { return [] }
-        let done: Int = facts.minutes(in: FactPeriods.week(now, calendar: calendar), activity: .work, now: now, calendar: calendar)
-        return QuotaReminderRules.reminders(doneMinutes: done, limitMinutes: Int((contract.weeklyHours * 60).rounded()),
+        let week: DateInterval = FactPeriods.week(now, calendar: calendar)
+        let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
+        // Même limite que Mon contrat : les créneaux tombés sur un congé ne sont plus à faire.
+        let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, employerID: employer, calendar: calendar)
+        let target: HoursWeekTarget? = ContractHoursBalance.target(
+            contract: ContractHoursInputs.contract(contract), week: week,
+            sessions: ContractHoursInputs.sessions(facts.sessions, base: facts.base, now: now, calendar: calendar),
+            leave: parts.leave, now: now, calendar: calendar)
+        return QuotaReminderRules.reminders(doneMinutes: done, limitMinutes: target?.minutes ?? 0,
                                             thresholds: ContratHeuresSettings.activeThresholds(for: employer), now: now)
     }
 
@@ -32,6 +39,11 @@ enum QuotaReminder {
         }
         facts.contracts = ((try? context.fetch(FetchDescriptor<Contract>())) ?? []).map { (c: Contract) -> ContractFact in
             ContractFact(id: c.uid, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, employerID: c.employer?.uid)
+        }
+        facts.shifts = ((try? context.fetch(FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.end > week }))) ?? [])
+            .map { (s: PlannedShift) -> ShiftFact in ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, employerID: s.employerUID) }
+        facts.leaves = ((try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? []).map { (l: LeaveEntry) -> LeaveFact in
+            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
         }
         let known: AppFacts = facts
         Task { await sync(facts: known, now: now, calendar: calendar) }

@@ -10,7 +10,16 @@ struct ArgentJob {
     var employerName: String = ""
     var rates: [PayRateEntry] = []
     var sessions: [PaySessionInput] = []
+    /// Créneaux passés pendant un congé payé : payés, mais pas travaillés.
+    var paidLeave: [PaySessionInput] = []
     var shifts: [ShiftFact] = []
+    /// Créneaux tombés sur un congé sans solde ou une maladie : ni travaillés, ni payés.
+    var unpaidLeave: [ShiftFact] = []
+    /// Congés de cet employeur, payés ou non.
+    var leaves: [LeaveFact] = []
+
+    /// Tout ce que la paie compte.
+    var paid: [PaySessionInput] { return sessions + paidLeave }
 
     var hasRate: Bool { return !rates.isEmpty }
 
@@ -18,11 +27,8 @@ struct ArgentJob {
         var job: ArgentJob = ArgentJob()
         let spans: [ContractSpan] = facts.contracts.map { ContractSpan(id: $0.id, start: $0.start, end: $0.end) }
         job.contract = ContractRules.followedIndex(in: spans, at: now, calendar: calendar).map { facts.contracts[$0] }
-        let places: [UUID] = job.contract?.placeIDs ?? []
         for s in facts.sessions where s.activity == .work {
-            if !places.isEmpty {
-                guard let p = s.placeID, places.contains(p) else { continue }
-            }
+            if let c = job.contract, !ArgentWorkedRules.isPaid(place: s.placeID, start: s.start, by: c, among: facts.contracts, calendar: calendar) { continue }
             job.sessions.append(PaySessionInput(id: s.id, start: s.start, end: s.end, chosenStart: s.chosenStart,
                                                 chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed, unpaid: s.unpaid))
         }
@@ -33,10 +39,12 @@ struct ArgentJob {
             PayRateEntry(effectiveDate: r.effective, hourlyGross: PayMath.decimal(r.hourlyGross))
         }
         job.rates = PayRateRules.entries(dated: dated, contractRate: c.hourlyGross, contractStart: c.start, calendar: calendar)
-        let away: [LeaveFact] = ArgentJob.withoutPay(facts.leaves)
-        job.shifts = facts.shifts.filter { (s: ShiftFact) -> Bool in
-            return s.activity == .work && (s.employerID == nil || s.employerID == c.employerID)
-                && !PlanningWeekRules.isOnLeave(s, leaves: away, calendar: calendar)
+        job.leaves = facts.leaves.filter { $0.employerID == nil || $0.employerID == c.employerID }
+        job.paidLeave = ArgentWorkedRules.paidLeave(shifts: facts.shifts, leaves: job.leaves, employerID: c.employerID, sessions: job.sessions,
+                                                    now: now, calendar: calendar)
+        let away: [LeaveFact] = ArgentJob.withoutPay(job.leaves)
+        for s in facts.shifts where s.activity == .work && (s.employerID == nil || s.employerID == c.employerID) {
+            if PlanningWeekRules.isOnLeave(s, leaves: away, calendar: calendar) { job.unpaidLeave.append(s) } else { job.shifts.append(s) }
         }
         return job
     }

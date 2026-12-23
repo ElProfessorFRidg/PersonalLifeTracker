@@ -208,6 +208,22 @@ final class PlanningWeekRulesTests: XCTestCase {
         XCTAssertEqual(PlanningContractBalance(doneMinutes: 480, plannedMinutes: 180, contractMinutes: 780).gap, .remaining(300))
         XCTAssertEqual(PlanningContractBalance(doneMinutes: 480, plannedMinutes: 300, contractMinutes: 780).gap, .remaining(300))
         XCTAssertEqual(PlanningContractBalance(doneMinutes: 480, plannedMinutes: 457, contractMinutes: 780).gap, .over(157))
+        XCTAssertNil(PlanningContractBalance(doneMinutes: 240, plannedMinutes: 0, contractMinutes: 780, isLackExcused: true).gap)
+    }
+
+    /// La semaine prochaine attend déjà ses 13 h, moins le créneau posé en congé. Une semaine finie sans rien de noté n'attend rien.
+    func testExpectedHoursOfAnotherWeek() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(utc, 2026, 9, 1, 0, 0), weeklyHours: 13)]
+        func target(_ offset: Int) -> HoursWeekTarget? {
+            return ContractHoursInputs.target(facts: facts, week: FactPeriods.week(nov17(12, 0), calendar: utc, offset: offset), now: nov17(12, 0), calendar: utc)
+        }
+        XCTAssertEqual(target(1)?.minutes, 780)
+        XCTAssertEqual(target(0)?.minutes, 780)
+        XCTAssertNil(target(-1))
+        facts.shifts = [ShiftFact(start: makeDate(utc, 2026, 11, 28, 9, 0), end: makeDate(utc, 2026, 11, 28, 14, 0))]
+        facts.leaves = [LeaveFact(startDay: makeDate(utc, 2026, 11, 28, 0, 0), endDay: makeDate(utc, 2026, 11, 28, 0, 0))]
+        XCTAssertEqual(target(1)?.minutes, 480)
     }
 
     func testUpcomingAndPlannedMinutes() {

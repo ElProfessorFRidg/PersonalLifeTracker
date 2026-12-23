@@ -197,6 +197,31 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(f.highCents, 3500)
     }
 
+    /// Sans planning, seuls tes jours habituels comptent : les samedis, pas un bout de chaque jour.
+    func testForecastWithoutPlanningUsesYourUsualDays() {
+        // Samedis 5, 12 et 19 décembre, 5 h (40 EUR nets). Mercredi 23 : reste le samedi 26. Une semaine vide avant ne compte pas.
+        let saturdays: [PaySessionInput] = [5, 12, 19].map { session(d(2026, 12, $0, 9, 0), d(2026, 12, $0, 14, 0)) }
+        func forecast(_ j: ArgentJob, now: Date) -> ArgentForecast {
+            return ArgentForecast.compute(job: j, config: plain, base: .exact, interval: interval(d(2026, 12, 1), d(2027, 1, 1)),
+                                          deductionsCents: 0, now: now, calendar: cal)
+        }
+        let f: ArgentForecast = forecast(job(saturdays), now: d(2026, 12, 23, 10, 0))
+        XCTAssertTrue(f.usesAverage)
+        XCTAssertEqual(f.toComeNetCents, 4000)
+        XCTAssertEqual(f.lowCents, 12_000)
+        // Déjà ses 5 h cette semaine, un autre jour : le samedi n'est pas compté en plus.
+        let early: ArgentJob = job(saturdays + [session(d(2026, 12, 22, 9, 0), d(2026, 12, 22, 14, 0))])
+        XCTAssertEqual(forecast(early, now: d(2026, 12, 23, 10, 0)).toComeNetCents, 0)
+        // Un contrat fini le 24 ne paie plus le 26.
+        var ending: ArgentJob = job(saturdays)
+        ending.contract?.end = d(2026, 12, 24)
+        XCTAssertEqual(forecast(ending, now: d(2026, 12, 23, 10, 0)).toComeNetCents, 0)
+        // Le planning de cette semaine est connu et ne prévoit rien : on le croit.
+        var known: ArgentJob = job(saturdays)
+        known.shifts = [ShiftFact(start: d(2026, 12, 21, 9, 0), end: d(2026, 12, 21, 12, 0))]
+        XCTAssertEqual(forecast(known, now: d(2026, 12, 23, 10, 0)).toComeNetCents, 0)
+    }
+
     func testPremiumPlannerListsSundaysAndHolidays() {
         // Dimanche +50 %, férié +100 % (les 11), 4 h à 10 EUR : dimanche 20 EUR, 25 décembre 40 EUR.
         var c = plain
@@ -270,9 +295,78 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertNil(empty.gapMinutes)
         XCTAssertEqual(ArgentReconciliation.totalGapMinutes([empty] + under), 200)
         XCTAssertEqual(ArgentReconciliation.persistentSign([empty, row(0, 700)], months: 2, thresholdMinutes: 60), 0)
-        // 10 h par semaine sur 31 jours : 600 x 31 / 7 = 2657 min.
-        XCTAssertEqual(ArgentReconciliation.contractMinutes(weeklyHours: 10, interval: interval(d(2026, 12, 1), d(2027, 1, 1)),
-                                                            start: d(2026, 1, 1), end: nil, calendar: cal), 2657)
+    }
+
+    /// 13 h par semaine : 13 x 52 / 12 = 56 h 20 en février comme en mars. Un mois entamé par le contrat n'a pas de chiffre.
+    func testMonthlyContractHoursNeverDependOnTheLengthOfTheMonth() {
+        func hours(_ from: Date, _ to: Date) -> Int? {
+            return ArgentReconciliation.contractMinutes(weeklyHours: 13, interval: interval(from, to), start: d(2026, 1, 15), end: d(2026, 10, 20), calendar: cal)
+        }
+        XCTAssertEqual(hours(d(2026, 2, 1), d(2026, 3, 1)), 3380)
+        XCTAssertEqual(hours(d(2026, 3, 1), d(2026, 4, 1)), 3380)
+        XCTAssertNil(hours(d(2026, 1, 1), d(2026, 2, 1)))
+        XCTAssertNil(hours(d(2026, 10, 1), d(2026, 11, 1)))
+    }
+
+    /// Ta fiche dit comment tu es payé : base de 56,33 h chaque mois, ou les heures faites.
+    func testPayslipTellsMonthlyPayFromHourlyPay() {
+        let monthly: ArgentPayslip = ArgentPayslip(paidMinutes: 3500, rate: 12.5, baseCents: 70_417)
+        XCTAssertTrue(ArgentMonthlyPay.isMonthly(monthly, weeklyHours: 13))
+        XCTAssertTrue(ArgentMonthlyPay.isMonthly(ArgentPayslip(paidMinutes: 3380), weeklyHours: 13))
+        XCTAssertFalse(ArgentMonthlyPay.isMonthly(ArgentPayslip(paidMinutes: 3000), weeklyHours: 13))
+        XCTAssertFalse(ArgentMonthlyPay.isMonthly(ArgentPayslip(paidMinutes: 3380), weeklyHours: 0))
+        let data: ArgentPayslipData = ArgentPayslipData(slips: ["a|2026-10": monthly, "b|2026-10": ArgentPayslip(paidMinutes: 3000)])
+        XCTAssertTrue(ArgentMonthlyPay.isMonthly(data, employerKey: "a", weeklyHours: 13))
+        XCTAssertFalse(ArgentMonthlyPay.isMonthly(data, employerKey: "b", weeklyHours: 13))
+    }
+
+    /// Contrat 10 h à 10 EUR : base 43 h 20 (433,33 EUR). Une semaine de 12 h ajoute 2 h, un créneau manqué sans solde en retire 3.
+    func testMonthlyPayslipIsBasePlusExtraHours() {
+        var j: ArgentJob = job([session(d(2026, 11, 10, 8, 0), d(2026, 11, 10, 20, 0)), session(d(2026, 11, 17, 8, 0), d(2026, 11, 17, 12, 0))])
+        j.unpaidLeave = [ShiftFact(start: d(2026, 11, 24, 9, 0), end: d(2026, 11, 24, 12, 0))]
+        let month: DateInterval = interval(d(2026, 11, 1), d(2026, 12, 1))
+        let now: Date = d(2026, 12, 5)
+        let extra: Int = ArgentMonthlyPay.extraMinutes(job: j, config: plain, base: .exact, weeklyHours: 10, interval: month, now: now, calendar: cal)
+        XCTAssertEqual(extra, 120)
+        XCTAssertEqual(ArgentMonthlyPay.absentMinutes(job: j, interval: month, now: now), 180)
+        let done: ArgentEstimate = ArgentEstimate.compute(sessions: j.paid, rates: j.rates, config: plain, base: .exact, interval: month, now: now, calendar: cal)
+        let e: ArgentEstimate = ArgentMonthlyPay.expected(done, extraMinutes: extra, absentMinutes: 180, weeklyHours: 10, rate: 10, config: plain)
+        XCTAssertEqual(e.seconds, (2600 + 120 - 180) * 60)
+        XCTAssertEqual(e.baseGrossCents, 43_333)
+        XCTAssertEqual(e.grossCents, 43_333 - 1000)
+    }
+
+    // MARK: ce que le contrat paie
+
+    /// Un planning en photo n'a pas de lieu : payé par ton seul employeur, pas par un contrat au hasard quand il y en a deux.
+    func testSessionWithoutPlaceIsPaidByTheOnlyEmployer() {
+        let shop: UUID = UUID()
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: d(2026, 9, 1), weeklyHours: 13, hourlyGross: 12, employerID: UUID(), placeIDs: [shop])]
+        facts.sessions = [SessionFact(start: d(2026, 11, 6, 7, 0), end: d(2026, 11, 6, 11, 0)),
+                          SessionFact(start: d(2026, 11, 7, 7, 0), end: d(2026, 11, 7, 11, 0), placeID: UUID()),
+                          SessionFact(start: d(2026, 11, 8, 7, 0), end: d(2026, 11, 8, 11, 0), placeID: shop)]
+        func paid() -> [Date] { return ArgentJob.from(facts: facts, now: d(2026, 11, 20), calendar: cal).sessions.map { $0.start } }
+        XCTAssertEqual(paid(), [d(2026, 11, 6, 7, 0), d(2026, 11, 8, 7, 0)])
+        facts.contracts.append(ContractFact(start: d(2026, 8, 1), end: d(2026, 11, 6), employerID: UUID()))
+        XCTAssertEqual(paid(), [d(2026, 11, 8, 7, 0)])
+    }
+
+    /// Congé payé hier sur un créneau de 4 h : la paie le garde. Maladie, ou créneau finalement fait : rien de plus.
+    func testPastPaidLeaveKeepsItsPay() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: d(2026, 9, 1), weeklyHours: 13, hourlyGross: 12)]
+        facts.shifts = [ShiftFact(start: d(2026, 11, 19, 9, 0), end: d(2026, 11, 19, 13, 0)), ShiftFact(start: d(2026, 11, 26, 9, 0), end: d(2026, 11, 26, 13, 0))]
+        facts.leaves = [LeaveFact(startDay: d(2026, 11, 19), endDay: d(2026, 11, 27))]
+        func job() -> ArgentJob { return ArgentJob.from(facts: facts, now: d(2026, 11, 20), calendar: cal) }
+        XCTAssertEqual(job().paidLeave.map { $0.start }, [d(2026, 11, 19, 9, 0)])
+        XCTAssertEqual(job().plannedSessions(after: d(2026, 11, 20)).map { $0.start }, [d(2026, 11, 26, 9, 0)])
+        facts.sessions = [SessionFact(start: d(2026, 11, 19, 9, 0), end: d(2026, 11, 19, 13, 0))]
+        XCTAssertTrue(job().paidLeave.isEmpty)
+        facts.sessions = []
+        facts.leaves[0].kind = LeaveKindChoice.sick.rawValue
+        XCTAssertTrue(job().paidLeave.isEmpty)
+        XCTAssertEqual(job().unpaidLeave.count, 2)
     }
 
     // MARK: saisie et messages d'Accueil

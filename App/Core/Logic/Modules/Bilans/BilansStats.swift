@@ -43,8 +43,10 @@ struct BLCell: Equatable {
 }
 
 struct BLComparison: Equatable {
+    /// Minutes par semaine, sur tes dernières semaines puis sur celles d'avant.
     let current: Int
     let average: Int
+    /// Semaines d'avant comptées dans la moyenne.
     let periods: Int
     /// Écart en pourcentage, arrondi.
     let percent: Int
@@ -185,33 +187,42 @@ enum BilansStats {
 
     // MARK: Comparaison
 
-    /// Compare le mois en cours jusqu'à maintenant à la même tranche des 3 mois précédents qui ont des données (au moins 2).
-    static func monthComparison(facts: AppFacts, activity: ActivityType, now: Date, calendar: Calendar) -> BLComparison? {
-        let current: DateInterval = FactPeriods.month(now, calendar: calendar)
-        let span: TimeInterval = now.timeIntervalSince(current.start)
-        func perWeekday(_ start: Date, _ end: Date) -> [Int] {
+    static let recentWeeks: Int = 4
+    static let earlierWeeks: Int = 12
+
+    /// Tes 4 dernières semaines finies face aux 12 d'avant, en moyenne par semaine. Que des semaines entières : avec un taf sur deux ou
+    /// trois jours, « du 1er au 23 » n'a pas le même nombre de samedis d'un mois à l'autre. Semaines vides et congés à part.
+    static func weekComparison(facts: AppFacts, activity: ActivityType, now: Date, calendar: Calendar) -> BLComparison? {
+        func perWeekday(_ back: Int) -> [Int]? {
+            let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: -back)
+            let isAway: Bool = activity == .work && facts.leaves.contains {
+                calendar.startOfDay(for: $0.startDay) < week.end && calendar.startOfDay(for: $0.endDay) >= week.start
+            }
+            if isAway { return nil }
             var values: [Int] = [Int](repeating: 0, count: 7)
-            for s in facts.sessions where s.activity == activity && s.isConfirmed && s.start >= start && s.start < end {
+            for s in facts.sessions where s.activity == activity && s.isConfirmed && s.start >= week.start && s.start < week.end {
                 values[weekdayIndex(s.start, calendar: calendar) - 1] += s.countedMinutes(base: facts.base, now: now, calendar: calendar)
             }
-            return values
+            return values.contains(where: { $0 > 0 }) ? values : nil
         }
-        let mine: [Int] = perWeekday(current.start, now)
-        var past: [[Int]] = []
-        for offset in 1...3 {
-            let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -offset)
-            let values: [Int] = perWeekday(month.start, min(month.end, month.start.addingTimeInterval(span)))
-            if values.reduce(0, +) > 0 { past.append(values) }
+        func mean(_ weeks: [[Int]]) -> [Int] {
+            return (0..<7).map { (i: Int) -> Int in weeks.reduce(0) { $0 + $1[i] } / weeks.count }
         }
-        if past.count < 2 { return nil }
-        let averages: [Int] = (0..<7).map { (i: Int) -> Int in past.reduce(0) { $0 + $1[i] } / past.count }
-        let total: Int = mine.reduce(0, +)
-        let average: Int = averages.reduce(0, +)
+        func total(_ weeks: [[Int]]) -> Int {
+            return weeks.reduce(0) { $0 + $1.reduce(0, +) } / weeks.count
+        }
+        let recent: [[Int]] = (1...recentWeeks).compactMap { perWeekday($0) }
+        let earlier: [[Int]] = (recentWeeks + 1...recentWeeks + earlierWeeks).compactMap { perWeekday($0) }
+        if recent.count < 2 || earlier.count < 4 { return nil }
+        let mine: [Int] = mean(recent)
+        let averages: [Int] = mean(earlier)
+        let current: Int = total(recent)
+        let average: Int = total(earlier)
         if average == 0 { return nil }
-        let percent: Int = Int((Double(total - average) / Double(average) * 100).rounded())
-        let sign: Int = total >= average ? 1 : -1
+        let percent: Int = Int((Double(current - average) / Double(average) * 100).rounded())
+        let sign: Int = current >= average ? 1 : -1
         let top: Int = (0..<7).max(by: { (mine[$0] - averages[$0]) * sign < (mine[$1] - averages[$1]) * sign }) ?? 0
-        return BLComparison(current: total, average: average, periods: past.count, percent: percent, topWeekday: top + 1)
+        return BLComparison(current: current, average: average, periods: earlier.count, percent: percent, topWeekday: top + 1)
     }
 
     // MARK: Fin de semaine
@@ -233,11 +244,11 @@ enum BilansStats {
         return block
     }
 
-    /// Minutes restantes pour atteindre le quota de la semaine après les heures faites. nil sans contrat à heures.
+    /// Minutes restantes pour atteindre le quota de la semaine après les heures faites. nil sans contrat à heures, ou en congé.
     static func remainingQuota(facts: AppFacts, now: Date, calendar: Calendar) -> Int? {
-        guard let c = facts.contract(on: now, calendar: calendar), c.weeklyHours > 0 else { return nil }
-        let done: Int = facts.minutes(in: FactPeriods.week(now, calendar: calendar), activity: .work, now: now, calendar: calendar)
-        return max(0, Int(c.weeklyHours * 60) - done)
+        let week: DateInterval = FactPeriods.week(now, calendar: calendar)
+        guard let target = ContractHoursInputs.target(facts: facts, week: week, now: now, calendar: calendar), !target.isLackExcused else { return nil }
+        return max(0, target.minutes - facts.minutes(in: week, activity: .work, now: now, calendar: calendar))
     }
 
     // MARK: Équilibre

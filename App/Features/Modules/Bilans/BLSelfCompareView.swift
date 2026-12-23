@@ -8,15 +8,15 @@ struct BLSelfCompareView: View {
     }
 
     private func comparison(_ facts: AppFacts, _ activity: ActivityType) -> BLComparison? {
-        return BilansStats.monthComparison(facts: facts, activity: activity, now: Date(), calendar: Calendar.current)
+        return BilansStats.weekComparison(facts: facts, activity: activity, now: Date(), calendar: Calendar.current)
     }
 
     @ViewBuilder
     private func page(_ facts: AppFacts) -> some View {
         let work: BLComparison? = comparison(facts, .work)
         FonctionPage(title: "Toi contre toi", hero: {
-            ReponseHero(label: "Taf ce mois-ci, face à ta moyenne", value: work.map { percentText($0) } ?? "Pas assez de mois",
-                        note: work.map { "\(Formatting.duration(minutes: $0.current)) contre \(Formatting.duration(minutes: $0.average)) à la même date" })
+            ReponseHero(label: "Taf, tes 4 dernières semaines", value: work.map { percentText($0) } ?? "Pas assez de semaines",
+                        note: work.map { "\(Formatting.duration(minutes: $0.current)) par semaine, contre \(Formatting.duration(minutes: $0.average)) avant" })
         }, content: {
             workDetail(work)
             card(comparison(facts, .education))
@@ -35,10 +35,10 @@ struct BLSelfCompareView: View {
                 if abs(c.percent) >= 10 {
                     PLTRow(symbol: "calendar", title: "Écart surtout le", value: BilansStats.weekdayNames[c.topWeekday - 1], showsSeparator: true)
                 }
-                PLTRow(symbol: "clock.arrow.circlepath", title: "Moyenne sur", value: "\(c.periods) mois", showsSeparator: false)
+                PLTRow(symbol: "clock.arrow.circlepath", title: "Moyenne sur", value: DonneesText.plural(c.periods, "semaine", "semaines"), showsSeparator: false)
             }
         } else {
-            CTNote(text: "Il faut au moins 2 mois passés avec des données.")
+            CTNote(text: "Il faut au moins 6 semaines notées.")
         }
     }
 
@@ -47,8 +47,8 @@ struct BLSelfCompareView: View {
     private func card(_ comparison: BLComparison?) -> some View {
         if let c = comparison {
             PLTListGroup {
-                PLTRow(symbol: "book.fill", title: "Cours ce mois-ci",
-                       subtitle: "\(Formatting.duration(minutes: c.current)) contre \(Formatting.duration(minutes: c.average))",
+                PLTRow(symbol: "book.fill", title: "Cours, tes 4 dernières semaines",
+                       subtitle: "\(Formatting.duration(minutes: c.current)) par semaine, contre \(Formatting.duration(minutes: c.average)) avant",
                        value: percentText(c), showsSeparator: false)
             }
         }
