@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Chaque bêta a son propre numéro (0.2.130, 0.2.131…) : ton installateur voit enfin les mises à jour.
 - « T'as fini ? » : si ta session tourne encore 45 min après la fin prévue, une notif te le demande. Tu réponds dessus, « Oui, à l'heure prévue » ou « Encore là ». Sans planning, elle se base sur ta fin habituelle.
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
 - Détection reliée au planning : la notification rappelle l'heure prévue. Arrivée et départ à moins de 15 min du planning : confirmés tout seuls (réglable). Le planning importé après coup confirme les sessions déjà faites qui le suivent.

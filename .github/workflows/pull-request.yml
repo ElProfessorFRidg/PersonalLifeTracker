@@ -7,7 +7,8 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  # Bêta suivante de la version publiée : v0.2.0 donne 0.2.1, puis v0.2.1-beta.<numéro du run>.
+  # Chaque bêta a son propre numéro : v0.2.0 donne 0.2.<numéro du run>. Certains installateurs ne comparent que la version,
+  # pas le build : avec 0.2.1 pour toutes, aucune mise à jour n'était proposée. La prochaine stable doit donc être 0.3.0 ou plus.
   version:
     name: Resolve Beta Version
     runs-on: ubuntu-latest
@@ -22,8 +23,8 @@ jobs:
         run: |
           STABLE="$(tr -d '[:space:]' < release/STABLE_VERSION)"
           echo "$STABLE" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::version invalide: '$STABLE'"; exit 1; }
-          V="${STABLE#v}"; BASE="${V%.*}.$(( ${V##*.} + 1 ))"
-          echo "base=$BASE" >> "$GITHUB_OUTPUT"; echo "tag=v$BASE-beta.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          V="${STABLE#v}"; BASE="${V%.*}.$GITHUB_RUN_NUMBER"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"; echo "tag=v$BASE-beta" >> "$GITHUB_OUTPUT"
   build-test:
     name: Build and Test
     needs: version

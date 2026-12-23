@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Valide une source AltStore. usage: validate_altstore_source.py FICHIER [--check-urls] | --self-test
 --check-urls fait de vraies requêtes HEAD (réseau requis). Ne remplace pas un test dans AltStore."""
-import json, sys, re, urllib.request, subprocess, tempfile, pathlib
+import json, sys, re, urllib.request, subprocess, tempfile, pathlib, plistlib, zipfile
 def validate(path, check_urls=False):
     errs = []; s = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     for k in ("name","identifier","sourceURL","apps"):
@@ -37,6 +37,17 @@ if __name__ == "__main__":
             e = validate(pathlib.Path(t)/"source.json")
             vs = json.loads((pathlib.Path(t)/"source.json").read_text())["apps"][0]["versions"]
             if [v["version"] for v in vs] != ["0.0.2","0.0.1"]: e.append("tri des versions incorrect")
+            # deux bêtas de suite doivent avoir deux versions différentes et croissantes
+            for tag, date in (("v0.2.130-beta","2026-03-01T00:00:00Z"),("v0.2.131-beta","2026-03-02T00:00:00Z")):
+                ipa = pathlib.Path(t)/f"{tag}.ipa"; num = tag[1:].split("-")[0]
+                with zipfile.ZipFile(ipa, "w") as z:
+                    z.writestr("Payload/A.app/Info.plist", plistlib.dumps({"CFBundleShortVersionString": num, "CFBundleVersion": num.split(".")[2], "CFBundleExecutable": "A"}))
+                    z.writestr("Payload/A.app/A", b"")
+                subprocess.run([sys.executable, str(here/"make_altstore_source.py"), "--config", str(here.parent/"altstore/config.json"),
+                    "--repo","u/r","--tag",tag,"--ipa",str(ipa),"--ipa-url",f"https://github.com/u/r/releases/download/{tag}/a.ipa","--size","1234",
+                    "--channel","beta","--branch-dir",t,"--date",date], check=True, stdout=subprocess.DEVNULL)
+            betas = json.loads((pathlib.Path(t)/"source-beta.json").read_text())["apps"][0]["versions"]
+            if [v["version"] for v in betas] != ["0.2.131","0.2.130"]: e.append("numéros de bêta incorrects")
             # un cas invalide doit être détecté
             bad = pathlib.Path(t)/"bad.json"; bad.write_text(json.dumps({"name":"x","identifier":"y","sourceURL":"http://x","apps":[]}))
             if not validate(bad): e.append("la validation n'a pas détecté une source invalide")

@@ -5,7 +5,7 @@
 |---|---|---|
 | _build-test.yml | appelé | garde-fous Python, XcodeGen, tests simulateur, IPA non signé (option) |
 | ci.yml | push sur main | build + tests |
-| pull-request.yml | PR | build + tests |
+| pull-request.yml | PR | build + tests, puis bêta 0.2.N (N = numéro du run) dans source-beta.json ; la stable suivante doit être 0.3.0 ou plus |
 | beta.yml | tag `v1.2.0-beta.1` | build, pré-release GitHub avec IPA, mise à jour de source-beta.json |
 | release.yml | tag `v1.2.0` | build, release GitHub avec IPA, mise à jour de source.json |
 | manual-build.yml | à la main | IPA en artefact (sans release) |
