@@ -68,7 +68,7 @@ struct HorPatternView: View {
             }
             if let result = result { ToolNote(result) }
         } bar: {
-            Button(missing.isEmpty && !slots.isEmpty ? "Déjà au planning" : "Ajouter à mon planning") { confirming = true }
+            Button(missing.isEmpty && !slots.isEmpty ? "Rien à ajouter" : "Ajouter à mon planning") { confirming = true }
                 .buttonStyle(.pltPrimary)
                 .disabled(missing.isEmpty)
                 .confirmationDialog("Ajouter ces créneaux prévus ?", isPresented: $confirming, titleVisibility: .visible) {
