@@ -27,6 +27,15 @@ enum WeekCycleRules {
         return order.map { letter($0) }.joined(separator: " ")
     }
 
+    /// L'ordre en grand. Une seule semaine type : une lettre toute seule ne dirait rien.
+    static func headline(_ order: [Int]) -> String {
+        return Set(order).count == 1 ? "Pareil chaque semaine" : text(order)
+    }
+
+    static func weekTitle(_ index: Int, of count: Int) -> String {
+        return count == 1 ? "Ta semaine" : "Semaine \(letter(index))"
+    }
+
     /// Position dans le cycle, `weeks` semaines après le départ (négatif avant lui).
     static func position(weeks: Int, count: Int) -> Int {
         if count <= 0 { return 0 }

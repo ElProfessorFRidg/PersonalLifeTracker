@@ -190,6 +190,13 @@ final class HorairesModulesTests: XCTestCase {
         XCTAssertEqual(WeekCycleRules.removedLast([0]), [0])
     }
 
+    func testOneTypicalWeekIsNotShownAsALoneLetter() {
+        XCTAssertEqual(WeekCycleRules.headline([0]), "Pareil chaque semaine")
+        XCTAssertEqual(WeekCycleRules.headline([0, 1, 1, 0]), "A B B A")
+        XCTAssertEqual(WeekCycleRules.weekTitle(0, of: 1), "Ta semaine")
+        XCTAssertEqual(WeekCycleRules.weekTitle(1, of: 2), "Semaine B")
+    }
+
     func testUpcomingWeeksCarryDateAndLetter() {
         let upcoming = HorRotationRules.upcoming(rotation([0, 1], types: 2), after: at(16, 0), count: 6, calendar: cal)
         XCTAssertEqual(upcoming.map { $0.index }, [1, 0, 1, 0, 1, 0])

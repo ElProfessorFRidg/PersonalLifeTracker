@@ -118,7 +118,10 @@ final class ParcoursUITests: XCTestCase {
             if !element.exists { return false }
             let frame: CGRect = element.frame
             if element.isHittable && frame.midY > 60 && frame.midY < height - 60 { return true }
-            if frame.midY > height * 0.6 { app.swipeUp(velocity: .slow) } else if frame.midY < 120 { app.swipeDown(velocity: .slow) } else { break }
+            if frame.midY > height * 0.6 { app.swipeUp(velocity: .slow) } else if frame.midY < 120 { app.swipeDown(velocity: .slow) } else {
+                // En plein écran mais pas encore touchable : l'écran finit de s'ouvrir.
+                Thread.sleep(forTimeInterval: 1)
+            }
         }
         return element.exists && element.isHittable
     }
@@ -186,6 +189,11 @@ final class ParcoursUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 1.2)
                 after = fingerprint(app)
             }
+            // Le sélecteur de fichiers d'iOS met parfois plusieurs secondes à s'ouvrir : retoucher trop tôt tomberait dessus.
+            if after == baseline && !differs(before, look()) {
+                Thread.sleep(forTimeInterval: 5)
+                after = fingerprint(app)
+            }
             // Le simulateur chargé perd parfois un toucher : une seconde chance avant d'accuser le bouton.
             if after == baseline && !differs(before, look()) && element.exists && element.isHittable {
                 element.tap()
@@ -210,6 +218,24 @@ final class ParcoursUITests: XCTestCase {
                     if app.state != .runningForeground || systemAlert() != nil || fingerprint(app) != baseline || differs(still, look()) {
                         note("OK AU SECOND ESSAI|\(screen)|\(label)")
                         if let alert = systemAlert() { refuse(alert) }
+                        app = launch(options)
+                        baseline = fingerprint(app)
+                        continue
+                    }
+                }
+            }
+            // Moins, déjà au minimum : il doit marcher dès qu'on a fait plus.
+            if after == baseline && label.hasSuffix("Décrémenter") {
+                let more: XCUIElement = app.buttons.element(boundBy: button.index + 1)
+                let less: XCUIElement = app.buttons.element(boundBy: button.index)
+                if more.exists && more.label.hasSuffix("Incrémenter") && more.isHittable {
+                    more.tap()
+                    Thread.sleep(forTimeInterval: 1.5)
+                    let raised: String = fingerprint(app)
+                    less.tap()
+                    Thread.sleep(forTimeInterval: 1.5)
+                    if raised != baseline && fingerprint(app) != raised {
+                        note("AU MINIMUM|\(screen)|\(label)")
                         app = launch(options)
                         baseline = fingerprint(app)
                         continue

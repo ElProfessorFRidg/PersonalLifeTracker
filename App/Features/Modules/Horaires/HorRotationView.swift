@@ -62,10 +62,10 @@ struct HorRotationView: View {
     private func detected(_ found: HorRotation) -> some View {
         return PLTHeroScreen(title: "Rotation de planning") {
             PLTHeroCaption("Ordre reconnu dans ton planning")
-            ToolHeadline(WeekCycleRules.text(found.sequence))
+            ToolHeadline(WeekCycleRules.headline(found.sequence))
         } content: {
             ForEach(found.weeks.indices, id: \.self) { (index: Int) in
-                weekCard(title: "Semaine \(HorRotationRules.letter(index))", detail: nil, slots: found.weeks[index])
+                weekCard(title: WeekCycleRules.weekTitle(index, of: found.weeks.count), detail: nil, slots: found.weeks[index])
             }
             Button("Choisir moi-même") { choosesByHand = true }
                 .buttonStyle(.pltText)
@@ -103,15 +103,22 @@ struct HorRotationView: View {
                                                             leaves: facts.leaves, blocks: blocks, now: Date(), calendar: Calendar.current)
         let current: Int = HorRotationRules.weekIndex(rotation, monday: monday, calendar: Calendar.current) ?? 0
         let addTitle: String = "Ajouter \(DonneesText.plural(items.count, "créneau", "créneaux"))"
+        // Une seule semaine type : ni ordre à régler, ni lettre à changer.
+        let alternates: Bool = rotation.weeks.count > 1
         return PLTHeroScreen(title: "Rotation de planning") {
-            PLTHeroCaption("Cette semaine")
-            PLTHeroFigure("Semaine \(HorRotationRules.letter(current))")
+            if alternates {
+                PLTHeroCaption("Cette semaine")
+                PLTHeroFigure("Semaine \(HorRotationRules.letter(current))")
+            } else {
+                ToolHeadline(WeekCycleRules.headline(rotation.sequence))
+            }
         } content: {
-            cycleCard
+            if alternates { cycleCard }
             choices
             if let result = result { ToolNote(result) }
             ForEach(rotation.weeks.indices, id: \.self) { index in
-                weekCard(title: "Semaine \(HorRotationRules.letter(index))", detail: index == current ? "En cours" : nil, slots: rotation.weeks[index])
+                weekCard(title: WeekCycleRules.weekTitle(index, of: rotation.weeks.count),
+                         detail: alternates && index == current ? "En cours" : nil, slots: rotation.weeks[index])
             }
             Button("Supprimer la rotation", role: .destructive) { delete() }
                 .buttonStyle(.pltText)
