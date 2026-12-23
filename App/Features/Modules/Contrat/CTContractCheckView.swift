@@ -73,7 +73,7 @@ struct CTContractCheckView: View {
     }
 
     private var rate: Double? {
-        return Double(rateText.replacingOccurrences(of: ",", with: "."))
+        return PayCalculator.parseAmount(rateText).map { PayMath.double($0) }
     }
 
     private var rateCard: some View {

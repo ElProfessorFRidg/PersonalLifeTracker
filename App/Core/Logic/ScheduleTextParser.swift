@@ -339,6 +339,18 @@ enum ScheduleTextParser {
         return t.minutes
     }
 
+    /// Une heure tapée au clavier, comme elle vient : « 930 », « 9 h 30 », « 9.30 », « 9 heures », « midi », « 24h ».
+    static func typedClock(_ text: String) -> Int? {
+        if let known = parseClockInput(text) { return known }
+        var t: String = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR")).filter { !$0.isWhitespace }
+        if t == "midi" { return 720 }
+        if t == "minuit" || t == "24h" || t == "24h00" || t == "24:00" { return 0 }
+        for word in ["heures", "heure"] { t = t.replacingOccurrences(of: word, with: "h") }
+        for mark in [".", ",", ";"] { t = t.replacingOccurrences(of: mark, with: ":") }
+        if (3...4).contains(t.count), t.allSatisfy({ $0.isASCII && $0.isNumber }) { t = "\(t.dropLast(2)):\(t.suffix(2))" }
+        return parseClockInput(t)
+    }
+
     private static let restWords: Set<String> = ["r", "repos", "rh", "off", "rc"]
     private static let leaveWords: Set<String> = ["conge", "conges", "cp", "rtt", "vacances", "ferie", "maladie", "absent", "abs",
                                                   "paternite", "maternite", "parental", "pied"]

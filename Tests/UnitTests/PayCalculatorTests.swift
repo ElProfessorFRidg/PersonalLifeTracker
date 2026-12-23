@@ -270,7 +270,8 @@ final class PayCalculatorTests: XCTestCase {
         XCTAssertNil(PayCalculator.parseAmount("-5"))
         XCTAssertNil(PayCalculator.parseAmount("1000"))
         XCTAssertNil(PayCalculator.parseAmount("1,2,3"))
-        XCTAssertNil(PayCalculator.parseAmount("12,02 €"))
+        XCTAssertEqual(PayCalculator.parseAmount("12,02 €"), dec("12.02"))
+        XCTAssertNil(PayCalculator.parseAmount("12,02 $ €"))
         XCTAssertNil(PayCalculator.parseAmount("."))
     }
 

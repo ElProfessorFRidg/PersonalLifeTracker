@@ -223,7 +223,7 @@ enum PayCalculator {
     /// et tout taux de 1000 ou plus (probablement une erreur d'unité).
     static func parseAmount(_ text: String) -> Decimal? {
         var cleaned: String = ""
-        for ch in text {
+        for ch in PayRules.withoutCurrency(text) {
             if ch == " " || ch == "\u{00A0}" || ch == "\u{202F}" { continue }
             cleaned.append(ch == "," ? "." : ch)
         }

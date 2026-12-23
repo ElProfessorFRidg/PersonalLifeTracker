@@ -46,7 +46,7 @@ struct CTMultiSiteView: View {
 
     private func note(_ km: Double, minutes: Int) -> String {
         var text: String = "environ \(String(format: "%.1f", km).replacingOccurrences(of: ".", with: ",")) km à vol d'oiseau"
-        if let rate = Double(rateText.replacingOccurrences(of: ",", with: ".")), rate > 0 {
+        if let rate = PayCalculator.parseAmount(rateText).map({ PayMath.double($0) }), rate > 0 {
             text += ", soit \(settings.formatMoney(km * rate)) à ton tarif"
         }
         if counted == "yes" { text += ", \(Formatting.duration(minutes: minutes)) à ajouter à tes heures" }

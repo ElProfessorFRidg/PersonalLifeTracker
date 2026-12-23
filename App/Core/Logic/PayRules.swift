@@ -1057,11 +1057,19 @@ enum HoursStatementBuilder {
 // MARK: - Lecture de saisies
 
 extension PayRules {
+    /// Texte collé d'une fiche ou d'une appli de banque : « 12,02 € », « 1.041,77 euros ».
+    static func withoutCurrency(_ text: String) -> String {
+        var t: String = text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        for mark in ["euros", "euro", "eur", "\u{20AC}"] where t.hasSuffix(mark) { t = String(t.dropLast(mark.count)) }
+        if let comma = t.lastIndex(of: ","), let dot = t.firstIndex(of: "."), dot < comma { t.removeAll { $0 == "." } }
+        return t
+    }
+
     /// Montant en euros saisi ("5", "5,50", "1 250,5") vers des centimes. Refuse le vide, zéro, le négatif, les lettres,
     /// plus de 2 décimales et plus de 100 000 euros.
     static func parseMoneyCents(_ text: String) -> Int? {
         var cleaned: String = ""
-        for ch in text {
+        for ch in withoutCurrency(text) {
             if ch == " " || ch == "\u{00A0}" || ch == "\u{202F}" { continue }
             cleaned.append(ch == "," ? "." : ch)
         }
@@ -1089,8 +1097,8 @@ extension PayRules {
     static func parseHoursToMinutes(_ text: String) -> Int? {
         let cleaned: String = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
         if cleaned.isEmpty { return nil }
-        guard let h = Double(cleaned) else { return nil }
-        if h.isNaN || h.isInfinite || h <= 0 || h > 168 { return nil }
-        return Int((h * 60).rounded())
+        // « 35h », « 7 h 30 ».
+        guard let minutes = ArgentParse.minutes(cleaned), minutes > 0, minutes <= 168 * 60 else { return nil }
+        return minutes
     }
 }

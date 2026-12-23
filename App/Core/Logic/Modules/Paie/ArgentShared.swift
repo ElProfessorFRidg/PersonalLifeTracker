@@ -228,8 +228,14 @@ enum ArgentParse {
         return PayRules.parseMoneyCents(t)
     }
 
-    /// Heures décimales ("151,67") vers minutes, de 0 à 744.
+    /// Heures décimales ("151,67") ou écrites (« 86 h 40 », « 7:30 ») vers minutes, de 0 à 744.
     static func minutes(_ text: String) -> Int? {
+        let parts: [String] = text.lowercased().filter { !$0.isWhitespace }.replacingOccurrences(of: ":", with: "h").components(separatedBy: "h")
+        if parts.count == 2, let hours = Int(parts[0]), hours >= 0, hours <= 744 {
+            if parts[1].isEmpty { return hours * 60 }
+            guard parts[1].count == 2, let rest = Int(parts[1]), rest >= 0, rest < 60 else { return nil }
+            return hours * 60 + rest
+        }
         let t: String = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
         guard let h = Double(t), h.isFinite, h >= 0, h <= 744 else { return nil }
         return Int((h * 60).rounded())

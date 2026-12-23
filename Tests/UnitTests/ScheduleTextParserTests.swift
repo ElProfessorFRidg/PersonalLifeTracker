@@ -130,6 +130,11 @@ final class ScheduleTextParserTests: XCTestCase {
         XCTAssertEqual(ScheduleTextParser.parseClockInput(" 16:45 "), 1005)
         XCTAssertEqual(ScheduleTextParser.parseClockInput("00:00"), 0)
         XCTAssertNil(ScheduleTextParser.parseClockInput("24:00"))
+        for text in ["930", "0930", "9 h 30", "9.30", "9,30", "9 heures 30", "9H30"] { XCTAssertEqual(ScheduleTextParser.typedClock(text), 570, text) }
+        XCTAssertEqual(ScheduleTextParser.typedClock("midi"), 720)
+        XCTAssertEqual(ScheduleTextParser.typedClock("24h"), 0)
+        XCTAssertNil(ScheduleTextParser.typedClock("9h60"))
+        XCTAssertNil(ScheduleTextParser.typedClock("2560"))
         XCTAssertNil(ScheduleTextParser.parseClockInput("25:00"))
         XCTAssertNil(ScheduleTextParser.parseClockInput("9:5"))
         XCTAssertNil(ScheduleTextParser.parseClockInput("9-16"))
