@@ -51,12 +51,23 @@ enum QuotidienReminders {
         await NotificationCoordinator.sweep(now: now, calendar: calendar)
     }
 
+    /// Taf et cours du jour, et l'heure de départ quand « Pars maintenant » est actif.
+    static func brief(facts: AppFacts, settings: QuoBriefSettings, now: Date, calendar: Calendar) -> [ModuleReminder] {
+        let travel: TravelSettings? = ModuleFlag.isEnabled("travel_departure") ? TravelSettingsStore.shared.settings : nil
+        return QuoBriefRules.reminders(facts: facts.withClassDays(from: now, days: 8, calendar: calendar), settings: settings,
+                                       now: now, calendar: calendar, departure: { (shift: ShiftFact) -> Date? in
+            guard let travel, let place = shift.placeID, facts.place(place)?.type != .domicile else { return nil }
+            return TravelDepartureRules.departure(shiftStart: shift.start,
+                                                  travelSeconds: EcoleReminders.offlineSeconds(to: place, places: facts.places, settings: travel),
+                                                  marginMinutes: travel.marginMinutes)
+        })
+    }
+
     private static func reminders(for id: String, facts: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {
         guard ModuleFlag.isEnabled(id) else { return [] }
         switch id {
         case "morning_brief":
-            return QuoBriefRules.reminders(facts: facts.withClassDays(from: now, days: 8, calendar: calendar), settings: QuoStores.brief.load(defaultValue: QuoBriefSettings()),
-                                           now: now, calendar: calendar)
+            return brief(facts: facts, settings: QuoStores.brief.load(defaultValue: QuoBriefSettings()), now: now, calendar: calendar)
         case "end_of_day_countdown":
             guard let s = facts.running, let end = QuoCountdownRules.expectedEnd(for: s, facts: facts.withClassDays(calendar: calendar), calendar: calendar) else { return [] }
             return QuoCountdownRules.reminders(end: end.date, enabled: QuoStores.countdownThresholds(), now: now)

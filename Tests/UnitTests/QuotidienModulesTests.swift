@@ -26,6 +26,9 @@ final class QuotidienModulesTests: XCTestCase {
         facts.shifts = [ShiftFact(start: nov16(8, 0), end: nov16(17, 0), activity: .education),
                         ShiftFact(start: nov16(18, 0), end: nov16(22, 0))]
         XCTAssertEqual(QuoBriefRules.sentence(day: nov16(0, 0), facts: facts, calendar: utc), "Cours 08:00 à 17:00, taf 18:00 à 22:00.")
+        let leaving = QuoBriefRules.reminders(facts: facts, settings: QuoBriefSettings(), now: nov16(5, 0), calendar: utc,
+                                              departure: { $0.start.addingTimeInterval(-32 * 60) })
+        XCTAssertEqual(leaving.first?.body.hasPrefix("Cours 08:00 à 17:00, taf 18:00 à 22:00. Départ à 07:28."), true)
         let list = QuoBriefRules.reminders(facts: facts, settings: QuoBriefSettings(), now: nov16(5, 0), calendar: utc)
         XCTAssertEqual(list.map { $0.date }, [nov16(7, 0)])
         // Une heure après, le brief du jour est passé et rien n'est prévu ensuite.

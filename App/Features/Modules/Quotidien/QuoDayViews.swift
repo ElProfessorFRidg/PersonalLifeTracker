@@ -39,9 +39,7 @@ private struct MorningBriefContent: View {
     @Binding var settings: QuoBriefSettings
 
     private var next: ModuleReminder? {
-        let now: Date = Date()
-        let all: AppFacts = facts.withClassDays(from: now, days: 8, calendar: Calendar.current)
-        return QuoBriefRules.reminders(facts: all, settings: settings, now: now, calendar: Calendar.current).first
+        return QuotidienReminders.brief(facts: facts, settings: settings, now: Date(), calendar: Calendar.current).first
     }
 
     var body: some View {

@@ -69,8 +69,13 @@ enum QuoBriefRules {
     }
 
     /// Texte complet. `withPending` : seulement pour le prochain brief, le nombre peut changer ensuite.
-    static func body(day: Date, facts: AppFacts, settings: QuoBriefSettings, withPending: Bool, calendar: Calendar) -> String? {
+    /// `departure` : heure de départ d'un créneau, quand le trajet est suivi.
+    static func body(day: Date, facts: AppFacts, settings: QuoBriefSettings, withPending: Bool, calendar: Calendar,
+                     departure: (ShiftFact) -> Date? = { _ in nil }) -> String? {
         guard var text = sentence(day: day, facts: facts, calendar: calendar) else { return nil }
+        if let first = shifts(on: day, facts: facts, calendar: calendar).first, let leave = departure(first) {
+            text += " Départ à \(Formatting.clock(leave, calendar: calendar))."
+        }
         let pending: Int = pendingCount(facts: facts)
         if settings.showsPending && withPending && pending > 0 {
             text += pending == 1 ? " 1 session à confirmer." : " \(pending) sessions à confirmer."
@@ -94,14 +99,16 @@ enum QuoBriefRules {
     }
 
     /// Briefs des 7 prochains jours où quelque chose est prévu. Rien après le début du premier créneau : ce serait trop tard.
-    static func reminders(facts: AppFacts, settings: QuoBriefSettings, now: Date, calendar: Calendar) -> [ModuleReminder] {
+    static func reminders(facts: AppFacts, settings: QuoBriefSettings, now: Date, calendar: Calendar,
+                          departure: (ShiftFact) -> Date? = { _ in nil }) -> [ModuleReminder] {
         var result: [ModuleReminder] = []
         let today: Date = calendar.startOfDay(for: now)
         for offset in 0..<7 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   let date = fireDate(day: day, facts: facts, settings: settings, calendar: calendar), date > now,
                   let first = shifts(on: day, facts: facts, calendar: calendar).first, date <= first.start,
-                  let text = body(day: day, facts: facts, settings: settings, withPending: result.isEmpty, calendar: calendar)
+                  let text = body(day: day, facts: facts, settings: settings, withPending: result.isEmpty, calendar: calendar,
+                                  departure: departure)
             else { continue }
             result.append(ModuleReminder(key: QuoText.dayKey(day, calendar: calendar), date: date, title: "Ta journée", body: text))
         }
