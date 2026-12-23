@@ -56,6 +56,7 @@
 - Fin de semaine et jours fériés : le rappel dit ce qui est prévu, au lieu de « viens voir ». Le dimanche, il résume ta semaine, taf et cours.
 - Deux créneaux qui se suivent (10 h à 14 h, puis 14 h à 18 h) comptent comme une seule journée : la bonne fin prévue, sur l'Accueil, les widgets et la détection.
 - Journée coupée (10 h à 14 h, puis 15 h à 19 h) sans quitter le lieu : la fin prévue passe à 19 h, et la session se confirme toute seule.
+- Fiche de paie : le mois se lit aussi quand il est seul sur sa ligne. Contrat : « horaire mensuel » et « essai de 1 mois » sont compris.
 - Demande : « il me reste combien d'heures dans mon contrat », « quel jour j'ai le plus bossé », « combien d'heures avant vendredi », « combien de jours avant mes congés ».
 - Corriger à la voix ou au clavier : « ajoute 30 minutes », « enlève 20 minutes hier », « note : inventaire ».
 - Assistant de journée : une session du matin n'est plus prise pour le créneau du soir.

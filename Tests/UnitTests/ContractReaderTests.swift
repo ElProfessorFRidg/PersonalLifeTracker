@@ -69,6 +69,11 @@ final class ContractReaderTests: XCTestCase {
         XCTAssertEqual(monthly.weeklyHours, 12)
         XCTAssertEqual(monthly.hourlyRate, 12.31)
         XCTAssertEqual(monthly.trialEnd, day(2027, 4, 1))
+        let replacement: ContractReading = ContractReader.read(text: "CDD de remplacement. Le contrat prend effet le 01/12/2026. Horaire mensuel : 65 heures. "
+            + "Salaire mensuel brut : 800,15 €. Essai de 1 mois renouvelable.", calendar: calendar)
+        XCTAssertEqual(replacement.weeklyHours, 15)
+        XCTAssertEqual(replacement.hourlyRate, 12.31)
+        XCTAssertEqual(replacement.trialEnd, day(2026, 12, 31))
     }
 
     /// Tournures relevées dans des modèles courants : restauration rapide, grande surface, alternance.

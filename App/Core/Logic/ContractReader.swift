@@ -144,7 +144,7 @@ enum ContractReader {
     private static func monthlyHours(_ text: String) -> Double? {
         let amount: String = "(?<![\\d,.])(\\d{2,3}(?:[,.]\\d{1,2})?) ?"
         let after: String = amount + "(?:h|heures?)(?: de travail)?(?: effectif)? (?:par mois|mensuelles?)"
-        let before: String = "duree mensuelle[^.\\d]{0,60}" + amount + "(?:h\\b|heures?)"
+        let before: String = "(?:duree mensuelle|horaire mensuel|volume mensuel|heures mensuelles)[^.\\d]{0,60}" + amount + "(?:h\\b|heures?)"
         return number(text, after) ?? number(text, before)
     }
 
@@ -188,7 +188,7 @@ enum ContractReader {
         // « 1 jour par semaine, soit 2 jours » : c'est le total qui compte.
         if let m = groups("essai[^.]{0,80}?\\bjours? par semaine[^.]{0,60}?\\bsoit (\\d{1,2}) jours?\\b", text), let count = Int(m[1]) { return (count, .day) }
         if position(text, "essai[^.]{0,80}?\\bjours? (?:ouvres? |calendaires? |travailles? )?par semaine") != nil { return nil }
-        guard let m = groups("(?:(?:periode|temps) d.essai|\\bessai ?:)[^.]{0,60}?\\b(\\d{1,3}|" + counts.keys.sorted(by: >).joined(separator: "|") + ")(?: \\(\\w+\\))? (jours?|semaines?|mois)\\b", text),
+        guard let m = groups("(?:(?:periode|temps) d.essai|\\bessai ?:|\\bessai de\\b)[^.]{0,60}?\\b(\\d{1,3}|" + counts.keys.sorted(by: >).joined(separator: "|") + ")(?: \\(\\w+\\))? (jours?|semaines?|mois)\\b", text),
               let count = Int(m[1]) ?? counts[m[1]], count > 0 else { return nil }
         if m[2].hasPrefix("j") { return count <= 120 ? (count, .day) : nil }
         if m[2].hasPrefix("s") { return count <= 16 ? (count * 7, .day) : nil }

@@ -219,7 +219,14 @@ enum PayslipReader {
         for label in labels where isAny(label, ["periode", "bulletin", "mois", "paie", "paye"]) {
             if let m = groups("(?<![\\d/.-])(\\d{1,2})[/.-](20\\d{2})\\b", label), let month = Int(m[1]), let year = Int(m[2]), (1...12).contains(month) { return (year, month) }
         }
-        return nil
+        // « Novembre 2026 » seul sur sa ligne. Deux mois différents : on ne choisit pas.
+        let alone: [(year: Int, month: Int)] = labels.compactMap { (label: String) -> (year: Int, month: Int)? in
+            guard let m = groups("^\\s*(" + months.joined(separator: "|") + ")\\s+(20\\d{2})\\s*$", label),
+                  let index = months.firstIndex(of: m[1]), let year = Int(m[2]) else { return nil }
+            return (year, index + 1)
+        }
+        guard let first = alone.first, alone.allSatisfy({ $0 == first }) else { return nil }
+        return first
     }
 
     private static func groups(_ pattern: String, _ text: String) -> [String]? {

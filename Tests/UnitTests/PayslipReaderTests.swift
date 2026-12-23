@@ -94,6 +94,15 @@ final class PayslipReaderTests: XCTestCase {
         XCTAssertEqual(found.year, 2026)
     }
 
+    func testAMonthAloneOnItsLine() {
+        let body = row(3, "Heures normales", "43,33", "12,31", "533,39") + row(4, "Total brut", "533,39") + row(5, "Net payé", "425,10")
+        let found = PayslipReader.read(row(0, "Bulletin de salaire") + row(1, "Novembre 2026") + body)
+        XCTAssertEqual(found.month, 11)
+        XCTAssertEqual(found.year, 2026)
+        // Deux mois différents écrits seuls : rien n'est choisi.
+        XCTAssertNil(PayslipReader.read(row(0, "Novembre 2026") + row(1, "Décembre 2026") + body).month)
+    }
+
     /// Libellé jamais vu : la ligne se reconnaît parce que heures × taux = montant. Une majoration ne passe pas pour la base.
     func testUnknownBaseLabelIsFoundByTheMaths() {
         let lines = row(0, "Bulletin de salaire") + row(1, "Heures dimanche 25 %", "8,00", "12,02", "96,16") + row(2, "Tps réalisé", "48,50", "12,02", "582,97")
