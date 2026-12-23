@@ -386,9 +386,7 @@ final class PlanningImportModel {
 
     /// Ce que ce planning change à celui déjà enregistré.
     func replacements(_ existing: [PlannedShift]) -> [PlanningReplacement] {
-        let slots: [KnownPlanSlot] = existing.filter { $0.activity == .work }
-            .map { KnownPlanSlot(id: $0.uid, start: $0.start, end: $0.end, isImported: $0.sourceRaw != "manual") }
-        return PlanningReimportRules.changes(existing: slots, new: readIntervals, now: Date(), calendar: PlanningSupport.calendar)
+        return PlanningReimportRules.changes(existing: existing.workSlots, new: readIntervals, now: Date(), calendar: PlanningSupport.calendar)
     }
 
     /// Crée les créneaux prévus (source "photo"). Les créneaux identiques déjà présents ne sont pas doublés.
@@ -457,5 +455,12 @@ final class PlanningImportModel {
             }
             context.saveOrReport()
         }
+    }
+}
+
+extension Array where Element == PlannedShift {
+    /// Créneaux de taf déjà enregistrés, pour comparer à un nouveau planning.
+    var workSlots: [KnownPlanSlot] {
+        return filter { $0.activity == .work }.map { KnownPlanSlot(id: $0.uid, start: $0.start, end: $0.end, isImported: $0.sourceRaw != "manual") }
     }
 }

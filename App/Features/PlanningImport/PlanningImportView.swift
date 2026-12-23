@@ -483,7 +483,7 @@ struct PlanningImportView: View {
                 }
             }
         }
-        replacementsCard
+        PlanningReplacementsList(changes: model.needsLineSelection ? [] : model.replacements(knownShifts), keptOld: $keptOld)
         if let error = model.errorMessage {
             PLTBanner(kind: .error, title: "Créneaux non enregistrés", message: error)
         }
@@ -494,41 +494,6 @@ struct PlanningImportView: View {
             model.reset()
         }
         .buttonStyle(.pltSecondary)
-    }
-
-    /// Planning refait : ce qui bouge par rapport à celui déjà enregistré.
-    @ViewBuilder
-    private var replacementsCard: some View {
-        let changes: [PlanningReplacement] = model.needsLineSelection ? [] : model.replacements(knownShifts)
-        if !changes.isEmpty {
-            PLTSectionHeader(title: "Remplace ton planning")
-            PLTListGroup {
-                ForEach(changes) { (change: PlanningReplacement) in
-                    replacementRow(change)
-                    if change.id != changes.last?.id { DODivider() }
-                }
-            }
-        }
-    }
-
-    private func replacementRow(_ change: PlanningReplacement) -> some View {
-        let calendar: Calendar = PlanningSupport.calendar
-        let old: String = "\(Formatting.clock(change.old.start, calendar: calendar)) à \(Formatting.clock(change.old.end, calendar: calendar))"
-        let result: String = change.new.map { "devient \(Formatting.clock($0.start, calendar: calendar)) à \(Formatting.clock($0.end, calendar: calendar))" }
-            ?? "plus sur ce planning"
-        let removes: Binding<Bool> = Binding<Bool>(get: { change.isRequired || !keptOld.contains(change.id) }, set: { (on: Bool) in
-            if on { keptOld.remove(change.id) } else { keptOld.insert(change.id) }
-        })
-        return Toggle(isOn: removes) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(PlanningImportFormat.shortDay(change.old.start)), \(old)").font(.body.monospacedDigit())
-                Text(result).font(.footnote).foregroundStyle(palette.textSecondary)
-            }
-        }
-        .disabled(change.isRequired)
-        .padding(.horizontal, 20)
-        .padding(.vertical, Theme.Spacing.s)
-        .frame(minHeight: 44)
     }
 
     @ViewBuilder

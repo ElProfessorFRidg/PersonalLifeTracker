@@ -5,6 +5,9 @@ import SwiftUI
 struct EchShareImportView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Query(sort: \PlannedShift.start) private var known: [PlannedShift]
+    /// Anciens créneaux gardés malgré le nouveau planning.
+    @State private var keptOld: Set<UUID> = []
     @State private var week: Date = Date()
     @State private var events: [EchImported] = []
     @State private var status: String? = nil
@@ -48,6 +51,7 @@ struct EchShareImportView: View {
                 }
                 .pickerStyle(.segmented)
                 preview
+                PlanningReplacementsList(changes: changes, keptOld: $keptOld)
             }
         } bar: {
             if events.isEmpty {
@@ -65,6 +69,13 @@ struct EchShareImportView: View {
         .onAppear {
             if let text = received, source == nil { load(text) }
         }
+    }
+
+    /// Taf seulement : les cours ont leur propre emploi du temps.
+    private var changes: [PlanningReplacement] {
+        if activity != .work { return [] }
+        let new: [DateInterval] = events.filter { $0.end > $0.start }.map { DateInterval(start: $0.start, end: $0.end) }
+        return PlanningReimportRules.changes(existing: known.workSlots, new: new, now: Date(), calendar: PlanningSupport.calendar)
     }
 
     private var preview: some View {
@@ -123,7 +134,15 @@ struct EchShareImportView: View {
 
     private func apply() {
         let items: [HorPlanned] = events.map { HorPlanned(start: $0.start, end: $0.end, activity: activity, note: activity == .education ? $0.title : "") }
-        if let added = HorShiftWriter.add(items, source: "text", context: context, undo: undoCenter) {
+        let removed: [PlanningReplacement] = changes.filter { $0.isRequired || !keptOld.contains($0.id) }
+        if !removed.isEmpty {
+            let isDone: Bool = HorShiftWriter.replace(removing: Set(removed.map { $0.id }), adding: items, source: "text", context: context, undo: undoCenter)
+            status = isDone ? "Planning mis à jour" : "L'enregistrement a échoué."
+            if isDone {
+                events = []
+                source = nil
+            }
+        } else if let added = HorShiftWriter.add(items, source: "text", context: context, undo: undoCenter) {
             status = "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés")), \(DonneesText.plural(items.count - added, "déjà présent", "déjà présents"))."
             events = []
             source = nil
