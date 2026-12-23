@@ -54,7 +54,7 @@ enum QuoChecklistRules {
         if !list.remindersOn { return [] }
         var seen: Set<String> = []
         var result: [ModuleReminder] = []
-        for s in facts.shifts where s.start > now {
+        for s in ShiftChain.merged(facts.shifts) where s.start > now {
             let items: [String] = list.items(for: s.activity)
             let day: String = QuoText.dayKey(s.start, calendar: calendar)
             let key: String = "\(day)-\(s.activity.rawValue)"

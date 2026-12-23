@@ -126,7 +126,7 @@ struct AskContext {
     private func left() -> AskAnswer {
         let kind: ActivityType = AskRules.activity(words)
         if folded.contains("avant que je fini") || folded.contains("avant la fin") {
-            guard let current = facts.shifts.first(where: { $0.activity == kind && $0.start <= now && $0.end > now }) else {
+            guard let current = ShiftChain.merged(facts.shifts).first(where: { $0.activity == kind && $0.start <= now && $0.end > now }) else {
                 return AskRules.planning(["fini"] + (kind == .education ? ["cours"] : []), facts: facts, now: now, calendar: calendar)
             }
             let minutes: Int = Int(current.end.timeIntervalSince(now)) / 60

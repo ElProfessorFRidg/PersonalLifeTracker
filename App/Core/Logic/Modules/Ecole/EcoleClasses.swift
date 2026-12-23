@@ -94,6 +94,22 @@ enum EcoleClasses {
             guard let place = c.placeUID else { continue }
             result.append(TravelShift(id: place, start: c.start, end: c.end, placeUID: place, activity: .education))
         }
-        return result.sorted { (a: TravelShift, b: TravelShift) -> Bool in return a.start < b.start }
+        return presences(result.sorted { (a: TravelShift, b: TravelShift) -> Bool in return a.start < b.start })
+    }
+
+    /// Trou maximal passé sur place : au-delà, tu repars sans doute de chez toi.
+    static let stayGap: TimeInterval = 2 * 3600
+
+    /// Une matinée de cours ou deux créneaux d'affilée au même endroit : un seul trajet, donc un seul « Pars maintenant ».
+    private static func presences(_ sorted: [TravelShift]) -> [TravelShift] {
+        var result: [TravelShift] = []
+        for s in sorted {
+            if let last = result.last, last.placeUID == s.placeUID, last.activity == s.activity, s.start.timeIntervalSince(last.end) <= stayGap {
+                result[result.count - 1] = TravelShift(id: last.id, start: last.start, end: max(last.end, s.end), placeUID: last.placeUID, activity: last.activity)
+            } else {
+                result.append(s)
+            }
+        }
+        return result
     }
 }

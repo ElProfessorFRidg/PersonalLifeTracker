@@ -228,11 +228,9 @@ enum DaySummary {
         return now.timeIntervalSince(start) >= 10 * 3600
     }
 
-    /// Fin prévue du créneau de même activité qui recouvre le début de la session (ou commence dans les 2 h).
+    /// Fin prévue du créneau de même activité qui recouvre le début de la session (ou commence dans les 2 h). Les créneaux qui se suivent n'en font qu'un.
     static func plannedEnd(sessionStart: Date, activity: ActivityType, shifts: [ShiftFact]) -> Date? {
-        return shifts
-            .filter { $0.activity == activity && $0.end > sessionStart && $0.start <= sessionStart.addingTimeInterval(2 * 3600) }
-            .min(by: { $0.start < $1.start })?.end
+        return ShiftChain.plannedEnd(start: sessionStart, activity: activity, shifts: shifts)
     }
 
     /// Fin prévue déjà passée d'une session en cours, à proposer comme heure d'arrêt. nil si elle n'est pas passée ou inconnue.

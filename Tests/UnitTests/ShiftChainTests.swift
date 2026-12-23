@@ -1,0 +1,85 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Une session et son créneau : le bon, même quand deux créneaux se suivent.
+final class ShiftChainTests: XCTestCase {
+    private var cal: Calendar {
+        var c: Calendar = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC") ?? .current
+        c.firstWeekday = 2
+        return c
+    }
+
+    private func at(_ h: Int, _ m: Int = 0, day: Int = 16) -> Date {
+        return cal.date(from: DateComponents(year: 2026, month: 11, day: day, hour: h, minute: m)) ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func work(_ from: Date, _ to: Date, place: UUID? = nil) -> ShiftFact {
+        return ShiftFact(start: from, end: to, activity: .work, placeID: place)
+    }
+
+    private func session(_ from: Date, _ to: Date?) -> SessionFact {
+        return SessionFact(activity: .work, start: from, end: to)
+    }
+
+    func testBackToBackShiftsAreOnePresence() {
+        let list: [ShiftFact] = ShiftChain.merged([work(at(14), at(18)), work(at(10), at(14)), work(at(20), at(22))])
+        XCTAssertEqual(list.map { $0.start }, [at(10), at(20)])
+        XCTAssertEqual(list.map { $0.end }, [at(18), at(22)])
+        let twoSites: [ShiftFact] = ShiftChain.merged([work(at(10), at(14), place: UUID()), work(at(14), at(18), place: UUID())])
+        XCTAssertEqual(twoSites.count, 2)
+        XCTAssertEqual(ShiftChain.merged([work(at(22), at(0, day: 17)), work(at(0, day: 17), at(6, day: 17))]).count, 1, "nuit coupée à minuit")
+    }
+
+    func testPlannedEndIsTheRightOne() {
+        let split: [ShiftFact] = [work(at(10), at(14)), work(at(14), at(18))]
+        XCTAssertEqual(DaySummary.plannedEnd(sessionStart: at(13, 58), activity: .work, shifts: split), at(18))
+        XCTAssertEqual(DaySummary.plannedEnd(sessionStart: at(10), activity: .work, shifts: split), at(18))
+        XCTAssertEqual(DetectionPlanning.slot(arrival: at(10), activity: .work, placeID: nil, shifts: split)?.end, at(18))
+        let pause: [ShiftFact] = [work(at(10), at(14)), work(at(15), at(19))]
+        XCTAssertEqual(DaySummary.plannedEnd(sessionStart: at(13, 50), activity: .work, shifts: pause), at(19))
+        XCTAssertEqual(DaySummary.plannedEnd(sessionStart: at(12), activity: .work, shifts: pause), at(14))
+        XCTAssertNil(DaySummary.plannedEnd(sessionStart: at(5, 33), activity: .work, shifts: [work(at(18), at(21))]))
+    }
+
+    func testAnEarlySessionIsNotTheEveningShift() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [session(at(5, 33), nil)]
+        facts.shifts = [work(at(18), at(21))]
+        let rows: [QuoDayRow] = QuoDayStory.agenda(day: at(0), facts: facts, now: at(6, 47), calendar: cal)
+        XCTAssertEqual(rows.map { $0.status }, ["En cours", "À venir"])
+        facts.sessions = [session(at(17, 20), nil)]
+        XCTAssertEqual(QuoDayStory.agenda(day: at(0), facts: facts, now: at(17, 30), calendar: cal).map { $0.status }, ["En cours, fin prévue 21:00"])
+    }
+
+    func testTwoMinutesIntoTheNextShiftDoNotCount() {
+        let first: ShiftFact = work(at(10), at(14), place: UUID())
+        let second: ShiftFact = work(at(14), at(18), place: UUID())
+        let s: SessionFact = session(at(9, 58), at(14, 2))
+        XCTAssertEqual(ShiftChain.slot(for: s, in: [first, second], now: at(20))?.end, at(14))
+        XCTAssertFalse(ShiftChain.covers(s, second, now: at(20)))
+        XCTAssertTrue(ShiftChain.covers(session(at(18), at(18, 7)), work(at(18), at(21)), now: at(20)), "session courte dans son créneau")
+        XCTAssertFalse(ShiftChain.covers(session(at(18), nil), ShiftFact(start: at(18), end: at(21), activity: .education), now: at(20)))
+    }
+
+    func testWhenDoIFinishCountsBothShifts() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [work(at(10), at(14)), work(at(14), at(18))]
+        let answer: String = AskRules.answer("je finis à quelle heure ?", facts: facts, now: at(11), calendar: cal, netRatio: 0.79, payday: nil, money: { "\($0)" }).text
+        XCTAssertTrue(answer.contains("18:00"), answer)
+    }
+
+    func testOneDepartureForAWholeSchoolDay() {
+        let school: UUID = UUID()
+        let shop: UUID = UUID()
+        let hours: [(Int, Int)] = [(8, 9), (9, 10), (10, 12), (14, 16)]
+        let classes: [ClassSlot] = hours.map { ClassSlot(subject: "Maths", start: at($0.0), end: at($0.1), placeUID: school) }
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [work(at(18), at(20), place: shop), work(at(20), at(22), place: shop)]
+        let trips: [TravelShift] = EcoleClasses.travelShifts(facts: facts, classes: classes)
+        XCTAssertEqual(trips.map { $0.start }, [at(8), at(18)])
+        XCTAssertEqual(trips.map { $0.end }, [at(16), at(22)])
+        let late: [ClassSlot] = [(8, 10), (15, 17)].map { ClassSlot(subject: "Maths", start: at($0.0), end: at($0.1), placeUID: school) }
+        XCTAssertEqual(EcoleClasses.travelShifts(facts: AppFacts(), classes: late).count, 2, "cinq heures de trou : tu es rentré")
+    }
+}

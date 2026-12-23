@@ -261,11 +261,12 @@ enum AskRules {
             let lines: [String] = list.map { "\(DonneesText.capitalized(DonneesText.day($0.start, calendar: calendar))) : \(span($0, calendar: calendar))\(place($0))" }
             return AskAnswer(text: lines.joined(separator: "\n"), basis: "D'après ton planning dans l'app.", understood: true)
         }
-        if DonneesText.hasStem(words, ["fini", "termin"]), let next = facts.nextShift(after: now, activity: kind), calendar.isDate(next.start, inSameDayAs: now),
+        let chained: [ShiftFact] = ShiftChain.merged(facts.shifts)
+        if DonneesText.hasStem(words, ["fini", "termin"]), let next = chained.first(where: { $0.start > now && $0.activity == kind }), calendar.isDate(next.start, inSameDayAs: now),
            !facts.shifts.contains(where: { $0.activity == kind && $0.start <= now && $0.end > now }) {
             return AskAnswer(text: "Tu finis à \(Formatting.clock(next.end, calendar: calendar)).", basis: "D'après ton planning dans l'app.", understood: true)
         }
-        if let current = facts.shifts.first(where: { $0.activity == kind && $0.start <= now && $0.end > now }), DonneesText.hasStem(words, ["fini", "termin"]) {
+        if let current = chained.first(where: { $0.activity == kind && $0.start <= now && $0.end > now }), DonneesText.hasStem(words, ["fini", "termin"]) {
             return AskAnswer(text: "Tu finis à \(Formatting.clock(current.end, calendar: calendar)).", basis: "D'après ton planning dans l'app.", understood: true)
         }
         guard let next = facts.nextShift(after: now, activity: kind) else {

@@ -290,7 +290,7 @@ struct PlanningDayCard: View {
 
     private func line(_ item: Item, tag: String, isDone: Bool, detail: String? = nil) -> some View {
         let hours: String = item.end.map { PlanningSupport.range(start: item.start, end: $0) }
-            ?? "depuis \(Formatting.clock(item.start, calendar: calendar))"
+            ?? "Depuis \(Formatting.clock(item.start, calendar: calendar))"
         let stacked: Bool = typeSize.isAccessibilitySize
         let layout: AnyLayout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))

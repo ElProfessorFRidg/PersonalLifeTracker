@@ -154,7 +154,7 @@ enum VoiceRules {
         guard isEnd != isStart, minutes != 0 else { return .failure(help) }
         guard let s = target(words, facts: facts, now: now, calendar: calendar) else { return .failure("Je trouve aucune session à corriger ce jour-là.") }
         // « Plus tard » que l'heure prévue si elle est connue, sinon que l'heure notée.
-        let planned: ShiftFact? = facts.shifts.first { $0.activity == s.activity && $0.start < (s.end ?? now) && $0.end > s.start }
+        let planned: ShiftFact? = ShiftChain.slot(for: s, in: facts.shifts, now: now)
         guard let from = isEnd ? (planned?.end ?? s.end) : (planned?.start ?? s.start) else { return .failure("Ta session n'est pas finie. Dis-moi l'heure.") }
         let date: Date = from.addingTimeInterval(TimeInterval(minutes * 60))
         let start: Date = isEnd ? s.start : date

@@ -283,7 +283,7 @@ struct DiagnosticView: View {
             } else {
                 ForEach(dayGroups) { group in
                     VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        Text(DonneesText.dayTitle(group.day, calendar: Calendar.current))
+                        Text(DonneesText.capitalized(DonneesText.dayTitle(group.day, calendar: Calendar.current)))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.textSecondary)
                             .accessibilityAddTraits(.isHeader)
@@ -304,16 +304,18 @@ struct DiagnosticView: View {
 
     private func eventRow(_ event: DetectionEvent, isLast: Bool) -> some View {
         let family: DiagEventFamily = DiagnosticRules.family(forKind: event.kindRaw)
+        let title: String = DiagnosticRules.sentence(forKind: event.kindRaw, placeName: event.placeName)
         var parts: [String] = []
         let detail: String = event.detail.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !detail.isEmpty { parts.append(detail) }
+        // Le titre le dit déjà : pas deux fois.
+        if !detail.isEmpty && !title.hasPrefix(detail) { parts.append(detail) }
         if let accuracy = DiagnosticRules.accuracyText(event.accuracyMeters) {
             parts.append("Précision \(accuracy)")
         }
         let subtitle: String? = parts.isEmpty ? nil : parts.joined(separator: " · ")
         return PLTRow(symbol: eventSymbol(family),
                       tone: eventTone(family),
-                      title: DiagnosticRules.sentence(forKind: event.kindRaw, placeName: event.placeName),
+                      title: title,
                       subtitle: subtitle,
                       value: DiagnosticFormat.timeWithSeconds(event.date),
                       showsSeparator: !isLast)

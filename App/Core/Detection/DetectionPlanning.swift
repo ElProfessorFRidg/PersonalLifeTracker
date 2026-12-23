@@ -11,7 +11,7 @@ enum DetectionPlanning {
 
     /// Le créneau de cette arrivée : même activité, même lieu quand il est connu, début le plus proche. Nil si aucun ne convient.
     static func slot(arrival: Date, activity: ActivityType, placeID: UUID?, shifts: [ShiftFact]) -> ShiftFact? {
-        return shifts
+        return ShiftChain.merged(shifts)
             .filter { (s: ShiftFact) -> Bool in
                 let samePlace: Bool = s.placeID == nil || placeID == nil || s.placeID == placeID
                 return s.activity == activity && samePlace && arrival >= s.start.addingTimeInterval(-earlyArrival) && arrival < s.end

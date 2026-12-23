@@ -327,35 +327,43 @@ private struct EmployerBlock: View {
     private func endSection(_ c: Contract) -> some View {
         let st: ContractStatus = status(of: c)
         if c.endDate != nil || st == .ended {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Quand ça se termine")
-                PLTListGroup {
-                    PLTRow(symbol: "checklist",
-                           title: "Papiers à demander",
-                           value: "\(checkedCount)/\(ContractRules.endChecklist.count)",
-                           showsChevron: true,
-                           action: { showChecklist = true })
-                    PLTRow(symbol: "eurosign.arrow.circlepath",
-                           tone: .neutral,
-                           title: "Indemnité de fin",
-                           value: "À vérifier",
-                           showsChevron: true,
-                           showsSeparator: c.kind != .cdi,
-                           action: { showIndemnity = true })
-                    if c.kind != .cdi {
-                        PLTRow(symbol: "arrow.triangle.2.circlepath",
-                               title: "Renouveler le contrat",
+            FactsReader { (facts: AppFacts) in
+                // La question du haut propose déjà la suite.
+                let showsNext: Bool = c.kind != .cdi && !asksToContinue(c, facts)
+                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                    PLTSectionHeader(title: "Quand ça se termine")
+                    PLTListGroup {
+                        PLTRow(symbol: "checklist",
+                               title: "Papiers à demander",
+                               value: "\(checkedCount)/\(ContractRules.endChecklist.count)",
                                showsChevron: true,
-                               action: { renew(c) })
-                        PLTRow(symbol: "arrow.up.right.circle",
-                               title: "Passer en CDI",
+                               action: { showChecklist = true })
+                        PLTRow(symbol: "eurosign.arrow.circlepath",
+                               tone: .neutral,
+                               title: "Indemnité de fin",
+                               value: "À vérifier",
                                showsChevron: true,
-                               showsSeparator: false,
-                               action: { switchToCDI(c) })
+                               showsSeparator: showsNext,
+                               action: { showIndemnity = true })
+                        if showsNext {
+                            PLTRow(symbol: "arrow.triangle.2.circlepath",
+                                   title: "Renouveler le contrat",
+                                   showsChevron: true,
+                                   action: { renew(c) })
+                            PLTRow(symbol: "arrow.up.right.circle",
+                                   title: "Passer en CDI",
+                                   showsChevron: true,
+                                   showsSeparator: false,
+                                   action: { switchToCDI(c) })
+                        }
                     }
                 }
             }
         }
+    }
+
+    private func asksToContinue(_ c: Contract, _ facts: AppFacts) -> Bool {
+        return status(of: c) == .ended && ContractContinuation.find(facts: facts, now: Date(), calendar: calendar)?.contract.id == c.uid
     }
 
     /// Contrat fini, mais tu bosses toujours là : la suite en un toucher, dates déjà remplies.
@@ -363,7 +371,7 @@ private struct EmployerBlock: View {
     private func continuation(_ c: Contract) -> some View {
         if status(of: c) == .ended {
             FactsReader { (facts: AppFacts) in
-                if let found = ContractContinuation.find(facts: facts, now: Date(), calendar: calendar), found.contract.id == c.uid {
+                if asksToContinue(c, facts) {
                     PLTCard {
                         Text("Ton contrat continue ?")
                             .font(.headline)

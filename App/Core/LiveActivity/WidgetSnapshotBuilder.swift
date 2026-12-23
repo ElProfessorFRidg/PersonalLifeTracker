@@ -48,7 +48,7 @@ enum WidgetSnapshotBuilder {
 
     /// Fin du créneau prévu qui correspond à la session (même activité, début le plus proche). nil si aucun : on n'invente pas de fin.
     static func plannedEnd(for session: SessionFact, shifts: [ShiftFact]) -> Date? {
-        return shifts
+        return ShiftChain.merged(shifts)
             .filter { (s: ShiftFact) -> Bool in
                 return s.activity == session.activity
                     && session.start >= s.start.addingTimeInterval(-earlyArrival)

@@ -48,6 +48,9 @@
 - L'Accueil propose une fonction quand elle servirait : réveil si tu commences tôt, départ, nuit courte, pauses, congé qui arrive… Un appui l'allume, « Non » et elle n'est plus proposée.
 - Mode vacances : les dates viennent de ton congé noté ou des vacances scolaires.
 - Fin de semaine et jours fériés : le rappel dit ce qui est prévu, au lieu de « viens voir ». Le dimanche, il résume ta semaine, taf et cours.
+- « Pars maintenant » ne sonne plus avant chaque cours de la journée : un seul départ par lieu.
+- Deux créneaux qui se suivent (10 h à 14 h, puis 14 h à 18 h) comptent comme une seule journée : la bonne fin prévue, sur l'Accueil, les widgets et la détection.
+- Assistant de journée : une session du matin n'est plus prise pour le créneau du soir.
 - Prêt à partir : congé posé, période bloquée et pause programmée se cochent tout seuls, la date de départ vient de ton congé.
 - Vrai taux horaire : le trajet compte même sans rien saisir, estimé entre Maison et ton taf.
 - Coût du trajet : distance et durée estimées d'après tes lieux, en grisé.

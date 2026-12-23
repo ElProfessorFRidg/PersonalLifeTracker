@@ -147,15 +147,12 @@ enum QuoDayStory {
     /// La journée dans l'ordre. `facts` contient déjà les cours du jour.
     static func agenda(day: Date, facts: AppFacts, now: Date, calendar: Calendar) -> [QuoDayRow] {
         let done: [SessionFact] = sessions(on: day, facts: facts, calendar: calendar)
-        let planned: [ShiftFact] = QuoBriefRules.shifts(on: day, facts: facts, calendar: calendar)
+        let planned: [ShiftFact] = ShiftChain.merged(QuoBriefRules.shifts(on: day, facts: facts, calendar: calendar))
         func span(_ start: Date, _ end: Date) -> String {
             return "\(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar))"
         }
-        func matches(_ s: SessionFact, _ p: ShiftFact) -> Bool {
-            return s.activity == p.activity && s.start < p.end && (s.end ?? max(now, p.start.addingTimeInterval(1))) > p.start
-        }
         var rows: [QuoDayRow] = done.map { (s: SessionFact) -> QuoDayRow in
-            let plan: ShiftFact? = planned.first(where: { matches(s, $0) })
+            let plan: ShiftFact? = ShiftChain.slot(for: s, in: planned, now: now)
             var status: String? = nil
             if s.isRunning {
                 status = plan.map { "En cours, fin prévue \(Formatting.clock($0.end, calendar: calendar))" } ?? "En cours"
@@ -166,7 +163,7 @@ enum QuoDayStory {
             return QuoDayRow(id: s.id, start: s.start, activity: s.activity, place: s.placeName ?? facts.place(s.placeID)?.name,
                              hours: s.end.map { span(s.start, $0) } ?? Formatting.clock(s.start, calendar: calendar), status: status, sessionID: s.id)
         }
-        for p in planned where !done.contains(where: { matches($0, p) }) {
+        for p in planned where !done.contains(where: { ShiftChain.covers($0, p, now: now) }) {
             rows.append(QuoDayRow(id: p.id, start: p.start, activity: p.activity, place: facts.place(p.placeID)?.name, hours: span(p.start, p.end),
                                   status: p.end > now ? "À venir" : "Pas noté", sessionID: nil))
         }
@@ -197,7 +194,7 @@ enum QuoDayStory {
     /// Ce qui sort de l'ordinaire. Comparé au planning du jour s'il existe, sinon aux sessions du même lieu et de la même activité.
     static func unusual(day: Date, facts: AppFacts, thresholdMinutes: Int, now: Date, calendar: Calendar) -> [QuoDayFact] {
         let list: [SessionFact] = sessions(on: day, facts: facts, calendar: calendar)
-        let shifts: [ShiftFact] = QuoBriefRules.shifts(on: day, facts: facts, calendar: calendar)
+        let shifts: [ShiftFact] = ShiftChain.merged(QuoBriefRules.shifts(on: day, facts: facts, calendar: calendar))
         let onLeave: Bool = facts.leaves.contains { (l: LeaveFact) -> Bool in
             let d: Date = calendar.startOfDay(for: day)
             return calendar.startOfDay(for: l.startDay) <= d && calendar.startOfDay(for: l.endDay) >= d
@@ -210,7 +207,7 @@ enum QuoDayStory {
                 continue
             }
             guard let end = s.end else { continue }
-            let match: ShiftFact? = shifts.first(where: { $0.activity == s.activity && $0.start < end && $0.end > s.start })
+            let match: ShiftFact? = ShiftChain.slot(for: s, in: shifts, now: now)
             if let shift = match {
                 if let fact = againstPlan(s, end: end, shift: shift, threshold: thresholdMinutes, calendar: calendar) { found.append(fact) }
             } else if let fact = againstHabit(s, facts: facts, day: day, threshold: thresholdMinutes, now: now, calendar: calendar) {
@@ -219,9 +216,7 @@ enum QuoDayStory {
         }
         if onLeave { return found }
         for shift in shifts where shift.end.addingTimeInterval(3600) <= now && (shift.activity == .work || shift.activity == .education) {
-            let covered: Bool = facts.sessions.contains { (s: SessionFact) -> Bool in
-                s.activity == shift.activity && s.start < shift.end && (s.end ?? now) > shift.start
-            }
+            let covered: Bool = facts.sessions.contains { ShiftChain.covers($0, shift, now: now) }
             if !covered {
                 let start: String = Formatting.clock(shift.start, calendar: calendar)
                 let end: String = Formatting.clock(shift.end, calendar: calendar)
