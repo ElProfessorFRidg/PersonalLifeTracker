@@ -15,6 +15,7 @@ enum AskSource {
                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard), payday: payday,
                                classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),
                                team: ModuleStore().isActive("team_swaps") ? EchStores.team.load(defaultValue: []) : nil,
+                               wake: WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()), travel: { WakeAlarmService.minutes(to: $0, facts: facts) },
                                money: { amounts.text(Int(($0 * 100).rounded())) })
     }
 }

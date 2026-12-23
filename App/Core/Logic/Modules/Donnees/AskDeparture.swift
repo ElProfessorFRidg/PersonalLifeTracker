@@ -1,0 +1,50 @@
+import Foundation
+
+/// « Je me lève à quelle heure demain ? », « je pars à quelle heure ? » : le réveil et le départ calculés d'après le prochain créneau. Pur.
+struct AskDeparture {
+    let words: [String]
+    let settings: WakeAlarmSettings
+    let facts: AppFacts
+    let now: Date
+    let calendar: Calendar
+    /// Minutes de trajet jusqu'au créneau, 0 si le lieu n'est pas connu.
+    let travel: (ShiftFact) -> Int
+
+    func answer() -> AskAnswer? {
+        let asksWake: Bool = DonneesText.hasStem(words, ["lever", "leve", "reveil", "debout"])
+        let asksLeaving: Bool = DonneesText.hasStem(words, ["pars", "partir", "decoll"]) && (words.contains("heure") || words.contains("quand"))
+        let text: String = words.joined(separator: " ")
+        // « À partir de quelle heure », « je pars en vacances quand », « je suis parti à quelle heure » parlent d'autre chose.
+        if words.contains("ai") || words.contains("suis") || text.contains("a partir") || DonneesText.hasStem(words, ["vacance", "conge"]) { return nil }
+        guard asksWake || asksLeaving else { return nil }
+        guard let shift = first else {
+            return AskAnswer(text: day == nil ? "J'ai aucun créneau à venir." : "Rien de prévu \(DonneesText.day(day ?? now, calendar: calendar)).",
+                             basis: "D'après ton planning dans l'app.", understood: true)
+        }
+        let minutes: Int = max(0, travel(shift))
+        let leaving: Date = shift.start.addingTimeInterval(TimeInterval(-minutes * 60))
+        let name: String = DonneesText.day(shift.start, calendar: calendar)
+        let what: String = "\(shift.activity.title) à \(Formatting.clock(shift.start, calendar: calendar))"
+        let trip: String = minutes > 0 ? "\(Formatting.duration(minutes: minutes)) pour y aller" : "trajet inconnu"
+        if asksLeaving {
+            return AskAnswer(text: "Pars à \(Formatting.clock(leaving, calendar: calendar)) \(name).", basis: "\(what), \(trip).", understood: true)
+        }
+        let wake: Date = leaving.addingTimeInterval(TimeInterval(-settings.prepMinutes * 60))
+        return AskAnswer(text: "Debout à \(Formatting.clock(wake, calendar: calendar)) \(name).",
+                         basis: "\(what), \(trip), \(Formatting.duration(minutes: settings.prepMinutes)) pour te préparer.", understood: true)
+    }
+
+    private var day: Date? {
+        let today: Date = calendar.startOfDay(for: now)
+        if words.contains("demain") { return calendar.date(byAdding: .day, value: words.contains("apres") ? 2 : 1, to: today) }
+        if words.contains("aujourd") || words.contains("soir") { return today }
+        return AskContext.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true)
+    }
+
+    /// Le premier créneau du jour nommé, sinon du prochain jour prévu.
+    private var first: ShiftFact? {
+        let ahead: [ShiftFact] = facts.shifts.filter { $0.start > now }.sorted { $0.start < $1.start }
+        guard let day = day else { return ahead.first }
+        return ahead.first { calendar.isDate($0.start, inSameDayAs: day) }
+    }
+}

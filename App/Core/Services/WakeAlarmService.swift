@@ -23,13 +23,15 @@ enum WakeAlarmService {
 
     static func alarms(facts: AppFacts, settings: WakeAlarmSettings, now: Date = Date(), calendar: Calendar = Calendar.current) -> [WakeAlarm] {
         if VacationPauseStore().isPaused(now: now) { return [] }
-        let travel: TravelSettings = TravelSettingsStore.shared.settings
         return WakeAlarmRules.alarms(shifts: ClassDayReader.planned(facts: facts, from: now, days: WakeAlarmRules.days, calendar: calendar),
-                                     leaves: facts.leaves, settings: settings, now: now, calendar: calendar) { (shift: ShiftFact) -> Int in
-            guard let place = shift.placeID, let known = facts.place(place), known.type != .domicile else { return 0 }
-            let seconds: Int = EcoleReminders.offlineSeconds(to: place, places: facts.places, settings: travel)
-            return TravelDepartureRules.minutesCeil(seconds) + travel.marginMinutes
-        }
+                                     leaves: facts.leaves, settings: settings, now: now, calendar: calendar) { minutes(to: $0, facts: facts) }
+    }
+
+    /// Trajet et marge jusqu'au lieu du créneau, 0 s'il n'est pas connu.
+    static func minutes(to shift: ShiftFact, facts: AppFacts) -> Int {
+        guard let place = shift.placeID, let known = facts.place(place), known.type != .domicile else { return 0 }
+        let travel: TravelSettings = TravelSettingsStore.shared.settings
+        return TravelDepartureRules.minutesCeil(EcoleReminders.offlineSeconds(to: place, places: facts.places, settings: travel)) + travel.marginMinutes
     }
 
     static func sync(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {

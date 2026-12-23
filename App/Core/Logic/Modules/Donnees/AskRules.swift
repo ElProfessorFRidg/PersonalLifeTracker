@@ -21,6 +21,7 @@ enum AskRules {
         "Combien je vais gagner ce mois-ci ?",
         "J'ai quoi demain ?",
         "Je finis à quelle heure ?",
+        "Je me lève à quelle heure demain ?",
         "C'est quand la paie ?",
         "Je suis libre samedi ?"
     ]
@@ -32,7 +33,8 @@ enum AskRules {
     /// `netRatio` : part du brut gardée en net, en pour cent. `payday` : prochain jour de paie réglé dans l'app.
     /// `classes` : cours des prochains jours, matière et salle.
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
-                       classes: [ClassSlot] = [], team: [EchMember]? = nil, money: (Double) -> String) -> AskAnswer {
+                       classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
+                       travel: @escaping (ShiftFact) -> Int = { _ in 0 }, money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
         let folded: String = words.joined(separator: " ")
@@ -40,6 +42,7 @@ enum AskRules {
 
         // nil : le module Équipe est coupé.
         if let team = team, let mates = AskTeam(words: words, team: team, facts: facts, now: now, calendar: calendar).answer() { return mates }
+        if let trip = AskDeparture(words: words, settings: wake, facts: facts, now: now, calendar: calendar, travel: travel).answer() { return trip }
         if let course = AskClasses(words: words, classes: classes, facts: facts, now: now, calendar: calendar).answer() { return course }
         if (folded.contains("c est quoi") && !AskContext.namesPlanning(words)) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }
@@ -158,10 +161,20 @@ enum AskRules {
         }
         let count: Int = facts.sessions.filter { $0.activity == kind && $0.start >= p.interval.start && $0.start < p.interval.end }.count
         let what: String = kind == .work ? "taf" : "cours"
+        if words.contains("cours"), DonneesText.hasStem(words, ["taf", "boulot", "travail", "tout", "total"]) { return both(p, facts: facts, now: now, calendar: calendar) }
         if count == 0 { return AskAnswer(text: "J'ai aucune heure de \(what) notée \(p.label).", basis: nil, understood: true) }
         let minutes: Int = facts.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
         return AskAnswer(text: "\(Formatting.duration(minutes: minutes)) de \(what) \(p.label).",
                          basis: "Calculé sur \(DonneesText.plural(count, "session", "sessions")), base : \(facts.base.title.lowercased()).", understood: true)
+    }
+
+    /// « Taf et cours », « en tout avec les cours ».
+    private static func both(_ p: AskPeriod, facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
+        let work: Int = facts.minutes(in: p.interval, activity: .work, now: now, calendar: calendar)
+        let study: Int = facts.minutes(in: p.interval, activity: .education, now: now, calendar: calendar)
+        if work + study == 0 { return AskAnswer(text: "J'ai aucune heure notée \(p.label).", basis: nil, understood: true) }
+        return AskAnswer(text: "\(Formatting.duration(minutes: work + study)) en tout \(p.label).",
+                         basis: "\(Formatting.duration(minutes: work)) de taf, \(Formatting.duration(minutes: study)) de cours.", understood: true)
     }
 
     /// Heures encore à venir dans la période.
@@ -212,7 +225,7 @@ enum AskRules {
             .map { calendar.startOfDay(for: $0.start) }
             .filter { calendar.component(.weekday, from: $0) == index + 1 })
         let name: String = DonneesText.weekdays[index]
-        return AskAnswer(text: "\(DonneesText.plural(days.count, "\(name) travaillé", "\(name)s travaillés")) \(p.label).",
+        return AskAnswer(text: days.isEmpty ? "Aucun \(name) travaillé \(p.label)." : "\(DonneesText.plural(days.count, "\(name) travaillé", "\(name)s travaillés")) \(p.label).",
                          basis: "Jours où au moins une session de taf a commencé.", understood: true)
     }
 
@@ -231,6 +244,12 @@ enum AskRules {
             let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= interval.start && $0.start < interval.end }
             let name: String = DonneesText.day(day, calendar: calendar)
             if list.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(name).", basis: "D'après ton planning dans l'app.", understood: true) }
+            // « Je finis à quelle heure demain ? » : l'heure demandée, le reste en dessous.
+            let asksEnd: Bool = DonneesText.hasStem(words, ["fini", "termin"])
+            if words.contains("heure"), asksEnd != DonneesText.hasStem(words, ["commenc", "debut", "embauch"]) {
+                let time: String = asksEnd ? "Tu finis à \(Formatting.clock(list[list.count - 1].end, calendar: calendar))" : "Tu commences à \(Formatting.clock(list[0].start, calendar: calendar))"
+                return AskAnswer(text: "\(time) \(name).", basis: DonneesText.capitalized(list.map { span($0, calendar: calendar) + place($0) }.joined(separator: ", puis ")) + ".", understood: true)
+            }
             let spans: String = list.map { span($0, calendar: calendar) + place($0) }.joined(separator: ", puis ")
             return AskAnswer(text: "\(String(name.prefix(1)).uppercased())\(String(name.dropFirst())) : \(spans).", basis: "D'après ton planning dans l'app.", understood: true)
         }
