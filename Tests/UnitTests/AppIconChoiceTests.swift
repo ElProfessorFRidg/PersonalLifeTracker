@@ -12,7 +12,7 @@ final class AppIconChoiceTests: XCTestCase {
         XCTAssertEqual(alternates.keys.sorted(), ["AppIcon-cadran", "AppIcon-coche", "AppIcon-crayon", "AppIcon-epingle", "AppIcon-hibou",
                                                   "AppIcon-joursoir", "AppIcon-lettre", "AppIcon-mallette", "AppIcon-sourire", "AppIcon-ticket"])
         XCTAssertEqual(Set(alternates.keys), Set(AppIconChoice.allCases.compactMap { $0.alternateName }))
-        XCTAssertTrue(AppIconSwitcher.isSupported)
+        XCTAssertTrue(AppIconSwitcher.shared.isSupported)
     }
 
     func testEveryChoiceHasItsPreview() {
@@ -34,5 +34,46 @@ final class AppIconChoiceTests: XCTestCase {
         XCTAssertEqual(AppIconChoice.allCases.first, .origine)
         XCTAssertNil(AppIconChoice.origine.alternateName)
         XCTAssertEqual(Set(AppIconChoice.allCases.map { $0.title }).count, 11)
+    }
+
+    // MARK: - Changement
+
+    private struct Refused: Error {}
+
+    /// L'écran relit le choix pendant qu'iOS travaille : la réponse vient d'ici, sans rien redemander à iOS.
+    func testTheChoiceIsKnownWhileIOSIsStillWorking() async throws {
+        var asked: [String?] = []
+        var seen: [AppIconChoice] = []
+        var switcher: AppIconSwitcher?
+        switcher = AppIconSwitcher(isSupported: true, name: "AppIcon-hibou") { (name: String?) in
+            asked.append(name)
+            if let running = switcher {
+                seen.append(running.current)
+                XCTAssertTrue(running.isChanging)
+                // Un second toucher pendant le changement ne part pas chez iOS.
+                try await running.apply(.crayon)
+            }
+        }
+        let tested: AppIconSwitcher = try XCTUnwrap(switcher)
+        XCTAssertEqual(tested.current, .hibou)
+        try await tested.apply(.ticket)
+        XCTAssertEqual(seen, [.ticket])
+        XCTAssertEqual(asked, ["AppIcon-ticket"])
+        XCTAssertEqual(tested.current, .ticket)
+        XCTAssertFalse(tested.isChanging)
+        try await tested.apply(.ticket)
+        XCTAssertEqual(asked.count, 1, "l'icône déjà mise est redemandée")
+    }
+
+    func testARefusedIconGivesThePreviousOneBack() async {
+        let tested: AppIconSwitcher = AppIconSwitcher(isSupported: true, name: "AppIcon-coche") { (_: String?) in throw Refused() }
+        do {
+            try await tested.apply(.origine)
+            XCTFail("le refus d'iOS est passé sous silence")
+        } catch {
+            XCTAssertTrue(error is Refused)
+        }
+        XCTAssertEqual(tested.current, .coche)
+        XCTAssertFalse(tested.isChanging)
     }
 }

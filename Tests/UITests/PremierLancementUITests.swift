@@ -110,23 +110,34 @@ final class PremierLancementUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.isHittable)
     }
 
-    /// L'icône choisie est bien donnée à iOS : elle reste choisie après une relance, puis celle d'origine revient.
+    /// Par Réglages, comme un vrai utilisateur : l'écran de derrière se redessine quand iOS affiche son annonce, et l'app doit répondre.
+    /// L'icône choisie reste après une relance, puis celle d'origine revient.
     func testChangingTheAppIcon() {
-        let app: XCUIApplication = start(["-plt.uitest.screen", "icone_app"])
-        XCTAssertTrue(app.buttons["D'origine"].waitForExistence(timeout: 20), "l'écran des icônes ne s'affiche pas")
-        XCTAssertTrue(app.buttons["D'origine"].isSelected)
-        choose("Hibou", in: app)
+        let app: XCUIApplication = start(["-plt.uitest.screen", "reglages"])
+        openIcons(app, current: "D'origine")
+        for title in ["Ticket", "Crayon", "Hibou"] { choose(title, in: app) }
         app.terminate()
         app.launch()
-        waitSelected(app.buttons["Hibou"], "l'icône ne tient pas après la relance")
+        openIcons(app, current: "Hibou")
         picture("icone-hibou")
         choose("D'origine", in: app)
+        XCTAssertTrue(app.buttons["D'origine"].isSelected)
+        XCTAssertFalse(app.buttons["Hibou"].isSelected, "deux icônes choisies à la fois")
+    }
+
+    private func openIcons(_ app: XCUIApplication, current: String) {
+        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Icône de l'app")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "pas de ligne « Icône de l'app » dans Réglages")
+        XCTAssertTrue(row.label.contains(current), "Réglages affiche « \(row.label) » au lieu de « \(current) »")
+        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        row.tap()
+        waitSelected(app.buttons[current], "« \(current) » n'est pas l'icône choisie")
     }
 
     /// iOS annonce le changement dans une fenêtre, posée par l'app ou par l'écran d'accueil selon la version.
     private func choose(_ title: String, in app: XCUIApplication) {
         app.buttons[title].tap()
-        for _ in 0..<10 {
+        for _ in 0..<20 {
             if let alert = [app, springboard].map({ $0.alerts.firstMatch }).first(where: { $0.exists }) {
                 picture("icone-annonce")
                 alert.buttons.firstMatch.tap()

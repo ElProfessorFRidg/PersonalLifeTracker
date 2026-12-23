@@ -31,7 +31,7 @@ STATUT : NON COMPILÉ, NON TESTÉ (pas de toolchain Swift ici, seule la CI compi
 5. FonctionnalitesView : `body` avec `let` puis `return PLTScreen(...) { ... }.sheet(item:)` et `ForEach` sur `ModuleCatalog.Group`.
 
 ## Icône de l'app au choix (2026-12-23)
-- `AppIconChoice` (pur, 11 choix), `AppIconSwitcher` (UIKit), `IconeAppView` ouvert depuis Réglages, Apparence. iOS garde le choix, rien dans `AppSettings`. « Réinitialiser les réglages » remet celle d'origine.
+- `AppIconChoice` (pur, 11 choix), `AppIconSwitcher` (UIKit), `IconeAppView` ouvert depuis Réglages, Apparence. iOS garde le choix, rien dans `AppSettings`. iOS n'est lu qu'une fois (voir `ERREURS.md`). « Réinitialiser les réglages » remet celle d'origine.
 - Images : `AppIcon-<id>.appiconset` (normale, sombre, teintée) et `IconPreview-<id>.imageset`, générées par `node design/icones/exporter.js` depuis `design/icones/logos.js`. Ne pas les retoucher à la main.
 - Ajouter une icône : un dessin dans `logos.js`, l'export, un cas dans `AppIconChoice`. `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS` la déclare à iOS.
 - La source AltStore garde l'icône d'origine.

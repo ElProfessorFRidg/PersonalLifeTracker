@@ -4,8 +4,6 @@ import SwiftUI
 struct IconeAppView: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var current: AppIconChoice = AppIconSwitcher.current
-    @State private var isChanging: Bool = false
     @State private var hasFailed: Bool = false
 
     var body: some View {
@@ -19,7 +17,7 @@ struct IconeAppView: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: current)
+        .sensoryFeedback(.selection, trigger: AppIconSwitcher.shared.current)
     }
 
     private var columns: [GridItem] {
@@ -28,7 +26,7 @@ struct IconeAppView: View {
     }
 
     private func tile(_ choice: AppIconChoice) -> some View {
-        let isSelected: Bool = choice == current
+        let isSelected: Bool = choice == AppIconSwitcher.shared.current
         let shape: RoundedRectangle = RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
         return Button {
             select(choice)
@@ -60,19 +58,13 @@ struct IconeAppView: View {
     }
 
     private func select(_ choice: AppIconChoice) {
-        if choice == current || isChanging { return }
-        let previous: AppIconChoice = current
-        current = choice
-        isChanging = true
         hasFailed = false
         Task { @MainActor in
             do {
-                try await AppIconSwitcher.apply(choice)
+                try await AppIconSwitcher.shared.apply(choice)
             } catch {
-                current = previous
                 hasFailed = true
             }
-            isChanging = false
         }
     }
 }

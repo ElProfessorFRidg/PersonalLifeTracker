@@ -19,3 +19,8 @@ La nouvelle exécution GitHub Actions doit confirmer la correction.
 ## 2026-11-22 : seuil et activité par défaut dans les tests de lieux
 
 Le [run 50](https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/45068103866) a compilé l’app et exécuté 570 tests. Deux scénarios de découvertes répétées utilisaient un arrêt de 20 minutes, qui est maintenant éligible à lui seul. Les données de test utilisent des arrêts de 15 minutes pour vérifier la répétition et l’expiration indépendamment du seuil d’un arrêt unique. Le troisième test attendait qu’un type de lieu illisible devienne « Taf ». Il vérifie maintenant que ce cas reste personnel et ne peut pas démarrer de session automatique. Le scénario d’un arrêt unique suffisamment long reste couvert séparément.
+
+## 2026-12-23 : l'app se figeait en changeant d'icône
+
+Le [run 151](https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51438942278) échoue sur `testChangingTheAppIcon` : app sans réponse plus de deux minutes. Le même test était passé au run 149. La pile (`pile-1` sur `ci-premier-lancement`) montre le fil principal arrêté dans `UIApplication.alternateIconName`, qui attend la file où `setAlternateIconName` attend iOS. L'écran relisait ce nom à chaque construction, donc aussi quand iOS affiche son annonce. Réglages le faisait aussi, par le `NavigationLink`.
+Correction : `AppIconSwitcher.shared` lit iOS une seule fois et garde le choix. Ne jamais appeler `alternateIconName` ailleurs. Le test passe maintenant par Réglages et change quatre fois.
