@@ -1,0 +1,102 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Mercredi 23 décembre 2026, 14:20 (UTC), 13 h au contrat. Attendus calculés à la main.
+final class PlanningHorizonTests: XCTestCase {
+    private let utc: Calendar = TestCalendar.utc
+    private let shop: UUID = UUID()
+    private var now: Date { return at(12, 23, 14, 20) }
+
+    private func at(_ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+        return makeDate(utc, month == 1 ? 2027 : 2026, month, day, hour, minute)
+    }
+
+    private func work(_ month: Int, _ day: Int, _ from: Int, _ to: Int) -> ShiftFact {
+        return ShiftFact(start: at(month, day, from), end: at(month, day, to), activity: .work, placeID: shop)
+    }
+
+    /// 12 fait, 13 malade, 19 et 20 oubliés, 21 fait, 27, 28, 29 et 8 janvier à venir.
+    private var facts: AppFacts {
+        var f: AppFacts = AppFacts()
+        f.base = .exact
+        f.places = [PlaceFact(id: shop, name: "Épicerie du Pont")]
+        f.contracts = [ContractFact(start: at(11, 2), weeklyHours: 13)]
+        f.shifts = [work(12, 12, 14, 18), work(12, 13, 8, 13), work(12, 19, 14, 18), work(12, 20, 8, 13), work(12, 21, 17, 21),
+                    work(12, 27, 8, 13), work(12, 28, 6, 11), work(12, 29, 6, 10), work(1, 8, 16, 20)]
+        f.sessions = [SessionFact(start: at(12, 12, 14), end: at(12, 12, 18), placeID: shop),
+                      SessionFact(start: at(12, 21, 17), end: at(12, 21, 21), placeID: shop)]
+        f.leaves = [LeaveFact(startDay: at(12, 13), endDay: at(12, 13), kind: "sick")]
+        return f
+    }
+
+    private var classes: [ClassSlot] {
+        return [ClassSlot(subject: "Lycée", start: at(1, 8, 8), end: at(1, 8, 17), placeUID: nil)]
+    }
+
+    private func weeks(_ facts: AppFacts, from first: Date? = nil, count: Int = 5) -> [PlanningWeekSummary] {
+        let seen: PlaceVisitObservation = PlaceVisitObservation(arrival: at(12, 19, 13, 55), departure: at(12, 19, 18, 6), accuracy: 20)
+        return PlanningHorizon.weeks(from: first ?? at(12, 7), count: count, facts: facts, classes: classes,
+                                     visits: { [shop] in $0 == shop ? [seen] : [] }, skipped: [], ignoredConflicts: [], now: now, calendar: utc)
+    }
+
+    func testFiveWeeksOfHours() {
+        let list: [PlanningWeekSummary] = weeks(facts)
+        XCTAssertEqual(list.map { $0.id }, [at(12, 7), at(12, 14), at(12, 21), at(12, 28), at(1, 4)])
+        XCTAssertEqual(list.map { $0.doneMinutes }, [240, 0, 240, 0, 0])
+        XCTAssertEqual(list.map { $0.waitingMinutes }, [0, 540, 0, 0, 0])
+        XCTAssertEqual(list.map { $0.upcomingMinutes }, [0, 0, 300, 540, 240])
+        // 4 + 5 sur 13 : il reste 4 h à placer cette semaine, et autant la suivante.
+        XCTAssertEqual(list[2].contractMinutes, 780)
+        XCTAssertEqual(list[2].freeMinutes, 240)
+        XCTAssertEqual(list[3].freeMinutes, 240)
+        XCTAssertEqual(list[4].studyMinutes, 540)
+    }
+
+    /// Le 19 a été vu par la position, le 20 non. Le conflit du 8 janvier est marqué.
+    func testWaitingSeenAndConflict() {
+        let list: [PlanningWeekSummary] = weeks(facts)
+        XCTAssertEqual(list[1].waiting.map { $0.start }, [at(12, 19, 14), at(12, 20, 8)])
+        XCTAssertEqual(list[1].waiting.map { $0.seen }, [DateInterval(start: at(12, 19, 13, 55), end: at(12, 19, 18, 6)), nil])
+        XCTAssertEqual(list[4].lines.filter { $0.isConflict }.map { $0.start }, [at(1, 8, 16)])
+    }
+
+    func testNextWorkAndMonth() {
+        let list: [PlanningWeekSummary] = weeks(facts)
+        XCTAssertEqual(PlanningHorizon.next(in: list, now: now)?.start, at(12, 27, 8))
+        let december: PlanningMonthSummary = PlanningHorizon.month(of: now, weeks: list, facts: facts, now: now, calendar: utc)
+        // Fait : le 12 et le 21. À confirmer : 19 et 20. À venir : 27, 28 et 29.
+        XCTAssertEqual(december, PlanningMonthSummary(doneMinutes: 480, waitingMinutes: 540, upcomingMinutes: 840))
+        let january: PlanningMonthSummary = PlanningHorizon.month(of: at(1, 8), weeks: list, facts: facts, now: now, calendar: utc)
+        XCTAssertEqual(january, PlanningMonthSummary(doneMinutes: 0, waitingMinutes: 0, upcomingMinutes: 240))
+    }
+
+    /// Sans contrat, rien n'est « à placer ». Au-delà du contrat non plus.
+    func testFreeHoursNeedAContract() {
+        var free: AppFacts = facts
+        free.contracts = []
+        XCTAssertEqual(weeks(free).map { $0.freeMinutes }, [nil, nil, nil, nil, nil])
+        var full: AppFacts = facts
+        full.shifts.append(work(12, 30, 6, 20))
+        XCTAssertEqual(weeks(full)[3].freeMinutes, 0)
+    }
+
+    /// Quatre semaines avant et huit après au moins, plus loin si le planning y va, jamais plus d'un an et demi en arrière.
+    func testRangeFollowsThePlanning() {
+        let empty: (first: Date, count: Int) = PlanningHorizon.range(facts: AppFacts(), now: now, calendar: utc)
+        XCTAssertEqual(empty.first, at(11, 23))
+        XCTAssertEqual(empty.count, 13)
+        var far: AppFacts = AppFacts()
+        far.shifts = [work(10, 5, 8, 12), ShiftFact(start: makeDate(utc, 2027, 3, 1, 8, 0), end: makeDate(utc, 2027, 3, 1, 12, 0))]
+        let wide: (first: Date, count: Int) = PlanningHorizon.range(facts: far, now: now, calendar: utc)
+        // Du 5 octobre au 1er mars : 11 semaines avant, 10 après, et celle-ci.
+        XCTAssertEqual(wide.first, at(10, 5))
+        XCTAssertEqual(wide.count, 22)
+        far.sessions = [SessionFact(start: makeDate(utc, 2020, 1, 6, 8, 0), end: makeDate(utc, 2020, 1, 6, 12, 0))]
+        XCTAssertEqual(PlanningHorizon.range(facts: far, now: now, calendar: utc).count, 78 + 10 + 1)
+    }
+
+    func testWeekTitles() {
+        let titles: [String] = [at(12, 14), at(12, 21), at(12, 28), at(1, 4)].map { PlanningHorizon.title($0, now: now, calendar: utc) }
+        XCTAssertEqual(titles, ["Semaine dernière", "Cette semaine", "Semaine prochaine", "4 au 10 janvier"])
+    }
+}

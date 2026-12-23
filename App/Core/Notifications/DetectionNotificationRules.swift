@@ -148,8 +148,9 @@ enum DetectionNotificationRules {
                                              body: "T'es arrivé \(placePhraseAt(name: placeName, type: placeType)) à \(arrival), prévu à \(Formatting.clock(planned, calendar: calendar)).")
         }
         let name: String = placeType == .cours ? "Cours" : "Taf"
+        let note: String = DetectionPlanning.isOnTime(end, planned: planned) ? "comme prévu" : "fin prévue à \(Formatting.clock(planned, calendar: calendar))"
         return DetectionNotificationText(title: "C'est compté",
-                                         body: "\(name) de \(arrival) à \(Formatting.clock(end, calendar: calendar)), comme prévu.")
+                                         body: "\(name) de \(arrival) à \(Formatting.clock(end, calendar: calendar)), \(note).")
     }
 
     /// Texte quand l'arrivée ou la sortie n'a pas été vue : l'heure est une proposition.

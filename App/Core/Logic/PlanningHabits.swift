@@ -14,24 +14,45 @@ struct PlanningHabitHours: Equatable, Hashable, Identifiable {
 enum PlanningHabits {
     /// Au-delà, un horaire ne dit plus rien de ta vie d'aujourd'hui.
     static let memoryDays: Int = 120
+    /// Semaines A, B, C, D : un rythme plus long ne se lit pas dans quatre mois.
+    static let longestCycle: Int = 4
+    /// Part des semaines du rythme où le créneau était bien là.
+    static let steadyShare: Double = 0.75
+    /// Un horaire pas fait depuis plus longtemps a sans doute changé.
+    static let staleWeeks: Int = 4
 
-    /// Les heures à proposer pour ces jours, la plus probable d'abord : même jour de semaine, puis la plus fréquente, puis la plus récente.
-    static func hours(for days: [Date], shifts: [ShiftFact], now: Date, limit: Int = 4, calendar: Calendar) -> [PlanningHabitHours] {
-        let weekdays: Set<Int> = Set(days.map { calendar.component(.weekday, from: $0) })
-        var found: [String: (hours: PlanningHabitHours, same: Int, count: Int, last: Date)] = [:]
-        for shift in recent(shifts, now: now) {
-            guard let hours = hours(of: shift, calendar: calendar) else { continue }
-            let isSame: Bool = weekdays.contains(calendar.component(.weekday, from: shift.start))
-            var entry: (hours: PlanningHabitHours, same: Int, count: Int, last: Date) = found[hours.id] ?? (hours, 0, 0, shift.start)
-            entry.count += 1
-            if isSame { entry.same += 1 }
-            if shift.start >= entry.last {
-                entry.last = shift.start
-                entry.hours = hours
+    /// Un horaire, un jour de semaine, et les semaines où il a eu lieu (0 = cette semaine).
+    private struct Entry {
+        var hours: PlanningHabitHours
+        let weekday: Int
+        var weeks: [Int] = []
+        var last: Date
+    }
+
+    /// Les heures à proposer pour ce jour, la plus probable d'abord : ton rythme (semaine A ou B compris), puis le même jour de semaine,
+    /// puis la plus fréquente, puis la plus récente.
+    static func hours(for day: Date, shifts: [ShiftFact], now: Date, limit: Int = 4, calendar: Calendar) -> [PlanningHabitHours] {
+        let list: [Entry] = entries(shifts, now: now, calendar: calendar)
+        let weekday: Int = calendar.component(.weekday, from: day)
+        let target: Int = week(of: day, now: now, calendar: calendar)
+        var found: [String: (hours: PlanningHabitHours, fits: Bool, same: Int, count: Int, last: Date)] = [:]
+        for entry in list {
+            let isSame: Bool = entry.weekday == weekday
+            var item: (hours: PlanningHabitHours, fits: Bool, same: Int, count: Int, last: Date) =
+                found[entry.hours.id] ?? (entry.hours, false, 0, 0, entry.last)
+            item.count += entry.weeks.count
+            if isSame {
+                item.same = entry.weeks.count
+                item.fits = isExpected(entry, week: target)
             }
-            found[hours.id] = entry
+            if entry.last >= item.last {
+                item.last = entry.last
+                item.hours = entry.hours
+            }
+            found[entry.hours.id] = item
         }
         let ranked: [PlanningHabitHours] = found.values.sorted { (a, b) -> Bool in
+            if a.fits != b.fits { return a.fits }
             if a.same != b.same { return a.same > b.same }
             if a.count != b.count { return a.count > b.count }
             if a.last != b.last { return a.last > b.last }
@@ -40,31 +61,25 @@ enum PlanningHabits {
         return Array(ranked.prefix(limit))
     }
 
+    /// Vrai si tu as déjà travaillé ce jour de semaine : l'horaire proposé est alors le tien, pas celui d'un autre jour.
+    static func knows(_ day: Date, shifts: [ShiftFact], now: Date, calendar: Calendar) -> Bool {
+        let weekday: Int = calendar.component(.weekday, from: day)
+        return entries(shifts, now: now, calendar: calendar).contains(where: { $0.weekday == weekday })
+    }
+
     /// Les prochains créneaux que tu as l'habitude de faire et qui ne sont pas encore au planning.
-    /// Il faut deux fois les mêmes heures le même jour de semaine : une seule fois n'est pas une habitude.
+    /// Il faut un rythme : toutes les semaines, ou une semaine A/B/C/D qui revient. Une seule fois n'est pas une habitude.
     static func upcoming(shifts: [ShiftFact], leaves: [LeaveFact], from: Date, days: Int, now: Date, calendar: Calendar) -> [ShiftFact] {
-        var counts: [String: (hours: PlanningHabitHours, weekday: Int, count: Int, last: Date)] = [:]
-        for shift in recent(shifts, now: now) {
-            guard let hours = hours(of: shift, calendar: calendar) else { continue }
-            let weekday: Int = calendar.component(.weekday, from: shift.start)
-            let key: String = "\(weekday)-\(hours.id)"
-            let known: (hours: PlanningHabitHours, weekday: Int, count: Int, last: Date)? = counts[key]
-            counts[key] = (hours, weekday, (known?.count ?? 0) + 1, max(known?.last ?? shift.start, shift.start))
-        }
-        // Un seul horaire par jour de semaine : le plus fréquent, le plus récent à égalité.
-        var best: [Int: (hours: PlanningHabitHours, weekday: Int, count: Int, last: Date)] = [:]
-        for entry in counts.values where entry.count >= 2 {
-            guard let known = best[entry.weekday] else {
-                best[entry.weekday] = entry
-                continue
-            }
-            if (entry.count, entry.last) > (known.count, known.last) { best[entry.weekday] = entry }
-        }
+        let list: [Entry] = entries(shifts, now: now, calendar: calendar)
         let first: Date = calendar.startOfDay(for: from)
         return (0..<max(0, days)).compactMap { (offset: Int) -> ShiftFact? in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: first),
-                  let habit = best[calendar.component(.weekday, from: day)]?.hours,
-                  let slot = interval(habit, on: day, calendar: calendar), slot.start > now else { return nil }
+            guard let day = calendar.date(byAdding: .day, value: offset, to: first) else { return nil }
+            let weekday: Int = calendar.component(.weekday, from: day)
+            let target: Int = week(of: day, now: now, calendar: calendar)
+            // Un seul horaire par jour : le plus fréquent ces six dernières semaines, le plus récent à égalité.
+            let best: Entry? = list.filter { $0.weekday == weekday && isExpected($0, week: target) }
+                .max(by: { (recentCount($0), $0.last) < (recentCount($1), $1.last) })
+            guard let habit = best?.hours, let slot = interval(habit, on: day, calendar: calendar), slot.start > now else { return nil }
             // Le jour a déjà du taf : tu sais déjà quand tu bosses.
             let isTaken: Bool = shifts.contains(where: { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) })
                 || shifts.contains(where: { $0.start < slot.end && $0.end > slot.start })
@@ -82,9 +97,56 @@ enum PlanningHabits {
         return DateInterval(start: start, end: end)
     }
 
-    private static func recent(_ shifts: [ShiftFact], now: Date) -> [ShiftFact] {
+    // MARK: Rythme
+
+    /// Le plus court cycle de semaines qui explique ces créneaux, et les semaines du cycle où ils tombent.
+    /// « Une sur deux » : 0, 2, 4. « A B B A » : 0, 3, 4, 7. Nil : aucun rythme net.
+    static func rhythm(_ weeks: [Int]) -> (length: Int, slots: Set<Int>)? {
+        let known: Set<Int> = Set(weeks)
+        guard known.count >= 2, let first = known.min(), let last = known.max() else { return nil }
+        for length in 1...longestCycle {
+            let slots: Set<Int> = Set(known.map { position($0, length) })
+            let expected: Int = (first...last).filter { slots.contains(position($0, length)) }.count
+            if Double(known.count) >= steadyShare * Double(expected) { return (length, slots) }
+        }
+        return nil
+    }
+
+    private static func position(_ week: Int, _ length: Int) -> Int {
+        return ((week % length) + length) % length
+    }
+
+    private static func isExpected(_ entry: Entry, week: Int) -> Bool {
+        guard let rhythm = rhythm(entry.weeks), let last = entry.weeks.max(), -last <= max(staleWeeks, rhythm.length * 2) else { return false }
+        return rhythm.slots.contains(position(week, rhythm.length))
+    }
+
+    private static func recentCount(_ entry: Entry) -> Int {
+        return entry.weeks.filter { $0 >= -5 }.count
+    }
+
+    private static func week(of date: Date, now: Date, calendar: Calendar) -> Int {
+        let from: Date = PlanningRules.weekStart(for: now, calendar: calendar)
+        let to: Date = PlanningRules.weekStart(for: date, calendar: calendar)
+        return Int((Double(calendar.dateComponents([.day], from: from, to: to).day ?? 0) / 7).rounded())
+    }
+
+    private static func entries(_ shifts: [ShiftFact], now: Date, calendar: Calendar) -> [Entry] {
         let oldest: Date = now.addingTimeInterval(-Double(memoryDays) * 86_400)
-        return shifts.filter { $0.activity == .work && $0.end > $0.start && $0.start >= oldest }
+        var found: [String: Entry] = [:]
+        for shift in shifts where shift.activity == .work && shift.end > shift.start && shift.start >= oldest {
+            guard let hours = hours(of: shift, calendar: calendar) else { continue }
+            let weekday: Int = calendar.component(.weekday, from: shift.start)
+            let key: String = "\(weekday)-\(hours.id)"
+            var entry: Entry = found[key] ?? Entry(hours: hours, weekday: weekday, last: shift.start)
+            entry.weeks.append(week(of: shift.start, now: now, calendar: calendar))
+            if shift.start >= entry.last {
+                entry.last = shift.start
+                entry.hours = hours
+            }
+            found[key] = entry
+        }
+        return Array(found.values)
     }
 
     private static func hours(of shift: ShiftFact, calendar: Calendar) -> PlanningHabitHours? {

@@ -28,6 +28,9 @@ private struct QuotidienSyncTask: View {
             .frame(width: 0, height: 0)
             .task(id: Key(facts: facts, enabled: modules.enabledIDs, phase: scenePhase)) {
                 PastPlanning.sync(in: context)
+                // Une présence détectée pendant un créneau passe en « Fait » toute seule, même si le créneau est ajouté après.
+                if !DemoMode.shared.isOn { _ = PlannedConfirmation().confirmPast(in: context, base: AppSettings().calculationBase) }
+                SeenShifts.sync(facts: facts, in: context)
                 await QuotidienReminders.syncAll(facts: facts)
             }
     }

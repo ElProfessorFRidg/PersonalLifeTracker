@@ -14,7 +14,7 @@ struct PlanningJourView: View {
     var body: some View {
         let calendar: Calendar = PlanningSupport.calendar
         return FactsReader { (facts: AppFacts) in
-            PlanningDayScreen(data: PlanningWeekData(facts: facts, weekStart: PlanningRules.weekStart(for: day, calendar: calendar),
+            PlanningDayScreen(facts: facts, data: PlanningWeekData(facts: facts, weekStart: PlanningRules.weekStart(for: day, calendar: calendar),
                                                      active: ecoleActiveIDs(modules), now: max(now, Date()), calendar: calendar),
                               day: $day, refresh: { now = Date() })
         }
@@ -29,6 +29,7 @@ private struct PlanningDayScreen: View {
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
     @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
 
+    let facts: AppFacts
     let data: PlanningWeekData
     @Binding var day: Date
     let refresh: () -> Void
@@ -56,12 +57,14 @@ private struct PlanningDayScreen: View {
             }
         } bar: {
             if clash == nil {
-                Button("Ajouter un créneau") { route.sheet = .add(day) }.buttonStyle(.pltPrimary)
+                Button("Ajouter un créneau") { route.sheet = .add(day, isPicked: true) }.buttonStyle(.pltPrimary)
             } else {
-                Button("Ajouter un créneau") { route.sheet = .add(day) }.buttonStyle(.pltSecondary)
+                Button("Ajouter un créneau") { route.sheet = .add(day, isPicked: true) }.buttonStyle(.pltSecondary)
             }
         }
-        .modifier(PlanningSheetHost(route: $route, data: data, shifts: shifts, show: { (saved: Date) in day = calendar.startOfDay(for: saved) },
+        .modifier(PlanningSheetHost(route: $route, facts: facts, now: data.now, shifts: shifts,
+                                    horizon: { PlanningHorizonData(facts: facts, active: ecoleActiveIDs(modules), now: data.now, calendar: calendar) },
+                                    moves: { (clash: PlanningClash) in data.moves(for: clash) }, show: { (saved: Date) in day = calendar.startOfDay(for: saved) },
                                     refresh: refresh))
     }
 

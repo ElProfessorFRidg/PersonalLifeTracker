@@ -1,28 +1,25 @@
 import SwiftUI
 import SwiftData
 
-/// Onglet Planning (section 91) : la semaine en grille, le jour choisi, puis le taf contre le contrat.
+/// Onglet Planning (section 91) : le prochain taf, ce qui attend une réponse, puis les semaines à la suite. Le titre ouvre le mois.
 struct PlanningView: View {
     @Environment(ModuleStore.self) private var modules
-    @State private var weekStart: Date = PlanningSupport.currentWeekStart()
-    @State private var selectedDay: Date = PlanningSupport.calendar.startOfDay(for: Date())
-    /// Faux : toute la semaine. Vrai : seulement le jour choisi.
-    @State private var isDayOpen: Bool = false
-    /// Heure du dernier calcul. Changée au retour sur l'onglet et quand un conflit est réglé (gardé hors de la base).
+    /// Ouvre directement le mois en cours (captures).
+    var startsOnMonth: Bool = false
+    /// Heure du dernier calcul. Changée au retour sur l'onglet et après une réponse gardée hors de la base.
     @State private var now: Date = Date()
 
     var body: some View {
         let current: Date = max(now, Date())
         return FactsReader { (facts: AppFacts) in
-            PlanningWeekScreen(data: PlanningWeekData(facts: facts, weekStart: weekStart, active: ecoleActiveIDs(modules),
-                                                      now: current, calendar: PlanningSupport.calendar),
-                               weekStart: $weekStart, selectedDay: $selectedDay, isDayOpen: $isDayOpen, refresh: { now = Date() })
+            PlanningScreen(data: PlanningHorizonData(facts: facts, active: ecoleActiveIDs(modules), now: current, calendar: PlanningSupport.calendar),
+                           month: startsOnMonth ? current : nil, refresh: { now = Date() })
         }
         .onAppear { now = Date() }
     }
 }
 
-private struct PlanningWeekScreen: View {
+private struct PlanningScreen: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var context
@@ -34,392 +31,341 @@ private struct PlanningWeekScreen: View {
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
     @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
 
-    let data: PlanningWeekData
-    @Binding var weekStart: Date
-    @Binding var selectedDay: Date
-    @Binding var isDayOpen: Bool
+    let data: PlanningHorizonData
     let refresh: () -> Void
 
     @State private var route: PlanningRoute = PlanningRoute()
-    @State private var showsReview: Bool = false
+    /// Nil : à partir de maintenant. Sinon : ce mois-là, en entier.
+    @State private var month: Date?
     @State private var showsImport: Bool = false
+    @State private var showsAllWaiting: Bool = false
+    @State private var openedDay: Date? = nil
+    @State private var reviewedWeek: Date? = nil
+
+    init(data: PlanningHorizonData, month: Date?, refresh: @escaping () -> Void) {
+        self.data = data
+        self.refresh = refresh
+        _month = State(initialValue: month)
+    }
 
     private var calendar: Calendar { return PlanningSupport.calendar }
-    private var isCurrentWeek: Bool { return data.week.contains(data.now) && data.now < data.week.end }
-
-    private var weekShifts: [PlannedShift] {
-        return shifts.filter { $0.start >= data.week.start && $0.start < data.week.end }
-    }
 
     var body: some View {
-        let clash: PlanningClash? = isDayOpen ? data.clash(on: selectedDay) : nil
-        return PLTHeroScreen(title: "Planning", isRoot: true) {
+        PLTHeroScreen(title: "Planning", isRoot: true) {
             header
         } content: {
-            grid
-            if isDayOpen {
-                Button(action: { isDayOpen = false }) { Label("Toute la semaine", systemImage: "chevron.left") }
-                    .buttonStyle(.pltText)
-                dayCard
+            if let month = month {
+                monthContent(month)
             } else {
-                weekList
+                comingContent
             }
-            if let clash = clash {
-                PlanningClashCard(clash: clash, moves: data.moves(for: clash),
-                                  apply: { (move: PlanningMove) in PlanningActions.apply(move, to: clash, context: context, undo: undoCenter) },
-                                  openAll: { route.sheet = .clash(clash) })
-            }
-            weekCard
-            emptyWeek
-        } bar: {
-            actionBar(isCalm: clash == nil)
         }
-        .modifier(PlanningSheetHost(route: $route, data: data, shifts: shifts, show: { (day: Date) in show(day: day) },
-                                    showWeek: { (start: Date) in showWeek(start) }, refresh: refresh))
-        .navigationDestination(isPresented: $showsReview) { WeeklyReviewView(week: weekStart) }
-        .navigationDestination(isPresented: $showsImport) { PlanningImportView(week: weekStart) }
+        .modifier(PlanningSheetHost(route: $route, facts: data.facts, now: data.now, shifts: shifts, horizon: { data },
+                                    moves: { (clash: PlanningClash) in data.moves(for: clash) },
+                                    show: { (_: Date) in }, refresh: refresh))
+        .navigationDestination(isPresented: $showsImport) { PlanningImportView(week: data.currentWeek) }
+        .navigationDestination(item: $openedDay) { (day: Date) in PlanningJourView(day: day) }
+        .navigationDestination(isPresented: Binding<Bool>(
+            get: { return reviewedWeek != nil },
+            set: { (shown: Bool) in if !shown { reviewedWeek = nil } }
+        )) { WeeklyReviewView(week: reviewedWeek ?? data.now) }
+        .sensoryFeedback(.success, trigger: data.waiting.count) { (old: Int, new: Int) in new < old }
     }
 
-    // MARK: Tête : la semaine
+    // MARK: Tête : le mois
 
     private var header: some View {
-        let stacked: Bool = typeSize.isAccessibilitySize
-        let layout: AnyLayout = stacked
+        let shown: Date = month ?? data.now
+        let layout: AnyLayout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.s))
-            : AnyLayout(HStackLayout(alignment: .bottom, spacing: Theme.Spacing.s))
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Theme.Spacing.s))
+        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             layout {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    PLTHeroCaption(eyebrow)
-                    Text(PlanningWeekRules.shortTitle(weekStart: weekStart, calendar: calendar))
-                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
-                        .foregroundStyle(palette.heroOn)
-                        .minimumScaleFactor(0.8)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                if !stacked { Spacer(minLength: 0) }
-                HStack(spacing: Theme.Spacing.s) {
-                    arrow("chevron.left", label: "Semaine précédente", by: -1)
-                    arrow("chevron.right", label: "Semaine suivante", by: 1)
-                }
-            }
-            if isCurrentWeek { nextWork }
-            otherClash
-        }
-    }
-
-    /// « Semaine 2, planning importé ».
-    private var eyebrow: String {
-        let number: Int = calendar.component(.weekOfYear, from: weekStart)
-        let list: [PlannedShift] = weekShifts
-        if list.isEmpty { return "Semaine \(number)" }
-        let isImported: Bool = list.contains(where: { ["photo", "text", "calendar", "ics"].contains($0.sourceRaw) })
-        return "Semaine \(number), planning \(isImported ? "importé" : "saisi")"
-    }
-
-    private func arrow(_ symbol: String, label: String, by delta: Int) -> some View {
-        Button(action: { showWeek(PlanningRules.shiftWeek(weekStart, by: delta, calendar: calendar)) }) {
-            PLTHeroIcon(systemName: symbol)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
-    @ViewBuilder
-    private var nextWork: some View {
-        if let next = data.facts.shifts.first(where: { (s: ShiftFact) -> Bool in
-            s.activity == .work && s.start > data.now && !PlanningWeekRules.isOnLeave(s, leaves: data.facts.leaves, calendar: calendar)
-        }) {
-            let place: String = data.facts.place(next.placeID).map { ", \($0.name)" } ?? ""
-            PLTHeroCaption("Prochain taf \(DonneesText.dayTitle(next.start, calendar: calendar)) à \(Formatting.clock(next.start, calendar: calendar))\(place)")
-        }
-    }
-
-    /// Le conflit le plus proche, tant que son jour n'est pas ouvert.
-    @ViewBuilder
-    private var otherClash: some View {
-        if let near = data.clashes.first ?? data.nearest, !(isDayOpen && calendar.isDate(near.shift.start, inSameDayAs: selectedDay)) {
-            Button(action: { open(day: near.shift.start) }) {
-                HStack(spacing: Theme.Spacing.s) {
-                    Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
-                    Text("\(DonneesText.capitalized(DonneesText.dayTitle(near.shift.start, calendar: calendar))), \(DonneesText.glued(Formatting.duration(minutes: near.minutes))) en double")
-                        .multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).accessibilityHidden(true)
-                }
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(palette.warning)
-                .padding(.horizontal, Theme.Spacing.m)
-                .padding(.vertical, Theme.Spacing.xs)
-                .frame(minHeight: 44)
-                .background(palette.warningSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Ouvre ce jour")
-        }
-    }
-
-    // MARK: Grille
-
-    private var grid: some View {
-        let days: [Date] = PlanningRules.days(ofWeekStarting: weekStart, calendar: calendar)
-        let columns: [WeekColumn] = days.enumerated().map { (item: (offset: Int, element: Date)) -> WeekColumn in
-            let name: String = PlanningText.weekday(item.element)
-            return WeekColumn(id: item.offset, letter: String(name.prefix(1)),
-                              number: "\(calendar.component(.day, from: item.element))",
-                              isToday: calendar.isDate(item.element, inSameDayAs: data.now),
-                              label: DonneesText.dayTitle(item.element, calendar: calendar))
-        }
-        let blocks: [WeekBlock] = data.pieces.enumerated().map { (item: (offset: Int, element: PlanningWeekPiece)) -> WeekBlock in
-            block(item.element, index: item.offset, days: days)
-        }
-        return PLTWeekGrid(columns: columns, blocks: blocks, selectedDay: isDayOpen ? columnIndex(days) : nil, onSelectDay: { (index: Int) in
-            guard days.indices.contains(index) else { return }
-            // Retoucher le jour ouvert ramène la semaine.
-            if isDayOpen && calendar.isDate(days[index], inSameDayAs: selectedDay) { isDayOpen = false } else { open(day: days[index]) }
-        }, onSelectHour: { (index: Int, hour: Int) in
-            guard days.indices.contains(index), let start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: days[index]) else { return }
-            route.sheet = .addAt(start)
-        })
-        .animation(reducesAnimations || reducesMotion ? nil : Animation.spring(duration: 0.3), value: selectedDay)
-    }
-
-    private func columnIndex(_ days: [Date]) -> Int? {
-        return days.firstIndex(where: { calendar.isDate($0, inSameDayAs: selectedDay) })
-    }
-
-    /// Identifiant stable d'un rendu à l'autre : la grille n'est pas reconstruite pour rien.
-    private func block(_ piece: PlanningWeekPiece, index: Int, days: [Date]) -> WeekBlock {
-        let id: UUID = UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index)) ?? UUID()
-        let state: String = piece.isConflict ? ", en conflit" : (piece.isMissed ? ", rien de noté" : (piece.isPlanned ? ", prévu" : ", fait"))
-        let day: String = PlanningText.weekday(days[piece.day]).lowercased()
-        return WeekBlock(id: id, day: piece.day, startHour: piece.startHour, endHour: piece.endHour, tone: piece.activity.tone,
-                         isPlanned: piece.isPlanned, isConflict: piece.isConflict, isMissed: piece.isMissed,
-                         startText: Formatting.clock(piece.start, calendar: calendar), endText: Formatting.clock(piece.end, calendar: calendar),
-                         label: "\(piece.activity.title), \(day), \(PlanningSupport.range(start: piece.start, end: piece.end))\(state)")
-    }
-
-    // MARK: Semaine ou jour choisi
-
-    private var weekList: some View {
-        PlanningWeekList(data: data, shifts: shifts, sessions: sessions,
-                         actions: PlanningDayActions.standard(route: $route, day: selectedDay, hasSwaps: false, context: context, undo: undoCenter),
-                         open: { (day: Date) in open(day: day) },
-                         confirm: { (session: WorkSession) in tick([session.uid]) },
-                         tickAll: { tick(nil) })
-    }
-
-    /// `only` : une seule session. Nil : tout ce qui attend dans la semaine.
-    private func tick(_ only: [UUID]?) {
-        let lines: [PlanningWeekLine] = data.days.flatMap { $0.lines }.filter { (l: PlanningWeekLine) -> Bool in
-            guard let only = only else { return l.isWaiting }
-            return l.sessionID.map { only.contains($0) } ?? false
-        }
-        PlanningActions.tickAll(lines, shifts: shifts, sessions: sessions, base: settings.calculationBase, context: context, undo: undoCenter)
-    }
-
-    private var dayCard: some View {
-        PlanningDayCard(day: selectedDay, data: data, shifts: shifts, sessions: sessions, linksToDay: true,
-                        actions: PlanningDayActions.standard(route: $route, day: selectedDay, hasSwaps: modules.isActive("shift_swaps"),
-                                                             context: context, undo: undoCenter))
-    }
-
-    // MARK: Taf de la semaine
-
-    private var weekCard: some View {
-        let done: String = data.workDone == 0 ? hours(0) : DonneesText.glued(Formatting.duration(minutes: data.workDone))
-        let contract: String? = data.balance.map { "/ \(hours($0.contractMinutes))" }
-        return PLTCard {
-            Text("Taf de la semaine")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Text(done)
-                    .font(.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit())
-                    .foregroundStyle(palette.textPrimary)
-                    .contentTransition(.numericText())
-                Text(contract ?? "fait")
-                    .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-            }
-            .accessibilityElement(children: .combine)
-            PLTGauge(done: Double(data.workDone), planned: Double(data.workUpcoming),
-                     target: data.balance.map { Double($0.contractMinutes) }, tone: .work, summary: gaugeSummary)
-                .padding(.vertical, Theme.Spacing.xs)
-            Text(gapText)
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(isOver ? palette.warning : palette.textPrimary)
-            if let expected = expectedText {
-                Text(expected)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-            }
-            if data.studyDone > 0 || data.studyPlanned > 0 {
-                Text("Cours : \(DonneesText.glued(Formatting.duration(minutes: data.studyDone))) fait, \(DonneesText.glued(Formatting.duration(minutes: data.studyPlanned))) prévu")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-            }
-        }
-    }
-
-    /// Le contrat tient souvent en heures rondes : « 13 h ».
-    private func hours(_ minutes: Int) -> String {
-        return DonneesText.glued(minutes % 60 == 0 ? "\(minutes / 60) h" : Formatting.duration(minutes: minutes))
-    }
-
-    private var isOver: Bool {
-        guard let balance = data.balance, data.week.end > data.now else { return false }
-        if case .over = balance.gap { return true }
-        return false
-    }
-
-    /// Semaine finie : fait contre prévu. Sinon : prévu, puis « reste » ou « dépasse de », jamais les deux.
-    private var gapText: String {
-        let planned: String = DonneesText.glued(Formatting.duration(minutes: data.workPlanned))
-        if data.week.end <= data.now {
-            if data.workPlanned == 0 { return "Rien de prévu" }
-            if data.workDone == 0 { return "\(planned) prévu, rien de noté" }
-            return "\(planned) prévu, \(PlanningSupport.differenceText(minutes: data.workDone - data.workPlanned).lowercased())"
-        }
-        // Le même chiffre que la partie en pointillé de la barre.
-        let upcoming: String = data.workUpcoming > 0 ? "Encore \(DonneesText.glued(Formatting.duration(minutes: data.workUpcoming))) prévu" : "Plus rien de prévu"
-        guard let balance = data.balance else { return upcoming }
-        switch balance.gap {
-        case .over(let minutes):
-            return "\(upcoming), dépasse de \(DonneesText.glued(Formatting.duration(minutes: minutes)))"
-        case .remaining(let minutes):
-            return "\(upcoming), reste \(DonneesText.glued(Formatting.duration(minutes: minutes)))"
-        case nil:
-            return upcoming
-        }
-    }
-
-    /// Semaine en cours : ce qui était prévu jusqu'à maintenant, contre ce qui est fait.
-    private var expectedText: String? {
-        guard isCurrentWeek, data.workExpected > 0 else { return nil }
-        let expected: String = DonneesText.glued(Formatting.duration(minutes: data.workExpected))
-        return "\(expected) prévu jusqu'ici, \(PlanningSupport.differenceText(minutes: data.workDone - data.workExpected).lowercased())"
-    }
-
-    private var gaugeSummary: String {
-        let done: String = Formatting.duration(minutes: data.workDone)
-        let contract: String = data.balance.map { " sur \(Formatting.duration(minutes: $0.contractMinutes)) au contrat" } ?? ""
-        return "\(done) de taf fait\(contract), encore \(Formatting.duration(minutes: data.workUpcoming)) prévu"
-    }
-
-    // MARK: Semaine vide
-
-    /// Dernière semaine remplie avant celle-ci, à reprendre d'un toucher.
-    private var reusableWeek: Date? {
-        guard weekShifts.isEmpty else { return nil }
-        return PlanningEditRules.lastFilledWeek(before: weekStart, slots: shifts.map { $0.planSlot }, calendar: calendar)
-    }
-
-    @ViewBuilder
-    private var emptyWeek: some View {
-        let next: Date = PlanningRules.shiftWeek(weekStart, by: 1, calendar: calendar)
-        if weekShifts.isEmpty && data.week.end > data.now {
-            if let source = reusableWeek {
-                PLTListGroup {
-                    PLTRow(symbol: "doc.on.doc", title: "Reprendre la semaine du \(PlanningWeekRules.shortTitle(weekStart: source, calendar: calendar))",
-                           showsSeparator: false) {
-                        reuse(source)
+                Button(action: toggleMonth) {
+                    HStack(spacing: Theme.Spacing.s) {
+                        Text(PlanningText.month(shown, now: data.now))
+                            .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                            .foregroundStyle(palette.heroOn)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        Image(systemName: "chevron.down")
+                            .font(.headline)
+                            .foregroundStyle(palette.textSecondary)
+                            .rotationEffect(.degrees(month == nil ? 0 : 180))
+                            .accessibilityHidden(true)
                     }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHint(month == nil ? "Ouvre le mois" : "Ferme le mois")
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                HStack(spacing: Theme.Spacing.s) {
+                    if month == nil {
+                        importButton
+                    } else {
+                        icon("chevron.left", label: "Mois précédent") { step(-1) }
+                        icon("chevron.right", label: "Mois suivant") { step(1) }
+                    }
+                    icon("plus", label: "Ajouter un créneau") { route.sheet = .add(addDay, isPicked: false) }
                 }
             }
-        } else if isCurrentWeek && !shifts.contains(where: { $0.start >= next && $0.start < PlanningRules.shiftWeek(next, by: 1, calendar: calendar) }) {
-            PLTListGroup {
-                PLTRow(symbol: "calendar", title: "Semaine prochaine vide", value: "La remplir", showsChevron: true, showsSeparator: false) {
-                    showWeek(next)
-                }
-            }
+            totals(shown)
         }
     }
 
-    private func reuse(_ source: Date) {
-        PlanningActions.copyWeek(shifts, from: source, to: [weekStart], context: context, undo: undoCenter)
-        showWeek(weekStart)
+    /// L'ajout s'ouvre sur ce qui est affiché.
+    private var addDay: Date {
+        guard let month = month, !calendar.isDate(month, equalTo: data.now, toGranularity: .month) else { return data.now }
+        return StatsAggregator.range(period: .month, reference: month, calendar: calendar).start
     }
-
-    // MARK: Barre du bas
 
     @ViewBuilder
-    private func actionBar(isCalm: Bool) -> some View {
-        let addDay: Date = selectedDay
-        HStack(spacing: Theme.Spacing.s) {
-            // Un jour en conflit porte déjà l'action principale dans sa carte.
-            if isCalm {
-                Button(action: { route.sheet = .add(addDay) }) { Label("Créneau", systemImage: "plus") }
-                    .buttonStyle(.pltPrimary)
+    private var importButton: some View {
+        if modules.isActive("planning_ocr") {
+            icon("camera.fill", label: "Importer un planning") { showsImport = true }
+        } else if modules.isActive("planning_text") {
+            icon("text.badge.plus", label: "Ajouter par texte") { showsImport = true }
+        }
+    }
+
+    private func icon(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { PLTHeroIcon(systemName: symbol) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+    }
+
+    private func animate(_ change: () -> Void) {
+        withAnimation(reducesAnimations || reducesMotion ? nil : Animation.spring(duration: 0.3), change)
+    }
+
+    private func toggleMonth() {
+        animate { month = month == nil ? data.now : nil }
+    }
+
+    private func step(_ delta: Int) {
+        guard let month = month else { return }
+        let first: Date = StatsAggregator.range(period: .month, reference: month, calendar: calendar).start
+        animate { self.month = calendar.date(byAdding: .month, value: delta, to: first) ?? month }
+    }
+
+    /// « 8 h faites, 14 h prévues, 9 h à confirmer ».
+    @ViewBuilder
+    private func totals(_ shown: Date) -> some View {
+        let monthWeeks: [PlanningWeekSummary] = PlanningRows.monthWeeks(of: shown, calendar: calendar).compactMap { data.week($0) }
+        let sum: PlanningMonthSummary = data.month(of: shown, weeks: monthWeeks)
+        let parts: [String] = [
+            sum.doneMinutes > 0 ? "\(PlanningText.hours(sum.doneMinutes)) faites" : nil,
+            sum.upcomingMinutes > 0 ? "\(PlanningText.hours(sum.upcomingMinutes)) prévues" : nil,
+            // À l'ouverture, la carte « À confirmer » le dit déjà.
+            sum.waitingMinutes > 0 && month != nil ? "\(PlanningText.hours(sum.waitingMinutes)) à confirmer" : nil
+        ].compactMap { $0 }
+        if !parts.isEmpty {
+            PLTHeroCaption(parts.joined(separator: ", "))
+        } else if month != nil {
+            PLTHeroCaption("Aucun taf ce mois-ci")
+        }
+    }
+
+    // MARK: À partir de maintenant
+
+    @ViewBuilder
+    private var comingContent: some View {
+        PlanningNextCard(data: data, open: { (line: PlanningWeekLine) in open(line) },
+                         add: { route.sheet = .add(data.now, isPicked: false) })
+        waitingCard(data.waiting, limit: 3)
+        ForEach(comingWeeks) { (summary: PlanningWeekSummary) in
+            weekCard(summary, hidesWaiting: true)
+        }
+    }
+
+    /// Cette semaine, la suivante, puis toutes celles où il y a quelque chose.
+    private var comingWeeks: [PlanningWeekSummary] {
+        let current: Date = data.currentWeek
+        let next: Date = PlanningRules.shiftWeek(current, by: 1, calendar: calendar)
+        return data.weeks.filter { (w: PlanningWeekSummary) -> Bool in
+            if w.week.start < current { return false }
+            return w.week.start <= next || w.lines.contains(where: { $0.activity != .education }) || !w.away.isEmpty
+        }
+    }
+
+    // MARK: Un mois
+
+    @ViewBuilder
+    private func monthContent(_ month: Date) -> some View {
+        let list: [PlanningWeekSummary] = PlanningRows.monthWeeks(of: month, calendar: calendar).compactMap { data.week($0) }
+        let waiting: [PlanningWeekLine] = list.flatMap { $0.waiting }.filter { calendar.isDate($0.start, equalTo: month, toGranularity: .month) }
+        PlanningMonthView(weeks: list.map { data.cells($0, month: month) }, open: { (day: Date) in openedDay = day }, step: { (delta: Int) in step(delta) })
+        if waiting.count > 1 { tickAllButton(waiting) }
+        ForEach(list.filter { !data.rows($0).isEmpty }) { (summary: PlanningWeekSummary) in
+            weekCard(summary, hidesWaiting: false)
+        }
+    }
+
+    // MARK: À confirmer
+
+    @ViewBuilder
+    private func waitingCard(_ all: [PlanningWeekLine], limit: Int) -> some View {
+        if !all.isEmpty {
+            let shown: [PlanningWeekLine] = showsAllWaiting ? all : Array(all.prefix(limit))
+            let minutes: String = PlanningText.hours(all.reduce(0) { $0 + $1.minutes })
+            VStack(alignment: .leading, spacing: 0) {
+                PlanningCardHeader(title: "À confirmer", detail: all.count > limit ? "\(all.count) créneaux, \(minutes)" : minutes)
+                    .padding(.bottom, Theme.Spacing.xs)
+                ForEach(shown) { (line: PlanningWeekLine) in
+                    row(.line(line))
+                    if line.id != shown.last?.id { DODivider() }
+                }
+                if all.count > shown.count {
+                    Button("Voir les \(all.count - shown.count) autres") { animate { showsAllWaiting = true } }
+                        .buttonStyle(.pltText)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, Theme.Spacing.s)
+                } else if all.count > 1 {
+                    tickAllButton(all)
+                        .padding(.horizontal, Theme.Spacing.m)
+                        .padding(.vertical, Theme.Spacing.s)
+                }
+            }
+            .padding(.vertical, Theme.Spacing.s)
+            .modifier(PLTGroupBackground(color: palette.surface))
+        }
+    }
+
+    /// Un seul « Annuler » remet tout.
+    private func tickAllButton(_ lines: [PlanningWeekLine]) -> some View {
+        Button(lines.count == 2 ? "Fait pour les deux" : "Fait pour les \(lines.count)") { tick(lines) }
+            .buttonStyle(.pltPrimary)
+    }
+
+    private func tick(_ lines: [PlanningWeekLine]) {
+        PlanningActions.tickAll(lines, shifts: shifts, sessions: sessions, base: settings.calculationBase, context: context, undo: undoCenter)
+        refresh()
+    }
+
+    // MARK: Une semaine
+
+    private func weekCard(_ summary: PlanningWeekSummary, hidesWaiting: Bool) -> some View {
+        let all: [PlanningRow] = data.rows(summary)
+        let rows: [PlanningRow] = all.filter { (r: PlanningRow) -> Bool in
+            if case .line(let line) = r { return !(hidesWaiting && line.isWaiting) }
+            return true
+        }
+        let classes: (days: Int, minutes: Int) = PlanningRows.classDays(summary, shown: all)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: Theme.Spacing.xs) {
+                PlanningCardHeader(title: month == nil ? PlanningHorizon.title(summary.week.start, now: data.now, calendar: calendar)
+                                       : PlanningWeekRules.shortTitle(weekStart: summary.week.start, calendar: calendar),
+                                   detail: weekDetail(summary), isAlert: isOver(summary))
+                weekMenu(summary)
+            }
+            if let contract = summary.contractMinutes, contract > 0 {
+                PlanningWeekBar(summary: summary, contract: contract)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, Theme.Spacing.s)
+            }
+            if rows.isEmpty { emptyWeek(summary, isAllWaiting: !all.isEmpty) }
+            ForEach(rows) { (item: PlanningRow) in
+                row(item)
+                if item.id != rows.last?.id { DODivider() }
+            }
+            if classes.days > 0 {
+                Text("Cours : \(DonneesText.plural(classes.days, "jour", "jours")), \(PlanningText.hours(classes.minutes))")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, Theme.Spacing.s)
+            }
+        }
+        .padding(.vertical, Theme.Spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(PLTGroupBackground(color: palette.surface))
+    }
+
+    /// « 9 h sur 13 ». Une semaine passée ne compte que ce qui est fait, sauf s'il reste à répondre.
+    private func weekDetail(_ summary: PlanningWeekSummary) -> String {
+        let isPast: Bool = summary.week.end <= data.now
+        if isPast && summary.waitingMinutes > 0 { return "\(PlanningText.hours(summary.waitingMinutes)) à confirmer" }
+        guard let contract = summary.contractMinutes, contract > 0 else {
+            return summary.workMinutes > 0 ? PlanningText.hours(summary.workMinutes) : ""
+        }
+        if isPast && summary.workMinutes == 0 { return "" }
+        return "\(PlanningText.hours(summary.workMinutes)) sur \(contract % 60 == 0 ? "\(contract / 60)" : PlanningText.hours(contract))"
+    }
+
+    private func isOver(_ summary: PlanningWeekSummary) -> Bool {
+        guard let contract = summary.contractMinutes, contract > 0 else { return false }
+        return summary.week.end > data.now && summary.workMinutes > contract
+    }
+
+    /// Rien de prévu : la dernière semaine remplie se reprend d'un toucher.
+    @ViewBuilder
+    private func emptyWeek(_ summary: PlanningWeekSummary, isAllWaiting: Bool) -> some View {
+        if !isAllWaiting {
+            let source: Date? = summary.week.end <= data.now ? nil
+                : PlanningEditRules.lastFilledWeek(before: summary.week.start, slots: shifts.filter { $0.activity == .work }.map { $0.planSlot }, calendar: calendar)
+            if let source = source {
+                PLTRow(symbol: "doc.on.doc", title: "Reprendre le \(PlanningWeekRules.shortTitle(weekStart: source, calendar: calendar))",
+                       showsSeparator: false) {
+                    PlanningActions.copyWeek(shifts, from: source, to: [summary.week.start], context: context, undo: undoCenter)
+                }
             } else {
-                Button(action: { route.sheet = .add(addDay) }) { Label("Créneau", systemImage: "plus") }
-                    .buttonStyle(.pltSecondary)
+                Text("Rien de prévu")
+                    .foregroundStyle(palette.textSecondary)
+                    .padding(.horizontal, 20)
+                    .frame(minHeight: 44)
             }
-            if modules.isActive("planning_ocr") {
-                NavigationLink {
-                    PlanningImportView(week: weekStart)
-                } label: {
-                    Label("Photo", systemImage: "camera.fill")
-                }
-                .buttonStyle(.pltSecondary)
-                .accessibilityLabel("Importer un planning")
-            }
-            moreMenu
         }
     }
 
-    private var moreMenu: some View {
-        Menu {
-            if !calendar.isDate(selectedDay, inSameDayAs: data.now) {
-                Button("Aller à aujourd'hui") {
-                    isDayOpen = false
-                    show(day: data.now)
-                }
+    private func weekMenu(_ summary: PlanningWeekSummary) -> some View {
+        let start: Date = summary.week.start
+        let hasShifts: Bool = shifts.contains(where: { $0.start >= summary.week.start && $0.start < summary.week.end })
+        return Menu {
+            Button("Ajouter un créneau") { route.sheet = .add(max(start, min(data.now, summary.week.end.addingTimeInterval(-1))), isPicked: false) }
+            if hasShifts {
+                Button("Copier la semaine") { route.sheet = .copy(start) }
+                Button("Partager la semaine") { route.sheet = .share(start) }
             }
-            if modules.isActive("weekly_review"), weekStart <= data.now {
-                Button("Revoir la semaine") { showsReview = true }
+            if modules.isActive("weekly_review"), start <= data.now {
+                Button("Revoir la semaine") { reviewedWeek = start }
             }
-            if modules.isActive("planning_text") {
-                Button("Ajouter par texte") { showsImport = true }
-            }
-            if !weekShifts.isEmpty {
-                Button("Partager la semaine") { route.sheet = .share(weekStart) }
-                Button("Copier la semaine") { route.sheet = .copy(weekStart) }
-            } else if let source = reusableWeek {
-                Button("Reprendre la dernière semaine") { reuse(source) }
-            }
-            Button("Poser un congé") { route.sheet = .leave(selectedDay) }
+            Button("Poser un congé") { route.sheet = .leave(start <= data.now && summary.week.end > data.now ? data.now : start) }
         } label: {
-            PLTHeroIcon(systemName: "ellipsis")
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(palette.textSecondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
-        .accessibilityLabel("Plus d'actions")
+        .accessibilityLabel("Actions, \(PlanningHorizon.title(start, now: data.now, calendar: calendar).lowercased())")
+        .padding(.trailing, Theme.Spacing.xs)
     }
 
-    // MARK: Actions
+    // MARK: Lignes
 
-    private func select(_ day: Date) {
-        selectedDay = calendar.startOfDay(for: day)
+    private func row(_ item: PlanningRow) -> some View {
+        PlanningRowView(row: item, data: data, shifts: shifts, sessions: sessions,
+                        open: { open(item) },
+                        tick: { (line: PlanningWeekLine) in tick([line]) })
     }
 
-    private func open(day: Date) {
-        show(day: day)
-        isDayOpen = true
+    private func open(_ item: PlanningRow) {
+        switch item {
+        case .line(let line): open(line)
+        case .away(let away): route.sheet = .editLeave(away.leave.id)
+        case .leave(let leave, _, _): route.sheet = .editLeave(leave.id)
+        case .holiday(let day, _): openedDay = day
+        }
     }
 
-    private func show(day: Date) {
-        weekStart = PlanningRules.weekStart(for: day, calendar: calendar)
-        select(day)
-    }
-
-    /// Semaine en cours : aujourd'hui. Sinon : son premier jour occupé, ou le lundi.
-    private func showWeek(_ start: Date) {
-        isDayOpen = false
-        let end: Date = PlanningRules.shiftWeek(start, by: 1, calendar: calendar)
-        weekStart = start
-        if data.now >= start && data.now < end {
-            select(data.now)
+    /// Le créneau s'ouvre en feuille. Un cours de l'emploi du temps ouvre son jour.
+    private func open(_ line: PlanningWeekLine) {
+        if let shift = shifts.first(where: { $0.uid == line.shiftID }), line.activity != .education || line.state != .plain {
+            route.sheet = .shift(shift, seen: line.seen, isWaiting: line.isWaiting || line.state == .skipped)
         } else {
-            select(shifts.first(where: { $0.start >= start && $0.start < end })?.start ?? start)
+            openedDay = calendar.startOfDay(for: line.start)
         }
     }
 }

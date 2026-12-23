@@ -23,11 +23,16 @@ final class DetectionPlanningTests: XCTestCase {
         XCTAssertNil(DetectionPlanning.slot(arrival: nov16(20, 0, 0), activity: .work, placeID: shop, shifts: all))
     }
 
-    func testFollowsNeedsBothEndsWithinFifteenMinutes() {
+    /// Au taf pendant le créneau : fait. Arrivé 1 h avant à 30 min après, parti 30 min avant à 1 h 30 après.
+    func testBeingThereDuringTheShiftIsEnough() {
         let slot: ShiftFact = shift(nov16(10, 0, 0), nov16(18, 0, 0))
         XCTAssertTrue(DetectionPlanning.follows(start: nov16(9, 45, 0), end: nov16(18, 15, 0), slot: slot))
-        XCTAssertFalse(DetectionPlanning.follows(start: nov16(9, 44, 59), end: nov16(18, 0, 0), slot: slot))
-        XCTAssertFalse(DetectionPlanning.follows(start: nov16(10, 0, 0), end: nov16(16, 30, 0), slot: slot))
+        XCTAssertTrue(DetectionPlanning.follows(start: nov16(9, 0, 0), end: nov16(19, 30, 0), slot: slot))
+        XCTAssertTrue(DetectionPlanning.follows(start: nov16(10, 30, 0), end: nov16(17, 30, 0), slot: slot))
+        XCTAssertFalse(DetectionPlanning.follows(start: nov16(8, 59, 59), end: nov16(18, 0, 0), slot: slot))
+        XCTAssertFalse(DetectionPlanning.follows(start: nov16(10, 30, 1), end: nov16(18, 0, 0), slot: slot))
+        XCTAssertFalse(DetectionPlanning.follows(start: nov16(10, 0, 0), end: nov16(17, 29, 59), slot: slot))
+        XCTAssertFalse(DetectionPlanning.follows(start: nov16(10, 0, 0), end: nov16(19, 30, 1), slot: slot))
     }
 
     func testMissedEndUsesPlannedEndOnlyWhenItIsOver() {
@@ -65,6 +70,8 @@ final class DetectionPlanningTests: XCTestCase {
     func testPlannedTimeSettlesOnlyADoubtfulHour() {
         let planned: Date = nov16(17, 30, 0)
         XCTAssertEqual(DetectionPlanning.chosenBound(nov16(17, 33, 0), planned: planned, base: .fullHours, calendar: calendar), planned)
+        // Resté bien après 17:30 : l'heure vue, pas celle du planning.
+        XCTAssertEqual(DetectionPlanning.chosenBound(nov16(18, 33, 0), planned: planned, base: .fullHours, calendar: calendar), nov16(18, 33, 0))
         XCTAssertNil(DetectionPlanning.chosenBound(nov16(17, 58, 0), planned: planned, base: .fullHours, calendar: calendar))
         XCTAssertNil(DetectionPlanning.chosenBound(nov16(17, 33, 0), planned: planned, base: .exact, calendar: calendar))
         XCTAssertFalse(SessionDurations.hasUnresolvedDoubt(start: nov16(10, 0, 0), end: nov16(17, 33, 0), chosenStart: nil,
@@ -95,6 +102,9 @@ final class DetectionPlanningTests: XCTestCase {
         let day = DetectionNotificationRules.plannedText(kind: .departure, placeName: "Taf", placeType: .taf, start: nov16(9, 57, 0),
                                                          end: nov16(18, 4, 0), planned: nov16(18, 0, 0), calendar: calendar)
         XCTAssertEqual(day.body, "Taf de 09:57 à 18:04, comme prévu.")
+        let late = DetectionNotificationRules.plannedText(kind: .departure, placeName: "Taf", placeType: .taf, start: nov16(9, 57, 0),
+                                                          end: nov16(18, 50, 0), planned: nov16(18, 0, 0), calendar: calendar)
+        XCTAssertEqual(late.body, "Taf de 09:57 à 18:50, fin prévue à 18:00.")
         let gone = DetectionNotificationRules.missedText(kind: .departure, placeName: "Taf", placeType: .taf, bound: nov16(18, 0, 0),
                                                          seenAt: nov16(18, 40, 0), calendar: calendar)
         XCTAssertEqual(gone.body, "Ton départ du taf m'a échappé. Fini à 18:00 ?")

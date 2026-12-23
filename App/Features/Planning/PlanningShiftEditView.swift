@@ -6,7 +6,6 @@ struct PlanningShiftEditView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \PlannedShift.start) private var allShifts: [PlannedShift]
     @Query(sort: \Place.name) private var places: [Place]
@@ -16,8 +15,6 @@ struct PlanningShiftEditView: View {
     private let shiftID: UUID?
     /// Créneau à reprendre tel quel, un autre jour.
     private let isCopy: Bool
-    /// Début imposé, touché dans la grille : seule la durée vient de l'habitude.
-    private let startsAt: Date?
     /// Jour du créneau enregistré, pour que l'écran d'en dessous s'y place.
     private let onSaved: (Date) -> Void
     @State private var start: Date
@@ -32,12 +29,11 @@ struct PlanningShiftEditView: View {
     /// Les heures et le lieu proposés ne sont posés qu'une fois : « Aucun » reste un choix possible.
     @State private var isPrefilled: Bool = false
 
-    init(shift: PlannedShift?, defaultDay: Date, copying model: PlannedShift? = nil, startsAt: Date? = nil,
+    init(shift: PlannedShift?, defaultDay: Date, copying model: PlannedShift? = nil,
          onSaved: @escaping (Date) -> Void = { _ in }) {
         self.shift = shift
         self.shiftID = shift?.uid
         self.isCopy = shift == nil && model != nil
-        self.startsAt = startsAt
         self.onSaved = onSaved
         let cal: Calendar = PlanningSupport.calendar
         if let s = shift {
@@ -49,7 +45,7 @@ struct PlanningShiftEditView: View {
             _end = State(initialValue: from.addingTimeInterval(m.end.timeIntervalSince(m.start)))
         } else {
             let hours: DateInterval = PlanningEditRules.suggestedHours(day: defaultDay, slots: [], calendar: cal)
-            let from: Date = startsAt ?? hours.start
+            let from: Date = hours.start
             _start = State(initialValue: from)
             _end = State(initialValue: from.addingTimeInterval(hours.duration))
         }
@@ -100,8 +96,6 @@ struct PlanningShiftEditView: View {
         return Formatting.duration(minutes: Int(end.timeIntervalSince(start)) / 60)
     }
 
-    private var endsNextDay: Bool { return !calendar.isDate(start, inSameDayAs: end) }
-
     /// Le même créneau, décalé sur un autre jour.
     private func hours(on day: Date) -> DateInterval {
         let from: Date = PlanningEditRules.at(start, on: day, calendar: calendar)
@@ -139,21 +133,6 @@ struct PlanningShiftEditView: View {
             let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: picked)).day ?? 0
             start = calendar.date(byAdding: .day, value: days, to: start) ?? start
             end = calendar.date(byAdding: .day, value: days, to: end) ?? end
-        })
-    }
-
-    /// Changer le début garde la durée.
-    private var startBinding: Binding<Date> {
-        return Binding<Date>(get: { return start }, set: { (picked: Date) in
-            let length: TimeInterval = end.timeIntervalSince(start)
-            start = picked
-            end = picked.addingTimeInterval(length)
-        })
-    }
-
-    private var endBinding: Binding<Date> {
-        return Binding<Date>(get: { return end }, set: { (picked: Date) in
-            end = PlanningEditRules.end(start: start, time: picked, calendar: calendar)
         })
     }
 
@@ -211,31 +190,7 @@ struct PlanningShiftEditView: View {
         }
     }
 
-    private var times: some View {
-        let layout: AnyLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.s))
-            : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
-        return layout {
-            timeTile("Début", selection: startBinding)
-            timeTile(endsNextDay ? "Fin, le lendemain" : "Fin", selection: endBinding)
-        }
-    }
-
-    private func timeTile(_ title: String, selection: Binding<Date>) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-                .accessibilityHidden(true)
-            DatePicker(title, selection: selection, displayedComponents: [.hourAndMinute])
-                .labelsHidden()
-                .scaleEffect(1.2, anchor: .leading)
-                .frame(minHeight: 48)
-        }
-        .padding(Theme.Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-    }
+    private var times: some View { PlanningTimeTiles(start: $start, end: $end) }
 
     @ViewBuilder
     private var message: some View {
@@ -297,12 +252,15 @@ struct PlanningShiftEditView: View {
     private func prefill() {
         if isPrefilled || shift != nil || isCopy { return }
         isPrefilled = true
-        let hours: DateInterval = PlanningEditRules.suggestedHours(day: start, slots: allShifts.map { $0.planSlot }, calendar: calendar)
-        start = startsAt ?? hours.start
-        end = start.addingTimeInterval(hours.duration)
+        let known: [ShiftFact] = allShifts.map { ShiftFact(id: $0.uid, start: $0.start, end: $0.end, activity: $0.activity, placeID: $0.placeUID) }
+        let draft: PlanningDraft = PlanningDrafts.make(on: start, drafts: [], shifts: known, defaultPlace: nil, now: Date(), calendar: calendar)
+        start = draft.start
+        end = draft.end
         let last: UUID? = allShifts.last(where: { $0.activity == .work && $0.placeUID != nil })?.placeUID
         let taf: [Place] = places.filter { $0.type == .taf }
-        if let last = last, places.contains(where: { $0.uid == last }) {
+        if let usual = draft.placeID, places.contains(where: { $0.uid == usual }) {
+            placeID = usual
+        } else if let last = last, places.contains(where: { $0.uid == last }) {
             placeID = last
         } else if taf.count == 1 {
             placeID = taf[0].uid
@@ -312,12 +270,7 @@ struct PlanningShiftEditView: View {
     /// Employeur du lieu choisi, pour que la paie prévue aille au bon contrat.
     private var employerUID: UUID? {
         if activity != .work { return nil }
-        guard let place = placeID else { return shift?.employerUID }
-        let day: Date = calendar.startOfDay(for: start)
-        let owner: Contract? = contracts.first(where: { (c: Contract) -> Bool in
-            c.placeUIDs.contains(place) && c.startDate <= end && (c.endDate ?? Date.distantFuture) >= day
-        })
-        return owner?.employer?.uid ?? shift?.employerUID
+        return PlanningActions.employerUID(place: placeID, start: start, end: end, contracts: contracts) ?? shift?.employerUID
     }
 
     private func save() {

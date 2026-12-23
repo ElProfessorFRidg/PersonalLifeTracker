@@ -142,6 +142,59 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Quatre semaines de vrais horaires : samedis 14 à 18 h une semaine, 8 à 13 h l'autre, un oubli vendredi dernier.
+    private func addPlanningHistory(_ h: ScreenSnapshotSeedHandles) -> PlannedShift? {
+        guard let context = h.tafPlace.modelContext else { return nil }
+        let calendar: Calendar = PlanningSupport.calendar
+        let week: Date = PlanningRules.weekStart(for: Date(), calendar: calendar)
+        func add(_ offset: Int, _ from: Int, _ to: Int) -> PlannedShift? {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: week),
+                  let start = calendar.date(bySettingHour: from, minute: 0, second: 0, of: day),
+                  let end = calendar.date(bySettingHour: to, minute: 0, second: 0, of: day) else { return nil }
+            let shift: PlannedShift = PlannedShift(start: start, end: end, activity: .work, placeUID: h.tafPlace.uid)
+            context.insert(shift)
+            return shift
+        }
+        _ = [add(-23, 14, 18), add(-16, 8, 13), add(-9, 14, 18), add(-2, 8, 13), add(13, 10, 14)]
+        let missed: PlannedShift? = add(-10, 17, 21)
+        try? context.save()
+        return missed
+    }
+
+    func test09PlanningMois() {
+        let results: [ShotResult] = shoot("09b-planning-mois", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            _ = addPlanningHistory(h)
+            return AnyView(PlanningView(startsOnMonth: true))
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
+    func test09PlanningAjout() {
+        let results: [ShotResult] = shoot("09c-planning-ajout", height: 1000, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            _ = addPlanningHistory(h)
+            let calendar: Calendar = PlanningSupport.calendar
+            let day: Date = calendar.date(byAdding: .day, value: 5, to: PlanningRules.shiftWeek(PlanningSupport.currentWeekStart(), by: 1, calendar: calendar)) ?? Date()
+            return AnyView(FactsReader { (facts: AppFacts) in
+                PlanningAddView(data: PlanningHorizonData(facts: facts, active: [], now: Date(), calendar: calendar), day: day, isPicked: true,
+                                openFull: { _ in }, onSaved: { _ in })
+            })
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
+    func test09PlanningCreneau() {
+        let results: [ShotResult] = shoot("09d-planning-creneau", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            guard let shift = addPlanningHistory(h) else { return AnyView(EmptyView()) }
+            let seen: DateInterval = DateInterval(start: shift.start.addingTimeInterval(-300), end: shift.end.addingTimeInterval(360))
+            return AnyView(PlanningShiftSheet(shift: shift, seen: seen, isWaiting: true, clash: nil, moves: [], apply: { _ in }, open: { _ in },
+                                              swap: nil, refresh: {}))
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
     func test10Stats() {
         let results: [ShotResult] = shoot("10-stats", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(StatsView())

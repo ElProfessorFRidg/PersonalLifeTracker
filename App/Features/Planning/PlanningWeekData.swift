@@ -172,6 +172,15 @@ enum PlanningActions {
         self.move(clash.shift.id, start: move.start, end: move.end, message: "Taf de \(hours)", context: context, undo: undo)
     }
 
+    /// Employeur du lieu choisi, pour que la paie prévue aille au bon contrat.
+    static func employerUID(place: UUID?, start: Date, end: Date, contracts: [Contract]) -> UUID? {
+        guard let place = place else { return nil }
+        let day: Date = PlanningSupport.calendar.startOfDay(for: start)
+        return contracts.first(where: { (c: Contract) -> Bool in
+            c.placeUIDs.contains(place) && c.startDate <= end && (c.endDate ?? Date.distantFuture) >= day
+        })?.employer?.uid
+    }
+
     /// Ajoute des créneaux d'un coup. Annuler les retire tous.
     static func add(_ created: [PlannedShift], message: String, context: ModelContext, undo: UndoCenter?) {
         if created.isEmpty { return }
@@ -242,7 +251,7 @@ enum PlanningActions {
         return true
     }
 
-    /// Tout ce qui attend une réponse dans la semaine devient fait : créneaux aux heures prévues, sessions détectées confirmées.
+    /// Tout ce qui attend une réponse dans la semaine devient fait : créneaux aux heures vues ou prévues, sessions détectées confirmées.
     /// Un seul « Annuler ».
     static func tickAll(_ lines: [PlanningWeekLine], shifts: [PlannedShift], sessions: [WorkSession], base: CalculationBase,
                         context: ModelContext, undo: UndoCenter?) {
@@ -263,8 +272,8 @@ enum PlanningActions {
         }
         var created: [UUID] = []
         for line in lines where line.state == .missed {
-            guard let shift = shifts.first(where: { $0.uid == line.shiftID }), shift.end > shift.start,
-                  let id = insertSession(shift, interval: DateInterval(start: shift.start, end: shift.end), context: context) else { continue }
+            guard let shift = shifts.first(where: { $0.uid == line.shiftID }), let hours = line.doneHours,
+                  let id = insertSession(shift, interval: hours, context: context) else { continue }
             created.append(id)
         }
         let count: Int = created.count + before.count

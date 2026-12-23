@@ -6,6 +6,10 @@ enum DetectionPlanning {
     static let earlyArrival: TimeInterval = 90 * 60
     /// Écart accepté au début et à la fin pour dire « comme prévu ».
     static let followTolerance: TimeInterval = 15 * 60
+    /// Présent pendant le créneau : arrivé un peu avant ou en retard, parti plus tôt ou resté finir. Au-delà, la question est posée.
+    static let earlyLimit: TimeInterval = 60 * 60
+    static let lateLimit: TimeInterval = 30 * 60
+    static let stayLimit: TimeInterval = 90 * 60
     /// Au-delà, une présence dans le même lieu est une nouvelle journée.
     static let stoppedOnSiteMemory: TimeInterval = 12 * 3600
 
@@ -26,9 +30,14 @@ enum DetectionPlanning {
         return abs(date.timeIntervalSince(planned)) <= followTolerance
     }
 
-    /// Début et fin collent au créneau : plus rien à demander.
+    /// Cette arrivée est celle du créneau.
+    static func arrives(_ date: Date, for slot: ShiftFact) -> Bool {
+        return date >= slot.start.addingTimeInterval(-earlyLimit) && date <= slot.start.addingTimeInterval(lateLimit)
+    }
+
+    /// Tu y étais pendant le créneau : c'est fait, avec les heures vues. Plus rien à demander.
     static func follows(start: Date, end: Date, slot: ShiftFact) -> Bool {
-        return isOnTime(start, planned: slot.start) && isOnTime(end, planned: slot.end)
+        return arrives(start, for: slot) && end >= slot.end.addingTimeInterval(-lateLimit) && end <= slot.end.addingTimeInterval(stayLimit)
     }
 
     /// Fin à retenir quand la sortie n'a pas été vue : la fin prévue si elle est passée, sinon l'heure où on t'a vu ailleurs.
@@ -95,10 +104,10 @@ enum DetectionPlanning {
         return kept
     }
 
-    /// Heure retenue quand la borne est en zone de doute et que le planning tranche. Nil : rien à choisir.
+    /// Heure retenue quand la borne est en zone de doute : celle du planning si elle est toute proche, sinon l'heure vue. Nil : rien à choisir.
     static func chosenBound(_ exact: Date, planned: Date, base: CalculationBase, calendar: Calendar) -> Date? {
         if base == .exact || SessionDurations.doubtChoices(for: exact, calendar: calendar) == nil { return nil }
-        return planned
+        return isOnTime(exact, planned: planned) ? planned : exact
     }
 }
 

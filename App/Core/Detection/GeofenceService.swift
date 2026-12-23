@@ -664,7 +664,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             memory.setArrival(nil)
             notify(.arrival, place: place, session: session, bound: session.startDate, notice: .missed(seenAt: date))
         case .arrival:
-            let follows: Bool = memory.isEnabled && !isUncertain && slot.map { DetectionPlanning.isOnTime(date, planned: $0.start) } ?? false
+            let follows: Bool = memory.isEnabled && !isUncertain && slot.map { DetectionPlanning.arrives(date, for: $0) } ?? false
             memory.setArrival(follows ? session.uid : nil)
             guard follows, let planned = slot else {
                 notify(.arrival, place: place, session: session, bound: date, notice: .question(planned: slot?.start))

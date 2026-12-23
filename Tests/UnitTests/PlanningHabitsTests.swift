@@ -22,22 +22,22 @@ final class PlanningHabitsTests: XCTestCase {
 
     /// Pour un samedi, les heures du samedi passent devant celles du mardi, pourtant plus fréquentes.
     func testSameWeekdayComesFirst() {
-        let list: [PlanningHabitHours] = PlanningHabits.hours(for: [at(21, 0)], shifts: past, now: now, calendar: utc)
+        let list: [PlanningHabitHours] = PlanningHabits.hours(for: at(21, 0), shifts: past, now: now, calendar: utc)
         XCTAssertEqual(list.map { $0.startMinutes }, [14 * 60, 17 * 60, 8 * 60])
         XCTAssertEqual(list.map { $0.lengthMinutes }, [240, 240, 300])
         XCTAssertEqual(list.first?.placeID, shop)
     }
 
     func testLimitAndEmptyHistory() {
-        XCTAssertEqual(PlanningHabits.hours(for: [at(21, 0)], shifts: past, now: now, limit: 1, calendar: utc).count, 1)
-        XCTAssertEqual(PlanningHabits.hours(for: [at(21, 0)], shifts: [], now: now, calendar: utc), [])
+        XCTAssertEqual(PlanningHabits.hours(for: at(21, 0), shifts: past, now: now, limit: 1, calendar: utc).count, 1)
+        XCTAssertEqual(PlanningHabits.hours(for: at(21, 0), shifts: [], now: now, calendar: utc), [])
     }
 
     /// Un cours, un créneau vide et un taf d'il y a cinq mois ne sont pas des habitudes de taf.
     func testOnlyRecentWorkCounts() {
         let lesson: ShiftFact = ShiftFact(start: at(16, 8), end: at(16, 10), activity: .education)
         let old: ShiftFact = ShiftFact(start: makeDate(utc, 2026, 6, 13, 9, 0), end: makeDate(utc, 2026, 6, 13, 12, 0), activity: .work)
-        XCTAssertEqual(PlanningHabits.hours(for: [at(21, 0)], shifts: [lesson, old, work(9, 10, 10)], now: now, calendar: utc), [])
+        XCTAssertEqual(PlanningHabits.hours(for: at(21, 0), shifts: [lesson, old, work(9, 10, 10)], now: now, calendar: utc), [])
     }
 
     /// Samedi 21 et mardi 24 : deux fois au moins le même jour. Le dimanche n'a eu lieu qu'une fois.
@@ -66,5 +66,43 @@ final class PlanningHabitsTests: XCTestCase {
     func testNightEndsNextDay() {
         let slot: DateInterval? = PlanningHabits.interval(PlanningHabitHours(startMinutes: 22 * 60, lengthMinutes: 480), on: at(20, 0), calendar: utc)
         XCTAssertEqual(slot, DateInterval(start: at(20, 22), end: at(21, 6)))
+    }
+
+    // MARK: Semaines A et B
+
+    func testRhythm() {
+        XCTAssertNil(PlanningHabits.rhythm([-1]).map { $0.length })
+        XCTAssertEqual(PlanningHabits.rhythm([-3, -2, -1]).map { $0.length }, 1)
+        // Une semaine manquée sur six : toujours toutes les semaines.
+        XCTAssertEqual(PlanningHabits.rhythm([-6, -5, -4, -2, -1]).map { $0.length }, 1)
+        XCTAssertEqual(PlanningHabits.rhythm([-5, -3, -1]).map { $0.length }, 2)
+        XCTAssertEqual(PlanningHabits.rhythm([-7, -4, -1]).map { $0.length }, 3)
+        // A B B A : quatre semaines, dont la première et la dernière.
+        XCTAssertEqual(PlanningHabits.rhythm([-8, -5, -4, -1]).map { $0.length }, 4)
+        XCTAssertEqual(PlanningHabits.rhythm([-8, -5, -4, -1]).map { $0.slots }, [0, 3])
+        // Deux fois en cinq semaines, sans régularité.
+        XCTAssertNil(PlanningHabits.rhythm([-6, -1]).map { $0.length })
+    }
+
+    /// Semaines A (24 octobre et 7 novembre) : samedi 14 à 18 h. Semaines B (31 octobre, 14 novembre) : samedi 8 à 13 h.
+    private var alternating: [ShiftFact] {
+        let october: ShiftFact = ShiftFact(start: makeDate(utc, 2026, 10, 24, 14, 0), end: makeDate(utc, 2026, 10, 24, 18, 0), activity: .work)
+        let halloween: ShiftFact = ShiftFact(start: makeDate(utc, 2026, 10, 31, 8, 0), end: makeDate(utc, 2026, 10, 31, 13, 0), activity: .work)
+        return [october, halloween, work(7, 14, 18), work(14, 8, 13)]
+    }
+
+    /// Le 21 est une semaine A, le 28 une semaine B : chacun a son horaire.
+    func testAlternatingWeeksGetTheirOwnHours() {
+        XCTAssertEqual(PlanningHabits.hours(for: at(21, 0), shifts: alternating, now: now, calendar: utc).first?.startMinutes, 14 * 60)
+        XCTAssertEqual(PlanningHabits.hours(for: at(28, 0), shifts: alternating, now: now, calendar: utc).first?.startMinutes, 8 * 60)
+        let list: [ShiftFact] = PlanningHabits.upcoming(shifts: alternating, leaves: [], from: now, days: 12, now: now, calendar: utc)
+        XCTAssertEqual(list.map { $0.start }, [at(21, 14), at(28, 8)])
+    }
+
+    /// Un horaire arrêté depuis six semaines n'est plus proposé tout seul.
+    func testOldRhythmIsNotUpcoming() {
+        let old: [ShiftFact] = [19, 26].map { ShiftFact(start: makeDate(utc, 2026, 9, $0, 14, 0), end: makeDate(utc, 2026, 9, $0, 18, 0), activity: .work) }
+        XCTAssertEqual(PlanningHabits.upcoming(shifts: old, leaves: [], from: now, days: 7, now: now, calendar: utc), [])
+        XCTAssertEqual(PlanningHabits.hours(for: at(21, 0), shifts: old, now: now, calendar: utc).first?.startMinutes, 14 * 60)
     }
 }

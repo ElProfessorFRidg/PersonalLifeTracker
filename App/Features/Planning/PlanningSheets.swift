@@ -3,9 +3,12 @@ import SwiftData
 
 /// Feuilles ouvertes depuis le Planning. Une seule à la fois.
 enum PlanningSheet: Identifiable {
-    case add(Date)
-    /// Créneau qui commence à l'heure touchée dans la grille.
-    case addAt(Date)
+    /// `isPicked` : ce jour est déjà choisi, il ne reste que les heures à vérifier.
+    case add(Date, isPicked: Bool)
+    /// Formulaire complet : autre activité, note, plusieurs jours.
+    case addFull(Date)
+    /// Un créneau : ses heures, « Fait » s'il attend une réponse. `seen` : arrivée et départ vus par la position.
+    case shift(PlannedShift, seen: DateInterval?, isWaiting: Bool)
     case edit(PlannedShift)
     /// Le même créneau, un autre jour.
     case duplicate(PlannedShift)
@@ -21,7 +24,8 @@ enum PlanningSheet: Identifiable {
         switch self {
         case .add: return "add"
         case .share: return "share"
-        case .addAt: return "addAt"
+        case .addFull: return "addFull"
+        case .shift(let shift, _, _): return "shift-\(shift.uid.uuidString)"
         case .edit(let shift): return "edit-\(shift.uid.uuidString)"
         case .duplicate(let shift): return "duplicate-\(shift.uid.uuidString)"
         case .log(let shift): return "log-\(shift.uid.uuidString)"
@@ -75,8 +79,12 @@ struct PlanningSheetHost: ViewModifier {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     @Binding var route: PlanningRoute
-    let data: PlanningWeekData
+    let facts: AppFacts
+    let now: Date
     let shifts: [PlannedShift]
+    /// Calculé seulement quand une feuille en a besoin.
+    let horizon: () -> PlanningHorizonData
+    let moves: (PlanningClash) -> [PlanningMove]
     /// Montre le jour où un créneau vient d'être enregistré.
     let show: (Date) -> Void
     /// Montre la semaine où des créneaux viennent d'être copiés.
@@ -120,10 +128,15 @@ struct PlanningSheetHost: ViewModifier {
     @ViewBuilder
     private func sheetContent(_ item: PlanningSheet) -> some View {
         switch item {
-        case .add(let day):
+        case .add(let day, let isPicked):
+            PlanningAddView(data: horizon(), day: day, isPicked: isPicked, openFull: { (day: Date) in route.sheet = .addFull(day) }, onSaved: show)
+        case .addFull(let day):
             PlanningShiftEditView(shift: nil, defaultDay: day, onSaved: show)
-        case .addAt(let start):
-            PlanningShiftEditView(shift: nil, defaultDay: start, startsAt: start, onSaved: show)
+        case .shift(let shift, let seen, let isWaiting):
+            let clash: PlanningClash? = horizon().clash(shift.uid)
+            PlanningShiftSheet(shift: shift, seen: seen, isWaiting: isWaiting, clash: clash, moves: clash.map { moves($0) } ?? [],
+                               apply: { (move: PlanningMove) in if let clash = clash { apply(move, to: clash) } },
+                               open: { (next: PlanningSheet) in route.sheet = next }, swap: swapAction, refresh: refresh)
         case .edit(let shift):
             PlanningShiftEditView(shift: shift, defaultDay: shift.start, onSaved: show)
         case .duplicate(let shift):
@@ -133,13 +146,13 @@ struct PlanningSheetHost: ViewModifier {
         case .leave(let day):
             CongesEditSheet(entry: nil, defaultDay: day)
         case .editLeave(let id):
-            CongesEditSheet(entry: PlanningActions.leave(id, context: context), defaultDay: data.now)
+            CongesEditSheet(entry: PlanningActions.leave(id, context: context), defaultDay: now)
         case .copy(let start):
             PlanningCopyView(sourceWeekStart: start, onCopied: showWeek)
         case .share(let start):
-            PlanningShareSheet(facts: data.facts, weekStart: start)
+            PlanningShareSheet(facts: facts, weekStart: start)
         case .clash(let clash):
-            PlanningClashSheet(clash: clash, moves: data.moves(for: clash),
+            PlanningClashSheet(clash: clash, moves: moves(clash),
                                apply: { (move: PlanningMove) in apply(move, to: clash) },
                                edit: { openEdit(clash.shift.id) },
                                swap: swapAction,
