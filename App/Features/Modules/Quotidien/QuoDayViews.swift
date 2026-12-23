@@ -136,6 +136,7 @@ struct DayAssistantView: View {
         let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: now, calendar: cal)
             .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) }
         let story: String? = QuoDayStory.story(day: day, facts: facts, calendar: cal)
+        let rows: [QuoDayRow] = QuoDayStory.agenda(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), now: now, calendar: cal)
         let title: String = dayOffset == 0 ? "Aujourd'hui" : QuoText.sentenceCase(Formatting.dayTitle(day, calendar: cal))
         return PLTHeroScreen(title: "Assistant de journée") {
             DOPeriodNav(title: title, previousLabel: "Jour précédent", nextLabel: "Jour suivant",
@@ -147,6 +148,13 @@ struct DayAssistantView: View {
         } content: {
             ForEach(odd) { fact in
                 factCard(fact)
+            }
+            if !rows.isEmpty {
+                PLTListGroup {
+                    ForEach(rows) { (row: QuoDayRow) in
+                        QuoDayRowView(row: row, isLast: row.id == rows.last?.id)
+                    }
+                }
             }
         }
     }
@@ -187,6 +195,38 @@ struct DayAssistantView: View {
             }
             .pickerStyle(.segmented)
         }
+    }
+}
+
+/// Un moment de la journée. Une session notée ouvre son détail.
+private struct QuoDayRowView: View {
+    @Query private var sessions: [WorkSession]
+    let row: QuoDayRow
+    let isLast: Bool
+
+    init(row: QuoDayRow, isLast: Bool) {
+        self.row = row
+        self.isLast = isLast
+        let id: UUID = row.sessionID ?? row.id
+        _sessions = Query(filter: #Predicate<WorkSession> { $0.uid == id })
+    }
+
+    var body: some View {
+        if let session = sessions.first {
+            NavigationLink {
+                SessionDetailView(session: session)
+            } label: {
+                line(showsChevron: true)
+            }
+            .buttonStyle(.plain)
+        } else {
+            line(showsChevron: false)
+        }
+    }
+
+    private func line(showsChevron: Bool) -> some View {
+        PLTRow(symbol: row.activity.symbolName, tone: row.activity.tone, title: row.place ?? row.activity.title, subtitle: row.status,
+               value: row.hours, showsChevron: showsChevron, showsSeparator: !isLast)
     }
 }
 

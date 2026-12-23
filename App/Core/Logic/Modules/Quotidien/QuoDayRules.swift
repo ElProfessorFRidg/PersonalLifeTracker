@@ -126,7 +126,49 @@ struct QuoDayFact: Identifiable, Equatable {
     let reason: String
 }
 
+/// Une ligne de la journée : ce qui était prévu et ce qui s'est passé, ensemble.
+struct QuoDayRow: Equatable, Identifiable {
+    let id: UUID
+    let start: Date
+    let activity: ActivityType
+    let place: String?
+    /// « 09:03 à 17:00 », ou « 09:03 » tant que ça tourne.
+    let hours: String
+    /// « En cours », « Prévu 09:00 à 17:00 », « À venir », « Pas noté ». nil : comme prévu.
+    let status: String?
+    let sessionID: UUID?
+}
+
 enum QuoDayStory {
+    /// La journée dans l'ordre. `facts` contient déjà les cours du jour.
+    static func agenda(day: Date, facts: AppFacts, now: Date, calendar: Calendar) -> [QuoDayRow] {
+        let done: [SessionFact] = sessions(on: day, facts: facts, calendar: calendar)
+        let planned: [ShiftFact] = QuoBriefRules.shifts(on: day, facts: facts, calendar: calendar)
+        func span(_ start: Date, _ end: Date) -> String {
+            return "\(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar))"
+        }
+        func matches(_ s: SessionFact, _ p: ShiftFact) -> Bool {
+            return s.activity == p.activity && s.start < p.end && (s.end ?? max(now, p.start.addingTimeInterval(1))) > p.start
+        }
+        var rows: [QuoDayRow] = done.map { (s: SessionFact) -> QuoDayRow in
+            let plan: ShiftFact? = planned.first(where: { matches(s, $0) })
+            var status: String? = nil
+            if s.isRunning {
+                status = plan.map { "En cours, fin prévue \(Formatting.clock($0.end, calendar: calendar))" } ?? "En cours"
+            } else if let plan = plan, let end = s.end,
+                      abs(s.start.timeIntervalSince(plan.start)) >= 300 || abs(end.timeIntervalSince(plan.end)) >= 300 {
+                status = "Prévu \(span(plan.start, plan.end))"
+            }
+            return QuoDayRow(id: s.id, start: s.start, activity: s.activity, place: s.placeName ?? facts.place(s.placeID)?.name,
+                             hours: s.end.map { span(s.start, $0) } ?? Formatting.clock(s.start, calendar: calendar), status: status, sessionID: s.id)
+        }
+        for p in planned where !done.contains(where: { matches($0, p) }) {
+            rows.append(QuoDayRow(id: p.id, start: p.start, activity: p.activity, place: facts.place(p.placeID)?.name, hours: span(p.start, p.end),
+                                  status: p.end > now ? "À venir" : "Pas noté", sessionID: nil))
+        }
+        return rows.sorted { $0.start < $1.start }
+    }
+
     /// Sessions comparables nécessaires avant de parler d'habitude (spec 153 : 8).
     static let minimumSample: Int = 8
 

@@ -79,6 +79,17 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(13, 0), calendar: utc), [])
     }
 
+    func testDayListPutsWhatWasPlannedAndWhatHappenedTogether() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(9, 0), end: nov16(12, 0)), ShiftFact(start: nov16(14, 0), end: nov16(16, 0), activity: .education),
+                        ShiftFact(start: nov16(18, 0), end: nov16(22, 0))]
+        facts.sessions = [SessionFact(start: nov16(9, 20), end: nov16(12, 0))]
+        let rows: [QuoDayRow] = QuoDayStory.agenda(day: nov16(0, 0), facts: facts, now: nov16(17, 0), calendar: utc)
+        XCTAssertEqual(rows.map { $0.hours }, ["09:20 à 12:00", "14:00 à 16:00", "18:00 à 22:00"])
+        XCTAssertEqual(rows.map { $0.status }, ["Prévu 09:00 à 12:00", "Pas noté", "À venir"])
+        XCTAssertEqual(rows.map { $0.sessionID != nil }, [true, false, false])
+    }
+
     func testHabitNeedsEightComparableSessions() {
         var facts = AppFacts()
         // Du 9 au 15 : sept sessions de 4 h, puis 6 h 10 le 16.
