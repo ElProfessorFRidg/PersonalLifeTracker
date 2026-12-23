@@ -130,8 +130,11 @@ enum VoiceRules {
             return calendar.date(byAdding: .day, value: back, to: today)
         }
         if words.contains("aujourd") || words.contains("ce") && (words.contains("matin") || words.contains("soir") || words.contains("aprem")) { return today }
-        return AskContext.namedDay(words, now: now, calendar: calendar, future: false)
-            ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: false)
+        if let day = AskContext.namedDay(words, now: now, calendar: calendar, future: false) { return day }
+        let day: Date? = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: false)
+        // Un lundi, « lundi dernier » est celui d'avant.
+        if day == today, words.contains("dernier") { return calendar.date(byAdding: .day, value: -7, to: today) }
+        return day
     }
 
     /// « J'ai pas bossé hier », « supprime ma session de samedi ».
@@ -202,7 +205,10 @@ enum VoiceRules {
     /// Le jour nommé : dernière session commencée ce jour-là. Sinon celle qui tourne, sinon la dernière des 36 dernières heures.
     private static func target(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> SessionFact? {
         if let day = namedDay(words, now: now, calendar: calendar) {
-            return facts.sessions.last(where: { calendar.isDate($0.start, inSameDayAs: day) && $0.start <= now })
+            // « Ce matin » : pas la session de l'après-midi.
+            let noon: Date = at(12 * 60, on: day, calendar: calendar)
+            let isMorning: Bool = words.contains("ce") && words.contains("matin")
+            return facts.sessions.last(where: { calendar.isDate($0.start, inSameDayAs: day) && $0.start <= now && (!isMorning || $0.start < noon) })
         }
         if let running = facts.running { return running }
         return facts.sessions.last(where: { $0.start <= now && now.timeIntervalSince($0.start) <= 36 * 3600 })

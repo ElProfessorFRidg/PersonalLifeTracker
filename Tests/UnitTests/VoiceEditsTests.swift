@@ -44,6 +44,13 @@ final class VoiceEditsTests: XCTestCase {
         XCTAssertEqual(parse("j'ai bossé de 14 à 18h30"), .setRange(start: nov17(14, 0), end: nov17(18, 30)))
     }
 
+    func testTheNamedDayIsTheRightOne() {
+        // Mardi 17 : « mardi dernier » est le 10, « ce matin » n'est pas la session de 14 h.
+        XCTAssertEqual(parse("mardi dernier de 10h à 14h"), .create(start: makeDate(calendar, 2026, 11, 10, 10, 0), end: makeDate(calendar, 2026, 11, 10, 14, 0), activity: .work))
+        XCTAssertNil(parse("annule la session de ce matin"))
+        XCTAssertEqual(parse("annule la session d'hier matin"), .delete)
+    }
+
     func testWritesANoteWithoutSayingAjoute() {
         XCTAssertEqual(parse("Note : inventaire"), .note("inventaire"))
         XCTAssertEqual(parse("note que c'était un remplacement"), .note("c'était un remplacement"))
