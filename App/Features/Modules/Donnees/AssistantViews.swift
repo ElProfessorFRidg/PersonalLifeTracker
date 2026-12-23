@@ -216,7 +216,9 @@ struct VoiceCorrectionsView: View {
             // Un seul lieu de ce type : c'est forcément là.
             let places: [Place] = ((try? ctx.fetch(FetchDescriptor<Place>())) ?? []).filter { $0.type.defaultActivity == activity }
             if places.count == 1 { session.place = places.first }
+            let pause: BreakRecord? = addPause(change.pauseMinutes, to: session)
             finish("Session ajoutée") {
+                if let pause = pause { BreakStore.shared.delete(id: pause.id) }
                 ctx.delete(session)
                 ctx.saveOrReport()
             }
@@ -236,6 +238,7 @@ struct VoiceCorrectionsView: View {
             return
         }
         let before: ExportedSession = UndoSnapshots.exportedSession(session)
+        var pause: BreakRecord? = nil
         switch change.action {
         case .setStart(let date):
             session.startDate = date
@@ -243,6 +246,12 @@ struct VoiceCorrectionsView: View {
         case .setEnd(let date):
             session.endDate = date
             session.chosenEnd = nil
+        case .setRange(let start, let end):
+            session.startDate = start
+            session.endDate = end
+            session.chosenStart = nil
+            session.chosenEnd = nil
+            pause = addPause(change.pauseMinutes, to: session)
         case .note(let text):
             session.note = session.note.isEmpty ? text : session.note + "\n" + text
         case .activity(let kind):
@@ -251,6 +260,7 @@ struct VoiceCorrectionsView: View {
             break
         }
         finish("Correction faite") {
+            if let pause = pause { BreakStore.shared.delete(id: pause.id) }
             session.startDate = before.start
             session.endDate = before.end
             session.chosenStart = before.chosenStart
@@ -259,6 +269,14 @@ struct VoiceCorrectionsView: View {
             session.activityRaw = before.activity
             ctx.saveOrReport()
         }
+    }
+
+    /// La durée est dite, pas l'heure : la pause se met au milieu, modifiable dans la session. Une pause déjà notée reste seule.
+    private func addPause(_ minutes: Int?, to session: WorkSession) -> BreakRecord? {
+        guard let minutes = minutes, minutes > 0, let end = session.endDate, BreakStore.shared.breaks(for: session.uid).isEmpty else { return nil }
+        let middle: Date = session.startDate.addingTimeInterval(end.timeIntervalSince(session.startDate) / 2)
+        let half: TimeInterval = TimeInterval(minutes * 30)
+        return try? BreakStore.shared.addManual(sessionUID: session.uid, start: middle.addingTimeInterval(-half), end: middle.addingTimeInterval(half))
     }
 
     private func finish(_ text: String, undo: @escaping () -> Void) {

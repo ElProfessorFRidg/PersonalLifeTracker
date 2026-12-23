@@ -323,6 +323,34 @@ final class DonneesModulesTests: XCTestCase {
         XCTAssertNil(change(parse("J'ai pas bossé hier", [])))
     }
 
+    func testVoiceCorrectsBothHoursOfAKnownSession() {
+        let s: SessionFact = session(nov16(9, 0), nov16(17, 0))
+        for text in ["hier c'était 10h-19h", "je suis arrivé à 10h hier et parti à 19h", "lundi 10h 19h"] {
+            let c: VoiceChange? = change(parse(text, [s]))
+            XCTAssertEqual(c?.action, .setRange(start: nov16(10, 0), end: nov16(19, 0)), text)
+            XCTAssertEqual(c?.sessionID, s.id, text)
+        }
+        // Deux sessions sous ces heures : impossible de savoir laquelle.
+        XCTAssertNil(change(parse("hier 8h-19h", [session(nov16(9, 0), nov16(12, 0)), session(nov16(14, 0), nov16(17, 0))])))
+    }
+
+    func testVoiceKeepsThePause() {
+        let c: VoiceChange? = change(parse("J'ai bossé hier de 9h à 17h avec 1h de pause", []))
+        XCTAssertEqual(c?.action, .create(start: nov16(9, 0), end: nov16(17, 0), activity: .work))
+        XCTAssertEqual(c?.pauseMinutes, 60)
+        XCTAssertEqual(c?.summary, "J'ajoute une session de taf le lundi 16 novembre, de 09:00 à 17:00, avec 1 h 00 de pause ?")
+        XCTAssertEqual(change(parse("hier 9h-17h, 30 min de pause", []))?.pauseMinutes, 30)
+    }
+
+    func testVoiceAddsTimeAndRemovesASickDay() {
+        let s: SessionFact = session(nov16(9, 0), nov16(17, 0))
+        XCTAssertEqual(change(parse("j'ai fait 2h de plus hier", [s]))?.action, .setEnd(nov16(19, 0)))
+        XCTAssertEqual(change(parse("30 minutes de moins hier", [s]))?.action, .setEnd(nov16(16, 30)))
+        XCTAssertEqual(change(parse("j'étais malade hier", [s]))?.action, .delete)
+        XCTAssertEqual(change(parse("supprime hier", [s]))?.action, .delete)
+        XCTAssertEqual(parse("20 minutes plus tard hier", [s]), .failure(VoiceRules.help))
+    }
+
     // MARK: Accueil
 
     func testNudgesSpeakOnlyWhenUseful() {

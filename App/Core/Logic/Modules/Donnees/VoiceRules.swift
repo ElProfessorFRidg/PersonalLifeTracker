@@ -5,6 +5,7 @@ struct VoiceChange: Equatable, Identifiable {
     enum Action: Equatable {
         case setStart(Date)
         case setEnd(Date)
+        case setRange(start: Date, end: Date)
         case create(start: Date, end: Date, activity: ActivityType)
         case note(String)
         case activity(ActivityType)
@@ -15,6 +16,8 @@ struct VoiceChange: Equatable, Identifiable {
     let action: Action
     /// Question montrée avant d'écrire.
     let summary: String
+    /// « avec 1h de pause » : durée dite, placée au milieu de la session.
+    var pauseMinutes: Int? = nil
 
     var id: String { return summary }
 }
@@ -45,6 +48,8 @@ enum VoiceRules {
         if text.isEmpty { return .failure(help) }
         for form in ["apres-midi", "apres midi"] { text = text.replacingOccurrences(of: form, with: "aprem") }
         text = text.replacingOccurrences(of: "midi", with: "12 h").replacingOccurrences(of: "minuit", with: "0 h")
+        let pause: Int? = pauseMinutes(text)
+        if pause != nil { text = text.replacingOccurrences(of: pausePattern, with: " ", options: .regularExpression) }
         let words: [String] = DonneesText.words(text)
 
         if let note = noteText(raw) { return addNote(note, words: words, facts: facts, now: now, calendar: calendar) }
@@ -60,7 +65,7 @@ enum VoiceRules {
             return .failure(isEnd || isStart ? "À quelle heure ? Ajoute l'heure, par exemple « à 21 h 30 »." : help)
         }
         let isRange: Bool = clocks.count >= 2 && (isStart == isEnd)
-        if isRange { return create(from: first, to: clocks[1], words: words, facts: facts, now: now, calendar: calendar) }
+        if isRange { return create(from: first, to: clocks[1], words: words, facts: facts, now: now, calendar: calendar, pause: pause) }
         if isEnd == isStart { return .failure(help) }
         guard let session = target(words, facts: facts, now: now, calendar: calendar) else {
             return .failure("Je trouve aucune session à corriger ce jour-là. Tu peux en créer une : « J'ai bossé de 9 h à 17 h ».")
@@ -72,7 +77,7 @@ enum VoiceRules {
     // MARK: Lecture
 
     private static func times(_ text: String) -> [Clock] {
-        let pattern: String = "(?<![0-9])([0-9]{1,2}) ?(?:heures?(?![a-z])|h(?![a-z])|:) ?([0-5][0-9](?![0-9]))?(?: ?(et demie?|et quart|moins le quart))?"
+        let pattern: String = "(?<![0-9])([0-9]{1,2}) ?(?:heures?(?![a-z])|h(?![a-z])|:) ?([0-5][0-9](?![0-9]| ?h(?![a-z])| ?heure))?(?: ?(et demie?|et quart|moins le quart))?"
         return DonneesText.matches(pattern, in: text).compactMap { (m: [String]) -> Clock? in
             guard var hour = Int(m[1]), hour <= 24 else { return nil }
             var minute: Int = Int(m[2]) ?? 0
@@ -84,6 +89,15 @@ enum VoiceRules {
             }
             return Clock(hour: hour % 24, minute: minute, isPadded: m[1].hasPrefix("0"))
         }
+    }
+
+    private static let pausePattern: String = "(?:avec |dont |et )?(?:(\\d{1,2}|une) ?h(?:eures?)?(?: ?([0-5]\\d))?|(\\d{1,3}) ?(?:min(?:utes?)?|mn)|(une demi[- ]heure)) (?:de |d')?(?:pause|coupure|repas)\\b"
+
+    private static func pauseMinutes(_ text: String) -> Int? {
+        guard let m = DonneesText.matches(pausePattern, in: text).first else { return nil }
+        if !m[4].isEmpty { return 30 }
+        if !m[3].isEmpty { return Int(m[3]) }
+        return (m[1] == "une" ? 1 : Int(m[1]) ?? 0) * 60 + (Int(m[2]) ?? 0)
     }
 
     /// Minutes possibles depuis minuit. "6 h" sans précision peut être 6:00 ou 18:00.
@@ -107,7 +121,9 @@ enum VoiceRules {
 
     /// « J'ai pas bossé hier », « supprime ma session de samedi ».
     private static func isRemoval(_ text: String) -> Bool {
-        return !DonneesText.matches("\\bpas (?:bosse|travaille|taffe|eu cours|ete au (?:taf|travail|boulot))\\b|\\b(?:supprime|efface|enleve|retire)(?:r)?\\b.*\\bsession", in: text).isEmpty
+        let notThere: String = "\\bpas (?:bosse|travaille|taffe|eu cours|venue?|allee?|(?:ete )?au (?:taf|travail|boulot|lycee))\\b|\\b(?:malade|absente?)\\b"
+        let order: String = "\\b(?:supprime|efface|enleve|retire|annule)r?\\b.*\\b(?:session|hier|matin|soir|aprem|aujourd|\(DonneesText.weekdays.joined(separator: "|")))\\b"
+        return !DonneesText.matches(notThere + "|" + order, in: text).isEmpty
     }
 
     private static func remove(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
@@ -119,18 +135,22 @@ enum VoiceRules {
 
     /// « fini 20 minutes plus tard », « commencé une demi-heure plus tôt » : minutes, négatives pour « plus tôt ».
     private static func moved(_ text: String) -> Int? {
-        let pattern: String = "(?:(\\d{1,3}) ?(?:min(?:utes?)?|mn)|(\\d{1,2}|une) ?(?:h(?:eures?)?)(?: ?([0-5]\\d)| et (demie?))?|(une demi[- ]heure)|(un quart d'heure)) (?:plus |en )?(tard|tot|retard|avance)\\b"
+        let pattern: String = "(?:(\\d{1,3}) ?(?:min(?:utes?)?|mn)|(\\d{1,2}|une) ?(?:h(?:eures?)?)(?: ?([0-5]\\d)| et (demie?))?|(une demi[- ]heure)|(un quart d'heure)) (?:plus |en |de )?(tard|tot|retard|avance|plus|moins)\\b"
         guard let m = DonneesText.matches(pattern, in: text).first else { return nil }
         var minutes: Int = Int(m[1]) ?? 0
         if !m[2].isEmpty { minutes = (m[2] == "une" ? 1 : Int(m[2]) ?? 0) * 60 + (Int(m[3]) ?? 0) + (m[4].isEmpty ? 0 : 30) }
         if !m[5].isEmpty { minutes = 30 }
         if !m[6].isEmpty { minutes = 15 }
-        return m[7] == "tot" || m[7] == "avance" ? -minutes : minutes
+        return ["tot", "avance", "moins"].contains(m[7]) ? -minutes : minutes
     }
 
     private static func move(by minutes: Int, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
         let isEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "parti", "sorti", "debauch", "quitt"])
         let isStart: Bool = DonneesText.hasStem(words, ["commenc", "arriv", "demarr", "embauch"])
+        // « J'ai fait 2h de plus » : la fin notée recule, le planning n'y est pour rien.
+        let isExtra: Bool = !isEnd && !isStart && (words.contains("plus") || words.contains("moins"))
+            && !words.contains("tard") && !words.contains("tot")
+        if isExtra { return extend(by: minutes, words: words, facts: facts, now: now, calendar: calendar) }
         guard isEnd != isStart, minutes != 0 else { return .failure(help) }
         guard let s = target(words, facts: facts, now: now, calendar: calendar) else { return .failure("Je trouve aucune session à corriger ce jour-là.") }
         // « Plus tard » que l'heure prévue si elle est connue, sinon que l'heure notée.
@@ -143,6 +163,16 @@ enum VoiceRules {
         if !isFree(start: start, end: end, except: s.id, facts: facts, now: now) { return .failure("Ça chevaucherait une autre session. Corrige-la d'abord.") }
         return .change(VoiceChange(sessionID: s.id, action: isEnd ? .setEnd(date) : .setStart(date),
                                    summary: "Je mets \(isEnd ? "la fin" : "le début") de ta session de \(s.activity.title.lowercased()) du \(DonneesText.day(s.start, calendar: calendar)) à \(Formatting.clock(date, calendar: calendar)) ?"))
+    }
+
+    private static func extend(by minutes: Int, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
+        guard let s = target(words, facts: facts, now: now, calendar: calendar) else { return .failure("Je trouve aucune session à corriger ce jour-là.") }
+        guard let old = s.end else { return .failure("Ta session n'est pas finie. Dis-moi l'heure.") }
+        let end: Date = old.addingTimeInterval(TimeInterval(minutes * 60))
+        if !isCredible(start: s.start, end: end, now: now) { return .failure("Cette heure ne colle pas avec ta session.") }
+        if !isFree(start: s.start, end: end, except: s.id, facts: facts, now: now) { return .failure("Ça chevaucherait une autre session. Corrige-la d'abord.") }
+        return .change(VoiceChange(sessionID: s.id, action: .setEnd(end),
+                                   summary: "Je mets la fin de ta session de \(s.activity.title.lowercased()) du \(DonneesText.day(s.start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar)) ?"))
     }
 
     /// Le jour nommé : dernière session commencée ce jour-là. Sinon celle qui tourne, sinon la dernière des 36 dernières heures.
@@ -207,7 +237,8 @@ enum VoiceRules {
         return .failure(clash ? "Ça chevaucherait une autre session. Corrige-la d'abord." : impossible)
     }
 
-    private static func create(from a: Clock, to b: Clock, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
+    private static func create(from a: Clock, to b: Clock, words: [String], facts: AppFacts, now: Date, calendar: Calendar,
+                               pause: Int?) -> VoiceResult {
         let day: Date = namedDay(words, now: now, calendar: calendar) ?? calendar.startOfDay(for: now)
         let start: Date = at(a.hour * 60 + a.minute, on: day, calendar: calendar)
         var end: Date = at(b.hour * 60 + b.minute, on: day, calendar: calendar)
@@ -217,10 +248,20 @@ enum VoiceRules {
         }
         if end > now { return .failure("Cette session finirait dans le futur. Précise le jour, par exemple « hier ».") }
         if !isCredible(start: start, end: end, now: now) { return .failure("Plus de 16 h d'affilée, ça me paraît faux. Vérifie les heures.") }
-        if !isFree(start: start, end: end, except: nil, facts: facts, now: now) { return .failure("T'as déjà une session à ces heures-là. Corrige-la plutôt.") }
         let kind: ActivityType = AskRules.activity(words)
+        let kept: Int? = pause.flatMap { TimeInterval($0 * 60) < end.timeIntervalSince(start) ? $0 : nil }
+        let rest: String = kept.map { ", avec \(Formatting.duration(minutes: $0)) de pause" } ?? ""
+        let hours: String = "de \(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar))\(rest) ?"
+        let others: [SessionFact] = facts.sessions.filter { $0.start < end && ($0.end ?? now) > start }
+        if others.count == 1, others[0].end != nil, others[0].activity == kind {
+            if others[0].start == start && others[0].end == end && kept == nil { return .failure("C'est déjà noté comme ça.") }
+            // Les deux heures d'une session déjà notée : c'est une correction.
+            return .change(VoiceChange(sessionID: others[0].id, action: .setRange(start: start, end: end),
+                                       summary: "Je mets ta session de \(kind.title.lowercased()) du \(DonneesText.day(start, calendar: calendar)) \(hours)", pauseMinutes: kept))
+        }
+        if !others.isEmpty { return .failure("T'as déjà une session à ces heures-là. Corrige-la plutôt.") }
         return .change(VoiceChange(sessionID: nil, action: .create(start: start, end: end, activity: kind),
-                                   summary: "J'ajoute une session de \(kind.title.lowercased()) le \(DonneesText.day(start, calendar: calendar)), de \(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar)) ?"))
+                                   summary: "J'ajoute une session de \(kind.title.lowercased()) le \(DonneesText.day(start, calendar: calendar)), \(hours)", pauseMinutes: kept))
     }
 
     /// Texte après « note », dans la phrase d'origine (accents gardés).

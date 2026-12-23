@@ -37,6 +37,8 @@ struct AskContext {
             let digits: String = word.hasSuffix("er") ? String(word.dropLast(2)) : word
             guard let day = Int(digits), (1...31).contains(day) else { continue }
             let next: String? = index + 1 < words.count ? words[index + 1] : nil
+            // « samedi 10 h 19 h » : 10 est une heure, pas le 10 du mois.
+            if next == "h" || next?.hasPrefix("heure") == true { continue }
             if let month = next.flatMap({ (w: String) -> Int? in DonneesText.months.firstIndex { DonneesText.fold($0) == w } }) {
                 return nearest(day: day, month: month + 1, now: now, calendar: calendar, future: future)
             }
@@ -83,7 +85,7 @@ struct AskContext {
         if DonneesText.hasStem(words, ["moyenne"]) { return average() }
         if words.contains("sup") || DonneesText.hasStem(words, ["supplementaire", "complementaire"]) { return overtime() }
         if folded.contains("derniere fois") { return last() }
-        if words.contains("libre") || words.contains("libres") || words.contains("repos") { return free() }
+        if words.contains("libre") || words.contains("libres") || words.contains("repos") || words.contains("off") { return free() }
         if words.contains("combien"), words.contains("jours") || words.contains("sessions") || words.contains("fois") { return count() }
         if Self.namesPlanning(words) { return AskRules.planning(words + (words.contains("planning") ? [] : ["planning"]), facts: facts, now: now, calendar: calendar) }
         return nil
