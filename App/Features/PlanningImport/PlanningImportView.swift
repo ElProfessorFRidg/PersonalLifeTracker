@@ -157,8 +157,10 @@ struct PlanningImportView: View {
             Label("Planning enregistré", systemImage: "checkmark.circle.fill")
                 .font(.headline)
                 .foregroundStyle(palette.success)
-            PLTHeroFigure("\(count)", suffix: count > 1 ? "créneaux ajoutés" : "créneau ajouté")
-                .foregroundStyle(palette.textPrimary)
+            if count > 0 {
+                PLTHeroFigure("\(count)", suffix: count > 1 ? "créneaux ajoutés" : "créneau ajouté")
+                    .foregroundStyle(palette.textPrimary)
+            }
             if confirmed > 0 {
                 Text(confirmed > 1 ? "\(confirmed) sessions passées confirmées" : "1 session passée confirmée")
                     .foregroundStyle(palette.textPrimary)
@@ -221,10 +223,17 @@ struct PlanningImportView: View {
     }
 
     private var canKeep: Bool {
+        if model.drafts.isEmpty && changes.isEmpty { return false }
         return model.canKeep && editingID == nil && (model.skippedMessageLines.isEmpty || acceptedSkippedLines)
     }
 
+    /// Ce que cette lecture change au planning déjà noté.
+    private var changes: [PlanningReplacement] {
+        return model.needsLineSelection ? [] : model.replacements(knownShifts)
+    }
+
     private var keepTitle: String {
+        if model.drafts.isEmpty { return "Mettre à jour le planning" }
         let fresh: Int = model.drafts.filter { !isKnown($0) }.count
         return fresh == 0 && !model.drafts.isEmpty ? "Continuer" : "Enregistrer \(DonneesText.plural(fresh, "créneau", "créneaux"))"
     }
@@ -377,6 +386,9 @@ struct PlanningImportView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             if model.needsLineSelection || model.needsPerson {
                 PLTHeroFigure("Tu es qui ?").foregroundStyle(palette.textPrimary)
+            } else if model.drafts.isEmpty && !changes.isEmpty {
+                PLTHeroFigure("\(changes.count)", suffix: changes.count > 1 ? "créneaux en moins" : "créneau en moins")
+                    .foregroundStyle(palette.textPrimary)
             } else {
                 PLTHeroFigure("\(model.drafts.count)", suffix: model.drafts.count > 1 ? "créneaux" : "créneau")
                     .foregroundStyle(palette.textPrimary)
@@ -506,8 +518,10 @@ struct PlanningImportView: View {
         if model.needsLineSelection {
             EmptyView()
         } else if model.drafts.isEmpty {
-            Text("Aucun créneau lisible sur cette ligne.")
-                .foregroundStyle(palette.textSecondary)
+            if changes.isEmpty {
+                Text("Aucun créneau lisible sur cette ligne.")
+                    .foregroundStyle(palette.textSecondary)
+            }
         } else {
             PLTSectionHeader(title: "Créneaux à vérifier")
             PLTListGroup {
@@ -517,7 +531,7 @@ struct PlanningImportView: View {
                 }
             }
         }
-        PlanningReplacementsList(changes: model.needsLineSelection ? [] : model.replacements(knownShifts), keptOld: $keptOld)
+        PlanningReplacementsList(changes: changes, keptOld: $keptOld)
         if let error = model.errorMessage {
             PLTBanner(kind: .error, title: "Créneaux non enregistrés", message: error)
         }

@@ -69,6 +69,8 @@ final class PlanningImportModel {
     private(set) var skippedMessageLines: [String] = []
     /// Prénoms d'un message qui parle de plusieurs personnes, tant qu'aucun n'est le tien.
     private(set) var messagePeople: [String] = []
+    /// Jours dits sans taf dans le message.
+    private(set) var cancelledDays: [Date] = []
     /// Tes noms avec celui que tu viens de toucher, retenus à l'enregistrement.
     private var pickedPerson: String? = nil
     @ObservationIgnored private var rereadMessage: ((String) -> Void)? = nil
@@ -199,6 +201,7 @@ final class PlanningImportModel {
         messageWeek = result.week ?? PlanningRules.weekStart(for: result.entries.first?.day ?? week, calendar: calendar)
         skippedMessageLines = result.skippedLines
         messagePeople = result.people
+        cancelledDays = result.cancelled
         pickedPerson = person == nil ? nil : mine.joined(separator: ", ")
         rereadMessage = { [weak self] (name: String) in
             self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name, known: known)
@@ -268,6 +271,7 @@ final class PlanningImportModel {
         messageWeek = nil
         skippedMessageLines = []
         messagePeople = []
+        cancelledDays = []
         pickedPerson = nil
         notice = nil
         errorMessage = nil
@@ -408,7 +412,7 @@ final class PlanningImportModel {
     }
 
     var canKeep: Bool {
-        if drafts.isEmpty { return false }
+        if drafts.isEmpty && cancelledDays.isEmpty { return false }
         if needsLineSelection || !lineConfirmed { return false }
         return pendingCount == 0
     }
@@ -485,7 +489,7 @@ final class PlanningImportModel {
 
     /// Ce que ce planning change à celui déjà enregistré.
     func replacements(_ existing: [PlannedShift]) -> [PlanningReplacement] {
-        return PlanningReimportRules.changes(existing: existing.workSlots, new: readIntervals, now: Date(), calendar: PlanningSupport.calendar)
+        return PlanningReimportRules.changes(existing: existing.workSlots, new: readIntervals, cancelled: cancelledDays, now: Date(), calendar: PlanningSupport.calendar)
     }
 
     /// Crée les créneaux prévus (source "photo"). Les créneaux identiques déjà présents ne sont pas doublés.

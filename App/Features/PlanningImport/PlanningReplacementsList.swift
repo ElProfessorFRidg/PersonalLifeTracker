@@ -31,7 +31,7 @@ struct PlanningReplacementsList: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(PlanningImportFormat.shortDay(change.old.start)), \(span(change.old.start, change.old.end))")
                     .font(.body.monospacedDigit())
-                Text(change.new.map { "devient \(span($0.start, $0.end))" } ?? "plus sur ce planning")
+                Text(change.new.map { "devient \(span($0.start, $0.end))" } ?? "retiré du planning")
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }

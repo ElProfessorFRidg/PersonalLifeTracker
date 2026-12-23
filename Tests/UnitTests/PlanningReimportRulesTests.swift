@@ -36,6 +36,14 @@ final class PlanningReimportRulesTests: XCTestCase {
         XCTAssertEqual(list, [])
     }
 
+    func testADaySaidOffRemovesItsShift() {
+        let old: [KnownPlanSlot] = [slot(18, 9, 13), slot(20, 14, 18, imported: false), slot(21, 9, 12)]
+        let list: [PlanningReplacement] = PlanningReimportRules.changes(existing: old, new: [], cancelled: [at(20, 0)], now: at(16, 8), calendar: calendar)
+        XCTAssertEqual(list.map { $0.old.id }, [old[1].id])
+        XCTAssertEqual(list.map { $0.new }, [nil])
+        XCTAssertEqual(list.map { $0.isRequired }, [false])
+    }
+
     func testASingleShiftSentByMessageRemovesNothingElse() {
         let list: [PlanningReplacement] = PlanningReimportRules.changes(existing: [slot(20, 14, 18)], new: [new(18, 9, 13)], now: at(16, 8), calendar: calendar)
         XCTAssertEqual(list, [])

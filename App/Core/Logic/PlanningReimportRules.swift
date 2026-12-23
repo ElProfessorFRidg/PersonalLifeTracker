@@ -21,7 +21,8 @@ struct PlanningReplacement: Equatable, Identifiable {
 
 /// Le responsable a refait le planning : la nouvelle photo remplace l'ancienne au lieu d'être refusée. Pur.
 enum PlanningReimportRules {
-    static func changes(existing: [KnownPlanSlot], new: [DateInterval], now: Date, calendar: Calendar) -> [PlanningReplacement] {
+    /// `cancelled` : jours écrits sans taf, quel que soit le nombre de créneaux lus.
+    static func changes(existing: [KnownPlanSlot], new: [DateInterval], cancelled: [Date] = [], now: Date, calendar: Calendar) -> [PlanningReplacement] {
         let olds: [KnownPlanSlot] = existing.filter { (o: KnownPlanSlot) -> Bool in !new.contains(where: { $0.start == o.start && $0.end == o.end }) }
         var free: [DateInterval] = new.filter { (n: DateInterval) -> Bool in !existing.contains(where: { $0.start == n.start && $0.end == n.end }) }
         var found: [PlanningReplacement] = []
@@ -34,7 +35,9 @@ enum PlanningReimportRules {
                 left.append(old)
             }
         }
-        for old in left where old.isImported && old.end > now {
+        let isOff: (KnownPlanSlot) -> Bool = { (o: KnownPlanSlot) -> Bool in cancelled.contains { calendar.isDate($0, inSameDayAs: o.start) } }
+        for old in left where old.end > now && isOff(old) { found.append(PlanningReplacement(old: old, new: nil, isRequired: false)) }
+        for old in left where old.isImported && old.end > now && !isOff(old) {
             let moved: [DateInterval] = free.filter { calendar.isDate($0.start, inSameDayAs: old.start) }
             if let target = moved.first {
                 found.append(PlanningReplacement(old: old, new: target, isRequired: false))

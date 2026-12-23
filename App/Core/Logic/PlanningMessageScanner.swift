@@ -95,6 +95,8 @@ struct MessageScanner {
     private static let joint = make("\\s*(?:-+>?|=*>|/|jusqu'?\\s*(?:a|au)\\b|jusque\\b|a(?=\\s|\\d)|to\\b)\\s*(?:la\\s+)?(?:(?:fermeture|ferm\\w*|fin)\\b)?\\s*\\(?\\s*(?=\\d|mi)")
     private static let andJoint = make("\\s*et\\s*(?=\\d|mi)")
     private static let relative = make("(apres[- ]demain)|(demain)\\b|(aujourd'?hui|auj\\b|ce\\s+soir|ce\\s+matin|ce\\s+midi|cet?\\s+aprem|cet\\s+apres[- ]midi)")
+    /// « Pas besoin de toi samedi », « tu bosses pas lundi » : le jour n'est pas travaillé.
+    private static let notNeeded = make("(?:pas (?:besoin(?: de toi)?|de (?:taf|boulot|travail|shift|service))|(?:bosses?|bosseras|travailles?|travailleras|viens|viendras) (?:pas|rien))\\b")
     private static let nextOne = make("(?:prochaine?|qui vient)\\b")
     private static let firstPart = make("[a-z]{3,}(?=-)")
     private static let words = make("[a-z][a-z'-]*")
@@ -311,6 +313,7 @@ struct MessageScanner {
         for regex in [Self.pauseAfter, Self.total] {
             if let m = match(regex) { return skip(m) }
         }
+        if isWordStart, let m = match(Self.notNeeded) { return take(m, .rest) }
         if let m = match(Self.weekNamed) { return take(m, .weekOffset(group(m, 1) == nil ? 0 : 1)) }
         if let m = match(Self.weekFrom), let day = value(m, 1) {
             let month: Int? = value(m, 2) ?? group(m, 4).flatMap { ScheduleTextParser.monthNumber($0) } ?? endMonth(m, day)
@@ -339,7 +342,7 @@ struct MessageScanner {
         return month == 1 ? 12 : month - 1
     }
 
-    private static let restWords: Set<String> = ["repos", "off", "rh", "rc", "conge", "conges", "cp", "rtt", "vacances", "ferie", "maladie", "absent",
+    private static let restWords: Set<String> = ["repos", "off", "rh", "rc", "conge", "conges", "cp", "rtt", "vacances", "ferie", "maladie", "absent", "annule", "annulee",
                                                  "ecole", "cours", "cfa", "formation"]
     private static let secondWords: Set<String> = ["tu", "toi", "te", "t'es", "t'as", "ton", "tes"]
     private static let withWords: Set<String> = ["avec", "remplace", "remplaces", "remplacer", "remplacement", "chez", "par", "pour", "que", "a", "de", "d'"]

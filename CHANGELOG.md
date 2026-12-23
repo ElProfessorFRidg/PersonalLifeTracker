@@ -38,6 +38,8 @@
 - Après un import : « Me prévenir si le prochain planning manque », au jour et à l'heure où tu le reçois d'habitude.
 - Planning refait par le responsable : la nouvelle photo remplace l'ancien planning (avant, elle était refusée). Tu vois ce qui change, tu peux garder un créneau, et annuler.
 - Coller un message lit les vraies phrases : « tu bosses samedi 10h 18h et dimanche 9h 13h », « demain de 17h à 21h », « du lundi au vendredi », dates, abréviations, fautes. La bonne semaine est devinée. Si le message parle de plusieurs personnes, l'app demande qui tu es et s'en souvient.
+- Une conversation WhatsApp ou SMS copiée telle quelle se lit message par message : « demain » compte depuis le jour d'envoi, et le dernier message corrige les précédents.
+- « Pas besoin de toi samedi » propose de retirer le créneau. « Tu finis à 17h samedi » ou « 1h plus tard samedi » change seulement cette heure.
 - Demande-moi comprend beaucoup plus de questions : ce qu'il te reste cette semaine, la semaine prochaine, « je bosse à Noël ? », « je suis libre samedi ? », ta moyenne, ton taux, tes heures au-dessus du contrat, la date de paie, et combien tu vas gagner avec ton planning, en net.
 - Corriger une session comprend « j'ai pas bossé hier », « supprime ma session de samedi », « j'ai fini 20 minutes plus tard », « le 16 ».
 - Un tableau Excel de toute l'équipe (CSV) se lit dans n'importe quel ordre de colonnes et ne garde que tes lignes.
