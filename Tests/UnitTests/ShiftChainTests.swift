@@ -101,6 +101,19 @@ final class ShiftChainTests: XCTestCase {
         XCTAssertEqual(HorEndRules.samples(shifts: shifts, sessions: [done], now: at(20), calendar: cal).map { $0.deltaMinutes }, [12])
     }
 
+    func testAForgottenDayIsOneEntry() {
+        let day: [ShiftFact] = [work(at(10), at(14)), work(at(14), at(18))]
+        let both: ShiftFact? = SessionRules.forgottenShift(shifts: day, others: [], now: at(21))
+        XCTAssertEqual(both?.start, at(10))
+        XCTAssertEqual(both?.end, at(18))
+        let noted: SessionInterval = SessionInterval(start: at(10), end: at(14))
+        XCTAssertEqual(SessionRules.forgottenShift(shifts: day, others: [noted], now: at(21))?.start, at(14), "la moitié déjà notée reste notée")
+        let lessons: [ShiftFact] = [ShiftFact(start: at(8), end: at(9), activity: .education, note: "Maths"),
+                                    ShiftFact(start: at(9), end: at(10), activity: .education, note: "Histoire"),
+                                    ShiftFact(start: at(10), end: at(11), activity: .education, note: EcoleClasses.revisionNote)]
+        XCTAssertEqual(ShiftChain.merged(lessons).map { $0.end }, [at(10), at(11)])
+    }
+
     func testOneDepartureForAWholeSchoolDay() {
         let school: UUID = UUID()
         let shop: UUID = UUID()

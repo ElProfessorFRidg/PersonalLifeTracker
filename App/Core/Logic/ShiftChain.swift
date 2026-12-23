@@ -27,8 +27,8 @@ enum ShiftChain {
     private static func joins(_ a: ShiftFact, _ b: ShiftFact, within pause: TimeInterval) -> Bool {
         let samePlace: Bool = a.placeID == nil || b.placeID == nil || a.placeID == b.placeID
         let sameJob: Bool = a.employerID == nil || b.employerID == nil || a.employerID == b.employerID
-        // « Caisse » puis « Rayon », c'est la même journée. Une révision après un cours, non.
-        let sameKind: Bool = a.activity == b.activity && (a.activity != .education || a.note == b.note)
+        // « Caisse » puis « Rayon », Maths puis Histoire : la même présence. Une révision après un cours, non.
+        let sameKind: Bool = a.activity == b.activity && (a.note == EcoleClasses.revisionNote) == (b.note == EcoleClasses.revisionNote)
         return sameKind && samePlace && sameJob && a.end > a.start && b.start <= a.end.addingTimeInterval(pause)
     }
 

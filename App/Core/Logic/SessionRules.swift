@@ -114,13 +114,14 @@ enum SessionRules {
     /// Créneau prévu fini depuis peu (36 h), jamais noté et hors congé : la saisie à la main s'ouvre dessus. Le plus récent d'abord.
     static func forgottenShift(shifts: [ShiftFact], others: [SessionInterval], leaveDays: [DateInterval] = [], now: Date) -> ShiftFact? {
         let oldest: Date = now.addingTimeInterval(-36 * 3600)
-        return shifts
+        let missing: [ShiftFact] = shifts
             .filter { (s: ShiftFact) -> Bool in
                 (s.activity == .work || s.activity == .education) && s.start >= oldest && s.end <= now && s.end > s.start
                     && !hasOverlap(SessionInterval(start: s.start, end: s.end), with: others)
                     && !leaveDays.contains(where: { $0.start < s.end && $0.end > s.start })
             }
-            .max(by: { $0.end < $1.end })
+        // Deux créneaux d'affilée oubliés : une seule saisie.
+        return ShiftChain.merged(missing).max(by: { $0.end < $1.end })
     }
 
     /// Valide une session passée. `others` : les autres sessions (sans celle qu'on corrige).
