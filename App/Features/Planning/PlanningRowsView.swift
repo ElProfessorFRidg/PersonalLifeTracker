@@ -18,6 +18,8 @@ struct PlanningCardHeader: View {
             Text(title)
                 .font(.system(.headline, design: .rounded))
                 .foregroundStyle(palette.textPrimary)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             if !typeSize.isAccessibilitySize { Spacer(minLength: Theme.Spacing.s) }
             Text(detail)

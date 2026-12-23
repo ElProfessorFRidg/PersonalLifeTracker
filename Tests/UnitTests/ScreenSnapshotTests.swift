@@ -147,11 +147,15 @@ final class ScreenSnapshotTests: XCTestCase {
         guard let context = h.tafPlace.modelContext else { return nil }
         let calendar: Calendar = PlanningSupport.calendar
         let week: Date = PlanningRules.weekStart(for: Date(), calendar: calendar)
+        // Le contenu peut être construit deux fois : les créneaux ne sont posés qu'une fois.
+        let known: [PlannedShift] = ((try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []).filter { $0.note == "historique" }
+        if !known.isEmpty { return known.first(where: { calendar.component(.hour, from: $0.start) == 17 }) }
         func add(_ offset: Int, _ from: Int, _ to: Int) -> PlannedShift? {
             guard let day = calendar.date(byAdding: .day, value: offset, to: week),
                   let start = calendar.date(bySettingHour: from, minute: 0, second: 0, of: day),
                   let end = calendar.date(bySettingHour: to, minute: 0, second: 0, of: day) else { return nil }
             let shift: PlannedShift = PlannedShift(start: start, end: end, activity: .work, placeUID: h.tafPlace.uid)
+            shift.note = "historique"
             context.insert(shift)
             return shift
         }

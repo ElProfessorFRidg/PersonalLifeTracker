@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Icône de l'app : dix nouvelles au choix dans Réglages, Apparence. Chacune a sa version sombre et teintée. Celle d'origine reste là par défaut.
+- Icône de l'app : dix nouvelles au choix dans Réglages, Apparence. Chacune a sa version sombre et teintée. Celle d'origine reste là par défaut. L'app ne se fige plus pendant le changement.
 - Widgets : ils restaient sur « Ouvre l'app » quand l'app est signée par un certificat (Ksign, Feather). Ils lisent maintenant le dossier que ta signature accorde, ou passent par le trousseau de l'iPhone. Outils, Widgets dit à quelle heure un widget a lu tes données.
 - Planning refait : ton prochain taf en grand, ce qui attend une réponse, puis tes semaines à la suite avec ce qui est fait et prévu face au contrat. Touche « Décembre » pour voir tout le mois.
 - « Fait » se met tout seul quand tu étais au taf pendant le créneau, avec tes vraies heures d'arrivée et de départ : jusqu'à 1 h d'avance, 30 min de retard, ou resté 1 h 30 de plus. Avant, il fallait coller à 15 min près. L'app ne demande plus que si elle ne t'a pas vu partir, ou si l'écart est plus gros. Un créneau où la position t'a vu sans qu'une session démarre est noté aussi.
