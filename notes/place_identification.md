@@ -58,3 +58,11 @@ Lieux du même type voisins (taf, cours, courses, sport) : Fusionner. Arrêts en
 3. `PlaceSuggestionMerge.swift` : `plan(... leaning: (DiscoveredPlace) -> PlaceType?)` passe une fermeture non échappante à `group` et appelle `leaning(...)` dans des boucles, et le tri de tuples à 4 champs étiquetés dans `plan`.
 4. `PlaceFixActions.swift` : fermetures d'annulation capturant `ModelContext` et `GeofenceService` (isolation MainActor), `try? UndoSnapshots.restorePlace(...)`.
 5. `DiscoveredPlaceCard.swift` / `LieuxView.swift` : `.accessibilityAddTraits(isOn ? .isSelected : [])`, `ForEach(enlargements, id: \.shape.placeID)`, `@Query private var places: [Place]` ajouté à la carte.
+
+## Ajouts de la nuit du 2026-12-23
+
+- **Arrêt de bus, gare** (`isTransitShape`) : au moins 6 passages dont 80 % de moins de 25 minutes, sur 4 jours de semaine, à heure régulière. Plus proposé comme lieu de courses.
+- **Soirées** (`isNightOut`) : au moins 2 soirées du vendredi ou du samedi finies après minuit, et la moitié des passages. Penche vers « sortie » si un planning connu ne colle pas, sinon question neutre.
+- **Un seul jour par semaine** (repas de famille du dimanche) : retire 20 points au taf, question neutre.
+- **Stage aux heures de cours** (`replacesSchool`) : au moins 3 jours de cours retrouvés ailleurs, tous avant le premier jour ici. L'emploi du temps ne prouve plus que ce lieu est l'école. Avant, le stage devenait « ton école » avec certitude. Deux bâtiments qui alternent gardent leur certitude.
+- **Cours connus avant le premier passage** : les trois semaines précédentes comptent pour conclure qu'un lieu n'est pas l'école.

@@ -36,6 +36,8 @@ struct SchedulePlaceMatch: Equatable {
     /// Créneaux passés depuis le premier passage, quel que soit leur lieu : de quoi conclure à une absence.
     var known: Int = 0
     var matchedIDs: Set<UUID> = []
+    /// Jours de cours retrouvés.
+    var classDates: Set<Date> = []
 
     var ratio: Double { return expected > 0 ? Double(matched) / Double(expected) : 0 }
 
@@ -233,15 +235,19 @@ enum SchedulePlaceRules {
         var result: SchedulePlaceMatch = SchedulePlaceMatch()
         let arrivals: [Date] = visits.map { (v: PlaceVisitObservation) -> Date in return v.arrival }
         guard let first = arrivals.min() else { return result }
-        let since: Date = calendar.startOfDay(for: first)
+        // Un stage commence quand les cours s'arrêtent : les cours des trois semaines d'avant comptent aussi, ils étaient ailleurs.
+        let since: Date = calendar.date(byAdding: .day, value: -21, to: calendar.startOfDay(for: first)) ?? first
+        let opened: Date = calendar.startOfDay(for: first)
         for day in context.classDays where day.end <= now && day.start >= since && day.end > day.start {
             let absent: Bool = context.absences.contains(where: { (a: DateInterval) -> Bool in
                 return a.start < day.end && a.end > day.start
             })
             if !absent { result.known += 1 }
+            if day.start < opened { continue }
             if isClassDay(day, visits: visits) {
                 result.matched += 1
                 result.expected += 1
+                result.classDates.insert(calendar.startOfDay(for: day.start))
             } else if !absent {
                 result.expected += 1
             }

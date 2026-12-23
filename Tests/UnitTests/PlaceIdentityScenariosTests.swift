@@ -72,7 +72,8 @@ struct PlaceIdentityWorld {
         for name in visits.keys.sorted() where name != place {
             let summary: PlaceIdentityNights = PlaceIdentityRules.summary(visits: seen(name), shifts: context.shifts, now: now,
                                                                           calendar: calendar)
-            others.append(PlaceIdentityOther(isSavedHome: saved[name] == .domicile, nights: summary.nights, hours: summary.hours))
+            others.append(PlaceIdentityOther(isSavedHome: saved[name] == .domicile, nights: summary.nights, hours: summary.hours,
+                                             classDays: SchedulePlaceRules.classMatch(visits: seen(name), context: context, now: now, calendar: calendar).classDates))
         }
         return PlaceKindClassifier.decide(PlaceKindSignals(
             visits: seen(place), name: names[place], poi: poi[place]?.raw, poiCategory: poi[place]?.category,
@@ -94,6 +95,60 @@ final class PlaceIdentityScenariosTests: XCTestCase {
     // MARK: Taf
 
     /// Lycée en semaine, supermarché de 14 h à 22 h le mercredi, le samedi et le dimanche. Une seule semaine.
+    // MARK: Lieux qui ne sont ni le taf ni l'école
+
+    private func student(weeks: Int = 5, seed: UInt64 = 3) -> PlaceIdentityWorld {
+        var w = PlaceIdentityWorld(seed: seed, weeks: weeks)
+        for k in 0..<weeks {
+            for d in 1...7 { w.night("maison", k, d) }
+            for d in 1...5 { w.stay("lycee", k, d, 8, 17); w.classes(k, d, 8, 17) }
+        }
+        return w
+    }
+
+    func testFriendBusStopAndGrandparentsAreNotWorkNorErrands() {
+        var w = student()
+        for k in 0..<5 {
+            w.stay("ami", k, 5, 20, 25.5)
+            w.stay("ami", k, 6, 20.5, 26)
+            w.stay("famille", k, 7, 12, 17)
+            for d in 1...5 { w.stay("arret", k, d, 7.4, 7.6) }
+        }
+        XCTAssertNotEqual(w.decide("ami").leaning, .taf)
+        XCTAssertNil(w.decide("famille").leaning)
+        XCTAssertNil(w.decide("arret").leaning)
+        // Un planning connu qui ne colle à aucune de ces soirées : c'est une sortie.
+        for k in 0..<5 { w.plan(k, 3, 18, 20) }
+        XCTAssertEqual(w.decide("ami").leaning, .sortie)
+        XCTAssertEqual(w.decide("ami").verdict, .ask)
+    }
+
+    /// Stage aux heures de cours, emploi du temps toujours actif : jamais « ton école » avec certitude.
+    func testInternshipDuringClassHoursIsNotTheSchool() {
+        for seed: UInt64 in [2, 11, 29] {
+            var w = PlaceIdentityWorld(seed: seed, weeks: 6)
+            for k in 0..<6 {
+                for d in 1...7 { w.night("maison", k, d) }
+                for d in 1...5 { w.stay(k < 3 ? "lycee" : "stage", k, d, k < 3 ? 8 : 9, 17); w.classes(k, d, 8, 17) }
+            }
+            XCTAssertEqual(w.decide("lycee").leaning, .cours)
+            XCTAssertEqual(w.decide("lycee").verdict, .confident)
+            XCTAssertNotEqual(w.decide("stage").leaning, .cours)
+            XCTAssertEqual(w.decide("stage").verdict, .ask)
+        }
+    }
+
+    /// Deux bâtiments qui alternent restent tous les deux l'école.
+    func testTwoSchoolBuildingsAreBothTheSchool() {
+        var w = PlaceIdentityWorld(seed: 5, weeks: 5)
+        for k in 0..<5 {
+            for d in 1...7 { w.night("maison", k, d) }
+            for d in 1...5 { w.stay(d <= 2 ? "annexe" : "lycee", k, d, 8, 17); w.classes(k, d, 8, 17) }
+        }
+        XCTAssertEqual(w.decide("annexe").leaning, .cours)
+        XCTAssertEqual(w.decide("lycee").leaning, .cours)
+    }
+
     func testStudentClosingShiftsInASupermarketIsWorkAfterOneWeek() {
         var world: PlaceIdentityWorld = PlaceIdentityWorld(weeks: 1)
         world.poi["magasin"] = shop

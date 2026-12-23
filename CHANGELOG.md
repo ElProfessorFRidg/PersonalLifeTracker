@@ -65,6 +65,7 @@
 - Message « mêmes horaires que la semaine dernière, sauf samedi 10h-14h » : la semaine est recopiée avec tes exceptions.
 - Emploi du temps : la salle est lue sur la photo et affichée avec le prochain cours. Captures d'une seule journée et plannings de fac (CM, TD, TP) reconnus.
 - Demande-moi : « j'ai quoi demain ? », « j'ai maths quand ? », « quelle salle ? ».
+- Lieux : un stage aux heures de cours n'est plus pris pour l'école ; soirées chez un ami, arrêt de bus et repas du dimanche ne sont plus proposés comme taf ou courses.
 
 ## 0.2.0
 - Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.

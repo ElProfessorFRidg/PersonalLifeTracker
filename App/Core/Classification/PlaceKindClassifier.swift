@@ -37,6 +37,20 @@ struct PlaceVisitPattern: Equatable {
     /// Écart entre la plus longue et la plus courte présence de 45 min ou plus, en heures.
     var durationSpreadHours: Double = 0
 
+    /// Vendredi ou samedi soir, jusqu'après minuit.
+    var lateOutCount: Int = 0
+    /// Jours de la semaine différents, week-end compris.
+    var allWeekdays: Int = 0
+    /// Passages de moins de 25 min.
+    var stopCount: Int = 0
+
+    /// Arrêt de bus, gare : quelques minutes, presque tous les jours, toujours à la même heure.
+    var isTransitShape: Bool {
+        return visitCount >= 6 && distinctWeekdays >= 4 && stopCount * 10 >= visitCount * 8 && regularStartShare >= 0.7
+    }
+    /// Au moins la moitié des passages finissent tard un vendredi ou un samedi.
+    var isNightOut: Bool { return lateOutCount >= 2 && lateOutCount * 2 >= visitCount }
+
     var isErrandShape: Bool { return visitCount >= 3 && shortCount * 10 >= visitCount * 7 }
     var isSchoolShape: Bool { return visitCount >= 1 && schoolLengthCount * 10 >= visitCount * 7 }
 
@@ -71,6 +85,7 @@ struct PlaceVisitPattern: Equatable {
 
         var byDay: [Date: [PlaceVisitObservation]] = [:]
         var weekdaysSeen: Set<Int> = []
+        var allDaysSeen: Set<Int> = []
         var longDays: Set<Date> = []
         var substantialHours: [Double] = []
         for visit in visits {
@@ -82,6 +97,9 @@ struct PlaceVisitPattern: Equatable {
             let startMinutes: Int = minutesOfDay(visit.arrival, calendar)
             let sameDay: Bool = calendar.isDate(visit.arrival, inSameDayAs: visit.departure)
             let endMinutes: Int = sameDay ? minutesOfDay(visit.departure, calendar) : 24 * 60
+            allDaysSeen.insert(weekday)
+            if (weekday == 6 || weekday == 7) && startMinutes >= 18 * 60 && !sameDay { pattern.lateOutCount += 1 }
+            if visit.duration < 25 * 60 { pattern.stopCount += 1 }
             if weekday == 1 {
                 pattern.weekendWorkCount += 1
             } else if weekday == 7 {
@@ -107,6 +125,7 @@ struct PlaceVisitPattern: Equatable {
         }
         pattern.dayCount = byDay.count
         pattern.distinctWeekdays = weekdaysSeen.count
+        pattern.allWeekdays = allDaysSeen.count
         pattern.longDayCount = longDays.count
         pattern.substantialCount = substantialHours.count
         if let longest = substantialHours.max(), let shortest = substantialHours.min() {
@@ -326,6 +345,10 @@ enum PlaceKindClassifier {
     static let weightWorkLongDays: Double = 15
     static let weightErrandShort: Double = 45
     static let weightErrandRecurring: Double = 10
+    static let weightTransit: Double = 30
+    static let weightNightOut: Double = 55
+    static let weightNightOutNotWork: Double = 20
+    static let weightOneDayAWeek: Double = 20
 
     // Poids des indices de texte et de l'utilisateur.
     static let weightNameStrong: Double = 50
@@ -377,8 +400,14 @@ enum PlaceKindClassifier {
         if home == .home && signals.poi?.lowercased().contains("hotel") == true { home = .passing }
         let work: SchedulePlaceMatch = SchedulePlaceRules.match(visits: signals.visits, context: schedule, placeUID: signals.placeUID,
                                                                 now: signals.now, calendar: signals.calendar)
-        let school: SchedulePlaceMatch = SchedulePlaceRules.classMatch(visits: signals.visits, context: schedule,
+        var school: SchedulePlaceMatch = SchedulePlaceRules.classMatch(visits: signals.visits, context: schedule,
                                                                        now: signals.now, calendar: signals.calendar)
+        // Un stage aux heures de cours : l'école connue s'arrête, ce lieu commence. L'emploi du temps ne prouve plus rien ici.
+        if replacesSchool(school, others: signals.others) {
+            school.matched = 0
+            school.days = 0
+            school.known = max(school.known, scheduleAbsentFrom)
+        }
         var time: PlaceKindTally = timeEvidence(pattern)
         homeEvidence(&time, home: home, nights: nights, others: signals.others)
         var total: PlaceKindTally = PlaceKindTally()
@@ -509,6 +538,12 @@ enum PlaceKindClassifier {
                                  explanation: explanation, isErrandToo: isErrandToo, isProven: isProven)
     }
 
+    /// Au moins trois jours de cours ailleurs, tous avant le premier jour passé ici. Deux bâtiments qui alternent ne comptent pas.
+    static func replacesSchool(_ school: SchedulePlaceMatch, others: [PlaceIdentityOther]) -> Bool {
+        guard let first = school.classDates.min() else { return false }
+        return others.contains { (o: PlaceIdentityOther) -> Bool in o.classDays.count >= 3 && o.classDays.allSatisfy { $0 < first } }
+    }
+
     /// Une seule question, courte. Elle nomme ce que l'app croit quand elle penche d'un côté.
     static func shortQuestion(_ leaning: PlaceType?) -> String {
         switch leaning {
@@ -580,6 +615,10 @@ enum PlaceKindClassifier {
     fileprivate static func timeEvidence(_ p: PlaceVisitPattern) -> PlaceKindTally {
         var t: PlaceKindTally = PlaceKindTally()
         if p.visitCount == 0 { return t }
+        if p.isTransitShape {
+            t.add(.autre, weightTransit, "tu n'y passes que quelques minutes, presque tous les jours")
+            return t
+        }
         if p.isErrandShape {
             t.add(.courses, weightErrandShort, "tes passages durent moins de 45 minutes",
                   fact: "\(p.shortCount) passages de moins de 45 min")
@@ -616,6 +655,13 @@ enum PlaceKindClassifier {
         }
         if p.weekendWorkCount >= 2 {
             t.add(.taf, weightWorkWeekend, "tu y vas le week-end", fact: "\(p.weekendWorkCount) fois le week-end")
+        }
+        if p.isNightOut {
+            t.add(.sortie, weightNightOut, "tu y passes des soirées de week-end", fact: "\(p.lateOutCount) soirées après minuit")
+            t.add(.taf, -weightNightOutNotWork, "tu y passes des soirées de week-end")
+        } else if p.allWeekdays == 1 {
+            // Tous les dimanches chez les grands-parents : pas de quoi parler de taf.
+            t.add(.taf, -weightOneDayAWeek, "tu n'y vas qu'un jour par semaine")
         }
         if p.regularStartShare < 0.6 {
             t.add(.taf, weightWorkIrregular, "tes heures d'arrivée changent d'un jour à l'autre")

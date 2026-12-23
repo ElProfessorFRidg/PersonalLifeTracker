@@ -250,7 +250,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         result.plan = PlaceSuggestionMerge.plan(candidates: input.candidates, places: input.places, now: now, calendar: calendar,
                                                 learnedDistance: input.memory.learnedMergeDistance, leaning: leaning, isSure: isSure)
         let presence: [UUID: PlaceIdentityOther] = PlaceIdentityRules.presence(candidates: input.candidates, places: input.places,
-                                                                               shifts: input.schedule.shifts, now: now, calendar: calendar)
+                                                                               schedule: input.schedule, now: now, calendar: calendar)
         for item in result.plan.suggestions {
             let suggestion: DiscoveredPlace = item.suggestion
             let ids: Set<UUID> = Set(suggestion.mergedIDs ?? [suggestion.id])

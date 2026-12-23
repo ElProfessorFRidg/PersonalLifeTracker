@@ -7,6 +7,8 @@ struct PlaceIdentityOther: Equatable {
     var nights: Set<Date> = []
     /// Heures passées sur place, jour et nuit.
     var hours: Double = 0
+    /// Jours de cours passés là, d'après l'emploi du temps.
+    var classDays: Set<Date> = []
 }
 
 /// Nuits passées dans un lieu. Une nuit porte la date de son soir.
@@ -166,18 +168,21 @@ enum PlaceIdentityRules {
     }
 
     /// Nuits et heures de chaque lieu, enregistré ou seulement repéré, pour comparer un domicile possible aux autres.
-    static func presence(candidates: [DiscoveredPlace], places: [PlaceSnapshot], shifts: [SchedulePlaceShift],
+    static func presence(candidates: [DiscoveredPlace], places: [PlaceSnapshot], schedule: SchedulePlaceContext,
                          now: Date, calendar: Calendar) -> [UUID: PlaceIdentityOther] {
+        let shifts: [SchedulePlaceShift] = schedule.shifts
         var result: [UUID: PlaceIdentityOther] = [:]
         for candidate in candidates {
             let visits: [PlaceVisitObservation] = PlaceDiscoveryRules.observations(candidate, now: now)
             if visits.isEmpty { continue }
             let seen: PlaceIdentityNights = summary(visits: visits, shifts: shifts, now: now, calendar: calendar)
-            result[candidate.id] = PlaceIdentityOther(isSavedHome: false, nights: seen.nights, hours: seen.hours)
+            result[candidate.id] = PlaceIdentityOther(isSavedHome: false, nights: seen.nights, hours: seen.hours,
+                                                      classDays: SchedulePlaceRules.classMatch(visits: visits, context: schedule, now: now, calendar: calendar).classDates)
         }
         for place in places {
             let seen: PlaceIdentityNights = summary(visits: place.visits, shifts: shifts, now: now, calendar: calendar)
-            result[place.id] = PlaceIdentityOther(isSavedHome: place.type == .domicile, nights: seen.nights, hours: seen.hours)
+            result[place.id] = PlaceIdentityOther(isSavedHome: place.type == .domicile, nights: seen.nights, hours: seen.hours,
+                                                  classDays: SchedulePlaceRules.classMatch(visits: place.visits, context: schedule, now: now, calendar: calendar).classDates)
         }
         return result
     }
