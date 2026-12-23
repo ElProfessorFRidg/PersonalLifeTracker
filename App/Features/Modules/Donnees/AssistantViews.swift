@@ -13,6 +13,7 @@ enum AskSource {
         let payday: Date? = ArgentPayDateData.load().rules[job.employerKey].map { ArgentPayDay.next(after: now, rule: $0, calendar: calendar).date }
         return AskRules.answer(text, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard), payday: payday,
+                               classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),
                                money: { amounts.text(Int(($0 * 100).rounded())) })
     }
 }

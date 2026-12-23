@@ -19,6 +19,7 @@ enum AskRules {
         "Combien j'ai bossé cette semaine ?",
         "Mon planning de la semaine prochaine",
         "Combien je vais gagner ce mois-ci ?",
+        "J'ai quoi demain ?",
         "Je finis à quelle heure ?",
         "C'est quand la paie ?",
         "Je suis libre samedi ?"
@@ -29,13 +30,15 @@ enum AskRules {
         basis: nil, understood: false)
 
     /// `netRatio` : part du brut gardée en net, en pour cent. `payday` : prochain jour de paie réglé dans l'app.
+    /// `classes` : cours des prochains jours, matière et salle.
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
-                       money: (Double) -> String) -> AskAnswer {
+                       classes: [ClassSlot] = [], money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
         let folded: String = words.joined(separator: " ")
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar)
 
+        if let course = AskClasses(words: words, classes: classes, facts: facts, now: now, calendar: calendar).answer() { return course }
         if (folded.contains("c est quoi") && !AskContext.namesPlanning(words)) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }
             return AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)

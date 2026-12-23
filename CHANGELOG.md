@@ -64,6 +64,7 @@
 - Fiche de paie en photo : libellés abrégés ou inconnus, heures rondes et montants à l'anglaise (« 1,986.88 ») lus aussi.
 - Message « mêmes horaires que la semaine dernière, sauf samedi 10h-14h » : la semaine est recopiée avec tes exceptions.
 - Emploi du temps : la salle est lue sur la photo et affichée avec le prochain cours. Captures d'une seule journée et plannings de fac (CM, TD, TP) reconnus.
+- Demande-moi : « j'ai quoi demain ? », « j'ai maths quand ? », « quelle salle ? ».
 
 ## 0.2.0
 - Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.
