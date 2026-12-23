@@ -130,7 +130,7 @@ enum EcoleNudges {
         return ModuleNudge(id: "school_timetable-\(dayKey(next, calendar))", moduleID: "school_timetable", priority: 40,
                            symbol: "book.fill", tone: .study,
                            title: "Demain, cours à \(Formatting.clock(first.start, calendar: calendar))",
-                           message: first.subject)
+                           message: first.title)
     }
 
     static func budgetNudge(_ facts: AppFacts, _ s: EcoleSnapshot, _ classes: [ClassSlot],

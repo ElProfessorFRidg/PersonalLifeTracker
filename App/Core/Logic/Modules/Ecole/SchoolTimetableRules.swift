@@ -10,6 +10,8 @@ struct SchoolCourse: Codable, Equatable, Identifiable {
     /// "all", "A" ou "B".
     var week: String = "all"
     var placeUID: UUID? = nil
+    /// « B204 », « Amphi A ».
+    var room: String? = nil
 }
 
 struct SchoolTimetable: Codable, Equatable {
@@ -28,6 +30,7 @@ struct CourseOccurrence: Equatable, Identifiable {
     let end: Date
     let placeUID: UUID?
     let isCancelled: Bool
+    var room: String? = nil
     var id: String { return "\(courseID.uuidString)-\(start.timeIntervalSince1970)" }
 }
 
@@ -111,7 +114,7 @@ enum SchoolTimetableRules {
                       end > start else { continue }
                 let key: String = cancelKey(courseID: c.id, day: day, calendar: calendar)
                 result.append(CourseOccurrence(courseID: c.id, subject: c.subject, start: start, end: end,
-                                               placeUID: c.placeUID, isCancelled: timetable.cancelled.contains(key)))
+                                               placeUID: c.placeUID, isCancelled: timetable.cancelled.contains(key), room: c.room))
             }
         }
         return result.sorted { (a: CourseOccurrence, b: CourseOccurrence) -> Bool in return a.start < b.start }

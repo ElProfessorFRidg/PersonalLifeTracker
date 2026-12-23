@@ -94,14 +94,22 @@ enum TimetablePhotoReader {
         "philosophie", "technologie", "eps", "nsi", "latin", "arts plastiques", "musique", "enseignement scientifique", "2i2d", "etlv", "emc"
     ]
 
+    /// Matières qu'aucun rayon de magasin ne porte : deux suffisent.
+    private static let clearWords: Set<String> = [
+        "mathematiq", "maths", "francais", "anglais", "espagnol", "allemand", "histoire", "physique", "svt", "philosophie", "eps", "nsi", "enseignement scientifique"
+    ]
+
     /// Des jours et au moins trois matières : c'est un emploi du temps, pas un planning de taf.
     static func looksLikeTimetable(_ lines: [OCRTextLine]) -> Bool {
         let words: String = lines.map { " " + folded($0.text) + " " }.joined()
-        let subjects: Int = schoolWords.filter { (word: String) -> Bool in
+        let subjects: [String] = schoolWords.filter { (word: String) -> Bool in
             // Un sigle court doit être un mot entier : « eps » n'est pas « repos ».
             return words.contains(word.count < 5 ? " " + word + " " : word)
-        }.count
-        return subjects >= 3 && lines.contains { !headers(Item(text: $0.text, box: Box($0))).isEmpty }
+        }
+        // « CM Analyse », « TD Algo » : à la fac, le type de cours suffit.
+        let lectures: Int = lines.filter { match("^(?:CM|TD|TP|CTD)\\b", $0.text.trimmingCharacters(in: .whitespaces)) != nil }.count
+        return (max(subjects.count, lectures) >= 3 || subjects.filter { clearWords.contains($0) }.count >= 2)
+            && lines.contains { !headers(Item(text: $0.text, box: Box($0))).isEmpty }
     }
 
     // MARK: Jours
@@ -422,7 +430,7 @@ enum TimetablePhotoReader {
         }
         if end - start < 20 || end - start > 5 * 60 { return nil }
         return TimetablePhotoCourse(course: SchoolCourse(subject: content.subject, weekday: day, startMinutes: start, endMinutes: end,
-                                                         week: content.week), isSure: isSure)
+                                                         week: content.week, room: content.room), isSure: isSure)
     }
 
     // MARK: Liste d'une journée
@@ -455,7 +463,7 @@ enum TimetablePhotoReader {
             }.map { $0.text }
             guard let content = self.content((slot.rest.isEmpty ? [] : [slot.rest]) + texts) else { return nil }
             return TimetablePhotoCourse(course: SchoolCourse(subject: content.subject, weekday: day, startMinutes: slot.start,
-                                                             endMinutes: end, week: content.week), isSure: true)
+                                                             endMinutes: end, week: content.week, room: content.room), isSure: true)
         }
     }
 
@@ -470,7 +478,8 @@ enum TimetablePhotoReader {
     ]
     private static let exceptional: [String] = ["exceptionnel", "cours deplace", "remplacement", "rattrapage"]
 
-    private static func content(_ texts: [String]) -> (subject: String, week: String, range: (start: Int, end: Int)?)? {
+    private static func content(_ texts: [String]) -> (subject: String, week: String, range: (start: Int, end: Int)?, room: String?)? {
+        var room: String?
         var week: String = "all"
         var written: (start: Int, end: Int)?
         var useful: [String] = []
@@ -487,6 +496,10 @@ enum TimetablePhotoReader {
             let plain: String = folded(rest).trimmingCharacters(in: .whitespaces)
             if exceptional.contains(where: { plain.hasPrefix($0) }) { return nil }
             if statuses.contains(where: { plain.hasPrefix($0) }) || clock(rest) != nil { continue }
+            if let found = self.room(rest) {
+                room = room ?? found.room
+                rest = found.rest
+            }
             if rest.filter({ $0.isLetter }).count >= 2 { useful.append(rest) }
         }
         guard var subject = useful.first else { return nil }
@@ -496,7 +509,30 @@ enum TimetablePhotoReader {
         subject = subject.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:-–|•"))
         let plain: String = folded(subject)
         if subject.filter({ $0.isLetter }).count < 2 || notCourses.contains(where: { plain.hasPrefix($0) }) { return nil }
-        return (tidy(subject), week, written)
+        return (tidy(subject), week, written, room)
+    }
+
+    /// « Salle B204 », « Amphi A », « M. LEROY - C12 » ou « B204 » seul : la salle, et le texte sans elle.
+    static func room(_ text: String) -> (room: String, rest: String)? {
+        let named: String = "(?i)(?<![\\p{L}\\d])(?:salles?|amphith[eé][aâ]tre|amphi|labo(?:ratoire)?|atelier|gymnase|b[aâ]timent|b[aâ]t\\.?)\\s*:?\\s*(?:n[°o]\\s*)?[\\p{L}\\d][\\p{L}\\d.-]{0,7}(?:\\s+\\d{1,3}\\b)?\\s*$"
+        let code: String = "(?:^|[\\s(\\[/–-])(?!(?:LV|TP|TD|CM|GR|TS|TG|HG)\\s?\\d)([A-Z]{1,2}[ .-]?\\d{2,4}[A-Za-z]?|\\d{3}[A-Za-z]?)\\s*[)\\]]?\\s*$"
+        let found: String
+        let value: String
+        if let m = match(named, text) {
+            found = m[0]
+            // « Salle 104 » : le mot n'apprend rien. « Amphi A » et « Labo 2 » se gardent en entier.
+            value = m[0].replacingOccurrences(of: "(?i)^\\s*salles?\\s*:?\\s*(?:n[°o]\\s*)?", with: "", options: .regularExpression)
+        } else if folded(text).trimmingCharacters(in: .whitespaces) == "gymnase" {
+            return ("Gymnase", "")
+        } else if let m = match(code, text) {
+            found = m[0]
+            value = m[1]
+        } else {
+            return nil
+        }
+        let rest: String = String(text.dropLast(found.count)).trimmingCharacters(in: CharacterSet(charactersIn: " .,;:-–|•([/"))
+        let clean: String = value.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:-()[]"))
+        return clean.isEmpty ? nil : (clean.prefix(1).uppercased() + clean.dropFirst(), rest)
     }
 
     private static func cellWeek(_ text: String) -> (week: String, rest: String)? {
@@ -515,7 +551,7 @@ enum TimetablePhotoReader {
     private static let subjects: [String: String] = [
         "mathematiques": "Mathématiques", "maths": "Maths", "francais": "Français", "education physique et sportive": "EPS",
         "ed.physique & sport": "EPS", "ed. physique & sport": "EPS", "eps": "EPS", "e.p.s": "EPS", "svt": "SVT", "ses": "SES",
-        "histoire-geographie": "Histoire-géographie", "histoire-geographie-emc": "Histoire-géographie", "philosophie": "Philosophie",
+        "histoire-geographie": "Histoire-géographie", "histoire-geo": "Histoire-géo", "histoire geo": "Histoire-géo", "histoire-geographie-emc": "Histoire-géographie", "philosophie": "Philosophie",
         "enseignement scientifique": "Enseignement scientifique", "sciences economiques et sociales": "SES",
         "numerique sciences informatiques": "NSI", "nsi": "NSI", "snt": "SNT", "2i2d": "2I2D", "etlv": "ETLV", "it": "IT", "i2d": "I2D", "emc": "EMC"
     ]

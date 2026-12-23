@@ -56,7 +56,7 @@ enum OutilsValues {
     static func nextClass(_ classes: [ClassSlot], now: Date, calendar: Calendar) -> OutilsValue? {
         guard let next = classes.first(where: { $0.start > now }) else { return nil }
         return OutilsValue(text: Formatting.clock(next.start, calendar: calendar),
-                           caption: "\(day(next.start, now: now, calendar: calendar)), \(next.subject)", activity: .education)
+                           caption: "\(day(next.start, now: now, calendar: calendar)), \(next.title)", activity: .education)
     }
 
     /// Fin de la session en cours, d'après le planning (exacte) ou l'habitude (≈). Nil si elle est déjà passée.

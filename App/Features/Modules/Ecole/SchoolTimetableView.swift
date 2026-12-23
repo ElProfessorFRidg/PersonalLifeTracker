@@ -155,7 +155,7 @@ struct SchoolTimetableView: View {
         if let course = next.first(where: { !$0.isCancelled }) {
             PLTHeroCaption(DonneesText.dayTitle(course.start, calendar: calendar))
             PLTHeroFigure(Formatting.clock(course.start, calendar: calendar))
-            PLTHeroCaption("\(course.subject), jusqu'à \(Formatting.clock(course.end, calendar: calendar))")
+            PLTHeroCaption("\(course.subject)\(course.room.map { ", " + $0 } ?? ""), jusqu'à \(Formatting.clock(course.end, calendar: calendar))")
         } else {
             ToolHeadline(hasCourses ? "Aucun cours dans les 14 jours" : "Pas encore de cours")
         }
@@ -184,7 +184,7 @@ struct SchoolTimetableView: View {
     }
 
     private func occurrenceRow(_ o: CourseOccurrence) -> some View {
-        let when: String = "\(DonneesText.dayTitle(o.start, calendar: calendar)), \(Formatting.clock(o.start, calendar: calendar)) à \(Formatting.clock(o.end, calendar: calendar))"
+        let when: String = "\(DonneesText.dayTitle(o.start, calendar: calendar)), \(Formatting.clock(o.start, calendar: calendar)) à \(Formatting.clock(o.end, calendar: calendar))\(o.room.map { ", " + $0 } ?? "")"
         return DOMenuRow(title: o.isCancelled ? "\(o.subject) (annulé)" : o.subject, subtitle: when) {
             Button(o.isCancelled ? "Rétablir" : "Cours annulé") { toggleCancel(o) }
         }
@@ -256,7 +256,7 @@ struct SchoolTimetableView: View {
 
     private func describe(_ c: SchoolCourse) -> String {
         let week: String = c.week == "all" ? "" : ", semaine \(c.week)"
-        return "\(Formatting.clock(minutesFromMidnight: c.startMinutes)) à \(Formatting.clock(minutesFromMidnight: c.endMinutes))\(week)"
+        return "\(Formatting.clock(minutesFromMidnight: c.startMinutes)) à \(Formatting.clock(minutesFromMidnight: c.endMinutes))\(c.room.map { ", " + $0 } ?? "")\(week)"
     }
 
     private var alternanceBinding: Binding<String> {
@@ -429,6 +429,7 @@ struct SchoolCourseSheet: View {
     @State private var end: Date
     @State private var week: String
     @State private var placeUID: UUID?
+    @State private var room: String
     @State private var added: String? = nil
 
     init(draft: CourseDraft, onSave: @escaping (SchoolCourse) -> Void) {
@@ -442,6 +443,7 @@ struct SchoolCourseSheet: View {
         _end = State(initialValue: SchoolCourseSheet.date(c.endMinutes))
         _week = State(initialValue: c.week)
         _placeUID = State(initialValue: c.placeUID)
+        _room = State(initialValue: c.room ?? "")
     }
 
     private static func date(_ minutes: Int) -> Date {
@@ -490,6 +492,10 @@ struct SchoolCourseSheet: View {
             PLTTextField("Matière", text: $subject)
                 .textFieldStyle(.plt)
             if isNew && subject.isEmpty && !subjects.isEmpty { subjectPills }
+            PLTTextField("Salle", text: $room)
+                .textFieldStyle(.plt)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
             fields
             if minutes(end) <= minutes(start) {
                 ToolNote("La fin doit être après le début.")
@@ -551,7 +557,9 @@ struct SchoolCourseSheet: View {
 
     private func pick(_ name: String) {
         subject = name
-        if let known = courses.last(where: { $0.subject == name })?.placeUID { placeUID = known }
+        guard let last = courses.last(where: { $0.subject == name }) else { return }
+        if let known = last.placeUID { placeUID = known }
+        if room.isEmpty { room = last.room ?? "" }
     }
 
     /// Lieu déjà connu : celui du dernier cours, sinon le seul lieu de cours.
@@ -566,9 +574,10 @@ struct SchoolCourseSheet: View {
     }
 
     private func commit() {
+        let clean: String = room.trimmingCharacters(in: .whitespacesAndNewlines)
         onSave(SchoolCourse(id: courseID, subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
                             weekday: weekday, startMinutes: minutes(start), endMinutes: minutes(end),
-                            week: week, placeUID: placeUID))
+                            week: week, placeUID: placeUID, room: clean.isEmpty ? nil : clean))
     }
 
     private func commitAndContinue() {
@@ -578,6 +587,7 @@ struct SchoolCourseSheet: View {
         start = end
         end = end.addingTimeInterval(length)
         subject = ""
+        room = ""
         courseID = UUID()
     }
 }

@@ -60,7 +60,7 @@ enum AccueilRules {
         for c in classes where c.end > c.start {
             let shift: ShiftFact? = shifts.first(where: { $0.activity == .education && $0.start == c.start && $0.end == c.end })
             result.append(AccueilSlot(start: c.start, end: c.end, activity: .education, placeID: c.placeUID,
-                                      label: c.subject == "Cours" ? "" : c.subject, shiftID: shift?.id))
+                                      label: c.subject == "Cours" ? "" : c.title, shiftID: shift?.id))
         }
         return result.sorted { (a: AccueilSlot, b: AccueilSlot) -> Bool in return a.start < b.start }
     }

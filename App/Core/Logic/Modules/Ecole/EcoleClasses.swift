@@ -6,6 +6,10 @@ struct ClassSlot: Equatable {
     let start: Date
     let end: Date
     let placeUID: UUID?
+    var room: String? = nil
+
+    /// « Maths, B204 ».
+    var title: String { return room.map { subject + ", " + $0 } ?? subject }
 }
 
 /// Ce que les modules École savent en plus des `AppFacts` : leurs propres données, en valeurs simples.
@@ -50,7 +54,7 @@ enum EcoleClasses {
                 if o.isCancelled {
                     cancelled.append(o)
                 } else {
-                    result.append(ClassSlot(subject: o.subject, start: o.start, end: o.end, placeUID: o.placeUID))
+                    result.append(ClassSlot(subject: o.subject, start: o.start, end: o.end, placeUID: o.placeUID, room: o.room))
                 }
             }
         }

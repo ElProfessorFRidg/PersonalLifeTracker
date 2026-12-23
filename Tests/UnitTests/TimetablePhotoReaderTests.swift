@@ -164,4 +164,34 @@ final class TimetablePhotoReaderTests: XCTestCase {
         XCTAssertEqual(summary(TimetablePhotoReader.read(lines: [text("Bonjour, à lundi", midX: 0.5, midY: 0.5)])), [])
         XCTAssertEqual(summary(TimetablePhotoReader.read(lines: dayTitles() + [text("Camille", midX: 0.05, midY: 0.3), text("REPOS", midX: 0.2, midY: 0.3)])), [])
     }
+
+    // MARK: Salle
+
+    func testReadsTheRoom() {
+        let cases: [String: String] = ["Salle B204": "B204", "salle n° 12": "12", "Amphi A": "Amphi A", "Labo 2": "Labo 2", "M. LEROY - C12": "C12",
+                                       "Mme MOREAU - Atelier 1": "Atelier 1", "B204": "B204", "[A101]": "A101", "104": "104", "GYMNASE": "Gymnase"]
+        for (text, room) in cases { XCTAssertEqual(TimetablePhotoReader.room(text)?.room, room, text) }
+        for text in ["ANGLAIS LV1", "TD Algo gr. 3", "M. DURAND", "TSTI2D1", "Salle", "2I2D", "Mme PETIT"] { XCTAssertNil(TimetablePhotoReader.room(text), text) }
+        XCTAssertEqual(TimetablePhotoReader.room("M. LEROY - C12")?.rest, "M. LEROY")
+    }
+
+    func testDayListKeepsTheRoomAndIsATimetable() {
+        let page: [OCRTextLine] = [
+            text("jeudi 17 septembre", midX: 0.5, midY: 0.05, width: 0.4), text("08:00 - 09:55", midX: 0.15, midY: 0.12, width: 0.2),
+            text("HISTOIRE-GEO", midX: 0.2, midY: 0.14, width: 0.3), text("M. LEROY - C12", midX: 0.2, midY: 0.16, width: 0.3),
+            text("10:10 - 12:00", midX: 0.15, midY: 0.22, width: 0.2), text("FRANCAIS", midX: 0.2, midY: 0.24, width: 0.3)
+        ]
+        let found = TimetablePhotoReader.read(lines: page)
+        XCTAssertEqual(found.map { $0.course.subject }, ["Histoire-géo", "Français"])
+        XCTAssertEqual(found.map { $0.course.room }, ["C12", nil])
+        XCTAssertTrue(TimetablePhotoReader.looksLikeTimetable(page))
+    }
+
+    /// Les emplois du temps déjà enregistrés n'ont pas de salle : ils se relisent.
+    func testTimetablesSavedBeforeRoomsStillLoad() throws {
+        let old = Data("{\"courses\":[{\"id\":\"6F9619FF-8B86-D011-B42D-00C04FC964FF\",\"subject\":\"Maths\",\"weekday\":1,\"startMinutes\":480,\"endMinutes\":540,\"week\":\"all\"}],\"cancelled\":[]}".utf8)
+        let timetable = try JSONDecoder().decode(SchoolTimetable.self, from: old)
+        XCTAssertEqual(timetable.courses.first?.subject, "Maths")
+        XCTAssertNil(timetable.courses.first?.room)
+    }
 }

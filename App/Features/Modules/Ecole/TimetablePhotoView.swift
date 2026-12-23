@@ -139,7 +139,7 @@ struct TimetablePhotoView: View {
         let c: SchoolCourse = item.course
         let isOn: Bool = !ignored.contains(c.id)
         let week: String = c.week == "all" ? "" : ", semaine \(c.week)"
-        let hours: String = "\(Formatting.clock(minutesFromMidnight: c.startMinutes)) à \(Formatting.clock(minutesFromMidnight: c.endMinutes))\(week)"
+        let hours: String = "\(Formatting.clock(minutesFromMidnight: c.startMinutes)) à \(Formatting.clock(minutesFromMidnight: c.endMinutes))\(c.room.map { ", " + $0 } ?? "")\(week)"
         return HStack(spacing: 0) {
             Button {
                 if isOn { ignored.insert(c.id) } else { ignored.remove(c.id) }
@@ -191,7 +191,12 @@ struct TimetablePhotoView: View {
         let new: [SchoolCourse] = kept.filter { (c: SchoolCourse) -> Bool in !store.timetable.courses.contains(where: { isSame($0, c) }) }
         let ids: Set<UUID> = Set(new.map { $0.id })
         modules.setEnabled("school_timetable", true)
-        TimetableSync.apply(store: store, modules: modules, context: context) { (t: inout SchoolTimetable) in t.courses += new }
+        let all: [SchoolCourse] = kept
+        TimetableSync.apply(store: store, modules: modules, context: context) { (t: inout SchoolTimetable) in
+            // Cours déjà là sans salle : celle de la photo le complète.
+            for i in t.courses.indices where t.courses[i].room == nil { t.courses[i].room = all.first { isSame($0, t.courses[i]) }?.room }
+            t.courses += new
+        }
         let timetables: SchoolTimetableStore = store
         let moduleStore: ModuleStore = modules
         let ctx: ModelContext = context
