@@ -312,11 +312,13 @@ final class PlaceProfilesTests: XCTestCase {
         }
     }
 
-    private func expect(_ profile: String, _ days: Int, planning: Bool, _ place: String, _ said: [String],
-                        file: StaticString = #filePath, line: UInt = #line) {
-        for r in readings(profile, days, planning: planning) {
-            XCTAssertTrue(said.contains(r.said(place)), "\(profile) J\(days) \(place) : \(r.said(place))", file: file, line: line)
-            XCTAssertLessThanOrEqual(r.cards[place] ?? 0, 1, "\(profile) J\(days) \(place) en double", file: file, line: line)
+    /// Tirages où l'app dit autre chose que `said`, ou montre deux cartes pour ce lieu. Vide : tout est juste.
+    private func mistakes(_ profile: String, _ days: Int, planning: Bool, _ place: String, _ said: [String]) -> [String] {
+        return readings(profile, days, planning: planning).flatMap { (r: PlaceProfileSim.Reading) -> [String] in
+            var found: [String] = []
+            if !said.contains(r.said(place)) { found.append("\(profile) J\(days) \(place) : \(r.said(place))") }
+            if (r.cards[place] ?? 0) > 1 { found.append("\(profile) J\(days) \(place) en double") }
+            return found
         }
     }
 
@@ -343,44 +345,44 @@ final class PlaceProfilesTests: XCTestCase {
 
     func testHomeIsSureAfterOneWeek() {
         for profile in ["lyceen", "etudiant", "parents", "alternant", "nuit", "maison", "batiments", "supermarche", "vacances"] {
-            expect(profile, 7, planning: true, "maison", ["DOMICILE"])
+            XCTAssertEqual(mistakes(profile, 7, planning: true, "maison", ["DOMICILE"]), [])
         }
     }
 
     func testEveningJobAndSchoolWithPlanning() {
-        expect("etudiant", 7, planning: true, "taf", ["TAF"])
-        expect("etudiant", 3, planning: true, "ecole", ["COURS"])
-        expect("supermarche", 7, planning: true, "taf", ["TAF"])
-        expect("alternant", 14, planning: true, "taf", ["TAF"])
+        XCTAssertEqual(mistakes("etudiant", 7, planning: true, "taf", ["TAF"]), [])
+        XCTAssertEqual(mistakes("etudiant", 3, planning: true, "ecole", ["COURS"]), [])
+        XCTAssertEqual(mistakes("supermarche", 7, planning: true, "taf", ["TAF"]), [])
+        XCTAssertEqual(mistakes("alternant", 14, planning: true, "taf", ["TAF"]), [])
         // Un samedi que iOS n'a pas livré ne donne rien ; sinon la question nomme le taf.
-        expect("lyceen", 7, planning: true, "taf", ["taf?", "-"])
+        XCTAssertEqual(mistakes("lyceen", 7, planning: true, "taf", ["taf?", "-"]), [])
     }
 
     /// Une seule soirée qui colle au planning : la question nomme le taf.
     func testOneMatchingShiftAsksAboutWork() {
-        expect("etudiant", 3, planning: true, "taf", ["taf?"])
+        XCTAssertEqual(mistakes("etudiant", 3, planning: true, "taf", ["taf?"]), [])
     }
 
     /// Sans planning : de jour on dort à la maison, de nuit on est au poste.
     func testNightWorkerWithoutPlanning() {
-        expect("nuit", 14, planning: false, "maison", ["DOMICILE"])
-        expect("nuit", 14, planning: false, "taf", ["taf?"])
+        XCTAssertEqual(mistakes("nuit", 14, planning: false, "maison", ["DOMICILE"]), [])
+        XCTAssertEqual(mistakes("nuit", 14, planning: false, "taf", ["taf?"]), [])
     }
 
     /// Interne : l'internat n'est jamais affirmé domicile après la première semaine, et les parents le deviennent.
     func testBoarderIsNotToldTheSchoolIsHome() {
-        expect("interne", 7, planning: true, "ecole", ["cours?"])
-        expect("interne", 7, planning: false, "ecole", ["domicile?"])
-        expect("interne", 14, planning: true, "ecole", ["cours?"])
-        expect("interne", 14, planning: true, "parents", ["DOMICILE"])
-        expect("interne", 14, planning: false, "ecole", ["domicile?"])
+        XCTAssertEqual(mistakes("interne", 7, planning: true, "ecole", ["cours?"]), [])
+        XCTAssertEqual(mistakes("interne", 7, planning: false, "ecole", ["domicile?"]), [])
+        XCTAssertEqual(mistakes("interne", 14, planning: true, "ecole", ["cours?"]), [])
+        XCTAssertEqual(mistakes("interne", 14, planning: true, "parents", ["DOMICILE"]), [])
+        XCTAssertEqual(mistakes("interne", 14, planning: false, "ecole", ["domicile?"]), [])
     }
 
     /// Des vacances ou l'autre parent ne font pas douter de la maison quand on en part en cours.
     func testTimeAwayDoesNotUnsettleHomeOnSchoolWeeks() {
-        expect("vacances", 14, planning: true, "maison", ["DOMICILE"])
-        expect("vacances", 14, planning: true, "gite", ["domicile?"])
-        expect("parents", 14, planning: true, "maison", ["DOMICILE"])
+        XCTAssertEqual(mistakes("vacances", 14, planning: true, "maison", ["DOMICILE"]), [])
+        XCTAssertEqual(mistakes("vacances", 14, planning: true, "gite", ["domicile?"]), [])
+        XCTAssertEqual(mistakes("parents", 14, planning: true, "maison", ["DOMICILE"]), [])
     }
 
     // MARK: Séjours coupés et relevés bruités
