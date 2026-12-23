@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Modules payslip_check et pay_reconciliation. Les deux lisent les mêmes fiches saisies.
 
@@ -20,6 +21,9 @@ private struct ArgentPayslipBody: View {
     @State private var fields: [String] = Array(repeating: "", count: 7)
     @State private var message: String = ""
     @State private var showsMore: Bool = false
+    @State private var isReading: Bool = false
+    /// Ce que la photo a donné, posé dans les champs du bon mois.
+    @State private var read: PayslipReading? = nil
 
     private static let labels: [String] = ["Heures payées", "Taux horaire brut", "Salaire de base",
                                            "Total des majorations", "Total des primes", "Brut total", "Net à payer avant impôt"]
@@ -84,6 +88,10 @@ private struct ArgentPayslipBody: View {
 
     private var form: some View {
         PLTCard {
+            ImageSourceButtons(isBusy: isReading) { (images: [UIImage]) in load(images) }
+            if let read = read {
+                ToolNote(read.isEmpty ? "Rien de lisible sur cette fiche." : "Lu sur la fiche, à vérifier.")
+            }
             field(0)
             field(5)
             field(6)
@@ -102,6 +110,34 @@ private struct ArgentPayslipBody: View {
         }
         .onAppear { fill() }
         .onChange(of: offset) { _, _ in fill() }
+    }
+
+    private func load(_ images: [UIImage]) {
+        if images.isEmpty { return }
+        isReading = true
+        Task { @MainActor in
+            let found: PayslipReading = await PayslipPhotoService.read(images)
+            isReading = false
+            read = found
+            if found.isEmpty { return }
+            let target: Int? = (-24...0).first { (back: Int) -> Bool in isMonth(of: found, offset: back) }
+            if let target = target, target != offset {
+                // Le changement de mois remplit les champs avec la fiche lue.
+                offset = target
+            } else {
+                // Mois illisible ou trop ancien : la fiche va dans le mois affiché.
+                if target == nil { read?.month = nil }
+                fill()
+            }
+        }
+    }
+
+    private func isMonth(of reading: PayslipReading, offset back: Int) -> Bool {
+        guard let year = reading.year, let wanted = reading.month else { return false }
+        let period: DateInterval = ArgentPeriod.interval(containing: ctx.now, closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period")),
+                                                         offset: back, calendar: ctx.calendar)
+        let parts: DateComponents = ctx.calendar.dateComponents([.year, .month], from: ArgentPeriod.closingMonth(of: period, calendar: ctx.calendar))
+        return parts.year == year && parts.month == wanted
     }
 
     /// Le grisé est l'estimation de l'app. Une ligne laissée vide n'est pas comparée.
@@ -142,7 +178,8 @@ private struct ArgentPayslipBody: View {
     }
 
     private func fill() {
-        let slip: ArgentPayslip = data.slips[key] ?? ArgentPayslip()
+        var slip: ArgentPayslip = data.slips[key] ?? ArgentPayslip()
+        if let found = read, !found.isEmpty, found.month == nil || isMonth(of: found, offset: offset) { slip = found.slip }
         let hours: String = slip.paidMinutes.map { ArgentFormat.decimalHours(minutes: $0) } ?? ""
         let rate: String = slip.rate.map { String($0).replacingOccurrences(of: ".", with: ",") } ?? ""
         fields = [hours, rate, ArgentParse.text(cents: slip.baseCents), ArgentParse.text(cents: slip.majorationCents),
@@ -164,6 +201,7 @@ private struct ArgentPayslipBody: View {
         data.slips[key] = slip.isEmpty ? nil : slip
         let store: JSONFileStore<ArgentPayslipData> = ArgentStore.file("payslip_check")
         store.save(data)
+        read = nil
         refreshMessage()
     }
 

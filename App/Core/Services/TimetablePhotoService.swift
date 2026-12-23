@@ -39,3 +39,19 @@ enum TimetablePhotoService {
         }.value
     }
 }
+
+/// Fiche de paie en photo ou en PDF, lue sur l'iPhone.
+enum PayslipPhotoService {
+    static func read(_ images: [UIImage]) async -> PayslipReading {
+        var lines: [OCRTextLine] = []
+        for (page, image) in images.enumerated() {
+            guard let picture = ScheduleOCR.normalizedImage(image),
+                  let found = try? await ScheduleOCR.recognizeLines(in: picture) else { continue }
+            // Les pages se suivent de haut en bas.
+            lines += found.map {
+                OCRTextLine(text: $0.text, minX: $0.minX, minY: $0.minY + Double(page), width: $0.width, height: $0.height, confidence: $0.confidence)
+            }
+        }
+        return PayslipReader.read(lines)
+    }
+}

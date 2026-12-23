@@ -58,12 +58,12 @@ struct TimetablePhotoView: View {
             let isScoped: Bool = url.startAccessingSecurityScopedResource()
             defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
             let images: [UIImage] = (try? Data(contentsOf: url)).map { PlanningImportQueue.images(from: $0) } ?? []
-            read { images }
+            load { images }
         }
         .fullScreenCover(isPresented: $showsScanner) {
             DocumentScannerView { (pages: [UIImage]) in
                 showsScanner = false
-                read { pages }
+                load { pages }
             } onCancel: {
                 showsScanner = false
             }
@@ -72,7 +72,7 @@ struct TimetablePhotoView: View {
         .onChange(of: picked) { (_: [PhotosPickerItem], items: [PhotosPickerItem]) in
             if items.isEmpty { return }
             picked = []
-            read {
+            load {
                 var images: [UIImage] = []
                 for item in items {
                     if let image = await PlanningImportSource.photo(item).load() { images.append(image) }
@@ -83,7 +83,7 @@ struct TimetablePhotoView: View {
         .onAppear {
             if hasStarted || received.isEmpty { return }
             hasStarted = true
-            read { received }
+            load { received }
         }
     }
 
@@ -165,12 +165,12 @@ struct TimetablePhotoView: View {
         ignored.remove(course.id)
     }
 
-    private func read(_ load: @escaping @MainActor () async -> [UIImage]) {
+    private func load(_ source: @escaping @MainActor () async -> [UIImage]) {
         isReading = true
         hasFailed = false
         Task { @MainActor in
             let school: [Place] = places.filter { $0.type == .cours }
-            for image in await load() {
+            for image in await source() {
                 for item in await TimetablePhotoService.read(image) {
                     var next: TimetablePhotoCourse = item
                     // Un seul lieu de cours : c'est là. Deux semaines sur deux photos : chacune garde sa lettre.

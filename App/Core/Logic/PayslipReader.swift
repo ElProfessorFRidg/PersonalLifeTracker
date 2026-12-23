@@ -1,0 +1,182 @@
+import Foundation
+
+/// Ce qu'une photo de fiche de paie donne. Une ligne introuvable reste vide, rien n'est deviné.
+struct PayslipReading: Equatable {
+    var slip: ArgentPayslip = ArgentPayslip()
+    /// Mois de fin de période écrit sur la fiche.
+    var year: Int? = nil
+    var month: Int? = nil
+
+    var isEmpty: Bool { return slip.isEmpty }
+}
+
+/// Fiche de paie lue ligne par ligne : libellé à gauche, base, taux et montant à droite. Pur : Foundation seulement.
+enum PayslipReader {
+    private struct Row {
+        /// Libellé sans accents ni majuscules.
+        let label: String
+        let numbers: [Double]
+        let minX: Double
+        let maxX: Double
+        let midY: Double
+        let height: Double
+    }
+
+    static func read(_ lines: [OCRTextLine]) -> PayslipReading {
+        let rows: [Row] = self.rows(lines)
+        var reading: PayslipReading = PayslipReading()
+        if let period = period(rows.map { $0.label }) {
+            reading.year = period.year
+            reading.month = period.month
+        }
+        readHours(rows, into: &reading.slip)
+        reading.slip.majorationCents = sum(rows, where: { isAny($0, ["majoration", "maj.", "dimanche", "ferie", "nuit"]) && !isAny($0, ["heures compl", "heures suppl", "conge", "absence"]) })
+        reading.slip.premiumCents = sum(rows, where: { $0.hasPrefix("prime") || $0.contains(" prime ") })
+        reading.slip.grossCents = rows.first(where: { (row: Row) -> Bool in
+            return isAny(row.label, ["salaire brut", "total brut", "brut total", "remuneration brute", "brut du mois"]) && !isAny(row.label, ["cumul", "abatt"])
+                && !row.numbers.isEmpty
+        }).flatMap { $0.numbers.max() }.map { cents($0) }
+        reading.slip.netCents = net(rows)
+        return reading
+    }
+
+    // MARK: Lignes du tableau
+
+    private static func rows(_ lines: [OCRTextLine]) -> [Row] {
+        var groups: [[OCRTextLine]] = []
+        for line in lines.sorted(by: { $0.minY + $0.height / 2 < $1.minY + $1.height / 2 }) {
+            let middle: Double = line.minY + line.height / 2
+            if let last = groups.last?.last, abs(middle - (last.minY + last.height / 2)) < min(line.height, last.height) * 0.6 {
+                groups[groups.count - 1].append(line)
+            } else {
+                groups.append([line])
+            }
+        }
+        return groups.map { (group: [OCRTextLine]) -> Row in
+            let sorted: [OCRTextLine] = group.sorted { $0.minX < $1.minX }
+            // Deux espaces entre deux colonnes : « 86,67 » et « 12,02 » ne se collent pas.
+            let text: String = sorted.map { $0.text }.joined(separator: "  ")
+            return Row(label: folded(text), numbers: numbers(text), minX: sorted.first?.minX ?? 0,
+                       maxX: sorted.map { $0.minX + $0.width }.max() ?? 0,
+                       midY: sorted.map { $0.minY + $0.height / 2 }.reduce(0, +) / Double(sorted.count),
+                       height: sorted.map { $0.height }.max() ?? 0)
+        }
+    }
+
+    private static func folded(_ text: String) -> String {
+        return text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
+            .replacingOccurrences(of: "’", with: "'")
+    }
+
+    /// Nombres à virgule de la ligne, avec leurs milliers : « 1 041,77 », « 1.041,77 », « 12,0200 ».
+    static func numbers(_ text: String) -> [Double] {
+        let pattern: String = "(?<![\\d/,.])-?\\d{1,3}(?:[ .\\u{00A0}\\u{202F}]\\d{3})*[,.]\\d{2,4}(?![\\d/,])|(?<![\\d/,.])-?\\d{4,6}[,.]\\d{2}(?!\\d)"
+            .replacingOccurrences(of: "\\u{00A0}", with: "\u{00A0}").replacingOccurrences(of: "\\u{202F}", with: "\u{202F}")
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { (m: NSTextCheckingResult) -> Double? in
+            guard let range = Range(m.range, in: text) else { return nil }
+            let raw: String = String(text[range])
+            guard let mark = raw.lastIndex(where: { $0 == "," || $0 == "." }) else { return nil }
+            let whole: String = raw[..<mark].filter { $0.isNumber || $0 == "-" }
+            return Double(whole + "." + raw[raw.index(after: mark)...])
+        }
+    }
+
+    private static func cents(_ value: Double) -> Int { return Int((value * 100).rounded()) }
+
+    private static func isAny(_ label: String, _ words: [String]) -> Bool {
+        return words.contains(where: { label.contains($0) })
+    }
+
+    // MARK: Heures
+
+    /// Base, taux et montant quand ils se vérifient entre eux : heures × taux = montant.
+    private static func product(_ numbers: [Double]) -> (hours: Double, rate: Double, amount: Double)? {
+        for i in numbers.indices {
+            for j in numbers.indices where j > i {
+                for k in numbers.indices where k > j {
+                    let expected: Double = numbers[i] * numbers[j]
+                    if abs(expected) > 1 && abs(expected - numbers[k]) <= max(0.06, abs(expected) * 0.002) { return (numbers[i], numbers[j], numbers[k]) }
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func readHours(_ rows: [Row], into slip: inout ArgentPayslip) {
+        let baseWords: [String] = ["salaire de base", "salaire base", "salaire mensuel", "salaire horaire", "heures normales", "heures mensualisees", "heures de base", "horaire de base"]
+        guard let base = rows.first(where: { isAny($0.label, baseWords) && !$0.numbers.isEmpty }) else { return }
+        guard let found = product(base.numbers) else {
+            // Un seul montant : le salaire de base, sans les heures.
+            if base.numbers.count == 1 { slip.baseCents = cents(base.numbers[0]) }
+            return
+        }
+        slip.rate = found.rate
+        slip.baseCents = cents(found.amount)
+        var hours: Double = found.hours
+        for row in rows where isAny(row.label, ["heures compl", "heures suppl", "h. compl", "h. suppl", "hres compl", "hres suppl"]) {
+            hours += product(row.numbers)?.hours ?? 0
+        }
+        for row in rows where row.label.contains("absence") && !row.label.contains("conge") {
+            hours -= abs(product(row.numbers)?.hours ?? 0)
+        }
+        if hours >= 0 && hours <= 744 { slip.paidMinutes = Int((hours * 60).rounded()) }
+    }
+
+    private static func sum(_ rows: [Row], where isWanted: (String) -> Bool) -> Int? {
+        let amounts: [Double] = rows.filter { isWanted($0.label) }.compactMap { (row: Row) -> Double? in
+            if let found = product(row.numbers) { return found.amount }
+            return row.numbers.count == 1 ? row.numbers[0] : nil
+        }
+        return amounts.isEmpty ? nil : cents(amounts.reduce(0, +))
+    }
+
+    // MARK: Net
+
+    /// « Net à payer avant impôt », sinon le net payé auquel on rend l'impôt prélevé.
+    private static func net(_ rows: [Row]) -> Int? {
+        if let value = value(rows, ["net a payer avant impot", "net avant impot", "net a payer avant prelevement"]) { return cents(value) }
+        guard let paid = value(rows, ["net a payer", "net paye"]) else { return nil }
+        let tax: Double = rows.first(where: { isAny($0.label, ["preleve a la source", "prelevement a la source"]) && !$0.numbers.isEmpty })?.numbers.last ?? 0
+        return cents(paid + abs(tax))
+    }
+
+    /// Le montant est sur la ligne, ou juste dessous dans un encadré.
+    private static func value(_ rows: [Row], _ words: [String]) -> Double? {
+        for (i, row) in rows.enumerated() where isAny(row.label, words) && !isAny(row.label, ["cumul", "social", "imposable", "fiscal"]) {
+            if let value = row.numbers.last { return value }
+            for next in rows[(i + 1)...] where next.midY - row.midY < row.height * 4 {
+                let touches: Bool = next.minX < row.maxX && next.maxX > row.minX
+                if touches, next.numbers.count == 1, next.label.filter({ $0.isLetter }).count < 4 { return next.numbers[0] }
+            }
+        }
+        return nil
+    }
+
+    // MARK: Période
+
+    private static let months: [String] = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
+
+    private static func period(_ labels: [String]) -> (year: Int, month: Int)? {
+        for label in labels {
+            if let m = groups("(?:du\\s*)?\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}\\s*(?:au|a|-)\\s*\\d{1,2}[/.-](\\d{1,2})[/.-](\\d{2,4})", label),
+               let month = Int(m[1]), let year = Int(m[2]), (1...12).contains(month) {
+                return (year < 100 ? 2000 + year : year, month)
+            }
+        }
+        for label in labels where isAny(label, ["periode", "bulletin", "mois", "paie"]) {
+            if let m = groups("\\b(" + months.joined(separator: "|") + ")\\s+(20\\d{2})\\b", label),
+               let index = months.firstIndex(of: m[1]), let year = Int(m[2]) { return (year, index + 1) }
+        }
+        return nil
+    }
+
+    private static func groups(_ pattern: String, _ text: String) -> [String]? {
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let m = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        return (0..<m.numberOfRanges).map { (i: Int) -> String in
+            guard let r = Range(m.range(at: i), in: text) else { return "" }
+            return String(text[r])
+        }
+    }
+}
