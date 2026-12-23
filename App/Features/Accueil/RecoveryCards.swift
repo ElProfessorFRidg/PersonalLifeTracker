@@ -47,8 +47,7 @@ struct RecoveryCardsSection: View {
         .sheet(isPresented: $showCustomTime) {
             if let plan = pendingPlan {
                 RecoveryCustomTimeSheet(plan: plan, calendar: calendar, initial: customDate) { (picked: Date) in
-                    RecoveryApplier.apply(choice: .custom, plan: plan, customDate: picked, context: context, undo: undoCenter)
-                    refreshToken += 1
+                    apply(.custom, plan: plan, date: picked)
                 }
             }
         }
@@ -67,8 +66,7 @@ struct RecoveryCardsSection: View {
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
             Button {
-                RecoveryApplier.apply(choice: .endAtLastHint, plan: plan, context: context, undo: undoCenter)
-                refreshToken += 1
+                apply(.endAtLastHint, plan: plan)
             } label: {
                 Text("Fin à \(endText)")
                     .font(.headline.monospacedDigit())
@@ -77,8 +75,7 @@ struct RecoveryCardsSection: View {
             .accessibilityLabel("Terminer la session à \(endText)")
             SessionButtonPair {
                 Button("J'étais encore là") {
-                    RecoveryApplier.apply(choice: .stillThere, plan: plan, context: context, undo: undoCenter)
-                    refreshToken += 1
+                    apply(.stillThere, plan: plan)
                 }
                 .buttonStyle(.pltSecondary)
                 Button("Autre heure") {
@@ -89,6 +86,13 @@ struct RecoveryCardsSection: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private func apply(_ choice: RecoveryChoice, plan: RecoveryPlan, date: Date? = nil) {
+        guard SessionControls.acceptsTap() else { return }
+        RecoveryApplier.apply(choice: choice, plan: plan, customDate: date, context: context, undo: undoCenter)
+        LiveActivityService.sessionDidChange()
+        refreshToken += 1
     }
 
     // MARK: Contrôle de l'horloge
@@ -135,6 +139,11 @@ struct RecoveryCustomTimeSheet: View {
         _picked = State(initialValue: clamped)
     }
 
+    /// Une plage qui passe minuit demande aussi le jour, sinon les heures d'avant minuit seraient hors d'atteinte.
+    private var isOneDay: Bool {
+        return calendar.isDate(plan.customLower, inSameDayAs: plan.customUpper)
+    }
+
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
@@ -144,7 +153,7 @@ struct RecoveryCustomTimeSheet: View {
                 DatePicker("Heure de fin",
                            selection: $picked,
                            in: plan.customLower...plan.customUpper,
-                           displayedComponents: [.hourAndMinute])
+                           displayedComponents: isOneDay ? [.hourAndMinute] : [.date, .hourAndMinute])
                     .datePickerStyle(.wheel)
                     .labelsHidden()
                     .environment(\.calendar, calendar)

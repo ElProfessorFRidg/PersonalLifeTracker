@@ -111,11 +111,12 @@ enum PlanningWeekRules {
 
     // MARK: Occupations
 
-    /// Un créneau de taf posé un jour de congé ne compte plus : ni prévu, ni conflit.
+    /// Un créneau de taf posé un jour de congé ne compte plus : ni prévu, ni conflit. Un congé chez un autre employeur ne le touche pas.
     static func isOnLeave(_ shift: ShiftFact, leaves: [LeaveFact], calendar: Calendar) -> Bool {
         if shift.activity != .work { return false }
         return leaves.contains(where: { (l: LeaveFact) -> Bool in
-            PlanningRules.leaveCovers(day: shift.start, startDay: l.startDay, endDay: l.endDay, calendar: calendar)
+            if let own = shift.employerID, let other = l.employerID, own != other { return false }
+            return PlanningRules.leaveCovers(day: shift.start, startDay: l.startDay, endDay: l.endDay, calendar: calendar)
         })
     }
 

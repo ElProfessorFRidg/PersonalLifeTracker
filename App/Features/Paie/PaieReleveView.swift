@@ -13,6 +13,7 @@ struct PaieReleveView: View {
     @State private var monthStart: Date = PaieView.firstOfMonth(Date())
     @State private var csvURL: URL? = nil
     @State private var exportFailed: Bool = false
+    @State private var reviewWeek: Date? = nil
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -51,6 +52,10 @@ struct PaieReleveView: View {
         .task(id: key) {
             prepareCSV(st)
         }
+        .navigationDestination(isPresented: Binding<Bool>(get: { return reviewWeek != nil },
+                                                          set: { (shown: Bool) in if !shown { reviewWeek = nil } })) {
+            WeeklyReviewView(week: reviewWeek ?? monthStart)
+        }
     }
 
     private var monthNavigator: some View {
@@ -69,15 +74,21 @@ struct PaieReleveView: View {
         if st.doubtSessionCount > 0 {
             PLTBanner(kind: .warning,
                       title: PaieFormat.plural(st.doubtSessionCount, "session est dans la zone de doute", "sessions sont dans la zone de doute"),
-                      message: "Heure exacte comptée en attendant ton choix.")
+                      message: "Heure exacte comptée en attendant ton choix.",
+                      actionTitle: "Choisir", action: { openReview() })
         }
         if st.liveSessionCount > 0 {
             PLTBanner(kind: .info, title: "Session en cours comptée jusqu'à maintenant")
         }
         if st.unconfirmedSessionCount > 0 {
             PLTBanner(kind: .info,
-                      title: PaieFormat.plural(st.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"))
+                      title: PaieFormat.plural(st.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"),
+                      actionTitle: "Confirmer", action: { openReview() })
         }
+    }
+
+    private func openReview() {
+        reviewWeek = PaieData.firstToReview(sessions, monthStart: monthStart, calendar: calendar) ?? monthStart
     }
 
     private func daysSection(_ st: HoursStatement) -> some View {
@@ -106,10 +117,16 @@ struct PaieReleveView: View {
         }
         if d.overtimeSeconds > 0 { cats.append("Au-delà du seuil " + Formatting.duration(seconds: d.overtimeSeconds)) }
         let subtitle: String = lines.joined(separator: " ; ") + ". " + cats.joined(separator: ", ")
-        return PLTRow(title: Formatting.dayTitle(d.day, calendar: calendar),
-                      subtitle: subtitle,
-                      value: Formatting.duration(seconds: d.totalSeconds),
-                      showsSeparator: showsSeparator)
+        return NavigationLink {
+            PlanningJourView(day: d.day)
+        } label: {
+            PLTRow(title: Formatting.dayTitle(d.day, calendar: calendar),
+                   subtitle: subtitle,
+                   value: Formatting.duration(seconds: d.totalSeconds),
+                   showsChevron: true,
+                   showsSeparator: showsSeparator)
+        }
+        .buttonStyle(.plain)
     }
 
     private func totalsSection(_ st: HoursStatement) -> some View {

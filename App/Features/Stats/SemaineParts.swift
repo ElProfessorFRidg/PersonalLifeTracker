@@ -37,7 +37,7 @@ struct SemaineCadran: View {
                     if let target = plan.targetSeconds {
                         PLTHeroCaption("sur \(text(target))")
                     } else {
-                        PLTHeroCaption("cette semaine")
+                        PLTHeroCaption(isFinished ? "faites" : "cette semaine")
                     }
                 }
             }

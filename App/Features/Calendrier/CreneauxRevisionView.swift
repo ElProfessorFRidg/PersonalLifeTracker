@@ -216,6 +216,8 @@ struct CreneauxRevisionView: View {
     }
 
     private func reserve(_ slot: StudySlot) {
+        // Le créneau suivant prend sa place sous le doigt : un double toucher n'en réserve qu'un.
+        guard SessionControls.acceptsTap() else { return }
         let shift = PlannedShift(start: slot.start, end: slot.end, activity: .personal,
                                  source: StudySlotsRules.reservedSource, note: StudySlotsRules.reservedNote)
         context.insert(shift)
@@ -223,8 +225,11 @@ struct CreneauxRevisionView: View {
             try context.save()
             errorMessage = nil
             let ctx: ModelContext = context
+            let uid: UUID = shift.uid
             undoCenter?.register(message: "Créneau réservé") {
-                ctx.delete(shift)
+                // Relu d'abord : il a pu être supprimé depuis le planning.
+                let all: [PlannedShift] = (try? ctx.fetch(FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.uid == uid }))) ?? []
+                for reserved in all { ctx.delete(reserved) }
                 ctx.saveOrReport()
             }
         } catch {

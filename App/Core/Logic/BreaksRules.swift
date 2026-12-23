@@ -159,6 +159,19 @@ enum BreaksRules {
         return "Ça fait \(hoursLabel(hours)) que t'enchaînes, une pause si t'as le droit ?"
     }
 
+    /// Pause proposée à la saisie : les 15 dernières minutes d'une session en cours, 30 min au milieu d'une session finie.
+    static func suggestedBreak(sessionStart: Date, sessionEnd: Date?, now: Date) -> DateInterval {
+        guard let end = sessionEnd else {
+            let limit: Date = max(sessionStart, now)
+            return DateInterval(start: max(sessionStart, limit.addingTimeInterval(-15 * 60)), end: limit)
+        }
+        let length: TimeInterval = max(0, end.timeIntervalSince(sessionStart))
+        if length <= 1800 { return DateInterval(start: sessionStart, duration: length) }
+        let quarter: TimeInterval = 900
+        let offset: TimeInterval = ((length / 2 - quarter) / quarter).rounded(.down) * quarter
+        return DateInterval(start: sessionStart.addingTimeInterval(max(0, offset)), duration: 1800)
+    }
+
     /// Une pause manuelle est valide si elle finit après son début et reste dans la session.
     static func isValidManualBreak(start: Date, end: Date, sessionStart: Date, sessionEnd: Date?, now: Date) -> Bool {
         if end <= start { return false }

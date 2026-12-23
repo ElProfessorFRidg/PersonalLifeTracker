@@ -1,6 +1,6 @@
 import Foundation
 
-struct PlaceVisitObservation: Codable, Equatable {
+struct PlaceVisitObservation: Codable, Hashable {
     let arrival: Date
     let departure: Date
     let accuracy: Double
@@ -8,7 +8,7 @@ struct PlaceVisitObservation: Codable, Equatable {
     var duration: TimeInterval { departure.timeIntervalSince(arrival) }
 }
 
-struct DiscoveredPlaceContext: Codable, Equatable {
+struct DiscoveredPlaceContext: Codable, Hashable {
     let name: String?
     let address: String?
     let category: PlaceType?
@@ -16,7 +16,7 @@ struct DiscoveredPlaceContext: Codable, Equatable {
     var poi: String? = nil
 }
 
-struct DiscoveredPlace: Codable, Identifiable, Equatable {
+struct DiscoveredPlace: Codable, Identifiable, Hashable {
     var id = UUID()
     var latitude: Double
     var longitude: Double
@@ -108,15 +108,7 @@ enum PlaceDiscoveryRules {
     }
 
     static func overnightDay(for visit: PlaceVisitObservation, calendar: Calendar) -> Date? {
-        guard visit.duration >= 4 * 3600 else { return nil }
-        let start = calendar.startOfDay(for: visit.arrival)
-        for offset in 0...1 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: start),
-                  let midnightWindowStart = calendar.date(bySettingHour: 1, minute: 0, second: 0, of: day),
-                  let midnightWindowEnd = calendar.date(bySettingHour: 5, minute: 0, second: 0, of: day) else { continue }
-            if visit.arrival <= midnightWindowStart && visit.departure >= midnightWindowEnd { return day }
-        }
-        return nil
+        return PlaceIdentityRules.nights([visit], calendar: calendar).min()
     }
 
     static func record(in candidates: inout [DiscoveredPlace], latitude: Double, longitude: Double,

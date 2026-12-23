@@ -17,18 +17,18 @@ struct AccueilView: View {
 
     @State private var startRequest: DemarrerRequest?
     @State private var showAdd: Bool = false
-    @State private var showSessions: Bool = false
+    /// Historique ouvert, avec son filtre de départ.
+    @State private var shownSessions: SessionFilter?
     @State private var showStopConfirm: Bool = false
+    /// Heure de fin demandée avant la confirmation, nil pour maintenant.
+    @State private var stopDate: Date?
     @State private var skippedSlot: AccueilSlot?
     @State private var errorMessage: String?
-    @State private var showWaiting: Bool = false
     @State private var whySession: WorkSession?
     @State private var correctedSession: WorkSession?
     @State private var isVisible: Bool = false
     /// Change après « Pas maintenant » pour relire les reports.
     @State private var postponeVersion: Int = 0
-    /// Arrêter prend la place de Démarrer : un double tap ne doit pas faire les deux.
-    @State private var lastTap: Date = Date.distantPast
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -44,11 +44,11 @@ struct AccueilView: View {
             .sheet(isPresented: $showAdd) {
                 SessionAjoutView()
             }
-            .navigationDestination(isPresented: $showSessions) {
-                SessionsView()
+            .navigationDestination(item: $shownSessions) { (filter: SessionFilter) in
+                SessionsView(filter: filter)
             }
             .confirmationDialog("Arrêter la session ?", isPresented: $showStopConfirm, titleVisibility: .visible) {
-                Button("Arrêter") { stopNow() }
+                Button("Arrêter") { stopNow(at: stopDate) }
                 Button("Annuler", role: .cancel) { }
             }
             .confirmationDialog("Supprimer ce créneau ?", isPresented: skipDialog, titleVisibility: .visible) {
@@ -83,7 +83,7 @@ struct AccueilView: View {
     private func routed<Screen: View>(_ screen: Screen) -> some View {
         screen
         .background { QuotidienSync() }
-        .modifier(AccueilNowSheets(showAddPlace: .constant(false), showWaiting: $showWaiting, whySession: $whySession))
+        .modifier(AccueilNowSheets(whySession: $whySession))
         .navigationDestination(item: $correctedSession) { (session: WorkSession) in
             SessionDetailView(session: session)
         }
@@ -110,7 +110,7 @@ struct AccueilView: View {
         return PLTHeroScreen(title: "Accueil", isRoot: true, tone: tone) {
             header(now: data.now)
             if isFirstDay {
-                AccueilFirstDayHero(setup: setup, start: { startRequest = DemarrerRequest() })
+                AccueilFirstDayHero(setup: setup, start: { openSheet(nil, data: data) })
             } else {
                 AccueilDial(data: data, running: live, pause: pause, hidesMoney: hidesMoney, isRough: isRough(data.now))
                 buttons(data: data, live: live)
@@ -129,7 +129,8 @@ struct AccueilView: View {
             }
             AccueilNextSection(data: data, isRunning: live != nil)
             if !isFirstDay {
-                AccueilTodaySection(data: data, sessions: today(data.now), onShowAll: { showSessions = true })
+                AccueilTodaySection(data: data, sessions: today(data.now), onAdd: { showAdd = true },
+                                    onShowAll: { shownSessions = .all })
             }
             NudgesSection(hiddenModules: data.conflict == nil ? [] : ["class_work_tradeoff"])
         }
@@ -163,7 +164,8 @@ struct AccueilView: View {
     @ViewBuilder
     private func buttons(data: AccueilData, live: WorkSession?) -> some View {
         if let session = live {
-            SessionRunningButtons(session: session, onStop: { stop() }, report: { errorMessage = $0 }) {
+            SessionRunningButtons(session: session, overdueEnd: data.overdueEnd(start: session.startDate, activity: session.activity),
+                                  onStop: { stop(at: $0) }, report: { errorMessage = $0 }) {
                 NavigationLink {
                     SessionDetailView(session: session)
                 } label: {
@@ -220,8 +222,7 @@ struct AccueilView: View {
         let session: WorkSession? = asked.flatMap { (id: UUID) -> WorkSession? in sessions.first(where: { $0.uid == id }) }
         if let shown = session {
             AccueilQuestionCard(session: shown, base: settings.calculationBase, now: data.now,
-                                onConfirm: { SessionControls.confirm(shown, context: context, undo: undoCenter, report: { errorMessage = $0 }) },
-                                onAnswer: { (choice: SessionChoice, isReal: Bool) in answer(choice, isReal: isReal, for: shown) },
+                                report: { errorMessage = $0 },
                                 onPostpone: { postpone(shown) },
                                 onWhy: { whySession = shown })
         }
@@ -231,7 +232,7 @@ struct AccueilView: View {
                            hasQuestion: session != nil,
                            reviewWeek: reviewWeek(now: data.now),
                            placeCount: modules.isActive("place_discovery") ? geofence.discovery.suggestions(excluding: places).count : 0,
-                           onShowWaiting: { showWaiting = true },
+                           onShowWaiting: { shownSessions = .toConfirm },
                            onReviewPlaces: onReviewPlaces)
     }
 
@@ -255,50 +256,44 @@ struct AccueilView: View {
 
     // MARK: Actions
 
-    /// Faux si un autre bouton vient de changer sous le doigt.
-    private func acceptsTap() -> Bool {
-        let now: Date = Date()
-        if now.timeIntervalSince(lastTap) < 0.8 { return false }
-        lastTap = now
-        return true
-    }
-
     private func start(activity: ActivityType, placeUID: UUID?, at date: Date?) {
-        guard acceptsTap() else { return }
+        guard SessionControls.acceptsTap() else { return }
         let place: Place? = placeUID.flatMap { (id: UUID) -> Place? in places.first(where: { $0.uid == id }) }
         SessionControls.start(activity: activity, place: place, at: date ?? Date(), context: context, undo: undoCenter,
                               report: { errorMessage = $0 })
     }
 
     private func openSheet(_ slot: AccueilSlot?, data: AccueilData) {
+        guard SessionControls.isSettled else { return }
         errorMessage = nil
         guard let slot = slot else {
-            startRequest = DemarrerRequest()
+            startRequest = DemarrerRequest(earliest: earliestStart(now: data.now))
             return
         }
+        let earliest: Date = earliestStart(now: data.now)
+        startRequest = DemarrerRequest(activity: slot.activity, placeUID: slot.placeID, start: max(slot.start, earliest), earliest: earliest)
+    }
+
+    /// Une session ne peut pas commencer avant la fin de la précédente, ni il y a plus de 12 h.
+    private func earliestStart(now: Date) -> Date {
         let lastEnd: Date = sessions.compactMap { $0.endDate }.max() ?? Date.distantPast
-        startRequest = DemarrerRequest(activity: slot.activity, placeUID: slot.placeID, start: max(slot.start, lastEnd),
-                                       earliest: max(lastEnd, calendar.startOfDay(for: data.now)))
+        return max(lastEnd, now.addingTimeInterval(-12 * 3600))
     }
 
     /// Arrêt immédiat quand il s'annule, sinon une confirmation.
-    private func stop() {
-        guard acceptsTap() else { return }
+    private func stop(at date: Date?) {
+        guard SessionControls.acceptsTap() else { return }
         if undoCenter?.isEnabled == true {
-            stopNow()
+            stopNow(at: date)
         } else {
+            stopDate = date
             showStopConfirm = true
         }
     }
 
-    private func stopNow() {
+    private func stopNow(at date: Date?) {
         guard let session = running else { return }
-        SessionControls.stop(session, context: context, undo: undoCenter, report: { errorMessage = $0 })
-    }
-
-    private func answer(_ choice: SessionChoice, isReal: Bool, for session: WorkSession) {
-        SessionControls.answer(choice, isRealChoice: isReal, for: session, base: settings.calculationBase, context: context,
-                               undo: undoCenter, report: { errorMessage = $0 })
+        SessionControls.stop(session, at: date, context: context, undo: undoCenter, report: { errorMessage = $0 })
     }
 
     private func postpone(_ session: WorkSession) {
@@ -307,7 +302,7 @@ struct AccueilView: View {
     }
 
     private func skip(_ slot: AccueilSlot) {
-        guard acceptsTap() else { return }
+        guard SessionControls.acceptsTap() else { return }
         if undoCenter?.isEnabled == true {
             removeShift(slot)
         } else {
@@ -337,7 +332,11 @@ struct AccueilView: View {
         let store: PendingCorrectionStore = PendingCorrectionStore()
         guard isVisible, let uid = store.sessionUID else { return }
         store.clear()
-        guard let session = SessionControls.find(uid, in: context) else { return }
+        guard let session = SessionControls.find(uid, in: context) else {
+            errorMessage = "Cette session n'existe plus."
+            return
+        }
+        errorMessage = nil
         correctedSession = session
     }
 }

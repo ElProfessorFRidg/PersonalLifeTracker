@@ -1,15 +1,20 @@
 import SwiftUI
+import SwiftData
 
-/// Étape 7 : récap, avertissement si la localisation n'est pas "Toujours", bouton final.
+/// Récap : ce qui est réglé, chaque ligne se corrige puis ramène ici.
 struct OnboardingReadyStep: View {
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(ModuleStore.self) private var modules
+    @Query(sort: \Place.createdAt) private var places: [Place]
+    @AppStorage("plt.planning.profileNames") private var profileNames: String = ""
+    @State private var prompt: LocationPrompt = LocationPrompt()
+
     let permissions: PermissionRequester
-    let place: OnboardingPlaceSummary?
     let goTo: (OnboardingStep) -> Void
     let onDone: () -> Void
 
-    private var warnings: [OnboardingWarning] {
-        return OnboardingFlow.warnings(location: permissions.location, notifications: permissions.notifications)
+    private var stage: LocationStage {
+        return OnboardingFlow.locationStage(permissions.location, hasAskedAlways: prompt.hasAskedAlways, isPrecise: prompt.isPrecise)
     }
 
     private var modulesText: String {
@@ -18,55 +23,48 @@ struct OnboardingReadyStep: View {
     }
 
     var body: some View {
-        let isPartial: Bool = OnboardingFlow.isDetectionLimited(location: permissions.location)
+        let isPartial: Bool = OnboardingFlow.isDetectionLimited(location: permissions.location, isPrecise: prompt.isPrecise)
         OnboardingPage(symbol: isPartial ? "exclamationmark" : "checkmark", kind: isPartial ? .warning : .ok,
                        title: isPartial ? "C'est prêt, presque" : "C'est prêt", actionTitle: "Aller à l'accueil", action: onDone) {
             PLTListGroup {
                 PLTRow(symbol: "square.grid.2x2.fill", title: "Fonctions", value: modulesText,
                        showsChevron: true, action: { goTo(.modules) })
-                PLTRow(symbol: "location.fill", tone: locationTone, title: "Localisation", value: locationValue,
-                       showsChevron: true, action: { goTo(.location) })
-                PLTRow(symbol: "bell.fill", tone: notificationsTone, title: "Notifications", value: notificationsValue,
-                       showsChevron: true, action: { goTo(.notifications) })
-                placeRow
+                PLTRow(symbol: "location.fill", tone: isPartial ? .danger : .accent, title: "Localisation",
+                       value: stage == .approximate ? "Approximative" : permissions.location.etat, showsChevron: true, action: { goTo(.location) })
+                placesRow
+                if modules.isActive(OnboardingFlow.planningModuleID) { nameRow }
+                PLTRow(symbol: "bell.fill", tone: notificationsTone, title: "Notifications",
+                       value: notificationsValue, showsChevron: true, showsSeparator: false, action: { goTo(.notifications) })
             }
-
-            ForEach(warnings, id: \.self) { (warning: OnboardingWarning) in
-                warningBanner(warning)
-            }
+            if isPartial { locationBanner }
+        }
+        .onAppear { prompt.refresh() }
+        .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
+            if phase == .active { prompt.refresh() }
         }
     }
 
-    @ViewBuilder
-    private var placeRow: some View {
-        if let place = place {
-            PLTRow(symbol: place.typeTitle == PlaceType.cours.title ? "graduationcap.fill" : "briefcase.fill",
-                   tone: place.typeTitle == PlaceType.cours.title ? .study : .work,
-                   title: place.name,
-                   subtitle: "\(place.typeTitle), zone de \(Int(place.radius)) m",
-                   showsChevron: true,
-                   showsSeparator: false,
-                   action: { goTo(.firstPlace) })
-        } else {
-            PLTRow(symbol: "mappin.and.ellipse", tone: .neutral,
-                   title: "Premier lieu", value: "Aucun",
-                   showsChevron: true, showsSeparator: false,
-                   action: { goTo(.firstPlace) })
-        }
+    private var placesRow: some View {
+        let count: Int = OnboardingPlaces.bySlot(places).count
+        return PLTRow(symbol: "mappin.and.ellipse", tone: count > 0 ? .accent : .neutral, title: "Lieux",
+                      value: count > 0 ? "\(count) sur \(OnboardingPlaceSlot.allCases.count)" : "Aucun",
+                      showsChevron: true, action: { goTo(.places) })
     }
 
-    private var locationValue: String { return permissions.location.etat }
-
-    private var locationTone: PLTTone {
-        return permissions.location == .always ? .accent : .danger
+    private var nameRow: some View {
+        let name: String = PlaceRules.cleanedName(profileNames)
+        return PLTRow(symbol: "calendar", tone: name.isEmpty ? .neutral : .accent, title: "Nom sur le planning",
+                      value: name.isEmpty ? "À ajouter" : name, showsChevron: true, isValuePlaceholder: name.isEmpty,
+                      action: { goTo(.planningName) })
     }
 
-    private func fixLocation() {
-        if permissions.location == .notDetermined {
-            goTo(.location)
-        } else {
-            permissions.openSystemSettings()
-        }
+    private var warnings: [OnboardingWarning] {
+        return OnboardingFlow.warnings(location: permissions.location, notifications: permissions.notifications)
+    }
+
+    private var notificationsTone: PLTTone {
+        if warnings.contains(.notificationsDenied) { return .danger }
+        return permissions.notifications == .authorized ? .accent : .neutral
     }
 
     private var notificationsValue: String {
@@ -77,22 +75,15 @@ struct OnboardingReadyStep: View {
         }
     }
 
-    private var notificationsTone: PLTTone {
-        return permissions.notifications == .authorized ? .accent : .neutral
-    }
-
-    @ViewBuilder
-    private func warningBanner(_ warning: OnboardingWarning) -> some View {
-        switch warning {
-        case .locationNotAlways, .locationDenied:
-            PLTBanner(kind: warning == .locationDenied ? .error : .warning,
-                      title: "Localisation : \(permissions.location.etat.lowercased())",
-                      message: permissions.location.consequence,
-                      actionTitle: permissions.location == .notDetermined ? "Autoriser" : "Ouvrir Réglages",
-                      action: { fixLocation() })
-        case .notificationsDenied:
-            // La ligne Notifications le dit déjà.
-            EmptyView()
-        }
+    /// Si iOS peut encore demander, la page qui explique ; sinon Réglages directement.
+    private var locationBanner: some View {
+        let stage: LocationStage = self.stage
+        let canAsk: Bool = stage == .ask || stage == .askAlways
+        let state: String = stage == .approximate ? "approximative" : permissions.location.etat.lowercased()
+        return PLTBanner(kind: warnings.contains(.locationDenied) ? .error : .warning,
+                         title: "Localisation : \(state)",
+                         message: stage == .approximate ? "Active « Position exacte », sinon je ne reconnais pas tes lieux." : permissions.location.consequence,
+                         actionTitle: canAsk ? "Autoriser" : "Réglages de l'iPhone",
+                         action: { if canAsk { goTo(.location) } else { permissions.openSystemSettings() } })
     }
 }

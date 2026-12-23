@@ -58,6 +58,7 @@ struct NotesView: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .sheet(item: $target) { (t: NoteEditTarget) in
             NoteEditSheet(target: t)
         }

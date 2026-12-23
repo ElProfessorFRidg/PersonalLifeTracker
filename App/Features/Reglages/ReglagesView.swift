@@ -14,6 +14,7 @@ struct ReglagesView: View {
     @Query private var places: [Place]
     @Query private var sessions: [WorkSession]
 
+    @AppStorage(PlannedConfirmation.enabledKey) private var confirmsPlanned: Bool = true
     @State private var capabilities: CapabilityService = CapabilityService()
     @State private var permissions: PermissionRequester = PermissionRequester()
     @State private var showBaseInfo: Bool = false
@@ -78,7 +79,7 @@ struct ReglagesView: View {
             Button("Autoriser la localisation") { askLocation() }
                 .buttonStyle(PLTHeroButtonStyle(tone: .neutral, isPrimary: true))
         } else if level != .always {
-            Button("Ouvrir Réglages") { permissions.openSystemSettings() }
+            Button("Réglages de l'iPhone") { permissions.openSystemSettings() }
                 .buttonStyle(PLTHeroButtonStyle(tone: .neutral, isPrimary: true))
         }
     }
@@ -117,6 +118,10 @@ struct ReglagesView: View {
                           statusText: capabilities.isLowPowerMode ? "Actif" : "Inactif",
                           level: capabilities.isLowPowerMode ? .warn : .neutral,
                           showsSeparator: false)
+            }
+            PLTCard {
+                Toggle("Confirmer seul quand ça suit le planning", isOn: $confirmsPlanned)
+                    .frame(minHeight: 44)
             }
         }
     }

@@ -49,6 +49,13 @@ enum PlaceSuggestionMerge {
     static let accuracyPadding: Double = 100
     /// En dessous, deux arrêts sont le même bâtiment quel que soit leur type.
     static let sameBuildingDistance: Double = 60
+    /// Un domicile est un seul bâtiment : au-delà, un arrêt voisin non identifié n'est pas chez soi.
+    static let homeDistance: Double = 75
+    /// Deux bâtiments d'une même école reliés à pied entre deux cours, ou du même nom dans Plans.
+    static let campusDistance: Double = 400
+    static let campusSwitches: Int = 3
+    static let campusSwitchSeconds: TimeInterval = 30 * 60
+    static let campusStaySeconds: TimeInterval = 45 * 60
     /// Demi-emprise d'un bâtiment, ajoutée au rayon de la zone.
     static let buildingHalfFootprint: Double = 40
     static let defaultAccuracy: Double = 35
@@ -89,6 +96,45 @@ enum PlaceSuggestionMerge {
         return (latitude: lat / total, longitude: lon / total)
     }
 
+    /// Fois où l'on passe d'un arrêt à l'autre en moins de 30 min après y être resté (une par demi-journée au plus).
+    static func switches(_ a: DiscoveredPlace, _ b: DiscoveredPlace) -> Int {
+        let first: [PlaceVisitObservation] = (a.visits ?? []).filter { (v: PlaceVisitObservation) -> Bool in return v.duration >= campusStaySeconds }
+        let second: [PlaceVisitObservation] = (b.visits ?? []).filter { (v: PlaceVisitObservation) -> Bool in return v.duration >= campusStaySeconds }
+        var moments: [Date] = []
+        for x in first {
+            for y in second {
+                let forward: TimeInterval = y.arrival.timeIntervalSince(x.departure)
+                let backward: TimeInterval = x.arrival.timeIntervalSince(y.departure)
+                if forward >= 0 && forward <= campusSwitchSeconds { moments.append(y.arrival) }
+                if backward >= 0 && backward <= campusSwitchSeconds { moments.append(x.arrival) }
+            }
+        }
+        var count: Int = 0
+        var last: Date = Date.distantPast
+        for moment in moments.sorted() where moment.timeIntervalSince(last) >= 12 * 3600 {
+            count += 1
+            last = moment
+        }
+        return count
+    }
+
+    /// Deux arrêts d'une même école, même éloignés : même nom dans Plans, ou trajets répétés de l'un à l'autre.
+    private static func isSameCampus(_ candidate: DiscoveredPlace, _ members: [DiscoveredPlace]) -> Bool {
+        let name: String = PlaceRules.comparisonKey(candidate.context?.name ?? "")
+        return members.contains(where: { (m: DiscoveredPlace) -> Bool in
+            if !name.isEmpty && PlaceRules.comparisonKey(m.context?.name ?? "") == name { return true }
+            return switches(candidate, m) >= campusSwitches
+        })
+    }
+
+    /// Un magasin où l'on travaille aussi est à la fois taf et courses.
+    static func isCompatible(_ place: PlaceSnapshot, leaning: PlaceType?, meters: Double) -> Bool {
+        if meters <= sameBuildingDistance { return true }
+        guard let kind = leaning else { return place.type != .domicile || meters <= homeDistance }
+        if kind == place.type { return true }
+        return place.alsoWorksHere && (kind == .taf || kind == .courses)
+    }
+
     /// Regroupe les arrêts. Un arrêt rejoint le groupe le plus proche dont le centre est à moins de la distance de fusion
     /// et dont le type est compatible (même type, ou l'un des deux inconnu, ou moins de 60 m : même bâtiment).
     /// Groupes construits du plus fréquenté au moins fréquenté, centre recalculé à chaque ajout : pas d'effet de chaîne.
@@ -110,10 +156,13 @@ enum PlaceSuggestionMerge {
                                                                latitude2: center.latitude, longitude2: center.longitude)
                 var groupAccuracy: Double = Double.greatestFiniteMagnitude
                 for member in groups[index] { groupAccuracy = min(groupAccuracy, accuracy(of: member)) }
-                let limit: Double = mergeDistance(accuracyA: accuracy(of: candidate), accuracyB: groupAccuracy,
-                                                  learnedDistance: learnedDistance)
-                if meters > limit { continue }
                 let other: PlaceType? = groupLeanings[index]
+                var limit: Double = mergeDistance(accuracyA: accuracy(of: candidate), accuracyB: groupAccuracy,
+                                                  learnedDistance: learnedDistance)
+                if (own == .domicile) != (other == .domicile) && (own == nil || other == nil) { limit = min(limit, homeDistance) }
+                if own == .cours && other == .cours && meters > limit && meters <= campusDistance
+                    && isSameCampus(candidate, groups[index]) { limit = campusDistance }
+                if meters > limit { continue }
                 let compatible: Bool = meters <= sameBuildingDistance || own == nil || other == nil || own == other
                 if compatible && meters < bestDistance {
                     bestDistance = meters
@@ -122,6 +171,7 @@ enum PlaceSuggestionMerge {
             }
             if let index = bestIndex {
                 groups[index].append(candidate)
+                if groupLeanings[index] == nil { groupLeanings[index] = own }
             } else {
                 groups.append([candidate])
                 groupLeanings.append(own)
@@ -181,8 +231,10 @@ enum PlaceSuggestionMerge {
     /// Règles : si la zone de la suggestion tient presque dans un lieu enregistré, elle est couverte.
     /// Si les zones se touchent (avec marge), ou si un lieu du même type est à moins de la distance de fusion,
     /// on propose d'agrandir ou déplacer ce lieu (zone englobante) tant qu'elle reste sous le rayon maximal.
+    /// Un lieu d'un autre type n'est jamais agrandi : à deux pas du taf, chez soi reste chez soi. `isSure` : type prouvé
+    /// (planning, nuits), qui sort même d'une grande zone d'un autre type.
     static func assess(latitude: Double, longitude: Double, radius: Double, leaning: PlaceType?,
-                       accuracy: Double, places: [PlaceSnapshot]) -> PlaceOverlapAssessment {
+                       accuracy: Double, places: [PlaceSnapshot], isSure: Bool = false) -> PlaceOverlapAssessment {
         var measured: [(place: PlaceSnapshot, meters: Double)] = []
         for place in places {
             let meters: Double = PlaceRules.distanceMeters(latitude1: latitude, longitude1: longitude,
@@ -195,7 +247,12 @@ enum PlaceSuggestionMerge {
         for item in measured {
             let place: PlaceSnapshot = item.place
             let meters: Double = item.meters
-            if meters + radius <= place.radius + coverMargin { return .covered }
+            let compatible: Bool = isCompatible(place, leaning: leaning, meters: meters)
+            if meters + radius <= place.radius + coverMargin {
+                if isSure && leaning != nil && !compatible { continue }
+                return .covered
+            }
+            if !compatible { continue }
             let touching: Bool = meters < place.radius + radius + overlapMargin
             let sameKindNearby: Bool = leaning != nil && leaning == place.type
                 && meters <= mergeDistance(accuracyA: accuracy, accuracyB: defaultAccuracy)
@@ -214,22 +271,42 @@ enum PlaceSuggestionMerge {
         return .free
     }
 
+    /// Un arrêt ignoré (arrêt de bus, café) ne cache pas le lieu voisin dont le type est prouvé. Refuser ce type-là, si.
+    static func withoutUnrelatedRefusals(_ members: [DiscoveredPlace], leaning: (DiscoveredPlace) -> PlaceType?,
+                                         isSure: (DiscoveredPlace) -> Bool) -> [DiscoveredPlace] {
+        let active: [DiscoveredPlace] = members.filter { (m: DiscoveredPlace) -> Bool in return !m.dismissed }
+        if active.isEmpty || active.count == members.count { return members }
+        guard let kept = combine(active), isSure(kept) else { return members }
+        let kind: PlaceType? = leaning(kept)
+        let refused: Bool = members.contains(where: { (m: DiscoveredPlace) -> Bool in
+            if !m.dismissed { return false }
+            let meters: Double = PlaceRules.distanceMeters(latitude1: m.latitude, longitude1: m.longitude,
+                                                           latitude2: kept.latitude, longitude2: kept.longitude)
+            return meters <= sameBuildingDistance || leaning(m) == kind
+        })
+        return refused ? members : active
+    }
+
     // MARK: Plan complet
 
     /// Regroupe, filtre et trie les suggestions. Les arrêts ignorés bloquent leurs voisins (un groupe est ignoré si l'un des siens l'est).
     static func plan(candidates: [DiscoveredPlace], places: [PlaceSnapshot], now: Date, calendar: Calendar,
-                     learnedDistance: Double?, leaning: (DiscoveredPlace) -> PlaceType?) -> PlaceSuggestionPlan {
+                     learnedDistance: Double?, leaning: (DiscoveredPlace) -> PlaceType?,
+                     isSure: (DiscoveredPlace) -> Bool = { (_: DiscoveredPlace) -> Bool in return false }) -> PlaceSuggestionPlan {
         var result: PlaceSuggestionPlan = PlaceSuggestionPlan()
         var items: [(item: PlaceSuggestionItem, home: Bool, count: Int, last: Date)] = []
         let groups: [[DiscoveredPlace]] = group(candidates, learnedDistance: learnedDistance, leaning: leaning)
-        for members in groups {
+        for grouped in groups {
+            let members: [DiscoveredPlace] = withoutUnrelatedRefusals(grouped, leaning: leaning, isSure: isSure)
             guard let combined = combine(members) else { continue }
             if !PlaceDiscoveryRules.acceptsSuggestion(combined, now: now, calendar: calendar) { continue }
             let radius: Double = suggestedRadius(members: members, latitude: combined.latitude, longitude: combined.longitude)
             let memberIDs: [UUID] = members.map { (m: DiscoveredPlace) -> UUID in return m.id }
+            let kind: PlaceType? = leaning(combined)
             let assessment: PlaceOverlapAssessment = assess(latitude: combined.latitude, longitude: combined.longitude,
-                                                            radius: radius, leaning: leaning(combined),
-                                                            accuracy: accuracy(of: combined), places: places)
+                                                            radius: radius, leaning: kind,
+                                                            accuracy: accuracy(of: combined), places: places,
+                                                            isSure: isSure(combined))
             switch assessment {
             case .covered:
                 continue
@@ -246,7 +323,7 @@ enum PlaceSuggestionMerge {
                 var suggestion: DiscoveredPlace = combined
                 if members.count == 1 { suggestion.mergedIDs = nil }
                 let arrivals: [Date] = PlaceDiscoveryRules.freshArrivals(combined, now: now)
-                let home: Bool = PlaceDiscoveryRules.recommendation(combined, now: now, calendar: calendar)?.type == .domicile
+                let home: Bool = kind == .domicile
                 items.append((item: PlaceSuggestionItem(suggestion: suggestion, radius: radius, memberIDs: memberIDs),
                               home: home, count: arrivals.count, last: arrivals.max() ?? Date.distantPast))
             }

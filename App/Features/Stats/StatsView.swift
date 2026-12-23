@@ -40,6 +40,7 @@ struct StatsView: View {
     /// Activité du graphique, quand il y a du taf et des cours.
     @State private var charted: ActivityType = .work
     @State private var revealed: Bool = false
+    @State private var showAdd: Bool = false
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -47,7 +48,13 @@ struct StatsView: View {
         if section == .pay {
             PaiePage(isRoot: true, tone: tone) { header }
         } else {
-            hoursPage
+            // Une session en cours fait avancer les heures : la page suit, minute par minute.
+            TimelineView(.periodic(from: Date(), by: 60)) { timeline in
+                hoursPage(now: max(timeline.date, Date()))
+            }
+            .sheet(isPresented: $showAdd) {
+                SessionAjoutView()
+            }
         }
     }
 
@@ -139,8 +146,7 @@ struct StatsView: View {
 
     // MARK: Page des heures
 
-    private var hoursPage: some View {
-        let now: Date = Date()
+    private func hoursPage(now: Date) -> some View {
         let confirmed: [DaySessionInput] = inputs
         let r: StatsResult = aggregate(reference, confirmed, now: now)
         // Période en cours : on compare au même moment de la période d'avant, pas à la période entière.
@@ -160,7 +166,7 @@ struct StatsView: View {
             }
         }, content: {
             if r.isEmpty && work.remainingSeconds == 0 && study.remainingSeconds == 0 {
-                CTEmpty(symbol: "chart.bar", title: "Aucune session confirmée")
+                emptyPeriod
             } else {
                 chart(r, work: work, study: study, now: now)
             }
@@ -169,6 +175,11 @@ struct StatsView: View {
             notes(r)
             basePicker
         })
+    }
+
+    private var emptyPeriod: some View {
+        PLTEmptyState(symbol: "chart.bar", title: "Aucune session confirmée",
+                      actionTitle: "Ajouter une session", action: { showAdd = true })
     }
 
     // MARK: Tête
@@ -224,6 +235,21 @@ struct StatsView: View {
     }
 
     private var periodNav: some View {
+        VStack(spacing: Theme.Spacing.xs) {
+            periodArrows
+            // À une période près, la flèche suffit.
+            if offset < -1 {
+                Button(period == .week ? "Cette semaine" : "Ce mois-ci") {
+                    offset = 0
+                    revealed = false
+                }
+                .buttonStyle(.pltText)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var periodArrows: some View {
         DOPeriodNav(title: periodTitle,
                     previousLabel: period == .week ? "Semaine précédente" : "Mois précédent",
                     nextLabel: period == .week ? "Semaine suivante" : "Mois suivant",
@@ -322,7 +348,7 @@ struct StatsView: View {
         let money: PaieMontants = PaieMontants(settings: settings, isMasked: hideAmounts && !revealed)
         let d: PayDetailResult = mois.detail
         if section == .week {
-            Button { sectionBinding.wrappedValue = .month } label: {
+            Button { openMonth(d.month) } label: {
                 PLTCard {
                     HStack(spacing: Theme.Spacing.s) {
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
@@ -346,6 +372,14 @@ struct StatsView: View {
                 PLTTicketLine(label: "Net sur brut", value: "x " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatio)))
             }
         }
+    }
+
+    /// Le mois affiché sur la carte, pas forcément celui d'aujourd'hui.
+    private func openMonth(_ month: PayMonthResult) {
+        let gap: Int = calendar.dateComponents([.month], from: PaieView.firstOfMonth(Date()), to: monthDate(month)).month ?? 0
+        chosen = .month
+        offset = min(0, gap)
+        revealed = false
     }
 
     private func monthDate(_ month: PayMonthResult) -> Date {
@@ -386,12 +420,17 @@ struct StatsView: View {
     @ViewBuilder
     private func notes(_ r: StatsResult) -> some View {
         let waiting: Int = unconfirmedCount(r)
-        if waiting > 0 {
+        if waiting > 0 || r.hasProvisional {
             NavigationLink {
-                SessionsView()
+                SessionsView(filter: .toConfirm)
             } label: {
                 PLTListGroup {
-                    PLTRow(title: "Pas comptées", value: "\(waiting) à confirmer", showsChevron: true, showsSeparator: false)
+                    if waiting > 0 {
+                        PLTRow(title: "Pas comptées", value: "\(waiting) à confirmer", showsChevron: true, showsSeparator: r.hasProvisional)
+                    }
+                    if r.hasProvisional {
+                        PLTRow(title: "Une heure reste à choisir", value: "Exacte", showsChevron: true, showsSeparator: false)
+                    }
                 }
             }
             .buttonStyle(.plain)
@@ -399,15 +438,15 @@ struct StatsView: View {
         if r.hasLive {
             DOMention(text: "Session en cours comprise.")
         }
-        if r.hasProvisional {
-            DOMention(text: "Une heure reste à choisir, comptée exacte en attendant.")
-        }
     }
 
     private var basePicker: some View {
         PLTCard {
             PLTPickerRow("Base de calcul", selection: Binding<CalculationBase>(get: { settings.calculationBase },
-                                                                              set: { settings.calculationBase = $0 })) {
+                                                                              set: { (base: CalculationBase) in
+                                                                                  settings.calculationBase = base
+                                                                                  LiveActivityService.sessionDidChange()
+                                                                              })) {
                 ForEach(CalculationBase.allCases) { (b: CalculationBase) in
                     Text(b.title).tag(b)
                 }

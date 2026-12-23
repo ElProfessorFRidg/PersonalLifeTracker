@@ -32,18 +32,20 @@ enum IntentDialogs {
         return "Session arrêtée : \(activity.title), \(Formatting.duration(seconds: seconds))."
     }
 
-    /// "Aujourd'hui : Taf 3 h 04, Cours 3 h 57." ou "Rien de noté aujourd'hui." Ajoute une phrase si une session tourne.
-    static func today(workSeconds: Int, studySeconds: Int, isRunning: Bool) -> String {
+    /// "Aujourd'hui : Taf 3 h 04, Cours 3 h 57." ou "Rien de noté aujourd'hui." Ajoute une phrase si une session tourne
+    /// ou attend une réponse : elle ne compte pas encore.
+    static func today(workSeconds: Int, studySeconds: Int, isRunning: Bool, waiting: Int = 0) -> String {
         var parts: [String] = []
         if workSeconds > 0 { parts.append("Taf \(Formatting.duration(seconds: workSeconds))") }
         if studySeconds > 0 { parts.append("Cours \(Formatting.duration(seconds: studySeconds))") }
         var text: String
         if parts.isEmpty {
-            text = isRunning ? "Pas encore d'heure comptée aujourd'hui." : "Rien de noté aujourd'hui."
+            text = isRunning || waiting > 0 ? "Pas encore d'heure comptée aujourd'hui." : "Rien de noté aujourd'hui."
         } else {
             text = "Aujourd'hui : " + parts.joined(separator: ", ") + "."
         }
         if isRunning { text += " Une session tourne encore." }
+        if waiting > 0 { text += waiting == 1 ? " Une session à confirmer." : " \(waiting) sessions à confirmer." }
         return text
     }
 }

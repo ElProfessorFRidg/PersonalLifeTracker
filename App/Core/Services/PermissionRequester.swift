@@ -34,12 +34,13 @@ final class PermissionRequester: NSObject, CLLocationManagerDelegate {
 
     // MARK: Localisation
 
-    /// Demande "Pendant l'utilisation" puis "Toujours". iOS décide de l'affichage de la seconde fenêtre
-    /// (parfois plus tard) : l'état réel est celui de `location`, toujours à jour.
+    /// Une seule fenêtre par toucher : "Pendant l'utilisation", puis "Toujours" au toucher suivant.
+    /// iOS décide de l'affichage de la seconde (parfois plus tard) : l'état réel est celui de `location`, toujours à jour.
     func requestLocationAccess() async {
         if location == .notDetermined {
             manager.requestWhenInUseAuthorization()
             await waitForLocationChange(timeoutSeconds: nil)
+            return
         }
         if location == .whenInUse {
             manager.requestAlwaysAuthorization()

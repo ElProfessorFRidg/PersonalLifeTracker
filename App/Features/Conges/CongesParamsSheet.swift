@@ -13,6 +13,7 @@ struct CongesParamsSheet: View {
     @State private var perMonthText: String
     @State private var maxText: String
     @State private var alertText: String
+    @FocusState private var focused: String?
 
     init(initial: LeaveParameters, onSaved: @escaping (LeaveParameters) -> Void) {
         self.onSaved = onSaved
@@ -36,7 +37,7 @@ struct CongesParamsSheet: View {
         PlanningFormSheet(title: "Règles de calcul", isEnabled: isValid, action: { save() }) {
             unitSection
             numbersSection
-            Button("Remettre les valeurs par défaut") { resetToDefaults() }
+            Button("Valeurs par défaut") { resetToDefaults() }
                 .buttonStyle(.pltText)
                 .frame(maxWidth: .infinity)
             DOMention(text: "À vérifier. Source : Code du travail, L3141-3 et L3141-4", detail: LeaveParameters.verificationNote)
@@ -95,8 +96,11 @@ struct CongesParamsSheet: View {
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit())
                 .frame(maxWidth: 100, minHeight: 44)
+                .focused($focused, equals: title)
                 .accessibilityLabel(title)
         }
+        .contentShape(Rectangle())
+        .onTapGesture { focused = title }
     }
 
     private func save() {
@@ -111,9 +115,13 @@ struct CongesParamsSheet: View {
         dismiss()
     }
 
+    /// Remplit les champs. Rien n'est gardé avant « Enregistrer ».
     private func resetToDefaults() {
-        LeaveParameters.reset(in: UserDefaults.standard)
-        onSaved(LeaveParameters.load(from: UserDefaults.standard))
-        dismiss()
+        let base: LeaveParameters = LeaveParameters.defaults(unit: .ouvrable)
+        unit = base.unit
+        month = base.referenceStartMonth
+        perMonthText = CongesFormat.number(base.daysPerMonth)
+        maxText = CongesFormat.number(base.maxPerPeriod)
+        alertText = String(base.alertDays)
     }
 }

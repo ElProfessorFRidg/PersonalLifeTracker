@@ -34,7 +34,7 @@ extension LocationAccessLevel {
         switch self {
         case .always: return nil
         case .notDetermined: return "Continuer"
-        case .whenInUse, .denied, .restricted: return "Ouvrir Réglages"
+        case .whenInUse, .denied, .restricted: return "Réglages de l'iPhone"
         }
     }
 }

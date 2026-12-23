@@ -206,6 +206,6 @@ enum TravelDepartureRules {
 
     /// Phrase de retard probable, sans promettre une précision que l'API ne garantit pas.
     static func lateText(arrival: Date, calendar: Calendar) -> String {
-        return "Tu vas arriver vers \(Formatting.clock(arrival, calendar: calendar)), prévient ton chef ?"
+        return "Tu vas arriver vers \(Formatting.clock(arrival, calendar: calendar)), préviens ton chef ?"
     }
 }

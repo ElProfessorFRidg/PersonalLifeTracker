@@ -12,7 +12,7 @@ enum DiagnosticJournalFilter: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .all: return "Tout"
-        case .arrivalsAndDepartures: return "Arrivées et départs"
+        case .arrivalsAndDepartures: return "Passages"
         case .errors: return "Erreurs"
         }
     }
@@ -129,7 +129,7 @@ struct DiagnosticView: View {
         } else if summary.causeID == .notifications && capabilities.notifications == .notDetermined {
             fixButton("Autoriser les notifications") { repairNotifications() }
         } else if needsSettings {
-            fixButton("Ouvrir Réglages") { permissions.openSystemSettings() }
+            fixButton("Réglages de l'iPhone") { permissions.openSystemSettings() }
         }
         Button("Relancer la surveillance") { restartMonitoring() }
             .buttonStyle(PLTHeroButtonStyle(tone: .neutral))

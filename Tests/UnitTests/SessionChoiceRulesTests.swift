@@ -78,4 +78,33 @@ final class SessionChoiceRulesTests: XCTestCase {
         job.rates = []
         XCTAssertNil(net(id, job))
     }
+
+    // MARK: Heures du planning
+
+    private func planned(_ from: Date, _ to: Date) -> ShiftFact { return ShiftFact(start: from, end: to) }
+
+    /// Arrivé 9:28 et parti 17:40 pour un créneau 9:30 à 17:00 : le planning donne 7 h 30, ni l'arrondi ni l'exact.
+    func testPlanningComesFirstWhenItCountsAnotherDuration() {
+        let start: Date = nov16(9, 28, 0)
+        let end: Date = nov16(17, 40, 0)
+        let list: [SessionChoice] = SessionChoiceRules.choices(start: start, end: end, base: .fullHours, unpaid: [],
+                                                               planned: planned(nov16(9, 30, 0), nov16(17, 0, 0)), calendar: TestCalendar.utc)
+        XCTAssertEqual(list.first?.answer.kind, .planned)
+        XCTAssertEqual(list.first?.countedSeconds, 27_000)
+        XCTAssertEqual(list.count, 3)
+    }
+
+    func testPlanningIsNotOfferedTwiceNorAgainstAClearHour() {
+        // Même durée que les heures pleines : inutile.
+        let same: [SessionChoice] = SessionChoiceRules.choices(start: nov16(9, 58, 0), end: nov16(18, 20, 0), base: .fullHours, unpaid: [],
+                                                               planned: planned(nov16(10, 0, 0), nov16(18, 0, 0)), calendar: TestCalendar.utc)
+        XCTAssertFalse(same.contains(where: { $0.answer.kind == .planned }))
+        // 17:58 est une heure claire : 18:00 est retenu, le planning de 17:30 ne peut pas l'être.
+        let clear: [SessionChoice] = SessionChoiceRules.choices(start: nov16(9, 58, 0), end: nov16(17, 58, 0), base: .fullHours, unpaid: [],
+                                                                planned: planned(nov16(10, 0, 0), nov16(17, 30, 0)), calendar: TestCalendar.utc)
+        XCTAssertFalse(clear.contains(where: { $0.answer.kind == .planned }))
+        let exact: [SessionChoice] = SessionChoiceRules.choices(start: nov16(9, 28, 0), end: nov16(17, 40, 0), base: .exact, unpaid: [],
+                                                                planned: planned(nov16(9, 30, 0), nov16(17, 0, 0)), calendar: TestCalendar.utc)
+        XCTAssertEqual(exact.map { $0.answer.kind }, [.exact])
+    }
 }

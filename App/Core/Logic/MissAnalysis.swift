@@ -453,7 +453,7 @@ enum MissAnalysis {
             result.append(MissCause(id: id, confidence: confidence, title: title, explanation: text, fix: fix, score: s))
         }
 
-        let openSettings: MissFix = MissFix(kind: .openSettings, title: "Ouvrir les réglages iOS")
+        let openSettings: MissFix = MissFix(kind: .openSettings, title: "Réglages de l'iPhone")
 
         // Autorisation de localisation.
         if let location = caps.location {
@@ -584,7 +584,7 @@ enum MissAnalysis {
         let scope: String = historical ? "" : " (réglage d'aujourd'hui)"
         let unknownText: String = "Je n'ai pas cette information."
         var checks: [MissCheck] = []
-        let openSettings: MissFix = MissFix(kind: .openSettings, title: "Ouvrir les réglages iOS")
+        let openSettings: MissFix = MissFix(kind: .openSettings, title: "Réglages de l'iPhone")
 
         // Localisation
         var locStatus: MissCheckStatus = .unknown

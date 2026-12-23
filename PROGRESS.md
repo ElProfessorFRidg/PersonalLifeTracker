@@ -35,6 +35,14 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 - Workflows modifiés pendant ces étapes : `_build-test.yml` et `pull-request.yml` (captures et rapports poussés sur `ci-screens`, écriture limitée à ce job), `release.yml` (publication par `release/STABLE_VERSION`).
 - NON TESTÉ sur iPhone : détection en arrière-plan, notifications, widgets, activité en direct, Siri, VoiceOver, très grand texte. Les scénarios de référence n'ont pas été rejoués un par un : ils restent NON COMMENCÉ.
 
+## Nuit du 2026-12-23 : détection, lieux, boutons
+
+- 2e64865 vert en CI (1282 tests exécutés), bêta v0.2.1-beta.109 publiée : https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51232249076.
+- Ensuite, commit suivant : détection reliée au planning, départs et arrivées ratés proposés, rappel « Tu y es ? », identification des lieux par planning et emploi du temps, onboarding avec retour arrière et demandes iOS directes, contrats, objectifs, frais et examens modifiables, partage de planning vers l'app, raccourcis de l'icône. Règles pures testées en local sous Linux (Swift 6.0.3) ; SwiftUI et SwiftData seulement en CI.
+- Identification des lieux : simulations de 150 vies inventées (`PlaceIdentityScenariosTests`), seuils réglés sur ces mêmes simulations. Ce n'est pas une preuve sur le terrain.
+- `project.yml` : `INFOPLIST_FILE` (`Config/App-Info.plist`) pour recevoir une photo ou un PDF d'une autre app.
+- NON TESTÉ sur iPhone : tout ce qui dépend de la localisation réelle, le partage depuis une autre app, l'appui long sur l'icône.
+
 ## Phases
 
 | ID | Titre | Étape | Statut | Preuve | Note |

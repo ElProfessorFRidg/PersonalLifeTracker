@@ -218,7 +218,6 @@ private struct BadgeReminderContent: View {
             PLTHeroFigure(Formatting.duration(minutes: appMinutes), suffix: "dans l'app")
             if hasEntry { PLTHeroCaption(QuoBadgeRules.comparison(app: appMinutes, employer: employerMinutes)) }
         } content: {
-            if data.remindsArrival || data.remindsDeparture { accessBanner }
             if let gap = recurringGap { gapBanner(gap) }
             compareCard
             if !data.entries.isEmpty { historySection }
@@ -244,7 +243,11 @@ private struct BadgeReminderContent: View {
     }
 
     private var accessBanner: some View {
-        NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("badge_reminder", facts: facts) } })
+        NotificationAccessBanner(onGranted: { syncReminders() })
+    }
+
+    private func syncReminders() {
+        Task { await QuotidienReminders.sync("badge_reminder", facts: facts) }
     }
 
     private var recurringGap: Int? {
@@ -299,14 +302,12 @@ private struct BadgeReminderContent: View {
 
     private var remindersCard: some View {
         PLTCard {
-            Toggle("Me rappeler à l'arrivée", isOn: $data.remindsArrival)
-                .frame(minHeight: 44)
+            ReminderToggle("Me rappeler à l'arrivée", isOn: $data.remindsArrival, showsBanner: false, onGranted: { syncReminders() })
             if data.remindsArrival {
                 PLTStepperRow("Après l'arrivée", valueText: Formatting.duration(minutes: data.delayMinutes),
                               value: $data.delayMinutes, in: 10...60, step: 5)
             }
-            Toggle("Me rappeler au départ", isOn: $data.remindsDeparture)
-                .frame(minHeight: 44)
+            ReminderToggle("Me rappeler au départ", isOn: $data.remindsDeparture, showsBanner: false, onGranted: { syncReminders() })
             if data.remindsDeparture {
                 CTNote(text: "Seulement après un départ détecté, avec quelques minutes de retard.")
             }

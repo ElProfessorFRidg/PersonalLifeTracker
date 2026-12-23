@@ -7,6 +7,8 @@ struct NuitCourteView: View {
 
     @State private var threshold: Int = ShortNightSettings().thresholdMinutes
     @State private var notifyEnabled: Bool = ShortNightSettings().notifyEnabled
+    /// Change après la réponse à la fenêtre d'iOS, pour reprogrammer l'alerte.
+    @State private var permissionVersion: Int = 0
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -33,7 +35,7 @@ struct NuitCourteView: View {
             if let result = upcoming { hours(result) }
             settingsCard
         }
-        .task(id: "\(threshold)-\(notifyEnabled)-\(list.count)") {
+        .task(id: "\(threshold)-\(notifyEnabled)-\(list.count)-\(permissionVersion)") {
             await reschedule(list)
         }
     }
@@ -73,8 +75,7 @@ struct NuitCourteView: View {
                 let settings: ShortNightSettings = ShortNightSettings()
                 settings.thresholdMinutes = newValue
             }
-            Toggle("Notification la veille à 20:00", isOn: $notifyEnabled)
-                .frame(minHeight: 44)
+            ReminderToggle("Notification la veille à 20:00", isOn: $notifyEnabled, onGranted: { permissionVersion += 1 })
                 .onChange(of: notifyEnabled) { (_: Bool, newValue: Bool) in
                     let settings: ShortNightSettings = ShortNightSettings()
                     settings.notifyEnabled = newValue
@@ -85,7 +86,6 @@ struct NuitCourteView: View {
     private func reschedule(_ list: [ShortNightSlot]) async {
         var reminders: [ModuleReminder] = []
         if notifyEnabled {
-            _ = await EcoleNotifications.requestAuthorization()
             var snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
             snapshot.nightThresholdMinutes = threshold
             reminders = EcoleReminders.shortNights(slots: list, snapshot: snapshot, active: ecoleActiveIDs(modules),

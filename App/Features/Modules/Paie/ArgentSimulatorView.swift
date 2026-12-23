@@ -15,6 +15,7 @@ private struct ArgentSimulatorBody: View {
 
     @Environment(AppSettings.self) private var settings
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     let ctx: ArgentContext
     @State private var data: ArgentSimulatorData = ArgentSimulatorData.load()
     @State private var slots: [ArgentSimSlot] = []
@@ -95,6 +96,7 @@ private struct ArgentSimulatorBody: View {
                 slots.append(ArgentSimSlot(weekday: weekday, startHour: startHour, hours: hours))
             }
             .buttonStyle(.pltPrimary)
+            .disabled(slots.contains { $0.weekday == weekday && $0.startHour == startHour && $0.hours == hours })
             ArgentField(label: "Taux horaire brut", text: $rateText,
                         placeholder: ArgentFormat.rate(ctx.job.rate(on: weekStart, calendar: ctx.calendar)))
         }
@@ -113,14 +115,16 @@ private struct ArgentSimulatorBody: View {
             PLTSectionHeader(title: "Scénarios")
             ForEach(data.scenarios) { (s: ArgentScenario) in
                 HStack {
-                    Button(s.name) {
+                    Button {
                         slots = s.slots
                         rateText = s.rate.map { String($0).replacingOccurrences(of: ".", with: ",") } ?? ""
+                    } label: {
+                        Text(s.name)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
-                    Spacer()
                     Button {
-                        data.scenarios.removeAll { $0.id == s.id }
-                        save()
+                        remove(s)
                     } label: {
                         Image(systemName: "trash").frame(width: 44, height: 44)
                     }
@@ -135,6 +139,15 @@ private struct ArgentSimulatorBody: View {
             }
             .buttonStyle(.pltSecondary)
             .disabled(name.isEmpty || (slots.isEmpty && simulatedRate == nil))
+        }
+    }
+
+    private func remove(_ scenario: ArgentScenario) {
+        data.scenarios.removeAll { $0.id == scenario.id }
+        save()
+        undoCenter?.register(message: "Scénario supprimé") {
+            data.scenarios.append(scenario)
+            save()
         }
     }
 

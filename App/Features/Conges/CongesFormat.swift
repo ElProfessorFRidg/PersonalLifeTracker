@@ -2,6 +2,16 @@ import Foundation
 
 /// Mise en forme de l'écran Congés (vue seulement, aucune règle métier).
 enum CongesFormat {
+    /// Employeur dont un contrat couvre ce jour, sinon le premier qui a un contrat.
+    static func employer(on day: Date, in employers: [Employer], calendar: Calendar) -> Employer? {
+        let d: Date = calendar.startOfDay(for: day)
+        return employers.first(where: { (e: Employer) -> Bool in
+            e.contracts.contains(where: { (c: Contract) -> Bool in
+                calendar.startOfDay(for: c.startDate) <= d && (c.endDate.map { calendar.startOfDay(for: $0) >= d } ?? true)
+            })
+        }) ?? employers.first(where: { !$0.contracts.isEmpty }) ?? employers.first
+    }
+
     private static func frFormatter(_ pattern: String) -> DateFormatter {
         return Formatting.formatter(pattern, calendar: Calendar.current)
     }

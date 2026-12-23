@@ -111,9 +111,18 @@ struct PLTPickerRow<Value: Hashable, Options: View>: View {
 
     var body: some View {
         HStack(spacing: Theme.Spacing.s) {
-            Text(title)
-                .accessibilityHidden(true)
-            Spacer(minLength: Theme.Spacing.s)
+            // Toucher le libellé ouvre les mêmes choix que la valeur.
+            Menu {
+                Picker(title, selection: $selection) { options }
+                    .pickerStyle(.inline)
+            } label: {
+                Text(title)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .multilineTextAlignment(.leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
             Picker(title, selection: $selection) { options }
                 .labelsHidden()
                 .pickerStyle(.menu)

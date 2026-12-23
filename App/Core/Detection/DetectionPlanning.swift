@@ -1,0 +1,99 @@
+import Foundation
+
+/// Relie une arrivée ou un départ détecté au planning (sections 11 et 13). Pur : ne devine jamais une présence.
+enum DetectionPlanning {
+    /// Une arrivée plus de 90 min avant le créneau n'est pas la sienne.
+    static let earlyArrival: TimeInterval = 90 * 60
+    /// Écart accepté au début et à la fin pour dire « comme prévu ».
+    static let followTolerance: TimeInterval = 15 * 60
+    /// Au-delà, une présence dans le même lieu est une nouvelle journée.
+    static let stoppedOnSiteMemory: TimeInterval = 12 * 3600
+
+    /// Le créneau de cette arrivée : même activité, même lieu quand il est connu, début le plus proche. Nil si aucun ne convient.
+    static func slot(arrival: Date, activity: ActivityType, placeID: UUID?, shifts: [ShiftFact]) -> ShiftFact? {
+        return shifts
+            .filter { (s: ShiftFact) -> Bool in
+                let samePlace: Bool = s.placeID == nil || placeID == nil || s.placeID == placeID
+                return s.activity == activity && samePlace && arrival >= s.start.addingTimeInterval(-earlyArrival) && arrival < s.end
+            }
+            .min(by: { abs($0.start.timeIntervalSince(arrival)) < abs($1.start.timeIntervalSince(arrival)) })
+    }
+
+    static func isOnTime(_ date: Date, planned: Date) -> Bool {
+        return abs(date.timeIntervalSince(planned)) <= followTolerance
+    }
+
+    /// Début et fin collent au créneau : plus rien à demander.
+    static func follows(start: Date, end: Date, slot: ShiftFact) -> Bool {
+        return isOnTime(start, planned: slot.start) && isOnTime(end, planned: slot.end)
+    }
+
+    /// Fin à retenir quand la sortie n'a pas été vue : la fin prévue si elle est passée, sinon l'heure où on t'a vu ailleurs.
+    static func missedEnd(start: Date, seenGoneAt: Date, slot: ShiftFact?) -> Date {
+        if let planned = slot?.end, planned > start, planned <= seenGoneAt { return planned }
+        return max(start, seenGoneAt)
+    }
+
+    /// Début à proposer quand on te découvre déjà sur place : celui du créneau en cours. Nil si l'heure vue suffit,
+    /// ou si une session a déjà tourné depuis le début du créneau (`lastEnd`).
+    static func missedStart(seenAt: Date, slot: ShiftFact?, lastEnd: Date?) -> Date? {
+        guard let slot = slot, seenAt < slot.end, seenAt.timeIntervalSince(slot.start) > followTolerance else { return nil }
+        if let end = lastEnd, end > slot.start { return nil }
+        return slot.start
+    }
+
+    /// Session arrêtée ou supprimée à la main sans avoir quitté le lieu : rouvrir l'app n'en relance pas une.
+    /// `lastSession` : dernière session vue ici (sa fin, ou son début si elle n'existe plus). `lastExit` : dernière sortie connue.
+    /// `nextShift` : un autre créneau a commencé depuis, on repart.
+    static func wasStoppedOnSite(lastSession: Date?, lastExit: Date?, nextShift: Date?, now: Date) -> Bool {
+        guard let last = lastSession, now >= last, now.timeIntervalSince(last) < stoppedOnSiteMemory else { return false }
+        if let exit = lastExit, exit >= last.addingTimeInterval(-60) { return false }
+        if let next = nextShift, next > last, now >= next.addingTimeInterval(-followTolerance) { return false }
+        return true
+    }
+
+    /// Heure retenue quand la borne est en zone de doute et que le planning tranche. Nil : rien à choisir.
+    static func chosenBound(_ exact: Date, planned: Date, base: CalculationBase, calendar: Calendar) -> Date? {
+        if base == .exact || SessionDurations.doubtChoices(for: exact, calendar: calendar) == nil { return nil }
+        return planned
+    }
+}
+
+/// Réglage « Confirmer seul quand ça suit le planning » et mémoire de l'arrivée confirmée sans question.
+struct PlannedConfirmation {
+    static let enabledKey: String = "plt.detection.confirmsPlanned"
+    private static let arrivalKey: String = "plt.detection.confirmedArrival"
+    private static let guessedKey: String = "plt.detection.guessed"
+    let defaults: UserDefaults
+
+    init(defaults: UserDefaults = UserDefaults.standard) {
+        self.defaults = defaults
+    }
+
+    var isEnabled: Bool {
+        return (defaults.object(forKey: PlannedConfirmation.enabledKey) as? Bool) ?? true
+    }
+
+    /// Sessions dont le début ou la fin est une proposition : jamais confirmées sans réponse.
+    var guessedIDs: [String] {
+        return defaults.stringArray(forKey: PlannedConfirmation.guessedKey) ?? []
+    }
+
+    /// Les 40 dernières suffisent : une vieille question n'est plus posée.
+    func addGuess(_ id: UUID) {
+        defaults.set(Array((guessedIDs + [id.uuidString]).suffix(40)), forKey: PlannedConfirmation.guessedKey)
+    }
+
+    /// Session dont l'arrivée a été confirmée par le planning : si le départ ne suit pas, la question revient.
+    var arrivalID: UUID? {
+        return defaults.string(forKey: PlannedConfirmation.arrivalKey).flatMap { UUID(uuidString: $0) }
+    }
+
+    func setArrival(_ id: UUID?) {
+        if let id = id {
+            defaults.set(id.uuidString, forKey: PlannedConfirmation.arrivalKey)
+        } else {
+            defaults.removeObject(forKey: PlannedConfirmation.arrivalKey)
+        }
+    }
+}

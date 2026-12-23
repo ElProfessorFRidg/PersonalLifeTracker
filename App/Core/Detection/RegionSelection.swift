@@ -24,6 +24,11 @@ struct RegionFix: Sendable {
         accuracy <= 30 && distance(to: zone) > zone.radius + accuracy + 20
     }
 
+    /// Loin du lieu, bien au-delà d'un parking ou d'une dérive : on n'y est plus.
+    func isFarFrom(_ zone: PlaceRules.Zone) -> Bool {
+        accuracy <= 100 && distance(to: zone) > zone.radius + accuracy + 300
+    }
+
     func clearlyInside(_ zone: PlaceRules.Zone) -> Bool {
         accuracy <= 30 && distance(to: zone) + accuracy + 15 <= zone.radius
     }

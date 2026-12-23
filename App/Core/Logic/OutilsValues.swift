@@ -31,6 +31,7 @@ enum OutilsValues {
         }
         let planned: [HoursPlannedShift] = facts.shifts
             .filter { $0.activity == .work && ($0.employerID == nil || $0.employerID == contract.employerID) }
+            .filter { !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar) }
             .map { HoursPlannedShift(start: $0.start, end: $0.end) }
         let input: HoursContractInput = HoursContractInput(weeklyMinutes: Int((contract.weeklyHours * 60).rounded()), start: contract.start, end: contract.end)
         let report: ContractHoursReport = ContractHoursBalance.report(contract: input, sessions: sessions, planned: planned,

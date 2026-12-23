@@ -17,6 +17,10 @@ struct SessionActivityAttributes: ActivityAttributes {
         var plannedEnd: Date?
         var end: Date?
         var phase: Phase
+        /// Début de la pause en cours : le chrono s'arrête là. Nil hors pause.
+        var pausedAt: Date? = nil
+        /// Les pauses sont activées dans l'app. Facultatif : un affichage lancé par une version d'avant n'a pas ce champ.
+        var canPause: Bool? = nil
 
         var activity: ActivityType { return ActivityType(rawValue: activityRaw) ?? .unknown }
     }

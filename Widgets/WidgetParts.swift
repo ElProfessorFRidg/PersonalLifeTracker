@@ -71,9 +71,11 @@ struct WidgetDial<Center: View>: View {
 /// Chrono natif : avance tout seul, sans rafraîchissement.
 struct ElapsedTimerText: View {
     let start: Date
+    /// Heure où le chrono s'est arrêté, nil s'il tourne.
+    var pausedAt: Date? = nil
 
     var body: some View {
-        Text(timerInterval: start...start.addingTimeInterval(86_400), countsDown: false)
+        Text(timerInterval: start...start.addingTimeInterval(86_400), pauseTime: pausedAt, countsDown: false)
             .monospacedDigit()
     }
 }

@@ -235,6 +235,12 @@ enum DaySummary {
             .min(by: { $0.start < $1.start })?.end
     }
 
+    /// Fin prévue déjà passée d'une session en cours, à proposer comme heure d'arrêt. nil si elle n'est pas passée ou inconnue.
+    static func overdueEnd(start: Date, activity: ActivityType, shifts: [ShiftFact], now: Date) -> Date? {
+        guard let end = plannedEnd(sessionStart: start, activity: activity, shifts: shifts), now >= end else { return nil }
+        return end
+    }
+
     /// "Bien joué, 3 h 00 de taf aujourd'hui. Demain : cours à 08:00."
     static func calmMessage(workSeconds: Int, nextShift: ShiftFact?, now: Date, calendar: Calendar) -> String {
         var parts: [String] = []

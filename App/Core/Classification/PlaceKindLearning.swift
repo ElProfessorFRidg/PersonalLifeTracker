@@ -48,6 +48,20 @@ struct PlaceKindMemory: Codable, Equatable {
         }
     }
 
+    /// Lieux dont le type actuel a été choisi par l'utilisateur : l'app n'y revient plus.
+    func chosenTypes(for places: [PlaceSnapshot]) -> [UUID: PlaceType] {
+        var result: [UUID: PlaceType] = [:]
+        for place in places {
+            let isChosen: Bool = lessons.contains(where: { (l: PlaceKindLesson) -> Bool in
+                if l.key.hasPrefix("session-") || l.chosen != place.type.rawValue { return false }
+                return PlaceRules.distanceMeters(latitude1: l.latitude, longitude1: l.longitude,
+                                                 latitude2: place.latitude, longitude2: place.longitude) <= 30
+            })
+            if isChosen { result[place.id] = place.type }
+        }
+        return result
+    }
+
     mutating func recordMerge(gap: Double) {
         if !gap.isFinite || gap <= 0 { return }
         mergeGaps.append(gap)
@@ -126,6 +140,18 @@ final class PlaceKindStore {
                                                       patternKey: patternKey, date: now)
         current.record(lesson, now: now)
         save(current)
+    }
+
+    /// Annule une réponse (« Annuler ») : elle ne doit plus rien apprendre. Remet l'ancienne réponse s'il y en avait une.
+    func restore(_ previous: PlaceKindLesson?, key lessonKey: String, now: Date = Date()) {
+        var current: PlaceKindMemory = memory
+        current.lessons.removeAll { (existing: PlaceKindLesson) -> Bool in return existing.key == lessonKey }
+        if let old = previous { current.record(old, now: now) }
+        save(current)
+    }
+
+    func lesson(_ lessonKey: String) -> PlaceKindLesson? {
+        return memory.lessons.first { (existing: PlaceKindLesson) -> Bool in return existing.key == lessonKey }
     }
 
     /// L'utilisateur a fusionné des lieux séparés de `gap` mètres.

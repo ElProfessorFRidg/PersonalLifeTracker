@@ -2,6 +2,19 @@ import Foundation
 import CoreLocation
 import SwiftData
 import Observation
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// Ce que l'app comprend des lieux à un instant : une seule passe sur les passages, le planning et l'emploi du temps.
+struct PlaceReading {
+    var plan: PlaceSuggestionPlan = PlaceSuggestionPlan()
+    /// Avis sur chaque suggestion.
+    var decisions: [UUID: PlaceKindDecision] = [:]
+    var problems: [PlaceAuditProblem] = []
+    /// Lieux enregistrés : « 4 créneaux sur 5 correspondent », « 21 nuits ».
+    var facts: [UUID: String] = [:]
+}
 
 @MainActor
 @Observable
@@ -9,6 +22,8 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     private(set) var candidates: [DiscoveredPlace] = []
     private(set) var error: String?
     private(set) var confirmationError: String?
+    /// Lieu créé par la dernière confirmation, nil si un lieu enregistré couvrait déjà l'arrêt.
+    private(set) var confirmedPlaceUID: UUID?
     private(set) var isMonitoring = false
     private(set) var hasPreciseLocation = false
     private(set) var canMonitorVisits = false
@@ -19,6 +34,12 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored let kindStore: PlaceKindStore
     private var pending: [PendingPlaceVisit] = []
     @ObservationIgnored private var lookups: Set<UUID> = []
+    /// Passages dans les lieux enregistrés.
+    private var known: PlaceIdentityHistory = PlaceIdentityHistory()
+    @ObservationIgnored private var bundledBreaks: [SchoolBreak]? = nil
+    @ObservationIgnored private var lastInput: ReadingInput? = nil
+    @ObservationIgnored private var lastReading: PlaceReading = PlaceReading()
+    private static let knownKey = "plt.discovery.stops.known.v1"
     private static let key = "plt.discovery.stops.v1"
     private static let pendingKey = "plt.discovery.pending.v1"
 
@@ -34,11 +55,33 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             if let data = defaults.data(forKey: Self.pendingKey) {
                 pending = try JSONDecoder().decode([PendingPlaceVisit].self, from: data)
             }
+            if let data = defaults.data(forKey: Self.knownKey) {
+                known = try JSONDecoder().decode(PlaceIdentityHistory.self, from: data)
+            }
         } catch { self.error = "Lecture de l’historique des lieux impossible." }
         manager.delegate = self
+        #if canImport(UIKit)
+        NotificationCenter.default.addObserver(self, selector: #selector(appDidBecomeActive),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+        #endif
+    }
+
+    #if canImport(UIKit)
+    @objc private func appDidBecomeActive() {
+        sortErrands()
+    }
+    #endif
+
+    /// Un passage éclair dans son propre magasin, hors créneau, devient des courses.
+    func sortErrands(now: Date = Date()) {
+        let changed: [UUID] = SchedulePlaceSessions.sortErrands(context: container.mainContext, defaults: defaults, now: now)
+        #if canImport(UIKit)
+        for uid in changed { NotificationCoordinator.sessionAnswered(uid) }
+        #endif
     }
 
     func refresh() {
+        sortErrands()
         let active = ModuleStore(defaults: defaults).isActive("place_discovery")
         canMonitorVisits = manager.authorizationStatus == .authorizedAlways
         needsPermissionRequest = manager.authorizationStatus == .notDetermined
@@ -119,7 +162,14 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         let stopAccuracy = bestFix?.accuracy ?? accuracy
         do {
             let places = try container.mainContext.fetch(FetchDescriptor<Place>())
-            guard !places.contains(where: { isKnown(stopLatitude, stopLongitude, place: $0) }) else { return }
+            if let place = places.first(where: { isKnown(stopLatitude, stopLongitude, place: $0) }) {
+                known.record(placeID: place.uid, visit: PlaceVisitObservation(arrival: start, departure: departure, accuracy: stopAccuracy),
+                             now: now)
+                known.keepOnly(Set(places.map { (p: Place) -> UUID in return p.uid }))
+                persistKnown()
+                sortErrands(now: now)
+                return
+            }
             var updated = candidates
             PlaceDiscoveryRules.record(in: &updated, latitude: stopLatitude, longitude: stopLongitude,
                                        accuracy: stopAccuracy, arrival: start, departure: departure, now: now)
@@ -131,15 +181,118 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         } catch { self.error = "Lecture des lieux enregistrés impossible." }
     }
 
+    // MARK: Lecture
+
+    /// Tout ce dont dépend une lecture : rien n'est recalculé tant que rien ne change.
+    private struct ReadingInput: Equatable {
+        let candidates: [DiscoveredPlace]
+        let places: [PlaceSnapshot]
+        let schedule: SchedulePlaceContext
+        let memory: PlaceKindMemory
+        let contracts: Set<UUID>
+        let quarter: Int
+    }
+
+    private func snapshots(of places: [Place]) -> [PlaceSnapshot] {
+        return places.map { (p: Place) -> PlaceSnapshot in
+            var copy: PlaceSnapshot = p.snapshot
+            copy.visits = known.merged(with: copy.visits, placeID: p.uid)
+            return copy
+        }
+    }
+
+    /// Heures passées au taf sans créneau prévu, signalées une fois chacune.
+    func unplannedProblems(now: Date = Date()) -> [PlaceAuditProblem] {
+        return SchedulePlaceSessions.unplanned(context: container.mainContext, defaults: defaults, now: now)
+            .compactMap { (s: WorkSession) -> PlaceAuditProblem? in
+                guard let end = s.endDate, let place = s.place else { return nil }
+                let day: String = PlaceFormat.dayLabel(s.startDate, now: now, calendar: s.calendar)
+                let hours: String = "\(Formatting.clock(s.startDate, calendar: s.calendar)) à \(Formatting.clock(end, calendar: s.calendar))"
+                return PlaceAuditProblem(id: "shift-" + s.uid.uuidString,
+                                         message: "\(DonneesText.capitalized(day)), \(hours) à « \(place.name) » : rien dans ton planning.",
+                                         fixTitle: "Ajouter ce créneau", fix: .addShift(sessionID: s.uid), priority: 1)
+            }
+    }
+
+    func schedule(now: Date = Date()) -> SchedulePlaceContext {
+        let breaks: [SchoolBreak] = bundledBreaks ?? SchoolCalendarStore(defaults: defaults).bundledData().breaks
+        bundledBreaks = breaks
+        return SchedulePlaceLoader.load(context: container.mainContext, defaults: defaults, timetable: SchoolTimetableStore.shared.timetable,
+                                        bundledBreaks: breaks, now: now, calendar: Calendar.current)
+    }
+
+    /// Suggestions, avis, points à vérifier et preuves, lus en une fois.
+    func reading(places: [Place], contractPlaceUIDs: Set<UUID> = [], now: Date = Date()) -> PlaceReading {
+        let isActive: Bool = ModuleStore(defaults: defaults).isActive("place_discovery")
+        let input: ReadingInput = ReadingInput(candidates: isActive ? candidates : [], places: snapshots(of: places), schedule: schedule(now: now),
+                                               memory: kindStore.memory, contracts: contractPlaceUIDs,
+                                               quarter: Int(now.timeIntervalSinceReferenceDate / 900))
+        if input == lastInput { return lastReading }
+        let result: PlaceReading = Self.read(input, now: now, calendar: Calendar.current)
+        lastInput = input
+        lastReading = result
+        return result
+    }
+
+    private static func read(_ input: ReadingInput, now: Date, calendar: Calendar) -> PlaceReading {
+        // Un même arrêt est jugé plusieurs fois par le regroupement : on garde l'avis.
+        var own: [DiscoveredPlace: PlaceKindDecision] = [:]
+        func decision(_ c: DiscoveredPlace) -> PlaceKindDecision {
+            if let found = own[c] { return found }
+            let made: PlaceKindDecision = PlaceKindClassifier.ownDecision(of: c, now: now, calendar: calendar, schedule: input.schedule)
+            own[c] = made
+            return made
+        }
+        let leaning: (DiscoveredPlace) -> PlaceType? = { (c: DiscoveredPlace) -> PlaceType? in return decision(c).leaning }
+        let isSure: (DiscoveredPlace) -> Bool = { (c: DiscoveredPlace) -> Bool in return decision(c).isProven }
+
+        var result: PlaceReading = PlaceReading()
+        result.plan = PlaceSuggestionMerge.plan(candidates: input.candidates, places: input.places, now: now, calendar: calendar,
+                                                learnedDistance: input.memory.learnedMergeDistance, leaning: leaning, isSure: isSure)
+        let presence: [UUID: PlaceIdentityOther] = PlaceIdentityRules.presence(candidates: input.candidates, places: input.places,
+                                                                               shifts: input.schedule.shifts, now: now, calendar: calendar)
+        for item in result.plan.suggestions {
+            let suggestion: DiscoveredPlace = item.suggestion
+            let ids: Set<UUID> = Set(suggestion.mergedIDs ?? [suggestion.id])
+            let others: [PlaceIdentityOther] = presence.filter { (entry: (key: UUID, value: PlaceIdentityOther)) -> Bool in
+                return !ids.contains(entry.key)
+            }.map { (entry: (key: UUID, value: PlaceIdentityOther)) -> PlaceIdentityOther in return entry.value }
+            result.decisions[suggestion.id] = PlaceKindClassifier.identify(
+                suggestion, places: input.places, contractPlaceUIDs: input.contracts, memory: input.memory, now: now,
+                calendar: calendar, schedule: input.schedule, others: others)
+        }
+        result.problems = PlaceSuggestionAudit.audit(places: input.places, candidates: input.candidates, now: now, calendar: calendar,
+                                                     learnedDistance: input.memory.learnedMergeDistance, leaning: leaning, isSure: isSure,
+                                                     schedule: input.schedule, chosenTypes: input.memory.chosenTypes(for: input.places))
+        // L'agrandissement a déjà sa carte : pas deux fois la même question.
+        let enlarging: Set<UUID> = Set(result.plan.enlargements.map { (p: PlaceEnlargeProposal) -> UUID in return p.shape.placeID })
+        result.problems.removeAll { (p: PlaceAuditProblem) -> Bool in
+            if case .enlargePlace(let shape, _) = p.fix { return enlarging.contains(shape.placeID) }
+            return false
+        }
+        for place in input.places {
+            let recent: [PlaceVisitObservation] = place.visits.filter { (v: PlaceVisitObservation) -> Bool in
+                return v.arrival >= now.addingTimeInterval(-PlaceDiscoveryRules.history)
+            }
+            if place.type == .taf || place.alsoWorksHere {
+                let match: SchedulePlaceMatch = SchedulePlaceRules.match(visits: recent, context: input.schedule, placeUID: place.id,
+                                                                         now: now, calendar: calendar)
+                if match.matched > 0 { result.facts[place.id] = SchedulePlaceRules.shiftsText(match) }
+            } else if place.type == .cours {
+                let match: SchedulePlaceMatch = SchedulePlaceRules.classMatch(visits: recent, context: input.schedule, now: now,
+                                                                              calendar: calendar)
+                if match.matched > 0 { result.facts[place.id] = SchedulePlaceRules.classesText(match) }
+            } else if place.type == .domicile, let seen = presence[place.id], !seen.nights.isEmpty {
+                let count: Int = seen.nights.count
+                result.facts[place.id] = count > 1 ? "\(count) nuits en 45 jours" : "1 nuit en 45 jours"
+            }
+        }
+        return result
+    }
+
     /// Plan complet : suggestions regroupées (deux bâtiments voisins = une seule suggestion), propositions d'agrandir un lieu existant.
     func suggestionPlan(excluding places: [Place], now: Date = Date()) -> PlaceSuggestionPlan {
-        let calendar: Calendar = Calendar.current
-        let snapshots: [PlaceSnapshot] = places.map { (p: Place) -> PlaceSnapshot in return p.snapshot }
-        return PlaceSuggestionMerge.plan(candidates: candidates, places: snapshots, now: now, calendar: calendar,
-                                         learnedDistance: kindStore.memory.learnedMergeDistance,
-                                         leaning: { (c: DiscoveredPlace) -> PlaceType? in
-                                             return PlaceKindClassifier.leaning(of: c, now: now, calendar: calendar)
-                                         })
+        return reading(places: places, now: now).plan
     }
 
     func suggestions(excluding places: [Place], now: Date = Date()) -> [DiscoveredPlace] {
@@ -166,9 +319,10 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     /// Identification (type probable, question ou affirmation) d'une suggestion.
     func identification(for suggestion: DiscoveredPlace, places: [Place], contractPlaceUIDs: Set<UUID>,
                         now: Date = Date()) -> PlaceKindDecision {
-        let snapshots: [PlaceSnapshot] = places.map { (p: Place) -> PlaceSnapshot in return p.snapshot }
-        return PlaceKindClassifier.identify(suggestion, places: snapshots, contractPlaceUIDs: contractPlaceUIDs,
-                                            memory: kindStore.memory, now: now, calendar: Calendar.current)
+        let read: PlaceReading = reading(places: places, contractPlaceUIDs: contractPlaceUIDs, now: now)
+        if let known = read.decisions[suggestion.id] { return known }
+        return PlaceKindClassifier.identify(suggestion, places: snapshots(of: places), contractPlaceUIDs: contractPlaceUIDs,
+                                            memory: kindStore.memory, now: now, calendar: Calendar.current, schedule: schedule(now: now))
     }
 
     /// Refus d'une suggestion : tous ses arrêts sont ignorés, et l'app retient ce qu'elle proposait.
@@ -183,10 +337,23 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         let now: Date = Date()
         let calendar: Calendar = Calendar.current
         let decision: PlaceKindDecision = PlaceKindClassifier.identify(suggestion, places: [], contractPlaceUIDs: [],
-                                                                       memory: kindStore.memory, now: now, calendar: calendar)
-        kindStore.recordRefusal(key: "suggestion-" + suggestion.id.uuidString, latitude: suggestion.latitude,
+                                                                       memory: kindStore.memory, now: now, calendar: calendar,
+                                                                       schedule: schedule(now: now))
+        kindStore.recordRefusal(key: Self.lessonKey(suggestion), latitude: suggestion.latitude,
                                 longitude: suggestion.longitude, suggested: decision.leaning,
                                 patternKey: decision.patternKey, now: now)
+    }
+
+    /// Annule un refus ou une confirmation : les arrêts reviennent, la réponse n'apprend plus rien.
+    func restore(_ suggestion: DiscoveredPlace, previousLesson: PlaceKindLesson?) {
+        let ids: Set<UUID> = Set(suggestion.mergedIDs ?? [suggestion.id])
+        for index in candidates.indices where ids.contains(candidates[index].id) { candidates[index].dismissed = false }
+        persist()
+        kindStore.restore(previousLesson, key: Self.lessonKey(suggestion))
+    }
+
+    static func lessonKey(_ suggestion: DiscoveredPlace) -> String {
+        return "suggestion-" + suggestion.id.uuidString
     }
 
     /// Marque des arrêts comme traités sans rien apprendre (lieu agrandi, couvert).
@@ -199,14 +366,21 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         if changed { persist() }
     }
 
+    /// Annulation d'un agrandissement ou d'un déplacement : les arrêts redeviennent des suggestions.
+    func markActive(_ ids: [UUID]) {
+        for index in candidates.indices where ids.contains(candidates[index].id) { candidates[index].dismissed = false }
+        persist()
+    }
+
     /// Fusionne pour de bon les arrêts en double dans l'historique (un seul arrêt par groupe). Renvoie le nombre d'arrêts retirés.
     @discardableResult
     func consolidateDuplicates(now: Date = Date()) -> Int {
         let calendar: Calendar = Calendar.current
+        let planned: SchedulePlaceContext = schedule(now: now)
         let groups: [[DiscoveredPlace]] = PlaceSuggestionMerge.group(
             candidates, learnedDistance: kindStore.memory.learnedMergeDistance,
             leaning: { (c: DiscoveredPlace) -> PlaceType? in
-                return PlaceKindClassifier.leaning(of: c, now: now, calendar: calendar)
+                return PlaceKindClassifier.leaning(of: c, now: now, calendar: calendar, schedule: planned)
             })
         var rebuilt: [DiscoveredPlace] = []
         var removed: Int = 0
@@ -282,6 +456,8 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     func clearHistory() {
         candidates.removeAll()
         pending.removeAll()
+        known = PlaceIdentityHistory()
+        defaults.removeObject(forKey: Self.knownKey)
         error = nil
         confirmationError = nil
         defaults.removeObject(forKey: Self.key)
@@ -290,6 +466,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
 
     func confirm(_ candidate: DiscoveredPlace, type: PlaceType, name: String, alsoWorksHere: Bool = false) -> Bool {
         confirmationError = nil
+        confirmedPlaceUID = nil
         guard candidates.contains(where: { $0.id == candidate.id }) else {
             confirmationError = "Ce lieu n’est plus dans les suggestions."
             return false
@@ -300,16 +477,19 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         let context = container.mainContext
         do {
             let places = try context.fetch(FetchDescriptor<Place>())
-            let snapshots: [PlaceSnapshot] = places.map { (p: Place) -> PlaceSnapshot in return p.snapshot }
+            let snapshots: [PlaceSnapshot] = self.snapshots(of: places)
             let assessment: PlaceOverlapAssessment = PlaceSuggestionMerge.assess(
-                latitude: merged.latitude, longitude: merged.longitude, radius: radius, leaning: nil,
-                accuracy: PlaceSuggestionMerge.accuracy(of: merged), places: snapshots)
+                latitude: merged.latitude, longitude: merged.longitude, radius: radius, leaning: type,
+                accuracy: PlaceSuggestionMerge.accuracy(of: merged), places: snapshots, isSure: true)
             if assessment == .covered {
                 markHandled(memberIDs)
                 return true
             }
             let cleaned = PlaceRules.cleanedName(name)
-            let finalName = cleaned.isEmpty ? (merged.context?.name ?? type.title) : cleaned
+            // Sans nom saisi, un nom libre : jamais une erreur « nom déjà pris » que personne n'a tapé.
+            let finalName = cleaned.isEmpty
+                ? PlaceIdentityRules.freeName(merged.context?.name ?? type.title, address: merged.context?.address, existing: places.map(\.name))
+                : cleaned
             if let issue = PlaceRules.nameIssue(finalName, existingNames: places.map(\.name)) {
                 confirmationError = issue.message
                 return false
@@ -327,8 +507,13 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             let now: Date = Date()
             let decision: PlaceKindDecision = PlaceKindClassifier.identify(
                 merged, places: snapshots, contractPlaceUIDs: [], memory: kindStore.memory,
-                now: now, calendar: Calendar.current)
-            kindStore.recordChoice(key: "suggestion-" + candidate.id.uuidString, latitude: merged.latitude,
+                now: now, calendar: Calendar.current, schedule: schedule(now: now))
+            // Les passages déjà vus servent encore : nuits au domicile, présence au taf.
+            for visit in observations(for: merged, now: now) { known.record(placeID: place.uid, visit: visit, now: now) }
+            persistKnown()
+            if type == .taf && merged.context?.category == .courses { SchedulePlaceSessions.rememberShop(place.uid, defaults: defaults) }
+            confirmedPlaceUID = place.uid
+            kindStore.recordChoice(key: Self.lessonKey(candidate), latitude: merged.latitude,
                                    longitude: merged.longitude, chosen: type, suggested: decision.leaning,
                                    patternKey: decision.patternKey, now: now)
             markHandled(memberIDs)
@@ -348,6 +533,10 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     private func persist() {
         do { defaults.set(try JSONEncoder().encode(candidates), forKey: Self.key) }
         catch { self.error = "Enregistrement des suggestions impossible." }
+    }
+
+    private func persistKnown() {
+        if let data = try? JSONEncoder().encode(known) { defaults.set(data, forKey: Self.knownKey) }
     }
 
     private func persistPending() {

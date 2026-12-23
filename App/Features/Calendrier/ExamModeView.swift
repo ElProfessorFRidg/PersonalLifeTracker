@@ -156,7 +156,12 @@ struct ExamPeriodSheet: View {
         _startDay = State(initialValue: initial?.startDay ?? today)
         _endDay = State(initialValue: initial?.endDay ?? weekLater)
         _exams = State(initialValue: initial?.exams ?? [])
-        _newStart = State(initialValue: initial?.startDay ?? today)
+        _newStart = State(initialValue: ExamPeriodSheet.morning(of: initial?.startDay ?? today))
+    }
+
+    /// Une épreuve commence plutôt à 8 h qu'à minuit.
+    private static func morning(of day: Date) -> Date {
+        return Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: day) ?? day
     }
 
     private var isValid: Bool {
@@ -170,7 +175,7 @@ struct ExamPeriodSheet: View {
                     .textFieldStyle(.plt)
                 DatePicker("Premier jour", selection: $startDay, displayedComponents: [.date])
                     .frame(minHeight: 44)
-                DatePicker("Dernier jour", selection: $endDay, displayedComponents: [.date])
+                DatePicker("Dernier jour", selection: $endDay, in: startDay..., displayedComponents: [.date])
                     .frame(minHeight: 44)
             }
             if !isValid {
@@ -189,6 +194,10 @@ struct ExamPeriodSheet: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .onChange(of: startDay) {
+            if endDay < startDay { endDay = startDay }
+            if newTitle.isEmpty && exams.isEmpty { newStart = ExamPeriodSheet.morning(of: startDay) }
+        }
         .confirmationDialog("Retirer la période ?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Retirer", role: .destructive) {
                 onSave(nil)
@@ -202,7 +211,8 @@ struct ExamPeriodSheet: View {
 
     private func examRow(_ exam: ExamEntry) -> some View {
         HStack(spacing: Theme.Spacing.s) {
-            PLTRow(title: exam.title.isEmpty ? "Épreuve" : exam.title, subtitle: describe(exam), showsSeparator: false)
+            PLTRow(title: exam.title.isEmpty ? "Épreuve" : exam.title, subtitle: describe(exam), showsSeparator: false,
+                   action: { edit(exam) })
             Button {
                 exams.removeAll(where: { $0.id == exam.id })
             } label: {
@@ -237,6 +247,14 @@ struct ExamPeriodSheet: View {
         return "\(CalendrierFormat.shortDay(exam.start, calendar: cal)) à \(Formatting.clock(exam.start, calendar: cal))"
     }
 
+    /// Reprend l'épreuve dans la saisie du dessous. Celle qui y était déjà tapée est gardée.
+    private func edit(_ exam: ExamEntry) {
+        addExam()
+        exams.removeAll(where: { $0.id == exam.id })
+        newTitle = exam.title.isEmpty ? "Épreuve" : exam.title
+        newStart = exam.start
+    }
+
     private func addExam() {
         let name: String = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.isEmpty { return }
@@ -246,6 +264,7 @@ struct ExamPeriodSheet: View {
 
     private func save() {
         let cal: Calendar = Calendar.current
+        addExam()
         let period = ExamPeriod(title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                                 startDay: cal.startOfDay(for: startDay),
                                 endDay: cal.startOfDay(for: endDay),

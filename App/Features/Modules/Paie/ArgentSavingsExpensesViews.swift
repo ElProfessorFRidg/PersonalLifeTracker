@@ -23,6 +23,8 @@ private struct ArgentSavingsBody: View {
     @State private var date: Date = Date()
     @State private var toDelete: ArgentGoal? = nil
     @State private var isAdding: Bool = false
+    /// Objectif en cours de correction dans le formulaire, nil pour un nouveau.
+    @State private var editing: String? = nil
     /// Objectif dont le champ « mettre de côté » est ouvert.
     @State private var savingTo: String? = nil
 
@@ -76,12 +78,10 @@ private struct ArgentSavingsBody: View {
             HStack {
                 Text(goal.name).font(.headline)
                 Spacer()
-                Button {
-                    toDelete = goal
-                } label: {
-                    Image(systemName: "trash").frame(width: 44, height: 44)
+                CTRowMenu(goal.name) {
+                    Button("Modifier") { edit(goal) }
+                    Button("Supprimer", role: .destructive) { toDelete = goal }
                 }
-                .accessibilityLabel("Supprimer \(goal.name)")
             }
             PLTGauge(done: Double(goal.savedCents), target: Double(max(1, goal.targetCents)),
                      summary: money.text(goal.savedCents) + " sur " + money.text(goal.targetCents))
@@ -111,7 +111,7 @@ private struct ArgentSavingsBody: View {
     }
 
     private var addCard: some View {
-        CTAddForm("Nouvel objectif", isOpen: $isAdding) {
+        CTAddForm(editing == nil ? "Nouvel objectif" : "Modifier l'objectif", isOpen: $isAdding) {
             ArgentField(label: "Nom", text: $name, keyboard: .default)
             ArgentField(label: "Montant visé", text: $targetText)
             ArgentField(label: "Mis de côté par mois", text: $monthlyText)
@@ -119,20 +119,42 @@ private struct ArgentSavingsBody: View {
             if hasDate {
                 DatePicker("Date cible", selection: $date, displayedComponents: .date).frame(minHeight: 44)
             }
-            Button("Ajouter l'objectif") { create() }
+            Button(editing == nil ? "Ajouter l'objectif" : "Enregistrer") { create() }
                 .buttonStyle(.pltPrimary)
                 .disabled(name.isEmpty || (ArgentParse.cents(targetText) ?? 0) <= 0)
         }
+        .onChange(of: isAdding) { if !isAdding { clear() } }
     }
 
-    private func create() {
-        guard let target = ArgentParse.cents(targetText), target > 0 else { return }
-        data.goals.append(ArgentGoal(name: name, targetCents: target, monthlyCents: ArgentParse.cents(monthlyText) ?? 0,
-                                     targetDate: hasDate ? date : nil))
+    private func edit(_ goal: ArgentGoal) {
+        name = goal.name
+        targetText = ArgentParse.text(cents: goal.targetCents)
+        monthlyText = goal.monthlyCents > 0 ? ArgentParse.text(cents: goal.monthlyCents) : ""
+        hasDate = goal.targetDate != nil
+        date = goal.targetDate ?? Date()
+        editing = goal.id
+        isAdding = true
+    }
+
+    private func clear() {
         name = ""
         targetText = ""
         monthlyText = ""
         hasDate = false
+        editing = nil
+    }
+
+    private func create() {
+        guard let target = ArgentParse.cents(targetText), target > 0 else { return }
+        let monthly: Int = ArgentParse.cents(monthlyText) ?? 0
+        if let i = data.goals.firstIndex(where: { $0.id == editing }) {
+            data.goals[i].name = name
+            data.goals[i].targetCents = target
+            data.goals[i].monthlyCents = monthly
+            data.goals[i].targetDate = hasDate ? date : nil
+        } else {
+            data.goals.append(ArgentGoal(name: name, targetCents: target, monthlyCents: monthly, targetDate: hasDate ? date : nil))
+        }
         isAdding = false
         save()
     }
@@ -164,6 +186,8 @@ private struct ArgentExpensesBody: View {
     @State private var reimbursable: Bool = false
     @State private var toDelete: ArgentExpense? = nil
     @State private var isAdding: Bool = false
+    /// Frais en cours de correction dans le formulaire, nil pour un nouveau.
+    @State private var editing: String? = nil
     @State private var addsCategory: Bool = false
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
@@ -191,7 +215,7 @@ private struct ArgentExpensesBody: View {
     }
 
     private var addCard: some View {
-        CTAddForm("Noter un frais", isOpen: $isAdding) {
+        CTAddForm(editing == nil ? "Noter un frais" : "Modifier le frais", isOpen: $isAdding) {
             ArgentField(label: "Montant", text: $amountText)
             PLTPickerRow("Catégorie", selection: $category) {
                 ForEach(data.categories, id: \.self) { (c: String) in
@@ -205,6 +229,22 @@ private struct ArgentExpensesBody: View {
                 .buttonStyle(.pltPrimary)
                 .disabled((ArgentParse.cents(amountText) ?? 0) <= 0)
         }
+        .onChange(of: isAdding) {
+            if isAdding { return }
+            amountText = ""
+            reimbursable = false
+            date = Date()
+            editing = nil
+        }
+    }
+
+    private func edit(_ e: ArgentExpense) {
+        amountText = ArgentParse.text(cents: e.cents)
+        category = e.category
+        date = e.date
+        reimbursable = e.reimbursable
+        editing = e.id
+        isAdding = true
     }
 
     @ViewBuilder
@@ -262,8 +302,12 @@ private struct ArgentExpensesBody: View {
                    showsSeparator: !isLast)
             CTRowMenu(e.category) {
                 if e.reimbursable && e.reimbursedCents < e.cents {
-                    Button("Marquer remboursé") { markReimbursed(e) }
+                    Button("Marquer remboursé") { setReimbursed(e, cents: e.cents) }
                 }
+                if e.reimbursedCents > 0 {
+                    Button("Pas encore remboursé") { setReimbursed(e, cents: 0) }
+                }
+                Button("Modifier") { edit(e) }
                 Button("Supprimer", role: .destructive) { toDelete = e }
             }
         }
@@ -277,16 +321,23 @@ private struct ArgentExpensesBody: View {
         }
     }
 
-    private func markReimbursed(_ e: ArgentExpense) {
+    private func setReimbursed(_ e: ArgentExpense, cents: Int) {
         guard let i = data.expenses.firstIndex(where: { $0.id == e.id }) else { return }
-        data.expenses[i].reimbursedCents = e.cents
+        data.expenses[i].reimbursedCents = cents
         save()
     }
 
     private func create() {
         guard let cents = ArgentParse.cents(amountText), cents > 0 else { return }
-        data.expenses.append(ArgentExpense(date: date, cents: cents, category: category, reimbursable: reimbursable))
-        amountText = ""
+        if let i = data.expenses.firstIndex(where: { $0.id == editing }) {
+            data.expenses[i].date = date
+            data.expenses[i].cents = cents
+            data.expenses[i].category = category
+            data.expenses[i].reimbursable = reimbursable
+            data.expenses[i].reimbursedCents = reimbursable ? min(cents, data.expenses[i].reimbursedCents) : 0
+        } else {
+            data.expenses.append(ArgentExpense(date: date, cents: cents, category: category, reimbursable: reimbursable))
+        }
         isAdding = false
         save()
     }

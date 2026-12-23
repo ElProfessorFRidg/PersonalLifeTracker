@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// Le mois de paie d'un contrat, calculé une fois et partagé par Stats et Paie.
 struct PaieMois {
@@ -10,12 +11,10 @@ struct PaieMois {
     /// Net avec les créneaux encore prévus, nil sans planning.
     var projectedNetCents: Int? { return curve.projectedCents.last }
 
-    /// Contrat suivi par défaut : le plus récent encore en cours, sinon le premier. `contracts` : du plus récent au plus ancien.
+    /// Contrat suivi par défaut, le même que dans les fonctions Argent.
     static func defaultContract(_ contracts: [Contract], today: Date) -> Contract? {
-        return contracts.first(where: { (c: Contract) -> Bool in
-            guard let end = c.endDate else { return true }
-            return end >= today
-        }) ?? contracts.first
+        let spans: [ContractSpan] = contracts.map { (c: Contract) -> ContractSpan in ContractSpan(id: c.uid, start: c.startDate, end: c.endDate) }
+        return ContractRules.followedIndex(in: spans, at: today, calendar: Calendar.current).map { contracts[$0] }
     }
 
     /// Deux calculs au plus : le mois réel, et le même avec le planning si le mois est en cours.
@@ -44,12 +43,17 @@ struct PaieMois {
         return PaieMois(contract: contract, context: context, detail: real, curve: curve)
     }
 
-    /// Créneaux de taf à venir de cet employeur, ou sans employeur précisé.
+    /// Créneaux de taf à venir de cet employeur, ou sans employeur précisé, hors jours sans paie (maladie, sans solde).
     private static func planned(_ shifts: [PlannedShift], contract: Contract, now: Date) -> [PaySessionInput] {
         let employerUID: UUID? = contract.employer?.uid
+        let entries: [LeaveEntry] = (try? contract.modelContext?.fetch(FetchDescriptor<LeaveEntry>())) ?? []
+        let away: [LeaveFact] = ArgentJob.withoutPay(entries.map { (l: LeaveEntry) -> LeaveFact in
+            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
+        })
         return shifts
             .filter { (s: PlannedShift) -> Bool in
-                s.activity == .work && s.start > now && (s.employerUID == nil || s.employerUID == employerUID)
+                s.activity == .work && s.start > now && s.end > s.start && (s.employerUID == nil || s.employerUID == employerUID)
+                    && !PlanningWeekRules.isOnLeave(ShiftFact(start: s.start, end: s.end, employerID: s.employerUID), leaves: away, calendar: Calendar.current)
             }
             .map { (s: PlannedShift) -> PaySessionInput in
                 PaySessionInput(id: s.uid, start: s.start, end: s.end, isConfirmed: true)

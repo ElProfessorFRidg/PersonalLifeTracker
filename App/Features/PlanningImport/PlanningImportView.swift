@@ -26,8 +26,12 @@ struct PlanningImportView: View {
     @State private var messageWeek: Date
     @State private var acceptedSkippedLines = false
 
-    init(week: Date = Date()) {
+    /// Pages reçues d'une autre app, lues dès l'ouverture. Une seule fois.
+    @State private var received: [UIImage]
+
+    init(week: Date = Date(), pages: [UIImage] = []) {
         _messageWeek = State(initialValue: week)
+        _received = State(initialValue: pages)
     }
 
     var body: some View {
@@ -44,11 +48,16 @@ struct PlanningImportView: View {
                 importSources
             case .result:
                 review
-            case .saved(let count, let skipped):
-                saved(count: count, skipped: skipped)
+            case .saved(let count, let skipped, let confirmed):
+                saved(count: count, skipped: skipped, confirmed: confirmed)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .onAppear {
+            if received.isEmpty { return }
+            enqueue(received.map { PlanningImportSource.image($0) })
+            received = []
+        }
         .onChange(of: startText) { (_: String, _: String) in recheckEdit() }
         .onChange(of: endText) { (_: String, _: String) in recheckEdit() }
         .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.image, .pdf]) { result in
@@ -93,13 +102,17 @@ struct PlanningImportView: View {
         }
     }
 
-    private func saved(count: Int, skipped: Int) -> some View {
+    private func saved(count: Int, skipped: Int, confirmed: Int) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Label("Planning enregistré", systemImage: "checkmark.circle.fill")
                 .font(.headline)
                 .foregroundStyle(palette.success)
             PLTHeroFigure("\(count)", suffix: count > 1 ? "créneaux ajoutés" : "créneau ajouté")
                 .foregroundStyle(palette.textPrimary)
+            if confirmed > 0 {
+                Text(confirmed > 1 ? "\(confirmed) sessions passées confirmées" : "1 session passée confirmée")
+                    .foregroundStyle(palette.textPrimary)
+            }
             if skipped > 0 {
                 Text("\(PlanningImportFormat.shiftCount(skipped)) déjà dans ton planning")
                     .foregroundStyle(palette.textSecondary)
@@ -202,6 +215,7 @@ struct PlanningImportView: View {
             if canScan {
                 PLTRow(symbol: "doc.viewfinder", title: "Scanner le planning", showsChevron: true) { showsScanner = true }
             }
+            pasteImageRow
             PLTRow(symbol: "folder", title: "Choisir dans Fichiers", showsChevron: true,
                    showsSeparator: !modules.isActive("planning_text")) { showsFiles = true }
             if !modules.isActive("planning_text") {
@@ -212,6 +226,29 @@ struct PlanningImportView: View {
         }
         .disabled(isLoadingSource)
         if modules.isActive("planning_text") { pasteCard }
+    }
+
+    /// Capture copiée : le bouton d'iOS ne demande pas d'autorisation et reste grisé s'il n'y a rien à coller.
+    private var pasteImageRow: some View {
+        PLTRow(symbol: "doc.on.clipboard", title: "Capture copiée")
+            .overlay(alignment: .trailing) {
+                PasteButton(supportedContentTypes: [.image]) { (providers: [NSItemProvider]) in paste(providers) }
+                    .buttonBorderShape(.capsule)
+                    .padding(.trailing, Theme.Spacing.m)
+            }
+    }
+
+    private func paste(_ providers: [NSItemProvider]) {
+        Task { @MainActor in
+            var images: [UIImage] = []
+            for provider in providers.prefix(PlanningImportQueue.limit) {
+                let data: Data? = await withCheckedContinuation { (done: CheckedContinuation<Data?, Never>) in
+                    _ = provider.loadDataRepresentation(for: .image) { (data: Data?, _: (any Error)?) in done.resume(returning: data) }
+                }
+                if let image = data.flatMap({ UIImage(data: $0) }) { images.append(image) }
+            }
+            enqueue(images.map { PlanningImportSource.image($0) })
+        }
     }
 
     private var pasteCard: some View {
@@ -301,7 +338,11 @@ struct PlanningImportView: View {
         if let parse = model.parse {
             PLTCard {
                 if !parse.rowNames.isEmpty && parse.rowNames != [""] { rowMenu(parse.rowNames) }
-                if let weekStart = parse.weekStart {
+                if let weekStart = parse.weekStart, !parse.datesGuessed {
+                    Text("Semaine du \(PlanningImportFormat.shortDay(weekStart))")
+                        .font(.headline)
+                        .foregroundStyle(palette.textPrimary)
+                } else if let weekStart = parse.weekStart {
                     DOPeriodNav(title: "Semaine du \(PlanningImportFormat.shortDay(weekStart))", previousLabel: "Semaine précédente",
                                 nextLabel: "Semaine suivante") { (delta: Int) in
                         changeWeek(by: delta)

@@ -43,14 +43,25 @@ enum PaieData {
     }
 
     static func rateEntries(contract: Contract, payRates: [PayRate]) -> [PayRateEntry] {
-        var list: [PayRateEntry] = []
-        for r in payRates where r.contractUID == contract.uid {
-            list.append(PayRateEntry(effectiveDate: r.effectiveDate, hourlyGross: PayMath.decimal(r.hourlyGross)))
+        let dated: [PayRateEntry] = payRates.filter { $0.contractUID == contract.uid }.map { (r: PayRate) -> PayRateEntry in
+            PayRateEntry(effectiveDate: r.effectiveDate, hourlyGross: PayMath.decimal(r.hourlyGross))
         }
-        if list.isEmpty, let rate = contract.hourlyGrossRate, rate > 0 {
-            list.append(PayRateEntry(effectiveDate: contract.startDate, hourlyGross: PayMath.decimal(rate)))
+        return PayRateRules.entries(dated: dated, contractRate: contract.hourlyGrossRate, contractStart: contract.startDate, calendar: Calendar.current)
+    }
+
+    /// Première session du mois à confirmer ou à choisir, pour ouvrir sa semaine.
+    static func firstToReview(_ sessions: [WorkSession], monthStart: Date, calendar: Calendar) -> Date? {
+        let end: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
+        let waiting: [WorkSession] = sessions.filter { (s: WorkSession) -> Bool in
+            guard s.activity == .work, let finish = s.endDate else { return false }
+            return s.startDate < end && finish > monthStart && WeeklyReviewView.needsReview(s)
         }
-        return list
+        return waiting.map { $0.startDate }.min()
+    }
+
+    /// Taux d'aujourd'hui, le même dans Emploi, Paie et Taux horaires.
+    static func currentRate(contract: Contract, payRates: [PayRate]) -> PayRateEntry? {
+        return PayRateRules.current(rateEntries(contract: contract, payRates: payRates), on: Date(), calendar: Calendar.current)
     }
 }
 

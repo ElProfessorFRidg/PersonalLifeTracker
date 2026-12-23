@@ -10,7 +10,7 @@ struct DemarrerRequest: Identifiable {
     var earliest: Date = Date.distantPast
 }
 
-/// Feuille "Démarrer" : choix de l'activité (Taf ou Cours) et d'un lieu facultatif, puis démarrage manuel.
+/// Feuille "Démarrer" : activité (Taf ou Cours), lieu facultatif et heure de début, puis démarrage manuel.
 /// Porte sa propre NavigationStack et un bouton Fermer.
 struct DemarrerSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -22,6 +22,9 @@ struct DemarrerSheet: View {
     @State private var activity: ActivityType
     @State private var placeUID: UUID?
     @State private var start: Date
+    /// Heure de début touchée ou proposée. Faux : c'est l'instant du toucher sur Démarrer.
+    @State private var isStartChosen: Bool
+    @State private var hasPrefilled: Bool = false
     @State private var errorMessage: String?
 
     private let request: DemarrerRequest
@@ -38,6 +41,7 @@ struct DemarrerSheet: View {
             _placeUID = State(initialValue: DemarrerSheet.initialPlaceUID())
         }
         _start = State(initialValue: request.start ?? Date())
+        _isStartChosen = State(initialValue: request.start != nil)
     }
 
     private static let choices: [ActivityType] = [.work, .education]
@@ -65,7 +69,21 @@ struct DemarrerSheet: View {
     }
 
     private var matchingPlaces: [Place] {
-        return places.filter { $0.type.defaultActivity == activity }
+        return places.filter { (p: Place) -> Bool in
+            StartRules.accepts(type: p.type, alsoWorksHere: p.alsoWorksHere, activity: activity)
+        }
+    }
+
+    /// Lieu proposé pour l'activité choisie : le dernier utilisé s'il existe encore, sinon le seul possible.
+    private func suggestPlace() {
+        placeUID = StartRules.place(last: placeUID ?? LastStartStore().placeUID, candidates: matchingPlaces.map { $0.uid })
+    }
+
+    private var startBinding: Binding<Date> {
+        return Binding<Date>(get: { return start }, set: { (date: Date) in
+            start = date
+            isStartChosen = true
+        })
     }
 
     var body: some View {
@@ -91,12 +109,10 @@ struct DemarrerSheet: View {
 
                 if !matchingPlaces.isEmpty { placeSection }
 
-                if request.start != nil {
-                    PLTCard {
-                        DatePicker("Début", selection: $start, in: min(request.earliest, opened)...opened,
-                                   displayedComponents: [.date, .hourAndMinute])
-                            .frame(minHeight: 44)
-                    }
+                PLTCard {
+                    DatePicker("Début", selection: startBinding, in: min(request.earliest, opened)...opened,
+                               displayedComponents: [.date, .hourAndMinute])
+                        .frame(minHeight: 44)
                 }
 
                 if let message = errorMessage {
@@ -116,8 +132,13 @@ struct DemarrerSheet: View {
                     Button("Fermer") { dismiss() }
                 }
             }
-            .onChange(of: activity) {
-                placeUID = nil
+            .onChange(of: activity) { suggestPlace() }
+            .onAppear {
+                if hasPrefilled { return }
+                hasPrefilled = true
+                // « Aucun lieu » choisi la dernière fois reste « Aucun lieu ».
+                let wasWithoutPlace: Bool = request.activity == nil && LastStartStore().activity == activity && LastStartStore().placeUID == nil
+                if !wasWithoutPlace { suggestPlace() }
             }
         }
         .presentationDetents([.medium, .large])
@@ -163,7 +184,8 @@ struct DemarrerSheet: View {
     }
 
     private func begin(activity: ActivityType, place: Place?) {
-        let date: Date = request.start == nil ? Date() : min(start, Date())
+        guard SessionControls.acceptsTap() else { return }
+        let date: Date = isStartChosen ? min(start, Date()) : Date()
         SessionControls.start(activity: activity, place: place, at: date, context: context, undo: undoCenter) { (message: String?) in
             errorMessage = message
             if message == nil { dismiss() }

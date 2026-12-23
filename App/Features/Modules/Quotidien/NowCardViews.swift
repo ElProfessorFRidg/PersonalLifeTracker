@@ -44,20 +44,12 @@ enum NowCardText {
     }
 }
 
-/// Feuilles ouvertes par la carte Maintenant.
+/// Feuille « Pourquoi cette carte ? » de la carte Maintenant.
 struct AccueilNowSheets: ViewModifier {
-    @Binding var showAddPlace: Bool
-    @Binding var showWaiting: Bool
     @Binding var whySession: WorkSession?
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $showAddPlace) {
-                LieuAjoutView()
-            }
-            .sheet(isPresented: $showWaiting) {
-                NowWaitingSheet()
-            }
             .sheet(item: $whySession) { (session: WorkSession) in
                 NowWhySheet(session: session)
             }
@@ -80,14 +72,6 @@ private struct NowWhySheet: View {
                 PLTRow(title: "Si tu l'ignores",
                        subtitle: "Je te la repropose plus tard, moins souvent.", showsSeparator: false)
             }
-        }
-    }
-}
-
-private struct NowWaitingSheet: View {
-    var body: some View {
-        ToolSheet("À confirmer", close: "Fermer") {
-            NowWaitingList()
         }
     }
 }

@@ -1,14 +1,112 @@
 import Foundation
 
-/// Les sept étapes de l'onboarding, dans l'ordre (design/SCREENS.md).
-enum OnboardingStep: Int, CaseIterable, Equatable {
-    case welcome = 0
-    case modules = 1
-    case location = 2
-    case notifications = 3
-    case photos = 4
-    case firstPlace = 5
-    case ready = 6
+/// Les étapes de l'onboarding, dans l'ordre. Le nom est enregistré : ne pas le changer.
+enum OnboardingStep: String, CaseIterable, Codable, Hashable {
+    case welcome
+    case modules
+    case location
+    case places
+    case planningName
+    case notifications
+    case ready
+}
+
+/// Les trois lieux qui rendent la détection fiable.
+enum OnboardingPlaceSlot: String, CaseIterable, Codable, Hashable, Identifiable {
+    case home
+    case work
+    case school
+
+    var id: String { return rawValue }
+
+    var type: PlaceType {
+        switch self {
+        case .home: return .domicile
+        case .work: return .taf
+        case .school: return .cours
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .home: return "Domicile"
+        case .work: return "Taf"
+        case .school: return "Cours"
+        }
+    }
+
+    var question: String {
+        switch self {
+        case .home: return "Tu habites où ?"
+        case .work: return "Tu bosses où ?"
+        case .school: return "Tu as cours où ?"
+        }
+    }
+
+    /// Nom donné quand l'adresse n'en a pas.
+    var defaultName: String {
+        switch self {
+        case .home: return "Domicile"
+        case .work: return "Mon taf"
+        case .school: return "Mes cours"
+        }
+    }
+
+    /// Un commerce où tu travailles aussi compte comme lieu de taf.
+    func matches(type placeType: PlaceType, alsoWorksHere: Bool) -> Bool {
+        if placeType == type { return true }
+        return self == .work && placeType == .courses && alsoWorksHere
+    }
+}
+
+/// Un écran de l'onboarding, posé sur la pile de navigation.
+struct OnboardingRoute: Codable, Hashable {
+    let step: OnboardingStep
+    /// Ouvert depuis le récap : « Continuer » y revient au lieu de refaire la suite.
+    var isDetour: Bool = false
+    /// Fiche d'un des trois lieux, ouverte depuis l'étape des lieux.
+    var place: OnboardingPlaceSlot? = nil
+
+    static let start: OnboardingRoute = OnboardingRoute(step: .welcome)
+}
+
+/// Ce que montre l'écran de la localisation. Seuls `ask` et `askAlways` ouvrent une fenêtre du système, au toucher du bouton.
+enum LocationStage: Equatable {
+    case ask
+    case askAlways
+    /// « Pendant l'utilisation », et iOS ne montrera plus sa fenêtre : tout se passe dans Réglages.
+    case limited
+    case refused
+    /// « Toujours », mais sans la position exacte.
+    case approximate
+    case ready
+}
+
+/// Suit une fenêtre du système : elle est finie quand l'autorisation change, quand elle se ferme, ou si iOS n'a rien montré.
+struct PromptWatcher: Equatable {
+    static let stepSeconds: Double = 0.2
+    /// Sans fenêtre au bout de 2 s, il n'y en aura pas.
+    static let patience: Int = 10
+
+    private var wasShown: Bool = false
+    private var quietSteps: Int = 0
+    private var closedSteps: Int = 0
+
+    /// Une fenêtre du système rend l'app inactive. Un pas de plus après la fermeture laisse arriver la réponse.
+    mutating func isOver(hasAnswer: Bool, isAppActive: Bool) -> Bool {
+        if hasAnswer { return true }
+        if !isAppActive {
+            wasShown = true
+            closedSteps = 0
+            return false
+        }
+        if wasShown {
+            closedSteps += 1
+            return closedSteps >= 2
+        }
+        quietSteps += 1
+        return quietSteps >= PromptWatcher.patience
+    }
 }
 
 /// Préréglages de l'étape "Choix des modules".
@@ -43,11 +141,15 @@ enum OnboardingWarning: Equatable {
     case notificationsDenied
 }
 
-/// Logique pure de l'onboarding : étapes, navigation, progression, préréglages, avertissements.
+/// Logique pure de l'onboarding : étapes, navigation, reprise, autorisations, lieux, préréglages.
 enum OnboardingFlow {
 
-    /// Identifiant du module dont dépend l'étape Photos.
-    static let photosModuleID: String = "planning_ocr"
+    /// Module dont dépend l'étape « Ton nom sur le planning ».
+    static let planningModuleID: String = "planning_ocr"
+    /// Où tu en es, gardé si iOS ferme l'app en route. Le préfixe « plt.setup. » n'est jamais sauvegardé.
+    static let pathKey: String = "plt.setup.onboardingPath"
+    /// Vrai une fois la fenêtre « Toujours » demandée : iOS ne la montre qu'une fois.
+    static let alwaysAskedKey: String = "plt.setup.alwaysAsked"
 
     /// Modules proposés à l'étape 2 (ceux du prototype), dans l'ordre d'affichage, par groupe.
     static let workModuleIDs: [String] = ["employment", "pay", "contract_hours", "leave", "multi_employer"]
@@ -61,35 +163,65 @@ enum OnboardingFlow {
 
     // MARK: Étapes
 
-    /// Étapes affichées : l'étape Photos disparaît si le module planning_ocr est éteint.
+    /// Étapes affichées : celle du nom disparaît si l'import de planning est éteint.
     static func steps(enabledModules: Set<String>) -> [OnboardingStep] {
-        var result: [OnboardingStep] = []
-        for step in OnboardingStep.allCases {
-            if step == .photos && !enabledModules.contains(photosModuleID) { continue }
-            result.append(step)
+        return OnboardingStep.allCases.filter { (step: OnboardingStep) -> Bool in
+            return step != .planningName || enabledModules.contains(planningModuleID)
         }
-        return result
     }
 
     static func next(after step: OnboardingStep, enabledModules: Set<String>) -> OnboardingStep? {
-        let list = steps(enabledModules: enabledModules)
-        guard let index = list.firstIndex(of: step) else {
-            // Étape absente de la liste (Photos sautée) : la première étape suivante affichée.
-            for candidate in list where candidate.rawValue > step.rawValue { return candidate }
-            return nil
-        }
-        if index + 1 < list.count { return list[index + 1] }
-        return nil
+        let all: [OnboardingStep] = OnboardingStep.allCases
+        guard let index = all.firstIndex(of: step) else { return nil }
+        let shown: [OnboardingStep] = steps(enabledModules: enabledModules)
+        return all[(index + 1)...].first { (candidate: OnboardingStep) -> Bool in return shown.contains(candidate) }
     }
 
-    static func previous(before step: OnboardingStep, enabledModules: Set<String>) -> OnboardingStep? {
-        let list = steps(enabledModules: enabledModules)
-        guard let index = list.firstIndex(of: step) else {
-            for candidate in list.reversed() where candidate.rawValue < step.rawValue { return candidate }
-            return nil
+    // MARK: Pile d'écrans (sans l'écran de bienvenue, qui en est la racine)
+
+    /// Après « Continuer » sur `route`. Un deuxième toucher, ou une réponse arrivée après un retour, ne fait rien.
+    static func advancing(_ path: [OnboardingRoute], from route: OnboardingRoute, enabledModules: Set<String>) -> [OnboardingRoute] {
+        guard (path.last ?? .start) == route else { return path }
+        if route.isDetour || route.place != nil {
+            return cleaned(Array(path.dropLast()), enabledModules: enabledModules)
         }
-        if index > 0 { return list[index - 1] }
-        return nil
+        guard let next = next(after: route.step, enabledModules: enabledModules) else { return path }
+        return path + [OnboardingRoute(step: next)]
+    }
+
+    /// Corriger une réponse depuis le récap.
+    static func detour(_ path: [OnboardingRoute], to step: OnboardingStep) -> [OnboardingRoute] {
+        guard path.last?.isDetour != true else { return path }
+        return path + [OnboardingRoute(step: step, isDetour: true)]
+    }
+
+    /// Ouvrir la fiche d'un lieu depuis l'étape des lieux.
+    static func opening(_ slot: OnboardingPlaceSlot, in path: [OnboardingRoute]) -> [OnboardingRoute] {
+        guard let top = path.last, top.step == .places, top.place == nil else { return path }
+        return path + [OnboardingRoute(step: .places, isDetour: top.isDetour, place: slot)]
+    }
+
+    /// Retire les étapes dont la fonction vient d'être coupée : le retour ne passe plus dessus.
+    static func cleaned(_ path: [OnboardingRoute], enabledModules: Set<String>) -> [OnboardingRoute] {
+        let shown: [OnboardingStep] = steps(enabledModules: enabledModules)
+        return path.filter { (route: OnboardingRoute) -> Bool in return shown.contains(route.step) }
+    }
+
+    /// À chaque changement de pile. Pendant une correction depuis le récap, on attend le retour au récap.
+    static func settled(_ path: [OnboardingRoute], enabledModules: Set<String>) -> [OnboardingRoute] {
+        return path.last?.isDetour == true ? path : cleaned(path, enabledModules: enabledModules)
+    }
+
+    // MARK: Reprise
+
+    static func encoded(_ path: [OnboardingRoute]) -> Data? {
+        return try? JSONEncoder().encode(path)
+    }
+
+    /// Pile enregistrée. Illisible ou absente : on repart du début.
+    static func restored(from data: Data?) -> [OnboardingRoute] {
+        guard let data = data, let path = try? JSONDecoder().decode([OnboardingRoute].self, from: data) else { return [] }
+        return path
     }
 
     /// Numéro de l'étape (à partir de 1) et nombre d'étapes affichées. Nil si l'étape n'est pas affichée.
@@ -103,6 +235,53 @@ enum OnboardingFlow {
     static func progress(of step: OnboardingStep, enabledModules: Set<String>) -> Double {
         guard let p = position(of: step, enabledModules: enabledModules) else { return 0 }
         return Double(p.number) / Double(p.total)
+    }
+
+    // MARK: Autorisations
+
+    /// Temps minimum entre l'affichage d'un écran et une fenêtre du système : le double toucher de l'écran d'avant n'en ouvre pas.
+    static let readingSeconds: TimeInterval = 0.7
+
+    static func canAsk(shownAt: Date, now: Date) -> Bool {
+        return now.timeIntervalSince(shownAt) >= readingSeconds
+    }
+
+    static func locationStage(_ level: LocationAccessLevel, hasAskedAlways: Bool, isPrecise: Bool) -> LocationStage {
+        switch level {
+        case .notDetermined: return .ask
+        case .whenInUse: return hasAskedAlways ? .limited : .askAlways
+        case .denied, .restricted: return .refused
+        case .always: return isPrecise ? .ready : .approximate
+        }
+    }
+
+    // MARK: Lieux
+
+    /// En dessous, deux lieux sont au même endroit.
+    static let samePlaceMeters: Double = 40
+
+    /// Nom d'un lieu trouvé par la recherche : celui de l'établissement. Une simple adresse garde le nom actuel, sinon le nom habituel.
+    static func placeName(_ slot: OnboardingPlaceSlot, found: String?, address: String?, current: String? = nil,
+                          existingNames: [String]) -> String {
+        let candidate: String = PlaceRules.cleanedName(found ?? "")
+        let known: String = PlaceRules.comparisonKey(address ?? candidate)
+        let isAddress: Bool = candidate.isEmpty || known.hasPrefix(PlaceRules.comparisonKey(candidate))
+        let base: String = slot == .home || isAddress ? (current ?? slot.defaultName) : candidate
+        var name: String = base
+        var number: Int = 2
+        while PlaceRules.nameIssue(name, existingNames: existingNames) != nil && number < 100 {
+            name = "\(base) \(number)"
+            number += 1
+        }
+        return name
+    }
+
+    /// Lieu déjà placé à cet endroit : évite de mettre le taf et le domicile au même point.
+    static func placeAlreadyThere(latitude: Double, longitude: Double, among others: [PlaceRules.Zone]) -> String? {
+        return others.first { (zone: PlaceRules.Zone) -> Bool in
+            return PlaceRules.isInside(latitude: latitude, longitude: longitude, centerLatitude: zone.latitude,
+                                       centerLongitude: zone.longitude, radius: samePlaceMeters)
+        }?.name
     }
 
     // MARK: Préréglages
@@ -173,7 +352,7 @@ enum OnboardingFlow {
     }
 
     /// Vrai quand la détection automatique ne marchera pas (c'est ce qui rend le récap "partiel").
-    static func isDetectionLimited(location: LocationAccessLevel) -> Bool {
-        return location != .always
+    static func isDetectionLimited(location: LocationAccessLevel, isPrecise: Bool = true) -> Bool {
+        return location != .always || !isPrecise
     }
 }

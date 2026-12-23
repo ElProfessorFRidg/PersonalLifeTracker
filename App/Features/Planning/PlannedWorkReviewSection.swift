@@ -4,10 +4,12 @@ import SwiftData
 struct PlannedWorkReviewSection: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
     @Query private var sessions: [WorkSession]
     @Query private var leaves: [LeaveEntry]
-    @AppStorage("plt.planning.dismissedWorkReviews") private var dismissedData = Data()
+    @AppStorage(PlannedWorkDismissals.key) private var dismissedData = Data()
     @State private var editing: Suggestion?
     @State private var answering: Suggestion?
 
@@ -18,19 +20,21 @@ struct PlannedWorkReviewSection: View {
         let interval: DateInterval
 
         var id: String {
-            "\(shift.uid):\(interval.start.timeIntervalSinceReferenceDate):\(interval.end.timeIntervalSinceReferenceDate)"
+            PlannedWorkDismissals.id(shift: shift.uid, start: interval.start, end: interval.end)
         }
 
         var isPartial: Bool { interval.start != shift.start || interval.end != shift.end }
     }
 
-    private struct Dismissal: Codable {
-        let date: Date
-        let reason: String
-    }
+    /// Pourquoi le créneau n'a pas été fait. Chaque réponse met le planning à jour.
+    private enum Reason: String, CaseIterable, Identifiable {
+        case leave = "En congé"
+        case sick = "Malade"
+        case cancelled = "Créneau annulé"
+        case swapped = "Remplacé ou échangé"
+        case other = "Autre raison"
 
-    private var dismissals: [String: Dismissal] {
-        (try? JSONDecoder().decode([String: Dismissal].self, from: dismissedData)) ?? [:]
+        var id: String { return rawValue }
     }
 
     private func suggestions(now: Date) -> [Suggestion] {
@@ -38,7 +42,7 @@ struct PlannedWorkReviewSection: View {
         let calendar = PlanningSupport.calendar
         let end = PlanningRules.shiftWeek(week, by: 1, calendar: calendar)
         let recorded = sessions.map(\.planRealSlot)
-        let hidden = dismissals
+        let hidden = PlannedWorkDismissals.decode(dismissedData)
         let leaveDays = leaves.compactMap { leave -> DateInterval? in
             let start = calendar.startOfDay(for: leave.startDay)
             let lastDay = calendar.startOfDay(for: leave.endDay)
@@ -65,12 +69,12 @@ struct PlannedWorkReviewSection: View {
             .sheet(item: $editing) { item in
                 SessionAjoutView(plannedShift: item.shift, suggestedInterval: item.interval)
             }
-            .confirmationDialog("Pourquoi ce créneau n’a pas été travaillé ?",
-                                isPresented: Binding(get: { answering != nil },
-                                                     set: { if !$0 { answering = nil } }),
-                                titleVisibility: .visible, presenting: answering) { item in
-                ForEach(["Congé", "Maladie", "Planning annulé", "Remplacement ou échange", "Autre"], id: \.self) { reason in
-                    Button(reason) { dismiss(item, reason: reason) }
+            .confirmationDialog("Pourquoi pas ?",
+                                isPresented: Binding<Bool>(get: { return answering != nil },
+                                                           set: { (shown: Bool) in if !shown { answering = nil } }),
+                                titleVisibility: .visible, presenting: answering) { (item: Suggestion) in
+                ForEach(Reason.allCases) { (reason: Reason) in
+                    Button(reason.rawValue) { answer(item, reason) }
                 }
                 Button("Annuler", role: .cancel) {}
             }
@@ -87,7 +91,8 @@ struct PlannedWorkReviewSection: View {
                 DOMention(text: "Une partie du service.")
             }
             DOFlowLayout {
-                DOPill(title: "Oui, l'ajouter") { editing = item }
+                DOPill(title: "Oui, à ces heures") { confirm(item) }
+                DOPill(title: "Autres heures") { editing = item }
                 DOPill(title: "Non") { answering = item }
                 DOPill(title: "Ignorer") { dismiss(item, reason: "Ignoré") }
             }
@@ -97,11 +102,34 @@ struct PlannedWorkReviewSection: View {
         .overlay(alignment: .bottom) { DODivider() }
     }
 
-    private func dismiss(_ item: Suggestion, reason: String) {
-        let now = Date()
-        var values = dismissals.filter { now.timeIntervalSince($0.value.date) < 30 * 86400 }
-        values[item.id] = Dismissal(date: now, reason: reason)
-        if let encoded = try? JSONEncoder().encode(values) { dismissedData = encoded }
+    private func confirm(_ item: Suggestion) {
+        if !PlanningActions.logSession(item.shift, interval: item.interval, context: context, undo: undoCenter) { editing = item }
+    }
+
+    /// Une partie du service seulement : le créneau reste, la question ne revient pas.
+    private func answer(_ item: Suggestion, _ reason: Reason) {
         answering = nil
+        if item.isPartial {
+            dismiss(item, reason: reason.rawValue)
+            return
+        }
+        let calendar: Calendar = PlanningSupport.calendar
+        let day: Date = calendar.startOfDay(for: item.shift.start)
+        switch reason {
+        case .leave:
+            PlanningActions.addLeave(from: day, to: day, kind: "paid", employerUID: item.shift.employerUID, message: "Congé posé",
+                                     context: context, undo: undoCenter)
+        case .sick:
+            PlanningActions.addLeave(from: day, to: day, kind: "sick", employerUID: item.shift.employerUID, message: "Maladie notée",
+                                     context: context, undo: undoCenter)
+        case .cancelled, .swapped:
+            PlanningActions.delete(item.shift, context: context, undo: undoCenter)
+        case .other:
+            dismiss(item, reason: reason.rawValue)
+        }
+    }
+
+    private func dismiss(_ item: Suggestion, reason: String) {
+        if let data = PlannedWorkDismissals.adding(item.id, reason: reason, to: dismissedData, now: Date()) { dismissedData = data }
     }
 }

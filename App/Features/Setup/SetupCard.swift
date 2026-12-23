@@ -12,7 +12,11 @@ struct SetupSnapshot {
     let isShown: Bool
     /// Valeur de chaque étape, à droite de sa ligne.
     let values: [SetupStepID: String]
+    /// Quand tout est fait.
+    let completionMessage: String
     let perform: (SetupStep) -> Void
+    /// Ouvre une étape après l'autre. Fermer une feuille sans répondre arrête tout.
+    let performAll: () -> Void
     let dismiss: () -> Void
 
     /// Localisation refusée ou insuffisante : iOS ne redemande pas, il faut passer par Réglages.
@@ -22,33 +26,45 @@ struct SetupSnapshot {
 
     /// Libellé court du bouton d'une étape.
     static func actionTitle(_ step: SetupStep) -> String {
-        if step.action == .openSystemSettings { return "Ouvrir Réglages" }
-        if step.action == .createEmployerDraft || step.action == .openEmployment {
-            return step.id == .contractHours && step.status == .todo ? "Ajouter tes heures" : "Ajouter ton contrat"
-        }
-        switch step.id {
-        case .location: return "Autoriser la localisation"
-        case .notifications: return "Autoriser les notifications"
-        case .firstPlace: return "Ajouter ton lieu de taf"
-        case .employer: return "Ajouter ton contrat"
-        case .payRate: return "Ajouter ton taux"
-        case .planning: return "Importer ton planning"
-        case .contractHours: return "Ajouter tes heures"
+        guard let action = step.action else { return step.title }
+        switch action {
+        case .requestLocation: return "Autoriser la localisation"
+        case .requestAlways: return "Passer à « Toujours »"
+        case .requestNotifications: return "Autoriser les notifications"
+        case .openSystemSettings: return "Réglages de l'iPhone"
+        case .createFirstPlace: return "Ajouter ton lieu de taf"
+        case .addPlaces: return "Ajouter un lieu"
+        case .createEmployerDraft: return "Ajouter ton contrat"
+        case .openEmployment: return step.id == .contractHours && step.status == .todo ? "Ajouter tes heures" : "Ajouter ton contrat"
+        case .openPay: return "Ajouter ton taux"
+        case .openPlanningImport: return "Importer ton planning"
         }
     }
+}
+
+/// Écrans poussés par une étape. Le reste s'ouvre en feuille.
+enum SetupDestination: Hashable {
+    case pay
+    case planningImport
 }
 
 /// Lit l'état réel de la configuration, le donne à `content`, et porte les feuilles et écrans que les étapes ouvrent.
 @MainActor
 struct SetupReader<Content: View>: View {
     private enum Sheet: Identifiable {
-        case place
+        case location
+        case notifications
+        case workPlace
+        case places
         case contract
         case rate(PaieRateFormRequest)
 
         var id: String {
             switch self {
-            case .place: return "place"
+            case .location: return "location"
+            case .notifications: return "notifications"
+            case .workPlace: return "workPlace"
+            case .places: return "places"
             case .contract: return "contract"
             case .rate(let request): return request.id.uuidString
             }
@@ -68,9 +84,13 @@ struct SetupReader<Content: View>: View {
 
     @State private var capabilities: CapabilityService = CapabilityService()
     @State private var permissions: PermissionRequester = PermissionRequester()
-    @State private var automation: SetupAutomation = SetupAutomation()
     @State private var destination: SetupDestination? = nil
     @State private var sheet: Sheet? = nil
+    /// Étape ouverte, et celles qui attendent leur tour après « Tout configurer ».
+    @State private var current: SetupStepID? = nil
+    @State private var queue: [SetupStepID] = []
+    /// L'écran d'explication a reçu une réponse, même « Plus tard » : on passe à la suite.
+    @State private var hasAnswered: Bool = false
     /// Incrémenté après « Plus tard » pour relire UserDefaults.
     @State private var refreshToken: Int = 0
 
@@ -86,10 +106,13 @@ struct SetupReader<Content: View>: View {
             .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
                 if phase == .active { capabilities.refresh() }
             }
+            .onChange(of: permissions.location) { (_: LocationAccessLevel, _: LocationAccessLevel) in
+                capabilities.refresh()
+            }
             .navigationDestination(item: $destination) { (dest: SetupDestination) in
                 destinationView(dest)
             }
-            .sheet(item: $sheet) { (shown: Sheet) in
+            .sheet(item: $sheet, onDismiss: { sheetClosed() }) { (shown: Sheet) in
                 sheetView(shown)
             }
     }
@@ -97,24 +120,37 @@ struct SetupReader<Content: View>: View {
     @ViewBuilder
     private func destinationView(_ dest: SetupDestination) -> some View {
         switch dest {
-        case .employment: EmploiView()
         case .pay: PaieView()
         case .planningImport: PlanningImportView()
-        case .contractHours: ContratHeuresView()
         }
     }
 
     @ViewBuilder
     private func sheetView(_ shown: Sheet) -> some View {
         switch shown {
-        case .place: LieuAjoutView(locateOnOpen: canLocate, initialType: .taf)
-        case .contract: SetupContractSheet(contract: contracts.first)
+        case .location:
+            SetupStepSheet { OnboardingLocationStep(permissions: permissions, onContinue: { answer(shown) }) }
+        case .notifications:
+            SetupStepSheet { OnboardingNotificationsStep(permissions: permissions, onContinue: { answer(shown) }) }
+        case .workPlace:
+            SetupStepSheet { OnboardingPlacePage(slot: .work, permissions: permissions, onDone: { answer(shown) }) }
+        case .places:
+            SetupPlacesSheet(permissions: permissions, onDone: { answer(shown) })
+        case .contract:
+            if let known = contracts.first {
+                SetupContractSheet(contract: known)
+            } else {
+                PremierContratSheet(employer: employers.first)
+            }
         case .rate(let request): PaieTauxFormView(request: request)
         }
     }
 
-    private var canLocate: Bool {
-        return capabilities.location == .always || capabilities.location == .whenInUse
+    /// Une réponse tardive d'une feuille déjà fermée ne ferme pas la suivante.
+    private func answer(_ shown: Sheet) {
+        guard sheet?.id == shown.id else { return }
+        hasAnswered = true
+        sheet = nil
     }
 
     private var snapshot: SetupSnapshot {
@@ -131,7 +167,15 @@ struct SetupReader<Content: View>: View {
                              next: SetupChecklist.nextStep(in: steps),
                              isShown: SetupChecklist.shouldShowCard(steps: steps, isDismissed: dismissed, dismissedBlockedIDs: dismissal.blockedIDs),
                              values: values,
-                             perform: { (step: SetupStep) in perform(step) },
+                             completionMessage: SetupChecklist.completionMessage(for: facts),
+                             perform: { (step: SetupStep) in
+                                 queue = []
+                                 perform(step)
+                             },
+                             performAll: {
+                                 queue = steps.filter { SetupReader.isPending($0) }.map { $0.id }
+                                 performNext()
+                             },
                              dismiss: {
                                  SetupDismissal().dismiss(blockedIDs: SetupChecklist.blockedPermissionIDs(in: steps))
                                  refreshToken += 1
@@ -144,7 +188,7 @@ struct SetupReader<Content: View>: View {
         switch id {
         case .location:
             switch capabilities.location {
-            case .always: return "Toujours"
+            case .always: return capabilities.hasPreciseLocation == false ? "Approximative" : "Toujours"
             case .whenInUse: return "App ouverte"
             case .denied, .restricted: return "Refusée"
             case .notDetermined: return "À autoriser"
@@ -156,7 +200,9 @@ struct SetupReader<Content: View>: View {
             case .notDetermined: return "À autoriser"
             }
         case .firstPlace:
-            return places.first(where: { $0.type == .taf })?.name ?? "Aucun"
+            let known: [OnboardingPlaceSlot: Place] = OnboardingPlaces.bySlot(places)
+            if let taf = known[.work] { return taf.name }
+            return modules.isActive("employment") ? "Aucun" : (places.first?.name ?? "Aucun")
         case .employer:
             return contracts.isEmpty ? "Aucun" : (employers.first?.name ?? "Aucun")
         case .payRate:
@@ -166,32 +212,34 @@ struct SetupReader<Content: View>: View {
             return shifts.isEmpty ? "Aucun" : DonneesText.plural(shifts.count, "créneau", "créneaux")
         case .contractHours:
             let hours: Double = contracts.map { $0.weeklyHours }.max() ?? 0
-            let minutes: Int = Int(((hours > 0 ? hours : SetupContractSheet.usualHours) * 60).rounded())
-            return ContractHoursText.hours(minutes)
+            return hours > 0 ? ContractHoursText.hours(Int((hours * 60).rounded())) : "Aucune"
         }
     }
 
     // MARK: Actions
 
+    private static func isPending(_ step: SetupStep) -> Bool {
+        return step.status == .todo || step.status == .blocked
+    }
+
+    /// Les autorisations passent toujours par l'écran qui explique : la fenêtre d'iOS ne s'ouvre qu'avec son bouton.
     private func perform(_ step: SetupStep) {
         guard let action = step.action else { return }
+        current = step.id
+        hasAnswered = false
         switch action {
-        case .requestLocation:
-            Task { @MainActor in
-                await automation.requestLocation(permissions: permissions, capabilities: capabilities)
-            }
+        case .requestLocation, .requestAlways:
+            sheet = .location
         case .requestNotifications:
-            Task { @MainActor in
-                await automation.requestNotifications(permissions: permissions, capabilities: capabilities)
-            }
+            sheet = .notifications
         case .openSystemSettings:
             permissions.openSystemSettings()
         case .createFirstPlace:
-            sheet = .place
-        case .createEmployerDraft:
+            sheet = .workPlace
+        case .addPlaces:
+            sheet = .places
+        case .createEmployerDraft, .openEmployment:
             sheet = .contract
-        case .openEmployment:
-            if contracts.isEmpty { destination = .employment } else { sheet = .contract }
         case .openPay:
             if let contract = contracts.first {
                 sheet = .rate(PaieRateFormRequest(contractUID: contract.uid, contractStart: contract.startDate, isSmic: false))
@@ -200,8 +248,71 @@ struct SetupReader<Content: View>: View {
             }
         case .openPlanningImport:
             destination = .planningImport
-        case .openContractHours:
-            destination = .contractHours
+        }
+    }
+
+    /// Prochaine étape de « Tout configurer », relue à jour : le contrat saisi règle aussi les heures.
+    private func performNext() {
+        let steps: [SetupStep] = snapshot.steps
+        while !queue.isEmpty {
+            let id: SetupStepID = queue.removeFirst()
+            guard let step = steps.first(where: { $0.id == id }), SetupReader.isPending(step) else { continue }
+            if step.action == .openSystemSettings {
+                // L'écran dit ce qui bloque avant d'envoyer dans Réglages.
+                current = step.id
+                hasAnswered = false
+                sheet = step.id == .location ? .location : .notifications
+            } else {
+                perform(step)
+            }
+            if destination != nil { queue = [] }
+            return
+        }
+    }
+
+    private func sheetClosed() {
+        capabilities.refresh()
+        let isDone: Bool = snapshot.steps.first(where: { $0.id == current })?.status == .done
+        if hasAnswered || isDone { performNext() } else { queue = [] }
+    }
+}
+
+/// Une étape de l'onboarding, en feuille.
+private struct SetupStepSheet<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                }
+        }
+    }
+}
+
+/// Les trois lieux de l'onboarding, chacun sur sa fiche.
+private struct SetupPlacesSheet: View {
+    @State private var path: [OnboardingPlaceSlot] = []
+    let permissions: PermissionRequester
+    let onDone: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            OnboardingPlacesStep(onOpen: { (slot: OnboardingPlaceSlot) in if path.isEmpty { path = [slot] } }, onContinue: onDone)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                }
+                .navigationDestination(for: OnboardingPlaceSlot.self) { (slot: OnboardingPlaceSlot) in
+                    OnboardingPlacePage(slot: slot, permissions: permissions, onDone: { path = [] })
+                        .navigationBarTitleDisplayMode(.inline)
+                }
         }
     }
 }
@@ -215,27 +326,34 @@ struct SetupChecklistCard: View {
             PLTSectionHeader(title: "À régler", actionTitle: "Plus tard", action: setup.dismiss)
             PLTListGroup {
                 ForEach(setup.steps, id: \.id) { (step: SetupStep) in
-                    row(step)
+                    SetupStepRow(setup: setup, step: step, showsSeparator: step.id != setup.steps.last?.id)
                 }
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func row(_ step: SetupStep) -> some View {
-        let isLast: Bool = step.id == setup.steps.last?.id
+/// Une étape : sa valeur quand c'est réglé, sinon toute la ligne ouvre l'écran qui la règle.
+struct SetupStepRow: View {
+    let setup: SetupSnapshot
+    let step: SetupStep
+    let showsSeparator: Bool
+
+    var body: some View {
         if step.status == .done {
-            PLTRow(symbol: "checkmark", tone: .accent, title: step.title, value: setup.values[step.id], showsSeparator: !isLast)
+            PLTRow(symbol: "checkmark", tone: .accent, title: step.title, value: setup.values[step.id], showsSeparator: showsSeparator)
                 .accessibilityElement(children: .combine)
                 .accessibilityHint("Réglé")
         } else {
-            let isRefused: Bool = step.status == .blocked && step.id.isPermission
-            PLTRow(symbol: isRefused ? "exclamationmark.triangle" : SetupChecklistCard.symbol(step.id),
+            let isBlocked: Bool = step.status == .blocked
+            let isRefused: Bool = isBlocked && step.id.isPermission
+            PLTRow(symbol: isRefused ? "exclamationmark.triangle" : SetupStepRow.symbol(step.id),
                    tone: isRefused ? .danger : .neutral,
                    title: step.title,
-                   value: isRefused ? "Ouvrir Réglages" : setup.values[step.id],
+                   subtitle: isBlocked && !isRefused ? step.why : nil,
+                   value: isRefused ? "Réglages de l'iPhone" : setup.values[step.id],
                    showsChevron: true,
-                   showsSeparator: !isLast,
+                   showsSeparator: showsSeparator,
                    isValuePlaceholder: !isRefused,
                    action: { setup.perform(step) })
                 .accessibilityHint(SetupSnapshot.actionTitle(step))
@@ -269,7 +387,7 @@ struct SetupCard: View {
                 PLTRow(symbol: "location.slash",
                        tone: .danger,
                        title: setup.values[.location] == "Refusée" ? "Localisation refusée" : "Localisation limitée",
-                       value: "Ouvrir Réglages",
+                       value: "Réglages de l'iPhone",
                        showsChevron: true,
                        showsSeparator: showsSeparator || others != nil,
                        action: { setup.perform(step) })
@@ -308,30 +426,22 @@ private struct SetupLaterMenu: ViewModifier {
 /// Contrat en une feuille : employeur, type, heures. Les valeurs par défaut sont en grisé, « OK » les confirme.
 @MainActor
 struct SetupContractSheet: View {
-    /// Durée légale à temps plein, montrée en grisé tant que rien n'est saisi.
-    static let usualHours: Double = Double(HorNoticeLaw.fullTimeWeeklyHours)
-
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
-    @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
-    /// Contrat à compléter, nil pour en créer un.
-    let contract: Contract?
+    /// Contrat à compléter. Le premier se crée dans PremierContratSheet.
+    let contract: Contract
 
     @State private var name: String = ""
-    @State private var kind: ContractKind = .cdi
     @State private var hours: String = ""
     @State private var error: String? = nil
 
-    private var knownHours: Double {
-        guard let known = contract?.weeklyHours, known > 0 else { return SetupContractSheet.usualHours }
-        return known
-    }
+    private var knownHours: Double? { return contract.weeklyHours > 0 ? contract.weeklyHours : nil }
 
     private var knownName: String {
-        guard let known = contract?.employer?.name, !known.isEmpty else { return SetupAutomation.draftEmployerName }
+        guard let known = contract.employer?.name, !known.isEmpty else { return SetupAutomation.draftEmployerName }
         return known
     }
 
@@ -343,16 +453,8 @@ struct SetupContractSheet: View {
                         PLTTextField(knownName, text: $name)
                             .textInputAutocapitalization(.words)
                     }
-                    if contract == nil {
-                        Picker("Type de contrat", selection: $kind) {
-                            Text("CDI").tag(ContractKind.cdi)
-                            Text("CDD").tag(ContractKind.cdd)
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(minHeight: 44)
-                    }
                     field("Heures par semaine") {
-                        PLTTextField(SetupContractSheet.text(knownHours), text: $hours)
+                        PLTTextField(knownHours.map { SetupContractSheet.text($0) } ?? "À renseigner", text: $hours)
                             .keyboardType(.decimalPad)
                     }
                     if let message = error {
@@ -404,11 +506,7 @@ struct SetupContractSheet: View {
             error = "Vérifie les heures par semaine."
             return
         }
-        if let known = contract {
-            error = update(known, weekly: weekly)
-        } else {
-            error = create(weekly: weekly)
-        }
+        error = update(contract, weekly: weekly)
         if error == nil { dismiss() }
     }
 
@@ -432,25 +530,6 @@ struct SetupContractSheet: View {
             saved.weeklyHours = before.hours
             if let old = before.name { saved.employer?.name = old }
             store.saveOrReport()
-        }
-        return nil
-    }
-
-    private func create(weekly: Double) -> String? {
-        let automation: SetupAutomation = SetupAutomation()
-        automation.createEmployerAndContract(modules: modules, context: context, undo: nil)
-        guard let uid = automation.draftContractUID else { return "Impossible de créer le contrat. Réessaie." }
-        let all: [Contract] = (try? context.fetch(FetchDescriptor<Contract>())) ?? []
-        guard let employer = all.first(where: { $0.uid == uid })?.employer else { return "Impossible de créer le contrat. Réessaie." }
-        let created: SetupCreated = SetupCreated(employerUIDs: [employer.uid])
-        if let message = automation.confirmContract(kind: kind, weeklyHoursText: String(weekly), employerName: name, context: context) {
-            SetupAutomation.rollback(created, modules: modules, context: context)
-            return message
-        }
-        let store: ModelContext = context
-        let active: ModuleStore = modules
-        undoCenter?.register(message: "Contrat ajouté") {
-            SetupAutomation.rollback(created, modules: active, context: store)
         }
         return nil
     }

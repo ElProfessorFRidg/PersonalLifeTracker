@@ -8,6 +8,10 @@ struct PaieRateFormRequest: Identifiable {
     let contractStart: Date
     /// Vrai pour "Je suis au SMIC" : valeur et date proposées par l'app, modifiables.
     let isSmic: Bool
+    /// Taux à modifier, nil pour un ajout.
+    var editing: PaieRateLine? = nil
+    /// Date proposée, nil pour celle calculée par le formulaire.
+    var date: Date? = nil
 }
 
 /// Mise en forme des textes de la paie (vues seulement).
@@ -67,6 +71,8 @@ struct PaiePage<Top: View>: View {
     @Query(sort: \Contract.startDate, order: .reverse) private var contracts: [Contract]
     @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
+    /// Lus par `PaieMois` : la requête fait suivre l'écran quand un congé change.
+    @Query private var leaves: [LeaveEntry]
 
     @AppStorage(PayPreferences.Key.netRatio) private var netRatioStored: Double = PayPreferences.defaultNetRatio
     @AppStorage(PayPreferences.Key.hideAmounts) private var hideAmounts: Bool = false
@@ -76,6 +82,9 @@ struct PaiePage<Top: View>: View {
     @State private var selectedContractUID: UUID? = nil
     @State private var formRequest: PaieRateFormRequest? = nil
     @State private var showCalc: Bool = false
+    @State private var showFirstContract: Bool = false
+    /// Semaine de la première session à revoir.
+    @State private var reviewWeek: Date? = nil
     @State private var revealed: Bool = false
     @State private var jsonURL: URL? = nil
     @State private var csvURL: URL? = nil
@@ -150,6 +159,13 @@ struct PaiePage<Top: View>: View {
             .sheet(isPresented: $showCalc) {
                 calcSheet
             }
+            .sheet(isPresented: $showFirstContract) {
+                PremierContratSheet(employer: nil)
+            }
+            .navigationDestination(isPresented: Binding<Bool>(get: { return reviewWeek != nil },
+                                                              set: { (shown: Bool) in if !shown { reviewWeek = nil } })) {
+                WeeklyReviewView(week: reviewWeek ?? monthStart)
+            }
     }
 
     @ViewBuilder
@@ -183,11 +199,8 @@ struct PaiePage<Top: View>: View {
     // MARK: Pas de contrat, pas de taux
 
     private var noContractSection: some View {
-        VStack(spacing: Theme.Spacing.s) {
-            CTEmpty(symbol: "briefcase", title: "Il me faut ton contrat")
-            NavigationLink("Ajouter mon contrat") { EmploiView() }
-                .buttonStyle(.pltPrimary)
-        }
+        CTEmpty(symbol: "briefcase", title: "Il me faut ton contrat",
+                actionTitle: "Ajouter mon contrat", action: { showFirstContract = true })
     }
 
     private func noRateSection(_ contract: Contract) -> some View {
@@ -196,6 +209,7 @@ struct PaiePage<Top: View>: View {
                     actionTitle: "Saisir mon taux", action: { openForm(contract, isSmic: false) })
             Button("Je suis au SMIC") { openForm(contract, isSmic: true) }
                 .buttonStyle(.pltSecondary)
+            if contracts.count > 1 { contractPicker }
         }
     }
 
@@ -221,7 +235,7 @@ struct PaiePage<Top: View>: View {
             if r.hasAnySession {
                 breakdownSection(mois)
             }
-            flagsSection(r)
+            flagsSection(r, contract: mois.contract)
             minimumRateSection(r, mois.context)
             conventionSection(mois.contract, mois.context)
             if r.hasAnySession { exportSection(r) }
@@ -259,11 +273,12 @@ struct PaiePage<Top: View>: View {
     }
 
     @ViewBuilder
-    private func flagsSection(_ r: PayMonthResult) -> some View {
+    private func flagsSection(_ r: PayMonthResult, contract: Contract) -> some View {
         if r.doubtSessionCount > 0 {
             PLTBanner(kind: .warning,
                       title: PaieFormat.plural(r.doubtSessionCount, "session est dans la zone de doute", "sessions sont dans la zone de doute"),
-                      message: "Heure exacte comptée en attendant ton choix.")
+                      message: "Heure exacte comptée en attendant ton choix.",
+                      actionTitle: "Choisir", action: { openReview() })
         }
         if r.liveSessionCount > 0 {
             PLTBanner(kind: .info,
@@ -271,13 +286,34 @@ struct PaiePage<Top: View>: View {
         }
         if r.unconfirmedSessionCount > 0 {
             PLTBanner(kind: .info,
-                      title: PaieFormat.plural(r.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"))
+                      title: PaieFormat.plural(r.unconfirmedSessionCount, "session à confirmer n'est pas comptée", "sessions à confirmer ne sont pas comptées"),
+                      actionTitle: "Confirmer", action: { openReview() })
         }
         if r.unratedSeconds > 0 {
             PLTBanner(kind: .warning,
                       title: "\(Formatting.duration(seconds: r.unratedSeconds)) sans taux",
-                      message: "Avant ton premier taux : pas comptées en euros.")
+                      message: "Avant ton premier taux : pas comptées en euros.",
+                      actionTitle: "Ajouter le taux d'avant", action: { openEarlierRate(contract) })
         }
+    }
+
+    private func openReview() {
+        reviewWeek = PaieData.firstToReview(sessions, monthStart: monthStart, calendar: calendar) ?? monthStart
+    }
+
+    /// Le taux manquant part du début du contrat, ou de la première session si elle est d'avant.
+    private func openEarlierRate(_ contract: Contract) {
+        formRequest = PaieRateFormRequest(contractUID: contract.uid, contractStart: contract.startDate, isSmic: false,
+                                          date: min(contract.startDate, firstUnratedDay(contract)))
+    }
+
+    private func firstUnratedDay(_ contract: Contract) -> Date {
+        let entries: [PayRateEntry] = PaieData.rateEntries(contract: contract, payRates: payRates)
+        let inputs: [PaySessionInput] = PaieData.inputs(sessions: sessions, contract: contract)
+        let first: PaySessionInput? = inputs.first(where: { (s: PaySessionInput) -> Bool in
+            s.isConfirmed && PayCalculator.rate(on: s.start, rates: entries, calendar: calendar) == nil
+        })
+        return calendar.startOfDay(for: first?.start ?? contract.startDate)
     }
 
     /// SMIC du mois affiché, ou celui saisi par toi.
@@ -422,13 +458,6 @@ struct PaiePage<Top: View>: View {
                         PLTRow(symbol: "gift", tone: .accent, title: "Primes et indemnités",
                                value: ctx.premiums.isEmpty ? "Aucune" : "\(ctx.premiums.count)",
                                showsChevron: true)
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    NavigationLink {
-                        EmploiView()
-                    } label: {
-                        PLTRow(symbol: "briefcase", tone: .neutral, title: "Ajouter un employeur à ton contrat", showsChevron: true)
                     }
                     .buttonStyle(.plain)
                 }

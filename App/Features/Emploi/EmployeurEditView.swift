@@ -6,6 +6,7 @@ struct EmployeurEditView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     let employer: Employer?
 
@@ -13,6 +14,7 @@ struct EmployeurEditView: View {
     @State private var colorKey: String
     @State private var saveFailed: Bool = false
     @State private var showDelete: Bool = false
+    @State private var isClosed: Bool = false
 
     init(employer: Employer?) {
         self.employer = employer
@@ -98,7 +100,7 @@ struct EmployeurEditView: View {
     }
 
     private func save() {
-        if trimmedName.isEmpty { return }
+        if trimmedName.isEmpty || isClosed { return }
         if let existing = employer {
             existing.name = trimmedName
             existing.colorHex = colorKey
@@ -109,19 +111,20 @@ struct EmployeurEditView: View {
         }
         do {
             try context.save()
+            isClosed = true
             dismiss()
         } catch {
+            context.rollback()
             saveFailed = true
         }
     }
 
     private func deleteEmployer() {
-        guard let employer = employer else { return }
-        context.delete(employer)
-        do {
-            try context.save()
+        guard let existing = employer, !isClosed else { return }
+        if EmploiActions.delete(existing, context: context, undo: undoCenter) {
+            isClosed = true
             dismiss()
-        } catch {
+        } else {
             saveFailed = true
         }
     }

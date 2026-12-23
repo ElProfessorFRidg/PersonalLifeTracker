@@ -28,6 +28,7 @@ struct RootView: View {
                 .padding(.bottom, 64 + undoCenter.barHeight)
         }
         .environment(undoCenter)
+        .onOpenURL { (url: URL) in AppEntry.shared.open(url) }
         .modifier(SaveFailureAlert())
         .modifier(SecurityOverlay())
         .pltTheme()
@@ -73,8 +74,13 @@ enum AppTab: Hashable {
 /// Les 4 onglets de la maquette, plus Outils (accès direct à toutes les fonctions). Chaque onglet a sa NavigationStack : les écrans de contenu n'en ajoutent pas.
 struct MainTabView: View {
     @State private var selection: AppTab = .accueil
+    /// Change pour revenir à la racine de l'Accueil, sinon la session à corriger s'ouvrirait sous l'écran déjà poussé.
+    @State private var accueilStack: UUID = UUID()
+    @State private var entry: AppEntry = AppEntry.shared
     @Environment(GeofenceService.self) private var geofence
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var places: [Place]
+    @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }) private var running: [WorkSession]
 
     /// Signature des lieux surveillés : dès qu'un lieu est ajouté, supprimé, déplacé ou reclassé, on réenregistre les zones.
     private var placesSignature: String {
@@ -90,19 +96,44 @@ struct MainTabView: View {
                 geofence.refreshMonitoredPlaces()
             }
             .onAppear { showPendingCorrection() }
+            .onChange(of: entry.action, initial: true) { (_: AppEntry.QuickAction?, action: AppEntry.QuickAction?) in
+                if let action = action { perform(action) }
+            }
+            .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
+                if phase != .active { AppEntry.refreshShortcuts(isRunning: !running.isEmpty) }
+            }
+            .sheet(isPresented: $entry.showsImport, onDismiss: { selection = .planning }) {
+                SharedPlanningSheet(pages: entry.pages)
+            }
             .onReceive(NotificationCenter.default.publisher(for: PendingCorrectionStore.changed)) { _ in
                 showPendingCorrection()
             }
     }
 
+    /// Appui long sur l'icône. Le résultat se voit sur l'Accueil.
+    private func perform(_ action: AppEntry.QuickAction) {
+        entry.action = nil
+        switch action {
+        case .start, .stop:
+            accueilStack = UUID()
+            selection = .accueil
+            _ = action == .start ? IntentActions.startWork(option: nil) : IntentActions.stopSession()
+        case .planning:
+            entry.openImport()
+        }
+    }
+
     /// « Corriger » dans une notification : la session s'ouvre depuis l'Accueil.
     private func showPendingCorrection() {
-        if PendingCorrectionStore().sessionUID != nil { selection = .accueil }
+        if PendingCorrectionStore().sessionUID == nil { return }
+        accueilStack = UUID()
+        selection = .accueil
     }
 
     private var tabs: some View {
         TabView(selection: $selection) {
             NavigationStack { AccueilView(onReviewPlaces: { selection = .lieux }) }
+                .id(accueilStack)
                 .tabItem { Label("Accueil", systemImage: "house") }
                 .tag(AppTab.accueil)
             NavigationStack { PlanningView() }
@@ -118,5 +149,21 @@ struct MainTabView: View {
                 .tabItem { Label("Outils", systemImage: "square.grid.2x2") }
                 .tag(AppTab.outils)
         }
+    }
+}
+
+/// Import ouvert depuis l'extérieur : par-dessus tout, avec de quoi refermer.
+private struct SharedPlanningSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let pages: [UIImage]
+
+    var body: some View {
+        NavigationStack {
+            PlanningImportView(pages: pages)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                }
+        }
+        .pltTheme()
     }
 }

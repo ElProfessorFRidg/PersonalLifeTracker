@@ -1,119 +1,105 @@
 import SwiftUI
+import SwiftData
 
-/// Onboarding en sept étapes (design/SCREENS.md). Appelle `onDone` à la fin : RootView affiche alors les onglets.
+/// Onboarding (design/SCREENS.md) : une pile d'écrans, donc le bouton Retour et le glissement du bord à chaque étape.
+/// La pile est gardée : si iOS ferme l'app en route, on reprend au même endroit. Appelle `onDone` à la fin.
 struct OnboardingView: View {
     let onDone: () -> Void
 
     @Environment(\.palette) private var palette
-    @Environment(\.pltReduceAnimations) private var reduceAnimations
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(ModuleStore.self) private var modules
+    @Environment(GeofenceService.self) private var geofence: GeofenceService?
 
-    @State private var step: OnboardingStep = .welcome
+    @State private var path: [OnboardingRoute]
     @State private var permissions: PermissionRequester = PermissionRequester()
-    @State private var firstPlace: OnboardingPlaceSummary? = nil
 
-    private var enabled: Set<String> { return modules.enabledIDs }
+    init(onDone: @escaping () -> Void) {
+        self.onDone = onDone
+        let saved: Data? = UserDefaults.standard.data(forKey: OnboardingFlow.pathKey)
+        _path = State(initialValue: OnboardingFlow.restored(from: saved))
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            stepContent
-                .id(step)
+        NavigationStack(path: $path) {
+            screen(OnboardingRoute.start)
+                .navigationDestination(for: OnboardingRoute.self) { (route: OnboardingRoute) in
+                    screen(route)
+                }
         }
-        .background(palette.background.ignoresSafeArea())
+        .task { await permissions.refreshNotifications() }
+        .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
+            if phase == .active { Task { @MainActor in await permissions.refreshNotifications() } }
+        }
+        .onChange(of: path) { (_: [OnboardingRoute], new: [OnboardingRoute]) in
+            let settled: [OnboardingRoute] = OnboardingFlow.settled(new, enabledModules: modules.enabledIDs)
+            if settled != new { path = settled }
+            UserDefaults.standard.set(OnboardingFlow.encoded(settled), forKey: OnboardingFlow.pathKey)
+        }
     }
 
-    // MARK: En-tête
+    // MARK: Un écran
 
-    private var header: some View {
-        let position = OnboardingFlow.position(of: step, enabledModules: enabled)
-        let canGoBack: Bool = OnboardingFlow.previous(before: step, enabledModules: enabled) != nil
-        let canSkip: Bool = step == .location || step == .notifications || step == .photos || step == .firstPlace
-        return VStack(spacing: Theme.Spacing.s) {
-            HStack {
-                Button {
-                    goBack()
-                } label: {
-                    Label("Retour", systemImage: "chevron.left")
-                        .font(.body)
-                        .frame(minHeight: 44)
-                }
-                .opacity(canGoBack ? 1 : 0)
-                .disabled(!canGoBack)
-                .accessibilityHidden(!canGoBack)
-                Spacer()
-                if let position = position {
-                    Text("Étape \(position.number) sur \(position.total)")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
-                }
-                Spacer()
-                Button("Plus tard") {
-                    goNext()
-                }
-                .font(.body)
-                .frame(minHeight: 44)
-                .opacity(canSkip ? 1 : 0)
-                .disabled(!canSkip)
-                .accessibilityHidden(!canSkip)
+    private func screen(_ route: OnboardingRoute) -> some View {
+        content(route)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) { progress(route) }
             }
-            if let position = position {
-                OnboardingProgressBar(number: position.number, total: position.total)
-            }
-        }
-        .padding(.horizontal, Theme.Spacing.m)
-        .padding(.top, Theme.Spacing.s)
+            .toolbarBackground(palette.background, for: .navigationBar)
     }
 
-    // MARK: Contenu
+    /// Pas de numéro pendant une correction depuis le récap.
+    @ViewBuilder
+    private func progress(_ route: OnboardingRoute) -> some View {
+        if !route.isDetour, let position = OnboardingFlow.position(of: route.step, enabledModules: modules.enabledIDs) {
+            OnboardingProgressBar(number: position.number, total: position.total)
+        }
+    }
 
     @ViewBuilder
-    private var stepContent: some View {
-        switch step {
+    private func content(_ route: OnboardingRoute) -> some View {
+        if let slot = route.place {
+            OnboardingPlacePage(slot: slot, permissions: permissions, onDone: { advance(route) })
+        } else {
+            step(route)
+        }
+    }
+
+    @ViewBuilder
+    private func step(_ route: OnboardingRoute) -> some View {
+        switch route.step {
         case .welcome:
-            OnboardingWelcomeStep(onContinue: { goNext() })
+            OnboardingWelcomeStep(onContinue: { advance(route) })
         case .modules:
-            OnboardingModulesStep(onContinue: { goNext() })
+            OnboardingModulesStep(onContinue: { advance(route) })
         case .location:
-            OnboardingLocationStep(permissions: permissions, onContinue: { goNext() })
+            OnboardingLocationStep(permissions: permissions, onContinue: { advance(route) })
+        case .places:
+            OnboardingPlacesStep(onOpen: { (slot: OnboardingPlaceSlot) in path = OnboardingFlow.opening(slot, in: path) },
+                                 onContinue: { advance(route) })
+        case .planningName:
+            OnboardingPlanningNameStep(onContinue: { advance(route) })
         case .notifications:
-            OnboardingNotificationsStep(permissions: permissions, onContinue: { goNext() })
-        case .photos:
-            OnboardingPhotosStep(onContinue: { goNext() })
-        case .firstPlace:
-            OnboardingPlaceStep(permissions: permissions,
-                                created: firstPlace,
-                                onCreated: { summary in firstPlace = summary },
-                                onContinue: { goNext() })
+            OnboardingNotificationsStep(permissions: permissions, onContinue: { advance(route) })
         case .ready:
             OnboardingReadyStep(permissions: permissions,
-                                place: firstPlace,
-                                goTo: { target in move(to: target) },
-                                onDone: onDone)
+                                goTo: { (target: OnboardingStep) in path = OnboardingFlow.detour(path, to: target) },
+                                onDone: { finish() })
         }
     }
 
     // MARK: Navigation
 
-    private func goNext() {
-        if let next = OnboardingFlow.next(after: step, enabledModules: enabled) {
-            move(to: next)
-        }
+    private func advance(_ route: OnboardingRoute) {
+        let next: [OnboardingRoute] = OnboardingFlow.advancing(path, from: route, enabledModules: modules.enabledIDs)
+        if next != path { path = next }
     }
 
-    private func goBack() {
-        if let previous = OnboardingFlow.previous(before: step, enabledModules: enabled) {
-            move(to: previous)
-        }
-    }
-
-    private func move(to target: OnboardingStep) {
-        if reduceAnimations {
-            step = target
-        } else {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                step = target
-            }
-        }
+    private func finish() {
+        UserDefaults.standard.removeObject(forKey: OnboardingFlow.pathKey)
+        for slot in OnboardingPlaceSlot.allCases { UserDefaults.standard.removeObject(forKey: OnboardingPlacePage.draftKey(slot)) }
+        geofence?.refreshMonitoredPlaces()
+        onDone()
     }
 }

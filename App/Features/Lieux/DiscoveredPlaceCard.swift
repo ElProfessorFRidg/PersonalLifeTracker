@@ -8,6 +8,9 @@ struct DiscoveredPlaceCard: View {
     var contractPlaceUIDs: Set<UUID> = []
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @Environment(GeofenceService.self) private var geofence: GeofenceService?
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,7 +42,7 @@ struct DiscoveredPlaceCard: View {
                           message: discovery.confirmationError ?? "Vérifie le nom et réessaie.")
             }
             Button("Ignorer ce lieu", role: .destructive) {
-                discovery.dismissSuggestion(current)
+                PlaceFixActions.ignore(current, discovery: discovery, undo: undoCenter)
                 dismiss()
             }
             .buttonStyle(.pltText)
@@ -121,7 +124,7 @@ struct DiscoveredPlaceCard: View {
                     Label("\(guess.title) probable", systemImage: guess.symbolName)
                         .font(.headline)
                         .foregroundStyle(guess.tone.color(palette))
-                    DOMention(text: "Pourquoi", detail: decision.statement)
+                    factLines(decision)
                     if guess == .taf && venueType == .courses && !(type == .courses && alsoWorksHere) {
                         Button("Je travaille et je fais mes courses ici") {
                             type = .courses
@@ -140,16 +143,23 @@ struct DiscoveredPlaceCard: View {
                 PLTCard {
                     Label(decision.question, systemImage: "questionmark.circle")
                         .font(.headline)
-                    DOMention(text: "Pourquoi je demande", detail: decision.explanation)
+                    factLines(decision)
                     answerLayout {
                         answerButton("Mon taf", isOn: type == .taf) { type = .taf; alsoWorksHere = false }
                         answerButton("Mon école", isOn: type == .cours) { type = .cours; alsoWorksHere = false }
-                        answerButton("Autre", isOn: type != nil && type != .taf && type != .cours) {
-                            if type == .taf || type == .cours { type = nil }
-                        }
+                        answerButton("Domicile", isOn: type == .domicile) { type = .domicile; alsoWorksHere = false }
                     }
                 }
             }
+        }
+    }
+
+    /// « 4 créneaux sur 5 correspondent », « Plans : école » : les preuves, en chiffres.
+    private func factLines(_ decision: PlaceKindDecision) -> some View {
+        ForEach(decision.facts, id: \.self) { (fact: String) in
+            Text(fact)
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
         }
     }
 
@@ -234,7 +244,8 @@ struct DiscoveredPlaceCard: View {
 
     private func save(_ current: DiscoveredPlace) {
         guard let type else { return }
-        if discovery.confirm(current, type: type, name: name, alsoWorksHere: alsoWorksHere) {
+        if PlaceFixActions.confirm(current, type: type, name: name, alsoWorksHere: alsoWorksHere, context: context,
+                                   undo: undoCenter, geofence: geofence, discovery: discovery) {
             dismiss()
         } else {
             saveFailed = true

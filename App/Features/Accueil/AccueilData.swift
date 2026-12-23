@@ -74,6 +74,11 @@ struct AccueilData {
         return slot.label.isEmpty ? slot.activity.title : slot.label
     }
 
+    /// Fin prévue déjà passée d'une session en cours : c'est sûrement l'heure à noter. nil sinon.
+    func overdueEnd(start: Date, activity: ActivityType) -> Date? {
+        return DaySummary.overdueEnd(start: start, activity: activity, shifts: facts.shifts, now: now)
+    }
+
     /// Vrai quand le cadran montre déjà ce créneau : inutile de le répéter plus bas.
     func isOnDial(_ slot: AccueilSlot, isRunning: Bool) -> Bool {
         guard !isRunning, case .next(let shown) = idle else { return false }

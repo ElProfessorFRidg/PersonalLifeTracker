@@ -7,6 +7,9 @@ struct ModuleReminder: Equatable {
     let date: Date
     let title: String
     let body: String
+    /// Boutons de réponse, aucun par défaut.
+    var category: String? = nil
+    var info: [String: String] = [:]
 }
 
 /// Programme les rappels d'un module. `moduleID` sert de préfixe : reprogrammer remplace tous ses anciens rappels.
@@ -44,6 +47,13 @@ enum ModuleReminderScheduler {
         let pending: [UNNotificationRequest] = await center.pendingNotificationRequests()
         let old: [String] = pending.map { $0.identifier }.filter { $0.hasPrefix(start) }
         center.removePendingNotificationRequests(withIdentifiers: old)
+        await add(moduleID: moduleID, reminders: reminders, now: now, calendar: calendar)
+    }
+
+    /// Ajoute sans toucher aux autres rappels du module. Même clé : l'ancien est remplacé.
+    static func add(moduleID: String, reminders: [ModuleReminder], now: Date, calendar: Calendar) async {
+        let center: UNUserNotificationCenter = UNUserNotificationCenter.current()
+        let start: String = prefix(moduleID)
         // Une fonction coupée ne rappelle plus rien.
         guard ModuleFlag.isEnabled(moduleID) else { return }
         let settings: UNNotificationSettings = await center.notificationSettings()
@@ -53,6 +63,8 @@ enum ModuleReminderScheduler {
             content.title = r.title
             content.body = r.body
             content.sound = UNNotificationSound.default
+            if let category = r.category { content.categoryIdentifier = category }
+            content.userInfo = r.info
             let comps: DateComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: r.date)
             let trigger: UNCalendarNotificationTrigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: start + r.key, content: content, trigger: trigger))

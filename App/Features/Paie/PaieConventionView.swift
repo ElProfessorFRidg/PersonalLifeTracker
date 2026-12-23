@@ -139,6 +139,7 @@ struct PaieConventionRulesView: View {
 
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var overrides: ConventionRules
     @State private var showEditor: Bool = false
     @State private var showResetDialog: Bool = false
@@ -152,6 +153,11 @@ struct PaieConventionRulesView: View {
 
     private var effective: ConventionRules {
         return ConventionOverrides.effectiveRules(pack: pack, overrides: overrides)
+    }
+
+    /// Heures du contrat suivi : le seuil proposé pour les heures en plus.
+    private var contractHours: Double {
+        return EmploiContrat.current(of: employer, calendar: Calendar.current)?.weeklyHours ?? 0
     }
 
     private var isChosen: Bool {
@@ -170,15 +176,12 @@ struct PaieConventionRulesView: View {
             editSection
         }
         .sheet(isPresented: $showEditor) {
-            PaieRuleOverrideView(pack: pack, overrides: overrides, onSave: { (rules: ConventionRules) in
+            PaieRuleOverrideView(pack: pack, overrides: overrides, contractHours: contractHours, onSave: { (rules: ConventionRules) in
                 saveOverrides(rules)
             })
         }
         .confirmationDialog("Revenir aux valeurs du pack ?", isPresented: $showResetDialog, titleVisibility: .visible) {
-            Button("Effacer mes valeurs", role: .destructive) {
-                ConventionOverrides.clear(packID: pack.id, defaults: UserDefaults.standard)
-                overrides = ConventionRules()
-            }
+            Button("Effacer mes valeurs", role: .destructive) { resetOverrides() }
             Button("Annuler", role: .cancel) {}
         } message: {
             Text("Tes valeurs pour ce pack sont effacées. Tes sessions ne changent pas.")
@@ -233,44 +236,67 @@ struct PaieConventionRulesView: View {
     }
 
     private func choose() {
+        let before: String? = employer.conventionID
         employer.conventionID = pack.id
         do {
             try context.save()
             errorMessage = nil
         } catch {
+            context.rollback()
             errorMessage = "Je n'ai pas réussi à enregistrer ton choix. Réessaie ?"
+            return
+        }
+        let uid: UUID = employer.uid
+        let store: ModelContext = context
+        undoCenter?.register(message: "Convention choisie") {
+            let all: [Employer] = (try? store.fetch(FetchDescriptor<Employer>())) ?? []
+            all.first(where: { $0.uid == uid })?.conventionID = before
+            store.saveOrReport()
+        }
+    }
+
+    private func resetOverrides() {
+        let before: ConventionRules = overrides
+        let packID: String = pack.id
+        ConventionOverrides.clear(packID: packID, defaults: UserDefaults.standard)
+        overrides = ConventionRules()
+        undoCenter?.register(message: "Valeurs effacées") {
+            overrides = before
+            _ = ConventionOverrides.save(before, packID: packID, defaults: UserDefaults.standard)
         }
     }
 
     private var rulesSection: some View {
         let eff: ConventionRules = effective
+        let edit: () -> Void = { showEditor = true }
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Majorations et minimum")
             PLTListGroup {
                 if let n = eff.night {
                     PLTRow(title: "Nuit " + PaieRuleText.nightWindow(n),
                            subtitle: ruleNote(n.source, n.sourceDate, overridden: overrides.night != nil),
-                           value: "+" + PaieRuleText.percent(n.percent))
+                           value: "+" + PaieRuleText.percent(n.percent), showsChevron: true, action: edit)
                 } else {
                     missingRow(title: "Majoration de nuit")
                 }
                 if let s = eff.sunday {
                     PLTRow(title: "Dimanche",
                            subtitle: ruleNote(s.source, s.sourceDate, overridden: overrides.sunday != nil),
-                           value: "+" + PaieRuleText.percent(s.percent))
+                           value: "+" + PaieRuleText.percent(s.percent), showsChevron: true, action: edit)
                 } else {
                     missingRow(title: "Majoration du dimanche")
                 }
                 if let h = eff.publicHoliday {
                     PLTRow(title: "Jours fériés, " + PaieRuleText.holidayScope(h),
                            subtitle: ruleNote(h.source, h.sourceDate, overridden: overrides.publicHoliday != nil),
-                           value: "+" + PaieRuleText.percent(h.percent))
+                           value: "+" + PaieRuleText.percent(h.percent), showsChevron: true, action: edit)
                 } else {
                     missingRow(title: "Majoration des jours fériés")
                 }
                 if let o = eff.overtime {
                     PLTRow(title: "Heures au-delà du seuil",
-                           subtitle: PaieRuleText.overtimeSummary(o) + ". " + ruleNote(o.source, o.sourceDate, overridden: overrides.overtime != nil))
+                           subtitle: PaieRuleText.overtimeSummary(o) + ". " + ruleNote(o.source, o.sourceDate, overridden: overrides.overtime != nil),
+                           showsChevron: true, action: edit)
                 } else {
                     missingRow(title: "Heures au-delà du seuil hebdomadaire")
                 }
@@ -278,7 +304,7 @@ struct PaieConventionRulesView: View {
                     PLTRow(title: m.label,
                            subtitle: ruleNote(m.source, m.sourceDate, overridden: overrides.minimumRate != nil),
                            value: PayExport.centsText(m.hourlyCents) + "\u{00A0}€/h",
-                           showsSeparator: false)
+                           showsChevron: true, showsSeparator: false, action: edit)
                 } else {
                     missingRow(title: "Taux horaire minimal", last: true)
                 }
@@ -298,7 +324,9 @@ struct PaieConventionRulesView: View {
     private func missingRow(title: String, last: Bool = false) -> some View {
         return PLTRow(title: title,
                       value: "À renseigner",
-                      showsSeparator: !last)
+                      showsChevron: true,
+                      showsSeparator: !last,
+                      action: { showEditor = true })
     }
 
     @ViewBuilder
@@ -317,14 +345,11 @@ struct PaieConventionRulesView: View {
         }
     }
 
+    @ViewBuilder
     private var editSection: some View {
-        VStack(spacing: Theme.Spacing.s) {
-            Button("Modifier une valeur") { showEditor = true }
+        if overrides != ConventionRules() {
+            Button("Revenir aux valeurs du pack") { showResetDialog = true }
                 .buttonStyle(.pltSecondary)
-            if overrides != ConventionRules() {
-                Button("Revenir aux valeurs du pack") { showResetDialog = true }
-                    .buttonStyle(.pltSecondary)
-            }
         }
     }
 
@@ -335,6 +360,8 @@ struct PaieConventionRulesView: View {
         } else {
             overrides = rules
             errorMessage = nil
+            // Des valeurs saisies pour une convention pas choisie ne compteraient nulle part.
+            if !isChosen { choose() }
         }
     }
 }
@@ -342,6 +369,8 @@ struct PaieConventionRulesView: View {
 /// Feuille de modification des valeurs d'un pack. Ne garde comme surcharge que ce qui diffère du pack.
 struct PaieRuleOverrideView: View {
     let pack: ConventionPack
+    /// Heures par semaine du contrat, 0 si inconnues.
+    let contractHours: Double
     let onSave: (ConventionRules) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -380,8 +409,9 @@ struct PaieRuleOverrideView: View {
         return cal.component(.hour, from: date) * 60 + cal.component(.minute, from: date)
     }
 
-    init(pack: ConventionPack, overrides: ConventionRules, onSave: @escaping (ConventionRules) -> Void) {
+    init(pack: ConventionPack, overrides: ConventionRules, contractHours: Double, onSave: @escaping (ConventionRules) -> Void) {
         self.pack = pack
+        self.contractHours = contractHours
         self.onSave = onSave
         let eff: ConventionRules = overrides.merged(over: pack.rules)
         _nightOn = State(initialValue: eff.night != nil)
@@ -419,7 +449,7 @@ struct PaieRuleOverrideView: View {
 
     var body: some View {
         NavigationStack {
-            PLTScreen(title: "Modifier une valeur") {
+            PLTScreen(title: "Tes règles") {
                 nightCard
                 sundayCard
                 holidayCard
@@ -447,12 +477,12 @@ struct PaieRuleOverrideView: View {
                 .font(.body)
                 .foregroundStyle(palette.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
-            PLTTextField("0", text: text)
+            PLTTextField("À saisir", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit())
                 .textFieldStyle(.plt)
-                .frame(width: 90)
+                .frame(width: 120)
                 .accessibilityLabel(title)
         }
     }
@@ -495,29 +525,35 @@ struct PaieRuleOverrideView: View {
         PLTCard {
             Toggle("Heures au-delà d'un seuil par semaine", isOn: $overtimeOn).frame(minHeight: 44)
             if overtimeOn {
-                hoursField("Seuil, en heures par semaine", text: $thresholdHours)
-                hoursField("Première tranche, en heures (facultatif)", text: $band1Hours)
-                percentField("Première tranche en %", text: $band1Percent)
-                percentField("Ensuite en %", text: $band2Percent)
-                Text("Temps partiel : mets les heures de ton contrat.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+                hoursField("Seuil, en heures par semaine", known: knownThreshold, text: $thresholdHours)
+                hoursField("Première tranche, en heures (facultatif)", known: "Aucune", text: $band1Hours)
+                if !band1Hours.trimmingCharacters(in: .whitespaces).isEmpty {
+                    percentField("Première tranche en %", text: $band1Percent)
+                    percentField("Ensuite en %", text: $band2Percent)
+                } else {
+                    percentField("Majoration en %", text: $band2Percent)
+                }
             }
         }
     }
 
-    private func hoursField(_ title: String, text: Binding<String>) -> some View {
+    /// Seuil grisé, pris si le champ reste vide : les heures du contrat, sinon la durée légale.
+    private var knownThreshold: String {
+        return PaieRuleOverrideView.plain(contractHours > 0 ? contractHours : Double(HorNoticeLaw.fullTimeWeeklyHours))
+    }
+
+    private func hoursField(_ title: String, known: String, text: Binding<String>) -> some View {
         return HStack {
             Text(title)
                 .font(.body)
                 .foregroundStyle(palette.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
-            PLTTextField("35", text: text)
+            PLTTextField(known, text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit())
                 .textFieldStyle(.plt)
-                .frame(width: 90)
+                .frame(width: 120)
                 .accessibilityLabel(title)
         }
     }
@@ -603,8 +639,9 @@ struct PaieRuleOverrideView: View {
 
         // Heures au-delà du seuil
         if overtimeOn {
-            guard let threshold = PayRules.parseHoursToMinutes(thresholdHours) else { return fail("Le seuil doit être un nombre d'heures, par exemple 35.") }
-            guard let p2 = PayRules.parsePercent(band2Percent) else { return fail("Le pourcentage \"ensuite\" doit être un nombre entre 0 et 300.") }
+            let typedThreshold: String = thresholdHours.trimmingCharacters(in: .whitespaces)
+            guard let threshold = PayRules.parseHoursToMinutes(typedThreshold.isEmpty ? knownThreshold : typedThreshold) else { return fail("Le seuil doit être un nombre d'heures, par exemple 35.") }
+            guard let p2 = PayRules.parsePercent(band2Percent) else { return fail("La majoration des heures en plus doit être un nombre entre 0 et 300.") }
             var bands: [PackOvertimeBand] = []
             if !band1Hours.trimmingCharacters(in: .whitespaces).isEmpty {
                 guard let limit = PayRules.parseHoursToMinutes(band1Hours) else { return fail("La première tranche doit être un nombre d'heures.") }

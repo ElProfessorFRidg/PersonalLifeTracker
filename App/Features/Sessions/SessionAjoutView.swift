@@ -2,28 +2,35 @@ import SwiftUI
 import SwiftData
 
 /// Écran `session-ajout` : saisie d'une session passée. Présenté en feuille : il porte sa propre NavigationStack.
+/// Ouvert sur ce qui est le plus probable : le créneau proposé, la session copiée, le dernier créneau prévu oublié,
+/// sinon le dernier trou libre avec le lieu de la dernière saisie.
 struct SessionAjoutView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Query(sort: \Place.name) private var places: [Place]
     @Query private var allSessions: [WorkSession]
+    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
+    @Query private var leaves: [LeaveEntry]
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     @State private var selectedPlaceID: UUID? = nil
     @State private var activity: ActivityType = .work
     @State private var day: Date
     @State private var startTime: Date
     @State private var endTime: Date
-    @State private var endsNextDay: Bool
     @State private var saveFailed: Bool = false
+    @State private var isSaved: Bool = false
     @State private var hasPrefilled: Bool = false
 
     private let source: SessionSource
     private let suggestedInterval: DateInterval?
+    private let copied: WorkSession?
 
-    init(plannedShift: PlannedShift? = nil, suggestedInterval: DateInterval? = nil) {
+    init(plannedShift: PlannedShift? = nil, suggestedInterval: DateInterval? = nil, copying copied: WorkSession? = nil) {
         source = plannedShift == nil ? .manual : .planning
         self.suggestedInterval = suggestedInterval
+        self.copied = copied
         let calendar = Calendar.current
         let now = Date()
         let defaultEnd = suggestedInterval?.end ?? plannedShift?.end ?? calendar.dateInterval(of: .minute, for: now)?.start ?? now
@@ -33,12 +40,16 @@ struct SessionAjoutView: View {
         _day = State(initialValue: calendar.startOfDay(for: defaultStart))
         _startTime = State(initialValue: defaultStart)
         _endTime = State(initialValue: defaultEnd)
-        _endsNextDay = State(initialValue: !calendar.isDate(defaultStart, inSameDayAs: defaultEnd))
     }
 
     // MARK: Valeurs calculées
 
     private var calendar: Calendar { return Calendar.current }
+
+    /// Une fin plus tôt que le début tombe le lendemain : rien à cocher.
+    private var endsNextDay: Bool {
+        return SessionRules.endsNextDay(startTime: startTime, endTime: endTime, calendar: calendar)
+    }
 
     private var startDate: Date {
         if let suggestedInterval, startTime == suggestedInterval.start,
@@ -69,18 +80,61 @@ struct SessionAjoutView: View {
         }
     }
 
-    /// Sans horaire proposé : le dernier trou libre, et le lieu de taf s'il n'y en a qu'un.
     private func prefill() {
         if hasPrefilled { return }
         hasPrefilled = true
-        guard suggestedInterval == nil, source == .manual else { return }
-        let slot: SessionInterval = SessionRules.lastFreeSlot(before: endTime, duration: 3600, others: otherSessions(now: Date()))
-        day = calendar.startOfDay(for: slot.start)
-        startTime = slot.start
-        endTime = slot.end
-        endsNextDay = !calendar.isDate(slot.start, inSameDayAs: slot.end)
-        let workPlaces: [Place] = places.filter { (p: Place) -> Bool in p.type == .taf }
-        if workPlaces.count == 1 { selectedPlaceID = workPlaces.first?.uid }
+        let now: Date = Date()
+        let others: [SessionInterval] = otherSessions(now: now)
+        if let session = copied {
+            if let slot = SessionDuplication.suggestion(start: session.startDate, end: session.endDate, now: now, others: others,
+                                                        calendar: calendar) {
+                show(start: slot.start, end: slot.end)
+            }
+            activity = session.activity
+            selectedPlaceID = session.place?.uid
+            return
+        }
+        guard suggestedInterval == nil, source == .manual else {
+            if selectedPlaceID == nil { selectedPlaceID = usualPlace(for: activity) }
+            return
+        }
+        let planned: [ShiftFact] = shifts.map { (s: PlannedShift) -> ShiftFact in
+            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID)
+        }
+        let off: [DateInterval] = leaves.compactMap { (leave: LeaveEntry) -> DateInterval? in
+            let first: Date = calendar.startOfDay(for: leave.startDay)
+            guard let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: leave.endDay)), end > first else { return nil }
+            return DateInterval(start: first, end: end)
+        }
+        if let shift = SessionRules.forgottenShift(shifts: planned, others: others, leaveDays: off, now: now) {
+            show(start: shift.start, end: shift.end)
+            activity = shift.activity
+            selectedPlaceID = places.contains(where: { $0.uid == shift.placeID }) ? shift.placeID : usualPlace(for: shift.activity)
+            return
+        }
+        let slot: SessionInterval = SessionRules.lastFreeSlot(before: endTime, duration: 3600, others: others)
+        show(start: slot.start, end: slot.end)
+        if let last = allSessions.max(by: { $0.createdAt < $1.createdAt }), last.activity == .work || last.activity == .education {
+            activity = last.activity
+        }
+        selectedPlaceID = usualPlace(for: activity)
+    }
+
+    private func show(start: Date, end: Date) {
+        day = calendar.startOfDay(for: start)
+        startTime = start
+        endTime = end
+    }
+
+    /// Le lieu de la dernière session de ce type, sinon le seul possible.
+    private func usualPlace(for activity: ActivityType) -> UUID? {
+        let last: WorkSession? = allSessions
+            .filter { (s: WorkSession) -> Bool in s.activity == activity && s.place != nil }
+            .max(by: { $0.startDate < $1.startDate })
+        let candidates: [Place] = places.filter { (p: Place) -> Bool in
+            StartRules.accepts(type: p.type, alsoWorksHere: p.alsoWorksHere, activity: activity)
+        }
+        return StartRules.place(last: last?.place?.uid, candidates: candidates.map { $0.uid })
     }
 
     private var selectedPlace: Place? {
@@ -91,7 +145,8 @@ struct SessionAjoutView: View {
     // MARK: Vue
 
     var body: some View {
-        let currentErrors: [SessionValidationError] = errors
+        // Une fois enregistrée, la session se chevaucherait elle-même le temps de la fermeture.
+        let currentErrors: [SessionValidationError] = isSaved ? [] : errors
         return NavigationStack {
             PLTHeroScreen(title: "Session passée", tone: activity.tone) {
                 PLTHeroFigure(durationText)
@@ -140,7 +195,9 @@ struct SessionAjoutView: View {
                                 showsSeparator: place.id != places.last?.id,
                                 action: {
                                     selectedPlaceID = place.uid
-                                    activity = place.type.defaultActivity
+                                    if !StartRules.accepts(type: place.type, alsoWorksHere: place.alsoWorksHere, activity: activity) {
+                                        activity = place.type.defaultActivity
+                                    }
                                 })
                 }
             }
@@ -148,9 +205,10 @@ struct SessionAjoutView: View {
         }
     }
 
+    /// Les trois types courants, plus celui de la session quand il en sort (perso, trajet) : la sélection reste visible.
     private var typeChoices: [ActivityType] {
         let list: [ActivityType] = [.work, .education, .shopping]
-        return list
+        return list.contains(activity) ? list : list + [activity]
     }
 
     private var activitySection: some View {
@@ -186,9 +244,7 @@ struct SessionAjoutView: View {
                     .frame(minHeight: 44)
                 DatePicker("Début", selection: $startTime, displayedComponents: [.hourAndMinute])
                     .frame(minHeight: 44)
-                DatePicker("Fin", selection: $endTime, displayedComponents: [.hourAndMinute])
-                    .frame(minHeight: 44)
-                Toggle("Ça finit le lendemain", isOn: $endsNextDay)
+                DatePicker(endsNextDay ? "Fin, le lendemain" : "Fin", selection: $endTime, displayedComponents: [.hourAndMinute])
                     .frame(minHeight: 44)
             }
         }
@@ -197,21 +253,35 @@ struct SessionAjoutView: View {
     // MARK: Enregistrement
 
     private func save() {
-        if !errors.isEmpty { return }
+        // Un second toucher pendant la fermeture n'ajoute pas la session deux fois.
+        if isSaved || !errors.isEmpty { return }
+        // Les heures viennent d'être relues et enregistrées : plus rien à confirmer, même depuis le planning.
         let session = WorkSession(activity: activity,
                                   start: startDate,
                                   end: endDate,
                                   place: selectedPlace,
                                   source: source,
-                                  isConfirmed: source == .manual,
+                                  isConfirmed: true,
                                   note: "")
         context.insert(session)
         do {
             try context.save()
-            dismiss()
         } catch {
             context.delete(session)
             saveFailed = true
+            return
         }
+        isSaved = true
+        LiveActivityService.sessionDidChange()
+        let uid: UUID = session.uid
+        let ctx: ModelContext = context
+        undoCenter?.register(message: "Session ajoutée") {
+            guard let added = SessionControls.find(uid, in: ctx) else { return }
+            BreakStore.shared.deleteAll(sessionUID: uid)
+            ctx.delete(added)
+            ctx.saveOrReport()
+            LiveActivityService.sessionDidChange()
+        }
+        dismiss()
     }
 }

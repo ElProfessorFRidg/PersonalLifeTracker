@@ -99,7 +99,9 @@ enum RecoveryApplier {
             session.note = previousNote
             context.saveOrReport()
             store.savePending(plan)
+            LiveActivityService.sessionDidChange()
         }
+        LiveActivityService.sessionDidChange()
         return true
     }
 }

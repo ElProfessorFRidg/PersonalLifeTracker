@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import MapKit
 
 /// Prochain trajet "Pars à HH:MM" (section 35), en grand dans la tête de l'écran Trajet.
 struct PartirMaintenantCard: View {
@@ -7,6 +8,8 @@ struct PartirMaintenantCard: View {
     let shifts: [TravelShift]
 
     private let settingsStore: TravelSettingsStore = TravelSettingsStore.shared
+
+    @State private var showPlanning: Bool = false
 
     init(facts: AppFacts, shifts: [TravelShift]) {
         self.facts = facts
@@ -16,6 +19,9 @@ struct PartirMaintenantCard: View {
     var body: some View {
         TimelineView(.periodic(from: Date(), by: 60)) { timeline in
             cardIfAny(now: timeline.date)
+        }
+        .navigationDestination(isPresented: $showPlanning) {
+            PlanningJourView(day: Date())
         }
     }
 
@@ -28,13 +34,15 @@ struct PartirMaintenantCard: View {
                                     placeRadius: place.radius, mode: settingsStore.settings.mode(for: place.id), now: now)
         } else {
             PLTEmptyState(symbol: "figure.walk", title: "Aucun départ à prévoir",
-                          message: "Rien avec un lieu dans les \(TravelDepartureRules.horizonHours) h.")
+                          message: "Rien avec un lieu dans les \(TravelDepartureRules.horizonHours) h.",
+                          actionTitle: "Voir le planning", action: { showPlanning = true })
         }
     }
 }
 
 /// Résultat d'un calcul de trajet gardé en mémoire (cache de la carte).
 private struct ComputedTravel: Equatable {
+    let key: String
     let estimate: TravelEstimate
     let distanceMeters: Double?
     let fetchedAt: Date
@@ -43,6 +51,7 @@ private struct ComputedTravel: Equatable {
 /// Contenu de la carte : position, MKDirections (une requête, jamais de polling), repli, notification locale.
 private struct PartirMaintenantContent: View {
     @Environment(\.palette) private var palette
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(ModuleStore.self) private var modules
 
     let facts: AppFacts
@@ -76,27 +85,68 @@ private struct PartirMaintenantContent: View {
         self.now = now
     }
 
+    /// Un autre créneau, lieu ou transport : l'ancienne durée ne vaut plus rien.
+    private var travelKey: String {
+        return "\(Int(shift.start.timeIntervalSince1970))-\(shift.placeUID.uuidString)-\(mode.rawValue)"
+    }
+
+    private var current: ComputedTravel? {
+        return computed?.key == travelKey ? computed : nil
+    }
+
     var body: some View {
         let settings: TravelSettings = settingsStore.settings
-        let estimate: TravelEstimate = computed?.estimate
-            ?? TravelEstimate(seconds: settings.fallbackMinutes * 60, source: .fallback)
+        let known: TravelEstimate? = current?.estimate.source == .fallback ? nil : current?.estimate
+        let estimate: TravelEstimate = known ?? TravelEstimate(seconds: settings.fallbackMinutes * 60, source: .fallback)
         let departure: Date = TravelDepartureRules.departure(shiftStart: shift.start, travelSeconds: estimate.seconds,
                                                              marginMinutes: settings.marginMinutes)
-        let onSite: Bool = TravelDepartureRules.isOnSite(distanceMeters: computed?.distanceMeters, radius: placeRadius)
+        let onSite: Bool = TravelDepartureRules.isOnSite(distanceMeters: current?.distanceMeters, radius: placeRadius)
         let late: Int = TravelDepartureRules.lateMinutes(now: now, travelSeconds: estimate.seconds, shiftStart: shift.start)
         let leaveNow: Bool = now >= departure
         return Group {
             if onSite {
-                Text("Tu es déjà sur place")
-                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
-                    .foregroundStyle(palette.heroOn)
+                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                    Text("Tu es déjà sur place")
+                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        .foregroundStyle(palette.heroOn)
+                    refreshButton
+                }
             } else {
                 card(estimate: estimate, departure: departure, late: late, leaveNow: leaveNow, margin: settings.marginMinutes)
             }
         }
-        .task(id: shift.start) {
+        .task(id: travelKey) {
             await refresh(force: false)
         }
+        .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
+            if phase != .active { return }
+            // Position autorisée depuis les réglages iOS : on n'attend pas dix minutes pour s'en servir.
+            let isAllowedNow: Bool = locator.state == .denied && !LocationOnce.isDenied()
+            Task { @MainActor in await refresh(force: isAllowedNow) }
+        }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            Task { @MainActor in await refresh(force: true) }
+        } label: {
+            Label(isRefreshing ? "Calcul en cours" : "Recalculer", systemImage: "arrow.clockwise")
+        }
+        .disabled(isRefreshing)
+    }
+
+    /// Plans s'ouvre avec le trajet prêt à démarrer.
+    private func openRoute() {
+        let coordinate: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: placeLatitude, longitude: placeLongitude)
+        let item: MKMapItem = MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
+        item.name = placeName
+        let directions: String
+        switch mode {
+        case .walking: directions = MKLaunchOptionsDirectionsModeWalking
+        case .driving: directions = MKLaunchOptionsDirectionsModeDriving
+        case .transit: directions = MKLaunchOptionsDirectionsModeTransit
+        }
+        _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: directions])
     }
 
     private func card(estimate: TravelEstimate, departure: Date, late: Int, leaveNow: Bool, margin: Int) -> some View {
@@ -121,12 +171,18 @@ private struct PartirMaintenantContent: View {
                 .foregroundStyle(palette.heroOn)
             PLTHeroCaption("\(TravelDepartureRules.minutesCeil(estimate.seconds)) min de trajet, \(margin) min de marge")
             PLTHeroCaption("\(mode.title), \(estimate.source.title)")
-            Button {
-                Task { await refresh(force: true) }
-            } label: {
-                Label(isRefreshing ? "Calcul en cours" : "Recalculer", systemImage: "arrow.clockwise")
+            SessionButtonPair {
+                Button {
+                    openRoute()
+                } label: {
+                    Label("Itinéraire", systemImage: "arrow.triangle.turn.up.right.diamond")
+                }
+                if locator.state == .denied {
+                    Button("Autoriser la position") { SystemSettings.open() }
+                } else {
+                    refreshButton
+                }
             }
-            .disabled(isRefreshing)
         }
         .accessibilityElement(children: .contain)
     }
@@ -145,12 +201,17 @@ private struct PartirMaintenantContent: View {
     @MainActor
     private func refresh(force: Bool) async {
         let started: Date = Date()
-        if !force && !TravelDepartureRules.shouldRefresh(lastFetch: computed?.fetchedAt, now: started) { return }
+        let key: String = travelKey
+        if !force && !TravelDepartureRules.shouldRefresh(lastFetch: current?.fetchedAt, now: started) { return }
         isRefreshing = true
-        locator.request()
+        defer { isRefreshing = false }
+        // À l'affichage, jamais de fenêtre iOS : elle s'ouvre seulement avec « Recalculer ».
+        let canLocate: Bool = force || !LocationOnce.isUnasked()
+        if canLocate { locator.request() }
         var attempts: Int = 0
-        while !locationIsFinished() && attempts < 20 {
+        while canLocate && !locationIsFinished() && attempts < 20 {
             try? await Task.sleep(nanoseconds: 500_000_000)
+            if Task.isCancelled { return }
             attempts += 1
         }
         var meters: Double? = nil
@@ -168,13 +229,15 @@ private struct PartirMaintenantContent: View {
         let settings: TravelSettings = settingsStore.settings
         let estimate: TravelEstimate = TravelDepartureRules.resolve(mapKitSeconds: mapKitSeconds, distanceMeters: meters,
                                                                     mode: mode, fallbackMinutes: settings.fallbackMinutes)
-        computed = ComputedTravel(estimate: estimate, distanceMeters: meters, fetchedAt: Date())
-        isRefreshing = false
+        if Task.isCancelled { return }
+        computed = ComputedTravel(key: key, estimate: estimate, distanceMeters: meters, fetchedAt: Date())
         let onSite: Bool = TravelDepartureRules.isOnSite(distanceMeters: meters, radius: placeRadius)
         // Sur place : le créneau en cours de calcul sort de la liste des rappels.
         let kept: [TravelShift] = onSite ? shifts.filter { $0.start != shift.start } : shifts
-        await TravelReminderSync.run(facts: facts, shifts: kept, known: [shift.start: estimate.seconds],
-                                     active: ecoleActiveIDs(modules))
+        if !onSite && estimate.source != .fallback {
+            TravelETAMemory().remember(seconds: estimate.seconds, for: shift, mode: mode, now: Date())
+        }
+        await TravelReminderSync.run(facts: facts, shifts: kept, known: [:], active: ecoleActiveIDs(modules))
     }
 }
 
@@ -182,8 +245,12 @@ private struct PartirMaintenantContent: View {
 enum TravelReminderSync {
     @MainActor
     static func run(facts: AppFacts, shifts: [TravelShift], known: [Date: Int], active: Set<String>) async {
-        let reminders: [ModuleReminder] = EcoleReminders.travel(shifts: shifts, places: facts.places, known: known,
-                                                                snapshot: EcoleSnapshotLoader.load(), active: active,
+        let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
+        // Une durée calculée depuis ta position reste meilleure que l'estimation faite sans elle.
+        let remembered: [Date: Int] = TravelETAMemory().known(for: shifts, mode: { (uid: UUID) -> TravelMode in snapshot.travel.mode(for: uid) })
+        let merged: [Date: Int] = remembered.merging(known, uniquingKeysWith: { (_: Int, given: Int) -> Int in given })
+        let reminders: [ModuleReminder] = EcoleReminders.travel(shifts: shifts, places: facts.places, known: merged,
+                                                                snapshot: snapshot, active: active,
                                                                 now: Date(), calendar: Calendar.current)
         await ModuleReminderScheduler.replace(moduleID: "travel_departure", with: reminders)
     }

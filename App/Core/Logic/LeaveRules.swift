@@ -395,4 +395,14 @@ enum LeaveRules {
     static func hasBlockingIssue(_ issues: [LeaveIssue]) -> Bool {
         return !issues.isEmpty
     }
+
+    /// Des dates impossibles bloquent toujours. Hors du contrat, seul un congé payé bloque : un arrêt ou une absence se note quand même.
+    /// Sans contrat, le congé vaut pour le planning.
+    static func blocks(_ issue: LeaveIssue, kind: LeaveKindChoice) -> Bool {
+        switch issue {
+        case .endBeforeStart, .overlapsOther: return true
+        case .outsideContract: return kind.consumesBalance
+        case .noContract: return false
+        }
+    }
 }

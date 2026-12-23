@@ -154,7 +154,7 @@ struct CalendrierScolaireView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Vacances", actionTitle: "Ajouter", action: { editing = newDraft() })
             if list.isEmpty {
-                DOMention(text: "Aucune vacance connue pour \(year).")
+                DOMention(text: "Pas de vacances connues pour \(year).")
             } else {
                 PLTListGroup {
                     ForEach(Array(list.enumerated()), id: \.element.id) { (index: Int, item: SchoolBreak) in
@@ -261,7 +261,7 @@ struct SchoolBreakEditSheet: View {
                     .textFieldStyle(.plt)
                 DatePicker("Premier jour", selection: $start, displayedComponents: [.date])
                     .frame(minHeight: 44)
-                DatePicker("Dernier jour", selection: $end, displayedComponents: [.date])
+                DatePicker("Dernier jour", selection: $end, in: start..., displayedComponents: [.date])
                     .frame(minHeight: 44)
                 PLTPickerRow("Zone", selection: $zoneValue) {
                     Text("Toutes").tag("all")
@@ -281,6 +281,7 @@ struct SchoolBreakEditSheet: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .onChange(of: start) { if end < start { end = start } }
         .confirmationDialog("Supprimer cette pause ?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) {
                 onDelete()

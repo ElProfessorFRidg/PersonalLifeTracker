@@ -400,18 +400,16 @@ private struct DepartureChecklistContent: View {
         }
     }
 
-    private var accessBanner: some View {
-        NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("departure_checklist", facts: facts) } })
+    private func syncReminders() {
+        Task { await QuotidienReminders.sync("departure_checklist", facts: facts) }
     }
 
     private var reminderCard: some View {
         PLTCard {
-            Toggle("Me le rappeler avant mes créneaux", isOn: $list.remindersOn)
-                .frame(minHeight: 44)
+            ReminderToggle("Me le rappeler avant mes créneaux", isOn: $list.remindersOn, onGranted: { syncReminders() })
             if list.remindersOn {
                 PLTStepperRow("Avant le début", valueText: Formatting.duration(minutes: list.leadMinutes),
                               value: $list.leadMinutes, in: 15...180, step: 15)
-                accessBanner
             }
         }
     }

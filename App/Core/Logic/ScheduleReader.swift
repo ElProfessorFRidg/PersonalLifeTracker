@@ -678,7 +678,7 @@ enum ScheduleListReader {
         // Plusieurs personnes et pas de nom reconnu : on ne choisit pas à ta place.
         if shifts.isEmpty || ambiguous > 0 { return nil }
         var warnings: [String] = []
-        if isGuessed { warnings.append("Je n'ai pas trouvé les dates sur la photo, j'ai pris la semaine du prochain lundi.") }
+        if isGuessed && options.guessedWeekOffset == 0 { warnings.append("Je n'ai pas trouvé les dates sur la photo, j'ai pris la semaine du prochain lundi.") }
         return ScheduleContext.personal(shifts: shifts, rest: rest, unreadable: [], warnings: warnings, guessed: isGuessed,
                                         lines: lines, calendar: calendar)
     }

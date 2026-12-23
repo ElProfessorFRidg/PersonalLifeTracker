@@ -1,6 +1,7 @@
 import Foundation
 
 /// Construit l'instantané des widgets à partir des données de l'app. Pur.
+/// Les totaux ne comptent que les sessions confirmées, comme l'Accueil, les Stats et la Paie.
 enum WidgetSnapshotBuilder {
     static let maximumSlots: Int = 8
     /// Arriver jusqu'à 90 min avant le début prévu compte encore pour ce créneau.
@@ -9,7 +10,7 @@ enum WidgetSnapshotBuilder {
     static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
-            .filter { !$0.isRunning }
+            .filter { !$0.isRunning && $0.isConfirmed }
             .map { (s: SessionFact) -> DaySessionInput in
                 return DaySessionInput(id: s.id, start: s.start, end: s.end, activity: s.activity,
                                        chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: s.unpaid)
@@ -19,7 +20,9 @@ enum WidgetSnapshotBuilder {
                                                           now: now, calendar: calendar)
             let study: ActivityDayTotal = DaySummary.total(activity: .education, day: day, inputs: inputs, base: facts.base,
                                                            now: now, calendar: calendar)
-            return WidgetSnapshot.Day(date: day, workMinutes: work.seconds / 60, studyMinutes: study.seconds / 60)
+            return WidgetSnapshot.Day(date: day,
+                                      workMinutes: work.seconds / 60 - pausedMinutes(facts.running, .work, day: day, now: now, calendar: calendar),
+                                      studyMinutes: study.seconds / 60 - pausedMinutes(facts.running, .education, day: day, now: now, calendar: calendar))
         }
         var running: WidgetSnapshot.Running? = nil
         if let s = facts.running {
@@ -33,6 +36,14 @@ enum WidgetSnapshotBuilder {
             .map { WidgetSnapshot.Slot(start: $0.start, end: $0.end, activityRaw: $0.activity.rawValue) }
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
                               weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming)
+    }
+
+    /// Le widget ajoute la session en cours du début à maintenant : ses pauses non payées sont retirées ici, jour par jour.
+    private static func pausedMinutes(_ running: SessionFact?, _ activity: ActivityType, day: Date, now: Date, calendar: Calendar) -> Int {
+        guard let s = running, s.activity == activity, !s.unpaid.isEmpty else { return 0 }
+        let start: Date = calendar.startOfDay(for: day)
+        let end: Date = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
+        return BreaksRules.unpaidSeconds(s.unpaid, from: max(s.start, start), to: min(now, end), now: now) / 60
     }
 
     /// Fin du créneau prévu qui correspond à la session (même activité, début le plus proche). nil si aucun : on n'invente pas de fin.

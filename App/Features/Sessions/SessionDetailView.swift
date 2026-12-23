@@ -20,18 +20,19 @@ struct SessionDetailView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query private var allSessions: [WorkSession]
+    @Query(sort: \Place.name) private var places: [Place]
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
 
     let session: WorkSession
 
     @State private var editedBound: EditedBound? = nil
-    /// Réponse touchée, pas encore confirmée.
-    @State private var picked: SessionQuickAnswer.Kind? = nil
     @State private var showDeleteDialog: Bool = false
     @State private var showStopDialog: Bool = false
+    /// Heure de fin demandée avant la confirmation, nil pour maintenant.
+    @State private var stopDate: Date? = nil
     @State private var isDeleted: Bool = false
     @State private var errorMessage: String? = nil
-    @State private var duplicateMessage: String? = nil
+    @State private var addRequest: SessionAddRequest? = nil
 
     private var base: CalculationBase { return settings.calculationBase }
     private var calendar: Calendar { return session.calendar }
@@ -57,6 +58,10 @@ struct SessionDetailView: View {
         .sheet(item: $editedBound) { (bound: EditedBound) in
             boundSheet(bound)
         }
+        .sheet(item: $addRequest) { (request: SessionAddRequest) in
+            SessionAjoutView(copying: request.copied)
+        }
+        .scrollDismissesKeyboard(.interactively)
         .confirmationDialog("Supprimer cette session ?", isPresented: $showDeleteDialog, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { deleteSession() }
             Button("Annuler", role: .cancel) { }
@@ -66,7 +71,7 @@ struct SessionDetailView: View {
                  : "Tu ne pourras pas la récupérer.")
         }
         .confirmationDialog("Arrêter la session ?", isPresented: $showStopDialog, titleVisibility: .visible) {
-            Button("Arrêter") { stopNow() }
+            Button("Arrêter") { stopNow(at: stopDate) }
             Button("Annuler", role: .cancel) { }
         }
     }
@@ -92,7 +97,7 @@ struct SessionDetailView: View {
             } content: {
                 sections(facts: facts, now: now)
             } bar: {
-                bar
+                bar(facts: facts, now: now)
             }
         } else {
             PLTHeroScreen(title: "Session", tone: tone) {
@@ -120,16 +125,10 @@ struct SessionDetailView: View {
             if session.endDate == nil {
                 runningHero(facts: facts, now: now)
             } else {
-                PLTHeroFigure(shownDuration(now: now), size: .timer)
+                PLTHeroFigure(Formatting.duration(seconds: session.worked(base: base, now: now).seconds), size: .timer)
             }
             SessionReliabilityBadge(session: session, others: allSessions)
         }
-    }
-
-    /// Durée comptée, ou celle de la réponse touchée avant de confirmer.
-    private func shownDuration(now: Date) -> String {
-        if needsAnswer, let choice = selection { return choice.durationText }
-        return Formatting.duration(seconds: session.worked(base: base, now: now).seconds)
     }
 
     @ViewBuilder
@@ -161,26 +160,29 @@ struct SessionDetailView: View {
     // MARK: Barre du bas
 
     @ViewBuilder
-    private var bar: some View {
+    private func bar(facts: AppFacts, now: Date) -> some View {
         if session.endDate == nil {
-            SessionRunningButtons(session: session, onStop: { stop() }, report: { errorMessage = $0 }) {
+            SessionRunningButtons(session: session, overdueEnd: DaySummary.overdueEnd(start: session.startDate, activity: session.activity,
+                                                                                         shifts: facts.shifts, now: now),
+                                  onStop: { stop(at: $0) },
+                                  report: { errorMessage = $0 }) {
                 Button("Corriger") { editedBound = .start }
             }
-        } else if let choice = selection {
-            Button("Confirmer \(choice.durationText)") { apply(choice) }
-                .buttonStyle(.pltPrimary)
-        } else if session.hasUnresolvedDoubt {
-            Button("Confirmer") { }
-                .buttonStyle(.pltPrimary)
-                .disabled(true)
-                .accessibilityHint("Choisis d'abord les heures à compter")
-        } else {
+        } else if keepsChosenHours {
             // Heures choisies borne par borne : on les garde telles quelles.
-            Button("Confirmer \(Formatting.duration(seconds: session.worked(base: base, now: Date()).seconds))") {
+            Button("Confirmer \(Formatting.duration(seconds: session.worked(base: base, now: now).seconds))") {
+                guard SessionControls.acceptsTap() else { return }
                 SessionControls.confirm(session, context: context, undo: undoCenter, report: { errorMessage = $0 })
             }
             .buttonStyle(.pltPrimary)
+        } else {
+            SessionAnswerButtons(session: session, base: base, report: { errorMessage = $0 })
         }
+    }
+
+    private var keepsChosenHours: Bool {
+        let hasChoice: Bool = session.chosenStart != nil || session.chosenEnd != nil
+        return hasChoice && !session.hasUnresolvedDoubt && session.activity != .unknown
     }
 
     // MARK: Contenu
@@ -190,7 +192,7 @@ struct SessionDetailView: View {
         if let message = errorMessage {
             PLTBanner(kind: .error, title: message)
         }
-        if choices.count > 1 { choiceSection }
+        if !needsAnswer && choices.count > 1 { choiceSection }
         boundTiles(facts: facts, now: now)
         detailSection(facts: facts, now: now)
         SessionPausesSection(session: session)
@@ -202,22 +204,14 @@ struct SessionDetailView: View {
     // MARK: Heures à compter
 
     private var choices: [SessionChoice] {
-        guard let end = session.endDate else { return [] }
-        return SessionChoiceRules.choices(start: session.startDate, end: end, base: base,
-                                          unpaid: UnpaidBreaks.intervals(for: session.uid), calendar: calendar)
+        return session.answerChoices(base: base)
     }
 
-    /// Réponse touchée, sinon la seule possible, sinon la dernière donnée. Une zone de doute sans passé ne coche rien.
+    /// Ce qui est compté maintenant, pour une session déjà confirmée.
     private var selection: SessionChoice? {
         guard let end = session.endDate else { return nil }
-        let all: [SessionChoice] = choices
-        if let kind = picked { return all.first(where: { $0.answer.kind == kind }) }
-        if all.count == 1 { return all.first }
-        let current: SessionChoice? = SessionChoiceRules.current(in: all, start: session.startDate, end: end, chosenStart: session.chosenStart,
-                                                                 chosenEnd: session.chosenEnd, base: base, calendar: calendar)
-        if session.chosenStart != nil || session.chosenEnd != nil || !needsAnswer { return current }
-        if let last = SessionAnswerMemory().last { return all.first(where: { $0.answer.kind == last }) }
-        return current
+        return SessionChoiceRules.current(in: choices, start: session.startDate, end: end, chosenStart: session.chosenStart,
+                                          chosenEnd: session.chosenEnd, base: base, calendar: calendar)
     }
 
     private var choiceSection: some View {
@@ -228,26 +222,16 @@ struct SessionDetailView: View {
                 ForEach(choices) { (choice: SessionChoice) in
                     PLTChoiceButton(title: choice.durationText, detail: choice.answer.title, isProminent: false,
                                     isSelected: choice.id == selected?.id) {
-                        pick(choice)
+                        if choice.id != selected?.id { apply(choice) }
                     }
                 }
             }
         }
     }
 
-    /// Session à confirmer : on coche, « Confirmer » enregistre. Session déjà confirmée : un tap suffit, avec « Annuler ».
-    private func pick(_ choice: SessionChoice) {
-        if needsAnswer {
-            picked = choice.answer.kind
-        } else if choice.id != selection?.id {
-            apply(choice)
-        }
-    }
-
     private func apply(_ choice: SessionChoice) {
         SessionControls.answer(choice, isRealChoice: choices.count > 1, for: session, base: base, context: context,
                                undo: undoCenter, report: { errorMessage = $0 })
-        picked = nil
     }
 
     // MARK: Arrivée et départ
@@ -257,23 +241,32 @@ struct SessionDetailView: View {
             Button {
                 editedBound = .start
             } label: {
-                tile("Arrivée", value: retained(exact: session.startDate, chosen: session.chosenStart), exact: session.startDate)
+                tile("Arrivée", value: retained(exact: session.startDate, chosen: session.chosenStart),
+                     origin: "\(originText) \(Formatting.clock(session.startDate, calendar: calendar))")
             }
             .buttonStyle(.plain)
             .accessibilityHint("Corriger l'arrivée")
-            if let end = session.endDate {
-                Button {
-                    editedBound = .end
-                } label: {
-                    tile("Départ", value: retained(exact: end, chosen: session.chosenEnd), exact: end)
+            Button {
+                editedBound = .end
+            } label: {
+                if let end = session.endDate {
+                    tile("Départ", value: retained(exact: end, chosen: session.chosenEnd),
+                         origin: "\(originText) \(Formatting.clock(end, calendar: calendar))")
+                } else {
+                    tile("Départ", value: "En cours", origin: plannedEndText(facts: facts))
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Corriger le départ")
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(session.endDate == nil ? "Arrêter à une autre heure" : "Corriger le départ")
         }
     }
 
-    private func tile(_ label: String, value: String, exact: Date) -> some View {
+    private func plannedEndText(facts: AppFacts) -> String {
+        let end: Date? = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: facts.shifts)
+        return end.map { (date: Date) -> String in "prévu \(Formatting.clock(date, calendar: calendar))" } ?? "pas encore noté"
+    }
+
+    private func tile(_ label: String, value: String, origin: String) -> some View {
         PLTCard {
             HStack(alignment: .firstTextBaseline) {
                 Text(label)
@@ -290,7 +283,7 @@ struct SessionDetailView: View {
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            Text("\(originText) \(Formatting.clock(exact, calendar: calendar))")
+            Text(origin)
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(palette.textSecondary)
         }
@@ -330,6 +323,15 @@ struct SessionDetailView: View {
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.m)
+                .overlay(alignment: .bottom) { DODivider() }
+                PLTPickerRow("Lieu", selection: placeBinding) {
+                    Text("Aucun lieu").tag(Optional<UUID>.none)
+                    ForEach(places) { (place: Place) in
+                        Text(place.name).tag(Optional<UUID>.some(place.uid))
+                    }
+                }
+                .padding(.horizontal, Theme.Spacing.m)
+                .overlay(alignment: .bottom) { DODivider() }
                 if let money = net {
                     PLTRow(title: "Net estimé", value: money)
                 }
@@ -351,10 +353,7 @@ struct SessionDetailView: View {
         guard modules.isActive("pay"), session.activity == .work else { return nil }
         let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
         guard job.hasRate else { return nil }
-        let choice: SessionQuickAnswer? = needsAnswer ? selection?.answer : nil
-        let cents: Int? = SessionPayRules.netCents(sessionID: session.uid,
-                                                   chosenStart: choice.map { $0.chosenStart } ?? session.chosenStart,
-                                                   chosenEnd: choice.map { $0.chosenEnd } ?? session.chosenEnd,
+        let cents: Int? = SessionPayRules.netCents(sessionID: session.uid, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
                                                    job: job, config: ArgentConfig.load(facts: facts, job: job),
                                                    base: base, now: now, calendar: calendar)
         guard let known = cents else { return nil }
@@ -373,10 +372,17 @@ struct SessionDetailView: View {
         return Binding<ActivityType>(
             get: { return session.activity },
             set: { (newValue: ActivityType) in
-                session.activity = newValue
-                persist()
-                // Section 11 : toute correction crée une règle locale limitée à son contexte (voir HabitLearning).
-                HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
+                SessionControls.setActivity(newValue, of: session, context: context, undo: undoCenter, report: { errorMessage = $0 })
+            }
+        )
+    }
+
+    private var placeBinding: Binding<UUID?> {
+        return Binding<UUID?>(
+            get: { return session.place?.uid },
+            set: { (newValue: UUID?) in
+                let place: Place? = places.first(where: { (p: Place) -> Bool in p.uid == newValue })
+                SessionControls.setPlace(place, of: session, context: context, undo: undoCenter, report: { errorMessage = $0 })
             }
         )
     }
@@ -402,43 +408,49 @@ struct SessionDetailView: View {
     }
 
     private var actionsSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if let message = duplicateMessage {
-                PLTBanner(kind: .info, title: message)
+        PLTListGroup {
+            if canResume {
+                PLTRow(symbol: "play.fill", title: "Reprendre cette session", action: { resume() })
             }
-            PLTListGroup {
-                PLTRow(symbol: "plus.square.on.square",
-                       title: "Dupliquer sur aujourd'hui",
-                       action: { duplicateToToday() })
-                PLTRow(symbol: "trash",
-                       tone: .danger,
-                       title: "Supprimer cette session",
-                       showsSeparator: false,
-                       action: { showDeleteDialog = true })
+            if session.endDate != nil {
+                PLTRow(symbol: "plus.square.on.square", title: "Dupliquer",
+                       action: { addRequest = SessionAddRequest(copied: session) })
             }
+            PLTRow(symbol: "trash",
+                   tone: .danger,
+                   title: "Supprimer cette session",
+                   showsSeparator: false,
+                   action: { showDeleteDialog = true })
         }
     }
 
     // MARK: Actions
 
+    /// Arrêtée par erreur il y a moins d'une heure, et rien d'autre ne tourne.
+    private var canResume: Bool {
+        guard let end = session.endDate, Date().timeIntervalSince(end) < SessionControls.resumeWindow else { return false }
+        return !allSessions.contains(where: { (s: WorkSession) -> Bool in s.endDate == nil || s.startDate >= end })
+    }
+
+    private func resume() {
+        guard SessionControls.acceptsTap() else { return }
+        SessionControls.resume(session, context: context, undo: undoCenter, report: { errorMessage = $0 })
+    }
+
     /// Même règle que l'Accueil : immédiat quand ça s'annule, sinon une confirmation.
-    private func stop() {
+    private func stop(at date: Date?) {
+        guard SessionControls.acceptsTap() else { return }
         if undoCenter?.isEnabled == true {
-            stopNow()
+            stopNow(at: date)
         } else {
+            stopDate = date
             showStopDialog = true
         }
     }
 
-    private func stopNow() {
+    private func stopNow(at date: Date?) {
         guard session.endDate == nil else { return }
-        SessionControls.stop(session, context: context, undo: undoCenter, report: { errorMessage = $0 })
-    }
-
-    private func duplicateToToday() {
-        let failure: String? = SessionActions.duplicateToToday(session, all: allSessions, context: context, now: Date())
-        errorMessage = failure
-        duplicateMessage = failure == nil ? "Session dupliquée sur aujourd'hui, à confirmer." : nil
+        SessionControls.stop(session, at: date, context: context, undo: undoCenter, report: { errorMessage = $0 })
     }
 
     private func persist() {
@@ -446,14 +458,8 @@ struct SessionDetailView: View {
     }
 
     private func deleteSession() {
-        let copy: ExportedSession = UndoSnapshots.exportedSession(session)
-        let ctx: ModelContext = context
         isDeleted = true
-        context.delete(session)
-        context.saveOrReport()
-        undoCenter?.register(message: "Session supprimée") {
-            try? UndoSnapshots.restoreSession(copy, context: ctx)
-        }
+        SessionControls.delete(session, context: context, undo: undoCenter)
         dismiss()
     }
 
@@ -502,6 +508,10 @@ struct SessionDetailView: View {
 
     /// Corrige une borne. Un choix d'heure pleine fait pour l'ancienne heure ne vaut plus rien : il est effacé.
     private func applyBound(_ bound: EditedBound, _ date: Date, hour: Date?) {
+        if bound == .end && session.endDate == nil {
+            SessionControls.stop(session, at: date, context: context, undo: undoCenter, report: { errorMessage = $0 })
+            return
+        }
         let before: (start: Date, end: Date?, chosenStart: Date?, chosenEnd: Date?) =
             (session.startDate, session.endDate, session.chosenStart, session.chosenEnd)
         switch bound {
@@ -518,9 +528,11 @@ struct SessionDetailView: View {
             }
             if let kept = hour { session.chosenEnd = kept }
         }
-        picked = nil
+        let isSame: Bool = session.startDate == before.start && session.endDate == before.end
+            && session.chosenStart == before.chosenStart && session.chosenEnd == before.chosenEnd
+        if isSame { return }
         persist()
-        if session.endDate == nil { LiveActivityService.sessionDidChange() }
+        LiveActivityService.sessionDidChange()
         let uid: UUID = session.uid
         let ctx: ModelContext = context
         undoCenter?.register(message: "Heure corrigée") {
@@ -531,7 +543,7 @@ struct SessionDetailView: View {
             edited.chosenStart = before.chosenStart
             edited.chosenEnd = before.chosenEnd
             ctx.saveOrReport()
-            if edited.endDate == nil { LiveActivityService.sessionDidChange() }
+            LiveActivityService.sessionDidChange()
         }
     }
 }
@@ -570,17 +582,15 @@ private struct BoundEditSheet: View {
         let errors: [SessionValidationError] = validate(value)
         let options: [DoubtOption] = errors.isEmpty ? hours(value) : []
         return NavigationStack {
-            PLTScreen(title: title) {
+            PLTHeroScreen(title: title) {
+                PLTHeroFigure(Formatting.clock(value, calendar: calendar))
+                PLTHeroCaption(Formatting.dayTitle(value, calendar: calendar))
+            } content: {
                 if !errors.isEmpty {
                     PLTBanner(kind: .error,
                               title: errors.map { (e: SessionValidationError) -> String in e.message }.joined(separator: " "))
                 }
-                PLTCard {
-                    DatePicker(title, selection: $value, displayedComponents: [.date, .hourAndMinute])
-                        .datePickerStyle(.graphical)
-                        .environment(\.timeZone, calendar.timeZone)
-                        .accessibilityLabel(title)
-                }
+                pickers
                 if !options.isEmpty {
                     PLTSectionHeader(title: "Heure à compter")
                     PLTListGroup {
@@ -589,6 +599,7 @@ private struct BoundEditSheet: View {
                         }
                     }
                 }
+            } bar: {
                 Button("Enregistrer") {
                     onSave(value, options.first(where: { $0.hour == hour })?.hour)
                     dismiss()
@@ -601,6 +612,30 @@ private struct BoundEditSheet: View {
                     Button("Annuler") { dismiss() }
                 }
             }
+        }
+    }
+
+    /// Heures rondes autour de l'heure d'origine, puis la roue et le jour.
+    private var pickers: some View {
+        let rounds: [Date] = SessionRules.roundTimes(around: initial, calendar: calendar)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            if !rounds.isEmpty {
+                DOFlowLayout {
+                    ForEach(rounds, id: \.self) { (date: Date) in
+                        DOPill(title: Formatting.clock(date, calendar: calendar), isOn: value == date) { value = date }
+                    }
+                }
+            }
+            PLTCard {
+                DatePicker(title, selection: $value, displayedComponents: [.hourAndMinute])
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel(title)
+                DatePicker("Jour", selection: $value, displayedComponents: [.date])
+                    .frame(minHeight: 44)
+            }
+            .environment(\.timeZone, calendar.timeZone)
         }
     }
 

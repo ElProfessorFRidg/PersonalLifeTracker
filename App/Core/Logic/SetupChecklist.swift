@@ -1,7 +1,7 @@
 import Foundation
 
-// Assistant de configuration : règles pures (Foundation seulement). Les vues et SetupAutomation lisent l'état réel,
-// le transforment en SetupFacts, et cette liste dit quoi faire ensuite.
+// Assistant de configuration : règles pures (Foundation seulement). SetupFactsBuilder lit l'état réel,
+// le transforme en SetupFacts, et cette liste dit quoi faire ensuite.
 
 /// Localisation en quatre états (restreinte se traite comme refusée). Seul `always` valide l'étape.
 enum SetupLocationLevel: Equatable {
@@ -35,6 +35,9 @@ struct SetupFacts: Equatable {
     var hasPayRate: Bool
     var hasPlannedShift: Bool
     var hasSession: Bool
+    /// iOS peut encore montrer sa fenêtre « Toujours ».
+    var canAskAlways: Bool
+    var isPreciseLocation: Bool
 
     init(location: SetupLocationLevel = .notDetermined,
          notifications: SetupNotificationLevel = .notDetermined,
@@ -49,7 +52,9 @@ struct SetupFacts: Equatable {
          hasContractWeeklyHours: Bool = false,
          hasPayRate: Bool = false,
          hasPlannedShift: Bool = false,
-         hasSession: Bool = false) {
+         hasSession: Bool = false,
+         canAskAlways: Bool = false,
+         isPreciseLocation: Bool = true) {
         self.location = location
         self.notifications = notifications
         self.placeCount = placeCount
@@ -64,6 +69,8 @@ struct SetupFacts: Equatable {
         self.hasPayRate = hasPayRate
         self.hasPlannedShift = hasPlannedShift
         self.hasSession = hasSession
+        self.canAskAlways = canAskAlways
+        self.isPreciseLocation = isPreciseLocation
     }
 }
 
@@ -96,14 +103,16 @@ enum SetupStatus: Equatable {
 /// Ce qu'un tap sur l'étape déclenche.
 enum SetupAction: Equatable {
     case requestLocation
+    case requestAlways
     case requestNotifications
     case openSystemSettings
     case createFirstPlace
+    /// Domicile, taf ou cours au choix, quand l'emploi est éteint.
+    case addPlaces
     case createEmployerDraft
     case openEmployment
     case openPay
     case openPlanningImport
-    case openContractHours
 }
 
 struct SetupStep: Equatable {
@@ -115,7 +124,7 @@ struct SetupStep: Equatable {
     /// Libellé du bouton. Nil quand l'étape est faite ou sans objet.
     let actionTitle: String?
     let action: SetupAction?
-    /// Vrai si « Tout configurer pour moi » peut la faire sans que tu aies rien à écrire.
+    /// Vrai si l'étape se fait sans rien écrire.
     let isAutomatic: Bool
 }
 
@@ -201,19 +210,26 @@ enum SetupChecklist {
         let title: String = "Localisation « Toujours »"
         let why: String = "Pour noter tes arrivées et tes départs."
         switch f.location {
+        case .always where !f.isPreciseLocation:
+            return SetupStep(id: .location, status: .blocked, title: title,
+                             why: "Position approximative. Active « Position exacte ».",
+                             actionTitle: "Réglages de l'iPhone", action: .openSystemSettings, isAutomatic: false)
         case .always:
             return SetupStep(id: .location, status: .done, title: title, why: why, actionTitle: nil, action: nil, isAutomatic: false)
         case .notDetermined:
             return SetupStep(id: .location, status: .todo, title: title, why: why,
                              actionTitle: "Autoriser la localisation", action: .requestLocation, isAutomatic: true)
+        case .whenInUse where f.canAskAlways:
+            return SetupStep(id: .location, status: .todo, title: title, why: why,
+                             actionTitle: "Passer à « Toujours »", action: .requestAlways, isAutomatic: true)
         case .whenInUse:
             return SetupStep(id: .location, status: .blocked, title: title,
                              why: "Réglée sur « Pendant l'utilisation ». Choisis « Toujours ».",
-                             actionTitle: "Ouvrir Réglages", action: .openSystemSettings, isAutomatic: false)
+                             actionTitle: "Réglages de l'iPhone", action: .openSystemSettings, isAutomatic: false)
         case .denied:
             return SetupStep(id: .location, status: .blocked, title: title,
                              why: "Refusée. Choisis « Toujours ».",
-                             actionTitle: "Ouvrir Réglages", action: .openSystemSettings, isAutomatic: false)
+                             actionTitle: "Réglages de l'iPhone", action: .openSystemSettings, isAutomatic: false)
         }
     }
 
@@ -229,13 +245,17 @@ enum SetupChecklist {
         case .denied:
             return SetupStep(id: .notifications, status: .blocked, title: title,
                              why: "Refusées.",
-                             actionTitle: "Ouvrir Réglages", action: .openSystemSettings, isAutomatic: false)
+                             actionTitle: "Réglages de l'iPhone", action: .openSystemSettings, isAutomatic: false)
         }
     }
 
     private static func firstPlaceStep(_ f: SetupFacts) -> SetupStep {
-        let title: String = "Ton premier lieu (taf)"
+        let title: String = f.employmentActive ? "Ton premier lieu (taf)" : "Ton premier lieu"
         let why: String = "Pour savoir quand tu arrives et quand tu pars."
+        // Sans emploi, le lycée ou le domicile suffit.
+        if !f.employmentActive && f.placeCount > 0 {
+            return SetupStep(id: .firstPlace, status: .done, title: title, why: why, actionTitle: nil, action: nil, isAutomatic: false)
+        }
         if f.hasTafPlace {
             return SetupStep(id: .firstPlace, status: .done, title: title, why: why, actionTitle: nil, action: nil, isAutomatic: false)
         }
@@ -245,7 +265,7 @@ enum SetupChecklist {
             : why
         return SetupStep(id: .firstPlace, status: .todo, title: title, why: detail,
                          actionTitle: canLocate ? "Créer à partir de ma position" : "Ajouter un lieu",
-                         action: .createFirstPlace, isAutomatic: canLocate)
+                         action: f.employmentActive ? .createFirstPlace : .addPlaces, isAutomatic: canLocate)
     }
 
     private static func employerStep(_ f: SetupFacts) -> SetupStep {

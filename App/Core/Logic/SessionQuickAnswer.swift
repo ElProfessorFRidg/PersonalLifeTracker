@@ -5,6 +5,8 @@ struct SessionQuickAnswer: Equatable, Identifiable {
     enum Kind: String, Equatable {
         case fullHours
         case exact
+        /// Heures du créneau prévu qui correspond à la session.
+        case planned
     }
 
     let kind: Kind
@@ -13,7 +15,13 @@ struct SessionQuickAnswer: Equatable, Identifiable {
     let seconds: Int
 
     var id: String { return kind.rawValue }
-    var title: String { return kind == .fullHours ? "Heures pleines" : "Heure exacte" }
+    var title: String {
+        switch kind {
+        case .fullHours: return "Heures pleines"
+        case .exact: return "Heure exacte"
+        case .planned: return "Planning"
+        }
+    }
 
     /// Heures pleines d'abord. Une seule réponse quand les deux donnent la même durée aux mêmes heures.
     static func options(start: Date, end: Date, calendar: Calendar) -> [SessionQuickAnswer] {

@@ -30,7 +30,7 @@ struct SmartNotificationsView: View {
     }
 
     private static let reminderModules: Set<String> = ["morning_brief", "end_of_day_countdown", "departure_checklist",
-                                                       "badge_reminder", "vacation_prep"]
+                                                       "missing_hours", "badge_reminder", "vacation_prep"]
 
     var body: some View {
         let allowed: Int = knownTypes.filter { preferences.allows($0) }.count

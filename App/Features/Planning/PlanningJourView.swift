@@ -33,21 +33,12 @@ private struct PlanningDayScreen: View {
     @Binding var day: Date
     let refresh: () -> Void
 
-    @State private var sheet: PlanningSheet? = nil
-    @State private var deleted: PlannedShift? = nil
-    @State private var deletedLeave: LeaveFact? = nil
-    @State private var showsSwaps: Bool = false
+    @State private var route: PlanningRoute = PlanningRoute()
 
     private var calendar: Calendar { return PlanningSupport.calendar }
 
-    private var done: Int {
-        return (data.totals.days.first(where: { calendar.isDate($0.day, inSameDayAs: day) })?.totalSeconds ?? 0) / 60
-    }
-
-    private var planned: Int {
-        let slots: [PlanSlot] = data.busy.map { PlanSlot(id: $0.shiftID ?? UUID(), start: $0.start, end: $0.end, activity: $0.activity) }
-        return PlanningRules.plannedMinutes(day: day, slots: slots, calendar: calendar)
-    }
+    private var done: Int { return data.doneMinutes(on: day) }
+    private var planned: Int { return data.plannedMinutes(on: day) }
 
     var body: some View {
         let clash: PlanningClash? = data.clash(on: day)
@@ -56,49 +47,28 @@ private struct PlanningDayScreen: View {
         } content: {
             ribbons
             PlanningDayCard(day: day, data: data, shifts: shifts, sessions: sessions,
-                            actions: PlanningDayActions(
-                                edit: { (shift: PlannedShift) in sheet = .edit(shift) },
-                                delete: { (shift: PlannedShift) in deleted = shift },
-                                leave: { sheet = .leave(day) },
-                                swap: swapAction,
-                                deleteLeave: { (leave: LeaveFact) in deletedLeave = leave }))
+                            actions: PlanningDayActions.standard(route: $route, day: day, hasSwaps: modules.isActive("shift_swaps"),
+                                                                 context: context, undo: undoCenter))
             if let clash = clash {
                 PlanningClashCard(clash: clash, moves: data.moves(for: clash),
-                                  apply: { (move: PlanningMove) in apply(move, to: clash) },
-                                  openAll: { sheet = .clash(clash) })
+                                  apply: { (move: PlanningMove) in PlanningActions.apply(move, to: clash, context: context, undo: undoCenter) },
+                                  openAll: { route.sheet = .clash(clash) })
             }
         } bar: {
             if clash == nil {
-                Button("Ajouter un créneau") { sheet = .add(day) }.buttonStyle(.pltPrimary)
+                Button("Ajouter un créneau") { route.sheet = .add(day) }.buttonStyle(.pltPrimary)
             } else {
-                Button("Ajouter un créneau") { sheet = .add(day) }.buttonStyle(.pltSecondary)
+                Button("Ajouter un créneau") { route.sheet = .add(day) }.buttonStyle(.pltSecondary)
             }
         }
-        .sheet(item: $sheet) { (item: PlanningSheet) in
-            sheetContent(item)
-        }
-        .confirmationDialog("Supprimer ce créneau ?", isPresented: Binding<Bool>(
-            get: { return deleted != nil },
-            set: { (shown: Bool) in if !shown { deleted = nil } }
-        ), titleVisibility: .visible, presenting: deleted) { (shift: PlannedShift) in
-            Button("Supprimer", role: .destructive) { PlanningActions.delete(shift, context: context, undo: undoCenter) }
-            Button("Annuler", role: .cancel) { }
-        }
-        .confirmationDialog("Supprimer ce congé ?", isPresented: Binding<Bool>(
-            get: { return deletedLeave != nil },
-            set: { (shown: Bool) in if !shown { deletedLeave = nil } }
-        ), titleVisibility: .visible, presenting: deletedLeave) { (leave: LeaveFact) in
-            Button("Supprimer", role: .destructive) { PlanningActions.deleteLeave(leave.id, context: context, undo: undoCenter) }
-            Button("Annuler", role: .cancel) { }
-        }
-        .navigationDestination(isPresented: $showsSwaps) { EchSwapView() }
+        .modifier(PlanningSheetHost(route: $route, data: data, shifts: shifts, show: { (saved: Date) in day = calendar.startOfDay(for: saved) },
+                                    refresh: refresh))
     }
 
     // MARK: Tête
 
     private var hero: some View {
-        let isDone: Bool = done > 0 || day < calendar.startOfDay(for: data.now)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(spacing: Theme.Spacing.s) {
                 Text(DonneesText.capitalized(DonneesText.dayTitle(day, calendar: calendar)))
                     .font(.system(.title3, design: .rounded).weight(.semibold))
@@ -108,12 +78,25 @@ private struct PlanningDayScreen: View {
                 arrow("chevron.left", label: "Jour précédent", by: -1)
                 arrow("chevron.right", label: "Jour suivant", by: 1)
             }
-            if isDone {
-                PLTHeroFigure(Formatting.duration(minutes: done), suffix: "/ \(Formatting.duration(minutes: planned)) prévu")
-                PLTHeroCaption(PlanningSupport.differenceText(minutes: done - planned))
-            } else {
-                PLTHeroFigure(Formatting.duration(minutes: planned), suffix: "prévu")
-            }
+            figures
+        }
+    }
+
+    /// Fait contre prévu. Aujourd'hui, tant qu'il reste du prévu, l'écart n'a pas encore de sens.
+    @ViewBuilder
+    private var figures: some View {
+        let today: Date = calendar.startOfDay(for: data.now)
+        let left: Int = day == today ? data.plannedMinutes(on: day, from: data.now) : 0
+        if done == 0 && planned == 0 {
+            PLTHeroFigure("Rien de prévu")
+        } else if done == 0 && day >= today {
+            PLTHeroFigure(Formatting.duration(minutes: planned), suffix: "prévu")
+        } else if planned == 0 {
+            PLTHeroFigure(Formatting.duration(minutes: done), suffix: "fait")
+            PLTHeroCaption("Rien de prévu")
+        } else {
+            PLTHeroFigure(Formatting.duration(minutes: done), suffix: "/ \(Formatting.duration(minutes: planned)) prévu")
+            PLTHeroCaption(left > 0 ? "Encore \(DonneesText.glued(Formatting.duration(minutes: left))) prévu" : PlanningSupport.differenceText(minutes: done - planned))
         }
     }
 
@@ -147,65 +130,6 @@ private struct PlanningDayScreen: View {
                 .padding(.top, Theme.Spacing.xs)
             HourRibbon(segments: realSegments, range: range, nowHour: nowHour,
                        summary: "Réel. " + DayTimeline.summary(segments: realSegments))
-        }
-    }
-
-    // MARK: Actions
-
-    private var swapAction: (() -> Void)? {
-        if !modules.isActive("shift_swaps") { return nil }
-        return {
-            sheet = nil
-            showsSwaps = true
-        }
-    }
-
-    private func apply(_ move: PlanningMove, to clash: PlanningClash) {
-        sheet = nil
-        PlanningActions.move(clash.shift.id, start: move.start, end: move.end,
-                             message: "Taf de \(Formatting.clock(move.start, calendar: calendar)) à \(Formatting.clock(move.end, calendar: calendar))",
-                             context: context, undo: undoCenter)
-    }
-
-    private func settleAction(_ clash: PlanningClash) -> (() -> Void)? {
-        if !clash.withClass { return nil }
-        return {
-            sheet = nil
-            PlanningActions.setSettled(clash, true)
-            refresh()
-            undoCenter?.register(message: "Conflit réglé") {
-                PlanningActions.setSettled(clash, false)
-                refresh()
-            }
-        }
-    }
-
-    private func openEdit(_ id: UUID) {
-        if let shift = shifts.first(where: { $0.uid == id }) {
-            sheet = .edit(shift)
-        } else {
-            sheet = nil
-        }
-    }
-
-    @ViewBuilder
-    private func sheetContent(_ item: PlanningSheet) -> some View {
-        switch item {
-        case .add(let date):
-            PlanningShiftEditView(shift: nil, defaultDay: date)
-        case .edit(let shift):
-            PlanningShiftEditView(shift: shift, defaultDay: shift.start)
-        case .leave(let date):
-            PlanningLeaveView(defaultDay: date)
-        case .copy(let start):
-            PlanningCopyView(sourceWeekStart: start)
-        case .clash(let clash):
-            PlanningClashSheet(clash: clash, moves: data.moves(for: clash),
-                               apply: { (move: PlanningMove) in apply(move, to: clash) },
-                               edit: { openEdit(clash.shift.id) },
-                               swap: swapAction,
-                               leave: { sheet = .leave(clash.shift.start) },
-                               settle: settleAction(clash))
         }
     }
 }

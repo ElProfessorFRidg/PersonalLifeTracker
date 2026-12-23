@@ -33,11 +33,10 @@ struct PendingCorrectionStore {
     }
 }
 
-/// Notifications locales de détection (section 45) : actions "Oui, c'est bon" et "Corriger".
+/// Notifications locales de détection (section 45) : "Oui, c'est bon", l'heure à compter dans la zone de doute, et "Corriger".
+/// Tout sauf "Corriger" marche sans ouvrir l'app.
 @MainActor
 final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
-    static let confirmCategory: String = "plt.detection.confirm"
-    static let doubtCategory: String = "plt.detection.doubt"
     static let confirmActionID: String = "plt.action.confirm"
     static let correctActionID: String = "plt.action.correct"
     private static let sentDatesKey: String = "plt.notifications.sentDates"
@@ -69,13 +68,21 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
                                            title: "Oui, c'est bon", options: [])
         let correct = UNNotificationAction(identifier: DetectionNotifier.correctActionID,
                                            title: "Corriger", options: [.foreground])
-        let confirmCategory = UNNotificationCategory(identifier: DetectionNotifier.confirmCategory,
-                                                     actions: [confirm, correct],
-                                                     intentIdentifiers: [], options: [])
-        let doubtCategory = UNNotificationCategory(identifier: DetectionNotifier.doubtCategory,
-                                                   actions: [correct],
-                                                   intentIdentifiers: [], options: [])
-        center.setNotificationCategories([confirmCategory, doubtCategory])
+        var categories: Set<UNNotificationCategory> = [
+            UNNotificationCategory(identifier: DetectionNotificationRules.confirmCategory, actions: [confirm, correct],
+                                   intentIdentifiers: [], options: [])
+        ]
+        categories.insert(UNNotificationCategory(identifier: DetectionNotificationRules.noticeCategory, actions: [correct],
+                                                 intentIdentifiers: [], options: []))
+        for hour in 0..<24 {
+            let titles = DetectionNotificationRules.hourTitles(hour: hour)
+            let before = UNNotificationAction(identifier: DetectionNotificationRules.hourBeforeActionID, title: titles.before, options: [])
+            let after = UNNotificationAction(identifier: DetectionNotificationRules.hourAfterActionID, title: titles.after, options: [])
+            categories.insert(UNNotificationCategory(identifier: DetectionNotificationRules.doubtCategory(hour: hour),
+                                                     actions: [before, after, correct], intentIdentifiers: [], options: []))
+        }
+        categories.insert(MissedShiftReminder.notificationCategory)
+        center.setNotificationCategories(categories)
     }
 
     // MARK: Envoi
@@ -95,7 +102,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
     /// Programme la notification d'une borne si les limites le permettent. Un identifiant par session et par borne :
     /// un doublon remplace l'ancienne notification au lieu de s'ajouter.
     func notify(kind: DetectionNotificationKind, sessionUID: UUID, placeName: String, placeType: PlaceType,
-                bound: Date, now: Date = Date()) -> DetectionNotifyOutcome {
+                bound: Date, notice: DetectionNotice = .question(planned: nil), now: Date = Date()) -> DetectionNotifyOutcome {
         let calendar: Calendar = calendarProvider()
         QuoBackgroundReminders.sessionBoundDetected(kind: kind, placeType: placeType, bound: bound,
                                                     context: container.mainContext, now: now, calendar: calendar)
@@ -115,14 +122,28 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         case .send:
             break
         }
-        let text: DetectionNotificationText = DetectionNotificationRules.text(kind: kind, placeName: placeName,
-                                                                              placeType: placeType, bound: bound, calendar: calendar)
-        let inDoubt: Bool = DetectionNotificationRules.isInDoubtZone(bound, calendar: calendar)
+        let asksHour: Bool = AppSettings(defaults: defaults).calculationBase == .fullHours
+        let text: DetectionNotificationText
+        var inDoubt: Bool = asksHour && DetectionNotificationRules.isInDoubtZone(bound, calendar: calendar)
+        var category: String = DetectionNotificationRules.category(for: bound, asksHour: asksHour, calendar: calendar)
+        switch notice {
+        case .question(let planned):
+            text = DetectionNotificationRules.text(kind: kind, placeName: placeName, placeType: placeType, bound: bound,
+                                                   planned: planned, asksHour: asksHour, calendar: calendar)
+        case .asPlanned(let start, let end, let planned):
+            text = DetectionNotificationRules.plannedText(kind: kind, placeName: placeName, placeType: placeType, start: start, end: end,
+                                                          planned: planned, calendar: calendar)
+            inDoubt = false
+            category = DetectionNotificationRules.noticeCategory
+        case .missed(let seenAt):
+            text = DetectionNotificationRules.missedText(kind: kind, placeName: placeName, placeType: placeType, bound: bound,
+                                                         seenAt: seenAt, calendar: calendar)
+        }
         let content = UNMutableNotificationContent()
         content.title = text.title
         content.body = text.body
         content.sound = UNNotificationSound.default
-        content.categoryIdentifier = inDoubt ? DetectionNotifier.doubtCategory : DetectionNotifier.confirmCategory
+        content.categoryIdentifier = category
         content.userInfo = ["sessionUID": sessionUID.uuidString, "kind": kind.rawValue, "doubt": inDoubt]
         let identifier: String = "plt.\(kind.rawValue).\(sessionUID.uuidString)"
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
@@ -133,12 +154,6 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     // MARK: Réponses
-
-    private func log(_ kind: DetectionEventKind, detail: String) {
-        let context: ModelContext = container.mainContext
-        context.insert(DetectionEvent(kind: kind, detail: detail))
-        context.saveOrReport()
-    }
 
     private func session(with uid: UUID) -> WorkSession? {
         let context: ModelContext = container.mainContext
@@ -155,20 +170,50 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         history.markAnswered(id: identifier)
     }
 
-    func handleResponse(actionID: String, sessionUIDText: String?, isDoubt: Bool) {
+    func handleResponse(actionID: String, sessionUIDText: String?, kind: DetectionNotificationKind?, isDoubt: Bool) {
         guard let text = sessionUIDText, let uid = UUID(uuidString: text) else { return }
-        if actionID == DetectionNotifier.confirmActionID {
-            if let s = session(with: uid) {
-                s.isConfirmed = true
-                container.mainContext.saveOrReport()
-                log(.arrivalConfirmed, detail: "Confirmé depuis la notification (session \(uid.uuidString))")
-            }
-        } else if actionID == DetectionNotifier.correctActionID
-                    || (actionID == UNNotificationDefaultActionIdentifier && isDoubt) {
-            // Le tap simple ouvre l'app : on retient la session à corriger seulement pour un doute ou l'action "Corriger".
-            pendingCorrection.set(uid)
-            log(.userCorrected, detail: "Correction demandée depuis la notification (session \(uid.uuidString))")
+        switch actionID {
+        case DetectionNotifier.confirmActionID, DetectionNotificationRules.hourBeforeActionID, DetectionNotificationRules.hourAfterActionID:
+            answer(uid, actionID: actionID, kind: kind)
+        case DetectionNotifier.correctActionID:
+            askCorrection(uid)
+        default:
+            // Le tap simple ouvre l'app : on ouvre la session seulement s'il reste une heure à choisir.
+            if actionID == UNNotificationDefaultActionIdentifier && isDoubt { askCorrection(uid) }
         }
+    }
+
+    /// Même effet que la réponse dans l'app : la session est confirmée, l'app apprend, la question ne revient pas, les widgets suivent.
+    private func answer(_ uid: UUID, actionID: String, kind: DetectionNotificationKind?) {
+        guard let s = session(with: uid) else { return }
+        let bound: Date? = kind == .departure ? s.endDate : s.startDate
+        var hour: Date? = bound.flatMap { DetectionNotificationRules.chosenHour(actionID: actionID, bound: $0, calendar: s.calendar) }
+        // En base exacte, « Oui » retient l'heure exacte : la zone de doute ne pose plus de question.
+        if actionID == DetectionNotifier.confirmActionID, let exact = bound, AppSettings(defaults: defaults).calculationBase == .exact,
+           DetectionNotificationRules.isInDoubtZone(exact, calendar: s.calendar) {
+            hour = exact
+        }
+        if let kept = hour {
+            if kind == .departure { s.chosenEnd = kept } else { s.chosenStart = kept }
+        }
+        s.isConfirmed = true
+        let context: ModelContext = container.mainContext
+        context.insert(DetectionEvent(kind: .arrivalConfirmed, placeName: s.place?.name, placeUID: s.place?.uid,
+                                      detail: "Confirmé depuis la notification (session \(uid.uuidString))"))
+        context.saveOrReport()
+        HabitLearning.recordFeedback(for: s, store: HabitStore.shared)
+        NotificationCoordinator.sessionAnswered(uid, defaults: defaults)
+        NowPostponeStore(defaults: defaults).clear(uid)
+        LiveActivityService.sessionDidChange()
+    }
+
+    private func askCorrection(_ uid: UUID) {
+        pendingCorrection.set(uid)
+        let context: ModelContext = container.mainContext
+        let place: Place? = session(with: uid)?.place
+        context.insert(DetectionEvent(kind: .userCorrected, placeName: place?.name, placeUID: place?.uid,
+                                      detail: "Correction demandée depuis la notification (session \(uid.uuidString))"))
+        context.saveOrReport()
     }
 
     // MARK: UNUserNotificationCenterDelegate
@@ -186,10 +231,16 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let identifier: String = response.notification.request.identifier
         let date: Date = response.notification.date
         let uidText: String? = response.notification.request.content.userInfo["sessionUID"] as? String
+        let kindText: String? = response.notification.request.content.userInfo["kind"] as? String
         let doubt: Bool = (response.notification.request.content.userInfo["doubt"] as? Bool) ?? false
+        let shiftText: String? = response.notification.request.content.userInfo[MissedShiftReminder.shiftKey] as? String
         Task { @MainActor in
             self.noteResponse(identifier: identifier, date: date)
-            self.handleResponse(actionID: actionID, sessionUIDText: uidText, isDoubt: doubt)
+            if let uid = shiftText.flatMap({ UUID(uuidString: $0) }) {
+                MissedShiftReminder.answer(actionID: actionID, shiftUID: uid, context: self.container.mainContext)
+            }
+            self.handleResponse(actionID: actionID, sessionUIDText: uidText,
+                                kind: kindText.flatMap { DetectionNotificationKind(rawValue: $0) }, isDoubt: doubt)
             completionHandler()
         }
     }

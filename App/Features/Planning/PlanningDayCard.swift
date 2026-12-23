@@ -4,10 +4,14 @@ import SwiftData
 /// Ce qu'on peut faire depuis la carte d'un jour.
 struct PlanningDayActions {
     let edit: (PlannedShift) -> Void
+    let duplicate: (PlannedShift) -> Void
+    /// Le créneau a été fait aux heures prévues.
+    let log: (PlannedShift) -> Void
     let delete: (PlannedShift) -> Void
     let leave: () -> Void
     /// Nil si le carnet d'échanges est coupé.
     let swap: (() -> Void)?
+    let editLeave: (LeaveFact) -> Void
     let deleteLeave: (LeaveFact) -> Void
 }
 
@@ -16,6 +20,7 @@ struct PlanningDayCard: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
 
     let day: Date
     let data: PlanningWeekData
@@ -29,8 +34,9 @@ struct PlanningDayCard: View {
 
     private struct Item: Identifiable {
         enum Source {
-            case session(WorkSession)
-            case shift(PlannedShift)
+            case session(WorkSession, PlannedMatch?)
+            /// Créneau prévu. Vrai : passé, et rien n'a été noté.
+            case shift(PlannedShift, Bool)
             /// Cours de l'emploi du temps.
             case lesson
         }
@@ -50,14 +56,16 @@ struct PlanningDayCard: View {
         }
         var result: [Item] = done.map { (s: WorkSession) -> Item in
             Item(id: "s\(s.uid.uuidString)", start: s.startDate, end: s.endDate,
-                 title: s.place?.name ?? s.activity.title, tone: s.activity.tone, source: .session(s))
+                 title: s.place?.name ?? s.activity.title, tone: s.activity.tone,
+                 source: .session(s, data.match(s.uid, minutes: workedMinutes(s))))
         }
         for b in data.busy where b.start < bounds.end && b.end > bounds.start {
             // Un créneau passé et déjà fait n'est pas répété.
             if b.end <= data.now && done.contains(where: { $0.activity == b.activity && $0.startDate < b.end && ($0.endDate ?? data.now) > b.start }) { continue }
             if let model = shifts.first(where: { $0.uid == b.shiftID }) {
                 result.append(Item(id: "p\(model.uid.uuidString)", start: b.start, end: b.end, title: shiftTitle(model, fallback: b.title),
-                                   tone: b.activity.tone, source: .shift(model)))
+                                   tone: b.activity.tone,
+                                   source: .shift(model, b.activity == .work && PlanningEditRules.isMissed(b, sessions: data.sessions, now: data.now))))
             } else {
                 result.append(Item(id: "c\(b.start.timeIntervalSince1970)\(b.title)", start: b.start, end: b.end, title: b.title,
                                    tone: b.activity.tone, source: .lesson))
@@ -79,6 +87,13 @@ struct PlanningDayCard: View {
         return !sessions.contains(where: { $0.activity == .work && calendar.isDate($0.startDate, inSameDayAs: day) })
     }
 
+    /// Une période bloquée touche ce jour (section 114).
+    private var isBlocked: Bool {
+        let blocks: [HorBlock] = HorStores.activeBlocks(modules.isActive("blocked_periods"))
+        let start: Date = calendar.startOfDay(for: day)
+        return !HorBlockedRules.blocks(blocks, touching: start, end: PlanningSupport.nextDay(start), hardOnly: false, calendar: calendar).isEmpty
+    }
+
     var body: some View {
         let list: [Item] = items
         let leaves: [LeaveFact] = data.leaves(on: day)
@@ -98,6 +113,14 @@ struct PlanningDayCard: View {
             ForEach(list) { (item: Item) in
                 row(item)
             }
+            if let total = totalText(list) {
+                Text(total)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, Theme.Spacing.s)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if canPlan {
                 DOFlowLayout {
                     if leaves.isEmpty { Button("Congé", action: actions.leave) }
@@ -108,6 +131,19 @@ struct PlanningDayCard: View {
                 .padding(.vertical, Theme.Spacing.s)
             }
         }
+    }
+
+    /// Une session sur plusieurs créneaux, ou l'inverse : l'écart se lit sur la journée.
+    private func totalText(_ list: [Item]) -> String? {
+        guard linksToDay, !data.sessions.contains(where: { $0.isRunning }) else { return nil }
+        let hasUnmatched: Bool = list.contains(where: { (item: Item) -> Bool in
+            if case .session(_, let match) = item.source { return match == nil }
+            return false
+        })
+        let planned: Int = data.plannedMinutes(on: day)
+        if !hasUnmatched || planned == 0 || data.plannedMinutes(on: day, from: data.now) > 0 { return nil }
+        let gap: String = PlanningSupport.differenceText(minutes: data.doneMinutes(on: day) - planned).lowercased()
+        return "\(DonneesText.glued(Formatting.duration(minutes: planned))) prévu ce jour-là, \(gap)"
     }
 
     // MARK: Titre
@@ -137,6 +173,9 @@ struct PlanningDayCard: View {
             if let holiday = SchoolCalendar.holidayName(day, calendar: calendar) {
                 PLTChip(holiday, kind: .neutral)
             }
+            if isBlocked {
+                PLTChip("Bloqué", kind: .neutral)
+            }
             Spacer(minLength: 0)
             if showsChevron {
                 Image(systemName: "chevron.right")
@@ -157,31 +196,44 @@ struct PlanningDayCard: View {
     @ViewBuilder
     private func row(_ item: Item) -> some View {
         switch item.source {
-        case .session(let session):
-            NavigationLink {
-                SessionDetailView(session: session)
-            } label: {
-                HStack(spacing: Theme.Spacing.s) {
-                    line(item, tag: sessionTag(session), isDone: session.isConfirmed)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(palette.textTertiary)
-                        .frame(width: 44)
-                        .accessibilityHidden(true)
+        case .session(let session, let match):
+            let planned: PlannedShift? = match.flatMap { (m: PlannedMatch) -> PlannedShift? in shifts.first(where: { $0.uid == m.shiftID }) }
+            HStack(spacing: 0) {
+                NavigationLink {
+                    SessionDetailView(session: session)
+                } label: {
+                    HStack(spacing: Theme.Spacing.s) {
+                        line(item, tag: sessionTag(session), isDone: session.isConfirmed, planned: match.map { plannedText($0) })
+                        if planned == nil { chevron }
+                    }
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityHint("Corriger la session")
+                if let shift = planned {
+                    Menu {
+                        Button("Modifier le créneau prévu") { actions.edit(shift) }
+                        Button("Dupliquer") { actions.duplicate(shift) }
+                        Button("Supprimer le créneau prévu", role: .destructive) { actions.delete(shift) }
+                    } label: {
+                        menuLabel
+                    }
+                    .accessibilityLabel("Actions pour \(item.title)")
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Corriger la session")
-        case .shift(let shift):
+        case .shift(let shift, let isMissed):
             HStack(spacing: Theme.Spacing.s) {
                 Button(action: { actions.edit(shift) }) {
-                    line(item, tag: "prévu", isDone: false).contentShape(Rectangle())
+                    line(item, tag: isMissed ? "prévu, rien de noté" : "prévu", isDone: false).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Modifier les heures")
                 Menu {
+                    if shift.activity == .work && shift.end <= data.now {
+                        Button("C'est fait") { actions.log(shift) }
+                    }
                     Button("Modifier") { actions.edit(shift) }
+                    Button("Dupliquer") { actions.duplicate(shift) }
                     Button("Supprimer", role: .destructive) { actions.delete(shift) }
                 } label: {
                     menuLabel
@@ -192,6 +244,19 @@ struct PlanningDayCard: View {
             line(item, tag: "prévu", isDone: false)
                 .padding(.trailing, 20)
         }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(palette.textTertiary)
+            .frame(width: 44)
+            .accessibilityHidden(true)
+    }
+
+    /// « Prévu 14:00 à 18:00, 15 min de plus ».
+    private func plannedText(_ match: PlannedMatch) -> String {
+        return "Prévu \(PlanningSupport.range(start: match.start, end: match.end)), \(PlanningSupport.differenceText(minutes: match.differenceMinutes).lowercased())"
     }
 
     private var menuLabel: some View {
@@ -207,14 +272,16 @@ struct PlanningDayCard: View {
         return session.isConfirmed ? "fait" : "à confirmer"
     }
 
+    private func workedMinutes(_ session: WorkSession) -> Int {
+        return session.worked(base: settings.calculationBase, now: data.now).seconds / 60
+    }
+
     private func minutes(_ item: Item) -> Int {
-        if case .session(let session) = item.source {
-            return session.worked(base: settings.calculationBase, now: data.now).seconds / 60
-        }
+        if case .session(let session, _) = item.source { return workedMinutes(session) }
         return max(0, Int((item.end ?? data.now).timeIntervalSince(item.start)) / 60)
     }
 
-    private func line(_ item: Item, tag: String, isDone: Bool) -> some View {
+    private func line(_ item: Item, tag: String, isDone: Bool, planned: String? = nil) -> some View {
         let hours: String = item.end.map { PlanningSupport.range(start: item.start, end: $0) }
             ?? "depuis \(Formatting.clock(item.start, calendar: calendar))"
         let stacked: Bool = typeSize.isAccessibilitySize
@@ -234,6 +301,11 @@ struct PlanningDayCard: View {
                     Text("\(item.title), \(tag)")
                         .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
+                    if let planned = planned {
+                        Text(planned)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(palette.textSecondary)
+                    }
                 }
                 if !stacked { Spacer(minLength: 0) }
                 Text(DonneesText.glued(Formatting.duration(minutes: minutes(item))))
@@ -249,24 +321,33 @@ struct PlanningDayCard: View {
     }
 
     private func leaveRow(_ leave: LeaveFact) -> some View {
-        HStack(spacing: Theme.Spacing.s) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(PlanningSupport.leaveKindTitle(leave.kind))
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                if !leave.note.isEmpty {
-                    Text(leave.note)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
+        HStack(spacing: 0) {
+            Button(action: { actions.editLeave(leave) }) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text(PlanningSupport.leaveKindTitle(leave.kind))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                    if !leave.note.isEmpty {
+                        Text(leave.note)
+                            .font(.subheadline)
+                            .foregroundStyle(palette.textSecondary)
+                    }
                 }
+                .padding(.leading, 20)
+                .padding(.vertical, Theme.Spacing.s)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: Theme.Spacing.s)
-            Button("Supprimer ce congé", role: .destructive) { actions.deleteLeave(leave) }
-                .buttonStyle(.pltText)
+            .buttonStyle(.plain)
+            .accessibilityHint("Modifier le congé")
+            Menu {
+                Button("Modifier") { actions.editLeave(leave) }
+                Button("Supprimer", role: .destructive) { actions.deleteLeave(leave) }
+            } label: {
+                menuLabel
+            }
+            .accessibilityLabel("Actions pour \(PlanningSupport.leaveKindTitle(leave.kind).lowercased())")
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, Theme.Spacing.s)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
     }
 }
 
@@ -311,8 +392,8 @@ struct PlanningClashCard: View {
                 }
             }
             .padding(.top, Theme.Spacing.xs)
-            if let first = moves.first {
-                Text(PlanningText.travel(first))
+            if let first = moves.first, let travel = PlanningText.travel(first) {
+                Text(travel)
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
             }
@@ -396,7 +477,9 @@ enum PlanningText {
         return "\(verb) à \(Formatting.clock(move.start, calendar: PlanningSupport.calendar))"
     }
 
-    static func travel(_ move: PlanningMove) -> String {
+    /// Trajet laissé avec le voisin, nil si l'app ne l'a jamais mesuré.
+    static func travel(_ move: PlanningMove) -> String? {
+        if !move.isTravelKnown || move.travelMinutes == 0 { return nil }
         return DonneesText.glued(Formatting.duration(minutes: move.travelMinutes)) + " de trajet"
     }
 }

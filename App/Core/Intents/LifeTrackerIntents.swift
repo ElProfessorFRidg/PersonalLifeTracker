@@ -39,6 +39,22 @@ enum StartActivityOption: String, AppEnum {
 /// Logique des raccourcis : renvoie le texte à dire. Ne jette jamais d'erreur (refus poli).
 @MainActor
 enum IntentActions {
+    /// Le lieu du dernier démarrage de cette activité, sinon le seul lieu possible. nil s'il y en a plusieurs : on ne devine pas.
+    static func usualPlace(for activity: ActivityType, store: LastStartStore, context: ModelContext) -> Place? {
+        // Démarré sans lieu la dernière fois, exprès : on ne rajoute rien.
+        if activity == store.activity && store.placeUID == nil { return nil }
+        let places: [Place] = ((try? context.fetch(FetchDescriptor<Place>())) ?? []).filter { (p: Place) -> Bool in
+            StartRules.accepts(type: p.type, alsoWorksHere: p.alsoWorksHere, activity: activity)
+        }
+        let uid: UUID? = StartRules.place(last: activity == store.activity ? store.placeUID : nil, candidates: places.map { $0.uid })
+        return places.first(where: { (p: Place) -> Bool in p.uid == uid })
+    }
+
+    /// Temps compté d'une session qui vient de s'arrêter, pauses non payées retirées. Les secondes exactes, sans arrondi.
+    private static func workedSeconds(_ session: WorkSession, now: Date) -> Int {
+        return session.worked(base: .exact, now: now).seconds
+    }
+
     static func startWork(option: StartActivityOption?) -> String {
         let container: ModelContainer
         do {
@@ -53,11 +69,7 @@ enum IntentActions {
         let lastActivity: ActivityType? = store.activity
         let activity: ActivityType = option?.activity ?? lastActivity ?? ActivityType.work
 
-        var place: Place? = nil
-        if activity == lastActivity, let uid = store.placeUID {
-            let places: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
-            place = places.first(where: { (p: Place) -> Bool in p.uid == uid })
-        }
+        let place: Place? = usualPlace(for: activity, store: store, context: context)
 
         do {
             _ = try service.start(activity: activity, place: place, now: Date())
@@ -94,11 +106,7 @@ enum IntentActions {
         }
         let store: LastStartStore = LastStartStore()
         let activity: ActivityType = option?.activity ?? store.activity ?? ActivityType.work
-        var place: Place? = nil
-        if activity == store.activity, let uid = store.placeUID {
-            let places: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
-            place = places.first(where: { (p: Place) -> Bool in p.uid == uid })
-        }
+        let place: Place? = usualPlace(for: activity, store: store, context: context)
         do {
             let session: WorkSession = try service.start(activity: activity, place: place, now: Date())
             session.isConfirmed = false
@@ -106,6 +114,7 @@ enum IntentActions {
             context.insert(DetectionEvent(kind: .sessionStarted, placeName: place?.name, placeUID: place?.uid,
                                           detail: SignalRules.note(signal: signal)))
             try context.save()
+            LiveActivityService.sessionDidChange()
             return IntentDialogs.started(activity: activity, placeName: place?.name)
         } catch {
             return IntentDialogs.failure
@@ -129,7 +138,8 @@ enum IntentActions {
             context.insert(DetectionEvent(kind: .sessionStopped, placeName: stopped.place?.name, placeUID: stopped.place?.uid,
                                           detail: SignalRules.note(signal: signal)))
             try context.save()
-            return IntentDialogs.stopped(activity: stopped.activity, seconds: stopped.exactSeconds(now: now))
+            SessionBreaks.close(sessionUID: stopped.uid, at: stopped.endDate ?? now)
+            return IntentDialogs.stopped(activity: stopped.activity, seconds: workedSeconds(stopped, now: now))
         } catch {
             return IntentDialogs.failure
         }
@@ -156,8 +166,10 @@ enum IntentActions {
         let service: SessionService = SessionService(context: container.mainContext)
         do {
             guard let running = try service.runningSession() else { return IntentDialogs.nothingRunning }
-            let stopped: WorkSession = try service.stop(running, now: Date())
-            return IntentDialogs.stopped(activity: stopped.activity, seconds: stopped.exactSeconds(now: Date()))
+            let now: Date = Date()
+            let stopped: WorkSession = try service.stop(running, now: now)
+            SessionBreaks.close(sessionUID: stopped.uid, at: stopped.endDate ?? now)
+            return IntentDialogs.stopped(activity: stopped.activity, seconds: workedSeconds(stopped, now: now))
         } catch {
             return IntentDialogs.failure
         }
@@ -182,14 +194,18 @@ enum IntentActions {
         let base: CalculationBase = AppSettings().calculationBase
         let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
         var inputs: [DaySessionInput] = []
-        for s in sessions {
+        // Mêmes totaux que l'Accueil : une session à confirmer ne compte pas encore.
+        for s in sessions where s.isConfirmed {
             inputs.append(DaySessionInput(id: s.uid, start: s.startDate, end: s.endDate, activity: s.activity,
                                           chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: unpaid[s.uid] ?? []))
         }
         let work: ActivityDayTotal = DaySummary.total(activity: .work, day: now, inputs: inputs, base: base, now: now, calendar: calendar)
         let study: ActivityDayTotal = DaySummary.total(activity: .education, day: now, inputs: inputs, base: base, now: now, calendar: calendar)
         let running: Bool = sessions.contains(where: { (s: WorkSession) -> Bool in s.endDate == nil })
-        return IntentDialogs.today(workSeconds: work.seconds, studySeconds: study.seconds, isRunning: running)
+        let waiting: Int = sessions.filter { (s: WorkSession) -> Bool in
+            !s.isConfirmed && s.endDate != nil && DaySummary.overlapsDay(start: s.startDate, end: s.endDate, day: now, now: now, calendar: calendar)
+        }.count
+        return IntentDialogs.today(workSeconds: work.seconds, studySeconds: study.seconds, isRunning: running, waiting: waiting)
     }
 }
 

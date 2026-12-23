@@ -69,7 +69,7 @@ private struct SessionLockScreenView: View {
             }
             Spacer(minLength: Theme.Spacing.s)
             if state.phase == .running {
-                ElapsedTimerText(start: state.start)
+                ElapsedTimerText(start: state.start, pausedAt: state.pausedAt)
                     .font(.system(size: 38, weight: .bold, design: .rounded))
                     .foregroundStyle(palette.heroOn)
                     .lineLimit(1)
@@ -88,11 +88,14 @@ private struct SessionLockScreenView: View {
         HStack {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Arrivée \(Formatting.clock(state.start, calendar: calendar))")
-                Text(isStale ? WidgetTexts.expired : WidgetTexts.plannedEnd(state.plannedEnd, calendar: calendar))
+                Text(isStale ? WidgetTexts.expired : SessionPauseText.line(state, calendar: calendar))
             }
             .font(.footnote.monospacedDigit())
             .foregroundStyle(colors.secondary)
             Spacer(minLength: Theme.Spacing.s)
+            if state.canPause == true {
+                SessionPauseButton(sessionID: sessionID, isPaused: state.pausedAt != nil, foreground: palette.heroOn, background: colors.well)
+            }
             WidgetActionButton(title: "Terminer", symbol: "stop.fill", intent: EndSessionLiveIntent(sessionID: sessionID.uuidString),
                                foreground: palette.onVivid, background: colors.fill)
         }
@@ -107,6 +110,33 @@ private struct SessionLockScreenView: View {
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(colors.secondary)
         }
+    }
+}
+
+/// Pause ou reprise, en rond à côté de « Terminer ».
+private struct SessionPauseButton: View {
+    let sessionID: UUID
+    let isPaused: Bool
+    let foreground: Color
+    let background: Color
+
+    var body: some View {
+        Button(intent: TogglePauseLiveIntent(sessionID: sessionID.uuidString)) {
+            Image(systemName: isPaused ? "play.fill" : "pause.fill")
+                .font(.body.weight(.bold))
+                .foregroundStyle(foreground)
+                .frame(width: 44, height: 44)
+                .background(background, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isPaused ? "Reprendre" : "Mettre en pause")
+    }
+}
+
+private enum SessionPauseText {
+    static func line(_ state: SessionActivityAttributes.ContentState, calendar: Calendar) -> String {
+        if let start = state.pausedAt { return WidgetTexts.paused(since: start, calendar: calendar) }
+        return WidgetTexts.plannedEnd(state.plannedEnd, calendar: calendar)
     }
 }
 
@@ -155,7 +185,7 @@ private struct SessionIslandDuration: View {
     var body: some View {
         if state.phase == .running {
             // Un texte de chrono prend toute la largeur disponible : on la borne.
-            ElapsedTimerText(start: state.start)
+            ElapsedTimerText(start: state.start, pausedAt: state.pausedAt)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -189,11 +219,15 @@ private struct SessionIslandBottom: View {
             HStack {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Arrivée \(Formatting.clock(state.start, calendar: Calendar.current))")
-                    Text(WidgetTexts.plannedEnd(state.plannedEnd, calendar: Calendar.current))
+                    Text(SessionPauseText.line(state, calendar: Calendar.current))
                 }
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Theme.dark.textSecondary)
                 Spacer(minLength: Theme.Spacing.s)
+                if state.canPause == true {
+                    SessionPauseButton(sessionID: sessionID, isPaused: state.pausedAt != nil, foreground: Theme.dark.heroOn,
+                                       background: WidgetColors(tone: state.activity.tone, palette: Theme.dark).well)
+                }
                 WidgetActionButton(title: "Terminer", symbol: "stop.fill", intent: EndSessionLiveIntent(sessionID: sessionID.uuidString),
                                    foreground: Theme.dark.onVivid,
                                    background: WidgetColors(tone: state.activity.tone, palette: Theme.dark).fill)

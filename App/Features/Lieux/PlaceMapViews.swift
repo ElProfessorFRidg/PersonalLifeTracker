@@ -181,7 +181,7 @@ struct PlacePositionEditor: View {
         guard case .idle = locator.state else { return }
         let status: CLAuthorizationStatus = CLLocationManager().authorizationStatus
         let allowed: Bool = status == .authorizedWhenInUse || status == .authorizedAlways
-        if asksPermission || (startsAtUser && allowed) {
+        if (asksPermission || startsAtUser) && allowed {
             locator.request()
         } else if !positionChosen, let near = others.first {
             // Sans position, la carte s'ouvre près d'un lieu déjà connu.
@@ -195,7 +195,7 @@ struct PlacePositionEditor: View {
         switch locator.state {
         case .denied:
             PLTBanner(kind: .warning, title: "Localisation refusée",
-                      actionTitle: "Ouvrir les réglages iOS", action: { openSettings() })
+                      actionTitle: "Réglages de l'iPhone", action: { openSettings() })
         case .failed:
             PLTBanner(kind: .info, title: "Position introuvable", actionTitle: "Réessayer", action: { locator.request() })
         case .locating:

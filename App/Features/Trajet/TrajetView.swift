@@ -10,6 +10,9 @@ struct TrajetView: View {
     private let store: TravelSettingsStore = TravelSettingsStore.shared
 
     @State private var notificationsRefused: Bool = false
+    @State private var showAddPlace: Bool = false
+    /// Change quand les notifications viennent d'être autorisées : les rappels sont alors posés.
+    @State private var permissionVersion: Int = 0
 
     private var modeBinding: Binding<TravelMode> {
         return Binding<TravelMode>(
@@ -69,10 +72,11 @@ struct TrajetView: View {
         return PLTHeroScreen(title: "Trajet") {
             PartirMaintenantCard(facts: facts, shifts: shifts)
         } content: {
-            if notificationsRefused {
+            if notificationsRefused && wantsNotifications {
                 PLTBanner(kind: .warning,
                           title: "Les notifications sont refusées",
-                          message: "Autorise-les dans les réglages de l'iPhone.")
+                          actionTitle: "Ouvrir les réglages",
+                          action: { SystemSettings.open() })
             }
 
             defaults
@@ -81,6 +85,14 @@ struct TrajetView: View {
         .task(id: reminderKey(shifts)) {
             await TravelReminderSync.run(facts: facts, shifts: shifts, known: [:], active: ecoleActiveIDs(modules))
         }
+        .modifier(NotificationRefusal(isRefused: $notificationsRefused))
+        .sheet(isPresented: $showAddPlace) {
+            LieuAjoutView()
+        }
+    }
+
+    private var wantsNotifications: Bool {
+        return store.settings.notifyByDefault || store.settings.places.values.contains(where: { $0.notify })
     }
 
     private var defaults: some View {
@@ -119,7 +131,8 @@ struct TrajetView: View {
             if places.isEmpty {
                 PLTEmptyState(symbol: "mappin.and.ellipse",
                               title: "Aucun lieu",
-                              message: "Ajoute ton taf ou tes cours dans Lieux.")
+                              actionTitle: "Ajouter un lieu",
+                              action: { showAddPlace = true })
             } else {
                 PLTListGroup {
                     ForEach(places) { (place: Place) in
@@ -133,13 +146,18 @@ struct TrajetView: View {
 
     private func reminderKey(_ shifts: [TravelShift]) -> String {
         let s: TravelSettings = store.settings
-        let notified: Int = s.places.values.filter { $0.notify }.count
-        return "\(shifts.count)-\(s.marginMinutes)-\(s.fallbackMinutes)-\(s.notifyByDefault)-\(notified)-\(s.defaultModeRaw)"
+        let times: String = shifts.map { (t: TravelShift) -> String in "\(Int(t.start.timeIntervalSince1970)):\(t.placeUID.uuidString)" }
+            .joined(separator: ",")
+        let places: String = s.places.sorted { $0.key < $1.key }
+            .map { (entry: (key: String, value: PlaceTravelSetting)) -> String in "\(entry.key):\(entry.value.modeRaw):\(entry.value.notify)" }
+            .joined(separator: ",")
+        return "\(times)|\(places)|\(s.marginMinutes)|\(s.fallbackMinutes)|\(s.notifyByDefault)|\(s.defaultModeRaw)|\(permissionVersion)"
     }
 
     private func askNotificationPermission() {
         Task { @MainActor in
             notificationsRefused = !(await EcoleNotifications.requestAuthorization())
+            permissionVersion += 1
         }
     }
 }

@@ -29,6 +29,11 @@ final class LocationOnce: NSObject, ObservableObject, CLLocationManagerDelegate 
         return status == .denied || status == .restricted
     }
 
+    /// Vrai tant qu'iOS n'a jamais posé la question : demander la position ouvrirait sa fenêtre.
+    static func isUnasked() -> Bool {
+        return CLLocationManager().authorizationStatus == .notDetermined
+    }
+
     /// Lance une demande de position unique.
     func request() {
         let status: CLAuthorizationStatus = manager.authorizationStatus

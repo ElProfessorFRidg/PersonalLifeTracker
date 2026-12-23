@@ -3,7 +3,7 @@ import Foundation
 // Socle commun des modules Argent : contrat courant, réglages, estimation sur une période quelconque, périodes de paie.
 // Le calcul est celui de la paie (PayRules, PayMath) : rien n'est recalculé autrement. Tout est une estimation.
 
-/// Le contrat suivi : celui en cours aujourd'hui, sinon le plus récent. Un seul contrat à la fois (voir notes/modules_paie.md).
+/// Le contrat suivi : celui en cours aujourd'hui, sinon le dernier commencé, sinon le prochain. Un seul contrat à la fois (voir notes/modules_paie.md).
 struct ArgentJob {
     var contract: ContractFact? = nil
     var employerKey: String = "none"
@@ -16,8 +16,8 @@ struct ArgentJob {
 
     static func from(facts: AppFacts, now: Date, calendar: Calendar) -> ArgentJob {
         var job: ArgentJob = ArgentJob()
-        job.contract = facts.contract(on: now, calendar: calendar)
-            ?? facts.contracts.max(by: { (a: ContractFact, b: ContractFact) -> Bool in a.start < b.start })
+        let spans: [ContractSpan] = facts.contracts.map { ContractSpan(id: $0.id, start: $0.start, end: $0.end) }
+        job.contract = ContractRules.followedIndex(in: spans, at: now, calendar: calendar).map { facts.contracts[$0] }
         let places: [UUID] = job.contract?.placeIDs ?? []
         for s in facts.sessions where s.activity == .work {
             if !places.isEmpty {
@@ -29,16 +29,21 @@ struct ArgentJob {
         guard let c = job.contract else { return job }
         job.employerKey = c.employerID?.uuidString ?? "none"
         job.employerName = c.employerName ?? ""
-        for r in facts.rates where r.contractID == c.id {
-            job.rates.append(PayRateEntry(effectiveDate: r.effective, hourlyGross: PayMath.decimal(r.hourlyGross)))
+        let dated: [PayRateEntry] = facts.rates.filter { $0.contractID == c.id }.map { (r: RateFact) -> PayRateEntry in
+            PayRateEntry(effectiveDate: r.effective, hourlyGross: PayMath.decimal(r.hourlyGross))
         }
-        if job.rates.isEmpty, let rate = c.hourlyGross, rate > 0 {
-            job.rates.append(PayRateEntry(effectiveDate: c.start, hourlyGross: PayMath.decimal(rate)))
-        }
+        job.rates = PayRateRules.entries(dated: dated, contractRate: c.hourlyGross, contractStart: c.start, calendar: calendar)
+        let away: [LeaveFact] = ArgentJob.withoutPay(facts.leaves)
         job.shifts = facts.shifts.filter { (s: ShiftFact) -> Bool in
             return s.activity == .work && (s.employerID == nil || s.employerID == c.employerID)
+                && !PlanningWeekRules.isOnLeave(s, leaves: away, calendar: calendar)
         }
         return job
+    }
+
+    /// Congés qui retirent un créneau de la paie prévue. Un congé payé garde sa paie : ses créneaux restent comptés.
+    static func withoutPay(_ leaves: [LeaveFact]) -> [LeaveFact] {
+        return leaves.filter { $0.kind != LeaveKindChoice.paid.rawValue }
     }
 
     /// Créneaux prévus qui commencent après `now`, vus comme des sessions (jamais enregistrés).

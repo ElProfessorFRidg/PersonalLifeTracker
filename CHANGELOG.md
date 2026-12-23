@@ -7,6 +7,18 @@
 - Emploi du temps : toucher un cours pour le modifier, dupliquer, copier une journée ; le planning suit. Tes cours comptent dans tes disponibilités.
 - Sauvegarde : restaurer après une réinstallation ne crée plus de doublons.
 - Diagnostic et Réglages : une ligne en défaut se répare en la touchant.
+- Détection reliée au planning : la notification rappelle l'heure prévue. Arrivée et départ à moins de 15 min du planning : confirmés tout seuls (réglable). Le planning importé après coup confirme les sessions déjà faites qui le suivent.
+- Rien détecté 20 min après le début prévu : « Tu y es ? », et « Oui, depuis le début » démarre la session.
+- Départ raté par l'iPhone : la session se ferme quand tu arrives ailleurs, à l'heure prévue du planning, et te demande de confirmer. Arrivée ratée : elle propose le début du créneau.
+- Arrêter ou supprimer une session sans quitter le lieu n'en relance plus une à la réouverture de l'app.
+- Confirmer une session : les heures du planning sont proposées en premier quand elles donnent une autre durée.
+- Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
+- Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
+- Taille et position des lieux ajustées avec tes vraies arrivées.
+- Pause et reprise depuis l'activité en direct.
+- Premier lancement : retour en arrière partout, la question d'iOS s'ouvre directement au bouton, sans texte à chercher.
+- Rappels : activer un rappel demande l'autorisation tout de suite, au bon moment.
+- Contrat, objectifs d'épargne, frais, examens et créneaux se modifient au lieu de se recréer. La date de paie se choisit avant d'enregistrer.
 
 ## 0.2.0
 - Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.

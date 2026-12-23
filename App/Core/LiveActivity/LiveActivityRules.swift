@@ -38,13 +38,15 @@ enum LiveActivityRules {
     }
 
     /// État affiché d'une session. `stoppedByButton` : l'utilisateur vient de la terminer lui-même, rien à confirmer.
-    static func state(for s: SessionFact, plannedEnd: Date?, showPlace: Bool, stoppedByButton: Bool) -> SessionActivityAttributes.ContentState {
+    static func state(for s: SessionFact, plannedEnd: Date?, showPlace: Bool, stoppedByButton: Bool,
+                      pausedAt: Date? = nil, canPause: Bool = false) -> SessionActivityAttributes.ContentState {
         var phase: SessionActivityAttributes.Phase = .running
         if s.end != nil {
             phase = (s.source == .gps && !s.isConfirmed && !stoppedByButton) ? .toConfirm : .ended
         }
         return SessionActivityAttributes.ContentState(activityRaw: s.activity.rawValue, placeName: showPlace ? s.placeName : nil,
-                                                      start: s.start, plannedEnd: plannedEnd, end: s.end, phase: phase)
+                                                      start: s.start, plannedEnd: plannedEnd, end: s.end, phase: phase,
+                                                      pausedAt: phase == .running ? pausedAt : nil, canPause: phase == .running && canPause)
     }
 }
 

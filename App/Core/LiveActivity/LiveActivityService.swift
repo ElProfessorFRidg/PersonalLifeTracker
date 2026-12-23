@@ -64,7 +64,7 @@ final class LiveActivityService {
         service.scheduleSync()
     }
 
-    /// Appelé par SessionService juste après un début ou une fin. Synchrone sur le fil principal : dans un raccourci,
+    /// Appelé juste après tout changement d'une session ou d'une pause. Synchrone sur le fil principal : dans un raccourci,
     /// la demande doit partir pendant perform().
     nonisolated static func sessionDidChange() {
         if Thread.isMainThread {
@@ -116,8 +116,23 @@ final class LiveActivityService {
         let service: SessionService = SessionService(context: container.mainContext)
         let running: WorkSession? = (try? service.runningSession()) ?? nil
         if let session = running, session.uid.uuidString == id {
+            let end: Date = Date()
             shared?.stoppedByButton = session.uid
-            _ = try? service.stop(session, now: Date())
+            _ = try? service.stop(session, now: end)
+            SessionBreaks.close(sessionUID: session.uid, at: end)
+        }
+        await shared?.sync()?.value
+    }
+
+    static func togglePause(id: String) async {
+        guard ModuleFlag.isEnabled("breaks"), let container = try? IntentStore.sharedContainer() else { return }
+        let running: WorkSession? = (try? SessionService(context: container.mainContext).runningSession()) ?? nil
+        if let session = running, session.uid.uuidString == id {
+            if BreakStore.shared.runningBreak(for: session.uid) == nil {
+                _ = SessionBreaks.start(session, undo: nil)
+            } else {
+                _ = SessionBreaks.stop(session, undo: nil)
+            }
         }
         await shared?.sync()?.value
     }
@@ -142,6 +157,8 @@ final class LiveActivityService {
         let calendar: Calendar = Calendar.current
         // Base illisible : on ne touche à rien plutôt que de fermer une Live Activity valable.
         guard let facts = readFacts(now: now, calendar: calendar) else { return tail }
+        SessionBreaks.closeFinished(facts.sessions)
+        SessionBreaks.syncReminder(running: facts.running)
         let moduleOn: Bool = ModuleStore(defaults: defaults).isActive(LiveActivityService.moduleID)
         let showPlace: Bool = LiveActivitySettings.showsPlace(defaults)
         publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, now: now, calendar: calendar))
@@ -182,8 +199,10 @@ final class LiveActivityService {
 
     private func align(_ session: SessionFact, current: SessionActivity?, facts: AppFacts, showPlace: Bool, now: Date) -> [Job] {
         let planned: Date? = WidgetSnapshotBuilder.plannedEnd(for: session, shifts: facts.shifts)
+        let canPause: Bool = ModuleFlag.isEnabled("breaks")
         let state: SessionActivityAttributes.ContentState = LiveActivityRules.state(
-            for: session, plannedEnd: planned, showPlace: showPlace, stoppedByButton: false)
+            for: session, plannedEnd: planned, showPlace: showPlace, stoppedByButton: false,
+            pausedAt: canPause ? BreakStore.shared.runningBreak(for: session.id)?.start : nil, canPause: canPause)
         let changed: Bool = current.map { $0.content.state != state } ?? false
         let record: LiveActivityRecord? = loadRecord()
         let action: LiveActivityAction = LiveActivityRules.action(sessionID: session.id, isShown: current != nil, contentChanged: changed,

@@ -95,6 +95,8 @@ struct PLTChoiceButton: View {
                 Text(title.replacingOccurrences(of: " ", with: "\u{00A0}"))
                     .font(.title3.weight(.bold).monospacedDigit())
                 Text(detail).font(.subheadline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity, minHeight: 56)

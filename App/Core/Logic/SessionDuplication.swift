@@ -38,6 +38,21 @@ enum SessionDuplication {
         return (newStart, newEnd)
     }
 
+    /// Copie proposée d'office : aux mêmes heures, le jour le plus proche où elle tient. Aujourd'hui d'abord, puis en remontant.
+    /// Aucun jour libre en deux semaines : aujourd'hui, l'écran de saisie dit ce qui bloque. nil si la session tourne encore.
+    static func suggestion(start: Date, end: Date?, now: Date, others: [SessionInterval], calendar: Calendar) -> DateInterval? {
+        guard let end = end else { return nil }
+        var today: DateInterval? = nil
+        for back in 0..<14 {
+            guard let day = calendar.date(byAdding: .day, value: -back, to: calendar.startOfDay(for: now)),
+                  let moved = shifted(start: start, end: end, toDay: day, calendar: calendar) else { continue }
+            let slot: DateInterval = DateInterval(start: moved.start, end: moved.end)
+            if back == 0 { today = slot }
+            if SessionRules.validate(start: moved.start, end: moved.end, now: now, others: others).isEmpty { return slot }
+        }
+        return today
+    }
+
     /// Duplication vers le jour de `now` : décale, puis valide (futur, chevauchement, durée) avec SessionRules.
     static func planForToday(start: Date, end: Date?, now: Date, others: [SessionInterval], calendar: Calendar) -> SessionDuplicationOutcome {
         guard let end = end else { return .notFinished }

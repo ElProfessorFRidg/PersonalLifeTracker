@@ -15,6 +15,10 @@ enum PlanningSupport {
         return PlanningRules.weekStart(for: Date(), calendar: calendar)
     }
 
+    static func nextDay(_ date: Date) -> Date {
+        return calendar.date(byAdding: .day, value: 1, to: date) ?? date
+    }
+
     /// "lun. 16"
     static func dayShort(_ date: Date) -> String {
         let f: DateFormatter = Formatting.formatter("EEE d", calendar: calendar)

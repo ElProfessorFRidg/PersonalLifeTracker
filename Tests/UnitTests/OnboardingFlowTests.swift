@@ -8,60 +8,232 @@ final class OnboardingFlowTests: XCTestCase {
                                 requires: requires, isAvailable: true, isMandatory: mandatory)
     }
 
+    private let withPlanning: Set<String> = ["core", "planning_ocr"]
+    private let withoutPlanning: Set<String> = ["core"]
+
+    /// Pile obtenue en touchant « Continuer » jusqu'à `step`.
+    private func walk(to step: OnboardingStep, enabled: Set<String>) -> [OnboardingRoute] {
+        var path: [OnboardingRoute] = []
+        while (path.last ?? .start).step != step {
+            let next: [OnboardingRoute] = OnboardingFlow.advancing(path, from: path.last ?? .start, enabledModules: enabled)
+            if next == path { break }
+            path = next
+        }
+        return path
+    }
+
     // MARK: Étapes
 
-    func testAllSevenStepsWhenPhotosModuleIsOn() {
-        let steps = OnboardingFlow.steps(enabledModules: ["core", "planning_ocr"])
-        XCTAssertEqual(steps, [.welcome, .modules, .location, .notifications, .photos, .firstPlace, .ready])
+    func testAllSevenStepsWhenPlanningModuleIsOn() {
+        let steps = OnboardingFlow.steps(enabledModules: withPlanning)
+        XCTAssertEqual(steps, [.welcome, .modules, .location, .places, .planningName, .notifications, .ready])
     }
 
-    func testPhotosStepIsSkippedWhenPhotosModuleIsOff() {
-        let steps = OnboardingFlow.steps(enabledModules: ["core"])
-        XCTAssertEqual(steps, [.welcome, .modules, .location, .notifications, .firstPlace, .ready])
+    func testPlanningNameIsSkippedWhenPlanningModuleIsOff() {
+        let steps = OnboardingFlow.steps(enabledModules: withoutPlanning)
+        XCTAssertEqual(steps, [.welcome, .modules, .location, .places, .notifications, .ready])
     }
 
-    func testNextSkipsPhotosWhenOff() {
-        XCTAssertEqual(OnboardingFlow.next(after: .notifications, enabledModules: ["core"]), .firstPlace)
-        XCTAssertEqual(OnboardingFlow.next(after: .notifications, enabledModules: ["core", "planning_ocr"]), .photos)
+    func testNextSkipsPlanningNameWhenOff() {
+        XCTAssertEqual(OnboardingFlow.next(after: .places, enabledModules: withoutPlanning), .notifications)
+        XCTAssertEqual(OnboardingFlow.next(after: .places, enabledModules: withPlanning), .planningName)
     }
 
-    func testPreviousSkipsPhotosWhenOff() {
-        XCTAssertEqual(OnboardingFlow.previous(before: .firstPlace, enabledModules: ["core"]), .notifications)
-        XCTAssertEqual(OnboardingFlow.previous(before: .firstPlace, enabledModules: ["core", "planning_ocr"]), .photos)
+    func testNoNextOnLastStep() {
+        XCTAssertNil(OnboardingFlow.next(after: .ready, enabledModules: withoutPlanning))
+        XCTAssertEqual(OnboardingFlow.next(after: .welcome, enabledModules: withoutPlanning), .modules)
     }
 
-    func testNoPreviousOnFirstStepAndNoNextOnLast() {
-        XCTAssertNil(OnboardingFlow.previous(before: .welcome, enabledModules: ["core"]))
-        XCTAssertNil(OnboardingFlow.next(after: .ready, enabledModules: ["core"]))
+    func testNextFromHiddenPlanningNameGoesToNotifications() {
+        XCTAssertEqual(OnboardingFlow.next(after: .planningName, enabledModules: withoutPlanning), .notifications)
     }
 
-    func testNextFromHiddenPhotosStepGoesToFirstPlace() {
-        XCTAssertEqual(OnboardingFlow.next(after: .photos, enabledModules: ["core"]), .firstPlace)
-        XCTAssertEqual(OnboardingFlow.previous(before: .photos, enabledModules: ["core"]), .notifications)
+    // MARK: Retour
+
+    func testBackGoesThroughEveryStepInReverse() {
+        var path: [OnboardingRoute] = walk(to: .ready, enabled: withPlanning)
+        var seen: [OnboardingStep] = []
+        while let top = path.last {
+            seen.append(top.step)
+            path.removeLast()
+        }
+        XCTAssertEqual(seen, [.ready, .notifications, .planningName, .places, .location, .modules])
+    }
+
+    func testBackSkipsPlanningNameWhenOff() {
+        let path: [OnboardingRoute] = walk(to: .notifications, enabled: withoutPlanning)
+        XCTAssertEqual(path.dropLast().last?.step, .places)
+    }
+
+    func testSecondTapOnContinueDoesNothing() {
+        let first: OnboardingRoute = OnboardingRoute(step: .modules)
+        let once: [OnboardingRoute] = OnboardingFlow.advancing([first], from: first, enabledModules: withPlanning)
+        let twice: [OnboardingRoute] = OnboardingFlow.advancing(once, from: first, enabledModules: withPlanning)
+        XCTAssertEqual(once.map { $0.step }, [.modules, .location])
+        XCTAssertEqual(twice, once)
+    }
+
+    func testLateAnswerAfterBackDoesNotMoveForward() {
+        // L'autorisation arrive alors que tu es déjà revenu aux fonctions.
+        let path: [OnboardingRoute] = [OnboardingRoute(step: .modules)]
+        XCTAssertEqual(OnboardingFlow.advancing(path, from: OnboardingRoute(step: .location), enabledModules: withPlanning), path)
+    }
+
+    func testDetourFromRecapComesBackToRecap() {
+        let recap: [OnboardingRoute] = walk(to: .ready, enabled: withPlanning)
+        let detour: [OnboardingRoute] = OnboardingFlow.detour(recap, to: .location)
+        XCTAssertEqual(detour.last, OnboardingRoute(step: .location, isDetour: true))
+        XCTAssertEqual(OnboardingFlow.detour(detour, to: .modules), detour)
+        XCTAssertEqual(OnboardingFlow.advancing(detour, from: detour.last ?? .start, enabledModules: withPlanning), recap)
+    }
+
+    func testPlacePageOpensOnceAndReturnsToTheList() {
+        let list: [OnboardingRoute] = walk(to: .places, enabled: withPlanning)
+        let page: [OnboardingRoute] = OnboardingFlow.opening(.home, in: list)
+        XCTAssertEqual(page.last?.place, .home)
+        XCTAssertEqual(OnboardingFlow.opening(.work, in: page), page)
+        XCTAssertEqual(OnboardingFlow.advancing(page, from: page.last ?? .start, enabledModules: withPlanning), list)
+    }
+
+    func testPlacePageFromRecapReturnsToTheListThenRecap() {
+        let recap: [OnboardingRoute] = walk(to: .ready, enabled: withPlanning)
+        let list: [OnboardingRoute] = OnboardingFlow.detour(recap, to: .places)
+        let page: [OnboardingRoute] = OnboardingFlow.opening(.school, in: list)
+        let back: [OnboardingRoute] = OnboardingFlow.advancing(page, from: page.last ?? .start, enabledModules: withPlanning)
+        XCTAssertEqual(back, list)
+        XCTAssertEqual(OnboardingFlow.advancing(back, from: back.last ?? .start, enabledModules: withPlanning), recap)
+    }
+
+    func testModuleTurnedOffFromRecapRemovesItsStepFromBack() {
+        let recap: [OnboardingRoute] = walk(to: .ready, enabled: withPlanning)
+        let detour: [OnboardingRoute] = OnboardingFlow.detour(recap, to: .modules)
+        XCTAssertEqual(OnboardingFlow.settled(detour, enabledModules: withoutPlanning), detour)
+        let back: [OnboardingRoute] = OnboardingFlow.settled(recap, enabledModules: withoutPlanning)
+        XCTAssertEqual(back.map { $0.step }, [.modules, .location, .places, .notifications, .ready])
+        XCTAssertEqual(OnboardingFlow.advancing(detour, from: detour.last ?? .start, enabledModules: withoutPlanning), back)
+    }
+
+    // MARK: Reprise
+
+    func testResumesAtTheSameScreen() {
+        let list: [OnboardingRoute] = OnboardingFlow.detour(walk(to: .ready, enabled: withPlanning), to: .places)
+        let path: [OnboardingRoute] = OnboardingFlow.opening(.work, in: list)
+        XCTAssertEqual(OnboardingFlow.restored(from: OnboardingFlow.encoded(path)), path)
+    }
+
+    func testUnreadableOrMissingProgressStartsOver() {
+        XCTAssertEqual(OnboardingFlow.restored(from: nil), [])
+        XCTAssertEqual(OnboardingFlow.restored(from: Data("pas du JSON".utf8)), [])
+        XCTAssertEqual(OnboardingFlow.restored(from: Data("[{\"step\":\"photos\",\"isDetour\":false}]".utf8)), [])
+    }
+
+    func testProgressKeysAreNeverBackedUp() {
+        XCTAssertTrue(OnboardingFlow.pathKey.hasPrefix("plt.setup."))
+        XCTAssertTrue(OnboardingFlow.alwaysAskedKey.hasPrefix("plt.setup."))
+    }
+
+    // MARK: Autorisations
+
+    func testLocationAsksOneThingAtATime() {
+        XCTAssertEqual(OnboardingFlow.locationStage(.notDetermined, hasAskedAlways: false, isPrecise: true), .ask)
+        XCTAssertEqual(OnboardingFlow.locationStage(.whenInUse, hasAskedAlways: false, isPrecise: true), .askAlways)
+        XCTAssertEqual(OnboardingFlow.locationStage(.always, hasAskedAlways: true, isPrecise: true), .ready)
+    }
+
+    func testLocationGoesToSettingsWhenIOSWillNotAskAgain() {
+        XCTAssertEqual(OnboardingFlow.locationStage(.whenInUse, hasAskedAlways: true, isPrecise: true), .limited)
+        XCTAssertEqual(OnboardingFlow.locationStage(.denied, hasAskedAlways: false, isPrecise: true), .refused)
+        XCTAssertEqual(OnboardingFlow.locationStage(.restricted, hasAskedAlways: false, isPrecise: true), .refused)
+    }
+
+    func testApproximatePositionIsNotReady() {
+        XCTAssertEqual(OnboardingFlow.locationStage(.always, hasAskedAlways: true, isPrecise: false), .approximate)
+        XCTAssertTrue(OnboardingFlow.isDetectionLimited(location: .always, isPrecise: false))
+    }
+
+    func testAllowOnceExpiredAsksAgain() {
+        // « Autoriser une fois » expire : iOS repart de zéro, même si « Toujours » avait été demandé.
+        XCTAssertEqual(OnboardingFlow.locationStage(.notDetermined, hasAskedAlways: true, isPrecise: true), .ask)
+    }
+
+    func testDoubleTapFromPreviousScreenOpensNoSystemPrompt() {
+        let shown: Date = Date(timeIntervalSince1970: 1_000)
+        XCTAssertFalse(OnboardingFlow.canAsk(shownAt: shown, now: shown.addingTimeInterval(0.3)))
+        XCTAssertTrue(OnboardingFlow.canAsk(shownAt: shown, now: shown.addingTimeInterval(0.8)))
+    }
+
+    func testPromptEndsAsSoonAsTheAnswerIsKnown() {
+        var watcher: PromptWatcher = PromptWatcher()
+        XCTAssertFalse(watcher.isOver(hasAnswer: false, isAppActive: false))
+        XCTAssertTrue(watcher.isOver(hasAnswer: true, isAppActive: false))
+    }
+
+    func testPromptClosedWithoutChangeEndsAfterClosing() {
+        // « Garder lorsque l'app est active » ne change pas l'état : seule la fermeture se voit.
+        var watcher: PromptWatcher = PromptWatcher()
+        for _ in 0..<50 { XCTAssertFalse(watcher.isOver(hasAnswer: false, isAppActive: false)) }
+        XCTAssertFalse(watcher.isOver(hasAnswer: false, isAppActive: true))
+        XCTAssertTrue(watcher.isOver(hasAnswer: false, isAppActive: true))
+    }
+
+    func testPromptNeverShownGivesUp() {
+        var watcher: PromptWatcher = PromptWatcher()
+        var steps: Int = 1
+        while !watcher.isOver(hasAnswer: false, isAppActive: true) && steps < 100 { steps += 1 }
+        XCTAssertEqual(steps, PromptWatcher.patience)
+    }
+
+    // MARK: Lieux
+
+    func testThreePlacesAreOffered() {
+        XCTAssertEqual(OnboardingPlaceSlot.allCases.map { $0.type }, [.domicile, .taf, .cours])
+    }
+
+    func testShopWhereYouWorkCountsAsWork() {
+        XCTAssertTrue(OnboardingPlaceSlot.work.matches(type: .courses, alsoWorksHere: true))
+        XCTAssertFalse(OnboardingPlaceSlot.work.matches(type: .courses, alsoWorksHere: false))
+        XCTAssertFalse(OnboardingPlaceSlot.home.matches(type: .taf, alsoWorksHere: false))
+    }
+
+    func testPlaceTakesTheNameOfTheShopNotOfTheStreet() {
+        XCTAssertEqual(OnboardingFlow.placeName(.work, found: "Épicerie Lune", address: "4 rue des Essais, Villefictive", existingNames: []),
+                       "Épicerie Lune")
+        XCTAssertEqual(OnboardingFlow.placeName(.work, found: "4 rue des Essais", address: "4 Rue des Essais, Villefictive", existingNames: []),
+                       "Mon taf")
+        XCTAssertEqual(OnboardingFlow.placeName(.home, found: "Résidence Lune", address: "4 rue des Essais", existingNames: []), "Domicile")
+    }
+
+    func testPlaceNameKeepsYoursAndStaysUnique() {
+        XCTAssertEqual(OnboardingFlow.placeName(.school, found: nil, address: nil, current: "Lycée Test", existingNames: ["Domicile"]), "Lycée Test")
+        XCTAssertEqual(OnboardingFlow.placeName(.work, found: nil, address: nil, existingNames: ["mon taf", "Mon taf 2"]), "Mon taf 3")
+    }
+
+    func testCurrentPositionCannotBeTwoPlaces() {
+        let home: PlaceRules.Zone = PlaceRules.Zone(name: "Domicile", latitude: 10, longitude: 10, radius: 100)
+        XCTAssertEqual(OnboardingFlow.placeAlreadyThere(latitude: 10.0001, longitude: 10, among: [home]), "Domicile")
+        XCTAssertNil(OnboardingFlow.placeAlreadyThere(latitude: 10.01, longitude: 10, among: [home]))
     }
 
     // MARK: Progression
 
     func testPositionWithSevenSteps() {
-        let enabled: Set<String> = ["core", "planning_ocr"]
-        let p = OnboardingFlow.position(of: .location, enabledModules: enabled)
+        let p = OnboardingFlow.position(of: .location, enabledModules: withPlanning)
         XCTAssertEqual(p?.number, 3)
         XCTAssertEqual(p?.total, 7)
     }
 
     func testPositionWithSixSteps() {
-        let p = OnboardingFlow.position(of: .ready, enabledModules: ["core"])
+        let p = OnboardingFlow.position(of: .ready, enabledModules: withoutPlanning)
         XCTAssertEqual(p?.number, 6)
         XCTAssertEqual(p?.total, 6)
-        XCTAssertNil(OnboardingFlow.position(of: .photos, enabledModules: ["core"]))
+        XCTAssertNil(OnboardingFlow.position(of: .planningName, enabledModules: withoutPlanning))
     }
 
     func testProgressFractions() {
-        let seven: Set<String> = ["core", "planning_ocr"]
-        XCTAssertEqual(OnboardingFlow.progress(of: .welcome, enabledModules: seven), 1.0 / 7.0, accuracy: 0.0001)
-        XCTAssertEqual(OnboardingFlow.progress(of: .ready, enabledModules: seven), 1.0, accuracy: 0.0001)
-        XCTAssertEqual(OnboardingFlow.progress(of: .modules, enabledModules: ["core"]), 2.0 / 6.0, accuracy: 0.0001)
-        XCTAssertEqual(OnboardingFlow.progress(of: .photos, enabledModules: ["core"]), 0, accuracy: 0.0001)
+        XCTAssertEqual(OnboardingFlow.progress(of: .welcome, enabledModules: withPlanning), 1.0 / 7.0, accuracy: 0.0001)
+        XCTAssertEqual(OnboardingFlow.progress(of: .ready, enabledModules: withPlanning), 1.0, accuracy: 0.0001)
+        XCTAssertEqual(OnboardingFlow.progress(of: .modules, enabledModules: withoutPlanning), 2.0 / 6.0, accuracy: 0.0001)
+        XCTAssertEqual(OnboardingFlow.progress(of: .planningName, enabledModules: withoutPlanning), 0, accuracy: 0.0001)
     }
 
     // MARK: Préréglages

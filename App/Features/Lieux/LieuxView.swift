@@ -14,6 +14,8 @@ struct LieuxView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \Place.name) private var places: [Place]
     @Query private var contracts: [Contract]
+    /// Lu pour que l'écran suive le planning : c'est lui qui dit où est le taf.
+    @Query private var shifts: [PlannedShift]
     @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }, sort: \WorkSession.startDate, order: .reverse)
     private var openSessions: [WorkSession]
     @AppStorage("plt.discovery.automaticMapsLookup") private var automaticMapsLookup = false
@@ -29,7 +31,9 @@ struct LieuxView: View {
     var body: some View {
         let discovery = geofence.discovery
         let discoveryActive = modules.isActive("place_discovery")
-        let plan: PlaceSuggestionPlan = discoveryActive ? discovery.suggestionPlan(excluding: places) : PlaceSuggestionPlan()
+        let reading: PlaceReading = discovery.reading(places: places, contractPlaceUIDs: contractPlaceUIDs)
+        let plan: PlaceSuggestionPlan = reading.plan
+        let problems: [PlaceAuditProblem] = visibleProblems(reading)
         let suggestions: [DiscoveredPlace] = plan.suggestions.map { (i: PlaceSuggestionItem) -> DiscoveredPlace in return i.suggestion }
         let lookupIDs = automaticMapsLookup ? suggestions.map(\.id).sorted { $0.uuidString < $1.uuidString } : []
 
@@ -41,7 +45,7 @@ struct LieuxView: View {
                 PLTBanner(kind: .error,
                           title: "Localisation désactivée",
                           message: "Tes arrivées ne sont plus détectées.",
-                          actionTitle: "Ouvrir les réglages iOS",
+                          actionTitle: "Réglages de l'iPhone",
                           action: openSettings)
             }
             if !places.isEmpty {
@@ -50,12 +54,12 @@ struct LieuxView: View {
             if let session = currentSession, let place = session.place {
                 currentPlaceCard(place, session: session)
             }
-            if !auditProblems.isEmpty {
-                auditCard(auditProblems)
+            if !problems.isEmpty {
+                auditCard(problems)
             }
-            savedPlacesSection
+            savedPlacesSection(reading.facts)
             if discoveryActive {
-                discoverySection(suggestions, enlargements: plan.enlargements)
+                discoverySection(suggestions, enlargements: plan.enlargements, decisions: reading.decisions)
             }
             settingsSection(discoveryActive: discoveryActive)
         }
@@ -85,17 +89,8 @@ struct LieuxView: View {
         }
     }
 
-    private var auditProblems: [PlaceAuditProblem] {
-        let now: Date = Date()
-        let calendar: Calendar = Calendar.current
-        let snapshots: [PlaceSnapshot] = places.map { (p: Place) -> PlaceSnapshot in return p.snapshot }
-        let candidates: [DiscoveredPlace] = modules.isActive("place_discovery") ? geofence.discovery.candidates : []
-        let found: [PlaceAuditProblem] = PlaceSuggestionAudit.audit(
-            places: snapshots, candidates: candidates, now: now, calendar: calendar,
-            learnedDistance: geofence.discovery.kindStore.memory.learnedMergeDistance,
-            leaning: { (c: DiscoveredPlace) -> PlaceType? in
-                return PlaceKindClassifier.leaning(of: c, now: now, calendar: calendar)
-            })
+    private func visibleProblems(_ reading: PlaceReading) -> [PlaceAuditProblem] {
+        let found: [PlaceAuditProblem] = reading.problems + (shifts.isEmpty ? [] : geofence.discovery.unplannedProblems())
         return found.filter { (p: PlaceAuditProblem) -> Bool in return !ignoredAuditIDs.contains(p.id) }
     }
 
@@ -178,7 +173,8 @@ struct LieuxView: View {
         return uids
     }
 
-    private func discoverySection(_ suggestions: [DiscoveredPlace], enlargements: [PlaceEnlargeProposal]) -> some View {
+    private func discoverySection(_ suggestions: [DiscoveredPlace], enlargements: [PlaceEnlargeProposal],
+                                  decisions: [UUID: PlaceKindDecision]) -> some View {
         let discovery = geofence.discovery
 
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
@@ -196,13 +192,13 @@ struct LieuxView: View {
                 PLTBanner(kind: .warning,
                           title: "Découverte en pause",
                           message: "Il faut la localisation sur « Toujours ».",
-                          actionTitle: "Ouvrir les réglages iOS",
+                          actionTitle: "Réglages de l'iPhone",
                           action: openSettings)
             } else if !locationDenied && discovery.canMonitorVisits && !discovery.hasPreciseLocation {
                 PLTBanner(kind: .warning,
                           title: "Position approximative",
                           message: "Active « Position exacte » pour séparer les lieux proches.",
-                          actionTitle: "Ouvrir les réglages iOS",
+                          actionTitle: "Réglages de l'iPhone",
                           action: openSettings)
             }
 
@@ -220,8 +216,8 @@ struct LieuxView: View {
                 }
             } else {
                 PLTListGroup {
-                    ForEach(suggestions) { candidate in
-                        suggestionRow(candidate, lastID: suggestions.last?.id)
+                    ForEach(suggestions) { (candidate: DiscoveredPlace) in
+                        suggestionRow(candidate, decision: decisions[candidate.id], lastID: suggestions.last?.id)
                     }
                 }
             }
@@ -258,11 +254,10 @@ struct LieuxView: View {
         }
     }
 
-    private func suggestionRow(_ candidate: DiscoveredPlace, lastID: UUID?) -> some View {
+    /// L'arrêt, ce qui le prouve, puis la réponse en un toucher. La ligne ouvre le détail.
+    private func suggestionRow(_ candidate: DiscoveredPlace, decision: PlaceKindDecision?, lastID: UUID?) -> some View {
         let discovery = geofence.discovery
-        let decision: PlaceKindDecision = discovery.identification(for: candidate, places: places,
-                                                                   contractPlaceUIDs: contractPlaceUIDs)
-        let type: PlaceType? = decision.verdict == .confident ? decision.leaning : nil
+        let type: PlaceType? = decision?.leaning
         let count = discovery.visitCount(for: candidate)
         let visits = count == 1 ? "1 passage" : "\(count) passages"
         let lastDate = candidate.arrivals.max()
@@ -271,19 +266,41 @@ struct LieuxView: View {
         }
         let title = candidate.context?.name ?? candidate.context?.address ?? recentVisit ?? "Arrêt repéré"
         let address = candidate.context?.name == nil ? nil : candidate.context?.address
-        let guess: String = type.map { "\($0.title) probable" } ?? "À préciser"
+        let proof: String = decision?.facts.first ?? visits
         let buildings: String? = (candidate.mergedIDs?.count ?? 0) > 1 ? "\(candidate.mergedIDs?.count ?? 0) bâtiments réunis" : nil
-        let subtitle = [address, guess, buildings, visits]
+        let subtitle = [address, buildings, proof]
             .compactMap { $0 }
             .joined(separator: " · ")
 
-        return PLTRow(symbol: type?.symbolName ?? "questionmark.circle",
-                      tone: type?.tone ?? .accent,
-                      title: title,
-                      subtitle: subtitle,
-                      showsChevron: true,
-                      showsSeparator: candidate.id != lastID,
-                      action: { selectedSuggestion = candidate })
+        return VStack(alignment: .leading, spacing: 0) {
+            PLTRow(symbol: type?.symbolName ?? "questionmark.circle",
+                   tone: type?.tone ?? .accent,
+                   title: title,
+                   subtitle: subtitle,
+                   showsChevron: true,
+                   showsSeparator: false,
+                   action: { selectedSuggestion = candidate })
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                Text(decision?.question ?? PlaceKindClassifier.shortQuestion(nil))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                DOFlowLayout {
+                    ForEach(PlaceSuggestionAnswer.answers(for: decision)) { (answer: PlaceSuggestionAnswer) in
+                        DOPill(title: answer.title, isOn: answer.isGuess) { choose(answer, for: candidate) }
+                    }
+                    DOPill(title: "Autre") { selectedSuggestion = candidate }
+                }
+            }
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.bottom, Theme.Spacing.m)
+            if candidate.id != lastID { DODivider() }
+        }
+    }
+
+    private func choose(_ answer: PlaceSuggestionAnswer, for candidate: DiscoveredPlace) {
+        let isSaved: Bool = PlaceFixActions.confirm(candidate, type: answer.type, alsoWorksHere: answer.alsoWorksHere, context: context,
+                                                    undo: undoCenter, geofence: geofence, discovery: geofence.discovery)
+        if !isSaved { selectedSuggestion = candidate }
     }
 
     private func enlargeCard(_ proposal: PlaceEnlargeProposal) -> some View {
@@ -314,6 +331,7 @@ struct LieuxView: View {
         geofence.discovery.markHandled(proposal.memberIDs)
         geofence.refreshMonitoredPlaces()
         let service: GeofenceService = geofence
+        let memberIDs: [UUID] = proposal.memberIDs
         undoCenter?.register(message: "Lieu agrandi : \(shape.placeName)") {
             let all: [Place] = (try? ctx.fetch(FetchDescriptor<Place>())) ?? []
             if let found = all.first(where: { $0.uid == uid }) {
@@ -321,7 +339,10 @@ struct LieuxView: View {
                 found.longitude = before.longitude
                 found.radius = before.radius
                 ctx.saveOrReport()
-                Task { @MainActor in service.refreshMonitoredPlaces() }
+                Task { @MainActor in
+                    service.discovery.markActive(memberIDs)
+                    service.refreshMonitoredPlaces()
+                }
             }
         }
     }
@@ -336,7 +357,7 @@ struct LieuxView: View {
         return places.filter { (p: Place) -> Bool in return p.uid != here }
     }
 
-    private var savedPlacesSection: some View {
+    private func savedPlacesSection(_ facts: [UUID: String]) -> some View {
         let listed: [Place] = listedPlaces
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if places.isEmpty {
@@ -348,7 +369,7 @@ struct LieuxView: View {
                 PLTSectionHeader(title: listed.count == places.count ? "Tes lieux" : "Tes autres lieux")
                 PLTListGroup {
                     ForEach(listed) { (place: Place) in
-                        placeRow(place, isLast: place.uid == listed.last?.uid)
+                        placeRow(place, fact: facts[place.uid], isLast: place.uid == listed.last?.uid)
                     }
                 }
             }
@@ -360,7 +381,7 @@ struct LieuxView: View {
         }
     }
 
-    private func placeRow(_ place: Place, isLast: Bool) -> some View {
+    private func placeRow(_ place: Place, fact: String?, isLast: Bool) -> some View {
         NavigationLink {
             LieuDetailView(place: place)
         } label: {
@@ -368,7 +389,7 @@ struct LieuxView: View {
                 PLTRow(symbol: place.type.symbolName,
                        tone: place.type.tone,
                        title: place.name,
-                       subtitle: subtitle(for: place),
+                       subtitle: subtitle(for: place, fact: fact),
                        showsChevron: true,
                        showsSeparator: false)
                 PlaceReliabilityBadge(place: place)
@@ -378,11 +399,11 @@ struct LieuxView: View {
         .buttonStyle(.plain)
     }
 
-    private func subtitle(for place: Place) -> String {
+    private func subtitle(for place: Place, fact: String?) -> String {
         let category = place.alsoWorksHere && place.type == .courses ? "Courses et travail" : place.type.title
         let notCounted = place.type == .courses && !place.alsoWorksHere ? ", pas compté" : ""
         let last = PlaceFormat.lastVisit(place.sessions.map(\.startDate).max(), now: Date(), calendar: .current)
-        return "\(category)\(notCounted)\n\(last)"
+        return ["\(category)\(notCounted)", fact, last].compactMap { (part: String?) -> String? in return part }.joined(separator: "\n")
     }
 
     private func requestLocation() {

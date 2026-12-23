@@ -39,6 +39,7 @@ struct SessionService {
         context.insert(session)
         try context.save()
         LiveActivityService.sessionDidChange()
+        MissedShiftReminder.sessionStarted(at: now, context: context)
         return session
     }
 
@@ -48,9 +49,11 @@ struct SessionService {
         if session.endDate != nil {
             throw SessionServiceError.notRunning
         }
-        session.endDate = max(now, session.startDate)
+        let end: Date = max(now, session.startDate)
+        session.endDate = end
         try context.save()
         LiveActivityService.sessionDidChange()
+        MissedShiftReminder.sessionStopped(at: end, activity: session.activity, context: context)
         return session
     }
 

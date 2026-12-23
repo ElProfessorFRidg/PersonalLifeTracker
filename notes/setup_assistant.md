@@ -11,13 +11,9 @@ Retour d'usage : rien n'aide à configurer l'app, rien ne se configure tout seul
 ## Étapes (dans l'ordre)
 1 Localisation « Toujours » (bloquée si « Pendant l'utilisation » ou refusée, action : réglages iOS). 2 Notifications. 3 Premier lieu de type taf. 4 Employeur et contrat (emploi actif). 5 Taux horaire (paie active, bloqué sans contrat). 6 Planning (planning_ocr actif). 7 Heures du contrat (contract_hours actif, bloqué sans contrat, fait quand un contrat a des heures par semaine > 0).
 
-## Automatique (« Tout configurer pour moi »)
-Active les modules recommandés livrés (employment, pay, contract_hours, planning_ocr, place_discovery) via `ModuleStore.setEnabled`, demande localisation puis notifications via `PermissionRequester`, crée un lieu taf « Mon taf » à la position actuelle (`currentCoordinate`, rayon `PlaceRules.defaultRadius`), crée « Mon employeur » + contrat CDI à 0 h. Rien de légal n'est inventé : type (CDI/CDD) et heures sont saisis dans le compte rendu, le nom du lieu aussi. Le taux horaire et le planning restent manuels.
-Annulation : un seul `UndoCenter.register` supprime lieux et employeurs créés et éteint les modules allumés.
+## « Tout configurer »
+Ouvre les étapes manquantes une à une, avec les mêmes pages que l'onboarding : une phrase, puis la fenêtre iOS au toucher du bouton. L'assistant ne crée plus de lieu ni d'employeur tout seul ; le contrat vient de la feuille « Ton contrat » et s'annule d'un toucher. Les fonctions utiles sont activées une fois après l'onboarding (`ModuleStore.enableRecommendedOnce`).
 
 ## « Plus tard »
 `SetupDismissal` garde le drapeau et les étapes de permission bloquées à ce moment. La carte revient si une autre permission se bloque (règle `shouldShowCard`, testée).
 
-## Limites connues
-- Brouillons (nom du lieu, contrat) gardés en mémoire : si tu quittes l'écran avant de confirmer, le lieu garde « Mon taf » et le contrat reste à 0 h (l'étape Heures du contrat le rappelle).
-- Un contrat à 0 h est un brouillon en base : non vérifié que tous les écrans le gèrent. NON TESTÉ (pas de compilateur ici).

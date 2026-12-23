@@ -21,6 +21,8 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored private let manager: CLLocationManager
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let notifier: DetectionNotifier
+    /// Lieux où iOS nous a trouvés déjà présents, avec l'heure : la vraie arrivée n'a pas été vue.
+    @ObservationIgnored private var stateArrivals: [UUID: Set<Date>] = [:]
     @ObservationIgnored private var engine: DetectionEngine = DetectionEngine()
     @ObservationIgnored private var started: Bool = false
     @ObservationIgnored private var isUpdatingLocation: Bool = false
@@ -75,6 +77,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             Task { @MainActor in
                 self?.refreshMonitoredPlaces(checkExisting: true)
                 self?.tick()
+                self?.locateRunningSession()
             }
         }
         if let data = UserDefaults.standard.data(forKey: Self.mixedVisitsKey),
@@ -230,6 +233,14 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Une position fraîche à l'ouverture, seulement pour savoir si la session en cours a encore un sens.
+    private func locateRunningSession() {
+        let status: CLAuthorizationStatus = manager.authorizationStatus
+        guard status == .authorizedAlways || status == .authorizedWhenInUse, !isUpdatingLocation else { return }
+        let running: WorkSession? = (try? SessionService(context: container.mainContext).runningSession()) ?? nil
+        if running?.source == .gps { manager.requestLocation() }
+    }
+
     private func stopAllRegions() {
         for region in manager.monitoredRegions {
             if let circular = region as? CLCircularRegion, UUID(uuidString: circular.identifier) != nil {
@@ -250,10 +261,31 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
                 date: date, accuracy: fix.accuracy)
             return
         }
-        if !fromState {
+        if fromState {
+            if wasStoppedOnSite(uid, now: date) { return }
+            stateArrivals[uid, default: []].insert(date)
+        } else {
             log(.regionEntered, place: dp, detail: "Entrée dans la zone", date: date, accuracy: fix?.accuracy)
         }
         feed(.entered(place: dp, date: date, accuracy: fix?.accuracy))
+    }
+
+    /// Présence déjà traitée ici : session arrêtée ou supprimée à la main, et on n'est pas ressorti.
+    private func wasStoppedOnSite(_ uid: UUID, now: Date) -> Bool {
+        if hasRunningSession { return false }
+        let context: ModelContext = container.mainContext
+        let from: Date = now.addingTimeInterval(-DetectionPlanning.stoppedOnSiteMemory)
+        let ended = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate > from })
+        let happened = FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.date > from })
+        let ends: [Date] = ((try? context.fetch(ended)) ?? []).filter { $0.place?.uid == uid }.compactMap { $0.endDate }
+        let events: [DetectionEvent] = ((try? context.fetch(happened)) ?? []).filter { $0.placeUID == uid }
+        let starts: [Date] = events.filter { $0.kind == .sessionStarted }.map { $0.date }
+        let exits: [Date] = events.filter { $0.kind == .regionExited || $0.kind == .sessionStopped }.map { $0.date }
+        guard let last = (ends + starts).max() else { return false }
+        let soon: Date = now.addingTimeInterval(DetectionPlanning.followTolerance)
+        let next = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start > last && $0.start <= soon })
+        return DetectionPlanning.wasStoppedOnSite(lastSession: last, lastExit: exits.max(),
+                                                  nextShift: ((try? context.fetch(next)) ?? []).map { $0.start }.min(), now: now)
     }
 
     private func rejectsEntry(for place: Place, fix: RegionFix) -> Bool {
@@ -277,11 +309,16 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         feed(.exited(place: dp, date: date))
     }
 
-    /// État « dehors » donné par iOS : sert seulement à oublier une arrivée restaurée dont on n'a jamais vu la fin.
+    /// État « dehors » donné par iOS : oublie une arrivée restaurée dont on n'a jamais vu la fin, et ferme une session
+    /// dont la sortie a été ratée, si une position récente est d'accord.
     private func regionOutside(identifier: String, date: Date) {
-        guard let uid = UUID(uuidString: identifier), engine.awaitsPresenceProof(for: uid),
-              let place = fetchPlace(uid: uid) else { return }
+        guard let uid = UUID(uuidString: identifier), let place = fetchPlace(uid: uid) else { return }
         let dp: DetectionPlace = detectionPlace(place)
+        let zone = PlaceRules.Zone(name: place.name, latitude: place.latitude, longitude: place.longitude, radius: place.radius)
+        if let fix = recentFix(from: manager, now: Date()), fix.clearlyOutside(zone) {
+            feed(.seenAway(place: dp, date: date))
+        }
+        guard engine.awaitsPresenceProof(for: uid) else { return }
         log(.ignoredShortVisit, place: dp, detail: "Arrivée abandonnée : l'app était fermée et tu n'es plus dans la zone", date: date)
         feed(.absenceVerified(place: dp, date: date))
     }
@@ -298,12 +335,34 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         if let r = running, let p = r.place {
             runningPlace = detectionPlace(p)
         }
-        engine.syncRunningSession(isRunning: running != nil, place: runningPlace)
+        // Seule une session démarrée par la détection se ferme sans avoir vu la sortie.
+        let detected: Date? = running?.source == .gps ? running?.startDate : nil
+        engine.syncRunningSession(isRunning: running != nil, place: runningPlace, detectedSince: detected,
+                                  touching: detected == nil ? [] : placesTouching(running?.place))
         let decisions: [DetectionDecision] = engine.handle(input)
         apply(decisions)
         persistOpenState()
         updateTracking()
         scheduleTick()
+    }
+
+    /// Lieux dont la zone touche celle-ci, à une rue près : y entrer ne prouve pas un départ.
+    private func placesTouching(_ place: Place?) -> Set<UUID> {
+        guard let place = place else { return [] }
+        let near: [Place] = fetchPlaces().filter { (other: Place) -> Bool in
+            let meters: Double = PlaceRules.distanceMeters(latitude1: place.latitude, longitude1: place.longitude,
+                                                           latitude2: other.latitude, longitude2: other.longitude)
+            return meters <= place.radius + other.radius + 100
+        }
+        return Set(near.map { $0.uid })
+    }
+
+    /// App ouverte loin du lieu de la session en cours : iOS a raté la sortie.
+    private func checkStillThere(_ fix: RegionFix) {
+        let running: WorkSession? = (try? SessionService(context: container.mainContext).runningSession()) ?? nil
+        guard let session = running, session.source == .gps, let place = session.place else { return }
+        let zone = PlaceRules.Zone(name: place.name, latitude: place.latitude, longitude: place.longitude, radius: place.radius)
+        if fix.isFarFrom(zone) { feed(.seenAway(place: detectionPlace(place), date: fix.timestamp)) }
     }
 
     private func persistOpenState() {
@@ -361,17 +420,21 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
 
     private func apply(_ decisions: [DetectionDecision]) {
         var touched: WorkSession? = nil
+        /// Arrivée tardive ou position floue : le planning ne suffit pas à la confirmer.
+        var isUncertain: Bool = false
         for decision in decisions {
             switch decision {
             case .startSession(let place, let date, let uncertain):
                 touched = startSession(place: place, date: date, uncertain: uncertain)
+                isUncertain = uncertain
             case .stopSession(let place, let date):
                 touched = stopSession(place: place, date: date)
+                isUncertain = false
             case .ignoreShortVisit(let place, let entered, let exited):
                 let seconds: Int = Int(exited.timeIntervalSince(entered))
                 log(.ignoredShortVisit, place: place, detail: "Passage de \(seconds) s, sous le minimum de \(Int(DetectionEngine.minimumDwellSeconds)) s", date: exited)
             case .askConfirmation(let place, let bound, let date):
-                askConfirmation(place: place, bound: bound, date: date, session: touched)
+                askConfirmation(place: place, bound: bound, date: date, session: touched, isUncertain: isUncertain)
             case .noteVisit(let place, let entered):
                 log(.visitNoted, place: place, detail: "Arrivée observée dans la zone", date: entered)
             case .skipBecauseSessionRunning(let place, let date):
@@ -380,6 +443,8 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
                 log(.regionEntered, place: place, detail: "Retour dans la zone pendant le délai de grâce : la session continue", date: date)
             case .ignoreExitWithoutEntry(let place, let date):
                 log(.regionExited, place: place, detail: "Sortie sans entrée connue et sans session en cours : rien fait", date: date)
+            case .missedDeparture(let place, let elsewhere, let seenAt):
+                closeMissedDeparture(place: place, elsewhere: elsewhere, seenAt: seenAt)
             case .visitEnded(let place, let entered, let exited):
                 classifyDualUseVisit(place: place, entered: entered, exited: exited)
             }
@@ -400,18 +465,45 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
                                                                         now: date, calendar: Calendar.current)
             var activity: ActivityType = result.activity
             if activity == .unknown { activity = model.type.defaultActivity }
+            let wasAlreadyThere: Bool = stateArrivals.removeValue(forKey: place.uid)?.contains(date) ?? false
             let session: WorkSession = try SessionService(context: context).start(activity: activity, place: model, now: date)
             session.source = .gps
             session.isConfirmed = false
+            let missed: Date? = wasAlreadyThere ? missedStart(of: session, seenAt: date, context: context) : nil
+            if let start = missed {
+                session.startDate = start
+                PlannedConfirmation().addGuess(session.uid)
+            }
             try context.save()
-            var detail: String = "Session démarrée à l'heure exacte d'entrée"
+            if missed != nil { LiveActivityService.sessionDidChange() }
+            var detail: String = missed == nil ? "Session démarrée à l'heure exacte d'entrée" : "Arrivée pas vue, début du planning proposé"
             if uncertain { detail += " (précision faible, à confirmer)" }
             log(.sessionStarted, place: place, detail: detail, date: date)
+            measure(model, context: context)
             return session
         } catch {
             log(.monitoringFailed, place: place, detail: "Démarrage de session impossible : \(error)", date: date)
             return nil
         }
+    }
+
+    /// Une mesure par arrivée, prise après cinq minutes sur place : elle sert à proposer un meilleur centre et un meilleur rayon.
+    private func measure(_ place: Place, context: ModelContext) {
+        guard let fix = recentFix(from: manager, now: Date()), fix.accuracy <= 65 else { return }
+        let meters: Double = PlaceRules.distanceMeters(latitude1: place.latitude, longitude1: place.longitude,
+                                                       latitude2: fix.latitude, longitude2: fix.longitude)
+        if meters > place.radius + 150 { return }
+        PlaceSampleRecorder.record(placeUID: place.uid, latitude: fix.latitude, longitude: fix.longitude,
+                                   horizontalAccuracy: fix.accuracy, kind: .arrival, date: fix.timestamp, in: context)
+    }
+
+    /// Déjà sur place quand iOS l'a dit : le début du créneau en cours est proposé, si rien d'autre n'a tourné depuis.
+    private func missedStart(of session: WorkSession, seenAt: Date, context: ModelContext) -> Date? {
+        let uid: UUID = session.uid
+        let from: Date = seenAt.addingTimeInterval(-24 * 3600)
+        let query = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate > from && $0.uid != uid })
+        guard let others = try? context.fetch(query) else { return nil }
+        return DetectionPlanning.missedStart(seenAt: seenAt, slot: session.plannedSlot(in: context), lastEnd: others.compactMap { $0.endDate }.max())
     }
 
     /// Visite terminée dans un lieu de courses où l'on travaille aussi (section 11) : classée avec sa durée réelle.
@@ -492,15 +584,76 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    private func askConfirmation(place: DetectionPlace, bound: DetectionBound, date: Date, session: WorkSession?) {
-        guard let session = session else { return }
-        var kind: DetectionNotificationKind = .arrival
-        switch bound {
-        case .arrival: kind = .arrival
-        case .departure: kind = .departure
+    /// La sortie n'a pas été vue : fin prévue si elle est passée, sinon l'heure où on t'a vu ailleurs. Toujours à confirmer.
+    private func closeMissedDeparture(place: DetectionPlace, elsewhere: DetectionPlace?, seenAt: Date) {
+        let service = SessionService(context: container.mainContext)
+        guard let running = (try? service.runningSession()) ?? nil, running.place?.uid == place.uid else { return }
+        let end: Date = DetectionPlanning.missedEnd(start: running.startDate, seenGoneAt: seenAt, slot: running.plannedSlot(in: container.mainContext))
+        running.isConfirmed = false
+        PlannedConfirmation().setArrival(nil)
+        PlannedConfirmation().addGuess(running.uid)
+        guard let stopped = try? service.stop(running, now: end) else {
+            log(.monitoringFailed, place: place, detail: "Arrêt de session impossible après un départ pas vu", date: seenAt)
+            return
         }
+        let proof: String = elsewhere.map { "Tu étais à \($0.name)" } ?? "Tu étais loin de la zone"
+        log(.sessionStopped, place: place, detail: "Départ pas vu. \(proof), la fin est à confirmer", date: end)
+        notify(.departure, place: place, session: stopped, bound: end, notice: .missed(seenAt: seenAt))
+    }
+
+    /// Une arrivée ou un départ détecté : comme prévu au planning, il se confirme tout seul. Sinon la question est posée.
+    private func askConfirmation(place: DetectionPlace, bound: DetectionBound, date: Date, session: WorkSession?, isUncertain: Bool) {
+        guard let session = session else { return }
+        let slot: ShiftFact? = session.plannedSlot(in: container.mainContext)
+        let memory: PlannedConfirmation = PlannedConfirmation()
+        // Une heure proposée par l'app attend ta réponse : le planning ne peut pas se confirmer lui-même.
+        let isOpenGuess: Bool = !session.isConfirmed && memory.guessedIDs.contains(session.uid.uuidString)
+        switch bound {
+        case .arrival where session.startDate < date:
+            memory.setArrival(nil)
+            notify(.arrival, place: place, session: session, bound: session.startDate, notice: .missed(seenAt: date))
+        case .arrival:
+            let follows: Bool = memory.isEnabled && !isUncertain && slot.map { DetectionPlanning.isOnTime(date, planned: $0.start) } ?? false
+            memory.setArrival(follows ? session.uid : nil)
+            guard follows, let planned = slot else {
+                notify(.arrival, place: place, session: session, bound: date, notice: .question(planned: slot?.start))
+                return
+            }
+            confirmAsPlanned(session, slot: planned, place: place, date: date)
+            notify(.arrival, place: place, session: session, bound: date, notice: .asPlanned(start: date, end: nil, planned: planned.start))
+        case .departure:
+            let wasPlanned: Bool = memory.arrivalID == session.uid
+            memory.setArrival(nil)
+            let follows: Bool = memory.isEnabled && !isOpenGuess && slot.map { DetectionPlanning.follows(start: session.startDate, end: date, slot: $0) } ?? false
+            guard follows, let planned = slot else {
+                // L'arrivée s'était confirmée toute seule : le départ ne suit pas, la session redevient une question.
+                if wasPlanned {
+                    session.isConfirmed = false
+                    container.mainContext.saveOrReport()
+                }
+                notify(.departure, place: place, session: session, bound: date, notice: .question(planned: slot?.end))
+                return
+            }
+            confirmAsPlanned(session, slot: planned, place: place, date: date)
+            notify(.departure, place: place, session: session, bound: date,
+                   notice: .asPlanned(start: session.startDate, end: date, planned: planned.end))
+        }
+    }
+
+    /// Les heures détectées restent telles quelles. Le planning tranche seulement une heure en zone de doute.
+    private func confirmAsPlanned(_ session: WorkSession, slot: ShiftFact, place: DetectionPlace, date: Date) {
+        let base: CalculationBase = AppSettings().calculationBase
+        session.confirm(asPlanned: slot, base: base)
+        // La question de l'arrivée, restée sans réponse, n'a plus lieu d'être.
+        NotificationCoordinator.sessionAnswered(session.uid)
+        container.mainContext.saveOrReport()
+        log(session.endDate == nil ? .arrivalConfirmed : .departureConfirmed, place: place, detail: "Comme prévu au planning", date: date)
+        LiveActivityService.sessionDidChange()
+    }
+
+    private func notify(_ kind: DetectionNotificationKind, place: DetectionPlace, session: WorkSession, bound: Date, notice: DetectionNotice) {
         let outcome: DetectionNotifyOutcome = notifier.notify(kind: kind, sessionUID: session.uid, placeName: place.name,
-                                                              placeType: place.type, bound: date)
+                                                              placeType: place.type, bound: bound, notice: notice)
         switch outcome {
         case .queued(let body):
             log(.notificationSent, place: place, detail: body, date: Date())
@@ -539,6 +692,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
                 }
             }
         }
+        if let fix { checkStillThere(fix) }
         feed(.tick(date: date))
         let total: Int = fetchPlaces().count
         if total > RegionSelection.maxRegions {

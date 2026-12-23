@@ -37,6 +37,8 @@ enum HabitLearning {
     @discardableResult
     static func recordPlaceKind(for session: WorkSession, kindStore: PlaceKindStore, now: Date = Date()) -> Bool {
         guard let place = session.place, let chosen = placeType(for: session.activity) else { return false }
+        // Des courses faites un jour dans son magasin, ou un cours suivi à la maison, ne changent pas la nature du lieu.
+        if place.type == .domicile || (place.type == .taf && chosen == .courses) { return false }
         kindStore.recordChoice(key: "session-" + session.uid.uuidString,
                                latitude: place.latitude, longitude: place.longitude,
                                chosen: chosen, suggested: place.type, patternKey: nil, now: now)

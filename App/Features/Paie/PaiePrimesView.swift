@@ -14,6 +14,7 @@ struct PaiePrimesView: View {
 
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var all: [PayPremium] = []
     @State private var loadFailed: Bool = false
     @State private var saveFailed: Bool = false
@@ -66,10 +67,14 @@ struct PaiePrimesView: View {
 
     private func remove(_ id: String) {
         if loadFailed { return }
+        let before: PayPremium? = all.first(where: { $0.id == id })
         let next: [PayPremium] = PremiumStore.removing(id: id, from: all)
         if PremiumStore.save(next, defaults: UserDefaults.standard) {
             all = next
             saveFailed = false
+            if let premium = before {
+                undoCenter?.register(message: "Prime supprimée") { upsert(premium) }
+            }
         } else {
             saveFailed = true
         }
@@ -131,6 +136,7 @@ struct PaiePrimeFormView: View {
     @State private var note: String
     @State private var errorMessage: String? = nil
     @State private var showDeleteDialog: Bool = false
+    @State private var isClosed: Bool = false
 
     init(employerKey: String, existing: PayPremium?, onSave: @escaping (PayPremium) -> Void, onDelete: @escaping (String) -> Void) {
         self.employerKey = employerKey
@@ -207,7 +213,7 @@ struct PaiePrimeFormView: View {
 
     private var nameCard: some View {
         PLTCard {
-            PLTTextField("Nom", text: $name)
+            PLTTextField(kind.title, text: $name)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de la prime")
             PLTPickerRow("Type", selection: $kind) {
@@ -299,11 +305,9 @@ struct PaiePrimeFormView: View {
     }
 
     private func save() {
-        let trimmed: String = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            errorMessage = "Donne un nom à la prime."
-            return
-        }
+        if isClosed { return }
+        let typed: String = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed: String = typed.isEmpty ? kind.title : typed
         var cents: Int = 0
         var percent: Double = 0
         switch amountType {
@@ -342,6 +346,7 @@ struct PaiePrimeFormView: View {
                                  endDate: hasEnd ? cal.startOfDay(for: endDate) : nil,
                                  anchorDate: (frequency == .annual || frequency == .oneOff) ? cal.startOfDay(for: anchorDate) : nil,
                                  note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+        isClosed = true
         onSave(premium)
         dismiss()
     }

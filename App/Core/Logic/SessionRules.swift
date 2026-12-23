@@ -111,6 +111,18 @@ enum SessionRules {
         return SessionInterval(start: end.addingTimeInterval(-duration), end: end)
     }
 
+    /// Créneau prévu fini depuis peu (36 h), jamais noté et hors congé : la saisie à la main s'ouvre dessus. Le plus récent d'abord.
+    static func forgottenShift(shifts: [ShiftFact], others: [SessionInterval], leaveDays: [DateInterval] = [], now: Date) -> ShiftFact? {
+        let oldest: Date = now.addingTimeInterval(-36 * 3600)
+        return shifts
+            .filter { (s: ShiftFact) -> Bool in
+                (s.activity == .work || s.activity == .education) && s.start >= oldest && s.end <= now && s.end > s.start
+                    && !hasOverlap(SessionInterval(start: s.start, end: s.end), with: others)
+                    && !leaveDays.contains(where: { $0.start < s.end && $0.end > s.start })
+            }
+            .max(by: { $0.end < $1.end })
+    }
+
     /// Valide une session passée. `others` : les autres sessions (sans celle qu'on corrige).
     static func validate(start: Date, end: Date, now: Date, others: [SessionInterval]) -> [SessionValidationError] {
         var errors: [SessionValidationError] = []
@@ -146,6 +158,26 @@ enum SessionRules {
         guard let base = calendar.date(from: c) else { return day }
         if dayOffset == 0 { return base }
         return calendar.date(byAdding: .day, value: dayOffset, to: base) ?? base
+    }
+
+    /// Vrai si l'heure de fin tombe avant l'heure de début : la session finit le lendemain (24 h au plus).
+    static func endsNextDay(startTime: Date, endTime: Date, calendar: Calendar) -> Bool {
+        return SessionDurations.minuteOfDay(endTime, calendar: calendar) < SessionDurations.minuteOfDay(startTime, calendar: calendar)
+    }
+
+    /// Heures rondes proposées pour une heure : les quarts d'heure autour et l'heure pleine la plus proche, dans l'ordre.
+    /// Une heure déjà sur un quart ne propose que l'heure pleine, et rien si elle est pleine.
+    static func roundTimes(around date: Date, calendar: Calendar) -> [Date] {
+        let minute: Int = SessionDurations.minuteOfDay(date, calendar: calendar)
+        let base: Date = calendar.dateInterval(of: .minute, for: date)?.start ?? date
+        var targets: Set<Int> = [((minute + 30) / 60) * 60]
+        if base == date && minute % 15 == 0 {
+            targets.remove(minute)
+        } else {
+            let quarter: Int = (minute / 15) * 15
+            targets.formUnion([quarter, quarter + 15])
+        }
+        return targets.sorted().map { (t: Int) -> Date in base.addingTimeInterval(Double((t - minute) * 60)) }
     }
 
     /// "17:56:12" dans le calendrier donné.

@@ -75,8 +75,7 @@ private struct ArgentPayPeriodBody: View {
             if closingDay != 0 {
                 PLTStepperRow("Jour de clôture", valueText: "Le \(closingDay) du mois", value: dayBinding, in: 1...31)
             }
-            Toggle("Me rappeler 3 jours avant", isOn: reminderBinding)
-                .frame(minHeight: 44)
+            ReminderToggle("Me rappeler 3 jours avant", isOn: reminderBinding, onGranted: { save() })
         }
     }
 
@@ -117,6 +116,8 @@ private struct ArgentPayDateBody: View {
     let ctx: ArgentContext
     @State private var data: ArgentPayDateData = ArgentPayDateData.load()
     @State private var receivedText: String = ""
+    /// Premier réglage, tant qu'il n'est pas enregistré.
+    @State private var draft: ArgentPayDayRule = ArgentPayDayRule()
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
     private var rule: ArgentPayDayRule? { return data.rules[ctx.job.employerKey] }
@@ -132,10 +133,21 @@ private struct ArgentPayDateBody: View {
                 settingsCard(rule)
             })
         } else {
-            PLTScreen(title: "Date de paie") {
-                CTEmpty(symbol: "calendar", title: "Quel jour es-tu payé ?",
-                        actionTitle: "Régler le jour de paie", action: { update(ArgentPayDayRule()) })
-            }
+            FonctionPage(title: "Date de paie", hero: {
+                ReponseHero(label: "Quel jour es-tu payé ?", value: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)")
+            }, content: {
+                PLTCard {
+                    PLTStepperRow("Jour du virement", valueText: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)",
+                                  value: $draft.day, in: 0...31)
+                    Picker("Mois du virement", selection: $draft.monthOffset) {
+                        Text("Le mois travaillé").tag(0)
+                        Text("Le mois suivant").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Button("Enregistrer") { update(draft) }
+                    .buttonStyle(.pltPrimary)
+            })
         }
     }
 
@@ -229,8 +241,7 @@ private struct ArgentPayDateBody: View {
                 Text("Après").tag(ArgentPayShift.next)
             }
             .pickerStyle(.segmented)
-            Toggle("Me rappeler de vérifier le virement", isOn: reminderBinding)
-                .frame(minHeight: 44)
+            ReminderToggle("Me rappeler de vérifier le virement", isOn: reminderBinding, onGranted: { save() })
         }
     }
 

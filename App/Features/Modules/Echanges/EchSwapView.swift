@@ -21,6 +21,9 @@ struct EchSwapView: View {
         PLTHeroScreen(title: "Carnet d'échanges") {
             balance
         } content: {
+            if swaps.contains(where: { $0.status.isOpen && $0.dueDate != nil }) {
+                NotificationAccessBanner(title: "Le rappel de la veille ne sonnera pas", onGranted: { persist() })
+            }
             if planning != nil { planningCard }
             if let result = result { ToolNote(result) }
             list

@@ -20,6 +20,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker
         GENERATE_INFOPLIST_FILE: YES
+        # Complété par les clés ci-dessous : seuls les types de fichiers reçus (photo, PDF) ont besoin d'un vrai fichier.
+        INFOPLIST_FILE: Config/App-Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: "Life Tracker"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

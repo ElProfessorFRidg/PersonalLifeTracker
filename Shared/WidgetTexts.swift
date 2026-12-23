@@ -9,6 +9,10 @@ enum WidgetTexts {
     static let nothingPlanned: String = "Rien de prévu"
     static let toConfirm: String = "Départ à confirmer"
     static let ended: String = "Session terminée"
+    static func paused(since start: Date, calendar: Calendar) -> String {
+        return "En pause depuis \(Formatting.clock(start, calendar: calendar))"
+    }
+
     static let expired: String = "Affichage expiré, ouvre l'app pour le relancer"
 
     /// 0 donne "0 h", 45 donne "45 min", 74 donne "1 h 14".

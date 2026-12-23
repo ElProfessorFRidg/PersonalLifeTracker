@@ -1,50 +1,55 @@
 import SwiftUI
+import SwiftData
 
-/// Feuille d'ajout ou de modification d'un congé. Porte sa NavigationStack et un bouton Fermer.
-/// Elle ne touche pas à SwiftData : CongesView enregistre via `onSave` et `onDelete`.
+/// Poser ou modifier un congé, depuis Congés ou depuis le Planning : les mêmes règles partout.
 struct CongesEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Query(sort: \Employer.createdAt) private var employers: [Employer]
+    @Query(sort: \LeaveEntry.startDay) private var entries: [LeaveEntry]
 
-    let isNew: Bool
-    let others: [LeaveRange]
-    let spans: [LeaveSpan]
-    let params: LeaveParameters
-    let onSave: (Date, Date, LeaveKindChoice, String) -> Void
-    let onDelete: (() -> Void)?
-
+    private let entryID: UUID?
+    private let params: LeaveParameters
     @State private var startDay: Date
     @State private var endDay: Date
     @State private var kind: LeaveKindChoice
     @State private var note: String
+    @State private var employerUID: UUID?
     @State private var showDelete: Bool = false
+    @State private var isClosed: Bool = false
 
-    init(isNew: Bool,
-         start: Date,
-         end: Date,
-         kind: LeaveKindChoice,
-         note: String,
-         others: [LeaveRange],
-         spans: [LeaveSpan],
-         params: LeaveParameters,
-         onSave: @escaping (Date, Date, LeaveKindChoice, String) -> Void,
-         onDelete: (() -> Void)?) {
-        self.isNew = isNew
-        self.others = others
-        self.spans = spans
-        self.params = params
-        self.onSave = onSave
-        self.onDelete = onDelete
-        _startDay = State(initialValue: start)
-        _endDay = State(initialValue: end)
-        _kind = State(initialValue: kind)
-        _note = State(initialValue: note)
+    init(entry: LeaveEntry?, defaultDay: Date, employerUID: UUID? = nil) {
+        self.entryID = entry?.uid
+        self.params = LeaveParameters.load(from: UserDefaults.standard)
+        let day: Date = Calendar.current.startOfDay(for: defaultDay)
+        _startDay = State(initialValue: entry?.startDay ?? day)
+        _endDay = State(initialValue: entry?.endDay ?? day)
+        _kind = State(initialValue: LeaveKindChoice.from(raw: entry?.kindRaw ?? "paid"))
+        _note = State(initialValue: entry?.note ?? "")
+        _employerUID = State(initialValue: entry?.employerUID ?? employerUID)
     }
 
     private var calendar: Calendar { return Calendar.current }
 
+    /// L'employeur choisi, sinon celui dont le contrat couvre le premier jour.
+    private var employer: Employer? {
+        if let found = employers.first(where: { $0.uid == employerUID }) { return found }
+        return CongesFormat.employer(on: startDay, in: employers, calendar: calendar)
+    }
+
+    private var others: [LeaveRange] {
+        let own: UUID? = employer?.uid
+        return entries
+            .filter { (e: LeaveEntry) -> Bool in e.uid != entryID && (e.employerUID == nil || own == nil || e.employerUID == own) }
+            .map { LeaveRange(start: $0.startDay, end: $0.endDay, kind: LeaveKindChoice.from(raw: $0.kindRaw)) }
+    }
+
     private var issues: [LeaveIssue] {
+        let spans: [LeaveSpan] = (employer?.contracts ?? []).map { LeaveSpan(start: $0.startDate, end: $0.endDate) }
         return LeaveRules.validate(start: startDay, end: endDay, others: others, spans: spans, calendar: calendar)
+            .filter { $0 != .noContract }
     }
 
     private var countedDays: Int {
@@ -52,10 +57,11 @@ struct CongesEditSheet: View {
     }
 
     var body: some View {
-        PlanningFormSheet(title: isNew ? "Poser un congé" : "Ton congé", isEnabled: !LeaveRules.hasBlockingIssue(issues), action: {
-            onSave(startDay, endDay, kind, note)
-            dismiss()
-        }) {
+        let found: [LeaveIssue] = issues
+        let isBlocked: Bool = found.contains(where: { LeaveRules.blocks($0, kind: kind) })
+        return PlanningFormSheet(title: entryID == nil ? "Poser un congé" : "Ton congé",
+                                 actionTitle: entryID == nil ? "Poser \(DonneesText.plural(dayCount, "jour", "jours"))" : "Enregistrer",
+                                 isEnabled: !isBlocked && !isClosed, action: { save() }) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 PLTHeroFigure("\(countedDays)", suffix: countedDays > 1 ? "jours" : "jour")
                     .foregroundStyle(palette.textPrimary)
@@ -64,29 +70,43 @@ struct CongesEditSheet: View {
                     .foregroundStyle(palette.textSecondary)
             }
             mainSection
-            ForEach(Array(issues.enumerated()), id: \.offset) { item in
-                PLTBanner(kind: .error, title: item.element.message)
+            ForEach(Array(found.enumerated()), id: \.offset) { item in
+                PLTBanner(kind: LeaveRules.blocks(item.element, kind: kind) ? .error : .warning, title: item.element.message)
             }
-            if onDelete != nil {
+            if entryID != nil {
                 Button("Supprimer ce congé", role: .destructive) { showDelete = true }
                     .buttonStyle(.pltText)
                     .frame(maxWidth: .infinity)
             }
         }
         .confirmationDialog("Supprimer ce congé ?", isPresented: $showDelete, titleVisibility: .visible) {
-            Button("Supprimer", role: .destructive) {
-                onDelete?()
-                dismiss()
-            }
+            Button("Supprimer", role: .destructive) { delete() }
             Button("Annuler", role: .cancel) { }
-        } message: {
-            Text("Tu pourras annuler juste après.")
         }
+    }
+
+    /// Jours de calendrier posés, 0 si la fin est avant le début.
+    private var dayCount: Int {
+        let gap: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: startDay), to: calendar.startOfDay(for: endDay)).day ?? 0
+        return max(0, gap + 1)
     }
 
     private var countText: String {
         let unit: String = params.unit == .ouvrable ? "ouvrables" : "ouvrés"
         return kind.consumesBalance ? "En jours \(unit), fériés non retirés" : "Hors solde de congés payés"
+    }
+
+    private var employerBinding: Binding<UUID?> {
+        return Binding<UUID?>(get: { return employer?.uid }, set: { (picked: UUID?) in employerUID = picked })
+    }
+
+    /// Changer le premier jour garde la durée.
+    private var startBinding: Binding<Date> {
+        return Binding<Date>(get: { return startDay }, set: { (picked: Date) in
+            let shift: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: startDay), to: calendar.startOfDay(for: picked)).day ?? 0
+            endDay = calendar.date(byAdding: .day, value: shift, to: endDay) ?? picked
+            startDay = picked
+        })
     }
 
     private var mainSection: some View {
@@ -96,16 +116,44 @@ struct CongesEditSheet: View {
                     Text(k.title).tag(k)
                 }
             }
-            DatePicker("Premier jour", selection: $startDay, displayedComponents: .date)
+            DatePicker("Premier jour", selection: startBinding, displayedComponents: .date)
                 .frame(minHeight: 44)
-                .onChange(of: startDay) { (_: Date, newValue: Date) in
-                    if endDay < newValue { endDay = newValue }
-                }
             DatePicker("Dernier jour", selection: $endDay, displayedComponents: .date)
                 .frame(minHeight: 44)
-            PLTTextField("Note (facultatif)", text: $note)
+            if employers.count > 1 {
+                PLTPickerRow("Employeur", selection: employerBinding) {
+                    ForEach(employers) { (e: Employer) in
+                        Text(e.name).tag(Optional<UUID>(e.uid))
+                    }
+                }
+            }
+            PLTTextField("Note, facultatif", text: $note)
                 .textFieldStyle(.plt)
+                .submitLabel(.done)
                 .accessibilityLabel("Note du congé")
         }
+    }
+
+    // MARK: Actions
+
+    private func save() {
+        if isClosed { return }
+        isClosed = true
+        let from: Date = calendar.startOfDay(for: startDay)
+        let to: Date = calendar.startOfDay(for: endDay)
+        if let id = entryID {
+            PlanningActions.updateLeave(id, from: from, to: to, kind: kind.rawValue, note: note, employerUID: employer?.uid,
+                                        context: context, undo: undoCenter)
+        } else {
+            PlanningActions.addLeave(from: from, to: to, kind: kind.rawValue, note: note, employerUID: employer?.uid, message: "Congé posé",
+                                     context: context, undo: undoCenter)
+        }
+        dismiss()
+    }
+
+    private func delete() {
+        isClosed = true
+        if let id = entryID { PlanningActions.deleteLeave(id, context: context, undo: undoCenter) }
+        dismiss()
     }
 }

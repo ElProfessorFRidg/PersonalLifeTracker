@@ -9,6 +9,7 @@ struct PersonalLifeTrackerApp: App {
         let geofence: GeofenceService
     }
 
+    @UIApplicationDelegateAdaptor(AppEntryDelegate.self) private var entryDelegate
     @State private var store: OpenStore?
     @State private var settings: AppSettings
     @State private var moduleStore: ModuleStore

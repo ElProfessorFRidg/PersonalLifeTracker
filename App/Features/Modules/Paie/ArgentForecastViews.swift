@@ -14,7 +14,9 @@ private struct ArgentForecastBody: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
-    @AppStorage("plt.month_forecast.extraCents") private var extraCents: Int = 0
+    @AppStorage("plt.month_forecast.extraCents") private var savedExtraCents: Int = 0
+    /// Période de ces dépenses : celles d'un mois passé ne comptent plus.
+    @AppStorage("plt.month_forecast.extraPeriod") private var extraPeriod: String = ""
     let ctx: ArgentContext
     @State private var extraText: String = ""
 
@@ -24,6 +26,9 @@ private struct ArgentForecastBody: View {
         return ArgentPeriod.interval(containing: ctx.now, closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period")),
                                      calendar: ctx.calendar)
     }
+
+    private var periodKey: String { return ArgentPeriod.key(interval.start, calendar: ctx.calendar) }
+    private var extraCents: Int { return extraPeriod == periodKey ? savedExtraCents : 0 }
 
     private var expensesCents: Int {
         guard modules.isActive("expenses") else { return 0 }
@@ -59,9 +64,11 @@ private struct ArgentForecastBody: View {
         PLTCard {
             ArgentField(label: "Dépenses prévues ce mois-ci", text: $extraText)
             Button("Prendre en compte") {
-                extraCents = ArgentParse.cents(extraText) ?? 0
+                savedExtraCents = ArgentParse.cents(extraText) ?? 0
+                extraPeriod = periodKey
             }
             .buttonStyle(.pltSecondary)
+            .disabled((ArgentParse.cents(extraText) ?? 0) == extraCents)
         }
         .onAppear { if extraCents > 0 { extraText = ArgentParse.text(cents: extraCents) } }
     }

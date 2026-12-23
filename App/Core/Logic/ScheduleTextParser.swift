@@ -1358,7 +1358,8 @@ enum ScheduleTextParser {
         if let firstColumn = grid.columns.first, let firstColumnDate = columnDates.first {
             result.weekStart = cal.date(byAdding: .day, value: -firstColumn.weekday, to: firstColumnDate)
         }
-        if guessed {
+        // Semaine choisie à la main avec les flèches : plus rien à signaler.
+        if guessed && options.guessedWeekOffset == 0 {
             result.warnings.append("Je n'ai pas trouvé les dates sur la photo, j'ai pris la semaine du prochain lundi.")
         }
         if headerMismatch {

@@ -1,25 +1,6 @@
 import SwiftUI
 import SwiftData
 
-/// Feuilles ouvertes depuis le Planning. Une seule à la fois.
-enum PlanningSheet: Identifiable {
-    case add(Date)
-    case edit(PlannedShift)
-    case leave(Date)
-    case copy(Date)
-    case clash(PlanningClash)
-
-    var id: String {
-        switch self {
-        case .add: return "add"
-        case .edit(let shift): return "edit-\(shift.uid.uuidString)"
-        case .leave: return "leave"
-        case .copy: return "copy"
-        case .clash(let clash): return "clash-\(clash.id.uuidString)"
-        }
-    }
-}
-
 /// Onglet Planning (section 91) : la semaine en grille, le jour choisi, puis le taf contre le contrat.
 struct PlanningView: View {
     @Environment(ModuleStore.self) private var modules
@@ -55,10 +36,7 @@ private struct PlanningWeekScreen: View {
     @Binding var selectedDay: Date
     let refresh: () -> Void
 
-    @State private var sheet: PlanningSheet? = nil
-    @State private var deleted: PlannedShift? = nil
-    @State private var deletedLeave: LeaveFact? = nil
-    @State private var showsSwaps: Bool = false
+    @State private var route: PlanningRoute = PlanningRoute()
     @State private var showsReview: Bool = false
     @State private var showsImport: Bool = false
 
@@ -78,8 +56,8 @@ private struct PlanningWeekScreen: View {
             dayCard
             if let clash = clash {
                 PlanningClashCard(clash: clash, moves: data.moves(for: clash),
-                                  apply: { (move: PlanningMove) in apply(move, to: clash) },
-                                  openAll: { sheet = .clash(clash) })
+                                  apply: { (move: PlanningMove) in PlanningActions.apply(move, to: clash, context: context, undo: undoCenter) },
+                                  openAll: { route.sheet = .clash(clash) })
             }
             weekCard
             PlannedWorkReviewSection(week: weekStart)
@@ -87,24 +65,8 @@ private struct PlanningWeekScreen: View {
         } bar: {
             actionBar(isCalm: clash == nil)
         }
-        .sheet(item: $sheet) { (item: PlanningSheet) in
-            sheetContent(item)
-        }
-        .confirmationDialog("Supprimer ce créneau ?", isPresented: Binding<Bool>(
-            get: { return deleted != nil },
-            set: { (shown: Bool) in if !shown { deleted = nil } }
-        ), titleVisibility: .visible, presenting: deleted) { (shift: PlannedShift) in
-            Button("Supprimer", role: .destructive) { PlanningActions.delete(shift, context: context, undo: undoCenter) }
-            Button("Annuler", role: .cancel) { }
-        }
-        .confirmationDialog("Supprimer ce congé ?", isPresented: Binding<Bool>(
-            get: { return deletedLeave != nil },
-            set: { (shown: Bool) in if !shown { deletedLeave = nil } }
-        ), titleVisibility: .visible, presenting: deletedLeave) { (leave: LeaveFact) in
-            Button("Supprimer", role: .destructive) { PlanningActions.deleteLeave(leave.id, context: context, undo: undoCenter) }
-            Button("Annuler", role: .cancel) { }
-        }
-        .navigationDestination(isPresented: $showsSwaps) { EchSwapView() }
+        .modifier(PlanningSheetHost(route: $route, data: data, shifts: shifts, show: { (day: Date) in show(day: day) },
+                                    showWeek: { (start: Date) in showWeek(start) }, refresh: refresh))
         .navigationDestination(isPresented: $showsReview) { WeeklyReviewView(week: weekStart) }
         .navigationDestination(isPresented: $showsImport) { PlanningImportView(week: weekStart) }
     }
@@ -227,20 +189,8 @@ private struct PlanningWeekScreen: View {
 
     private var dayCard: some View {
         PlanningDayCard(day: selectedDay, data: data, shifts: shifts, sessions: sessions, linksToDay: true,
-                        actions: PlanningDayActions(
-                            edit: { (shift: PlannedShift) in sheet = .edit(shift) },
-                            delete: { (shift: PlannedShift) in deleted = shift },
-                            leave: { sheet = .leave(selectedDay) },
-                            swap: swapAction,
-                            deleteLeave: { (leave: LeaveFact) in deletedLeave = leave }))
-    }
-
-    private var swapAction: (() -> Void)? {
-        if !modules.isActive("shift_swaps") { return nil }
-        return {
-            sheet = nil
-            showsSwaps = true
-        }
+                        actions: PlanningDayActions.standard(route: $route, day: selectedDay, hasSwaps: modules.isActive("shift_swaps"),
+                                                             context: context, undo: undoCenter))
     }
 
     // MARK: Taf de la semaine
@@ -268,6 +218,11 @@ private struct PlanningWeekScreen: View {
             Text(gapText)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(isOver ? palette.warning : palette.textPrimary)
+            if let expected = expectedText {
+                Text(expected)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+            }
             if data.studyDone > 0 || data.studyPlanned > 0 {
                 Text("Cours : \(DonneesText.glued(Formatting.duration(minutes: data.studyDone))) fait, \(DonneesText.glued(Formatting.duration(minutes: data.studyPlanned))) prévu")
                     .font(.subheadline.monospacedDigit())
@@ -305,6 +260,13 @@ private struct PlanningWeekScreen: View {
         }
     }
 
+    /// Semaine en cours : ce qui était prévu jusqu'à maintenant, contre ce qui est fait.
+    private var expectedText: String? {
+        guard isCurrentWeek, data.workExpected > 0 else { return nil }
+        let expected: String = DonneesText.glued(Formatting.duration(minutes: data.workExpected))
+        return "\(expected) prévu jusqu'ici, \(PlanningSupport.differenceText(minutes: data.workDone - data.workExpected).lowercased())"
+    }
+
     private var gaugeSummary: String {
         let done: String = Formatting.duration(minutes: data.workDone)
         let contract: String = data.balance.map { " sur \(Formatting.duration(minutes: $0.contractMinutes)) au contrat" } ?? ""
@@ -313,13 +275,22 @@ private struct PlanningWeekScreen: View {
 
     // MARK: Semaine vide
 
+    /// Dernière semaine remplie avant celle-ci, à reprendre d'un toucher.
+    private var reusableWeek: Date? {
+        guard weekShifts.isEmpty else { return nil }
+        return PlanningEditRules.lastFilledWeek(before: weekStart, slots: shifts.map { $0.planSlot }, calendar: calendar)
+    }
+
     @ViewBuilder
     private var emptyWeek: some View {
         let next: Date = PlanningRules.shiftWeek(weekStart, by: 1, calendar: calendar)
         if weekShifts.isEmpty && data.week.end > data.now {
-            PLTListGroup {
-                PLTRow(symbol: "doc.on.doc", title: "Semaine vide", value: "Copier la précédente", showsSeparator: false) {
-                    sheet = .copy(PlanningRules.shiftWeek(weekStart, by: -1, calendar: calendar))
+            if let source = reusableWeek {
+                PLTListGroup {
+                    PLTRow(symbol: "doc.on.doc", title: "Reprendre la semaine du \(PlanningWeekRules.shortTitle(weekStart: source, calendar: calendar))",
+                           showsSeparator: false) {
+                        reuse(source)
+                    }
                 }
             }
         } else if isCurrentWeek && !shifts.contains(where: { $0.start >= next && $0.start < PlanningRules.shiftWeek(next, by: 1, calendar: calendar) }) {
@@ -331,6 +302,11 @@ private struct PlanningWeekScreen: View {
         }
     }
 
+    private func reuse(_ source: Date) {
+        PlanningActions.copyWeek(shifts, from: source, to: [weekStart], context: context, undo: undoCenter)
+        showWeek(weekStart)
+    }
+
     // MARK: Barre du bas
 
     @ViewBuilder
@@ -339,10 +315,10 @@ private struct PlanningWeekScreen: View {
         HStack(spacing: Theme.Spacing.s) {
             // Un jour en conflit porte déjà l'action principale dans sa carte.
             if isCalm {
-                Button(action: { sheet = .add(addDay) }) { Label("Créneau", systemImage: "plus") }
+                Button(action: { route.sheet = .add(addDay) }) { Label("Créneau", systemImage: "plus") }
                     .buttonStyle(.pltPrimary)
             } else {
-                Button(action: { sheet = .add(addDay) }) { Label("Créneau", systemImage: "plus") }
+                Button(action: { route.sheet = .add(addDay) }) { Label("Créneau", systemImage: "plus") }
                     .buttonStyle(.pltSecondary)
             }
             if modules.isActive("planning_ocr") {
@@ -360,15 +336,21 @@ private struct PlanningWeekScreen: View {
 
     private var moreMenu: some View {
         Menu {
-            Button("Aller à aujourd'hui") { show(day: data.now) }
+            if !calendar.isDate(selectedDay, inSameDayAs: data.now) {
+                Button("Aller à aujourd'hui") { show(day: data.now) }
+            }
             if modules.isActive("weekly_review"), weekStart <= data.now {
                 Button("Revoir la semaine") { showsReview = true }
             }
             if modules.isActive("planning_text") {
                 Button("Ajouter par texte") { showsImport = true }
             }
-            Button("Copier la semaine") { sheet = .copy(weekStart) }
-            Button("Poser un congé") { sheet = .leave(selectedDay) }
+            if !weekShifts.isEmpty {
+                Button("Copier la semaine") { route.sheet = .copy(weekStart) }
+            } else if let source = reusableWeek {
+                Button("Reprendre la dernière semaine") { reuse(source) }
+            }
+            Button("Poser un congé") { route.sheet = .leave(selectedDay) }
         } label: {
             PLTHeroIcon(systemName: "ellipsis")
         }
@@ -394,55 +376,6 @@ private struct PlanningWeekScreen: View {
             select(data.now)
         } else {
             select(shifts.first(where: { $0.start >= start && $0.start < end })?.start ?? start)
-        }
-    }
-
-    private func apply(_ move: PlanningMove, to clash: PlanningClash) {
-        sheet = nil
-        PlanningActions.move(clash.shift.id, start: move.start, end: move.end,
-                             message: "Taf de \(Formatting.clock(move.start, calendar: calendar)) à \(Formatting.clock(move.end, calendar: calendar))",
-                             context: context, undo: undoCenter)
-    }
-
-    @ViewBuilder
-    private func sheetContent(_ item: PlanningSheet) -> some View {
-        switch item {
-        case .add(let day):
-            PlanningShiftEditView(shift: nil, defaultDay: day)
-        case .edit(let shift):
-            PlanningShiftEditView(shift: shift, defaultDay: shift.start)
-        case .leave(let day):
-            PlanningLeaveView(defaultDay: day)
-        case .copy(let start):
-            PlanningCopyView(sourceWeekStart: start)
-        case .clash(let clash):
-            PlanningClashSheet(clash: clash, moves: data.moves(for: clash),
-                               apply: { (move: PlanningMove) in apply(move, to: clash) },
-                               edit: { openEdit(clash.shift.id) },
-                               swap: swapAction,
-                               leave: { sheet = .leave(clash.shift.start) },
-                               settle: settleAction(clash))
-        }
-    }
-
-    private func openEdit(_ id: UUID) {
-        if let shift = shifts.first(where: { $0.uid == id }) {
-            sheet = .edit(shift)
-        } else {
-            sheet = nil
-        }
-    }
-
-    private func settleAction(_ clash: PlanningClash) -> (() -> Void)? {
-        if !clash.withClass { return nil }
-        return {
-            sheet = nil
-            PlanningActions.setSettled(clash, true)
-            refresh()
-            undoCenter?.register(message: "Conflit réglé") {
-                PlanningActions.setSettled(clash, false)
-                refresh()
-            }
         }
     }
 }

@@ -1,56 +1,78 @@
 import SwiftUI
 
-/// Barre de progression en segments : étapes faites et courante en accent, le reste en fond neutre.
+/// Au centre de la barre du haut : le numéro de l'étape et sa progression en segments.
 struct OnboardingProgressBar: View {
     @Environment(\.palette) private var palette
     let number: Int
     let total: Int
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.s - 2) {
-            ForEach(0..<max(total, 1), id: \.self) { index in
-                Capsule()
-                    .fill(index < number ? palette.accent : palette.fill)
-                    .opacity(index == number - 1 ? 0.55 : 1)
-                    .frame(height: 4)
+        VStack(spacing: Theme.Spacing.xs) {
+            Text("Étape \(number) sur \(total)")
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(palette.textSecondary)
+            HStack(spacing: Theme.Spacing.xs) {
+                ForEach(0..<max(total, 1), id: \.self) { (index: Int) in
+                    Capsule()
+                        .fill(index < number ? palette.accent : palette.fill)
+                        .opacity(index == number - 1 ? 0.55 : 1)
+                        .frame(height: 4)
+                }
             }
         }
+        .frame(width: 160)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Étape \(number) sur \(total)")
     }
 }
 
-/// Une étape : le symbole, une question en grand, la réponse, et un seul bouton en bas de l'écran.
+/// Deuxième bouton d'une étape : passer, sans rien demander.
+struct OnboardingSecondary {
+    let title: String
+    let action: () -> Void
+}
+
+/// Une étape : le symbole, une question en grand, la réponse, et un bouton principal en bas de l'écran.
 struct OnboardingPage<Content: View>: View {
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var shownAt: Date = Date()
     private let symbol: String?
     private let kind: OnboardingHero.Kind
     private let title: String
     private let lead: String?
     private let actionTitle: String
     private let isActionEnabled: Bool
+    private let asksSystem: Bool
+    private let secondary: OnboardingSecondary?
     private let action: () -> Void
     private let content: Content
 
+    /// `asksSystem` : le bouton ouvre une fenêtre d'iOS, il attend que la page ait pu être lue.
     init(symbol: String? = nil, kind: OnboardingHero.Kind = .accent, title: String, lead: String? = nil,
-         actionTitle: String, isActionEnabled: Bool = true, action: @escaping () -> Void,
-         @ViewBuilder content: () -> Content) {
+         actionTitle: String, isActionEnabled: Bool = true, asksSystem: Bool = false,
+         secondary: OnboardingSecondary? = nil, action: @escaping () -> Void, @ViewBuilder content: () -> Content) {
         self.symbol = symbol
         self.kind = kind
         self.title = title
         self.lead = lead
         self.actionTitle = actionTitle
         self.isActionEnabled = isActionEnabled
+        self.asksSystem = asksSystem
+        self.secondary = secondary
         self.action = action
         self.content = content()
     }
 
     var body: some View {
-        ScrollView {
+        // En très grand texte, la barre du bas mangerait l'écran : elle rejoint le contenu.
+        let inlineBar: Bool = typeSize.isAccessibilitySize
+        return ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 if let symbol = symbol { OnboardingHero(symbol: symbol, kind: kind) }
                 OnboardingTitle(title: title, lead: lead)
                 content
+                if inlineBar { buttons }
             }
             .padding(.horizontal, Theme.Spacing.m)
             .padding(.vertical, Theme.Spacing.l)
@@ -58,20 +80,39 @@ struct OnboardingPage<Content: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button(actionTitle, action: action)
+            if !inlineBar { PLTActionBar { buttons } }
+        }
+        .background(palette.background.ignoresSafeArea())
+        .onAppear { shownAt = Date() }
+        .onChange(of: title) { (_: String, _: String) in shownAt = Date() }
+    }
+
+    private var buttons: some View {
+        VStack(spacing: Theme.Spacing.s) {
+            Button(actionTitle) { act() }
                 .buttonStyle(.pltPrimary)
                 .disabled(!isActionEnabled)
-                .padding(Theme.Spacing.m)
-                .background(palette.background)
+            if let secondary = secondary {
+                Button(secondary.title, action: secondary.action)
+                    .buttonStyle(.pltSecondary)
+                    .disabled(!isActionEnabled)
+            }
         }
+    }
+
+    private func act() {
+        if asksSystem && !OnboardingFlow.canAsk(shownAt: shownAt, now: Date()) { return }
+        action()
     }
 }
 
 extension OnboardingPage where Content == EmptyView {
     init(symbol: String? = nil, kind: OnboardingHero.Kind = .accent, title: String, lead: String? = nil,
-         actionTitle: String, isActionEnabled: Bool = true, action: @escaping () -> Void) {
+         actionTitle: String, isActionEnabled: Bool = true, asksSystem: Bool = false,
+         secondary: OnboardingSecondary? = nil, action: @escaping () -> Void) {
         self.init(symbol: symbol, kind: kind, title: title, lead: lead, actionTitle: actionTitle,
-                  isActionEnabled: isActionEnabled, action: action, content: { EmptyView() })
+                  isActionEnabled: isActionEnabled, asksSystem: asksSystem, secondary: secondary,
+                  action: action, content: { EmptyView() })
     }
 }
 

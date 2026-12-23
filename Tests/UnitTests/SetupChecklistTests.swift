@@ -276,4 +276,33 @@ final class SetupChecklistTests: XCTestCase {
         let steps: [SetupStep] = SetupChecklist.applicableSteps(for: fullModules())
         XCTAssertEqual(SetupChecklist.blockedPermissionIDs(in: steps), Set<String>())
     }
+
+    // MARK: « Toujours », position exacte, app sans emploi
+
+    func testWhenInUseCanStillAskAlways() {
+        var facts: SetupFacts = fullModules()
+        facts.location = .whenInUse
+        facts.canAskAlways = true
+        XCTAssertEqual(step(.location, facts).status, .todo)
+        XCTAssertEqual(step(.location, facts).action, .requestAlways)
+        XCTAssertEqual(SetupChecklist.blockedPermissionIDs(in: SetupChecklist.steps(for: facts)), Set<String>())
+    }
+
+    func testApproximateLocationIsBlockedEvenWithAlways() {
+        var facts: SetupFacts = allDone()
+        facts.isPreciseLocation = false
+        XCTAssertEqual(step(.location, facts).status, .blocked)
+        XCTAssertEqual(step(.location, facts).action, .openSystemSettings)
+    }
+
+    func testWithoutEmploymentAnyPlaceIsEnough() {
+        var facts: SetupFacts = SetupFacts()
+        XCTAssertEqual(step(.firstPlace, facts).action, .addPlaces)
+        facts.placeCount = 1
+        XCTAssertEqual(step(.firstPlace, facts).status, .done)
+    }
+
+    func testWithEmploymentThePlaceIsTheWorkplace() {
+        XCTAssertEqual(step(.firstPlace, fullModules()).action, .createFirstPlace)
+    }
 }

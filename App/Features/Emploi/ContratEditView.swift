@@ -7,7 +7,10 @@ struct ContratEditView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \Place.name) private var places: [Place]
+    @AppStorage(PayPreferences.Key.smicOverride) private var smicOverride: Double = 0
 
     let employer: Employer
     let contract: Contract?
@@ -26,6 +29,8 @@ struct ContratEditView: View {
     @State private var placeUIDs: Set<UUID>
     @State private var saveFailed: Bool = false
     @State private var showDelete: Bool = false
+    @State private var showNewPlace: Bool = false
+    @State private var isClosed: Bool = false
 
     init(employer: Employer, contract: Contract?, draft: ContractDraft?) {
         self.employer = employer
@@ -77,9 +82,17 @@ struct ContratEditView: View {
         return EmploiFormat.parseDecimal(hoursText) ?? 0
     }
 
+    private var isRateEmpty: Bool { return rateText.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// SMIC proposé en grisé pour un nouveau contrat sans taux connu.
+    private var smic: Decimal? {
+        guard contract == nil, knownRate == nil, modules.isActive("pay"), EmploiContrat.canProposeSmic(kind) else { return nil }
+        return SmicReference.resolved(overrideValue: smicOverride > 0 ? smicOverride : nil).hourlyGross
+    }
+
     /// 0 retire le taux.
     private var rate: Double? {
-        if rateText.trimmingCharacters(in: .whitespaces).isEmpty { return knownRate }
+        if isRateEmpty { return knownRate }
         guard let value = EmploiFormat.parseDecimal(rateText), value != 0 else { return nil }
         return value
     }
@@ -134,6 +147,13 @@ struct ContratEditView: View {
                     Button("Fermer") { dismiss() }
                 }
             }
+            .sheet(isPresented: $showNewPlace) {
+                LieuAjoutView(initialType: .taf)
+            }
+            .onChange(of: workPlaces.map { $0.uid }) { (old: [UUID], new: [UUID]) in
+                // Le lieu qui vient d'être ajouté d'ici est celui du contrat.
+                if old.isEmpty { placeUIDs.formUnion(new) }
+            }
             .confirmationDialog("Supprimer ce contrat ?", isPresented: $showDelete, titleVisibility: .visible) {
                 Button("Supprimer", role: .destructive) { deleteContract() }
                 Button("Annuler", role: .cancel) {}
@@ -168,36 +188,14 @@ struct ContratEditView: View {
 
     private var hoursSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Heures et taux")
+            PLTSectionHeader(title: contract == nil ? "Heures et taux" : "Heures")
             PLTCard {
-                HStack {
-                    Text("Heures par semaine")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer(minLength: Theme.Spacing.s)
-                    PLTTextField(knownHours > 0 ? EmploiFormat.plain(knownHours) : "0", text: $hoursText)
-                        .textFieldStyle(.plt)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .font(.body.monospacedDigit())
-                        .frame(maxWidth: 120)
-                        .accessibilityLabel("Heures par semaine")
-                }
-                HStack {
-                    Text("Taux horaire brut")
-                        .font(.body)
-                        .foregroundStyle(palette.textPrimary)
-                    Spacer(minLength: Theme.Spacing.s)
-                    PLTTextField(knownRate.map { EmploiFormat.plain($0) } ?? "0,00", text: $rateText)
-                        .textFieldStyle(.plt)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .font(.body.monospacedDigit())
-                        .frame(maxWidth: 120)
-                        .accessibilityLabel("Taux horaire brut en \(settings.currency.name)")
-                    Text(settings.currency.symbol)
-                        .font(.body)
-                        .foregroundStyle(palette.textSecondary)
+                EmploiChamp(title: "Heures par semaine", placeholder: knownHours > 0 ? EmploiFormat.plain(knownHours) : "À renseigner", text: $hoursText)
+                // Un contrat déjà créé change de taux à une date, depuis la ligne « Taux horaire brut ».
+                if contract == nil {
+                    EmploiChamp(title: "Taux horaire brut", placeholder: knownRate.map { EmploiFormat.plain($0) } ?? ArgentFormat.rate(smic) ?? "À renseigner",
+                                text: $rateText, unit: settings.currency.symbol)
+                    if isRateEmpty && smic != nil && smicOverride <= 0 { EmploiSmicSource() }
                 }
             }
             if rateTextUnreadable {
@@ -227,10 +225,8 @@ struct ContratEditView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Où tu travailles")
             if workPlaces.isEmpty {
-                PLTCard {
-                    Text("Aucun lieu de type Taf")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
+                PLTListGroup {
+                    PLTRow(symbol: "plus", title: "Ajouter mon lieu de taf", showsChevron: true, showsSeparator: false, action: { showNewPlace = true })
                 }
             } else {
                 PLTListGroup {
@@ -272,7 +268,7 @@ struct ContratEditView: View {
     }
 
     private func save() {
-        if !canSave { return }
+        if !canSave || isClosed { return }
         let calendar: Calendar = Calendar.current
         let start: Date = calendar.startOfDay(for: startDate)
         let end: Date? = hasEnd ? calendar.startOfDay(for: endDate) : nil
@@ -285,29 +281,36 @@ struct ContratEditView: View {
             context.insert(created)
             created.employer = employer
             target = created
+            if isRateEmpty && smic != nil {
+                for entry in PayRateRules.smicEntries(contractStart: start, override: smicOverride, calendar: calendar) {
+                    context.insert(PayRate(contractUID: created.uid, effectiveDate: entry.effectiveDate,
+                                           hourlyGross: PayMath.double(entry.hourlyGross), note: "SMIC"))
+                }
+            }
         }
         target.kind = kind
         target.startDate = start
         target.endDate = end
         target.weeklyHours = hours
-        target.hourlyGrossRate = rate
+        if contract == nil { target.hourlyGrossRate = rate }
         target.trialEndDate = trial
         target.placeUIDs = Array(placeUIDs)
         do {
             try context.save()
+            isClosed = true
             dismiss()
         } catch {
+            context.rollback()
             saveFailed = true
         }
     }
 
     private func deleteContract() {
-        guard let existing = contract else { return }
-        context.delete(existing)
-        do {
-            try context.save()
+        guard let existing = contract, !isClosed else { return }
+        if EmploiActions.delete(existing, context: context, undo: undoCenter) {
+            isClosed = true
             dismiss()
-        } catch {
+        } else {
             saveFailed = true
         }
     }

@@ -35,6 +35,7 @@ struct ContratRegleSheet: View {
                                action: {
                                    selected = rule
                                    onSelect(rule)
+                                   dismiss()
                                })
                             .accessibilityHint(rule.detail)
                             .accessibilityAddTraits(traits)

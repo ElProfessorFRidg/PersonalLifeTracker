@@ -19,19 +19,23 @@ struct VisitContext {
     let durationSeconds: TimeInterval?
     /// Créneaux de travail du planning local pour ce lieu et cette semaine.
     let plannedShifts: [VisitPlannedShift]
+    /// Le lieu de taf est aussi un magasin (nom ou catégorie Plans).
+    let isShop: Bool
 
     init(placeKey: String,
          placeType: PlaceType,
          alsoWorksHere: Bool,
          start: Date,
          durationSeconds: TimeInterval?,
-         plannedShifts: [VisitPlannedShift] = []) {
+         plannedShifts: [VisitPlannedShift] = [],
+         isShop: Bool = false) {
         self.placeKey = placeKey
         self.placeType = placeType
         self.alsoWorksHere = alsoWorksHere
         self.start = start
         self.durationSeconds = durationSeconds
         self.plannedShifts = plannedShifts
+        self.isShop = isShop
     }
 }
 
@@ -94,6 +98,8 @@ enum VisitClassifier {
     static let habitHintCap: Int = 20
     /// Confiance d'une règle apprise (3 réponses concordantes) : automatique.
     static let learnedConfidence: Int = 90
+    /// Visite courte hors créneau dans le magasin où l'on travaille : automatique.
+    static let offShiftErrandConfidence: Int = 85
 
     /// Section 11 : "au-dessus de 75 automatique, entre 40 et 75 provisoire, sous 40 inconnu".
     static func level(forConfidence confidence: Int) -> ClassificationLevel {
@@ -110,6 +116,13 @@ enum VisitClassifier {
         case .domicile, .sport, .sortie, .autre:
             return fixed(.personal, "Lieu personnel.")
         case .taf:
+            // Le planning tranche : passer dix minutes dans son magasin un jour sans créneau, c'est faire ses courses.
+            if visit.isShop && !visit.plannedShifts.isEmpty, let seconds = visit.durationSeconds,
+               seconds < shortVisitSeconds, !isNearShift(visit, seconds: seconds) {
+                return ClassificationResult(activity: .shopping, confidence: offShiftErrandConfidence,
+                                            level: level(forConfidence: offShiftErrandConfidence),
+                                            reason: "Visite de moins de 20 minutes dans ton magasin, sans créneau prévu : des courses.")
+            }
             return fixed(.work, "Ce lieu est un lieu de taf.")
         case .cours:
             // Section 12 : les lieux éducatifs donnent des études, comptées à part du travail.
@@ -119,6 +132,15 @@ enum VisitClassifier {
                 return fixed(.shopping, "C'est un lieu de courses : ça ne compte jamais comme du travail.")
             }
             return classifyDualUse(visit, habits: habits, now: now, calendar: calendar)
+        }
+    }
+
+    /// Vrai si la visite touche un créneau prévu, à 30 minutes près.
+    private static func isNearShift(_ visit: VisitContext, seconds: TimeInterval) -> Bool {
+        let end: Date = visit.start.addingTimeInterval(seconds)
+        return visit.plannedShifts.contains { (s: VisitPlannedShift) -> Bool in
+            return visit.start <= s.end.addingTimeInterval(planningToleranceSeconds)
+                && end >= s.start.addingTimeInterval(-planningToleranceSeconds)
         }
     }
 

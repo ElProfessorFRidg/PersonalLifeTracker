@@ -52,7 +52,7 @@ struct NotificationAccessBanner: View {
             if let status, !NotificationGate.allows(status) {
                 PLTBanner(kind: .warning,
                           title: title,
-                          actionTitle: status == .notDetermined ? "Autoriser les notifications" : "Ouvrir Réglages",
+                          actionTitle: status == .notDetermined ? "Autoriser les notifications" : "Réglages de l'iPhone",
                           action: { repair() })
             } else {
                 // Une vue toujours présente : sans elle, la lecture de l'état ne partirait jamais.
@@ -74,6 +74,43 @@ struct NotificationAccessBanner: View {
             let now: UNAuthorizationStatus = await NotificationGate.repair()
             status = now
             if NotificationGate.allows(now) { onGranted() }
+        }
+    }
+}
+
+/// Interrupteur d'un rappel. L'allumer ouvre directement la fenêtre d'iOS ; un refus se voit dessous, avec le bouton qui le répare.
+struct ReminderToggle: View {
+    private let title: String
+    @Binding private var isOn: Bool
+    /// Faux quand plusieurs interrupteurs partagent un seul bandeau.
+    private let showsBanner: Bool
+    private let onGranted: () -> Void
+    /// Change après la réponse à la fenêtre d'iOS, pour relire l'état.
+    @State private var answers: Int = 0
+
+    init(_ title: String, isOn: Binding<Bool>, showsBanner: Bool = true, onGranted: @escaping () -> Void = {}) {
+        self.title = title
+        self.showsBanner = showsBanner
+        self._isOn = isOn
+        self.onGranted = onGranted
+    }
+
+    var body: some View {
+        Toggle(title, isOn: $isOn)
+            .frame(minHeight: 44)
+            .onChange(of: isOn) { if isOn { ask() } }
+        if isOn && showsBanner {
+            NotificationAccessBanner(onGranted: onGranted)
+                .id(answers)
+        }
+    }
+
+    private func ask() {
+        Task { @MainActor in
+            guard await NotificationGate.status() == .notDetermined else { return }
+            let status: UNAuthorizationStatus = await NotificationGate.repair()
+            answers += 1
+            if NotificationGate.allows(status) { onGranted() }
         }
     }
 }
@@ -101,7 +138,7 @@ struct NotificationsCard: View {
             PLTSectionHeader(title: "Notifications")
             PLTListGroup {
                 PLTRow(symbol: "bell.fill",
-                       title: NotificationGate.allows(status) ? "État" : (status == .notDetermined ? "Autoriser" : "Ouvrir Réglages"),
+                       title: NotificationGate.allows(status) ? "État" : (status == .notDetermined ? "Autoriser" : "Réglages de l'iPhone"),
                        value: statusText,
                        showsChevron: true,
                        action: { repair() })

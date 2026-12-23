@@ -30,6 +30,8 @@ enum DetectionInput: Equatable {
     case presenceVerified(place: DetectionPlace, date: Date)
     /// iOS dit qu'on est hors de la zone, sans avoir vu l'heure de sortie : oublie une arrivée restaurée sans preuve de présence.
     case absenceVerified(place: DetectionPlace, date: Date)
+    /// Une position précise te montre loin du lieu de la session en cours : la sortie n'a jamais été vue.
+    case seenAway(place: DetectionPlace, date: Date)
     /// Le temps passe : les délais (présence minimale, délai de grâce) sont évalués.
     case tick(date: Date)
 }
@@ -67,6 +69,8 @@ enum DetectionDecision: Equatable {
     case startSession(place: DetectionPlace, date: Date, isUncertain: Bool)
     /// Arrêter la session en cours à `date` (l'heure de la sortie, pas celle de la fin du délai de grâce).
     case stopSession(place: DetectionPlace, date: Date)
+    /// La sortie de ce lieu n'a pas été vue, mais tu es ailleurs à `seenAt` : la session s'arrête, l'heure reste à confirmer.
+    case missedDeparture(place: DetectionPlace, elsewhere: DetectionPlace?, seenAt: Date)
     /// Passage trop court : aucune session.
     case ignoreShortVisit(place: DetectionPlace, entered: Date, exited: Date)
     /// Demander à l'utilisateur de confirmer l'arrivée ou le départ à `date`.
@@ -121,6 +125,10 @@ struct DetectionEngine {
     /// Lieu de la session en cours (nil si aucune). Les sessions manuelles ont un lieu nil mais comptent comme en cours.
     private(set) var runningPlace: DetectionPlace?
     private(set) var isSessionRunning: Bool = false
+    /// Début de la session en cours quand elle vient de la détection : elle seule peut être fermée sans avoir vu la sortie.
+    private var detectedSince: Date?
+    /// Lieux trop proches de celui de la session : y entrer ne prouve pas qu'on l'a quitté.
+    private var touchingPlaces: Set<UUID> = []
 
     init() {}
 
@@ -197,9 +205,12 @@ struct DetectionEngine {
 
     /// À appeler avant chaque événement : l'état réel de la base (une session peut avoir été démarrée ou arrêtée à la main,
     /// ou l'app relancée). Le moteur ne devine rien tout seul.
-    mutating func syncRunningSession(isRunning: Bool, place: DetectionPlace?) {
+    /// `detectedSince` : début d'une session démarrée par la détection, nil sinon. `touching` : lieux qui touchent le sien.
+    mutating func syncRunningSession(isRunning: Bool, place: DetectionPlace?, detectedSince: Date? = nil, touching: Set<UUID> = []) {
         isSessionRunning = isRunning
         runningPlace = isRunning ? place : nil
+        self.detectedSince = isRunning ? detectedSince : nil
+        touchingPlaces = isRunning ? touching : []
         pendingDepartures = pendingDepartures.filter { _, departure in
             departure.place.isMixedUse || (isRunning && departure.place.uid == runningPlace?.uid)
         }
@@ -228,7 +239,7 @@ struct DetectionEngine {
         let date: Date
         switch input {
         case .entered(_, let time, _), .exited(_, let time), .presenceVerified(_, let time),
-             .absenceVerified(_, let time), .tick(let time): date = time
+             .absenceVerified(_, let time), .seenAway(_, let time), .tick(let time): date = time
         }
         let cutoff = date.addingTimeInterval(-Self.maxOpenMixedVisitSeconds)
         pendingArrivals = pendingArrivals.filter {
@@ -247,6 +258,13 @@ struct DetectionEngine {
         case .absenceVerified(let place, _):
             if awaitsPresenceProof(for: place.uid) { pendingArrivals[place.uid] = nil }
             return []
+        case .seenAway(let place, let date):
+            // Une sortie déjà vue suit son délai de grâce : son heure est meilleure.
+            guard isSessionRunning, runningPlace?.uid == place.uid, let since = detectedSince, date > since,
+                  pendingDepartures[place.uid] == nil else { return [] }
+            isSessionRunning = false
+            runningPlace = nil
+            return [.missedDeparture(place: place, elsewhere: nil, seenAt: date)]
         case .tick(let date):
             return handleTick(now: date)
         }
@@ -354,9 +372,10 @@ struct DetectionEngine {
 
     private mutating func promote(_ arrival: PendingArrival) -> [DetectionDecision] {
         let place: DetectionPlace = arrival.place
+        let left: [DetectionDecision] = closeSessionLeftBehind(by: arrival)
         if !place.createsSessions {
             notedVisits[place.uid] = arrival
-            return [.noteVisit(place: place, entered: arrival.entered)]
+            return left + [.noteVisit(place: place, entered: arrival.entered)]
         }
         if isSessionRunning {
             return [.skipBecauseSessionRunning(place: place, date: arrival.entered)]
@@ -367,9 +386,24 @@ struct DetectionEngine {
         if let accuracy = arrival.accuracy, accuracy > DetectionEngine.maxTrustedAccuracyMeters {
             uncertain = true
         }
-        return [
+        return left + [
             .startSession(place: place, date: arrival.entered, isUncertain: uncertain),
             .askConfirmation(place: place, bound: .arrival, date: arrival.entered)
         ]
+    }
+
+    /// Une présence confirmée dans un autre lieu prouve qu'on a quitté celui de la session : iOS a raté la sortie.
+    /// Jamais pour une session démarrée à la main, ni pour deux lieux qui se touchent, ni sur une position floue.
+    private mutating func closeSessionLeftBehind(by arrival: PendingArrival) -> [DetectionDecision] {
+        guard isSessionRunning, let running = runningPlace, running.uid != arrival.place.uid,
+              let since = detectedSince, arrival.entered > since, !touchingPlaces.contains(arrival.place.uid),
+              (arrival.accuracy ?? 0) <= DetectionEngine.maxTrustedAccuracyMeters else { return [] }
+        isSessionRunning = false
+        runningPlace = nil
+        if let departure = pendingDepartures.removeValue(forKey: running.uid) {
+            return [.stopSession(place: running, date: departure.exited),
+                    .askConfirmation(place: running, bound: .departure, date: departure.exited)]
+        }
+        return [.missedDeparture(place: running, elsewhere: arrival.place, seenAt: arrival.entered)]
     }
 }

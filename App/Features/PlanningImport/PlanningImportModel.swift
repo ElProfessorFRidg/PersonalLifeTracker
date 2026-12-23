@@ -47,7 +47,8 @@ enum PlanningImportPhase: Equatable {
     case loading
     case result
     case failed(title: String, message: String)
-    case saved(count: Int, skipped: Int)
+    /// `confirmed` : sessions déjà faites que ce planning confirme.
+    case saved(count: Int, skipped: Int, confirmed: Int)
 }
 
 @MainActor
@@ -390,7 +391,8 @@ final class PlanningImportModel {
             }
             try context.save()
             errorMessage = nil
-            phase = .saved(count: inserted.count, skipped: skipped)
+            let confirmed: Int = PlannedConfirmation().confirmPast(in: context, base: AppSettings().calculationBase)
+            phase = .saved(count: inserted.count, skipped: skipped, confirmed: confirmed)
         } catch {
             for shift in inserted { context.delete(shift) }
             errorMessage = "Je n'ai pas pu enregistrer les créneaux. Réessaie dans un instant."

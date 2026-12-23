@@ -47,11 +47,11 @@ struct ArgentScreen<Content: View>: View {
         let context: ArgentContext = makeContext(facts)
         if needsRate && context.job.contract == nil {
             PLTScreen(title: title) {
-                ArgentSetupCard(symbol: "doc.text", message: "Il me faut ton contrat.", button: "Ajouter mon contrat", toPay: false)
+                ArgentSetupCard(contract: nil)
             }
         } else if needsRate && !context.job.hasRate {
             PLTScreen(title: title) {
-                ArgentSetupCard(symbol: "eurosign", message: "Il me faut ton taux horaire.", button: "Saisir mon taux", toPay: true)
+                ArgentSetupCard(contract: context.job.contract)
             }
         } else {
             content(context)
@@ -66,26 +66,36 @@ struct ArgentScreen<Content: View>: View {
     }
 }
 
+/// Contrat ou taux manquant, réglé sur place.
 private struct ArgentSetupCard: View {
-    let symbol: String
-    let message: String
-    let button: String
-    let toPay: Bool
+    /// Contrat sans taux, nil s'il n'y a pas encore de contrat.
+    let contract: ContractFact?
+
+    @State private var showContract: Bool = false
+    @State private var rateRequest: PaieRateFormRequest? = nil
 
     var body: some View {
-        VStack(spacing: Theme.Spacing.m) {
-            CTEmpty(symbol: symbol, title: message)
-            NavigationLink {
-                if toPay {
-                    PaieView()
-                } else {
-                    EmploiView()
-                }
-            } label: {
-                Text(button)
+        VStack(spacing: Theme.Spacing.s) {
+            if let known = contract {
+                CTEmpty(symbol: "eurosign", title: "Il me faut ton taux horaire",
+                        actionTitle: "Saisir mon taux", action: { ask(known, isSmic: false) })
+                Button("Je suis au SMIC") { ask(known, isSmic: true) }
+                    .buttonStyle(.pltSecondary)
+            } else {
+                CTEmpty(symbol: "doc.text", title: "Il me faut ton contrat",
+                        actionTitle: "Ajouter mon contrat", action: { showContract = true })
             }
-            .buttonStyle(.pltPrimary)
         }
+        .sheet(isPresented: $showContract) {
+            PremierContratSheet(employer: nil)
+        }
+        .sheet(item: $rateRequest) { (request: PaieRateFormRequest) in
+            PaieTauxFormView(request: request)
+        }
+    }
+
+    private func ask(_ known: ContractFact, isSmic: Bool) {
+        rateRequest = PaieRateFormRequest(contractUID: known.id, contractStart: known.start, isSmic: isSmic)
     }
 }
 

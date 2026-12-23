@@ -414,4 +414,79 @@ final class DetectionEngineTests: XCTestCase {
         XCTAssertEqual(engine.handle(.tick(date: nov16(13, 35))).first,
                        .startSession(place: taf, date: nov16(13, 30), isUncertain: false))
     }
+
+    // MARK: Sortie jamais vue
+
+    private let home = DetectionPlace(uid: UUID(), name: "Maison", type: .domicile)
+
+    private func workingEngine(since: Date?, touching: Set<UUID> = []) -> DetectionEngine {
+        var engine = DetectionEngine()
+        engine.syncRunningSession(isRunning: true, place: taf, detectedSince: since, touching: touching)
+        return engine
+    }
+
+    func testArrivalElsewhereClosesSessionWhoseExitWasMissed() {
+        var engine = workingEngine(since: nov16(9, 0, 0))
+        XCTAssertEqual(engine.handle(.entered(place: home, date: nov16(18, 40, 0), accuracy: 20)), [])
+        // Pas encore 5 minutes sur place : rien n'est fermé.
+        XCTAssertEqual(engine.handle(.tick(date: nov16(18, 44, 59))), [])
+        XCTAssertTrue(engine.isSessionRunning)
+        XCTAssertEqual(engine.handle(.tick(date: nov16(18, 45, 0))), [
+            .missedDeparture(place: taf, elsewhere: home, seenAt: nov16(18, 40, 0)),
+            .noteVisit(place: home, entered: nov16(18, 40, 0))
+        ])
+        XCTAssertFalse(engine.isSessionRunning)
+    }
+
+    func testArrivalAtSchoolAfterMissedExitStartsTheNewSession() {
+        var engine = workingEngine(since: nov16(7, 0, 0))
+        _ = engine.handle(.entered(place: lycee, date: nov16(13, 50, 0), accuracy: nil))
+        XCTAssertEqual(engine.handle(.tick(date: nov16(13, 55, 0))), [
+            .missedDeparture(place: taf, elsewhere: lycee, seenAt: nov16(13, 50, 0)),
+            .startSession(place: lycee, date: nov16(13, 50, 0), isUncertain: false),
+            .askConfirmation(place: lycee, bound: .arrival, date: nov16(13, 50, 0))
+        ])
+        XCTAssertEqual(engine.runningPlace, lycee)
+    }
+
+    func testManualSessionIsNeverClosedByAnotherPlace() {
+        var engine = workingEngine(since: nil)
+        _ = engine.handle(.entered(place: home, date: nov16(18, 40, 0), accuracy: 20))
+        XCTAssertEqual(engine.handle(.tick(date: nov16(18, 45, 0))), [.noteVisit(place: home, entered: nov16(18, 40, 0))])
+        XCTAssertTrue(engine.isSessionRunning)
+    }
+
+    func testTouchingPlaceOrBlurryPositionProvesNothing() {
+        var near = workingEngine(since: nov16(9, 0, 0), touching: [courses.uid])
+        _ = near.handle(.entered(place: courses, date: nov16(12, 0, 0), accuracy: 20))
+        XCTAssertEqual(near.handle(.tick(date: nov16(12, 5, 0))), [.noteVisit(place: courses, entered: nov16(12, 0, 0))])
+        XCTAssertTrue(near.isSessionRunning)
+
+        var blurry = workingEngine(since: nov16(9, 0, 0))
+        _ = blurry.handle(.entered(place: home, date: nov16(12, 0, 0), accuracy: 400))
+        XCTAssertEqual(blurry.handle(.tick(date: nov16(12, 5, 0))), [.noteVisit(place: home, entered: nov16(12, 0, 0))])
+        XCTAssertTrue(blurry.isSessionRunning)
+    }
+
+    func testSeenFarAwayClosesOnlyADetectedSession() {
+        var engine = workingEngine(since: nov16(9, 0, 0))
+        XCTAssertEqual(engine.handle(.seenAway(place: taf, date: nov16(22, 0, 0))), [
+            .missedDeparture(place: taf, elsewhere: nil, seenAt: nov16(22, 0, 0))
+        ])
+        XCTAssertFalse(engine.isSessionRunning)
+        var manual = workingEngine(since: nil)
+        XCTAssertEqual(manual.handle(.seenAway(place: taf, date: nov16(22, 0, 0))), [])
+        XCTAssertTrue(manual.isSessionRunning)
+    }
+
+    /// Une sortie déjà vue garde son heure exacte, même si une position éloignée arrive avant la fin du délai de grâce.
+    func testKnownExitKeepsItsTime() {
+        var engine = workingEngine(since: nov16(9, 0, 0))
+        _ = engine.handle(.exited(place: taf, date: nov16(18, 2, 0)))
+        XCTAssertEqual(engine.handle(.seenAway(place: taf, date: nov16(18, 4, 0))), [])
+        XCTAssertEqual(engine.handle(.tick(date: nov16(18, 5, 0))), [
+            .stopSession(place: taf, date: nov16(18, 2, 0)),
+            .askConfirmation(place: taf, bound: .departure, date: nov16(18, 2, 0))
+        ])
+    }
 }

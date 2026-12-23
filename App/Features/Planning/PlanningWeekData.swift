@@ -11,6 +11,8 @@ struct PlanningWeekData {
     /// Conflit le plus proche, toutes semaines confondues (28 jours).
     let nearest: PlanningClash?
     let pieces: [PlanningWeekPiece]
+    /// Sessions qui touchent la semaine.
+    let sessions: [SessionFact]
     /// Totaux de la semaine : le même calcul que l'onglet Stats.
     let totals: StatsResult
     let balance: PlanningContractBalance?
@@ -44,6 +46,7 @@ struct PlanningWeekData {
         self.week = interval
         self.facts = facts
         self.busy = occupied
+        self.sessions = sessions
         self.clashes = found
         self.nearest = PlanningWeekRules.clashes(shifts: facts.shifts.filter { $0.end > now && $0.start < limit }, classes: coming,
                                                  leaves: facts.leaves, ignored: snapshot.decidedConflicts, now: now, calendar: calendar).first
@@ -66,11 +69,31 @@ struct PlanningWeekData {
     var studyDone: Int { return totals.studySeconds / 60 }
     var workUpcoming: Int { return PlanningWeekRules.upcomingMinutes(.work, busy: busy, week: week, now: now) }
     var workPlanned: Int { return PlanningWeekRules.plannedMinutes(.work, busy: busy, week: week) }
+    /// Prévu jusqu'à maintenant : ce qui aurait déjà dû être fait.
+    var workExpected: Int { return PlanningEditRules.elapsedMinutes(.work, busy: busy, week: week, now: now) }
     var studyPlanned: Int { return PlanningWeekRules.plannedMinutes(.education, busy: busy, week: week) }
 
     /// Premier jour touché par le conflit.
     func clash(on day: Date) -> PlanningClash? {
         return clashes.first(where: { calendar.isDate($0.shift.start, inSameDayAs: day) })
+    }
+
+    /// Le créneau prévu de cette session, s'il n'y en a qu'un.
+    func match(_ id: UUID, minutes: Int) -> PlannedMatch? {
+        guard let fact = sessions.first(where: { $0.id == id }) else { return nil }
+        return PlanningEditRules.match(session: fact, minutes: minutes, sessions: sessions, busy: busy)
+    }
+
+    /// Prévu ce jour-là, de `from` à minuit (tout le jour par défaut). Un créneau de nuit est coupé à minuit.
+    func plannedMinutes(on day: Date, from: Date = Date.distantPast) -> Int {
+        let slots: [PlanSlot] = busy.filter { $0.end > from }.map { (b: PlanningBusy) -> PlanSlot in
+            PlanSlot(id: b.shiftID ?? UUID(), start: max(b.start, from), end: b.end, activity: b.activity)
+        }
+        return PlanningRules.plannedMinutes(day: day, slots: slots, calendar: calendar)
+    }
+
+    func doneMinutes(on day: Date) -> Int {
+        return (totals.days.first(where: { calendar.isDate($0.day, inSameDayAs: day) })?.totalSeconds ?? 0) / 60
     }
 
     func leaves(on day: Date) -> [LeaveFact] {
@@ -110,6 +133,97 @@ enum PlanningActions {
         }
     }
 
+    /// Pose le créneau sur l'horaire proposé.
+    static func apply(_ move: PlanningMove, to clash: PlanningClash, context: ModelContext, undo: UndoCenter?) {
+        let hours: String = PlanningSupport.range(start: move.start, end: move.end)
+        self.move(clash.shift.id, start: move.start, end: move.end, message: "Taf de \(hours)", context: context, undo: undo)
+    }
+
+    /// Ajoute des créneaux d'un coup. Annuler les retire tous.
+    static func add(_ created: [PlannedShift], message: String, context: ModelContext, undo: UndoCenter?) {
+        if created.isEmpty { return }
+        let ids: [UUID] = created.map { $0.uid }
+        for item in created { context.insert(item) }
+        context.saveOrReport()
+        undo?.register(message: message) {
+            for id in ids {
+                if let back = shift(id, context: context) { context.delete(back) }
+            }
+            context.saveOrReport()
+        }
+    }
+
+    /// Modifie un créneau. Annuler remet tout ce qu'il contenait.
+    static func update(_ target: PlannedShift, start: Date, end: Date, activity: ActivityType, placeUID: UUID?, employerUID: UUID?,
+                       note: String, context: ModelContext, undo: UndoCenter?) {
+        let id: UUID = target.uid
+        let old: (start: Date, end: Date, activity: String, place: UUID?, employer: UUID?, note: String) =
+            (target.start, target.end, target.activityRaw, target.placeUID, target.employerUID, target.note)
+        target.start = start
+        target.end = end
+        target.activityRaw = activity.rawValue
+        target.placeUID = placeUID
+        target.employerUID = employerUID
+        target.note = note
+        context.saveOrReport()
+        undo?.register(message: "Créneau modifié") {
+            guard let back = shift(id, context: context) else { return }
+            back.start = old.start
+            back.end = old.end
+            back.activityRaw = old.activity
+            back.placeUID = old.place
+            back.employerUID = old.employer
+            back.note = old.note
+            context.saveOrReport()
+        }
+    }
+
+    /// Copie une semaine sans doubler ce qui est déjà là. Rend le nombre de créneaux ajoutés.
+    @discardableResult
+    static func copyWeek(_ shifts: [PlannedShift], from source: Date, to targets: [Date], context: ModelContext, undo: UndoCenter?) -> Int {
+        let plan: PlanningCopyPlan = PlanningEditRules.copyPlan(slots: shifts.map { $0.planSlot }, from: source, to: targets,
+                                                                calendar: PlanningSupport.calendar)
+        let created: [PlannedShift] = plan.items.compactMap { (item: PlanningCopyItem) -> PlannedShift? in
+            guard let model = shifts.first(where: { $0.uid == item.sourceID }) else { return nil }
+            return PlannedShift(start: item.start, end: item.end, activity: model.activity, placeUID: model.placeUID,
+                                employerUID: model.employerUID, source: "manual", note: model.note)
+        }
+        add(created, message: DonneesText.plural(created.count, "créneau copié", "créneaux copiés"), context: context, undo: undo)
+        return created.count
+    }
+
+    /// Le créneau a été fait : une session aux heures données. Faux si une session y est déjà, rien n'est alors ajouté.
+    static func logSession(_ target: PlannedShift, interval: DateInterval, context: ModelContext, undo: UndoCenter?) -> Bool {
+        let start: Date = interval.start
+        let end: Date = interval.end
+        let known: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate < end }))) ?? []
+        if known.contains(where: { ($0.endDate ?? Date()) > start }) { return false }
+        var place: Place? = nil
+        if let placeUID = target.placeUID {
+            place = (try? context.fetch(FetchDescriptor<Place>(predicate: #Predicate<Place> { $0.uid == placeUID })))?.first
+        }
+        let session: WorkSession = WorkSession(activity: target.activity, start: start, end: end, place: place, source: .planning, isConfirmed: true)
+        let id: UUID = session.uid
+        context.insert(session)
+        context.saveOrReport()
+        undo?.register(message: "Session ajoutée") {
+            let found: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.uid == id }))) ?? []
+            for item in found { context.delete(item) }
+            context.saveOrReport()
+        }
+        return true
+    }
+
+    /// Pose un congé sur ces jours, annulable.
+    static func addLeave(from startDay: Date, to endDay: Date, kind: String, note: String = "", employerUID: UUID? = nil, message: String,
+                         context: ModelContext, undo: UndoCenter?) {
+        let entry: LeaveEntry = LeaveEntry(startDay: startDay, endDay: endDay, kindRaw: kind, note: note, employerUID: employerUID)
+        let id: UUID = entry.uid
+        context.insert(entry)
+        context.saveOrReport()
+        undo?.register(message: message) { removeLeave(id, context: context) }
+    }
+
     static func delete(_ target: PlannedShift, context: ModelContext, undo: UndoCenter?) {
         let uid: UUID = target.uid
         let created: Date = target.createdAt
@@ -134,27 +248,51 @@ enum PlanningActions {
         defaults.set(Array(known), forKey: EcoleSnapshotLoader.decidedKey)
     }
 
-    private static func leave(_ id: UUID, context: ModelContext) -> LeaveEntry? {
+    static func leave(_ id: UUID, context: ModelContext) -> LeaveEntry? {
         var request: FetchDescriptor<LeaveEntry> = FetchDescriptor<LeaveEntry>(predicate: #Predicate<LeaveEntry> { $0.uid == id })
         request.fetchLimit = 1
         return (try? context.fetch(request))?.first
     }
 
+    static func updateLeave(_ id: UUID, from startDay: Date, to endDay: Date, kind: String, note: String, employerUID: UUID?,
+                            context: ModelContext, undo: UndoCenter?) {
+        guard let target = leave(id, context: context) else { return }
+        let old: (start: Date, end: Date, kind: String, note: String, employer: UUID?) =
+            (target.startDay, target.endDay, target.kindRaw, target.note, target.employerUID)
+        target.startDay = startDay
+        target.endDay = endDay
+        target.kindRaw = kind
+        target.note = note
+        target.employerUID = employerUID
+        context.saveOrReport()
+        undo?.register(message: "Congé modifié") {
+            guard let back = leave(id, context: context) else { return }
+            back.startDay = old.start
+            back.endDay = old.end
+            back.kindRaw = old.kind
+            back.note = old.note
+            back.employerUID = old.employer
+            context.saveOrReport()
+        }
+    }
+
     static func deleteLeave(_ id: UUID, context: ModelContext, undo: UndoCenter?) {
         guard let target = leave(id, context: context) else { return }
+        let created: Date = target.createdAt
         let copy: LeaveEntry = LeaveEntry(startDay: target.startDay, endDay: target.endDay, kindRaw: target.kindRaw,
                                           note: target.note, employerUID: target.employerUID)
         context.delete(target)
         context.saveOrReport()
         undo?.register(message: "Congé supprimé") {
             copy.uid = id
+            copy.createdAt = created
             context.insert(copy)
             context.saveOrReport()
         }
     }
 
     /// Annule un congé tout juste posé.
-    static func removeLeave(_ id: UUID, context: ModelContext) {
+    private static func removeLeave(_ id: UUID, context: ModelContext) {
         guard let target = leave(id, context: context) else { return }
         context.delete(target)
         context.saveOrReport()

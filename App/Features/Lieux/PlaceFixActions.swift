@@ -97,6 +97,83 @@ enum PlaceFixActions {
         return keeper
     }
 
+    // MARK: Suggestions
+
+    /// Enregistre une suggestion. « Annuler » retire le lieu, fait revenir la suggestion et oublie la réponse.
+    @discardableResult
+    static func confirm(_ candidate: DiscoveredPlace, type: PlaceType, name: String = "", alsoWorksHere: Bool = false,
+                        context: ModelContext, undo: UndoCenter?, geofence: GeofenceService?, discovery: PlaceDiscovery) -> Bool {
+        let previous: PlaceKindLesson? = discovery.kindStore.lesson(PlaceDiscovery.lessonKey(candidate))
+        guard discovery.confirm(candidate, type: type, name: name, alsoWorksHere: alsoWorksHere) else { return false }
+        guard let uid = discovery.confirmedPlaceUID else { return true }
+        let isWork: Bool = type == .taf || (type == .courses && alsoWorksHere)
+        let contractUID: UUID? = isWork ? linkOnlyContract(to: uid, context: context) : nil
+        geofence?.refreshMonitoredPlaces()
+        let places: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
+        let saved: String = places.first(where: { (p: Place) -> Bool in return p.uid == uid })?.name ?? type.title
+        undo?.register(message: "Lieu ajouté : \(saved)") {
+            let all: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
+            if let found = all.first(where: { (p: Place) -> Bool in return p.uid == uid }) { context.delete(found) }
+            if let linked = contractUID {
+                let contracts: [Contract] = (try? context.fetch(FetchDescriptor<Contract>())) ?? []
+                for contract in contracts where contract.uid == linked { contract.placeUIDs.removeAll { (u: UUID) -> Bool in return u == uid } }
+            }
+            context.saveOrReport()
+            Task { @MainActor in
+                discovery.restore(candidate, previousLesson: previous)
+                geofence?.refreshMonitoredPlaces()
+            }
+        }
+        return true
+    }
+
+    /// Un seul contrat en cours, sans lieu : c'est forcément celui-là.
+    private static func linkOnlyContract(to placeUID: UUID, context: ModelContext) -> UUID? {
+        let now: Date = Date()
+        let contracts: [Contract] = (try? context.fetch(FetchDescriptor<Contract>())) ?? []
+        let running: [Contract] = contracts.filter { (c: Contract) -> Bool in return (c.endDate ?? Date.distantFuture) >= now }
+        guard running.count == 1, let contract = running.first, contract.placeUIDs.isEmpty else { return nil }
+        contract.placeUIDs = [placeUID]
+        context.saveOrReport()
+        return contract.uid
+    }
+
+    /// Ignore une suggestion. « Annuler » la fait revenir.
+    static func ignore(_ candidate: DiscoveredPlace, discovery: PlaceDiscovery, undo: UndoCenter?) {
+        let previous: PlaceKindLesson? = discovery.kindStore.lesson(PlaceDiscovery.lessonKey(candidate))
+        discovery.dismissSuggestion(candidate)
+        undo?.register(message: "Lieu ignoré") {
+            Task { @MainActor in discovery.restore(candidate, previousLesson: previous) }
+        }
+    }
+
+    /// Ajoute au planning les heures faites sans créneau, et confirme la session.
+    private static func addShift(sessionID: UUID, context: ModelContext, undo: UndoCenter?) {
+        let sessions: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
+        guard let session = sessions.first(where: { (s: WorkSession) -> Bool in return s.uid == sessionID }), let end = session.endDate else { return }
+        let contracts: [Contract] = (try? context.fetch(FetchDescriptor<Contract>())) ?? []
+        let placeUID: UUID? = session.place?.uid
+        let employers: [UUID] = contracts.filter { (c: Contract) -> Bool in
+            guard let uid = placeUID else { return false }
+            return c.placeUIDs.contains(uid)
+        }.compactMap { (c: Contract) -> UUID? in return c.employer?.uid }
+        let shift: PlannedShift = PlannedShift(start: SchedulePlaceReviewRules.rounded(session.startDate), end: SchedulePlaceReviewRules.rounded(end),
+                                               activity: .work, placeUID: placeUID, employerUID: Set(employers).count == 1 ? employers.first : nil)
+        let shiftUID: UUID = shift.uid
+        let wasConfirmed: Bool = session.isConfirmed
+        context.insert(shift)
+        session.isConfirmed = true
+        context.saveOrReport()
+        NotificationCoordinator.sessionAnswered(sessionID)
+        undo?.register(message: "Créneau ajouté") {
+            let shifts: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
+            for item in shifts where item.uid == shiftUID { context.delete(item) }
+            let all: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
+            if let back = all.first(where: { (s: WorkSession) -> Bool in return s.uid == sessionID }) { back.isConfirmed = wasConfirmed }
+            context.saveOrReport()
+        }
+    }
+
     /// Applique un correctif de l'audit. Les cas qui touchent l'historique de découverte passent par `discovery`.
     static func apply(_ fix: PlaceAuditFix, context: ModelContext, undo: UndoCenter?,
                       geofence: GeofenceService) {
@@ -105,7 +182,9 @@ enum PlaceFixActions {
             merge(placeIDs: ids, context: context, undo: undo, geofence: geofence)
         case .consolidateSuggestions:
             geofence.discovery.consolidateDuplicates()
-        case .enlargePlace(let shape, let candidateIDs):
+        case .addShift(let sessionID):
+            addShift(sessionID: sessionID, context: context, undo: undo)
+        case .enlargePlace(let shape, let candidateIDs), .movePlace(let shape, let candidateIDs):
             let places: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
             guard let place = places.first(where: { (p: Place) -> Bool in return p.uid == shape.placeID }) else { return }
             let before: (latitude: Double, longitude: Double, radius: Double) = (place.latitude, place.longitude, place.radius)
@@ -116,7 +195,9 @@ enum PlaceFixActions {
             context.saveOrReport()
             geofence.discovery.markHandled(candidateIDs)
             geofence.refreshMonitoredPlaces()
-            undo?.register(message: "Lieu agrandi : \(shape.placeName)") {
+            var verb: String = "agrandi"
+            if case .movePlace = fix { verb = "déplacé" }
+            undo?.register(message: "Lieu \(verb) : \(shape.placeName)") {
                 let all: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
                 if let found = all.first(where: { (p: Place) -> Bool in return p.uid == uid }) {
                     found.latitude = before.latitude
@@ -124,7 +205,10 @@ enum PlaceFixActions {
                     found.radius = before.radius
                     context.saveOrReport()
                 }
-                Task { @MainActor in geofence.refreshMonitoredPlaces() }
+                Task { @MainActor in
+                    geofence.discovery.markActive(candidateIDs)
+                    geofence.refreshMonitoredPlaces()
+                }
             }
         case .changeType(let placeID, let newType):
             let places: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
@@ -134,7 +218,9 @@ enum PlaceFixActions {
             place.type = newType
             if newType != .courses { place.alsoWorksHere = false }
             context.saveOrReport()
-            PlaceKindStore.shared.recordChoice(key: "place-" + place.uid.uuidString, latitude: place.latitude,
+            let lessonKey: String = "place-" + place.uid.uuidString
+            let previousLesson: PlaceKindLesson? = PlaceKindStore.shared.lesson(lessonKey)
+            PlaceKindStore.shared.recordChoice(key: lessonKey, latitude: place.latitude,
                                                longitude: place.longitude, chosen: newType, suggested: previous,
                                                patternKey: nil)
             geofence.refreshMonitoredPlaces()
@@ -146,6 +232,7 @@ enum PlaceFixActions {
                     found.alsoWorksHere = previousAlso
                     context.saveOrReport()
                 }
+                PlaceKindStore.shared.restore(previousLesson, key: lessonKey)
                 Task { @MainActor in geofence.refreshMonitoredPlaces() }
             }
         case .shrinkZones(let changes):

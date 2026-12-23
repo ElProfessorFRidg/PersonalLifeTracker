@@ -85,13 +85,9 @@ struct AccueilDial: View {
     private var idleCenter: some View {
         switch data.idle {
         case .missed(let slot, _):
-            idleTitle("\(slot.activity.title) prévu, pas démarré", activity: slot.activity)
-            PLTHeroFigure(Formatting.clock(slot.start, calendar: data.calendar))
-            PLTHeroCaption("\(data.name(slot)), jusqu'à \(Formatting.clock(slot.end, calendar: data.calendar))")
+            slotLink("\(slot.activity.title) prévu, pas démarré", slot: slot)
         case .next(let slot):
-            idleTitle("\(slot.activity.title) \(dayText(slot.start))", activity: slot.activity)
-            PLTHeroFigure(Formatting.clock(slot.start, calendar: data.calendar))
-            PLTHeroCaption("\(data.name(slot)), jusqu'à \(Formatting.clock(slot.end, calendar: data.calendar))")
+            slotLink("\(slot.activity.title) \(dayText(slot.start))", slot: slot)
         case .total(let activity, let seconds):
             idleTitle("\(activity.title) aujourd'hui", activity: activity)
             PLTHeroFigure(Formatting.duration(seconds: seconds))
@@ -101,6 +97,22 @@ struct AccueilDial: View {
             PLTHeroFigure("0 h")
             PLTHeroCaption(isRough ? AccueilDial.rest : "Rien de prévu")
         }
+    }
+
+    /// Le créneau au centre ouvre sa journée dans le planning.
+    private func slotLink(_ title: String, slot: AccueilSlot) -> some View {
+        NavigationLink {
+            PlanningJourView(day: slot.start)
+        } label: {
+            VStack(spacing: Theme.Spacing.xs) {
+                idleTitle(title, activity: slot.activity)
+                PLTHeroFigure(Formatting.clock(slot.start, calendar: data.calendar))
+                PLTHeroCaption("\(data.name(slot)), jusqu'à \(Formatting.clock(slot.end, calendar: data.calendar))")
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Voir la journée")
     }
 
     private func idleTitle(_ text: String, activity: ActivityType?) -> some View {
@@ -116,7 +128,7 @@ struct AccueilDial: View {
     }
 
     private func lastRange(_ activity: ActivityType) -> String {
-        guard let last = data.facts.sessions.last(where: { $0.activity == activity && $0.end != nil }), let end = last.end else { return "" }
+        guard let last = data.facts.sessions.last(where: { $0.activity == activity && $0.isConfirmed && $0.end != nil }), let end = last.end else { return "" }
         return "\(Formatting.clock(last.start, calendar: data.calendar)) à \(Formatting.clock(end, calendar: data.calendar))"
     }
 

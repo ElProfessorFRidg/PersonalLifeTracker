@@ -9,6 +9,7 @@ struct ContratHeuresView: View {
     @Query(sort: \Employer.createdAt) private var employers: [Employer]
 
     @State private var selectedUID: UUID? = nil
+    @State private var showContract: Bool = false
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -33,16 +34,7 @@ struct ContratHeuresView: View {
     // MARK: Module activé
 
     private func relevantContract(of employer: Employer) -> Contract? {
-        let list: [Contract] = employer.contracts.sorted { (a: Contract, b: Contract) -> Bool in
-            return a.startDate > b.startDate
-        }
-        let spans: [ContractSpan] = list.map { (c: Contract) -> ContractSpan in
-            return ContractSpan(id: c.uid, start: c.startDate, end: c.endDate)
-        }
-        if let index = ContractRules.activeIndex(in: spans, at: Date(), calendar: calendar) {
-            return list[index]
-        }
-        return list.first
+        return EmploiContrat.current(of: employer, calendar: calendar)
     }
 
     private var candidates: [Employer] {
@@ -56,7 +48,7 @@ struct ContratHeuresView: View {
         if let uid = selectedUID, let match = list.first(where: { (e: Employer) -> Bool in e.uid == uid }) {
             return match
         }
-        return list.first
+        return EmploiContrat.lead(list, calendar: calendar)
     }
 
     @ViewBuilder
@@ -66,6 +58,7 @@ struct ContratHeuresView: View {
                 .id(employer.uid)
         } else {
             PLTScreen(title: "Mon contrat") { noContractContent }
+                .sheet(isPresented: $showContract) { PremierContratSheet(employer: nil) }
         }
     }
 
@@ -84,15 +77,8 @@ struct ContratHeuresView: View {
         }
     }
 
-    @ViewBuilder
     private var noContractContent: some View {
-        PLTEmptyState(symbol: "doc.text", title: "Pas encore de contrat")
-        NavigationLink {
-            EmploiView()
-        } label: {
-            Text("Aller dans Emploi")
-        }
-        .buttonStyle(.pltPrimary)
+        PLTEmptyState(symbol: "doc.text", title: "Pas encore de contrat", actionTitle: "Ajouter mon contrat", action: { showContract = true })
     }
 }
 
@@ -103,6 +89,7 @@ private struct ContractHoursBody: View {
     @Environment(\.palette) private var palette
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
+    @Query private var leaves: [LeaveEntry]
 
     let employer: Employer
     let contract: Contract
@@ -142,9 +129,15 @@ private struct ContractHoursBody: View {
             .filter { (s: WorkSession) -> Bool in s.activity == .work }
             .map { (s: WorkSession) -> HoursSessionInput in input(s) }
         let c: HoursContractInput = HoursContractInput(weeklyMinutes: weeklyMinutes, start: contract.startDate, end: contract.endDate)
-        // Créneaux de taf de cet employeur, ou sans employeur précisé.
+        // Créneaux de taf de cet employeur, ou sans employeur précisé, hors jours de congé : les mêmes que dans le Planning.
+        let away: [LeaveFact] = leaves.map { (l: LeaveEntry) -> LeaveFact in
+            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
+        }
         let planned: [HoursPlannedShift] = shifts
-            .filter { (s: PlannedShift) -> Bool in s.activity == .work && (s.employerUID == nil || s.employerUID == employer.uid) }
+            .filter { (s: PlannedShift) -> Bool in
+                s.activity == .work && s.end > s.start && (s.employerUID == nil || s.employerUID == employer.uid)
+                    && !PlanningWeekRules.isOnLeave(ShiftFact(start: s.start, end: s.end, employerID: s.employerUID), leaves: away, calendar: calendar)
+            }
             .map { (s: PlannedShift) -> HoursPlannedShift in HoursPlannedShift(start: s.start, end: s.end) }
         return ContractHoursBalance.report(contract: c, sessions: inputs, planned: planned,
                                            today: now, rule: rule, trackedSince: inputs.map { $0.start }.min(), calendar: calendar)
@@ -351,11 +344,18 @@ private struct ContractHoursBody: View {
                        showsSeparator: false,
                        action: { sheet = .alert })
             }
-            if c.weeksSkippedPending > 0 {
-                let skipped: String = DonneesText.plural(c.weeksSkippedPending, "semaine non comptée", "semaines non comptées")
-                Text("\(skipped) : des sessions y sont à confirmer.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
+            if let first = rep.weeks.first(where: { (w: WeekBalance) -> Bool in w.status == .toConfirm }) {
+                let count: Int = max(1, c.weeksSkippedPending)
+                PLTListGroup {
+                    NavigationLink {
+                        WeeklyReviewView(week: first.weekStart)
+                    } label: {
+                        PLTRow(symbol: "checklist", tone: .neutral, title: "Confirmer tes sessions",
+                               value: DonneesText.plural(count, "semaine non comptée", "semaines non comptées"),
+                               showsChevron: true, showsSeparator: false)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }

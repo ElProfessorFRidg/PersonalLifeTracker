@@ -24,6 +24,7 @@ struct BLHolidayView: View {
             ReponseHero(label: next?.name ?? "Prochain férié", value: next.map { countdown($0.date, today: today) } ?? "Aucun",
                         note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
         }, content: {
+            NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", onGranted: { schedule() })
             if !coming.isEmpty {
                 PLTSectionHeader(title: String(year))
                 group(coming, facts)

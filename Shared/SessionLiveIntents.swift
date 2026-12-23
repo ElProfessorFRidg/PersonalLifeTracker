@@ -26,6 +26,28 @@ struct EndSessionLiveIntent: LiveActivityIntent {
     }
 }
 
+/// Met en pause la session affichée, ou la reprend.
+struct TogglePauseLiveIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Pause ou reprise de la session affichée"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Session")
+    var sessionID: String
+
+    init() {}
+
+    init(sessionID: String) {
+        self.sessionID = sessionID
+    }
+
+    func perform() async throws -> some IntentResult {
+        #if !LIFE_TRACKER_WIDGETS
+        await LiveActivityService.togglePause(id: sessionID)
+        #endif
+        return .result()
+    }
+}
+
 struct StartSessionLiveIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Démarrer depuis un widget"
     static var isDiscoverable: Bool = false

@@ -52,22 +52,20 @@ struct PlaceVisitPattern: Equatable {
         return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
     }
 
-    static func analyze(_ allVisits: [PlaceVisitObservation], calendar: Calendar) -> PlaceVisitPattern {
+    static func analyze(_ allVisits: [PlaceVisitObservation], calendar: Calendar,
+                        shifts: [SchedulePlaceShift] = [], nights: PlaceIdentityNights? = nil) -> PlaceVisitPattern {
         var pattern: PlaceVisitPattern = PlaceVisitPattern()
-        var overnight: Set<Date> = []
         var visits: [PlaceVisitObservation] = []
         let ordered: [PlaceVisitObservation] = allVisits.sorted { (a: PlaceVisitObservation, b: PlaceVisitObservation) -> Bool in
             return a.arrival < b.arrival
         }
         for visit in ordered {
             if visit.departure <= visit.arrival { continue }
-            if let night = PlaceDiscoveryRules.overnightDay(for: visit, calendar: calendar) {
-                overnight.insert(night)
-            } else {
-                visits.append(visit)
-            }
+            if !PlaceIdentityRules.isNight(visit, calendar: calendar) { visits.append(visit) }
         }
-        pattern.overnightDays = overnight.count
+        let slept: PlaceIdentityNights = nights ?? PlaceIdentityRules.summary(visits: ordered, shifts: shifts,
+                                                                              now: ordered.last?.departure ?? Date(), calendar: calendar)
+        pattern.overnightDays = slept.count
         pattern.visitCount = visits.count
         if visits.isEmpty { return pattern }
 
@@ -98,7 +96,8 @@ struct PlaceVisitPattern: Equatable {
             }
             if startMinutes >= 17 * 60 || endMinutes >= 20 * 60 { pattern.eveningCount += 1 }
             let duration: TimeInterval = visit.duration
-            if duration >= 3600 && duration <= 9 * 3600 { pattern.schoolLengthCount += 1 }
+            // Lycée de 8 h à 18 h avec la cantine : 10 h d'affilée sur place.
+            if duration >= 3600 && duration <= 10.5 * 3600 { pattern.schoolLengthCount += 1 }
             if duration < 45 * 60 {
                 pattern.shortCount += 1
             } else {
@@ -194,6 +193,13 @@ struct PlaceKindSignals {
     var nearby: [NearbyPlaceHint] = []
     var lessons: [PlaceKindLesson] = []
     var calendar: Calendar = Calendar.current
+    /// Taf prévu, cours prévus, vacances scolaires et congés.
+    var schedule: SchedulePlaceContext = SchedulePlaceContext()
+    /// Présence dans les autres lieux, pour départager deux domiciles.
+    var others: [PlaceIdentityOther] = []
+    /// Lieu enregistré que l'on vérifie, nil pour une suggestion.
+    var placeUID: UUID? = nil
+    var now: Date = Date()
 }
 
 enum PlaceKindVerdict: String, Equatable {
@@ -211,6 +217,8 @@ struct PlaceKindDecision: Equatable {
     let verdict: PlaceKindVerdict
     /// Raisons en français pour le type retenu (3 au maximum, les plus fortes d'abord), sans majuscule ni point.
     let reasons: [String]
+    /// Les mêmes preuves en chiffres, pour l'écran : « 4 créneaux sur 5 correspondent ».
+    let facts: [String]
     let scores: [PlaceType: Double]
     let patternKey: String
     /// Quand les noms ou Plans et les horaires se contredisent.
@@ -221,21 +229,26 @@ struct PlaceKindDecision: Equatable {
     let question: String
     /// Pourquoi l'app pose la question.
     let explanation: String
+    /// Le planning prouve qu'on y travaille, et on y passe aussi faire des courses.
+    let isErrandToo: Bool
+    /// Type prouvé par le planning ou par les nuits, pas seulement supposé.
+    let isProven: Bool
 }
 
 fileprivate struct PlaceKindReason {
     let points: Double
     let text: String
+    var fact: String? = nil
 }
 
 fileprivate struct PlaceKindTally {
     var points: [PlaceType: Double] = [:]
     var reasons: [PlaceType: [PlaceKindReason]] = [:]
 
-    mutating func add(_ type: PlaceType, _ value: Double, _ text: String) {
+    mutating func add(_ type: PlaceType, _ value: Double, _ text: String, fact: String? = nil) {
         points[type] = (points[type] ?? 0) + value
         var list: [PlaceKindReason] = reasons[type] ?? []
-        list.append(PlaceKindReason(points: value, text: text))
+        list.append(PlaceKindReason(points: value, text: text, fact: fact))
         reasons[type] = list
     }
 
@@ -268,7 +281,8 @@ enum PlaceKindClassifier {
     /// Nombre de passages et de jours pour que les motifs d'horaires comptent.
     static let minimumPatternVisits: Int = 4
     static let nearbyRadius: Double = 400
-    static let lessonRadius: Double = 400
+    /// Une réponse vaut pour le bâtiment et ses voisins immédiats : à 300 m du taf, on peut habiter.
+    static let lessonRadius: Double = 150
     /// Réponses concordantes dans le voisinage qui remplacent toutes les heuristiques.
     static let lessonOverrideCount: Int = 2
     static let lessonNudge: Double = 45
@@ -276,6 +290,25 @@ enum PlaceKindClassifier {
     static let patternLessonNudge: Double = 20
     /// Avance en confiance maximale quand horaires et noms se contredisent.
     static let conflictConfidenceCap: Int = 60
+
+    // Poids du planning, au-dessus de tout le reste sauf des réponses de l'utilisateur.
+    static let weightScheduleSure: Double = 90
+    static let weightScheduleLikely: Double = 55
+    static let weightScheduleOnce: Double = 15
+    /// Planning connu et aucun créneau retrouvé : retire l'effet des horaires seuls.
+    static let weightScheduleAbsent: Double = 45
+    /// Il faut au moins 4 créneaux (ou jours de cours) passés pour conclure à une absence.
+    static let scheduleAbsentFrom: Int = 4
+    static let weightBreaksAbsent: Double = 20
+    static let weightBreaksPresent: Double = 30
+    static let breaksMinimumDays: Int = 5
+    static let breaksMinimumVisits: Int = 6
+    /// Quand le planning tranche, un commerce ne peut plus passer devant.
+    static let shopCapWhenScheduled: Double = 40
+    /// Là où l'on dort, rien d'autre ne peut passer devant.
+    static let othersCapWhenHome: Double = 30
+    static let weightHomeUnsure: Double = 45
+    static let weightHomeWeekend: Double = 30
 
     // Poids des horaires.
     static let weightHomeNights: Double = 75
@@ -334,8 +367,20 @@ enum PlaceKindClassifier {
     // MARK: Entrée principale
 
     static func decide(_ signals: PlaceKindSignals) -> PlaceKindDecision {
-        let pattern: PlaceVisitPattern = PlaceVisitPattern.analyze(signals.visits, calendar: signals.calendar)
-        let time: PlaceKindTally = timeEvidence(pattern)
+        let schedule: SchedulePlaceContext = signals.schedule
+        let nights: PlaceIdentityNights = PlaceIdentityRules.summary(visits: signals.visits, shifts: schedule.shifts,
+                                                                     now: signals.now, calendar: signals.calendar)
+        let pattern: PlaceVisitPattern = PlaceVisitPattern.analyze(signals.visits, calendar: signals.calendar, shifts: schedule.shifts,
+                                                                   nights: nights)
+        var home: PlaceIdentityHome = PlaceIdentityRules.home(nights, others: signals.others)
+        // Des nuits à l'hôtel ne font pas un domicile.
+        if home == .home && signals.poi?.lowercased().contains("hotel") == true { home = .passing }
+        let work: SchedulePlaceMatch = SchedulePlaceRules.match(visits: signals.visits, context: schedule, placeUID: signals.placeUID,
+                                                                now: signals.now, calendar: signals.calendar)
+        let school: SchedulePlaceMatch = SchedulePlaceRules.classMatch(visits: signals.visits, context: schedule,
+                                                                       now: signals.now, calendar: signals.calendar)
+        var time: PlaceKindTally = timeEvidence(pattern)
+        homeEvidence(&time, home: home, nights: nights, others: signals.others)
         var total: PlaceKindTally = PlaceKindTally()
         var rawTime: [PlaceType: Double] = [:]
         for type in PlaceType.allCases {
@@ -357,8 +402,20 @@ enum PlaceKindClassifier {
             total.reasons[type] = list
         }
 
+        var planned: PlaceKindTally = PlaceKindTally()
+        scheduleEvidence(&planned, work: work, school: school, pattern: pattern)
+        breaksEvidence(&planned, signals: signals, school: school)
+        for type in PlaceType.allCases {
+            guard let value = planned.points[type] else { continue }
+            total.points[type] = (total.points[type] ?? 0) + value
+            var list: [PlaceKindReason] = total.reasons[type] ?? []
+            list.append(contentsOf: planned.reasons[type] ?? [])
+            total.reasons[type] = list
+        }
+
         var user: PlaceKindTally = PlaceKindTally()
-        nearbyEvidence(&user, hints: signals.nearby)
+        // Un domicile reconnu à ses nuits peut être à deux rues du taf : le voisinage ne compte pas.
+        if home != .home && home != .second { nearbyEvidence(&user, hints: signals.nearby) }
         let forcedType: PlaceType? = lessonEvidence(&user, signals: signals, patternKey: pattern.key)
         for type in PlaceType.allCases {
             guard let value = user.points[type] else { continue }
@@ -371,6 +428,19 @@ enum PlaceKindClassifier {
         var scores: [PlaceType: Double] = [:]
         for type in PlaceType.allCases {
             scores[type] = min(100, max(0, total.points[type] ?? 0))
+        }
+        let decided: Bool = work.isSure || school.isSure
+        // Télétravail, mercredis à la maison : on y dort, c'est la maison.
+        if home == .home || home == .second {
+            for type in PlaceType.allCases where type != .domicile { scores[type] = min(scores[type] ?? 0, othersCapWhenHome) }
+        }
+        if decided {
+            for type in [PlaceType.courses, PlaceType.sortie, PlaceType.sport] {
+                scores[type] = min(scores[type] ?? 0, shopCapWhenScheduled)
+            }
+            // Travailler dans une école, ou étudier dans un lieu qui ressemble à un taf : le planning tranche aussi.
+            if !school.isSure { scores[.cours] = min(scores[.cours] ?? 0, shopCapWhenScheduled) }
+            if !work.isSure { scores[.taf] = min(scores[.taf] ?? 0, shopCapWhenScheduled) }
         }
         if let forced = forcedType {
             for type in PlaceType.allCases {
@@ -398,21 +468,32 @@ enum PlaceKindClassifier {
         if forcedType != nil { confidence = max(confidence, 95) }
 
         var conflict: String? = nil
-        if forcedType == nil && best.score > 0 {
+        if forcedType == nil && best.score > 0 && !decided {
             conflict = conflictMessage(time: rawTime, text: text, leaning: best.type)
             if conflict != nil { confidence = min(confidence, conflictConfidenceCap) }
         }
 
         let verdict: PlaceKindVerdict = (leaning != nil && confidence >= confidentAt) ? .confident : .ask
         var fragments: [String] = []
+        var facts: [String] = []
         if let chosen = leaning {
-            for reason in total.sortedReasons(for: chosen).prefix(3) { fragments.append(reason.text) }
+            let sorted: [PlaceKindReason] = total.sortedReasons(for: chosen)
+            for reason in sorted.prefix(3) { fragments.append(reason.text) }
+            for reason in sorted {
+                if let fact = reason.fact, !facts.contains(fact), facts.count < 2 { facts.append(fact) }
+            }
         }
+        let errands: [PlaceVisitObservation] = SchedulePlaceRules.offSchedule(signals.visits, shifts: schedule.shifts)
+            .filter { (v: PlaceVisitObservation) -> Bool in return v.duration < 45 * 60 }
+        let isShop: Bool = (text.points[.courses] ?? 0) > 0
+        let isErrandToo: Bool = leaning == .taf && work.isSure && (errands.count >= 3 || (isShop && !errands.isEmpty))
+        let isProven: Bool = verdict == .confident && ((leaning == .taf && work.isSure) || (leaning == .cours && school.isSure)
+            || (leaning == .domicile && (home == .home || home == .second)))
         var statement: String = ""
         if verdict == .confident, let chosen = leaning {
             statement = "Je pense que c'est \(noun(chosen)), parce que \(joinFragments(fragments))."
         }
-        let question: String = "C'est ton taf, ton école ou autre chose ?"
+        let question: String = shortQuestion(leaning)
         var explanation: String
         if let chosen = leaning {
             explanation = "Je penche pour \(noun(chosen)) (\(joinFragments(fragments))), mais ça ne suffit pas pour décider à ta place."
@@ -423,15 +504,30 @@ enum PlaceKindClassifier {
             explanation = message + ". Je préfère te demander plutôt que me tromper."
         }
         return PlaceKindDecision(leaning: leaning, confidence: confidence, verdict: verdict,
-                                 reasons: fragments, scores: scores, patternKey: pattern.key,
+                                 reasons: fragments, facts: facts, scores: scores, patternKey: pattern.key,
                                  conflict: conflict, statement: statement, question: question,
-                                 explanation: explanation)
+                                 explanation: explanation, isErrandToo: isErrandToo, isProven: isProven)
+    }
+
+    /// Une seule question, courte. Elle nomme ce que l'app croit quand elle penche d'un côté.
+    static func shortQuestion(_ leaning: PlaceType?) -> String {
+        switch leaning {
+        case .taf: return "C'est ton taf ?"
+        case .cours: return "C'est ton école ?"
+        case .domicile: return "Tu habites ici ?"
+        case .courses: return "Tu fais tes courses ici ?"
+        case .sport: return "C'est ton sport ?"
+        case .sortie: return "C'est une sortie ?"
+        case .autre, nil: return "C'est ton taf, ton école ou autre chose ?"
+        }
     }
 
     // MARK: Signaux depuis un candidat
 
     static func signals(for candidate: DiscoveredPlace, places: [PlaceSnapshot], contractPlaceUIDs: Set<UUID>,
-                        memory: PlaceKindMemory, now: Date, calendar: Calendar) -> PlaceKindSignals {
+                        memory: PlaceKindMemory, now: Date, calendar: Calendar,
+                        schedule: SchedulePlaceContext = SchedulePlaceContext(),
+                        others: [PlaceIdentityOther] = []) -> PlaceKindSignals {
         var hints: [NearbyPlaceHint] = []
         for place in places {
             let meters: Double = PlaceRules.distanceMeters(latitude1: candidate.latitude, longitude1: candidate.longitude,
@@ -447,51 +543,64 @@ enum PlaceKindClassifier {
                                 longitude: candidate.longitude,
                                 nearby: hints,
                                 lessons: memory.lessons,
-                                calendar: calendar)
+                                calendar: calendar,
+                                schedule: schedule,
+                                others: others,
+                                now: now)
     }
 
     static func identify(_ candidate: DiscoveredPlace, places: [PlaceSnapshot], contractPlaceUIDs: Set<UUID>,
-                         memory: PlaceKindMemory, now: Date, calendar: Calendar) -> PlaceKindDecision {
+                         memory: PlaceKindMemory, now: Date, calendar: Calendar,
+                         schedule: SchedulePlaceContext = SchedulePlaceContext(),
+                         others: [PlaceIdentityOther] = []) -> PlaceKindDecision {
         let input: PlaceKindSignals = signals(for: candidate, places: places, contractPlaceUIDs: contractPlaceUIDs,
-                                              memory: memory, now: now, calendar: calendar)
+                                              memory: memory, now: now, calendar: calendar, schedule: schedule, others: others)
         return decide(input)
     }
 
-    /// Type vers lequel penche un candidat avec ses seuls indices propres (utilisé pour décider si deux arrêts voisins vont ensemble).
-    static func leaning(of candidate: DiscoveredPlace, now: Date, calendar: Calendar) -> PlaceType? {
-        let input: PlaceKindSignals = signals(for: candidate, places: [], contractPlaceUIDs: [],
-                                              memory: PlaceKindMemory(), now: now, calendar: calendar)
-        return decide(input).leaning
+    /// Avis sur un candidat avec ses seuls indices propres et le planning (utilisé pour décider si deux arrêts voisins vont ensemble).
+    static func ownDecision(of candidate: DiscoveredPlace, now: Date, calendar: Calendar,
+                            schedule: SchedulePlaceContext = SchedulePlaceContext()) -> PlaceKindDecision {
+        return identify(candidate, places: [], contractPlaceUIDs: [], memory: PlaceKindMemory(), now: now, calendar: calendar,
+                        schedule: schedule)
+    }
+
+    static func leaning(of candidate: DiscoveredPlace, now: Date, calendar: Calendar,
+                        schedule: SchedulePlaceContext = SchedulePlaceContext()) -> PlaceType? {
+        return ownDecision(of: candidate, now: now, calendar: calendar, schedule: schedule).leaning
+    }
+
+    /// Le nom désigne un commerce : sert à classer une visite courte hors créneau dans un magasin où l'on travaille.
+    static func namesShop(_ name: String) -> Bool {
+        return nameHits(name).contains { (h: (type: PlaceType, weight: Double, display: String)) -> Bool in return h.type == .courses }
     }
 
     // MARK: Horaires
 
     fileprivate static func timeEvidence(_ p: PlaceVisitPattern) -> PlaceKindTally {
         var t: PlaceKindTally = PlaceKindTally()
-        if p.overnightDays >= 3 {
-            t.add(.domicile, weightHomeNights, "tu y passes plusieurs nuits")
-        } else if p.overnightDays == 2 {
-            t.add(.domicile, weightHomeTwoNights, "tu y as passé deux nuits")
-        }
         if p.visitCount == 0 { return t }
         if p.isErrandShape {
-            t.add(.courses, weightErrandShort, "tes passages durent moins de 45 minutes")
+            t.add(.courses, weightErrandShort, "tes passages durent moins de 45 minutes",
+                  fact: "\(p.shortCount) passages de moins de 45 min")
             if p.dayCount >= 3 {
                 t.add(.courses, weightErrandRecurring, "tu y repasses sur plusieurs jours")
             }
             return t
         }
         if p.longDayCount >= 3 {
-            t.add(.taf, weightWorkLongDays, "tu y as passé plus de 2 heures sur plusieurs jours")
+            t.add(.taf, weightWorkLongDays, "tu y as passé plus de 2 heures sur plusieurs jours",
+                  fact: "\(p.longDayCount) jours de plus de 2 h")
         }
         let enough: Bool = p.visitCount >= minimumPatternVisits && p.dayCount >= minimumPatternVisits
         if !enough { return t }
         if p.isSchoolShape && p.weekendWorkCount == 0 {
-            t.add(.cours, weightSchoolWeekdays, "tu y vas du lundi au vendredi, sans week-end")
+            t.add(.cours, weightSchoolWeekdays, "tu y vas du lundi au vendredi, sans week-end",
+                  fact: "\(p.dayCount) jours, jamais le week-end")
             if p.regularStartShare >= 0.75 && p.eveningCount == 0 {
                 t.add(.cours, weightSchoolRegular, "tu arrives à peu près à la même heure")
             }
-            t.add(.cours, weightSchoolLength, "tu y restes de 1 à 9 heures")
+            t.add(.cours, weightSchoolLength, "tu y restes de 1 à 10 heures")
             if p.lunchGapDays >= 2 {
                 t.add(.cours, weightSchoolLunch, "tu en sors à midi pour revenir l'après-midi")
             }
@@ -503,10 +612,10 @@ enum PlaceKindClassifier {
             }
         }
         if p.eveningCount >= 2 && p.eveningCount * 3 >= p.visitCount {
-            t.add(.taf, weightWorkEvening, "tu y vas souvent le soir")
+            t.add(.taf, weightWorkEvening, "tu y vas souvent le soir", fact: "\(p.eveningCount) fois le soir")
         }
         if p.weekendWorkCount >= 2 {
-            t.add(.taf, weightWorkWeekend, "tu y vas le week-end")
+            t.add(.taf, weightWorkWeekend, "tu y vas le week-end", fact: "\(p.weekendWorkCount) fois le week-end")
         }
         if p.regularStartShare < 0.6 {
             t.add(.taf, weightWorkIrregular, "tes heures d'arrivée changent d'un jour à l'autre")
@@ -515,6 +624,56 @@ enum PlaceKindClassifier {
             t.add(.taf, weightWorkVaried, "la durée de tes présences varie beaucoup")
         }
         return t
+    }
+
+    fileprivate static func homeEvidence(_ t: inout PlaceKindTally, home: PlaceIdentityHome, nights: PlaceIdentityNights,
+                                         others: [PlaceIdentityOther]) {
+        let fact: String = PlaceIdentityRules.nightsText(nights, others: others)
+        switch home {
+        case .none: return
+        case .few: t.add(.domicile, weightHomeTwoNights, "tu y as passé deux nuits", fact: fact)
+        case .home, .second: t.add(.domicile, weightHomeNights, "tu y passes plusieurs nuits", fact: fact)
+        case .passing: t.add(.domicile, weightHomeUnsure, "tu y as dormi", fact: fact)
+        case .weekendOnly: t.add(.domicile, weightHomeWeekend, "tu y dors seulement le week-end", fact: fact)
+        case .nightWork:
+            t.add(.domicile, weightHomeUnsure, "tu y passes plusieurs nuits", fact: fact)
+            t.add(.taf, weightHomeUnsure, "tu n'y es que la nuit", fact: fact)
+        }
+    }
+
+    // MARK: Planning
+
+    /// Le planning de taf et l'emploi du temps : la preuve la plus forte, dans les deux sens.
+    fileprivate static func scheduleEvidence(_ t: inout PlaceKindTally, work: SchedulePlaceMatch, school: SchedulePlaceMatch,
+                                             pattern: PlaceVisitPattern) {
+        if work.matched > 0 {
+            let points: Double = work.isSure ? weightScheduleSure : (work.isLikely ? weightScheduleLikely : weightScheduleOnce)
+            t.add(.taf, points, "tes passages collent à ton planning", fact: SchedulePlaceRules.shiftsText(work))
+        } else if work.known >= scheduleAbsentFrom {
+            t.add(.taf, -weightScheduleAbsent, "aucun créneau de ton planning n'y correspond")
+        }
+        if school.matched > 0 {
+            let points: Double = school.isSure ? weightScheduleSure : (school.isLikely ? weightScheduleLikely : weightScheduleOnce)
+            t.add(.cours, points, "tes passages collent à ton emploi du temps", fact: SchedulePlaceRules.classesText(school))
+        } else if school.known >= scheduleAbsentFrom {
+            t.add(.cours, -weightScheduleAbsent, "aucun jour de cours n'y correspond")
+        }
+    }
+
+    /// Une école se vide pendant les vacances scolaires. Demande 5 jours de vacances écoulés et 6 jours de passage.
+    fileprivate static func breaksEvidence(_ t: inout PlaceKindTally, signals: PlaceKindSignals, school: SchedulePlaceMatch) {
+        if school.matched > 0 || signals.schedule.breakDays.isEmpty { return }
+        let calendar: Calendar = signals.calendar
+        let days: Set<Date> = Set(signals.visits.map { (v: PlaceVisitObservation) -> Date in return calendar.startOfDay(for: v.arrival) })
+        guard let first = days.min() else { return }
+        let elapsed: Set<Date> = signals.schedule.breakDays.filter { (d: Date) -> Bool in return d >= first && d < signals.now }
+        let during: Int = days.intersection(elapsed).count
+        if elapsed.count < breaksMinimumDays || days.count - during < breaksMinimumVisits { return }
+        if during == 0 {
+            t.add(.cours, weightBreaksAbsent, "tu n'y vas pas pendant les vacances scolaires", fact: "jamais pendant les vacances")
+        } else if during >= 3 {
+            t.add(.cours, -weightBreaksPresent, "tu y vas pendant les vacances scolaires")
+        }
     }
 
     // MARK: Nom et catégorie Plans
@@ -593,6 +752,9 @@ enum PlaceKindClassifier {
             for word in leisure where raw.contains(word) {
                 return (type: PlaceType.sortie, weight: weightPoiLeisure, text: "Plans indique un lieu de sortie à cet endroit")
             }
+            if raw.contains("hotel") {
+                return (type: PlaceType.autre, weight: weightPoiLeisure, text: "Plans indique un hôtel à cet endroit")
+            }
             let sport: [String] = ["fitness", "stadium", "swimming", "tennis"]
             for word in sport where raw.contains(word) {
                 return (type: PlaceType.sport, weight: weightPoiSport, text: "Plans indique un lieu de sport à cet endroit")
@@ -613,13 +775,24 @@ enum PlaceKindClassifier {
     fileprivate static func textEvidence(_ tally: inout PlaceKindTally, name: String?, poi: String?, category: PlaceType?) {
         let hits: [(type: PlaceType, weight: Double, display: String)] = nameHits(name)
         for hit in hits {
-            tally.add(hit.type, hit.weight, "le nom contient « \(hit.display) »")
+            tally.add(hit.type, hit.weight, "le nom contient « \(hit.display) »", fact: "« \(hit.display) » dans le nom")
         }
         if let found = poiHit(raw: poi, category: category) {
             let disagrees: Bool = hits.contains { (h: (type: PlaceType, weight: Double, display: String)) -> Bool in
                 return h.type != found.type && h.weight >= 40
             }
-            tally.add(found.type, disagrees ? found.weight / 2 : found.weight, found.text)
+            tally.add(found.type, disagrees ? found.weight / 2 : found.weight, found.text, fact: poiFact(found.type))
+        }
+    }
+
+    private static func poiFact(_ type: PlaceType) -> String {
+        switch type {
+        case .cours: return "Plans : école"
+        case .courses: return "Plans : commerce"
+        case .taf: return "Plans : hôpital"
+        case .sport: return "Plans : sport"
+        case .sortie: return "Plans : sortie"
+        case .domicile, .autre: return "Plans : hôtel"
         }
     }
 
@@ -631,14 +804,17 @@ enum PlaceKindClassifier {
         }.sorted { (a: NearbyPlaceHint, b: NearbyPlaceHint) -> Bool in return a.distance < b.distance }
         if let contract = close.first(where: { (h: NearbyPlaceHint) -> Bool in return h.isContractPlace && h.type == .taf }) {
             tally.add(.taf, weightNearbyContract,
-                      "ton lieu de contrat « \(contract.name) » est à \(Int(contract.distance.rounded())) m")
+                      "ton lieu de contrat « \(contract.name) » est à \(Int(contract.distance.rounded())) m",
+                      fact: "à \(Int(contract.distance.rounded())) m de « \(contract.name) »")
         } else if let work = close.first(where: { (h: NearbyPlaceHint) -> Bool in return h.type == .taf }) {
             tally.add(.taf, weightNearbySameKind,
-                      "tu as déjà un lieu de travail, « \(work.name) », à \(Int(work.distance.rounded())) m")
+                      "tu as déjà un lieu de travail, « \(work.name) », à \(Int(work.distance.rounded())) m",
+                      fact: "à \(Int(work.distance.rounded())) m de « \(work.name) »")
         }
         if let school = close.first(where: { (h: NearbyPlaceHint) -> Bool in return h.type == .cours }) {
             tally.add(.cours, weightNearbySameKind,
-                      "tu as déjà une école, « \(school.name) », à \(Int(school.distance.rounded())) m")
+                      "tu as déjà une école, « \(school.name) », à \(Int(school.distance.rounded())) m",
+                      fact: "à \(Int(school.distance.rounded())) m de « \(school.name) »")
         }
     }
 
@@ -684,7 +860,7 @@ enum PlaceKindClassifier {
         for type in PlaceType.allCases {
             let count: Int = chosenCount[type] ?? 0
             if count >= 1 && !(isOverride && forced == type) {
-                tally.add(type, lessonNudge, "tu m'as déjà dit que c'était \(noun(type)) tout près")
+                tally.add(type, lessonNudge, "tu m'as déjà dit que c'était \(noun(type)) tout près", fact: "déjà répondu ici")
             }
             let penalties: Int = min(2, penaltyCount[type] ?? 0)
             if penalties > 0 {
@@ -695,7 +871,8 @@ enum PlaceKindClassifier {
             }
         }
         if isOverride, let type = forced {
-            tally.add(type, 100, "tu m'as déjà répondu \(topCount) fois que c'était \(noun(type)) par ici")
+            tally.add(type, 100, "tu m'as déjà répondu \(topCount) fois que c'était \(noun(type)) par ici",
+                      fact: "déjà répondu \(topCount) fois ici")
             return type
         }
         return nil

@@ -5,14 +5,11 @@ struct AccueilQuestionCard: View {
     let session: WorkSession
     let base: CalculationBase
     let now: Date
-    let onConfirm: () -> Void
-    /// La réponse, et vrai s'il y en avait plusieurs.
-    let onAnswer: (SessionChoice, Bool) -> Void
+    let report: (String?) -> Void
     let onPostpone: () -> Void
     let onWhy: () -> Void
 
     @Environment(\.palette) private var palette
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         PLTCard {
@@ -26,12 +23,11 @@ struct AccueilQuestionCard: View {
                 .accessibilityHint("Corriger la session")
                 menu
             }
-            if let end = session.endDate {
-                answers(end: end)
+            if session.endDate != nil || session.activity == .unknown {
+                SessionAnswerButtons(session: session, base: base, report: report)
             } else {
                 SessionButtonPair {
-                    Button("Oui, c'est bon", action: onConfirm)
-                        .buttonStyle(.pltPrimary)
+                    SessionAnswerButtons(session: session, base: base, report: report)
                     NavigationLink {
                         SessionDetailView(session: session)
                     } label: {
@@ -75,19 +71,6 @@ struct AccueilQuestionCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Plus d'options")
-    }
-
-    private func answers(end: Date) -> some View {
-        let choices: [SessionChoice] = SessionChoiceRules.choices(start: session.startDate, end: end, base: base,
-                                                                  unpaid: UnpaidBreaks.intervals(for: session.uid), calendar: session.calendar)
-        return SessionButtonPair {
-            ForEach(choices) { (choice: SessionChoice) in
-                PLTChoiceButton(title: choices.count == 1 ? "Confirmer \(choice.durationText)" : choice.durationText,
-                                detail: choice.answer.title, isProminent: false) {
-                    onAnswer(choice, choices.count > 1)
-                }
-            }
-        }
     }
 }
 
@@ -210,6 +193,7 @@ struct AccueilTodaySection: View {
     let data: AccueilData
     /// Sessions qui touchent aujourd'hui, de la plus ancienne à la plus récente.
     let sessions: [WorkSession]
+    let onAdd: () -> Void
     let onShowAll: () -> Void
 
     var body: some View {
@@ -217,7 +201,7 @@ struct AccueilTodaySection: View {
             PLTSectionHeader(title: "Aujourd'hui", actionTitle: "Tout voir", action: onShowAll)
             if sessions.isEmpty {
                 PLTListGroup {
-                    PLTRow(title: "Rien de noté aujourd'hui.", showsSeparator: false)
+                    PLTRow(title: "Rien de noté aujourd'hui", value: "Ajouter", showsSeparator: false, action: onAdd)
                 }
             } else {
                 PLTCard {
