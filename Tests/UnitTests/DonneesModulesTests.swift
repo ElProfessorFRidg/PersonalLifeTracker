@@ -307,6 +307,16 @@ final class DonneesModulesTests: XCTestCase {
         XCTAssertNil(change(parse("J'ai fini à 23 h aujourd'hui", [session(nov17(9, 0), nil)])))
     }
 
+    func testVoiceRemovesASessionAndMovesByMinutes() {
+        let s: SessionFact = session(nov16(9, 0), nov16(17, 0))
+        XCTAssertEqual(change(parse("J'ai pas bossé hier", [s]))?.action, .delete)
+        XCTAssertEqual(change(parse("Supprime ma session de lundi", [s]))?.sessionID, s.id)
+        XCTAssertEqual(change(parse("J'ai fini 20 minutes plus tard hier", [s]))?.action, .setEnd(nov16(17, 20)))
+        XCTAssertEqual(change(parse("J'ai commencé une demi-heure plus tôt hier", [s]))?.action, .setStart(nov16(8, 30)))
+        XCTAssertEqual(change(parse("J'ai fini à 18 h 30 le 16", [s]))?.action, .setEnd(nov16(18, 30)))
+        XCTAssertNil(change(parse("J'ai pas bossé hier", [])))
+    }
+
     // MARK: Accueil
 
     func testNudgesSpeakOnlyWhenUseful() {

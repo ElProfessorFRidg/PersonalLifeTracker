@@ -202,6 +202,9 @@ struct VoiceCorrectionsView: View {
         if case .create(let start, let end, let activity) = change.action {
             let session: WorkSession = WorkSession(activity: activity, start: start, end: end, source: .manual)
             ctx.insert(session)
+            // Un seul lieu de ce type : c'est forcément là.
+            let places: [Place] = ((try? ctx.fetch(FetchDescriptor<Place>())) ?? []).filter { $0.type.defaultActivity == activity }
+            if places.count == 1 { session.place = places.first }
             finish("Session ajoutée") {
                 ctx.delete(session)
                 ctx.saveOrReport()
@@ -212,6 +215,13 @@ struct VoiceCorrectionsView: View {
         guard let session = all.first(where: { $0.uid == change.sessionID }) else {
             failed = true
             message = "Je ne retrouve plus cette session."
+            return
+        }
+        if change.action == .delete {
+            SessionControls.delete(session, context: ctx, undo: undoCenter)
+            failed = false
+            message = "Session supprimée"
+            phrase = ""
             return
         }
         let before: ExportedSession = UndoSnapshots.exportedSession(session)
@@ -226,7 +236,7 @@ struct VoiceCorrectionsView: View {
             session.note = session.note.isEmpty ? text : session.note + "\n" + text
         case .activity(let kind):
             session.activity = kind
-        case .create:
+        case .create, .delete:
             break
         }
         finish("Correction faite") {
