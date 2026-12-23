@@ -114,6 +114,17 @@ final class ShiftChainTests: XCTestCase {
         XCTAssertEqual(ShiftChain.merged(lessons).map { $0.end }, [at(10), at(11)])
     }
 
+    func testGoingHomeMessageKnowsWhenYouFinish() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [work(at(18), at(21))]
+        facts.sessions = [session(at(17, 56), nil)]
+        let end: Date? = QuoTravelRules.leaving(facts: facts, now: at(19), calendar: cal)
+        XCTAssertEqual(end, at(21))
+        XCTAssertEqual(QuoTravelRules.homeMessage(minutes: 20, now: at(19), leaving: end, calendar: cal), "Je finis à 21:00, j'arrive vers 21:20 (environ 20 min).")
+        XCTAssertNil(QuoTravelRules.leaving(facts: facts, now: at(20, 55), calendar: cal), "presque fini : tu pars")
+        XCTAssertNil(QuoTravelRules.leaving(facts: AppFacts(), now: at(19), calendar: cal))
+    }
+
     func testOneDepartureForAWholeSchoolDay() {
         let school: UUID = UUID()
         let shop: UUID = UUID()

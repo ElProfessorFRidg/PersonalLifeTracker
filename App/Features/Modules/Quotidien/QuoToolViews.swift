@@ -366,11 +366,12 @@ private struct GoingHomeContent: View {
     }
 
     private func content(now: Date) -> some View {
-        let text: String = editedText ?? QuoTravelRules.homeMessage(minutes: minutes, now: now, calendar: Calendar.current)
+        let leaving: Date? = QuoTravelRules.leaving(facts: facts.withClassDays(calendar: Calendar.current), now: now, calendar: Calendar.current)
+        let text: String = editedText ?? QuoTravelRules.homeMessage(minutes: minutes, now: now, leaving: leaving, calendar: Calendar.current)
         let binding: Binding<String> = Binding<String>(get: { text }, set: { (t: String) in editedText = t })
-        let arrival: Date = now.addingTimeInterval(Double(minutes) * 60)
+        let arrival: Date = (leaving ?? now).addingTimeInterval(Double(minutes) * 60)
         return PLTHeroScreen(title: "Je rentre") {
-            PLTHeroCaption("Arrivée estimée")
+            PLTHeroCaption(leaving.map { "Fin prévue \(Formatting.clock($0, calendar: Calendar.current)), arrivée estimée" } ?? "Arrivée estimée")
             PLTHeroFigure("≈ \(Formatting.clock(arrival, calendar: Calendar.current))")
             PLTHeroCaption(sourceText)
         } content: {

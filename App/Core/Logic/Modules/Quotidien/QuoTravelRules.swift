@@ -72,9 +72,17 @@ enum QuoTravelRules {
         return facts.places.first(where: { $0.type == .domicile })
     }
 
-    static func homeMessage(minutes: Int, now: Date, calendar: Calendar) -> String {
-        let arrival: Date = now.addingTimeInterval(Double(minutes) * 60)
-        return "J'ai fini, j'arrive vers \(Formatting.clock(arrival, calendar: calendar)) (environ \(Formatting.duration(minutes: minutes)))."
+    /// Encore au taf ou en cours : l'heure de fin prévue si elle est dans plus de dix minutes. Nil : tu pars maintenant.
+    static func leaving(facts: AppFacts, now: Date, calendar: Calendar) -> Date? {
+        guard let s = facts.running, let end = DaySummary.plannedEnd(sessionStart: s.start, activity: s.activity, shifts: facts.shifts, now: now),
+              end > now.addingTimeInterval(600) else { return nil }
+        return end
+    }
+
+    static func homeMessage(minutes: Int, now: Date, leaving: Date? = nil, calendar: Calendar) -> String {
+        let arrival: Date = (leaving ?? now).addingTimeInterval(Double(minutes) * 60)
+        let start: String = leaving.map { "Je finis à \(Formatting.clock($0, calendar: calendar))" } ?? "J'ai fini"
+        return "\(start), j'arrive vers \(Formatting.clock(arrival, calendar: calendar)) (environ \(Formatting.duration(minutes: minutes)))."
     }
 
     static func straightLineMinutes(from: PlaceFact, to: PlaceFact, mode: TravelMode) -> Int {
