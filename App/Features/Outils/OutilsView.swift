@@ -49,7 +49,7 @@ struct OutilsView: View {
 
     var body: some View {
         FactsReader { facts in
-            screen(facts, board: cache.board(facts: facts, modules: modules, visit: visit, money: { settings.formatMoney($0) }))
+            screen(facts, board: cache.board(facts: facts, modules: modules, visit: visit, money: { settings.privateMoney($0) }))
         }
         // Au retour d'un écran, un réglage a pu changer une valeur.
         .onAppear { visit += 1 }

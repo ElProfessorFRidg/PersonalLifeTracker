@@ -92,6 +92,37 @@ enum OutilsValues {
         return OutilsValue(text: Formatting.formatter("d MMM", calendar: calendar).string(from: leave.startDay), caption: "prochain congé")
     }
 
+    /// Prochain jour férié dans les deux mois.
+    static func nextHoliday(now: Date, calendar: Calendar) -> OutilsValue? {
+        let today: Date = calendar.startOfDay(for: now)
+        let year: Int = calendar.component(.year, from: now)
+        let all: [PublicHoliday] = [year, year + 1].flatMap { SchoolCalendarRules.publicHolidays(year: $0, calendar: calendar) }
+        guard let next = all.filter({ $0.day >= today }).min(by: { $0.day < $1.day }),
+              let days = calendar.dateComponents([.day], from: today, to: next.day).day, days <= 60 else { return nil }
+        return OutilsValue(text: inDays(days), caption: next.name)
+    }
+
+    /// Jour de paie réglé dans l'app.
+    static func payDay(rule: ArgentPayDayRule?, now: Date, calendar: Calendar) -> OutilsValue? {
+        guard let rule = rule else { return nil }
+        let next: Date = ArgentPayDay.next(after: now, rule: rule, calendar: calendar).date
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: next).day ?? 0
+        return OutilsValue(text: inDays(days), caption: "prochaine paie", activity: .work)
+    }
+
+    /// Jours avant la fin du contrat en cours, quand elle est dans les trois mois.
+    static func contractEnd(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
+        let today: Date = calendar.startOfDay(for: now)
+        guard let end = facts.contract(on: now, calendar: calendar)?.end,
+              let days = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: end)).day, (0...90).contains(days) else { return nil }
+        return OutilsValue(text: inDays(days), caption: "fin de contrat", activity: .work)
+    }
+
+    private static func inDays(_ days: Int) -> String {
+        if days <= 0 { return "Aujourd'hui" }
+        return days == 1 ? "Demain" : "\(days) jours"
+    }
+
     /// Sessions qui attendent une réponse. Nil quand tout est clair.
     static func toConfirm(facts: AppFacts) -> OutilsValue? {
         let count: Int = QuoBriefRules.pendingCount(facts: facts)

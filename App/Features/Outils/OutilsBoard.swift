@@ -90,6 +90,13 @@ final class OutilsCache {
             return OutilsValues.nextWeekLoad(facts: facts, now: now, calendar: calendar)
         case "leave":
             return OutilsValues.nextLeave(facts: facts, now: now, calendar: calendar)
+        case "holiday_outlook":
+            return OutilsValues.nextHoliday(now: now, calendar: calendar)
+        case "pay_date":
+            let key: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
+            return OutilsValues.payDay(rule: ArgentPayDateData.load().rules[key], now: now, calendar: calendar)
+        case "employment":
+            return OutilsValues.contractEnd(facts: facts, now: now, calendar: calendar)
         case "weekly_review":
             return OutilsValues.toConfirm(facts: facts)
         case "data_trust":

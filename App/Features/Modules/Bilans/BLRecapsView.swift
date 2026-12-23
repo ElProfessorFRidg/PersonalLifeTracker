@@ -91,7 +91,7 @@ struct BLRecapsView: View {
         if r.streak > 1 { list.append(("Plus longue série", "\(r.streak) jours d'affilée")) }
         if let place = r.topPlace { list.append(("Lieu principal", place)) }
         if modules.isActive("pay"), let gross = facts.grossEstimate(in: interval, now: Date(), calendar: calendar) {
-            list.append(("Brut estimé, sans majoration", "≈\u{00A0}" + settings.formatMoney(gross)))
+            list.append(("Brut estimé, sans majoration", "≈\u{00A0}" + settings.privateMoney(gross)))
         }
         return list
     }

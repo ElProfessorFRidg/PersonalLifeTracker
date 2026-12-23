@@ -62,7 +62,7 @@ struct ClassWorkView: View {
            let rate = facts.hourlyGross(on: c.shift.start, contract: contract) {
             let gross: Double = Double(c.shift.minutes) / 60 * rate
             let net: Double = gross * PayPreferences.netRatio(defaults: UserDefaults.standard)
-            parts.append("≈ \(appSettings.formatMoney(net)) net (estimation, sans majoration)")
+            parts.append("≈ \(appSettings.privateMoney(net)) net (estimation, sans majoration)")
         } else {
             parts.append("salaire inconnu")
         }

@@ -142,7 +142,7 @@ struct HorBlockedView: View {
                  : "\(DonneesText.plural(hit.count, "créneau touché", "créneaux touchés")), \(Formatting.duration(minutes: total)) de taf")
                 .font(.headline)
             if let amount = gross(hit, facts: facts) {
-                Text("≈ \(settings.formatMoney(amount)) brut en moins, sans majoration")
+                Text("≈ \(settings.privateMoney(amount)) brut en moins, sans majoration")
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
             }

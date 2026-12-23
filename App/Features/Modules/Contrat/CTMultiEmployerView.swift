@@ -94,7 +94,7 @@ struct CTMultiEmployerView: View {
             return hasRate ? "Hors dates du contrat, brut pas compté" : "Brut inconnu, pas de taux"
         }
         let suffix: String = row.grossIsPartial ? " (partiel)" : ""
-        return "≈\u{00A0}\(settings.formatMoney(gross)) brut hors majorations\(suffix)"
+        return "≈\u{00A0}\(settings.privateMoney(gross)) brut hors majorations\(suffix)"
     }
 
     @ViewBuilder

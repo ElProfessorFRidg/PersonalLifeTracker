@@ -106,7 +106,7 @@ struct AskContext {
     func nextHoliday() -> AskAnswer {
         let year: Int = calendar.component(.year, from: now)
         let all: [PublicHoliday] = [year, year + 1].flatMap { SchoolCalendarRules.publicHolidays(year: $0, calendar: calendar) }
-        guard let next = all.first(where: { $0.day >= today }) else { return AskRules.unknown }
+        guard let next = all.filter({ $0.day >= today }).min(by: { $0.day < $1.day }) else { return AskRules.unknown }
         return AskAnswer(text: "\(next.name), \(DonneesText.day(next.day, calendar: calendar)).", basis: nil, understood: true)
     }
 

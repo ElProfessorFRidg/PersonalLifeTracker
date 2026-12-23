@@ -50,6 +50,17 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.formatMoney(2500), "2\(nnbsp)500\(nbsp)F CFA")
     }
 
+    /// « Masquer les montants » cache les gains partout, pas les tarifs que tu saisis.
+    func testPrivateMoneyFollowsTheHiddenAmountsSwitch() {
+        let iso = makeIsolatedDefaults()
+        defer { UserDefaults.standard.removePersistentDomain(forName: iso.name) }
+        let settings = AppSettings(defaults: iso.defaults)
+        XCTAssertEqual(settings.privateMoney(10), "10,00\(nbsp)€")
+        iso.defaults.set(true, forKey: PayPreferences.Key.hideAmounts)
+        XCTAssertEqual(settings.privateMoney(10), "••••")
+        XCTAssertEqual(settings.formatMoney(10), "10,00\(nbsp)€")
+    }
+
     func testUnknownCurrencyCodeFallsBackToEuro() {
         let iso = makeIsolatedDefaults()
         defer { UserDefaults.standard.removePersistentDomain(forName: iso.name) }

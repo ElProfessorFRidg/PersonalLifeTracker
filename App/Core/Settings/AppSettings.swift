@@ -182,6 +182,11 @@ final class AppSettings {
         return MoneyFormat.format(amount: amount, symbol: c.symbol, fractionDigits: c.fractionDigits)
     }
 
+    /// Un gain ou une perte estimés : cachés comme sur Paie quand « masquer les montants » est allumé.
+    func privateMoney(_ amount: Double) -> String {
+        return defaults.bool(forKey: PayPreferences.Key.hideAmounts) ? "\u{2022}\u{2022}\u{2022}\u{2022}" : formatMoney(amount)
+    }
+
     /// Remet l'apparence, la devise, la base, la densité et les animations par défaut (ne touche pas aux données ni à l'onboarding).
     func resetToDefaults() {
         themeChoice = .dark

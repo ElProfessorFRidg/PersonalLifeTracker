@@ -223,7 +223,7 @@ struct HorLowView: View {
         if week.leaveDays > 0 { lines.append("Congés : \(DonneesText.plural(week.leaveDays, "jour", "jours"))") }
         if week.blockedDays > 0 { lines.append("Bloqué : \(DonneesText.plural(week.blockedDays, "jour", "jours"))") }
         if week.hasPlanning, week.shortfallMinutes > 0, let amount = money(week, facts: facts) {
-            lines.append("≈ \(settings.formatMoney(amount)) brut en moins")
+            lines.append("≈ \(settings.privateMoney(amount)) brut en moins")
         }
         return lines.joined(separator: "\n")
     }

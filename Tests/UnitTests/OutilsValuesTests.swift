@@ -97,6 +97,18 @@ final class OutilsValuesTests: XCTestCase {
         XCTAssertEqual(OutilsValues.nextLeave(facts: facts, now: makeDate(cal, 2026, 11, 15, 12, 0), calendar: cal)?.caption, "prochain congé")
     }
 
+    func testNextHolidayPayDayAndContractEnd() {
+        let now: Date = nov17(20, 0)
+        XCTAssertEqual(OutilsValues.nextHoliday(now: now, calendar: cal), OutilsValue(text: "38 jours", caption: "Noël"))
+        XCTAssertEqual(OutilsValues.nextHoliday(now: makeDate(cal, 2026, 12, 24, 9, 0), calendar: cal)?.text, "Demain")
+        XCTAssertNil(OutilsValues.nextHoliday(now: makeDate(cal, 2026, 8, 20, 9, 0), calendar: cal))
+        XCTAssertNil(OutilsValues.payDay(rule: nil, now: now, calendar: cal))
+        var facts: AppFacts = workFacts()
+        XCTAssertNil(OutilsValues.contractEnd(facts: facts, now: now, calendar: cal))
+        facts.contracts[0].end = makeDate(cal, 2026, 11, 30, 0, 0)
+        XCTAssertEqual(OutilsValues.contractEnd(facts: facts, now: now, calendar: cal), OutilsValue(text: "13 jours", caption: "fin de contrat", activity: .work))
+    }
+
     func testToConfirm() {
         XCTAssertEqual(OutilsValues.toConfirm(facts: workFacts())?.text, "1")
         XCTAssertNil(OutilsValues.toConfirm(facts: AppFacts()))

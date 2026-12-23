@@ -161,7 +161,7 @@ struct EchOfferView: View {
                 Text("Dépasse ton contrat de \(Formatting.duration(minutes: after - quota))").font(.subheadline.weight(.semibold))
             }
             if let gross = gross {
-                Text("≈ \(settings.formatMoney(gross)) brut, sans majoration").font(.subheadline)
+                Text("≈ \(settings.privateMoney(gross)) brut, sans majoration").font(.subheadline)
             }
         }
     }
