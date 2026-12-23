@@ -121,6 +121,17 @@ enum EchSwapRules {
         return result
     }
 
+    /// Vrai si tu as bossé hors planning une semaine où le planning est connu. Sans planning, rien ne dit que c'était imprévu.
+    static func isOffPlan(start: Date, end: Date, shifts: [ShiftFact], calendar: Calendar) -> Bool {
+        let week: Date = PlanningRules.weekStart(for: start, calendar: calendar)
+        let next: Date = PlanningRules.shiftWeek(week, by: 1, calendar: calendar)
+        let work: [ShiftFact] = shifts.filter { $0.activity == .work && $0.start < next && $0.end > week }
+        if work.isEmpty { return false }
+        return !work.contains { (s: ShiftFact) -> Bool in
+            return s.start.addingTimeInterval(-DetectionPlanning.earlyArrival) < end && s.end.addingTimeInterval(DetectionPlanning.earlyArrival) > start
+        }
+    }
+
     static func replacementMinutes(_ list: [EchReplacement], in interval: DateInterval) -> Int {
         return list.filter { $0.date >= interval.start && $0.date < interval.end }.reduce(0) { $0 + $1.minutes }
     }

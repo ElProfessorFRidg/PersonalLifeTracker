@@ -7,6 +7,8 @@ struct SessionQuickAnswer: Equatable, Identifiable {
         case exact
         /// Heures du créneau prévu qui correspond à la session.
         case planned
+        /// Les mêmes heures que tes trois dernières réponses.
+        case usual
     }
 
     let kind: Kind
@@ -20,6 +22,7 @@ struct SessionQuickAnswer: Equatable, Identifiable {
         case .fullHours: return "Heures pleines"
         case .exact: return "Heure exacte"
         case .planned: return "Planning"
+        case .usual: return "D'habitude"
         }
     }
 

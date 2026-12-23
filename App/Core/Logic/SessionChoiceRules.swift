@@ -11,9 +11,9 @@ struct SessionChoice: Equatable, Identifiable {
 
 enum SessionChoiceRules {
     /// Heures pleines puis heure exacte. Une seule réponse quand l'autre ne changerait rien, ou compterait zéro.
-    /// `planned` : le créneau du planning. Il passe devant quand il donne une autre durée.
+    /// `planned` : le créneau du planning. Il passe devant quand il donne une autre durée. `usual` : tes heures habituelles, sans planning.
     static func choices(start: Date, end: Date, base: CalculationBase, unpaid: [BreakInterval], planned: ShiftFact? = nil,
-                        calendar: Calendar) -> [SessionChoice] {
+                        usual: ShiftFact? = nil, calendar: Calendar) -> [SessionChoice] {
         var result: [SessionChoice] = []
         for answer in SessionQuickAnswer.options(start: start, end: end, calendar: calendar) {
             if answer.kind == .fullHours && base == .exact { continue }
@@ -22,8 +22,8 @@ enum SessionChoiceRules {
             if answer.kind == .fullHours && kept.seconds == 0 { continue }
             result.append(SessionChoice(answer: answer, countedSeconds: kept.seconds))
         }
-        if let slot = planned, base == .fullHours,
-           let choice = plannedChoice(slot, start: start, end: end, unpaid: unpaid, calendar: calendar),
+        if let slot = planned ?? usual, base == .fullHours,
+           let choice = slotChoice(slot, kind: planned == nil ? .usual : .planned, start: start, end: end, unpaid: unpaid, calendar: calendar),
            !result.contains(where: { $0.countedSeconds == choice.countedSeconds }) {
             result.insert(choice, at: 0)
         }
@@ -31,10 +31,10 @@ enum SessionChoiceRules {
     }
 
     /// Les heures du planning, seulement si elles seraient vraiment retenues : une heure claire garde son arrondi.
-    private static func plannedChoice(_ slot: ShiftFact, start: Date, end: Date, unpaid: [BreakInterval], calendar: Calendar) -> SessionChoice? {
+    private static func slotChoice(_ slot: ShiftFact, kind: SessionQuickAnswer.Kind, start: Date, end: Date, unpaid: [BreakInterval], calendar: Calendar) -> SessionChoice? {
         guard SessionDurations.resolvedBound(exact: start, chosen: slot.start, calendar: calendar) == slot.start,
               SessionDurations.resolvedBound(exact: end, chosen: slot.end, calendar: calendar) == slot.end, slot.end > slot.start else { return nil }
-        let answer: SessionQuickAnswer = SessionQuickAnswer(kind: .planned, chosenStart: slot.start, chosenEnd: slot.end,
+        let answer: SessionQuickAnswer = SessionQuickAnswer(kind: kind, chosenStart: slot.start, chosenEnd: slot.end,
                                                             seconds: SessionDurations.exactSeconds(start: slot.start, end: slot.end))
         let kept = SessionDurations.worked(base: .fullHours, start: start, end: end, chosenStart: slot.start, chosenEnd: slot.end,
                                            unpaid: unpaid, now: end, calendar: calendar)

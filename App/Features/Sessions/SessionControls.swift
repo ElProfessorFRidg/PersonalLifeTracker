@@ -347,8 +347,24 @@ extension WorkSession {
     @MainActor
     func answerChoices(base: CalculationBase) -> [SessionChoice] {
         guard let end = endDate else { return [] }
+        let planned: ShiftFact? = modelContext.flatMap { plannedSlot(in: $0) }
+        let isDoubtful: Bool = SessionDurations.hasUnresolvedDoubt(start: startDate, end: end, chosenStart: nil, chosenEnd: nil, calendar: calendar)
+        let usual: ShiftFact? = planned == nil && isDoubtful ? UsualHours.slot(start: startDate, end: end, history: pastHours(), calendar: calendar) : nil
         return SessionChoiceRules.choices(start: startDate, end: end, base: base, unpaid: UnpaidBreaks.intervals(for: uid),
-                                          planned: modelContext.flatMap { plannedSlot(in: $0) }, calendar: calendar)
+                                          planned: planned, usual: usual, calendar: calendar)
+    }
+
+    /// Tes réponses des deux derniers mois au même endroit, pour la même activité.
+    @MainActor
+    private func pastHours() -> [PastHours] {
+        guard let context = modelContext, let place = place?.uid else { return [] }
+        let to: Date = startDate
+        let from: Date = to.addingTimeInterval(-62 * 24 * 3600)
+        let query = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.isConfirmed && $0.startDate > from && $0.startDate < to })
+        return ((try? context.fetch(query)) ?? []).compactMap { (s: WorkSession) -> PastHours? in
+            guard let end = s.endDate, s.place?.uid == place, s.activity == activity else { return nil }
+            return PastHours(start: s.startDate, end: end, chosenStart: s.chosenStart, chosenEnd: s.chosenEnd)
+        }
     }
 }
 

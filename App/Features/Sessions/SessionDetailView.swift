@@ -196,6 +196,7 @@ struct SessionDetailView: View {
         boundTiles(facts: facts, now: now)
         detailSection(facts: facts, now: now)
         SessionPausesSection(session: session)
+        SessionReplacementRow(session: session, facts: facts)
         noteSection
         SessionNotesRow(session: session)
         actionsSection

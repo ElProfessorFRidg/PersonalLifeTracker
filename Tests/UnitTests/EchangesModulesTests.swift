@@ -137,4 +137,13 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertTrue(EchCalendarRules.isBlocked(allDay, in: [allDay]))
         XCTAssertFalse(EchCalendarRules.isBlocked(night, in: [allDay]))
     }
+
+    func testWorkOutsideAKnownPlanLooksLikeAReplacement() {
+        let friday: ShiftFact = ShiftFact(start: at(20, 18), end: at(20, 22))
+        XCTAssertTrue(EchSwapRules.isOffPlan(start: at(17, 18), end: at(17, 22), shifts: [friday], calendar: cal))
+        XCTAssertFalse(EchSwapRules.isOffPlan(start: at(20, 17), end: at(20, 22), shifts: [friday], calendar: cal))
+        XCTAssertFalse(EchSwapRules.isOffPlan(start: at(17, 18), end: at(17, 22), shifts: [], calendar: cal))
+        let nextWeek: ShiftFact = ShiftFact(start: at(27, 18), end: at(27, 22))
+        XCTAssertFalse(EchSwapRules.isOffPlan(start: at(17, 18), end: at(17, 22), shifts: [nextWeek], calendar: cal))
+    }
 }
