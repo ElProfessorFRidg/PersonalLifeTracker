@@ -320,50 +320,82 @@ enum TimetablePhotoReader {
                 continue
             }
             for other in group { box.add(other.box) }
-            for item in group {
-                let extent: ClosedRange<Double>? = edges(of: item.box, group: box, isVertical: isVertical, pixels: pixels)
-                let same: Int? = cells.firstIndex { (cell: Cell) -> Bool in
-                    guard let a = cell.extent, let b = extent, let other = cell.items.first?.box else { return false }
-                    let isAligned: Bool = isVertical ? min(other.maxX, item.box.maxX) > max(other.minX, item.box.minX) : abs(other.midY - item.box.midY) < columnSize / 2
-                    return isAligned && abs(a.lowerBound - b.lowerBound) < 0.006 && abs(a.upperBound - b.upperBound) < 0.006
+            // Des lignes qui se touchent peuvent venir de deux cases : la case la plus souvent vue prend ses lignes, puis la suivante.
+            var candidates: [ClosedRange<Double>] = group.flatMap { edges(of: $0.box, group: box, isVertical: isVertical, pixels: pixels) }
+            var rest: [Item] = group
+            while !rest.isEmpty {
+                guard let extent = mostSeen(candidates) else {
+                    cells.append(Cell(items: rest, extent: nil))
+                    break
                 }
-                if let same = same {
-                    cells[same].items.append(item)
-                } else if extent == nil, let previous = cells.indices.last, cells[previous].extent == nil,
-                          let other = cells[previous].items.last, group.contains(where: { $0.box.minY == other.box.minY && $0.text == other.text }) {
-                    cells[previous].items.append(item)
-                } else {
-                    cells.append(Cell(items: [item], extent: extent))
-                }
+                let inside: (Item) -> Bool = { extent.contains(isVertical ? $0.box.midY : $0.box.midX) }
+                let taken: [Item] = rest.filter(inside)
+                rest.removeAll(where: inside)
+                candidates.removeAll { $0 == extent || ($0.lowerBound < extent.upperBound - 0.004 && $0.upperBound > extent.lowerBound + 0.004) }
+                if !taken.isEmpty { cells.append(Cell(items: taken, extent: extent)) }
             }
         }
-        return cells
+        return merged(cells, isVertical: isVertical, columnSize: columnSize)
     }
 
-    /// Bords de la case d'une ligne, cherchés juste à côté du texte pour ne pas buter sur une lettre.
-    private static func edges(of box: Box, group: Box, isVertical: Bool, pixels: PixelGrid) -> ClosedRange<Double>? {
-        let height: Double = box.maxY - box.minY
-        let margin: Double = isVertical ? height * 0.35 * Double(pixels.height) / Double(pixels.width) : height * 0.35
-        let step: Double = 1.5 / Double(isVertical ? pixels.width : pixels.height)
-        // Le texte touche parfois le bord : on reste dans la case, à mi-chemin du bord s'il est tout près.
-        func side(_ edge: Double, _ direction: Double) -> (Double, Double)? {
-            let near: Double = edge + direction * step
-            let cross: Double = isVertical ? box.midY : box.midX
-            guard let room = pixels.extent(x: isVertical ? near : cross, y: isVertical ? cross : near, isVertical: !isVertical) else { return nil }
-            let limit: Double = (near + (direction < 0 ? room.lowerBound : room.upperBound)) / 2
-            let wanted: Double = edge + direction * margin
-            let position: Double = direction < 0 ? max(wanted, min(limit, near)) : min(wanted, max(limit, near))
-            return isVertical ? (position, cross) : (cross, position)
+    /// Deux blocs de texte éloignés dans la même case n'en font qu'un.
+    private static func merged(_ cells: [Cell], isVertical: Bool, columnSize: Double) -> [Cell] {
+        var result: [Cell] = []
+        for cell in cells {
+            let same: Int? = result.firstIndex { (other: Cell) -> Bool in
+                guard let a = other.extent, let b = cell.extent, let first = other.items.first?.box, let second = cell.items.first?.box else { return false }
+                let isAligned: Bool = isVertical ? min(first.maxX, second.maxX) > max(first.minX, second.minX) : abs(first.midY - second.midY) < columnSize / 2
+                return isAligned && abs(a.lowerBound - b.lowerBound) < 0.006 && abs(a.upperBound - b.upperBound) < 0.006
+            }
+            if let same = same { result[same].items += cell.items } else { result.append(cell) }
         }
-        let points: [(Double, Double)] = [side(isVertical ? group.minX : group.minY, -1), side(isVertical ? group.maxX : group.maxY, 1)].compactMap { $0 }
+        return result
+    }
+
+    /// Le résultat le plus fréquent, le plus court en cas d'égalité.
+    private static func mostSeen(_ found: [ClosedRange<Double>]) -> ClosedRange<Double>? {
+        var best: ClosedRange<Double>? = nil
+        var bestVotes: Int = 0
+        for range in found {
+            var votes: Int = 0
+            for other in found {
+                if abs(other.lowerBound - range.lowerBound) < 0.004 && abs(other.upperBound - range.upperBound) < 0.004 { votes += 1 }
+            }
+            let size: Double = range.upperBound - range.lowerBound
+            let bestSize: Double = best.map { $0.upperBound - $0.lowerBound } ?? 0
+            if votes > bestVotes || (votes == bestVotes && size < bestSize) {
+                best = range
+                bestVotes = votes
+            }
+        }
+        return best
+    }
+
+    /// Bords de la case d'une ligne, cherchés à côté du texte pour ne pas buter sur une lettre.
+    /// Plusieurs essais de chaque côté, un grain de l'image peut en tromper un.
+    private static func edges(of box: Box, group: Box, isVertical: Bool, pixels: PixelGrid) -> [ClosedRange<Double>] {
+        let height: Double = box.maxY - box.minY
+        let pixel: Double = 1 / Double(isVertical ? pixels.width : pixels.height)
+        let unit: Double = isVertical ? height * Double(pixels.height) / Double(pixels.width) : height
+        let cross: Double = isVertical ? box.midY : box.midX
         let low: Double = isVertical ? box.minY : box.minX
         let high: Double = isVertical ? box.maxY : box.maxX
-        let found: [ClosedRange<Double>] = points.compactMap { (p: (Double, Double)) -> ClosedRange<Double>? in
-            guard let r = pixels.extent(x: p.0, y: p.1, isVertical: isVertical) else { return nil }
-            let tolerance: Double = height * 0.3
-            return r.lowerBound <= low + tolerance && r.upperBound >= high - tolerance && r.upperBound - r.lowerBound < 0.7 ? r : nil
+        var found: [ClosedRange<Double>] = []
+        for direction in [-1.0, 1.0] {
+            let edge: Double = direction < 0 ? (isVertical ? group.minX : group.minY) : (isVertical ? group.maxX : group.maxY)
+            let near: Double = edge + direction * 1.5 * pixel
+            // On ne sort pas de la case : la voisine a d'autres bords.
+            guard let room = pixels.extent(x: isVertical ? near : cross, y: isVertical ? cross : near, isVertical: !isVertical) else { continue }
+            let limit: Double = direction < 0 ? room.lowerBound + 2 * pixel : room.upperBound - 2 * pixel
+            for share in [0.2, 0.5, 0.9, 1.4] {
+                let wanted: Double = edge + direction * share * unit
+                let position: Double = direction < 0 ? min(near, max(wanted, limit)) : max(near, min(wanted, limit))
+                guard let r = pixels.extent(x: isVertical ? position : cross, y: isVertical ? cross : position, isVertical: isVertical) else { continue }
+                let tolerance: Double = height * 0.3
+                if r.lowerBound <= low + tolerance && r.upperBound >= high - tolerance && r.upperBound - r.lowerBound < 0.7 { found.append(r) }
+            }
         }
-        return found.min { $0.upperBound - $0.lowerBound < $1.upperBound - $1.lowerBound }
+        return found
     }
 
     private static func course(_ cell: Cell, day: Int, marks: [Mark], offset: Double, isVertical: Bool) -> TimetablePhotoCourse? {
@@ -459,7 +491,7 @@ enum TimetablePhotoReader {
         }
         guard var subject = useful.first else { return nil }
         // « PHYSIQUE- / CHIMIE » : la matière continue sur la ligne suivante.
-        if let last = subject.last, "-&/".contains(last), useful.count > 1 { subject += useful[1] }
+        if let last = subject.last, "-&/".contains(last), useful.count > 1 { subject += (last == "-" ? "" : " ") + useful[1] }
         if let cut = subject.firstIndex(where: { "[<(".contains($0) }), cut > subject.startIndex { subject = String(subject[..<cut]) }
         subject = subject.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:-–|•"))
         let plain: String = folded(subject)
@@ -482,7 +514,7 @@ enum TimetablePhotoReader {
 
     private static let subjects: [String: String] = [
         "mathematiques": "Mathématiques", "maths": "Maths", "francais": "Français", "education physique et sportive": "EPS",
-        "ed.physique & sport.": "EPS", "ed. physique & sport.": "EPS", "eps": "EPS", "e.p.s": "EPS", "svt": "SVT", "ses": "SES",
+        "ed.physique & sport": "EPS", "ed. physique & sport": "EPS", "eps": "EPS", "e.p.s": "EPS", "svt": "SVT", "ses": "SES",
         "histoire-geographie": "Histoire-géographie", "histoire-geographie-emc": "Histoire-géographie", "philosophie": "Philosophie",
         "enseignement scientifique": "Enseignement scientifique", "sciences economiques et sociales": "SES",
         "numerique sciences informatiques": "NSI", "nsi": "NSI", "snt": "SNT", "2i2d": "2I2D", "etlv": "ETLV", "it": "IT", "i2d": "I2D", "emc": "EMC"
