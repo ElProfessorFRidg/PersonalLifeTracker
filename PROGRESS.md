@@ -68,6 +68,8 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 - Rappels de fin de semaine, de la semaine et des fériés : le texte dit ce qui est prévu (`WeekAheadRules`, 4 tests). L'heure et le texte sont ceux du dernier passage dans l'app.
 - Robot, passage 4, lot `ecrans` : 11 « morts », même erreur d'étiquette ; chaque bouton cité a bien son action dans le code. Ses captures à la taille d'un iPhone ont montré un vrai défaut : le contenu réapparaissait sous la barre du bas. Corrigé, à revoir sur les prochaines captures.
 - « T'as fini ? » (`LateEndRules`, 6 tests, `LateEndReminder`) : pendant de « Tu y es ? » quand iOS rate un départ. Même interrupteur, `missing_hours`. Notification et boutons NON TESTÉS sur iPhone.
+- Messages de planning : 60 tournures inventées passées dans le lecteur sous Linux, 6 lectures fausses corrigées, cas ajoutés à `PlanningMessageParserTests`.
+- Robot, passage 4 : `INATTEIGNABLE` sur Avant de signer vient du sélecteur Fichiers d'Apple, resté ouvert (visible sur la capture). « Choisir dans Fichiers » noté mort dans l'import : le bouton touché était « Coller », grisé.
 - NON TESTÉ sur iPhone : tout ce qui dépend de la localisation réelle, le partage depuis une autre app, l'appui long sur l'icône, l'appareil photo, la lecture d'une vraie capture Pronote, d'une vraie fiche de paie ou d'un vrai contrat, la sonnerie du réveil, le bouton du Centre de contrôle.
 
 ## Phases

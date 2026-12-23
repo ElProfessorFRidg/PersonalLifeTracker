@@ -33,7 +33,35 @@ enum PlanningMessageParser {
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
-        return text
+        return rangesInWords(text)
+    }
+
+    /// Ce qui se dit en mots devient une plage : « 18 heures et demie », « tu commences à 8h demain et tu finis à midi »,
+    /// « arrivée 9h45, départ 18h », « 08.30-12.00 », « week-end du 21-22 nov ».
+    private static let wordRules: [(pattern: String, template: String)] = {
+        let time: String = "(\\d{1,2}\\s?(?:heures?|h|:)(?:\\s?\\d{2})?|midi|minuit)"
+        let month: String = "((?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*)"
+        let day: String = "\\b(?:lun|mar|mer|jeu|ven|sam|dim|demain|apr[eè]s)"
+        let first: String = "\\b(?:d[ée]but|arriv[ée]e|commences?|d[ée]butes?|embauches?|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
+        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?)\\b"
+        // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
+        let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
+        return [
+            ("(?i)(\\d{1,2})\\s?(?:heures?|h)\\s+et\\s+demie?\\b", "$1h30"),
+            ("(?i)(\\d{1,2})\\s?(?:heures?|h)\\s+et\\s+quart\\b", "$1h15"),
+            ("(?<![\\d./])(\\d{1,2})\\.\(minutes)(\\s*(?:-|–|—|/|à|a)\\s*)(\\d{1,2})\\.\(minutes)(?![\\d./])", "$1h$2$3$4h$5"),
+            ("(?i)\\b(?:we|week[- ]?end)\\s+(?:du|des)\\s+(\\d{1,2})\\s*(?:-|/|&|au|et)\\s*\\d{1,2}\\s+\(month)", "semaine du $1 $2"),
+            ("(?i)(?<![\\dh:/])(\\d{1,2})\\s*-\\s*(\\d{1,2})\\s+\(month)", "du $1 au $2 $3"),
+            // Un jour entre les deux heures ne compte que s'il est le seul de la ligne.
+            ("(?im)^((?:(?!\(day))[^\\n\\d])*?)\(first)((?:(?!\(day))[^\\n\\d]){0,30}?)\(time)([^\\n\\d]{0,40}?)\(last)[^\\n\\d]{0,20}?\(time)", "$1 $2 $4 $3-$5"),
+            ("(?i)\(first)([^\\n\\d]{0,30}?)\(time)((?:(?!\(day))[^\\n\\d]){0,30}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1 $3 $2-$4")
+        ]
+    }()
+
+    private static func rangesInWords(_ raw: String) -> String {
+        return wordRules.reduce(raw) { (text: String, rule: (pattern: String, template: String)) -> String in
+            text.replacingOccurrences(of: rule.pattern, with: rule.template, options: .regularExpression)
+        }
     }
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
@@ -45,7 +73,9 @@ enum PlanningMessageParser {
         if let wish = PlanningRepeat.find(text, week: week, guessesWeek: guessesWeek, known: known, now: now, calendar: calendar) {
             return repeated(wish, names: names, known: known, now: now, calendar: calendar)
         }
-        let lines: [String] = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let lines: [String] = split(text)
+        // Une ligne à relire s'affiche comme tu l'as reçue.
+        let received: [String] = split(raw)
         let scanned: [[MessageToken]] = lines.map { MessageScanner.tokens($0) }
         let plain: MessageReader = reader(scanned, week: week, calendar: calendar, now: now)
         var used: MessageReader = plain
@@ -54,7 +84,16 @@ enum PlanningMessageParser {
             used = reader(scanned, week: next, calendar: calendar, now: now)
             used.isShifted = true
         }
-        return adjusted(result(used, lines: lines, names: names), known: known, now: now, calendar: calendar)
+        var output: Result = adjusted(result(used, lines: lines, names: names), known: known, now: now, calendar: calendar)
+        if received.count == lines.count {
+            let shown: [String: String] = Dictionary(zip(lines, received), uniquingKeysWith: { (a: String, _: String) in a })
+            output.skippedLines = output.skippedLines.map { shown[$0] ?? $0 }
+        }
+        return output
+    }
+
+    private static func split(_ text: String) -> [String] {
+        return text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
     /// Une ligne sans plage corrige un créneau déjà noté : « tu finis à 17h samedi ».
@@ -230,7 +269,17 @@ struct MessageReader {
         self.calendar = calendar
     }
 
-    mutating func read(_ tokens: [MessageToken], line: Int) {
+    /// « Planning du 16/11 au 22/11 : lundi 9h-12h » sur une seule ligne : le début dit la semaine, pas sept jours de 9 h à 12 h.
+    private static func withoutTitle(_ tokens: [MessageToken]) -> [MessageToken] {
+        guard let index = tokens.firstIndex(where: { $0 == .to || $0 == .link }), index > 0, index + 1 < tokens.count,
+              case .date(let day, let month, let year) = tokens[index - 1], case .date(_, let last, _) = tokens[index + 1] else { return tokens }
+        let after: Int? = tokens[(index + 2)...].firstIndex { $0 != .comma && $0 != .link && $0 != .word }
+        guard let next = after, case .weekday = tokens[next] else { return tokens }
+        return Array(tokens[..<(index - 1)]) + [.week(day: day, month: month ?? last, year: year)] + Array(tokens[next...])
+    }
+
+    mutating func read(_ raw: [MessageToken], line: Int) {
+        let tokens: [MessageToken] = Self.withoutTitle(raw)
         var state: LineState = LineState(tokens: tokens)
         if let name = state.headingName {
             heading = name

@@ -91,7 +91,7 @@ struct MessageScanner {
     private static let slashDate = make("(\\d{1,2})\\s?[/.]\\s?(\\d{1,2})(?:\\s?[/.]\\s?(\\d{4}|\\d{2}))?(?!\\d|\\s?h|:\\d)")
     private static let dashDate = make("(\\d{1,2})-(\\d{1,2})(?:-(\\d{4}|\\d{2}))?(?!\\d|\\s?h|:\\d)")
     private static let dayNumber = make("(\\d{1,2})(?:er)?(?![\\dh:]|\\s?h\\b|\\s*[-/]\\s*\\d|\\s+a\\s+\\d|\\s?[ap]m\\b)|(\\d{1,2})(?=\\s*:\\s+)")
-    private static let time = make("(\\d{1,2})(?:[h:]|\\sh\\s)([0-5]\\d)(?!\\d|\\s?h)|(\\d{1,2})\\s?h(?:eures?|rs?)?(?![a-z])|(\\d{1,2})\\s?([ap])m\\b|(midi|minuit)\\b|(\\d{1,2})(?!\\d)")
+    private static let time = make("(\\d{1,2})(?:[h:]|\\sh\\s|\\s?heures?\\s)([0-5]\\d)(?!\\d|\\s?h)|(\\d{1,2})\\s?h(?:eures?|rs?)?(?![a-z])|(\\d{1,2})\\s?([ap])m\\b|(midi|minuit)\\b|(\\d{1,2})(?!\\d)")
     private static let joint = make("\\s*(?:-+>?|=*>|/|jusqu'?\\s*(?:a|au)\\b|jusque\\b|a(?=\\s|\\d)|to\\b)\\s*(?:la\\s+)?(?:(?:fermeture|ferm\\w*|fin)\\b)?\\s*\\(?\\s*(?=\\d|mi)")
     private static let andJoint = make("\\s*et\\s*(?=\\d|mi)")
     private static let relative = make("(apres[- ]demain)|(demain)\\b|(aujourd'?hui|auj\\b|ce\\s+soir|ce\\s+matin|ce\\s+midi|cet?\\s+aprem|cet\\s+apres[- ]midi)")
@@ -230,7 +230,9 @@ struct MessageScanner {
     private func numericDate() -> (NSTextCheckingResult, MessageToken)? {
         if let m = match(Self.slashDate), let day = value(m, 1), let month = value(m, 2), (1...31).contains(day), isMonth(month) {
             let end: Int = m.range.location + m.range.length
-            let isSure: Bool = day > 24 || value(m, 3) != nil || isAfterArticle
+            // « samedi 21/11 CP » : le 21 novembre est bien un samedi, et 21 h à 11 h n'est pas un service.
+            let isNoShift: Bool = day >= month && day - month < 12
+            let isSure: Bool = day > 24 || value(m, 3) != nil || isAfterArticle || (isAfterWeekday && isNoShift && fits(day: day, month: month))
             if isSure || (hasTime(after: end) && !(tokens.last?.isRange ?? false) && !hasRangeJoint(after: end) && fits(day: day, month: month)) {
                 return (m, .date(day: day, month: month, year: year(m, 3)))
             }
@@ -295,14 +297,22 @@ struct MessageScanner {
             return true
         }
         if link == nil && !(from.isWritten && to.isWritten) { return nil }
+        // « samedi midi 14h-18h » : « midi » dit le moment, les heures suivent.
+        if link == nil && group(first, 6) != nil && match(Self.joint, at: last) != nil { return nil }
         // « 06-12-34 » n'est pas une plage.
         if !from.isWritten && !to.isWritten && match(Self.endsRange, at: last) != nil && folded.substring(with: NSRange(location: last, length: 1)) != " " { return nil }
         let begin: Int = from.isMidnight ? 0 : from.minutes
         let crosses: Bool = to.minutes < begin
         let finish: Int = to.minutes + (crosses ? 1440 : 0)
+        let length: Int = finish - begin
+        // « midi 11h-15h » : côte à côte, onze heures le lendemain n'aurait pas de sens.
+        if link == nil && (length == 0 || length > 14 * 60) { return nil }
+        // « vendredi 21/11 » qui ne tombe pas un vendredi : une date fausse, pas 21 h à 11 h.
+        let isDate: Bool = crosses && length > 12 * 60 && !from.isWritten && !to.isWritten
+            && link.map { folded.substring(with: $0.range).contains("/") } == true
         at = last
         isAfterEntre = false
-        tokens.append(finish == begin || finish - begin > 16 * 60 ? .broken
+        tokens.append(length == 0 || length > 16 * 60 || isDate ? .broken
                       : .range(ShiftTimeRange(startMinutes: begin, endMinutes: finish, crossesMidnight: crosses)))
         return true
     }

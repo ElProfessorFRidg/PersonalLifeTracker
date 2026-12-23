@@ -18,6 +18,35 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(result.skippedLines, [])
     }
 
+    func testHoursInWordsAndWrongDates() {
+        let calendar = TestCalendar.paris
+        let week = makeDate(calendar, 2026, 11, 18, 11, 0)
+        func read(_ text: String) -> [String] {
+            return PlanningMessageParser.read(text, week: week, calendar: calendar, now: week).entries.flatMap { (e: PlanningMessageParser.Entry) in
+                e.ranges.map { "\(calendar.component(.day, from: e.day)) \($0.startMinutes)-\($0.endMinutes)" }
+            }
+        }
+        XCTAssertEqual(read("samedi 21 novembre de 10 heures à 18 heures 30"), ["21 600-1110"])
+        XCTAssertEqual(read("samedi de 9 heures et demie à 18h et quart"), ["21 570-1095"])
+        XCTAssertEqual(read("Tu commences à 8h demain et tu finis à midi"), ["19 480-720"])
+        XCTAssertEqual(read("Samedi début 10h fin 18h"), ["21 600-1080"])
+        XCTAssertEqual(read("Samedi midi 11h-15h"), ["21 660-900"])
+        XCTAssertEqual(read("samedi midi 14h-18h"), ["21 840-1080"])
+        XCTAssertEqual(read("Samedi : arrivée 9h45, départ 18h"), ["21 585-1080"])
+        XCTAssertEqual(read("Début de service samedi 17h, fin de service 23h30"), ["21 1020-1410"])
+        XCTAssertEqual(read("Lundi : 08.30-12.00"), ["16 510-720"])
+        XCTAssertEqual(read("WE du 21-22 nov : samedi 9h/17h dimanche 10h/16h"), ["21 540-1020", "22 600-960"])
+        XCTAssertEqual(read("21-22 nov 9h-17h"), ["21 540-1020", "22 540-1020"])
+        XCTAssertEqual(read("Planning du 16/11 au 22/11 : lundi 9h-12h, mardi 14h-18h"), ["16 540-720", "17 840-1080"])
+        XCTAssertEqual(read("du lundi 16 au vendredi 20 : 9h-12h").count, 5)
+        // Une ligne à relire s'affiche comme reçue.
+        XCTAssertEqual(PlanningMessageParser.read("2main 14h ?", week: week, calendar: calendar, now: week).skippedLines, ["2main 14h ?"])
+        // Le 21 novembre est un samedi : la ligne du vendredi reste à relire, jamais 21 h à 11 h.
+        XCTAssertEqual(read("vendredi 21/11 -> CP"), [])
+        XCTAssertEqual(PlanningMessageParser.read("samedi 21/11 -> CP\ndimanche 22/11 9h/18h", week: week, calendar: calendar, now: week).skippedLines, [])
+        XCTAssertEqual(read("vendredi 22/6"), ["20 1320-1800"])
+    }
+
     func testSeparatesUnreadableLinesAndMarksAnOvernightShift() {
         let calendar = TestCalendar.paris
         let week = makeDate(calendar, 2026, 11, 20, 11, 0)
