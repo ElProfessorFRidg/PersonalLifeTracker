@@ -57,6 +57,7 @@
 - Fin de semaine et jours fériés : le rappel dit ce qui est prévu, au lieu de « viens voir ». Le dimanche, il résume ta semaine, taf et cours.
 - Deux créneaux qui se suivent (10 h à 14 h, puis 14 h à 18 h) comptent comme une seule journée : la bonne fin prévue, sur l'Accueil, les widgets et la détection.
 - Journée coupée (10 h à 14 h, puis 15 h à 19 h) sans quitter le lieu : la fin prévue passe à 19 h, et la session se confirme toute seule.
+- Badgeuse : les boutons + et - du pointage gardent ta saisie. Rejouer ma journée : la lecture ne s'arrête plus toute seule.
 - Lieux : un internat est reconnu comme ton école, plus comme ton domicile. Un endroit où tu commences avant 6 h 45 (boulangerie, ménage) penche pour le taf, plus pour l'école. Quelques nuits à l'hôtel ou à l'hôpital ne donnent plus « Tu habites ici ? ».
 - Fiche de paie : le mois se lit aussi quand il est seul sur sa ligne. Contrat : « horaire mensuel » et « essai de 1 mois » sont compris.
 - Demande : « il me reste combien d'heures dans mon contrat », « quel jour j'ai le plus bossé », « combien d'heures avant vendredi », « combien de jours avant mes congés ».

@@ -234,7 +234,8 @@ private struct BadgeReminderContent: View {
             QuoStores.badge.save(value)
             Task { await QuotidienReminders.sync("badge_reminder", facts: facts) }
         }
-        .onChange(of: day) { (_: Date, _: Date) in typed = nil }
+        // Le sélecteur réécrit l'heure du même jour : seule une autre date efface la saisie.
+        .onChange(of: dayStart) { (_: Date, _: Date) in typed = nil }
     }
 
     /// Le chiffre affiché est déjà celui noté pour ce jour.

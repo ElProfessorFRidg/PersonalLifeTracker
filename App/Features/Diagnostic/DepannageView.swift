@@ -66,7 +66,7 @@ struct DepannageView: View {
         }
         .onChange(of: question) { _, _ in hasAnalyzed = false }
         .onChange(of: target) { _, _ in hasAnalyzed = false }
-        .onChange(of: day) { _, _ in hasAnalyzed = false }
+        .onChange(of: Calendar.current.startOfDay(for: day)) { _, _ in hasAnalyzed = false }
         .onChange(of: dayPlaceUID) { _, _ in hasAnalyzed = false }
     }
 

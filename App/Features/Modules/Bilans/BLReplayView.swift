@@ -30,7 +30,8 @@ struct BLReplayView: View {
         })
         .task(id: playing) { await play() }
         .onAppear { if cursor >= 24 { cursor = lastHour } }
-        .onChange(of: day) { _, _ in
+        // Le sélecteur réécrit l'heure du même jour : la lecture ne s'arrête que si la date change.
+        .onChange(of: calendar.startOfDay(for: day)) { _, _ in
             playing = false
             cursor = lastHour
         }
