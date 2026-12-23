@@ -162,6 +162,16 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(same, 800)
     }
 
+    /// Circulaire Cnav 2025-33 : 1 803 € le trimestre en 2026, 7 212 € les quatre.
+    func testPensionQuartersFollowTheOfficialAmounts() {
+        XCTAssertEqual(PensionQuarters.of(grossCents: 180_299, year: 2026), PensionQuarters(validated: 0, missingCents: 1, quarterCents: 180_300))
+        XCTAssertEqual(PensionQuarters.of(grossCents: 360_600, year: 2026)?.validated, 2)
+        XCTAssertEqual(PensionQuarters.of(grossCents: 900_000, year: 2026), PensionQuarters(validated: 4, missingCents: nil, quarterCents: 180_300))
+        XCTAssertEqual(PensionQuarters.of(grossCents: 0, year: 2025)?.quarterCents, 178_200)
+        XCTAssertNil(PensionQuarters.of(grossCents: 500_000, year: 2030))
+        XCTAssertEqual(PensionQuarters.of(grossCents: 0, year: 2027)?.isProvisional, true)
+    }
+
     // MARK: prévision, primes, simulateur, direct
 
     func testForecastWithPlanning() {

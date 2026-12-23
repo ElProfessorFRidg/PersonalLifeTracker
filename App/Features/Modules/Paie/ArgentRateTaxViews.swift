@@ -218,10 +218,12 @@ private struct ArgentTaxBody: View {
         let known: ArgentTaxThreshold? = ArgentTaxThreshold.known(year: year)
         let threshold: Int = data.thresholdCents[String(year)] ?? known?.cents ?? 0
         let offset: Int = modules.isActive("pay_date") ? (ArgentPayDateData.load().rules[ctx.job.employerKey]?.monthOffset ?? 0) : 0
-        let income: Int = ArgentTaxThreshold.yearIncome(
+        let totals: ArgentEstimate = ArgentTaxThreshold.yearTotals(
             year: year, job: ctx.job, config: ctx.config, base: ctx.base,
             closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period")), monthOffset: offset,
-            now: ctx.now, calendar: ctx.calendar) + (data.otherCents[String(year)] ?? 0)
+            now: ctx.now, calendar: ctx.calendar)
+        let other: Int = data.otherCents[String(year)] ?? 0
+        let income: Int = totals.netCents + other
         let level: Int = ArgentTaxThreshold.level(incomeCents: income, thresholdCents: threshold)
         FonctionPage(title: "Seuil fiscal", hero: {
             ReponseHero(label: "Salaires \(year) estimés", value: money.about(income),
@@ -232,6 +234,9 @@ private struct ArgentTaxBody: View {
             }
         }, content: {
             banner(level)
+            if let quarters = PensionQuarters.of(grossCents: totals.grossCents + other, year: year), income > 0 {
+                pension(quarters)
+            }
             form
             sources(known)
         })
@@ -244,6 +249,21 @@ private struct ArgentTaxBody: View {
                       message: "Seule la partie au-dessus serait à déclarer.")
         } else if level > 0 {
             PLTBanner(kind: .info, title: level == 2 ? "Tu es à plus de 95 % du seuil" : "Tu es à plus de 80 % du seuil")
+        }
+    }
+
+    /// Ce que les salaires de l'année valident pour la retraite, même en job étudiant.
+    private func pension(_ quarters: PensionQuarters) -> some View {
+        PLTCard {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTRow(symbol: "hourglass", title: "Trimestres de retraite",
+                       subtitle: quarters.missingCents.map { "Encore " + money.about($0) + " brut pour le suivant" },
+                       value: "\(quarters.validated) sur 4", showsSeparator: false)
+                if let url = URL(string: PensionQuarters.sourceURL) {
+                    Link("Un trimestre : " + money.text(quarters.quarterCents) + " brut" + (quarters.isProvisional ? " (à vérifier)" : ""), destination: url)
+                        .buttonStyle(.pltText)
+                }
+            }
         }
     }
 

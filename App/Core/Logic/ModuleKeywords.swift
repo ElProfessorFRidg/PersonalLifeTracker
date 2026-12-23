@@ -24,7 +24,7 @@ enum ModuleKeywords {
         "pay_reconciliation": "manque impaye salaire arrieres",
         "pay_date": "virement salaire quand",
         "pay_period": "cycle salaire",
-        "tax_threshold": "impot impots declaration etudiant parents rattache",
+        "tax_threshold": "retraite trimestre trimestres cotisation impot impots declaration etudiant parents rattache",
         "simulator": "si combien argent essai",
         "month_forecast": "argent budget reste loyer courses depenses",
         "expenses": "depense ticket remboursement argent repas panier resto restaurant manger tenue uniforme",

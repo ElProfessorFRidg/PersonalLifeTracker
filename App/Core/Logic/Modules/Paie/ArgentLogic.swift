@@ -210,22 +210,50 @@ struct ArgentTaxThreshold: Equatable {
     /// Net estimé des périodes payées dans l'année (virement le mois suivant : décembre compte l'année d'après).
     static func yearIncome(year: Int, job: ArgentJob, config: ArgentConfig, base: CalculationBase,
                            closingDay: Int, monthOffset: Int, now: Date, calendar: Calendar) -> Int {
-        guard let contract = job.contract else { return 0 }
+        return yearTotals(year: year, job: job, config: config, base: base, closingDay: closingDay, monthOffset: monthOffset,
+                          now: now, calendar: calendar).netCents
+    }
+
+    static func yearTotals(year: Int, job: ArgentJob, config: ArgentConfig, base: CalculationBase,
+                           closingDay: Int, monthOffset: Int, now: Date, calendar: Calendar) -> ArgentEstimate {
+        guard let contract = job.contract else { return ArgentEstimate() }
         var comps: DateComponents = DateComponents()
         comps.year = year
         comps.month = 1
         comps.day = 1
-        guard let january = calendar.date(from: comps) else { return 0 }
-        var total: Int = 0
+        guard let january = calendar.date(from: comps) else { return ArgentEstimate() }
+        var total: ArgentEstimate = ArgentEstimate()
         for i in 0..<12 {
             let month: Date = ArgentPeriod.addMonths(i - monthOffset, to: january, calendar: calendar)
             let interval: DateInterval = ArgentPeriod.interval(closingMonth: month, closingDay: closingDay, calendar: calendar)
             if interval.start > now || interval.end <= contract.start { continue }
             if let end = contract.end, interval.start > end { continue }
-            total += ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: base,
-                                            interval: interval, now: now, calendar: calendar).netCents
+            total = total + ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: base,
+                                                   interval: interval, now: now, calendar: calendar)
         }
         return total
+    }
+}
+
+/// Trimestres de retraite validés par les salaires de l'année : un par tranche de 150 SMIC horaires bruts au 1er janvier, quatre au plus
+/// (article R. 351-9 du Code de la sécurité sociale, circulaire Cnav 2025-33 du 23 décembre 2025 : 1 803 € en 2026). Relu le 2026-12-23.
+struct PensionQuarters: Equatable {
+    static let sourceURL: String = "https://legislation.lassuranceretraite.fr/Pdf/circulaire_cnav_2025_33_23122025.pdf"
+
+    let validated: Int
+    /// Brut à gagner pour le trimestre suivant, nil quand les quatre sont là.
+    let missingCents: Int?
+    let quarterCents: Int
+    /// Le SMIC du 1er janvier de cette année n'a pas encore été relu sur la source officielle.
+    var isProvisional: Bool = false
+
+    static func of(grossCents: Int, year: Int) -> PensionQuarters? {
+        // Une valeur trop ancienne ne dit rien du 1er janvier demandé.
+        guard let smic = SmicReference.history.last(where: { $0.from <= year * 10_000 + 101 }), smic.from / 10_000 >= year - 1 else { return nil }
+        let quarter: Int = smic.cents * 150
+        let count: Int = min(4, max(0, grossCents) / quarter)
+        return PensionQuarters(validated: count, missingCents: count == 4 ? nil : (count + 1) * quarter - max(0, grossCents), quarterCents: quarter,
+                               isProvisional: year > (SmicReference.checkedYear ?? 0))
     }
 }
 

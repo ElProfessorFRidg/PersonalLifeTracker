@@ -42,6 +42,7 @@
 - Corriger une session comprend « j'ai pas bossé hier », « supprime ma session de samedi », « j'ai fini 20 minutes plus tard », « le 16 ».
 - Un tableau Excel de toute l'équipe (CSV) se lit dans n'importe quel ordre de colonnes et ne garde que tes lignes.
 - La recherche des Outils répond à une question (« je bosse quand ? »), trouve les réglages et les écrans, propose d'activer une fonction éteinte et comprend une faute de frappe.
+- Seuil fiscal montre aussi tes trimestres de retraite validés dans l'année, et ce qu'il manque pour le suivant.
 - Un planning importé sait où tu travailles : trajet, « Pars maintenant », brief et réveil marchent aussi avec un planning photo.
 - Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
