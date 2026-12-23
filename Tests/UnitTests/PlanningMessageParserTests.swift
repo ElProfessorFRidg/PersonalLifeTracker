@@ -39,6 +39,9 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(read("21-22 nov 9h-17h"), ["21 540-1020", "22 540-1020"])
         XCTAssertEqual(read("Planning du 16/11 au 22/11 : lundi 9h-12h, mardi 14h-18h"), ["16 540-720", "17 840-1080"])
         XCTAssertEqual(read("du lundi 16 au vendredi 20 : 9h-12h").count, 5)
+        XCTAssertEqual(read("horaires du 16 au 21 : L 9h-12h M 9h-12h M repos J 14h-18h S 9h-17h"), ["16 540-720", "17 540-720", "19 840-1080", "21 540-1020"])
+        XCTAssertEqual(read("Samedi c'est 17h/21h et pas 18h/22h"), ["21 1020-1260"])
+        XCTAssertEqual(read("tu prends mon dimanche 9h-13h"), ["22 540-780"])
         // Une ligne à relire s'affiche comme reçue.
         XCTAssertEqual(PlanningMessageParser.read("2main 14h ?", week: week, calendar: calendar, now: week).skippedLines, ["2main 14h ?"])
         // Le 21 novembre est un samedi : la ligne du vendredi reste à relire, jamais 21 h à 11 h.

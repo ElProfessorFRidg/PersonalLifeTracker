@@ -23,6 +23,10 @@ enum PlanningMessageParser {
         var cancelled: [Date] = []
         /// Semaine à recopier où rien n'est noté.
         var emptySource: Date? = nil
+        /// « Tous les samedis » : ces créneaux s'ajoutent, ils ne disent rien du reste de la semaine.
+        var isRepeated: Bool = false
+        /// « Tous les samedis » sans date de fin : le nombre de semaines est supposé.
+        var isOpenEnded: Bool = false
     }
 
     /// `guessesWeek` : la semaine affichée n'a pas été choisie, « lundi » écrit un mercredi veut dire lundi prochain.
@@ -46,7 +50,12 @@ enum PlanningMessageParser {
         let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
+        let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
         return [
+            // « Mon dimanche » : « mon » n'est pas le lundi anglais.
+            ("(?i)\\bmon\\s+(?!(?:tue|wed|thu|fri|sat|sun|to)\\b)(?=[a-zéèàç]{2,})", ""),
+            // « 17h/21h et pas 18h/22h » : la plage refusée n'est pas un créneau.
+            ("(?i)[\\s,(]*\\b(?:et\\s+)?(?:pas|non(?:\\s+pas)?|au\\s+lieu\\s+de|plut[oô]t\\s+que)\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)\\s?(?:\\d{2})?", " "),
             ("(?i)(\\d{1,2})\\s?(?:heures?|h)\\s+et\\s+demie?\\b", "$1h30"),
             ("(?i)(\\d{1,2})\\s?(?:heures?|h)\\s+et\\s+quart\\b", "$1h15"),
             ("(?<![\\d./])(\\d{1,2})\\.\(minutes)(\\s*(?:-|–|—|/|à|a)\\s*)(\\d{1,2})\\.\(minutes)(?![\\d./])", "$1h$2$3$4h$5"),
@@ -59,10 +68,37 @@ enum PlanningMessageParser {
     }()
 
     private static func rangesInWords(_ raw: String) -> String {
-        return wordRules.reduce(raw) { (text: String, rule: (pattern: String, template: String)) -> String in
+        return wordRules.reduce(lettersInLine(raw)) { (text: String, rule: (pattern: String, template: String)) -> String in
             text.replacingOccurrences(of: rule.pattern, with: rule.template, options: .regularExpression)
         }
     }
+
+    private static let letterDay: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<![\\p{L}\\d'’])([LMJVSD])\\s*:?\\s*(?=\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off)\\b)")
+
+    /// « L 9h-12h M 9h-12h M repos J 14h-18h » sur une seule ligne : chaque lettre devient son jour. Une lettre par ligne est déjà lue.
+    private static func lettersInLine(_ raw: String) -> String {
+        guard let regex = letterDay else { return raw }
+        return raw.components(separatedBy: "\n").map { (line: String) -> String in
+            let found: [NSTextCheckingResult] = regex.matches(in: line, range: NSRange(line.startIndex..., in: line))
+            if found.count < 3 { return line }
+            var result: String = ""
+            var from: String.Index = line.startIndex
+            var last: Int = -1
+            for match in found {
+                guard let range = Range(match.range(at: 1), in: line) else { return line }
+                let index: Int = line[range] == "M" ? (last == 1 ? 2 : 1) : (["L": 0, "J": 3, "V": 4, "S": 5, "D": 6][String(line[range])] ?? 0)
+                // Les jours doivent se suivre, sinon ces lettres veulent dire autre chose.
+                if index <= last { return line }
+                result += line[from..<range.lowerBound] + letterNames[index]
+                from = range.upperBound
+                last = index
+            }
+            return result + line[from...]
+        }.joined(separator: "\n")
+    }
+
+    private static let letterNames: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
@@ -72,6 +108,17 @@ enum PlanningMessageParser {
         }
         if let wish = PlanningRepeat.find(text, week: week, guessesWeek: guessesWeek, known: known, now: now, calendar: calendar) {
             return repeated(wish, names: names, known: known, now: now, calendar: calendar)
+        }
+        if let every = PlanningEvery.find(text, now: now, calendar: calendar) {
+            var output: Result = read(every.rest, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
+            let all: [(day: Date, ranges: [ShiftTimeRange])] = output.entries.flatMap { (entry: Entry) -> [(day: Date, ranges: [ShiftTimeRange])] in
+                every.dates(from: entry.day, now: now, calendar: calendar).map { (day: $0, ranges: entry.ranges) }
+            }.sorted { $0.day < $1.day }
+            // Sans date de fin, le nombre de semaines est supposé.
+            output.entries = all.enumerated().map { Entry(id: $0.offset, day: $0.element.day, ranges: $0.element.ranges, isGuessed: every.until == nil) }
+            output.isRepeated = true
+            output.isOpenEnded = every.until == nil
+            return output
         }
         let lines: [String] = split(text)
         // Une ligne à relire s'affiche comme tu l'as reçue.

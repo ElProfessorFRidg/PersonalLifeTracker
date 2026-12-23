@@ -400,12 +400,21 @@ struct PlanningImportView: View {
                     .foregroundStyle(palette.warning)
             }
             if let week = model.messageWeek {
-                Text("Semaine du \(PlanningImportFormat.dayLabel(week))")
+                Text(messagePeriod(week))
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// « Tous les samedis » couvre plusieurs semaines.
+    private func messagePeriod(_ week: Date) -> String {
+        let end: Date = PlanningRules.shiftWeek(week, by: 1, calendar: PlanningSupport.calendar)
+        guard let first = model.drafts.map({ $0.day }).min(), let last = model.drafts.map({ $0.day }).max(), last >= end else {
+            return "Semaine du \(PlanningImportFormat.dayLabel(week))"
+        }
+        return "Du \(PlanningImportFormat.shortDay(first)) au \(PlanningImportFormat.shortDay(last))"
     }
 
     /// La photo n'est pas un planning de taf : le bon écran, en un toucher.

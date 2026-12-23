@@ -66,6 +66,8 @@ final class PlanningImportModel {
     private(set) var contract: ContractReading? = nil
     var image: UIImage? = nil
     private(set) var messageWeek: Date?
+    /// « Tous les samedis » : rien d'autre n'est retiré du planning.
+    @ObservationIgnored private var addsOnly: Bool = false
     private(set) var skippedMessageLines: [String] = []
     /// Prénoms d'un message qui parle de plusieurs personnes, tant qu'aucun n'est le tien.
     private(set) var messagePeople: [String] = []
@@ -104,6 +106,7 @@ final class PlanningImportModel {
 
     func start(image: UIImage, names: [String], notice: String? = nil, triesOtherOrientations: Bool = true) {
         readTask?.cancel()
+        addsOnly = false
         messageWeek = nil
         skippedMessageLines = []
         messagePeople = []
@@ -200,19 +203,21 @@ final class PlanningImportModel {
         let result = PlanningMessageParser.read(text, week: week, calendar: calendar, guessesWeek: guessesWeek, names: mine, known: known)
         messageWeek = result.week ?? PlanningRules.weekStart(for: result.entries.first?.day ?? week, calendar: calendar)
         skippedMessageLines = result.skippedLines
+        addsOnly = result.isRepeated
         messagePeople = result.people
         cancelledDays = result.cancelled
         pickedPerson = person == nil ? nil : mine.joined(separator: ", ")
         rereadMessage = { [weak self] (name: String) in
             self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name, known: known)
         }
+        let doubt: String = result.isOpenEnded ? "Pas de date de fin écrite : \(PlanningEvery.defaultWeeks) semaines proposées." : "« Prochain » peut dire deux semaines. Vérifie la date."
         drafts = result.entries.flatMap { entry in
             entry.ranges.map { range in
                 PlanningShiftDraft(id: UUID(), day: entry.day,
                                    startMinutes: range.startMinutes, endMinutes: range.endMinutes,
                                    confidence: range.crossesMidnight ? 0.5 : (entry.isGuessed ? 0.7 : 1),
                                    reason: range.crossesMidnight ? "Cette plage finit le lendemain. Vérifie les deux heures."
-                                       : (entry.isGuessed ? "« Prochain » peut dire deux semaines. Vérifie la date." : nil),
+                                       : (entry.isGuessed ? doubt : nil),
                                    isResolved: false, wasEdited: false)
             }
         }.sorted { ($0.day, $0.startMinutes ?? 0) < ($1.day, $1.startMinutes ?? 0) }
@@ -268,6 +273,7 @@ final class PlanningImportModel {
         readTask?.cancel()
         readTask = nil
         image = nil
+        addsOnly = false
         messageWeek = nil
         skippedMessageLines = []
         messagePeople = []
@@ -506,7 +512,8 @@ final class PlanningImportModel {
 
     /// Ce que ce planning change à celui déjà enregistré.
     func replacements(_ existing: [PlannedShift]) -> [PlanningReplacement] {
-        return PlanningReimportRules.changes(existing: existing.workSlots, new: readIntervals, cancelled: cancelledDays, now: Date(), calendar: PlanningSupport.calendar)
+        let all: [PlanningReplacement] = PlanningReimportRules.changes(existing: existing.workSlots, new: readIntervals, cancelled: cancelledDays, now: Date(), calendar: PlanningSupport.calendar)
+        return addsOnly ? all.filter { $0.new != nil } : all
     }
 
     /// Crée les créneaux prévus (source "photo"). Les créneaux identiques déjà présents ne sont pas doublés.
