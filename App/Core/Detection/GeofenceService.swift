@@ -643,7 +643,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         guard let session = session else { return }
         // App en arrière-plan : un changement de dernière minute au Calendrier compte aussi.
         CalendarPlanningSync.run(context: container.mainContext)
-        let slot: ShiftFact? = session.plannedSlot(in: container.mainContext)
+        let slot: ShiftFact? = session.plannedSlot(in: container.mainContext, leaving: bound == .departure ? date : nil)
         let memory: PlannedConfirmation = PlannedConfirmation()
         // Une heure proposée par l'app attend ta réponse : le planning ne peut pas se confirmer lui-même.
         let isOpenGuess: Bool = !session.isConfirmed && memory.guessedIDs.contains(session.uid.uuidString)

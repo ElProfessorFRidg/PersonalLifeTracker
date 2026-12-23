@@ -143,7 +143,7 @@ struct SessionDetailView: View {
                 return session.worked(base: base, now: date).seconds
             }
         }
-        if let end = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: planned(facts)) {
+        if let end = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: planned(facts), now: now) {
             let endText: String = Formatting.clock(end, calendar: calendar)
             PLTProgressTrack(fraction: SessionChoiceRules.fraction(start: session.startDate, plannedEnd: end, now: now),
                              tone: session.activity.tone, summary: "Fin prévue à \(endText)")
@@ -268,7 +268,7 @@ struct SessionDetailView: View {
     }
 
     private func plannedEndText(facts: AppFacts) -> String {
-        let end: Date? = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: planned(facts))
+        let end: Date? = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: planned(facts), now: Date())
         return end.map { (date: Date) -> String in "prévu \(Formatting.clock(date, calendar: calendar))" } ?? "pas encore noté"
     }
 

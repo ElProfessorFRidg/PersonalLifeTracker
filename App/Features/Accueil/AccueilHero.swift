@@ -68,7 +68,7 @@ struct AccueilDial: View {
 
     /// La fin dépassée passe avant le gain : c'est elle qui demande un geste.
     private func runningCaption(_ session: WorkSession) -> String {
-        let end: Date? = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: data.planned)
+        let end: Date? = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: data.planned, now: data.now)
         if DaySummary.looksFinished(start: session.startDate, plannedEnd: end, now: data.now) {
             guard let planned = end else { return "T'as fini ?" }
             return "Fini à \(Formatting.clock(planned, calendar: data.calendar)) ?"

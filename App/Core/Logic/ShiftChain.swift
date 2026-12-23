@@ -13,7 +13,7 @@ enum ShiftChain {
     static func merged(_ shifts: [ShiftFact]) -> [ShiftFact] {
         var result: [ShiftFact] = []
         for s in shifts.sorted(by: { $0.start < $1.start }) {
-            if s.end > s.start, let i = result.lastIndex(where: { joins($0, s) }) {
+            if s.end > s.start, let i = result.lastIndex(where: { joins($0, s, within: gap) }) {
                 result[i].end = max(result[i].end, s.end)
                 result[i].placeID = result[i].placeID ?? s.placeID
             } else {
@@ -23,10 +23,22 @@ enum ShiftChain {
         return result
     }
 
-    private static func joins(_ a: ShiftFact, _ b: ShiftFact) -> Bool {
+    private static func joins(_ a: ShiftFact, _ b: ShiftFact, within pause: TimeInterval) -> Bool {
         let samePlace: Bool = a.placeID == nil || b.placeID == nil || a.placeID == b.placeID
         let sameJob: Bool = a.employerID == nil || b.employerID == nil || a.employerID == b.employerID
-        return a.activity == b.activity && a.note == b.note && samePlace && sameJob && a.end > a.start && b.start <= a.end.addingTimeInterval(gap)
+        return a.activity == b.activity && a.note == b.note && samePlace && sameJob && a.end > a.start && b.start <= a.end.addingTimeInterval(pause)
+    }
+
+    /// Coupure d'une journée en deux : plus longue, la deuxième partie est un autre passage.
+    static let splitBreak: TimeInterval = 90 * 60
+
+    /// « 10:00 à 14:00 » puis « 15:00 à 19:00 » : encore là à 15:00, tu finis à 19:00. Avant, la fin reste 14:00.
+    static func reached(_ first: ShiftFact, in shifts: [ShiftFact], by date: Date) -> ShiftFact {
+        var slot: ShiftFact = first
+        for next in merged(shifts) where next.start > slot.start && next.start < date && joins(slot, next, within: splitBreak) {
+            slot.end = max(slot.end, next.end)
+        }
+        return slot
     }
 
     /// Le créneau couvert le plus longtemps par cette session. Nil si aucun ne l'est vraiment.
@@ -51,10 +63,11 @@ enum ShiftChain {
     }
 
     /// Fin prévue d'une session commencée à cette heure. Un créneau presque fini laisse la place au suivant.
-    static func plannedEnd(start: Date, activity: ActivityType, shifts: [ShiftFact]) -> Date? {
+    /// `now` : une session qui tourne encore dans la deuxième partie de la journée finit avec elle.
+    static func plannedEnd(start: Date, activity: ActivityType, shifts: [ShiftFact], now: Date? = nil) -> Date? {
         let near: [ShiftFact] = merged(shifts).filter { $0.activity == activity && $0.end > start && $0.start <= start.addingTimeInterval(earlyStart) }
         guard let first = near.first else { return nil }
-        if near.count > 1, first.end.timeIntervalSince(start) < 20 * 60 { return near[1].end }
-        return first.end
+        let slot: ShiftFact = near.count > 1 && first.end.timeIntervalSince(start) < 20 * 60 ? near[1] : first
+        return now.map { reached(slot, in: shifts, by: $0).end } ?? slot.end
     }
 }

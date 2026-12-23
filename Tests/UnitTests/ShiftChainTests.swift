@@ -69,6 +69,19 @@ final class ShiftChainTests: XCTestCase {
         XCTAssertTrue(answer.contains("18:00"), answer)
     }
 
+    func testStayingThroughTheBreakReachesTheSecondPart() {
+        let split: [ShiftFact] = [work(at(10), at(14)), work(at(15), at(19))]
+        func end(_ now: Date) -> Date? { return DaySummary.plannedEnd(sessionStart: at(9, 55), activity: .work, shifts: split, now: now) }
+        XCTAssertEqual(end(at(12)), at(14))
+        XCTAssertEqual(end(at(14, 30)), at(14), "pendant la coupure, la question reste utile")
+        XCTAssertEqual(end(at(15, 30)), at(19))
+        XCTAssertNil(DaySummary.overdueEnd(start: at(9, 55), activity: .work, shifts: split, now: at(16)))
+        let left: ShiftFact? = DetectionPlanning.slot(arrival: at(9, 55), activity: .work, placeID: nil, shifts: split, leaving: at(19, 4))
+        XCTAssertEqual(left?.end, at(19))
+        XCTAssertTrue(left.map { DetectionPlanning.follows(start: at(9, 55), end: at(19, 4), slot: $0) } ?? false)
+        XCTAssertEqual(DetectionPlanning.slot(arrival: at(9, 55), activity: .work, placeID: nil, shifts: split, leaving: at(14, 3))?.end, at(14))
+    }
+
     func testOneDepartureForAWholeSchoolDay() {
         let school: UUID = UUID()
         let shop: UUID = UUID()

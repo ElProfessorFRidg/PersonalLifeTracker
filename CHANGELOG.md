@@ -1,24 +1,33 @@
 # Changelog
 
 ## Unreleased
+
+## 0.3.0
+- Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
+- Détection reliée au planning : la notification rappelle l'heure prévue. Arrivée et départ à moins de 15 min du planning : confirmés tout seuls (réglable). Le planning importé après coup confirme les sessions déjà faites qui le suivent.
 - Fonctionnalités : toute la ligne active la fonction, un toucher de plus l'ouvre. 21 fonctions utiles activées d'office.
 - Import de planning : une date cachée ou mal lue ne décale plus la semaine, les noms restent propres. Tu dis une fois qui tu es, les photos suivantes trouvent ta ligne toutes seules. Si le total de la feuille ne colle pas, les créneaux passent « à vérifier ».
+- Premier lancement : retour en arrière partout, la question d'iOS s'ouvre directement au bouton, sans texte à chercher.
+- Configuration : « Recommandé » est coché d'office, avec le nombre de fonctions de chaque choix. « L'essentiel » reste vraiment l'essentiel, plus rien ne s'allume après.
+- Départ raté par l'iPhone : la session se ferme quand tu arrives ailleurs, à l'heure prévue du planning, et te demande de confirmer. Arrivée ratée : elle propose le début du créneau.
+- Réveil automatique : un vrai réveil iPhone (iOS 26) réglé d'après ton premier taf ou cours, ton trajet et ton temps de préparation. Tu coupes un jour en un toucher. Avant iOS 26, c'est une notification.
+- Demande-moi comprend beaucoup plus de questions : ce qu'il te reste cette semaine, la semaine prochaine, « je bosse à Noël ? », « je suis libre samedi ? », ta moyenne, ton taux, tes heures au-dessus du contrat, la date de paie, et combien tu vas gagner avec ton planning, en net.
+- Coller un message lit les vraies phrases : « tu bosses samedi 10h 18h et dimanche 9h 13h », « demain de 17h à 21h », « du lundi au vendredi », dates, abréviations, fautes. La bonne semaine est devinée. Si le message parle de plusieurs personnes, l'app demande qui tu es et s'en souvient.
+- Emploi du temps en photo : une capture de Pronote ou EcoleDirecte, ou la feuille du lycée. Jours, heures, semaines A et B lus sur l'iPhone, tu vérifies puis tu ajoutes. Une photo donnée à l'import de planning est reconnue toute seule.
+- Fiche de paie en photo ou en PDF : heures, taux, brut, net et mois se remplissent, tu vérifies puis tu compares. Partagée avec l'app, elle est reconnue toute seule. Elle remplit aussi ton contrat : taux horaire et heures par semaine.
+- « Pars maintenant » ne sonne plus avant chaque cours de la journée : un seul départ par lieu.
 - Autorisations : rien n'est demandé sans que tu touches un bouton. « Tester une notification » dans Réglages.
 - Emploi du temps : toucher un cours pour le modifier, dupliquer, copier une journée ; le planning suit. Tes cours comptent dans tes disponibilités.
 - Sauvegarde : restaurer après une réinstallation ne crée plus de doublons.
 - Diagnostic et Réglages : une ligne en défaut se répare en la touchant.
-- Détection reliée au planning : la notification rappelle l'heure prévue. Arrivée et départ à moins de 15 min du planning : confirmés tout seuls (réglable). Le planning importé après coup confirme les sessions déjà faites qui le suivent.
 - Planning depuis le Calendrier de l'iPhone : choisis « Taf » ou « Cours » pour un calendrier (Pronote, Skello, Combo…), tes créneaux suivent tout seuls, même quand ils changent.
 - Fichier de calendrier (.ics) : s'ouvre directement avec l'app, cours répétés chaque semaine compris.
 - Accueil : ta prochaine journée de cours s'affiche à côté du prochain taf. Au lycée, la fin prévue est celle du dernier cours, dans les widgets et l'activité en direct aussi. Le brief du matin, la liste avant de partir et « Demande-moi » parlent aussi de tes cours.
 - Planning : touche une heure vide du jour choisi dans la grille, le créneau s'ouvre à cette heure.
-- Emploi du temps en photo : une capture de Pronote ou EcoleDirecte, ou la feuille du lycée. Jours, heures, semaines A et B lus sur l'iPhone, tu vérifies puis tu ajoutes. Une photo donnée à l'import de planning est reconnue toute seule.
-- Fiche de paie en photo ou en PDF : heures, taux, brut, net et mois se remplissent, tu vérifies puis tu compares. Partagée avec l'app, elle est reconnue toute seule. Elle remplit aussi ton contrat : taux horaire et heures par semaine.
 - Vacances scolaires : ta zone est trouvée avec l'adresse de ton école.
 - Rappel d'envoi des heures : son écran s'ouvre directement. « Enregistré » s'affiche quand c'est fait.
 - Cours : ton arrivée et ton départ se comparent directement à ton emploi du temps, même la pause de midi.
 - Rien détecté 20 min après le début prévu : « Tu y es ? », et « Oui, depuis le début » démarre la session.
-- Départ raté par l'iPhone : la session se ferme quand tu arrives ailleurs, à l'heure prévue du planning, et te demande de confirmer. Arrivée ratée : elle propose le début du créneau.
 - Sortir manger et revenir en moins de 45 min garde une seule session, avec la pause notée (durée réglable).
 - Arrêter ou supprimer une session sans quitter le lieu n'en relance plus une à la réouverture de l'app.
 - Confirmer une session : les heures du planning sont proposées en premier quand elles donnent une autre durée.
@@ -28,7 +37,6 @@
 - En retard : un bouton prépare le message pour ton responsable, tu n'as plus qu'à l'envoyer.
 - Un taf prévu sans rien de noté : « Tu y étais ? » s'affiche aussi sur l'Accueil.
 - iOS 18 : un bouton « Session » pour le Centre de contrôle, l'écran verrouillé et le bouton Action.
-- Réveil automatique : un vrai réveil iPhone (iOS 26) réglé d'après ton premier taf ou cours, ton trajet et ton temps de préparation. Tu coupes un jour en un toucher. Avant iOS 26, c'est une notification.
 - Allumer une fonction qui sonne ouvre tout de suite la demande d'autorisation.
 - Le brief du matin donne l'heure de départ.
 - Planning : « Partager la semaine » en image, ou en fichier à ajouter dans un agenda.
@@ -37,25 +45,22 @@
 - Toucher un rappel ouvre l'écran dont il parle, pas seulement l'app.
 - Après un import : « Me prévenir si le prochain planning manque », au jour et à l'heure où tu le reçois d'habitude.
 - Planning refait par le responsable : la nouvelle photo remplace l'ancien planning (avant, elle était refusée). Tu vois ce qui change, tu peux garder un créneau, et annuler.
-- Coller un message lit les vraies phrases : « tu bosses samedi 10h 18h et dimanche 9h 13h », « demain de 17h à 21h », « du lundi au vendredi », dates, abréviations, fautes. La bonne semaine est devinée. Si le message parle de plusieurs personnes, l'app demande qui tu es et s'en souvient.
 - Une conversation WhatsApp ou SMS copiée telle quelle se lit message par message : « demain » compte depuis le jour d'envoi, et le dernier message corrige les précédents.
 - « Pas besoin de toi samedi » propose de retirer le créneau. « Tu finis à 17h samedi » ou « 1h plus tard samedi » change seulement cette heure.
 - CDD terminé alors que tu bosses encore : « Ton contrat continue ? », renouvelé ou CDI en un toucher, dates déjà remplies.
 - Brief du matin : un premier créneau le soir s'annonce le matin. Calendrier scolaire : ce qui est déjà passé n'encombre plus la liste.
 - Planning d'équipe : « Retenir ton équipe ? » après l'import. L'Accueil et le Planning disent avec qui tu bosses, et Demande-moi répond à « avec qui je bosse samedi ? », « qui bosse demain ? », « qui peut me remplacer ? ». Tout reste sur l'iPhone, rien n'est gardé sans ton oui.
-- Configuration : « Recommandé » est coché d'office, avec le nombre de fonctions de chaque choix. « L'essentiel » reste vraiment l'essentiel, plus rien ne s'allume après.
 - Demande-moi : « je me lève à quelle heure demain ? », « je pars à quelle heure ? », taf et cours additionnés, et juste l'heure demandée au lieu du créneau entier.
 - L'Accueil propose une fonction quand elle servirait : réveil si tu commences tôt, départ, nuit courte, pauses, congé qui arrive… Un appui l'allume, « Non » et elle n'est plus proposée.
 - Mode vacances : les dates viennent de ton congé noté ou des vacances scolaires.
 - Fin de semaine et jours fériés : le rappel dit ce qui est prévu, au lieu de « viens voir ». Le dimanche, il résume ta semaine, taf et cours.
-- « Pars maintenant » ne sonne plus avant chaque cours de la journée : un seul départ par lieu.
 - Deux créneaux qui se suivent (10 h à 14 h, puis 14 h à 18 h) comptent comme une seule journée : la bonne fin prévue, sur l'Accueil, les widgets et la détection.
+- Journée coupée (10 h à 14 h, puis 15 h à 19 h) sans quitter le lieu : la fin prévue passe à 19 h, et la session se confirme toute seule.
 - Assistant de journée : une session du matin n'est plus prise pour le créneau du soir.
 - Prêt à partir : congé posé, période bloquée et pause programmée se cochent tout seuls, la date de départ vient de ton congé.
 - Vrai taux horaire : le trajet compte même sans rien saisir, estimé entre Maison et ton taf.
 - Coût du trajet : distance et durée estimées d'après tes lieux, en grisé.
 - Demande de dernière minute : « dispo 2main 18h 22h ? » ou une conversation WhatsApp collée se comprennent, jour et heures remplis.
-- Demande-moi comprend beaucoup plus de questions : ce qu'il te reste cette semaine, la semaine prochaine, « je bosse à Noël ? », « je suis libre samedi ? », ta moyenne, ton taux, tes heures au-dessus du contrat, la date de paie, et combien tu vas gagner avec ton planning, en net.
 - Corriger une session comprend « j'ai pas bossé hier », « supprime ma session de samedi », « j'ai fini 20 minutes plus tard », « le 16 », « hier c'était 14h-19h », « 2h de plus », « j'étais malade hier », « avec 1h de pause ».
 - Un tableau Excel de toute l'équipe (CSV) se lit dans n'importe quel ordre de colonnes et ne garde que tes lignes.
 - La recherche des Outils répond à une question (« je bosse quand ? »), trouve les réglages et les écrans, propose d'activer une fonction éteinte et comprend une faute de frappe.
@@ -67,10 +72,8 @@
 - Accueil : un message « à savoir » que tu as ouvert ne revient plus, les choses à faire restent.
 - Un planning importé sait où tu travailles : trajet, « Pars maintenant », brief et réveil marchent aussi avec un planning photo.
 - Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
-- Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
 - Taille et position des lieux ajustées avec tes vraies arrivées.
 - Pause et reprise depuis l'activité en direct.
-- Premier lancement : retour en arrière partout, la question d'iOS s'ouvre directement au bouton, sans texte à chercher.
 - Rappels : activer un rappel demande l'autorisation tout de suite, au bon moment.
 - Contrat, objectifs d'épargne, frais, examens et créneaux se modifient au lieu de se recréer. La date de paie se choisit avant d'enregistrer.
 - Planning Excel (.xlsx) ou tableau .csv : ouvert directement avec l'app ou depuis Fichiers. Toutes les feuilles à venir se relisent l'une après l'autre, les semaines passées sont laissées de côté.

@@ -279,8 +279,8 @@ enum QuoCountdownRules {
     /// Sessions comparables nécessaires pour deviner une fin par habitude (choix de l'app).
     static let habitSample: Int = 4
 
-    static func expectedEnd(for s: SessionFact, facts: AppFacts, calendar: Calendar) -> QuoExpectedEnd? {
-        if let end = DaySummary.plannedEnd(sessionStart: s.start, activity: s.activity, shifts: facts.shifts) {
+    static func expectedEnd(for s: SessionFact, facts: AppFacts, calendar: Calendar, now: Date? = nil) -> QuoExpectedEnd? {
+        if let end = DaySummary.plannedEnd(sessionStart: s.start, activity: s.activity, shifts: facts.shifts, now: now) {
             return QuoExpectedEnd(date: end, isPlanned: true)
         }
         guard let place = s.placeID else { return nil }

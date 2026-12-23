@@ -62,7 +62,7 @@ enum OutilsValues {
     /// Fin de la session en cours, d'après le planning (exacte) ou l'habitude (≈). Nil si elle est déjà passée.
     static func endOfDay(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         guard let session = facts.running,
-              let end = QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: calendar), end.date > now else { return nil }
+              let end = QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: calendar, now: now), end.date > now else { return nil }
         let clock: String = Formatting.clock(end.date, calendar: calendar)
         return OutilsValue(text: end.isPlanned ? clock : "≈ \(clock)", caption: "fin \(end.isPlanned ? "prévue" : "habituelle")", activity: session.activity,
                            done: now.timeIntervalSince(session.start) / 60, target: end.date.timeIntervalSince(session.start) / 60)

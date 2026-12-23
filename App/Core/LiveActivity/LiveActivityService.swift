@@ -205,7 +205,7 @@ final class LiveActivityService {
     }
 
     private func align(_ session: SessionFact, current: SessionActivity?, facts: AppFacts, showPlace: Bool, now: Date) -> [Job] {
-        let planned: Date? = WidgetSnapshotBuilder.plannedEnd(for: session, shifts: facts.shifts)
+        let planned: Date? = WidgetSnapshotBuilder.plannedEnd(for: session, shifts: facts.shifts, now: now)
         let canPause: Bool = ModuleFlag.isEnabled("breaks")
         let state: SessionActivityAttributes.ContentState = LiveActivityRules.state(
             for: session, plannedEnd: planned, showPlace: showPlace, stoppedByButton: false,

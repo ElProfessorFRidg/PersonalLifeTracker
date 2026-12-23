@@ -11,7 +11,8 @@ extension WorkSession {
                                       classes: ClassDayReader.classes(on: startDate, context: context, calendar: calendar), calendar: calendar)
         }
         let from: Date = startDate.addingTimeInterval(-24 * 3600)
-        let to: Date = startDate.addingTimeInterval(DetectionPlanning.earlyArrival)
+        // Assez loin pour voir la suite de la journée : deux créneaux d'affilée n'en font qu'un.
+        let to: Date = startDate.addingTimeInterval(16 * 3600)
         let query = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start > from && $0.start <= to })
         let found: [PlannedShift] = (try? context.fetch(query)) ?? []
         if found.isEmpty { return nil }
@@ -19,7 +20,7 @@ extension WorkSession {
         let shifts: [ShiftFact] = found.filter { own?.contains($0.uid) ?? true }.map { (s: PlannedShift) -> ShiftFact in
             ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: own == nil ? s.placeUID : nil)
         }
-        return DetectionPlanning.slot(arrival: startDate, activity: activity, placeID: place?.uid, shifts: shifts)
+        return DetectionPlanning.slot(arrival: startDate, activity: activity, placeID: place?.uid, shifts: shifts, leaving: leaving ?? endDate)
     }
 
     /// Les heures détectées restent telles quelles. Le planning tranche seulement une heure en zone de doute.

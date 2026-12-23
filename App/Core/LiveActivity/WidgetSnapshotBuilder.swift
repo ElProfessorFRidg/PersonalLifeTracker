@@ -27,9 +27,9 @@ enum WidgetSnapshotBuilder {
         var running: WidgetSnapshot.Running? = nil
         if let s = facts.running {
             running = WidgetSnapshot.Running(id: s.id, activityRaw: s.activity.rawValue, placeName: showPlace ? s.placeName : nil,
-                                             start: s.start, plannedEnd: plannedEnd(for: s, shifts: facts.shifts))
+                                             start: s.start, plannedEnd: plannedEnd(for: s, shifts: facts.shifts, now: now))
         }
-        let upcoming: [WidgetSnapshot.Slot] = facts.shifts
+        let upcoming: [WidgetSnapshot.Slot] = ShiftChain.merged(facts.shifts)
             .filter { $0.start > now }
             .sorted { $0.start < $1.start }
             .prefix(maximumSlots)
@@ -47,14 +47,15 @@ enum WidgetSnapshotBuilder {
     }
 
     /// Fin du créneau prévu qui correspond à la session (même activité, début le plus proche). nil si aucun : on n'invente pas de fin.
-    static func plannedEnd(for session: SessionFact, shifts: [ShiftFact]) -> Date? {
-        return ShiftChain.merged(shifts)
+    static func plannedEnd(for session: SessionFact, shifts: [ShiftFact], now: Date? = nil) -> Date? {
+        let slot: ShiftFact? = ShiftChain.merged(shifts)
             .filter { (s: ShiftFact) -> Bool in
                 return s.activity == session.activity
                     && session.start >= s.start.addingTimeInterval(-earlyArrival)
                     && session.start < s.end
             }
-            .min(by: { abs($0.start.timeIntervalSince(session.start)) < abs($1.start.timeIntervalSince(session.start)) })?
-            .end
+            .min(by: { abs($0.start.timeIntervalSince(session.start)) < abs($1.start.timeIntervalSince(session.start)) })
+        guard let found = slot, let date = now else { return slot?.end }
+        return ShiftChain.reached(found, in: shifts, by: date).end
     }
 }
