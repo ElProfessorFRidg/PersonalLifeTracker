@@ -20,6 +20,7 @@ final class PayslipReaderTests: XCTestCase {
         let reading: PayslipReading = PayslipReader.read(lines)
         XCTAssertEqual(reading.month, 11)
         XCTAssertEqual(reading.year, 2026)
+        XCTAssertTrue(reading.isPayslip)
         XCTAssertEqual(reading.slip, ArgentPayslip(paidMinutes: 69 * 60, rate: 12.02, baseCents: 78130, majorationCents: 841,
                                                    premiumCents: 5000, grossCents: 89260, netCents: 69825))
     }
@@ -51,6 +52,7 @@ final class PayslipReaderTests: XCTestCase {
 
     func testAnotherPaperGivesNothing() {
         XCTAssertTrue(PayslipReader.read(row(0, "Planning de la semaine", "9h00", "17h00")).isEmpty)
+        XCTAssertFalse(PayslipReader.read(row(0, "Net payé", "693,00")).isPayslip)
         XCTAssertEqual(PayslipReader.numbers("01/11/2026  12,50  1 234,56"), [12.5, 1234.56])
     }
 }

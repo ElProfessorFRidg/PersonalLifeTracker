@@ -126,6 +126,8 @@ struct PLTPickerRow<Value: Hashable, Options: View>: View {
             Picker(title, selection: $selection) { options }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                // Un nom de lieu tient sur une ligne : le libellé, plus court, prend le reste.
+                .layoutPriority(1)
         }
         .frame(minHeight: 44)
     }

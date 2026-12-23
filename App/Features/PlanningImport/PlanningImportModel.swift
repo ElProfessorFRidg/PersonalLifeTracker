@@ -58,6 +58,8 @@ final class PlanningImportModel {
     var progress: Double = 0
     /// Des matières et des jours : la photo est un emploi du temps, pas un planning de taf.
     private(set) var isTimetable: Bool = false
+    /// La photo est une fiche de paie : elle part dans son écran.
+    private(set) var payslip: PayslipReading? = nil
     var image: UIImage? = nil
     private(set) var messageWeek: Date?
     private(set) var skippedMessageLines: [String] = []
@@ -100,6 +102,7 @@ final class PlanningImportModel {
         lineConfirmed = false
         progress = 0
         isTimetable = false
+        payslip = nil
         phase = .loading
         readTask = Task { [weak self] in
             guard let cgImage = ScheduleOCR.normalizedImage(image) else {
@@ -115,10 +118,12 @@ final class PlanningImportModel {
                 if Task.isCancelled { return }
                 guard let self else { return }
                 self.isTimetable = TimetablePhotoReader.looksLikeTimetable(found)
+                let slip: PayslipReading = PayslipReader.read(found)
+                if slip.isPayslip { self.payslip = slip }
                 let initial = ScheduleReader.read(lines: found, options: self.orientationOptions)
                 // Capture d'app ou semaine d'une seule personne, déjà à l'endroit.
                 let isOwnSchedule: Bool = initial.rowNames == [""] && initial.shifts.count >= 2
-                if triesOtherOrientations && !isOwnSchedule && !self.isTimetable && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
+                if triesOtherOrientations && !isOwnSchedule && !self.isTimetable && self.payslip == nil && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
                     let orientations: [UIImage.Orientation] = [.left, .right]
                     var bestLines = found
                     var bestImage = image

@@ -8,6 +8,9 @@ struct PayslipReading: Equatable {
     var month: Int? = nil
 
     var isEmpty: Bool { return slip.isEmpty }
+
+    /// Un brut et un net sur la même feuille : c'est une fiche de paie.
+    var isPayslip: Bool { return slip.grossCents != nil && slip.netCents != nil }
 }
 
 /// Fiche de paie lue ligne par ligne : libellé à gauche, base, taux et montant à droite. Pur : Foundation seulement.

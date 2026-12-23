@@ -4,9 +4,12 @@ import UIKit
 // Modules payslip_check et pay_reconciliation. Les deux lisent les mêmes fiches saisies.
 
 struct ArgentPayslipView: View {
+    /// Fiche déjà lue ailleurs : partagée avec l'app, ou donnée à l'import de planning.
+    var received: PayslipReading? = nil
+
     var body: some View {
         ArgentScreen(title: "Fiche de paie") { (ctx: ArgentContext) in
-            ArgentPayslipBody(ctx: ctx)
+            ArgentPayslipBody(ctx: ctx, received: received)
         }
     }
 }
@@ -16,8 +19,10 @@ private struct ArgentPayslipBody: View {
     @Environment(ModuleStore.self) private var modules
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
     let ctx: ArgentContext
+    let received: PayslipReading?
     @State private var data: ArgentPayslipData = ArgentPayslipData.load()
     @State private var offset: Int = -1
+    @State private var hasReceived: Bool = false
     @State private var fields: [String] = Array(repeating: "", count: 7)
     @State private var message: String = ""
     @State private var showsMore: Bool = false
@@ -108,7 +113,12 @@ private struct ArgentPayslipBody: View {
                 .buttonStyle(.pltPrimary)
                 .disabled(data.slips[key] == nil && fields.allSatisfy { $0.isEmpty })
         }
-        .onAppear { fill() }
+        .onAppear {
+            fill()
+            if hasReceived { return }
+            hasReceived = true
+            if let received = received { use(received) }
+        }
         .onChange(of: offset) { _, _ in fill() }
     }
 
@@ -118,17 +128,21 @@ private struct ArgentPayslipBody: View {
         Task { @MainActor in
             let found: PayslipReading = await PayslipPhotoService.read(images)
             isReading = false
-            read = found
-            if found.isEmpty { return }
-            let target: Int? = (-24...0).first { (back: Int) -> Bool in isMonth(of: found, offset: back) }
-            if let target = target, target != offset {
-                // Le changement de mois remplit les champs avec la fiche lue.
-                offset = target
-            } else {
-                // Mois illisible ou trop ancien : la fiche va dans le mois affiché.
-                if target == nil { read?.month = nil }
-                fill()
-            }
+            use(found)
+        }
+    }
+
+    private func use(_ found: PayslipReading) {
+        read = found
+        if found.isEmpty { return }
+        let target: Int? = (-24...0).first { (back: Int) -> Bool in isMonth(of: found, offset: back) }
+        if let target = target, target != offset {
+            // Le changement de mois remplit les champs avec la fiche lue.
+            offset = target
+        } else {
+            // Mois illisible ou trop ancien : la fiche va dans le mois affiché.
+            if target == nil { read?.month = nil }
+            fill()
         }
     }
 

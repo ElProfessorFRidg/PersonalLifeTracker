@@ -15,6 +15,7 @@ struct PlanningImportView: View {
     @State private var model = PlanningImportModel()
     @State private var selectedPhotos: [PhotosPickerItem] = []
     @State private var showsTimetable: Bool = false
+    @State private var showsPayslip: Bool = false
     @State private var queue: [PlanningImportSource] = []
     @State private var isLoadingSource = false
     @State private var showsFiles = false
@@ -43,6 +44,7 @@ struct PlanningImportView: View {
             case .loading:
                 loading
             case .failed(let title, let message):
+                recognized
                 PLTBanner(kind: .error, title: title, message: message)
                 if model.image != nil { rotatePhotoButton }
                 if !queue.isEmpty { nextPhotoButton.buttonStyle(.pltSecondary) }
@@ -78,6 +80,10 @@ struct PlanningImportView: View {
         .navigationDestination(isPresented: $showsTimetable) {
             TimetablePhotoView(received: [model.image].compactMap { $0 })
         }
+        .onChange(of: model.payslip) { (_: PayslipReading?, slip: PayslipReading?) in
+            if slip != nil { showsPayslip = true }
+        }
+        .navigationDestination(isPresented: $showsPayslip) { ArgentPayslipView(received: model.payslip) }
         .fullScreenCover(isPresented: $showsScanner) {
             DocumentScannerView { (pages: [UIImage]) in
                 showsScanner = false
@@ -343,12 +349,21 @@ struct PlanningImportView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Ce que la lecture a compris : ligne, semaine, alertes.
+    /// La photo n'est pas un planning de taf : le bon écran, en un toucher.
     @ViewBuilder
-    private var readingCard: some View {
+    private var recognized: some View {
+        if model.payslip != nil {
+            PLTBanner(kind: .info, title: "Fiche de paie reconnue", actionTitle: "Comparer", action: { showsPayslip = true })
+        }
         if model.isTimetable {
             PLTBanner(kind: .info, title: "Emploi du temps reconnu", actionTitle: "Lire les cours", action: { showsTimetable = true })
         }
+    }
+
+    /// Ce que la lecture a compris : ligne, semaine, alertes.
+    @ViewBuilder
+    private var readingCard: some View {
+        recognized
         if let parse = model.parse {
             PLTCard {
                 if !parse.rowNames.isEmpty && parse.rowNames != [""] { rowMenu(parse.rowNames) }
