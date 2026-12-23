@@ -396,20 +396,19 @@ private struct SessionRowView: View {
                 Text(subtitleText)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
-                if needs {
+                if session.isOngoing {
+                    PLTChip("En cours", kind: session.activity.chipKind)
+                        .padding(.top, Theme.Spacing.xxs)
+                } else if needs {
                     PLTChip("À confirmer", kind: .doubt)
                         .padding(.top, Theme.Spacing.xxs)
                 }
             }
             Spacer(minLength: Theme.Spacing.s)
-            if session.isOngoing {
-                PLTChip("En cours", kind: session.activity.chipKind)
-            } else {
-                Text(DonneesText.glued(duration))
-                    .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
-                    .fixedSize()
-                    .foregroundStyle(palette.textPrimary)
-            }
+            Text(DonneesText.glued(session.isOngoing ? Formatting.duration(minutes: max(0, Int(now.timeIntervalSince(session.startDate)) / 60)) : duration))
+                .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
+                .fixedSize()
+                .foregroundStyle(palette.textPrimary)
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.textTertiary)
