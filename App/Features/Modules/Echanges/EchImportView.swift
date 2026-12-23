@@ -18,6 +18,8 @@ struct EchShareImportView: View {
     /// Dernier texte lu, relu si la semaine change.
     @State private var source: String? = nil
     @State private var activity: ActivityType = .work
+    @State private var sheets: [SpreadsheetSheet] = []
+    @State private var showsSheets: Bool = false
     /// Fichier reçu d'une autre app, lu à l'ouverture.
     private let received: String?
 
@@ -35,7 +37,10 @@ struct EchShareImportView: View {
             }
         } content: {
             PLTCard {
-                EchPasteBar { text in
+                EchPasteBar(onSheets: { (found: [SpreadsheetSheet]) in
+                    sheets = found
+                    showsSheets = true
+                }) { text in
                     if let text = text {
                         load(text)
                     } else {
@@ -78,6 +83,7 @@ struct EchShareImportView: View {
         .onAppear {
             if let text = received, source == nil { load(text) }
         }
+        .navigationDestination(isPresented: $showsSheets) { PlanningImportView(week: week, sheets: sheets) }
     }
 
     /// Taf seulement : les cours ont leur propre emploi du temps.
@@ -117,7 +123,7 @@ struct EchShareImportView: View {
             read = EchCSVReader.read(text, calendar: calendar, names: PlanningImportModel.parseNames(profileNames))
             // « samedi 26/12, 9h-13h » a aussi des virgules : la lecture qui trouve le plus gagne.
             let sentence: EchICSReader.Result = message(text)
-            if sentence.events.count >= read.events.count { read = sentence } else { people = [] }
+            if read.people.isEmpty && sentence.events.count >= read.events.count { read = sentence } else { people = read.people }
         }
         // Deux lignes identiques ne font qu'un créneau.
         var seen: Set<String> = []

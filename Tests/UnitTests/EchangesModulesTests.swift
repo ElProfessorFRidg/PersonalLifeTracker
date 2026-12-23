@@ -119,7 +119,10 @@ final class EchangesModulesTests: XCTestCase {
         let result = EchCSVReader.read(text, calendar: cal, now: at(16, 9), names: ["Tom"])
         XCTAssertEqual(result.events.map { $0.start }, [at(17, 9), at(18, 9), at(18, 14)])
         XCTAssertEqual(result.events.map { $0.end }, [at(17, 12), at(18, 12), at(18, 18)])
-        XCTAssertEqual(EchCSVReader.read(text, calendar: cal, now: at(16, 9)).events.count, 4)
+        // Nom inconnu : les créneaux des collègues ne deviennent pas les tiens, l'écran demande qui tu es.
+        let unknown = EchCSVReader.read(text, calendar: cal, now: at(16, 9))
+        XCTAssertEqual(unknown.people, ["Tom GARNIER", "Sarah BENALI"])
+        XCTAssertTrue(unknown.events.isEmpty)
     }
 
     func testSwapMessageSaysWhoTookWhat() {

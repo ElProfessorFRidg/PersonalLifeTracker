@@ -36,12 +36,20 @@ struct PlanningImportView: View {
 
     /// Pages reçues d'une autre app, lues dès l'ouverture. Une seule fois.
     @State private var received: [UIImage]
+    @State private var receivedSheets: [SpreadsheetSheet]
+    /// Fichier de calendrier ou liste : il se relit dans son écran.
+    @State private var fileText: String = ""
+    @State private var showsFileText: Bool = false
+    @State private var isUnreadable: Bool
 
-    init(week: Date = Date(), pages: [UIImage] = []) {
+    init(week: Date = Date(), pages: [UIImage] = [], sheets: [SpreadsheetSheet]? = nil) {
         _messageWeek = State(initialValue: week)
         // Ouvert depuis une autre semaine du planning : c'est celle-là.
         _hasPickedWeek = State(initialValue: !Calendar.current.isDate(week, equalTo: Date(), toGranularity: .weekOfYear))
         _received = State(initialValue: pages)
+        _receivedSheets = State(initialValue: sheets ?? [])
+        // Classeur sans aucune feuille lisible : ça se dit tout de suite.
+        _isUnreadable = State(initialValue: sheets?.isEmpty == true)
     }
 
     var body: some View {
@@ -68,23 +76,37 @@ struct PlanningImportView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .onAppear {
-            if received.isEmpty { return }
-            enqueue(received.map { PlanningImportSource.image($0) })
-            received = []
+            if isUnreadable {
+                isUnreadable = false
+                failSheet()
+            } else if !receivedSheets.isEmpty {
+                open(receivedSheets)
+                receivedSheets = []
+            } else if !received.isEmpty {
+                enqueue(received.map { PlanningImportSource.image($0) })
+                received = []
+            }
         }
         .onChange(of: startText) { (_: String, _: String) in recheckEdit() }
         .onChange(of: endText) { (_: String, _: String) in recheckEdit() }
-        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.image, .pdf]) { result in
+        .fileImporter(isPresented: $showsFiles, allowedContentTypes: PlanningImportFile.types) { result in
             do {
                 let url = try result.get()
                 let hasAccess = url.startAccessingSecurityScopedResource()
                 defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
                 let data: Data = try Data(contentsOf: url, options: .mappedIfSafe)
-                enqueue(PlanningImportQueue.images(from: data).map { PlanningImportSource.image($0) })
+                switch PlanningImportFile.read(data, fileExtension: url.pathExtension) {
+                case .pages(let pages): enqueue(pages.map { PlanningImportSource.image($0) })
+                case .sheets(let sheets): open(sheets)
+                case .text(let text):
+                    fileText = text
+                    showsFileText = true
+                }
             } catch {
                 failImage()
             }
         }
+        .navigationDestination(isPresented: $showsFileText) { EchShareImportView(received: fileText) }
         .onChange(of: model.isTimetable) { (_: Bool, isTimetable: Bool) in
             if isTimetable { showsTimetable = true }
         }
@@ -168,7 +190,7 @@ struct PlanningImportView: View {
             }
         case .loading:
             EmptyView()
-        case .result where model.needsLineSelection:
+        case .result where model.needsLineSelection || model.needsPerson:
             EmptyView()
         case .result:
             PLTActionBar {
@@ -259,6 +281,7 @@ struct PlanningImportView: View {
         }
         .disabled(isLoadingSource)
         if modules.isActive("planning_text") { pasteCard }
+        SavedCodesSection()
         if isLatePlanningOn { FactsReader { facts in LatePlanningCard(facts: facts) } }
     }
 
@@ -331,7 +354,7 @@ struct PlanningImportView: View {
     private var review: some View {
         reviewHead
         if model.needsLineSelection, let names = model.parse?.rowNames { personPicker(names) }
-        MessagePeoplePicker(people: model.messagePeople) { (name: String) in
+        MessagePeoplePicker(people: model.messagePeople, showsTitle: !model.needsPerson) { (name: String) in
             editingID = nil
             model.choosePerson(name)
         }
@@ -351,7 +374,7 @@ struct PlanningImportView: View {
     private var reviewHead: some View {
         let pending: Int = model.pendingCount
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            if model.needsLineSelection {
+            if model.needsLineSelection || model.needsPerson {
                 PLTHeroFigure("Tu es qui ?").foregroundStyle(palette.textPrimary)
             } else {
                 PLTHeroFigure("\(model.drafts.count)", suffix: model.drafts.count > 1 ? "créneaux" : "créneau")
@@ -555,8 +578,28 @@ struct PlanningImportView: View {
     }
 
     private var nextPhotoButton: some View {
-        Button(queue.count > 1 ? "Photo suivante (\(queue.count) restantes)" : "Photo suivante") { readNext() }
+        Button(queue.count > 1 ? "\(nextTitle) (\(queue.count) restantes)" : nextTitle) { readNext() }
             .disabled(isLoadingSource)
+    }
+
+    private var nextTitle: String {
+        if case .sheet = queue.first { return "Feuille suivante" }
+        return "Photo suivante"
+    }
+
+    /// Un classeur garde souvent des mois de plannings : seules les feuilles à venir sont proposées, dans l'ordre.
+    private func open(_ sheets: [SpreadsheetSheet]) {
+        if isLoadingSource { return }
+        isLoadingSource = true
+        let names: [String] = PlanningImportModel.parseNames(profileNames)
+        let calendar: Calendar = PlanningSupport.calendar
+        Task { @MainActor in
+            let found: [SpreadsheetSheet] = await Task.detached(priority: .userInitiated) {
+                return SpreadsheetPlanning.useful(sheets, names: names, now: Date(), calendar: calendar)
+            }.value
+            isLoadingSource = false
+            if found.isEmpty { failSheet() } else { enqueue(found.map { PlanningImportSource.sheet($0) }) }
+        }
     }
 
     private func enqueue(_ sources: [PlanningImportSource]) {
@@ -568,6 +611,10 @@ struct PlanningImportView: View {
         if queue.isEmpty || isLoadingSource { return }
         editingID = nil
         let source: PlanningImportSource = queue.removeFirst()
+        if case .sheet(let sheet) = source {
+            model.start(sheet: sheet, names: PlanningImportModel.parseNames(profileNames))
+            return
+        }
         isLoadingSource = true
         Task { @MainActor in
             let image: UIImage? = await source.load()
@@ -578,6 +625,10 @@ struct PlanningImportView: View {
                 failImage()
             }
         }
+    }
+
+    private func failSheet() {
+        model.failWith(title: "Aucun planning dans ce fichier", message: "Rien n'a été enregistré.")
     }
 
     private func failImage() {

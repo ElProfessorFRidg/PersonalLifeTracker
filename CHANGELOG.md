@@ -56,6 +56,10 @@
 - Premier lancement : retour en arrière partout, la question d'iOS s'ouvre directement au bouton, sans texte à chercher.
 - Rappels : activer un rappel demande l'autorisation tout de suite, au bon moment.
 - Contrat, objectifs d'épargne, frais, examens et créneaux se modifient au lieu de se recréer. La date de paie se choisit avant d'enregistrer.
+- Planning Excel (.xlsx) ou tableau .csv : ouvert directement avec l'app ou depuis Fichiers. Toutes les feuilles à venir se relisent l'une après l'autre, les semaines passées sont laissées de côté.
+- Import de planning : week-end seul (deux jours), créneaux en rangées avec les prénoms dans les cases, noms en colonnes, « Début » et « Fin » dans deux colonnes, mois entier.
+- Codes d'horaires (« M », « S1 », « Matin ») : lus dans la légende, sinon tu donnes leurs heures une fois et l'app les retient.
+- Fichier de toute l'équipe sans nom reconnu : « Tu es qui ? », jamais les heures d'un collègue. « 8,5-12 » et « 13.30-20 » sont lus juste.
 
 ## 0.2.0
 - Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.

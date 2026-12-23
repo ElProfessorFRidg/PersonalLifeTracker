@@ -113,7 +113,7 @@ struct MainTabView: View {
                 if phase != .active { AppEntry.refreshShortcuts(isRunning: !running.isEmpty) }
             }
             .sheet(isPresented: $entry.showsImport, onDismiss: { selection = .planning }) {
-                SharedPlanningSheet(pages: entry.pages, text: entry.text)
+                SharedPlanningSheet(pages: entry.pages, sheets: entry.sheets, text: entry.text)
             }
             .sheet(item: $entry.openedModule) { (module: OpenedModule) in
                 OpenedModuleSheet(moduleID: module.id)
@@ -185,6 +185,7 @@ private struct OpenedModuleSheet: View {
 private struct SharedPlanningSheet: View {
     @Environment(\.dismiss) private var dismiss
     let pages: [UIImage]
+    let sheets: [SpreadsheetSheet]?
     let text: String?
 
     var body: some View {
@@ -193,7 +194,7 @@ private struct SharedPlanningSheet: View {
                 if let text = text {
                     EchShareImportView(received: text)
                 } else {
-                    PlanningImportView(pages: pages)
+                    PlanningImportView(pages: pages, sheets: sheets)
                 }
             }
             .toolbar {

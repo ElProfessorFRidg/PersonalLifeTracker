@@ -2,16 +2,50 @@ import PDFKit
 import PhotosUI
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
+
+extension UTType {
+    static let excelSheet: UTType = UTType("org.openxmlformats.spreadsheetml.sheet") ?? UTType(filenameExtension: "xlsx") ?? .spreadsheet
+    static let calendarFile: UTType = UTType(filenameExtension: "ics") ?? .calendarEvent
+}
+
+/// Ce que contient un fichier reçu ou choisi : des pages à lire, des feuilles de calcul, ou du texte.
+enum PlanningImportFile {
+    case pages([UIImage])
+    case sheets([SpreadsheetSheet])
+    case text(String)
+
+    static let types: [UTType] = [.image, .pdf, .excelSheet, .commaSeparatedText, .tabSeparatedText, .calendarFile, .calendarEvent]
+
+    static func read(_ data: Data, fileExtension: String) -> PlanningImportFile {
+        switch fileExtension.lowercased() {
+        case "xlsx", "xlsm":
+            return .sheets(SpreadsheetReader.sheets(data))
+        case "csv", "tsv", "ics", "txt":
+            let text: String = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) ?? ""
+            if text.contains("BEGIN:VCALENDAR") { return .text(text) }
+            let sheet: SpreadsheetSheet = SpreadsheetSheet(csv: text)
+            let names: [String] = PlanningImportModel.parseNames(UserDefaults.standard.string(forKey: "plt.planning.profileNames") ?? "")
+            let isTeam: Bool = SpreadsheetPlanning.isTeamTable(sheet, names: names, now: Date(), calendar: PlanningSupport.calendar)
+            return isTeam ? .sheets([sheet]) : .text(text)
+        default:
+            return .pages(PlanningImportQueue.images(from: data))
+        }
+    }
+}
 
 /// Ce qui reste à lire quand tu importes plusieurs photos ou pages d'un coup.
 enum PlanningImportSource {
     case photo(PhotosPickerItem)
     case image(UIImage)
+    case sheet(SpreadsheetSheet)
 
     func load() async -> UIImage? {
         switch self {
         case .image(let image):
             return image
+        case .sheet:
+            return nil
         case .photo(let item):
             guard let data = try? await item.loadTransferable(type: Data.self) else { return nil }
             return UIImage(data: data)

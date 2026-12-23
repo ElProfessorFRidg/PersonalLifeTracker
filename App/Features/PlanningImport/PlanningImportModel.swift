@@ -16,6 +16,8 @@ struct PlanningShiftDraft: Identifiable, Equatable {
     /// "C'est bon" tapé (créneau moyen) ou créneau corrigé à la main.
     var isResolved: Bool
     var wasEdited: Bool
+    /// Case qui contenait un code (« M ») sans heures connues.
+    var code: String? = nil
 
     var level: ScheduleConfidenceLevel {
         if wasEdited { return .high }
@@ -79,6 +81,10 @@ final class PlanningImportModel {
     private(set) var weekOffset: Int = 0
 
     private var lines: [OCRTextLine] = []
+    /// Codes dont tu viens de donner les heures, retenus à l'enregistrement.
+    @ObservationIgnored private var taughtCodes: [String: [ShiftTimeRange]] = [:]
+    /// Lu dans une feuille de calcul, pas sur une photo.
+    private var isSheet: Bool = false
     private var names: [String] = []
     private var readTask: Task<Void, Never>? = nil
 
@@ -101,6 +107,7 @@ final class PlanningImportModel {
         messagePeople = []
         pickedPerson = nil
         self.image = image
+        isSheet = false
         self.names = names
         self.notice = notice
         self.errorMessage = nil
@@ -209,6 +216,34 @@ final class PlanningImportModel {
         phase = .result
     }
 
+    /// Feuille Excel ou tableau : le texte est déjà là, rien à reconnaître.
+    func start(sheet: SpreadsheetSheet, names: [String], person: String? = nil) {
+        reset()
+        let calendar: Calendar = PlanningSupport.calendar
+        let mine: [String] = names + [person].compactMap { $0 }
+        self.names = mine
+        lines = SpreadsheetPlanning.lines(sheet)
+        isSheet = true
+        guard case .list(let list) = SpreadsheetPlanning.read(sheet, names: mine, now: Date(), calendar: calendar, codes: knownCodes) else {
+            rebuild()
+            return
+        }
+        messagePeople = list.people
+        pickedPerson = person == nil ? nil : mine.joined(separator: ", ")
+        rereadMessage = { [weak self] (name: String) in self?.start(sheet: sheet, names: names, person: name) }
+        drafts = list.events.map { (event: EchImported) -> PlanningShiftDraft in
+            let day: Date = calendar.startOfDay(for: event.start)
+            let from: DateComponents = calendar.dateComponents([.hour, .minute], from: event.start)
+            let to: DateComponents = calendar.dateComponents([.hour, .minute], from: event.end)
+            let start: Int = (from.hour ?? 0) * 60 + (from.minute ?? 0)
+            let end: Int = (to.hour ?? 0) * 60 + (to.minute ?? 0)
+            return PlanningShiftDraft(id: UUID(), day: day, startMinutes: start, endMinutes: end > start ? end : end + 1440, confidence: 1,
+                                      reason: nil, isResolved: false, wasEdited: false)
+        }
+        lineConfirmed = true
+        phase = .result
+    }
+
     func choosePerson(_ name: String) { rereadMessage?(name) }
 
     func cancelReading() {
@@ -230,6 +265,10 @@ final class PlanningImportModel {
         parse = nil
         drafts = []
         lines = []
+        isSheet = false
+        isTimetable = false
+        payslip = nil
+        contract = nil
         forcedRow = nil
         weekOffset = 0
         lineConfirmed = false
@@ -248,12 +287,21 @@ final class PlanningImportModel {
     }
 
     private func rebuild() {
-        let options = ScheduleParseOptions(names: names,
+        var options = ScheduleParseOptions(names: names,
                                            referenceDate: Date(),
                                            calendar: Calendar.current,
                                            forcedRowIndex: forcedRow,
                                            guessedWeekOffset: weekOffset)
-        let result = ScheduleReader.read(lines: lines, options: options)
+        options.codes = knownCodes
+        var result = ScheduleReader.read(lines: lines, options: options)
+        if isSheet {
+            // Un total ou un titre à côté du tableau : normal dans une feuille de calcul.
+            result.warnings.removeAll { $0 == ScheduleTextParser.strayTextWarning }
+            if result.failure == .noText || result.failure == .noHeader {
+                failWith(title: "Aucun planning dans cette feuille", message: "Rien n'a été enregistré.")
+                return
+            }
+        }
         parse = result
         switch result.failure {
         case .some(.noText):
@@ -280,14 +328,17 @@ final class PlanningImportModel {
                                            wasEdited: false))
         }
         for cell in result.unreadable {
+            let code: String? = ShiftCodes.key(cell.rawText)
             list.append(PlanningShiftDraft(id: UUID(),
                                            day: cell.day,
                                            startMinutes: nil,
                                            endMinutes: nil,
                                            confidence: 0,
-                                           reason: "Je n'ai pas réussi à lire « \(cell.rawText) ». Saisis les heures ou retire ce jour.",
+                                           reason: code == nil ? "Je n'ai pas réussi à lire « \(cell.rawText) ». Saisis les heures ou retire ce jour."
+                                               : "Quelles heures pour « \(cell.rawText) » ?",
                                            isResolved: false,
-                                           wasEdited: false))
+                                           wasEdited: false,
+                                           code: code))
         }
         list.sort { a, b in
             if a.day != b.day { return a.day < b.day }
@@ -339,6 +390,9 @@ final class PlanningImportModel {
         return drafts.filter { $0.needsAttention }.count
     }
 
+    /// Fichier de toute l'équipe : rien à montrer tant que tu n'as pas dit qui tu es.
+    var needsPerson: Bool { return drafts.isEmpty && !messagePeople.isEmpty }
+
     var needsLineSelection: Bool {
         guard let result = parse else { return false }
         return result.chosenRowIndex == nil
@@ -376,14 +430,31 @@ final class PlanningImportModel {
         return start == end ? "Le début et la fin sont identiques." : nil
     }
 
+    private var knownCodes: [String: [ShiftTimeRange]] {
+        return ShiftCodes.saved().merging(taughtCodes) { (_, taught) in taught }
+    }
+
+    /// Les heures d'un code valent pour tous les jours qui portent le même.
+    private func teach(_ code: String, start: Int, end: Int) {
+        taughtCodes[code] = [ShiftTimeRange(startMinutes: start, endMinutes: end, crossesMidnight: end > 1440)]
+        for index in drafts.indices where drafts[index].code == code && !drafts[index].hasTimes {
+            drafts[index].startMinutes = start
+            drafts[index].endMinutes = end
+            drafts[index].confidence = 1.0
+            drafts[index].reason = nil
+        }
+    }
+
     /// Applique une correction d'heures. Renvoie un message d'erreur si le texte n'est pas une heure.
     func applyEdit(id: UUID, startText: String, endText: String) -> String? {
         guard let index = drafts.firstIndex(where: { $0.id == id }) else { return nil }
         if let issue = PlanningImportModel.editIssue(startText: startText, endText: endText) { return issue }
         guard let start = ScheduleTextParser.typedClock(startText),
               let end = ScheduleTextParser.typedClock(endText) else { return nil }
+        let isFirstTime: Bool = !drafts[index].hasTimes
         drafts[index].startMinutes = start
         drafts[index].endMinutes = end > start ? end : end + 1440
+        if isFirstTime, let code = drafts[index].code { teach(code, start: start, end: end > start ? end : end + 1440) }
         drafts[index].confidence = 1.0
         drafts[index].reason = nil
         drafts[index].isResolved = true
@@ -443,6 +514,8 @@ final class PlanningImportModel {
             for shift in replaced { context.delete(shift) }
             try context.save()
             errorMessage = nil
+            if !taughtCodes.isEmpty { ShiftCodes.save(knownCodes) }
+            taughtCodes = [:]
             let confirmed: Int = PlannedConfirmation().confirmPast(in: context, base: AppSettings().calculationBase)
             if inserted.contains(where: { $0.start > Date() }) { LatePlanningReminderStore.noteImport() }
             phase = .saved(count: inserted.count, skipped: skipped, confirmed: confirmed)

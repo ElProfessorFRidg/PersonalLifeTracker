@@ -6,15 +6,22 @@ import Foundation
 
 enum ScheduleReader {
 
-    static func read(lines: [OCRTextLine], options: ScheduleParseOptions) -> ScheduleParseResult {
+    static func read(lines: [OCRTextLine], options given: ScheduleParseOptions) -> ScheduleParseResult {
         let clean: [OCRTextLine] = ScheduleLineCleaner.clean(lines)
         if clean.isEmpty { return ScheduleParseResult.failed(.noText) }
+        var options: ScheduleParseOptions = given
+        options.legend = ShiftCodes.legend(lines).merging(ShiftCodes.legend(clean)) { (raw, _) in raw }
         let level: [OCRTextLine] = ScheduleTextParser.straightened(clean)
         if let month = ScheduleMonthReader.read(level, options: options) { return month }
+        if let slots = ScheduleSlotReader.read(level, options: options) { return slots }
         let table: ScheduleParseResult = readTables(clean, level: level, options: options)
         let isSettled: Bool = table.failure == nil && !(table.shifts.isEmpty && table.restDays.isEmpty && table.unreadable.isEmpty)
         if isSettled || options.forcedRowIndex != nil || table.needsLineChoice { return table }
-        if let list = ScheduleListReader.read(level, options: options) { return list }
+        if let list = ScheduleListReader.read(level, options: options) {
+            // Tableau d'équipe dont ta ligne n'est pas connue : un créneau isolé serait celui d'un collègue.
+            let isTeam: Bool = table.failure == .nameNotFound && table.rowNames.count >= 2
+            if !isTeam || Set(list.shifts.map { $0.day }).count >= 3 { return list }
+        }
         return table
     }
 

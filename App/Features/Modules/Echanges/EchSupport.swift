@@ -75,6 +75,8 @@ enum EchAvailabilityReader {
 /// Coller et ouvrir un fichier, côte à côte. Rend le texte lu, nil si le fichier est illisible ou trop gros.
 struct EchPasteBar: View {
     @State private var showsFiles: Bool = false
+    /// Classeur Excel ou tableau d'équipe : proposé seulement là où il se lit.
+    var onSheets: (([SpreadsheetSheet]) -> Void)? = nil
     let onText: (String?) -> Void
 
     var body: some View {
@@ -87,7 +89,8 @@ struct EchPasteBar: View {
             Button("Ouvrir un fichier") { showsFiles = true }
                 .buttonStyle(.pltSecondary)
         }
-        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.plainText, .commaSeparatedText, .calendarEvent]) { result in
+        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.plainText, .commaSeparatedText, .calendarEvent]
+                      + (onSheets == nil ? [] : [.excelSheet])) { result in
             open(result)
         }
     }
@@ -96,6 +99,11 @@ struct EchPasteBar: View {
         guard let url = try? result.get() else { return }
         let access: Bool = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
+        if let onSheets = onSheets, let data = try? Data(contentsOf: url), data.count <= 20_000_000,
+           case .sheets(let sheets) = PlanningImportFile.read(data, fileExtension: url.pathExtension) {
+            onSheets(sheets)
+            return
+        }
         guard let data = try? Data(contentsOf: url), data.count <= 1_000_000,
               let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
             onText(nil)

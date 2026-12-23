@@ -17,6 +17,7 @@
 				<string>com.adobe.pdf</string>
 				<string>com.apple.ical.ics</string>
 				<string>public.comma-separated-values-text</string>
+				<string>org.openxmlformats.spreadsheetml.sheet</string>
 			</array>
 		</dict>
 	</array>

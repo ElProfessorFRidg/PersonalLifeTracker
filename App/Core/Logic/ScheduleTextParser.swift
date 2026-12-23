@@ -181,6 +181,10 @@ struct ScheduleParseOptions {
     var forcedRowIndex: Int?
     /// Décalage en semaines, utilisé seulement quand les dates ne sont pas sur la photo.
     var guessedWeekOffset: Int
+    /// Heures des codes déjà connus (« M », « S1 ») ; la légende de la page passe avant.
+    var codes: [String: [ShiftTimeRange]] = [:]
+    /// Codes expliqués sur la page elle-même.
+    var legend: [String: [ShiftTimeRange]] = [:]
 
     init(names: [String],
          referenceDate: Date,
@@ -196,6 +200,7 @@ struct ScheduleParseOptions {
 }
 
 enum ScheduleTextParser {
+    static let strayTextWarning: String = "Du texte hors des colonnes a été ignoré."
 
     // MARK: - Texte
 
@@ -252,7 +257,7 @@ enum ScheduleTextParser {
     }
 
     /// Lit une heure à partir de `start` : "9", "9h", "9h30", "09:00", "16:30". Renvoie les minutes depuis minuit.
-    private static func parseTime(_ c: [Character], _ start: Int) -> (minutes: Int, next: Int)? {
+    private static func parseTime(_ c: [Character], _ start: Int, allowsFraction: Bool = false) -> (minutes: Int, next: Int)? {
         var i = start
         var hour = 0
         var hourDigits = 0
@@ -274,10 +279,24 @@ enum ScheduleTextParser {
             } else if isColon {
                 return nil
             }
+        } else if allowsFraction, let fraction = parseFraction(c, i) {
+            minute = fraction.minutes
+            i = fraction.next
         }
         if hour > 24 || minute > 59 { return nil }
         if hour == 24 && minute > 0 { return nil }
         return (hour * 60 + minute, i)
+    }
+
+    /// « 13.30 » et « 8,5 » : des minutes d'horloge, ou des quarts d'heure écrits en décimal (,25 ,5 ,75).
+    private static func parseFraction(_ c: [Character], _ dot: Int) -> (minutes: Int, next: Int)? {
+        guard dot < c.count, c[dot] == "." || c[dot] == "," else { return nil }
+        var digits: String = ""
+        var i: Int = dot + 1
+        while i < c.count, digitValue(c[i]) != nil { digits.append(c[i]); i += 1 }
+        let known: [String: Int] = ["00": 0, "15": 15, "30": 30, "45": 45, "5": 30, "25": 15, "50": 30, "75": 45]
+        guard let minutes = known[digits], i >= c.count || (c[i] != "." && c[i] != ",") else { return nil }
+        return (minutes, i)
     }
 
     private static func skipSpaces(_ c: [Character], _ from: Int) -> Int {
@@ -296,7 +315,7 @@ enum ScheduleTextParser {
                 i += 1
                 continue
             }
-            guard let t1 = parseTime(c, i) else {
+            guard let t1 = parseTime(c, i, allowsFraction: true) else {
                 while i < c.count, digitValue(c[i]) != nil { i += 1 }
                 continue
             }
@@ -314,7 +333,7 @@ enum ScheduleTextParser {
                 continue
             }
             j = skipSpaces(c, j)
-            guard j < c.count, let t2 = parseTime(c, j) else {
+            guard j < c.count, let t2 = parseTime(c, j, allowsFraction: true) else {
                 i = max(t1.next, i + 1)
                 continue
             }
@@ -1047,7 +1066,9 @@ enum ScheduleTextParser {
         }
         let dated = isTransposed ? nil : dateColumns(clusters, near: near, calendar: calendar)
         let usesDates = (dated?.columns.count ?? 0) >= max(3, bestTokens.count)
-        guard let headerIndex = usesDates ? dated?.index : bestIndex, usesDates || bestTokens.count >= 3 else { return nil }
+        // Deux jours suffisent (week-end) s'ils sont écrits en toutes lettres ; le tableau doit alors avoir au moins deux noms.
+        let isPair: Bool = !usesDates && bestTokens.count == 2 && bestTokens.allSatisfy { $0.header.weekdays.count == 1 && tokens($0.line.text).first.map { $0.count >= 3 } == true }
+        guard let headerIndex = usesDates ? dated?.index : bestIndex, usesDates || bestTokens.count >= 3 || isPair else { return nil }
 
         let sortedTokens = bestTokens.sorted { $0.line.midX < $1.line.midX }
         var columns: [GridColumn] = []
@@ -1181,6 +1202,7 @@ enum ScheduleTextParser {
                                     lines: cluster.lines, totalMinutes: total))
             }
         }
+        if isPair && (rows.count < 2 || rows.contains { $0.name.isEmpty || !parseRanges(in: $0.name).isEmpty }) { return nil }
         if rows.isEmpty && !isTransposed {
             // Semaine d'une seule personne : des colonnes de jours, aucun nom à gauche.
             var own = GridRow(name: "", cells: [:], lastY: headerY, lines: [], totalMinutes: nil)
@@ -1284,7 +1306,13 @@ enum ScheduleTextParser {
         } else if normalGrid == nil {
             chosenGrid = flippedGrid
         }
-        guard let grid = chosenGrid else { return ScheduleParseResult.failed(.noHeader) }
+        guard var grid = chosenGrid else { return ScheduleParseResult.failed(.noHeader) }
+        // « M1 | 6h-14h » sous le tableau explique un code, ce n'est pas une personne.
+        let legend: [String: [ShiftTimeRange]] = options.legend
+        if !legend.isEmpty {
+            let used: Set<String> = Set(grid.rows.flatMap { $0.cells.values.flatMap { $0 } }.compactMap { ShiftCodes.key($0.text) })
+            grid.rows.removeAll { (row: GridRow) -> Bool in ShiftCodes.key(row.name).map { legend[$0] != nil && used.contains($0) } ?? false }
+        }
 
         var result = ScheduleParseResult()
         result.rowNames = grid.rows.map { $0.name }
@@ -1377,11 +1405,13 @@ enum ScheduleTextParser {
         if headerMismatch {
             result.warnings.append("Un numéro de jour de l'en-tête ne colle pas avec son jour de la semaine.")
         }
-        if grid.layoutUncertain {
+        // Un mois entier repasse par lundi : des dates qui se suivent n'ont rien d'inhabituel.
+        let isChronological: Bool = !guessed && zip(columnDates, columnDates.dropFirst()).allSatisfy { $0.0 < $0.1 }
+        if grid.layoutUncertain && !isChronological {
             result.warnings.append("Les jours de l'en-tête sont dans un ordre inhabituel.")
         }
         if grid.strayCount > 0 {
-            result.warnings.append("Du texte hors des colonnes a été ignoré.")
+            result.warnings.append(strayTextWarning)
         }
 
         guard let rowIndex = chosen else {
@@ -1415,6 +1445,7 @@ enum ScheduleTextParser {
         let splitDayColumns = !grid.isTransposed && (hasHalfDayColumns(grid)
             || clean.lazy.filter { tokens($0.text).joined(separator: " ") == "matin" }.prefix(2).count == 2
             && clean.contains { tokens($0.text).joined(separator: " ") == "apres midi" })
+        let codes: [String: [ShiftTimeRange]] = options.codes.merging(legend) { (_, printed) in printed }
         for (k, column) in grid.columns.enumerated() {
             let day = columnDates[k]
             let cellLines: [OCRTextLine] = (row.cells[k] ?? []).sorted { a, b in
@@ -1433,7 +1464,8 @@ enum ScheduleTextParser {
             let unreadableBefore = result.unreadable.count
             for group in groups {
                 let text = group.map { $0.text }.joined(separator: " ")
-                let content = parseCell(text)
+                var content = parseCell(text)
+                if content == .unreadable, let ranges = ShiftCodes.key(text).flatMap({ codes[$0] }) { content = .shifts(ranges) }
                 let ocrConfidence = group.map { $0.confidence }.min() ?? 1.0
                 var maxOffset = 0.0
                 for line in group {
