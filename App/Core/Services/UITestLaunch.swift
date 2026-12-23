@@ -39,6 +39,7 @@ enum UITestLaunch {
         switch name {
         case "fonctionnalites": return AnyView(FonctionnalitesView())
         case "reglages": return AnyView(ReglagesView())
+        case "icone_app": return AnyView(IconeAppView())
         case "sessions": return AnyView(SessionsView())
         case "session_ajout": return AnyView(SessionAjoutView())
         case "accueil": return AnyView(AccueilView(onReviewPlaces: {}))

@@ -23,6 +23,7 @@ struct ReglagesView: View {
     @State private var showResetConfirm: Bool = false
     @State private var exportURL: URL? = nil
     @State private var dataError: String? = nil
+    @State private var appIcon: AppIconChoice = AppIconSwitcher.current
 
     var body: some View {
         PLTHeroScreen(title: "Réglages", hero: {
@@ -42,6 +43,7 @@ struct ReglagesView: View {
         .onAppear {
             capabilities.refresh()
             prepareExport()
+            appIcon = AppIconSwitcher.current
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active { capabilities.refresh() }
@@ -62,7 +64,7 @@ struct ReglagesView: View {
             .presentationDetents([.medium, .large])
         }
         .confirmationDialog("Remettre les réglages d'origine ?", isPresented: $showResetConfirm, titleVisibility: .visible) {
-            Button("Réinitialiser les réglages", role: .destructive) { settings.resetToDefaults() }
+            Button("Réinitialiser les réglages", role: .destructive) { resetSettings() }
             Button("Annuler", role: .cancel) {}
         } message: {
             Text("Tes lieux et tes sessions ne bougent pas.")
@@ -233,6 +235,26 @@ struct ReglagesView: View {
                     .font(.body)
                     .frame(minHeight: 44)
             }
+            if AppIconSwitcher.isSupported {
+                PLTListGroup {
+                    NavigationLink {
+                        IconeAppView()
+                    } label: {
+                        PLTRow(appIcon: appIcon.previewName, title: "Icône de l'app", value: appIcon.title,
+                               showsChevron: true, showsSeparator: false)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// L'icône fait partie de l'apparence : elle revient aussi à celle d'origine.
+    private func resetSettings() {
+        settings.resetToDefaults()
+        Task { @MainActor in
+            try? await AppIconSwitcher.apply(.origine)
+            appIcon = AppIconSwitcher.current
         }
     }
 

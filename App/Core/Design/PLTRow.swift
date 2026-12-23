@@ -7,6 +7,8 @@ struct PLTRow: View {
     @Environment(\.pltDensity) private var density
 
     let symbol: String?
+    /// Aperçu d'icône d'app (nom d'image) à la place du pictogramme.
+    let appIcon: String?
     let tone: PLTTone
     let title: String
     let subtitle: String?
@@ -18,6 +20,7 @@ struct PLTRow: View {
     let action: (() -> Void)?
 
     init(symbol: String? = nil,
+         appIcon: String? = nil,
          tone: PLTTone = .accent,
          title: String,
          subtitle: String? = nil,
@@ -27,6 +30,7 @@ struct PLTRow: View {
          isValuePlaceholder: Bool = false,
          action: (() -> Void)? = nil) {
         self.symbol = symbol
+        self.appIcon = appIcon
         self.tone = tone
         self.title = title
         self.subtitle = subtitle
@@ -69,7 +73,9 @@ struct PLTRow: View {
     private var rowContent: some View {
         let vertical: CGFloat = density == .compact ? Theme.Spacing.xs : Theme.Spacing.s
         return HStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
-            if isActivity {
+            if let appIcon = appIcon {
+                AppIconThumbnail(name: appIcon, side: 36)
+            } else if isActivity {
                 rowSymbol(symbol ?? "circle.fill", ink: tone.color(palette), fill: tone.soft(palette))
             } else if let symbol = symbol {
                 rowSymbol(symbol, ink: tone.color(palette), fill: tone == .danger ? palette.dangerSoft : palette.fill)

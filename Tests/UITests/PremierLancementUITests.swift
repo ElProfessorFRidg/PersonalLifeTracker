@@ -109,4 +109,37 @@ final class PremierLancementUITests: XCTestCase {
         reopen(app, "relance")
         XCTAssertTrue(app.tabBars.firstMatch.isHittable)
     }
+
+    /// L'icône choisie est bien donnée à iOS : elle reste choisie après une relance, puis celle d'origine revient.
+    func testChangingTheAppIcon() {
+        let app: XCUIApplication = start(["-plt.uitest.screen", "icone_app"])
+        XCTAssertTrue(app.buttons["D'origine"].waitForExistence(timeout: 20), "l'écran des icônes ne s'affiche pas")
+        XCTAssertTrue(app.buttons["D'origine"].isSelected)
+        choose("Hibou", in: app)
+        app.terminate()
+        app.launch()
+        waitSelected(app.buttons["Hibou"], "l'icône ne tient pas après la relance")
+        picture("icone-hibou")
+        choose("D'origine", in: app)
+    }
+
+    /// iOS annonce le changement dans une fenêtre, posée par l'app ou par l'écran d'accueil selon la version.
+    private func choose(_ title: String, in app: XCUIApplication) {
+        app.buttons[title].tap()
+        for _ in 0..<10 {
+            if let alert = [app, springboard].map({ $0.alerts.firstMatch }).first(where: { $0.exists }) {
+                picture("icone-annonce")
+                alert.buttons.firstMatch.tap()
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        waitSelected(app.buttons[title], "l'icône « \(title) » n'est pas mise")
+        XCTAssertFalse(app.staticTexts["L'icône n'a pas changé"].exists, "iOS a refusé l'icône « \(title) »")
+    }
+
+    private func waitSelected(_ button: XCUIElement, _ message: String) {
+        let selected: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND isSelected == true"), object: button)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 15), .completed, message)
+    }
 }
