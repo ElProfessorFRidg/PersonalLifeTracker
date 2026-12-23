@@ -55,6 +55,8 @@ final class ClassDayRulesTests: XCTestCase {
         XCTAssertEqual(planned.first?.start, nov16(8, 0))
         XCTAssertEqual(planned.first?.end, nov16(17, 0))
         XCTAssertEqual(planned.last, work)
+        let again: [ShiftFact] = ClassDayRules.planned([work], classes: classes, from: midnight, calendar: calendar)
+        XCTAssertEqual(planned.first?.id, again.first?.id)
         XCTAssertEqual(DaySummary.plannedEnd(sessionStart: nov16(7, 55), activity: .education, shifts: planned), nov16(17, 0))
     }
 }

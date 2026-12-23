@@ -76,7 +76,7 @@ enum QuotidienModules: ModuleGroup {
         let defaults: UserDefaults = UserDefaults.standard
         let threshold: Int = (defaults.object(forKey: DayAssistantView.thresholdKey) as? Int) ?? 30
         let accepted: Set<String> = DayAssistantView.accepted(defaults.string(forKey: DayAssistantView.normalKey) ?? "")
-        let odd: [QuoDayFact] = QuoDayStory.unusual(day: now, facts: facts, thresholdMinutes: threshold, now: now, calendar: calendar)
+        let odd: [QuoDayFact] = QuoDayStory.unusual(day: now, facts: facts.withTrackedClassDay(now, calendar: calendar), thresholdMinutes: threshold, now: now, calendar: calendar)
             .filter { !accepted.contains($0.id) }
         guard let first = odd.first else { return nil }
         let more: String = odd.count > 1 ? " Et \(odd.count - 1) autre\(odd.count > 2 ? "s" : "")." : ""

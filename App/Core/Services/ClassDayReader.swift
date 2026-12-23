@@ -16,13 +16,13 @@ enum ClassDayReader {
     }
 
     /// Le planning avec les journées de cours, pour savoir quand une présence doit finir.
-    static func planned(facts: AppFacts, from: Date, days: Int, calendar: Calendar) -> [ShiftFact] {
+    nonisolated static func planned(facts: AppFacts, from: Date, days: Int, calendar: Calendar) -> [ShiftFact] {
         let start: Date = calendar.startOfDay(for: from)
         return ClassDayRules.planned(facts.shifts, classes: classes(facts: facts, from: start, days: days, calendar: calendar),
                                      from: start, calendar: calendar)
     }
 
-    static func classes(facts: AppFacts, from: Date, days: Int, calendar: Calendar) -> [ClassSlot] {
+    nonisolated static func classes(facts: AppFacts, from: Date, days: Int, calendar: Calendar) -> [ClassSlot] {
         let active: Set<String> = Set(EcoleModules.ids.filter { ModuleFlag.isEnabled($0) })
         return EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active, from: from, days: days, calendar: calendar)
     }
@@ -30,11 +30,22 @@ enum ClassDayReader {
 
 extension AppFacts {
     /// Au lycée, la fin prévue est celle du dernier cours : le planning reçoit les journées de cours avant de la chercher.
-    @MainActor
     func withClassDays(calendar: Calendar) -> AppFacts {
         guard let session = running, session.activity == .education else { return self }
         var result: AppFacts = self
         result.shifts = ClassDayReader.planned(facts: self, from: session.start, days: 1, calendar: calendar)
+        return result
+    }
+
+    /// Pour dire « rien de noté » : les cours ne comptent que si un lieu de cours est suivi.
+    func withTrackedClassDay(_ day: Date, calendar: Calendar) -> AppFacts {
+        return places.contains(where: { $0.type == .cours }) ? withClassDays(from: day, days: 1, calendar: calendar) : self
+    }
+
+    /// Le planning avec les journées de cours à partir d'un jour : brief, liste avant de partir, résumé de la journée.
+    func withClassDays(from day: Date, days: Int, calendar: Calendar) -> AppFacts {
+        var result: AppFacts = self
+        result.shifts = ClassDayReader.planned(facts: self, from: day, days: days, calendar: calendar)
         return result
     }
 }

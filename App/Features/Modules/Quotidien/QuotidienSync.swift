@@ -55,14 +55,14 @@ enum QuotidienReminders {
         guard ModuleFlag.isEnabled(id) else { return [] }
         switch id {
         case "morning_brief":
-            return QuoBriefRules.reminders(facts: facts, settings: QuoStores.brief.load(defaultValue: QuoBriefSettings()),
+            return QuoBriefRules.reminders(facts: facts.withClassDays(from: now, days: 8, calendar: calendar), settings: QuoStores.brief.load(defaultValue: QuoBriefSettings()),
                                            now: now, calendar: calendar)
         case "end_of_day_countdown":
             guard let s = facts.running, let end = QuoCountdownRules.expectedEnd(for: s, facts: facts.withClassDays(calendar: calendar), calendar: calendar) else { return [] }
             return QuoCountdownRules.reminders(end: end.date, enabled: QuoStores.countdownThresholds(), now: now)
         case "departure_checklist":
             return QuoChecklistRules.reminders(list: QuoStores.checklist.load(defaultValue: QuoChecklist()),
-                                               facts: facts, now: now, calendar: calendar)
+                                               facts: facts.withClassDays(from: now, days: 8, calendar: calendar), now: now, calendar: calendar)
         case "badge_reminder":
             return badgeReminders(facts: facts)
         case "vacation_prep":

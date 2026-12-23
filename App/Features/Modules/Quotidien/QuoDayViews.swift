@@ -39,7 +39,9 @@ private struct MorningBriefContent: View {
     @Binding var settings: QuoBriefSettings
 
     private var next: ModuleReminder? {
-        return QuoBriefRules.reminders(facts: facts, settings: settings, now: Date(), calendar: Calendar.current).first
+        let now: Date = Date()
+        let all: AppFacts = facts.withClassDays(from: now, days: 8, calendar: Calendar.current)
+        return QuoBriefRules.reminders(facts: all, settings: settings, now: now, calendar: Calendar.current).first
     }
 
     var body: some View {
@@ -133,7 +135,7 @@ struct DayAssistantView: View {
         let cal: Calendar = Calendar.current
         let now: Date = Date()
         let day: Date = cal.date(byAdding: .day, value: dayOffset, to: now) ?? now
-        let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts, thresholdMinutes: threshold, now: now, calendar: cal)
+        let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: now, calendar: cal)
             .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) }
         let story: String? = QuoDayStory.story(day: day, facts: facts, calendar: cal)
         let title: String = dayOffset == 0 ? "Aujourd'hui" : QuoText.sentenceCase(Formatting.dayTitle(day, calendar: cal))

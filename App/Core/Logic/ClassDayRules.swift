@@ -33,11 +33,18 @@ enum ClassDayRules {
                 known.end = max(known.end, c.end)
                 days[day] = known
             } else {
-                days[day] = ShiftFact(start: c.start, end: c.end, activity: .education, placeID: c.placeUID)
+                days[day] = ShiftFact(id: dayID(day), start: c.start, end: c.end, activity: .education, placeID: c.placeUID)
             }
         }
         result += Array(days.values)
         return result.sorted { (a: ShiftFact, b: ShiftFact) -> Bool in return a.start < b.start }
+    }
+
+    /// Toujours le même identifiant pour le même jour : « C'est normal » reste répondu.
+    private static func dayID(_ day: Date) -> UUID {
+        let seconds: UInt64 = UInt64(bitPattern: Int64(day.timeIntervalSince1970))
+        let b: [UInt8] = (0..<8).map { UInt8(truncatingIfNeeded: seconds >> UInt64($0 * 8)) }
+        return UUID(uuid: (0xC0, 0x55, 0, 0, 0, 0, 0, 0, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]))
     }
 
     static func shifts(_ classes: [ClassSlot]) -> [ShiftFact] {

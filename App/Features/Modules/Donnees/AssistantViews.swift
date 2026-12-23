@@ -80,7 +80,7 @@ struct AskView: View {
     private func ask(_ text: String, facts: AppFacts) {
         let clean: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if clean.isEmpty { return }
-        let answer: AskAnswer = AskRules.answer(clean, facts: facts, now: Date(), calendar: Calendar.current,
+        let answer: AskAnswer = AskRules.answer(clean, facts: facts.withClassDays(from: Date(), days: 15, calendar: Calendar.current), now: Date(), calendar: Calendar.current,
                                                 money: { settings.formatMoney($0) })
         exchanges.insert(Exchange(question: clean, answer: answer), at: 0)
         question = ""
