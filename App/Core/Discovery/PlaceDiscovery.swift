@@ -328,6 +328,8 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     /// Refus d'une suggestion : tous ses arrêts sont ignorés, et l'app retient ce qu'elle proposait.
     func dismissSuggestion(_ suggestion: DiscoveredPlace) {
         let ids: Set<UUID> = Set(suggestion.mergedIDs ?? [suggestion.id])
+        // Ce qui était affiché, jugé avec tes autres lieux : c'est ça que tu refuses.
+        let shown: PlaceKindDecision? = lastReading.decisions[suggestion.id]
         var changed: Bool = false
         for index in candidates.indices where ids.contains(candidates[index].id) && !candidates[index].dismissed {
             candidates[index].dismissed = true
@@ -336,9 +338,9 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         if changed { persist() }
         let now: Date = Date()
         let calendar: Calendar = Calendar.current
-        let decision: PlaceKindDecision = PlaceKindClassifier.identify(suggestion, places: [], contractPlaceUIDs: [],
-                                                                       memory: kindStore.memory, now: now, calendar: calendar,
-                                                                       schedule: schedule(now: now))
+        let decision: PlaceKindDecision = shown ?? PlaceKindClassifier.identify(suggestion, places: [], contractPlaceUIDs: [],
+                                                                                memory: kindStore.memory, now: now, calendar: calendar,
+                                                                                schedule: schedule(now: now))
         kindStore.recordRefusal(key: Self.lessonKey(suggestion), latitude: suggestion.latitude,
                                 longitude: suggestion.longitude, suggested: decision.leaning,
                                 patternKey: decision.patternKey, now: now)
@@ -463,6 +465,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     func confirm(_ candidate: DiscoveredPlace, type: PlaceType, name: String, alsoWorksHere: Bool = false) -> Bool {
         confirmationError = nil
         confirmedPlaceUID = nil
+        let shown: PlaceKindDecision? = lastReading.decisions[candidate.id]
         guard candidates.contains(where: { $0.id == candidate.id }) else {
             confirmationError = "Ce lieu n’est plus dans les suggestions."
             return false
@@ -501,7 +504,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
                 return false
             }
             let now: Date = Date()
-            let decision: PlaceKindDecision = PlaceKindClassifier.identify(
+            let decision: PlaceKindDecision = shown ?? PlaceKindClassifier.identify(
                 merged, places: snapshots, contractPlaceUIDs: [], memory: kindStore.memory,
                 now: now, calendar: Calendar.current, schedule: schedule(now: now))
             // Les passages déjà vus servent encore : nuits au domicile, présence au taf.

@@ -44,6 +44,10 @@ struct PendingPlaceVisit: Codable {
 enum PlaceDiscoveryRules {
     static let history: TimeInterval = 45 * 86400
     static let minimumStay: TimeInterval = 600
+    /// Sortie de 30 minutes au plus : on n'a pas quitté le lieu, le séjour continue.
+    static let shortOuting: TimeInterval = 30 * 60
+    /// Deux fiches à moins de 60 m sont le même bâtiment : un relevé entre les deux n'est pas ambigu.
+    private static let sameBuildingDistance = 60.0
     private static let maximumAccuracy = 100.0
 
     static func distance(_ lat: Double, _ lon: Double, _ otherLat: Double, _ otherLon: Double) -> Double {
@@ -127,8 +131,13 @@ enum PlaceDiscoveryRules {
             return active && meters <= matchingRadius ? (index, meters) : nil
         }.sorted { $0.1 < $1.1 }
         let observation = PlaceVisitObservation(arrival: arrival, departure: departure, accuracy: accuracy)
-        if let (index, meters) = matches.first {
-            if matches.count > 1 && matches[1].1 - meters < 15 { return }
+        if var (index, meters) = matches.first {
+            if matches.count > 1 && matches[1].1 - meters < 15 {
+                let a = candidates[index], b = candidates[matches[1].0]
+                guard distance(a.latitude, a.longitude, b.latitude, b.longitude) <= sameBuildingDistance else { return }
+                // La fiche la plus fréquentée gagne ; le regroupement réunit déjà les deux à l'écran.
+                if b.arrivals.count > a.arrivals.count { index = matches[1].0 }
+            }
             guard !candidates[index].dismissed else { return }
             update(&candidates[index], observation: observation, cutoff: cutoff)
         } else {
@@ -147,14 +156,25 @@ enum PlaceDiscoveryRules {
     private static func update(_ candidate: inout DiscoveredPlace, observation: PlaceVisitObservation, cutoff: Date) {
         var visits = (candidate.visits ?? []).filter { $0.arrival >= cutoff }
         candidate.arrivals.removeAll { $0 < cutoff }
-        if let index = visits.firstIndex(where: {
+        // Même passage relivré, morceaux qui se recouvrent, ou retour après une petite sortie : un seul séjour.
+        let joined = visits.filter {
             abs($0.arrival.timeIntervalSince(observation.arrival)) < 10 * 60
-                || ($0.arrival < observation.departure && observation.arrival < $0.departure)
-        }) {
-            let old = visits[index]
-            visits[index] = PlaceVisitObservation(arrival: old.arrival,
-                                                  departure: max(old.departure, observation.departure),
-                                                  accuracy: min(old.accuracy, observation.accuracy))
+                || ($0.arrival <= observation.departure.addingTimeInterval(shortOuting)
+                    && observation.arrival <= $0.departure.addingTimeInterval(shortOuting))
+        }
+        if let earliest = joined.map(\.arrival).min() {
+            // Quelques minutes d'écart à l'arrivée : la même arrivée, on garde celle déjà notée.
+            let arrival = earliest.timeIntervalSince(observation.arrival) < 10 * 60 ? earliest : observation.arrival
+            let stay = PlaceVisitObservation(
+                arrival: arrival,
+                departure: joined.map(\.departure).reduce(observation.departure) { max($0, $1) },
+                accuracy: joined.map(\.accuracy).reduce(observation.accuracy) { min($0, $1) })
+            let absorbed = Set(joined.map(\.arrival))
+            visits.removeAll { absorbed.contains($0.arrival) }
+            visits.append(stay)
+            let counted = candidate.arrivals.contains { absorbed.contains($0) }
+            candidate.arrivals.removeAll { absorbed.contains($0) }
+            if counted || !hasArrival(candidate, near: stay.arrival) { candidate.arrivals.append(stay.arrival) }
         } else if let legacyIndex = candidate.arrivals.firstIndex(where: { arrival in
             abs(arrival.timeIntervalSince(observation.arrival)) < 10 * 60
                 && !visits.contains { $0.arrival == arrival }
@@ -163,12 +183,20 @@ enum PlaceDiscoveryRules {
             candidate.arrivals[legacyIndex] = observation.arrival
             visits.append(observation)
         } else {
-            // Core Location may deliver several stops during one stint indoors. Keep only one representative.
-            guard !candidate.arrivals.contains(where: { abs($0.timeIntervalSince(observation.arrival)) < 2 * 3600 }) else { return }
-            candidate.arrivals.append(observation.arrival)
+            // Une ancienne arrivée sans départ, moins de 2 h avant ou après : sans doute le même séjour.
+            guard !candidate.arrivals.contains(where: { arrival in
+                abs(arrival.timeIntervalSince(observation.arrival)) < 2 * 3600
+                    && !visits.contains { $0.arrival == arrival }
+            }) else { return }
+            // Revenu plus tard dans les deux heures : la durée compte, pas un passage de plus.
+            if !hasArrival(candidate, near: observation.arrival) { candidate.arrivals.append(observation.arrival) }
             visits.append(observation)
         }
         candidate.arrivals = Array(candidate.arrivals.sorted().suffix(60))
         candidate.visits = Array(visits.sorted { $0.arrival < $1.arrival }.suffix(60))
+    }
+
+    private static func hasArrival(_ candidate: DiscoveredPlace, near date: Date) -> Bool {
+        candidate.arrivals.contains { abs($0.timeIntervalSince(date)) < 2 * 3600 }
     }
 }

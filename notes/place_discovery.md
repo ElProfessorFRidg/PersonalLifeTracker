@@ -42,3 +42,9 @@ Les anciens passages de journée sans départ peuvent compléter les jours de vi
 L’écran Lieux peut préremplir un nouveau lieu de travail avec la position actuelle après une action explicite. Le nom, la position et la catégorie restent à enregistrer. Un lieu confirmé fonctionne sans historique. Un créneau de travail daté de la semaine affichée peut ouvrir une saisie manuelle préremplie s’il est terminé depuis la veille, récent et sans session qui se chevauche. Les congés saisis et jours fériés sont exclus. Ce contrôle en Planning ne met pas en œuvre les notifications, le suivi des créneaux partiellement renseignés ou l’apprentissage de la section 86.
 
 Les commerces à double usage ont maintenant le même délai de grâce de trois minutes que les lieux de travail. Une nouvelle position précise clairement à l’intérieur de la zone peut annuler le départ en attente, même sans deuxième événement de région. Une réelle sortie conserve son horodatage initial. Les positions intermédiaires et le mouvement à pied ne sont pas enregistrés comme historique. Aucune permission de mouvement n’est demandée.
+
+## Séjours coupés et fiches voisines
+
+- Retour 30 minutes au plus après un départ : le même séjour est prolongé (8 h à 9 h 40 puis 9 h 55 à 18 h compte 10 h). Morceaux reçus dans le désordre réunis de la même façon.
+- Sortie plus longue dans les 2 h suivant l'arrivée : la durée est gardée, sans compter un passage de plus. Avant, le second passage était jeté.
+- Relevé entre deux fiches à moins de 60 m l'une de l'autre (même bâtiment, GPS bruité) : attribué à la plus fréquentée au lieu d'être perdu.

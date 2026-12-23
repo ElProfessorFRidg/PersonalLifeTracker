@@ -399,7 +399,8 @@ enum PlaceKindClassifier {
     static func decide(_ signals: PlaceKindSignals) -> PlaceKindDecision {
         let schedule: SchedulePlaceContext = signals.schedule
         let nights: PlaceIdentityNights = PlaceIdentityRules.summary(visits: signals.visits, shifts: schedule.shifts,
-                                                                     now: signals.now, calendar: signals.calendar)
+                                                                     now: signals.now, calendar: signals.calendar,
+                                                                     classDays: schedule.classDays)
         let pattern: PlaceVisitPattern = PlaceVisitPattern.analyze(signals.visits, calendar: signals.calendar, shifts: schedule.shifts,
                                                                    nights: nights)
         var home: PlaceIdentityHome = PlaceIdentityRules.home(nights, others: signals.others)
@@ -423,13 +424,30 @@ enum PlaceKindClassifier {
         // Internat : on dort sur place, mais Plans dit école et l'emploi du temps colle. Une école à côté de chez soi ne colle pas.
         let isBoarding: Bool = (home == .home || home == .second) && (text.points[.cours] ?? 0) >= weightPoiSchool
             && SchedulePlaceRules.boards(visits: signals.visits, context: schedule, now: signals.now, calendar: signals.calendar)
+        // Internat sans Plans : des nuits en semaine seulement, et les week-ends ailleurs.
+        let weekendsAway: Bool = signals.others.contains { (o: PlaceIdentityOther) -> Bool in
+            return o.nights.filter { (d: Date) -> Bool in
+                let weekday: Int = signals.calendar.component(.weekday, from: d)
+                return weekday == 6 || weekday == 7
+            }.count >= 2
+        }
+        // Sans les week-ends ailleurs encore livrés, cinq jours sans une nuit de vendredi ou samedi suffisent pour demander.
+        let looksBoarding: Bool = !isBoarding && PlaceIdentityRules.isBoardingShape(nights)
+            && (weekendsAway || nights.observedDays >= 5)
+        let onTimetable: Bool = looksBoarding
+            && SchedulePlaceRules.boards(visits: signals.visits, context: schedule, now: signals.now, calendar: signals.calendar)
+        if looksBoarding { home = .passing }
+        if onTimetable {
+            home = .none
+            school.known = 0
+        }
         if isBoarding {
             home = .passing
             // Les jours sans sortie ne comptent pas comme des jours de cours manqués.
             school.known = 0
         }
         var time: PlaceKindTally = timeEvidence(pattern)
-        if isBoarding { time.add(.cours, weightScheduleLikely, "tu y es pendant tes cours") }
+        if isBoarding || onTimetable { time.add(.cours, weightScheduleLikely, "tu y es pendant tes cours") }
         homeEvidence(&time, home: home, nights: nights, others: signals.others)
         var total: PlaceKindTally = PlaceKindTally()
         var rawTime: [PlaceType: Double] = [:]
@@ -513,6 +531,8 @@ enum PlaceKindClassifier {
         var confidence: Int = Int((min(100, best.score) * factor).rounded())
         var leaning: PlaceType? = nil
         if best.score >= leaningAt && margin >= leaningMargin { leaning = best.type }
+        // Un créneau retrouvé ici et rien d'autre : la question nomme le taf.
+        if leaning == nil && best.type == .taf && work.matched > 0 && margin >= leaningMargin { leaning = .taf }
         if forcedType != nil { confidence = max(confidence, 95) }
 
         var conflict: String? = nil
@@ -705,6 +725,8 @@ enum PlaceKindClassifier {
         case .nightWork:
             t.add(.domicile, weightHomeUnsure, "tu y passes plusieurs nuits", fact: fact)
             t.add(.taf, weightHomeUnsure, "tu n'y es que la nuit", fact: fact)
+        case .nightShift:
+            t.add(.taf, weightHomeUnsure, "tu en repars le matin pour aller dormir", fact: fact)
         }
     }
 

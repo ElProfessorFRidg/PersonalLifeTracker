@@ -66,3 +66,14 @@ Lieux du même type voisins (taf, cours, courses, sport) : Fusionner. Arrêts en
 - **Un seul jour par semaine** (repas de famille du dimanche) : retire 20 points au taf, question neutre.
 - **Stage aux heures de cours** (`replacesSchool`) : au moins 3 jours de cours retrouvés ailleurs, tous avant le premier jour ici. L'emploi du temps ne prouve plus que ce lieu est l'école. Avant, le stage devenait « ton école » avec certitude. Deux bâtiments qui alternent gardent leur certitude.
 - **Cours connus avant le premier passage** : les trois semaines précédentes comptent pour conclure qu'un lieu n'est pas l'école.
+
+## Profils de vie simulés (`PlaceProfilesTests`)
+
+Passages bruités (10 à 60 m), coupés, manqués, passés par `PlaceDiscoveryRules.record` puis le classeur, à 3, 7 et 14 jours, avec et sans planning, 3 tirages. Règle vérifiée partout : aucun lieu affirmé faux.
+
+- **Internat** : des nuits en semaine seulement et un départ le vendredi après-midi, avec les week-ends ailleurs (ou 5 jours d'historique) : jamais « ton domicile » avec certitude. Avec l'emploi du temps : « C'est ton école ? ». Un internat prouvé par l'emploi du temps ne dispute plus le domicile aux parents.
+- **Poste de nuit sans planning** : 3 matins où l'on part d'ici pour dormir 5 h ou plus ailleurs : « C'est ton taf ? » ; le lieu du sommeil de jour redevient le domicile.
+- **Vie de tous les jours** : 3 nuits veille de cours ou de taf, avec 4 nuits de suite : domicile même si l'on dort aussi ailleurs (vacances, autre parent).
+- **Un seul créneau retrouvé** et rien d'autre : la question nomme le taf.
+
+Reste : sans planning, école, internat et garde alternée restent des questions ; séjour continu non terminé (iOS n'a livré que l'arrivée) non proposé.

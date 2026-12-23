@@ -9,6 +9,12 @@ struct PlaceIdentityOther: Equatable {
     var hours: Double = 0
     /// Jours de cours passés là, d'après l'emploi du temps.
     var classDays: Set<Date> = []
+    /// Ce que les nuits de ce lieu disent de plus (voir `PlaceIdentityNights`).
+    var onlyAtNight: Bool = false
+    var nightEnds: [Date] = []
+    var dayRests: [Date] = []
+    /// Internat prouvé par l'emploi du temps : ses nuits ne disputent pas le domicile.
+    var isBoardingSchool: Bool = false
 }
 
 /// Nuits passées dans un lieu. Une nuit porte la date de son soir.
@@ -23,6 +29,16 @@ struct PlaceIdentityNights: Equatable {
     /// On n'y est jamais vu en dehors de la nuit.
     var onlyAtNight: Bool = false
     var hours: Double = 0
+    /// Départs du matin après une nuit ici.
+    var nightEnds: [Date] = []
+    /// Arrivées du matin suivies d'au moins 5 h sur place.
+    var dayRests: [Date] = []
+    /// Nuits veille de cours ou de taf prévu : la vie de tous les jours, pas des vacances.
+    var routineNights: Int = 0
+    /// Vendredi et samedi soir.
+    var weekendNights: Int = 0
+    /// Au moins 30 h d'affilée, quittées un vendredi après-midi : une semaine d'internat.
+    var leavesOnFriday: Bool = false
 
     var count: Int { return nights.count }
 }
@@ -39,6 +55,8 @@ enum PlaceIdentityHome: Equatable {
     case passing
     /// Seulement le vendredi et le samedi soir.
     case weekendOnly
+    /// On en repart le matin pour dormir ailleurs : un poste de nuit.
+    case nightShift
     /// Présence de nuit, mais la vie se passe ailleurs : plutôt un poste de nuit.
     case nightWork
 }
@@ -71,6 +89,10 @@ enum PlaceIdentityRules {
     /// Sommeil de jour après un poste de nuit : 5 h, commencées dans les 3 h.
     static let daySleepSeconds: TimeInterval = 5 * 3600
     static let daySleepDelay: TimeInterval = 3 * 3600
+    /// Trois matins pareils avant de parler de poste de nuit ou de vie de tous les jours.
+    static let repeatedMornings: Int = 3
+    static let routineNightsNeeded: Int = 3
+    static let longStaySeconds: TimeInterval = 30 * 3600
 
     // MARK: Nuits
 
@@ -129,7 +151,8 @@ enum PlaceIdentityRules {
     }
 
     /// Nuits d'un lieu. Un poste de nuit retrouvé ici n'est pas une nuit ; un long sommeil juste après un poste de nuit en est une.
-    static func summary(visits: [PlaceVisitObservation], shifts: [SchedulePlaceShift], now: Date, calendar: Calendar) -> PlaceIdentityNights {
+    static func summary(visits: [PlaceVisitObservation], shifts: [SchedulePlaceShift], now: Date, calendar: Calendar,
+                        classDays: [SchedulePlaceClassDay] = []) -> PlaceIdentityNights {
         var result: PlaceIdentityNights = PlaceIdentityNights()
         let ordered: [PlaceVisitObservation] = visits.filter { (v: PlaceVisitObservation) -> Bool in return v.departure > v.arrival }
             .sorted { (a: PlaceVisitObservation, b: PlaceVisitObservation) -> Bool in return a.arrival < b.arrival }
@@ -163,6 +186,22 @@ enum PlaceIdentityRules {
             let end: Int = calendar.component(.hour, from: v.departure)
             return v.duration <= 12 * 3600 && (start >= 20 || start < 3) && end <= 8
         }
+        let busy: Set<Date> = Set(classDays.map { (d: SchedulePlaceClassDay) -> Date in return calendar.startOfDay(for: d.start) })
+            .union(shifts.map { (s: SchedulePlaceShift) -> Date in return calendar.startOfDay(for: s.start) })
+        for evening in evenings {
+            let weekday: Int = calendar.component(.weekday, from: evening)
+            if weekday == 6 || weekday == 7 { result.weekendNights += 1 }
+            if let next = calendar.date(byAdding: .day, value: 1, to: evening), busy.contains(next) { result.routineNights += 1 }
+        }
+        for v in resting {
+            let start: Int = calendar.component(.hour, from: v.arrival)
+            let end: Int = calendar.component(.hour, from: v.departure)
+            if (4..<10).contains(end) && !nights([v], calendar: calendar).isEmpty { result.nightEnds.append(v.departure) }
+            if (5..<11).contains(start) && v.duration >= daySleepSeconds { result.dayRests.append(v.arrival) }
+            if v.duration >= longStaySeconds && calendar.component(.weekday, from: v.departure) == 6 && (12..<21).contains(end) {
+                result.leavesOnFriday = true
+            }
+        }
         result.hours = ordered.reduce(0) { (sum: Double, v: PlaceVisitObservation) -> Double in return sum + v.duration / 3600 }
         return result
     }
@@ -170,21 +209,51 @@ enum PlaceIdentityRules {
     /// Nuits et heures de chaque lieu, enregistré ou seulement repéré, pour comparer un domicile possible aux autres.
     static func presence(candidates: [DiscoveredPlace], places: [PlaceSnapshot], schedule: SchedulePlaceContext,
                          now: Date, calendar: Calendar) -> [UUID: PlaceIdentityOther] {
-        let shifts: [SchedulePlaceShift] = schedule.shifts
         var result: [UUID: PlaceIdentityOther] = [:]
         for candidate in candidates {
             let visits: [PlaceVisitObservation] = PlaceDiscoveryRules.observations(candidate, now: now)
             if visits.isEmpty { continue }
-            let seen: PlaceIdentityNights = summary(visits: visits, shifts: shifts, now: now, calendar: calendar)
-            result[candidate.id] = PlaceIdentityOther(isSavedHome: false, nights: seen.nights, hours: seen.hours,
-                                                      classDays: SchedulePlaceRules.classMatch(visits: visits, context: schedule, now: now, calendar: calendar).classDates)
+            result[candidate.id] = other(visits: visits, isSavedHome: false, schedule: schedule, now: now, calendar: calendar)
         }
         for place in places {
-            let seen: PlaceIdentityNights = summary(visits: place.visits, shifts: shifts, now: now, calendar: calendar)
-            result[place.id] = PlaceIdentityOther(isSavedHome: place.type == .domicile, nights: seen.nights, hours: seen.hours,
-                                                  classDays: SchedulePlaceRules.classMatch(visits: place.visits, context: schedule, now: now, calendar: calendar).classDates)
+            result[place.id] = other(visits: place.visits, isSavedHome: place.type == .domicile, schedule: schedule,
+                                     now: now, calendar: calendar)
         }
         return result
+    }
+
+    /// Ce qu'un lieu apporte à la comparaison avec les autres.
+    static func other(visits: [PlaceVisitObservation], isSavedHome: Bool, schedule: SchedulePlaceContext,
+                      now: Date, calendar: Calendar) -> PlaceIdentityOther {
+        let seen: PlaceIdentityNights = summary(visits: visits, shifts: schedule.shifts, now: now, calendar: calendar,
+                                                classDays: schedule.classDays)
+        return PlaceIdentityOther(
+            isSavedHome: isSavedHome, nights: seen.nights, hours: seen.hours,
+            classDays: SchedulePlaceRules.classMatch(visits: visits, context: schedule, now: now, calendar: calendar).classDates,
+            onlyAtNight: seen.onlyAtNight, nightEnds: seen.nightEnds, dayRests: seen.dayRests,
+            isBoardingSchool: isBoardingShape(seen)
+                && SchedulePlaceRules.boards(visits: visits, context: schedule, now: now, calendar: calendar))
+    }
+
+    /// Internat : des nuits en semaine seulement, et on en repart le vendredi.
+    static func isBoardingShape(_ here: PlaceIdentityNights) -> Bool {
+        return here.count >= 2 && here.weekendNights == 0 && here.leavesOnFriday
+    }
+
+    /// Matins où l'on quitte le premier lieu pour aller dormir dans le second, moins de 3 h après.
+    static func mornings(leaving ends: [Date], resting rests: [Date]) -> Int {
+        return ends.filter { (end: Date) -> Bool in
+            return rests.contains(where: { (rest: Date) -> Bool in
+                let wait: TimeInterval = rest.timeIntervalSince(end)
+                return wait >= 0 && wait <= daySleepDelay
+            })
+        }.count
+    }
+
+    private static func isNightPost(onlyAtNight: Bool, ends: [Date], rests: [Date]) -> Bool {
+        if !onlyAtNight { return false }
+        let found: Int = mornings(leaving: ends, resting: rests)
+        return found >= repeatedMornings && found * 2 >= ends.count
     }
 
     /// Nom libre pour un lieu confirmé en un toucher : « Taf », puis la rue si elle est connue, puis « Taf 2 ».
@@ -202,9 +271,23 @@ enum PlaceIdentityRules {
 
     // MARK: Domicile
 
-    static func home(_ here: PlaceIdentityNights, others: [PlaceIdentityOther]) -> PlaceIdentityHome {
+    static func home(_ here: PlaceIdentityNights, others all: [PlaceIdentityOther]) -> PlaceIdentityHome {
+        // On repart le matin pour dormir dans un lieu où l'on passe aussi de vraies nuits : ici, c'est le poste.
+        if all.contains(where: { (o: PlaceIdentityOther) -> Bool in
+            return (o.isSavedHome || !o.nights.isEmpty)
+                && isNightPost(onlyAtNight: here.onlyAtNight, ends: here.nightEnds, rests: o.dayRests)
+        }) { return .nightShift }
+        let posts: [PlaceIdentityOther] = all.filter { (o: PlaceIdentityOther) -> Bool in
+            return isNightPost(onlyAtNight: o.onlyAtNight, ends: o.nightEnds, rests: here.dayRests)
+        }
+        // Travail de nuit : on dort ici le jour, et parfois la nuit.
+        if !posts.isEmpty && here.count >= 1 { return .home }
+        // Le poste de nuit et l'internat ne disputent pas le domicile.
+        let others: [PlaceIdentityOther] = all.filter { (o: PlaceIdentityOther) -> Bool in
+            return !o.isBoardingSchool
+        }
         if here.count < 2 { return .none }
-        if here.weekNights == 0 && here.observedDays >= weekendOnlyDays { return .weekendOnly }
+        if here.weekNights == 0 && here.observedDays >= weekendOnlyDays && others.count == all.count { return .weekendOnly }
         if here.count < homeNights { return .few }
 
         let savedHome: Bool = others.contains(where: { (o: PlaceIdentityOther) -> Bool in return o.isSavedHome })
@@ -218,6 +301,10 @@ enum PlaceIdentityRules {
         let share: Double = Double(here.count) / Double(max(1, here.count + rival.count))
         let isRegular: Bool = here.count >= secondHomeNights && here.weekNights >= secondHomeWeekNights
             && stays >= secondHomeStays && share >= secondHomeShare && longestRun(here.nights, against: rival) >= secondHomeRun
+        // Des nuits de suite d'où l'on part en cours ou au taf : on vit ici, même si l'on dort aussi ailleurs.
+        if here.routineNights >= routineNightsNeeded && longestRun(here.nights, against: rival) >= secondHomeRun {
+            return rival.count < homeNights ? .home : .second
+        }
         if savedHome { return isRegular ? .second : .passing }
         if rival.count < homeNights { return .home }
         if share >= clearShare { return .home }
