@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Conventions : 46 remplies avec les valeurs en vigueur, chacune datée et avec sa source, dont l'IDCC 1505 (supérettes et épiceries). Nuit à plusieurs taux, jours fériés à part, heures complémentaires d'un temps partiel : comptés dans ta paie.
+- Conventions : 47 remplies avec les valeurs en vigueur, chacune datée et avec sa source, dont l'IDCC 1505 (supérettes et épiceries). Nuit à plusieurs taux, jours fériés à part, heures complémentaires d'un temps partiel : comptés dans ta paie.
 - Conventions : quand ça dépend de ta situation (taille du magasin, ton niveau, repos ou paiement), tu choisis dans une liste au lieu de taper un chiffre.
 - Lieux : rester chez toi ne crée plus de faux passages quand tu ouvres l'app. Ceux déjà notés disparaissent.
 - Accueil : ton contrat affiche ses vraies heures dès la première semaine (13 h, plus 9 h 17), comme dans Planning.
