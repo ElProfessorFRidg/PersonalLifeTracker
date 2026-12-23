@@ -111,6 +111,11 @@ final class ContratModulesTests: XCTestCase {
     func testDialableNumber() {
         XCTAssertEqual(ContratDocs.dialable("+33 6 12.34-56 78"), "+33612345678")
         XCTAssertEqual(ContratDocs.dialable("poste"), "")
+        let boss: CTContact = CTContact(name: "Alex", role: "Responsable", phone: "06 12 34 56 78")
+        let mate: CTContact = CTContact(name: "Sam", phone: "0611111111")
+        XCTAssertEqual(ContratDocs.managerToWarn([mate, boss])?.name, "Alex")
+        XCTAssertNil(ContratDocs.managerToWarn([CTContact(name: "Lou", role: "Responsable")]))
+        XCTAssertEqual(ContratDocs.messageURL(phone: boss.phone, text: "18:06, là")?.absoluteString, "sms:0612345678&body=18%3A06%2C%20l%C3%A0")
     }
 
     func testExperienceExportKeepsMeasuredAndManualLines() {

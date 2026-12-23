@@ -79,7 +79,7 @@ struct CTContactsView: View {
         PLTCard {
             PLTStepperRow("Je suis en retard", valueText: "de \(delay) min", value: $delay, in: 5...120, step: 5)
             ForEach(contacts) { c in
-                if let url = lateURL(ContratDocs.dialable(c.phone)) {
+                if let url = ContratDocs.messageURL(phone: c.phone, text: lateText()) {
                     Link("Prévenir \(c.name)", destination: url)
                         .buttonStyle(.pltText)
                 }
@@ -93,14 +93,6 @@ struct CTContactsView: View {
     private func lateText() -> String {
         let arrival: Date = Date().addingTimeInterval(TimeInterval(delay * 60))
         return ContratDocs.lateMessage(arrival: arrival, calendar: Calendar.current)
-    }
-
-    /// Prépare le message : rien n'est envoyé sans que tu appuies sur envoyer.
-    private func lateURL(_ number: String) -> URL? {
-        if number.isEmpty { return nil }
-        let text: String = lateText()
-        let encoded: String = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-        return URL(string: "sms:\(number)&body=\(encoded)")
     }
 
     private func form(_ facts: AppFacts) -> some View {

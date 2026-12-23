@@ -24,6 +24,9 @@
 - Confirmer une session : les heures du planning sont proposées en premier quand elles donnent une autre durée.
 - Trois fois la même réponse au même endroit : l'app propose directement tes heures d'habitude.
 - Du taf un jour non prévu au planning : « Tu remplaçais quelqu'un ? », et les heures se comptent aussi à part.
+- L'alerte de quota sonne pendant ta session, app ouverte ou non (« Plus que 2 h avant ton quota de la semaine »).
+- En retard : un bouton prépare le message pour ton responsable, tu n'as plus qu'à l'envoyer.
+- Un taf prévu sans rien de noté : « Tu y étais ? » s'affiche aussi sur l'Accueil.
 - Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
 - Taille et position des lieux ajustées avec tes vraies arrivées.

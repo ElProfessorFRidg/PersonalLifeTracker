@@ -13,7 +13,8 @@ struct PlannedWorkReviewSection: View {
     @State private var editing: Suggestion?
     @State private var answering: Suggestion?
 
-    let week: Date
+    /// La semaine affichée au planning. Nil sur l'Accueil : la plus récente question des 7 derniers jours, une à la fois.
+    var week: Date? = nil
 
     private struct Suggestion: Identifiable {
         let shift: PlannedShift
@@ -40,7 +41,8 @@ struct PlannedWorkReviewSection: View {
     private func suggestions(now: Date) -> [Suggestion] {
         guard modules.isActive("missing_hours"), !modules.isActive("vacation_mode") else { return [] }
         let calendar = PlanningSupport.calendar
-        let end = PlanningRules.shiftWeek(week, by: 1, calendar: calendar)
+        let start: Date = week ?? now.addingTimeInterval(-8 * 24 * 3600)
+        let end: Date = week.map { PlanningRules.shiftWeek($0, by: 1, calendar: calendar) } ?? now
         let recorded = sessions.map(\.planRealSlot)
         let hidden = PlannedWorkDismissals.decode(dismissedData)
         let leaveDays = leaves.compactMap { leave -> DateInterval? in
@@ -49,10 +51,11 @@ struct PlannedWorkReviewSection: View {
             guard let end = calendar.date(byAdding: .day, value: 1, to: lastDay), end > start else { return nil }
             return DateInterval(start: start, end: end)
         }
-        return shifts.filter { $0.start >= week && $0.start < end }.flatMap { shift in
+        let all: [Suggestion] = shifts.filter { $0.start >= start && $0.start < end }.flatMap { shift in
             PlannedWorkReview.gaps(in: shift.planSlot, sessions: recorded, leaveDays: leaveDays,
                                    now: now, calendar: calendar).map { Suggestion(shift: shift, interval: $0) }
         }.filter { hidden[$0.id] == nil }
+        return week == nil ? Array(all.suffix(1)) : all
     }
 
     var body: some View {

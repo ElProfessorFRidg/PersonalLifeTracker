@@ -76,6 +76,20 @@ enum ContratDocs {
         return "Je vais arriver vers \(Formatting.clock(arrival, calendar: calendar)), désolé."
     }
 
+    /// À qui écrire pour un retard : le responsable d'abord, sinon le premier contact avec un numéro.
+    static func managerToWarn(_ contacts: [CTContact]) -> CTContact? {
+        let reachable: [CTContact] = contacts.filter { !dialable($0.phone).isEmpty }
+        return reachable.first(where: { $0.role == "Responsable" }) ?? reachable.first
+    }
+
+    /// Ouvre Messages avec le texte prêt. Rien ne part sans ton appui sur envoyer.
+    static func messageURL(phone: String, text: String) -> URL? {
+        let number: String = dialable(phone)
+        if number.isEmpty { return nil }
+        let encoded: String = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        return URL(string: "sms:\(number)&body=\(encoded)")
+    }
+
     static func internSheet(_ days: [CTInternDay], minutesByDay: [Date: Int], week: DateInterval, calendar: Calendar) -> String {
         var lines: [String] = ["Fiche d'activités, semaine du \(Formatting.dayTitle(week.start, calendar: calendar))"]
         var total: Int = 0

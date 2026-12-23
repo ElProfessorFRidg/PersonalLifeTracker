@@ -124,6 +124,7 @@ struct AccueilView: View {
                 SetupChecklistCard(setup: setup)
             }
             questions(data: data, setup: setup, isFirstDay: isFirstDay)
+            PlannedWorkReviewSection()
             if data.week.quotaMinutes != nil || data.monthSeconds > 0 {
                 weekCard(data)
             }

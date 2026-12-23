@@ -183,8 +183,21 @@ private struct PartirMaintenantContent: View {
                     refreshButton
                 }
             }
+            if late > 0 && leaveNow && shift.activity == .work { warnButton(arrival: arrival) }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// Message de retard prêt à envoyer : à ton responsable s'il est dans les contacts du taf, sinon à qui tu veux.
+    @ViewBuilder
+    private func warnButton(arrival: Date) -> some View {
+        let text: String = ContratDocs.lateMessage(arrival: arrival, calendar: calendar)
+        let person: CTContact? = ContratDocs.managerToWarn(CTContactsView.store.load(defaultValue: []))
+        if let person, let url = ContratDocs.messageURL(phone: person.phone, text: text) {
+            Link(destination: url) { Label("Prévenir \(person.name)", systemImage: "message.fill") }
+        } else {
+            ShareLink(item: text) { Label("Prévenir du retard", systemImage: "message.fill") }
+        }
     }
 
     // MARK: Calcul
