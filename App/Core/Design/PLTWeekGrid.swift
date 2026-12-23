@@ -32,6 +32,11 @@ enum WeekGridMath {
         return max(0, min(8, Int(first.rounded(.down))))...min(24, max(20, Int(last.rounded(.up))))
     }
 
+    /// Heure ronde touchée, `position` en heures depuis le haut de la grille.
+    static func hour(at position: Double, in hours: ClosedRange<Int>) -> Int {
+        return min(max(hours.lowerBound, hours.lowerBound + Int(position.rounded(.down))), min(23, hours.upperBound - 1))
+    }
+
     /// Colonne de chaque bloc quand plusieurs se chevauchent : (rang, nombre de rangs du groupe).
     static func lanes(_ blocks: [WeekBlock]) -> [UUID: (lane: Int, count: Int)] {
         var result: [UUID: (lane: Int, count: Int)] = [:]
@@ -57,7 +62,8 @@ enum WeekGridMath {
     }
 }
 
-/// La semaine en grille : une colonne par jour, un bloc arrondi par créneau. Toucher un jour ou un bloc ouvre ce jour.
+/// La semaine en grille : une colonne par jour, un bloc arrondi par créneau. Toucher un jour, sa colonne ou un bloc choisit ce jour.
+/// Toucher un trou du jour choisi donne l'heure touchée.
 struct PLTWeekGrid: View {
     @Environment(\.palette) private var palette
     let columns: [WeekColumn]
@@ -65,6 +71,8 @@ struct PLTWeekGrid: View {
     var selectedDay: Int?
     var hourHeight: CGFloat = 27
     let onSelectDay: (Int) -> Void
+    /// Jour et heure ronde touchés dans un trou du jour déjà choisi.
+    var onSelectHour: ((Int, Int) -> Void)? = nil
 
     private let gutter: CGFloat = 26
 
@@ -78,6 +86,9 @@ struct PLTWeekGrid: View {
                 GeometryReader { proxy in
                     let width: CGFloat = max(1, (proxy.size.width - gutter) / CGFloat(max(columns.count, 1)))
                     let lanes: [UUID: (lane: Int, count: Int)] = WeekGridMath.lanes(blocks)
+                    ForEach(columns) { (column: WeekColumn) in
+                        columnView(column, width: width, height: height, hours: hours)
+                    }
                     ForEach(blocks) { (block: WeekBlock) in
                         blockView(block, lane: lanes[block.id] ?? (0, 1), width: width, firstHour: hours.lowerBound)
                     }
@@ -132,6 +143,24 @@ struct PLTWeekGrid: View {
             .offset(y: CGFloat(hour - hours.lowerBound) * hourHeight - 7)
         }
         .accessibilityHidden(true)
+    }
+
+    /// Le vide d'un jour. VoiceOver passe par le numéro du jour et le bouton Créneau.
+    private func columnView(_ column: WeekColumn, width: CGFloat, height: CGFloat, hours: ClosedRange<Int>) -> some View {
+        let isSelected: Bool = selectedDay == column.id
+        return RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(isSelected ? palette.fill.opacity(0.5) : Color.clear)
+            .contentShape(Rectangle())
+            .onTapGesture { (point: CGPoint) in
+                if isSelected, let onSelectHour = onSelectHour {
+                    onSelectHour(column.id, WeekGridMath.hour(at: Double(point.y / hourHeight), in: hours))
+                } else {
+                    onSelectDay(column.id)
+                }
+            }
+            .frame(width: width, height: height)
+            .offset(x: gutter + CGFloat(column.id) * width)
+            .accessibilityHidden(true)
     }
 
     private func blockView(_ block: WeekBlock, lane: (lane: Int, count: Int), width: CGFloat, firstHour: Int) -> some View {

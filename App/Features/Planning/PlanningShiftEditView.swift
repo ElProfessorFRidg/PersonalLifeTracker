@@ -16,6 +16,8 @@ struct PlanningShiftEditView: View {
     private let shiftID: UUID?
     /// Créneau à reprendre tel quel, un autre jour.
     private let isCopy: Bool
+    /// Début imposé, touché dans la grille : seule la durée vient de l'habitude.
+    private let startsAt: Date?
     /// Jour du créneau enregistré, pour que l'écran d'en dessous s'y place.
     private let onSaved: (Date) -> Void
     @State private var start: Date
@@ -30,10 +32,12 @@ struct PlanningShiftEditView: View {
     /// Les heures et le lieu proposés ne sont posés qu'une fois : « Aucun » reste un choix possible.
     @State private var isPrefilled: Bool = false
 
-    init(shift: PlannedShift?, defaultDay: Date, copying model: PlannedShift? = nil, onSaved: @escaping (Date) -> Void = { _ in }) {
+    init(shift: PlannedShift?, defaultDay: Date, copying model: PlannedShift? = nil, startsAt: Date? = nil,
+         onSaved: @escaping (Date) -> Void = { _ in }) {
         self.shift = shift
         self.shiftID = shift?.uid
         self.isCopy = shift == nil && model != nil
+        self.startsAt = startsAt
         self.onSaved = onSaved
         let cal: Calendar = PlanningSupport.calendar
         if let s = shift {
@@ -45,8 +49,9 @@ struct PlanningShiftEditView: View {
             _end = State(initialValue: from.addingTimeInterval(m.end.timeIntervalSince(m.start)))
         } else {
             let hours: DateInterval = PlanningEditRules.suggestedHours(day: defaultDay, slots: [], calendar: cal)
-            _start = State(initialValue: hours.start)
-            _end = State(initialValue: hours.end)
+            let from: Date = startsAt ?? hours.start
+            _start = State(initialValue: from)
+            _end = State(initialValue: from.addingTimeInterval(hours.duration))
         }
         let known: PlannedShift? = shift ?? model
         _activity = State(initialValue: known?.activity ?? ActivityType.work)
@@ -293,8 +298,8 @@ struct PlanningShiftEditView: View {
         if isPrefilled || shift != nil || isCopy { return }
         isPrefilled = true
         let hours: DateInterval = PlanningEditRules.suggestedHours(day: start, slots: allShifts.map { $0.planSlot }, calendar: calendar)
-        start = hours.start
-        end = hours.end
+        start = startsAt ?? hours.start
+        end = start.addingTimeInterval(hours.duration)
         let last: UUID? = allShifts.last(where: { $0.activity == .work && $0.placeUID != nil })?.placeUID
         let taf: [Place] = places.filter { $0.type == .taf }
         if let last = last, places.contains(where: { $0.uid == last }) {

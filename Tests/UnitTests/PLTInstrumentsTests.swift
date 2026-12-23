@@ -71,4 +71,12 @@ final class PLTInstrumentsTests: XCTestCase {
         XCTAssertEqual(points.map { $0.x }, [0, 0.25, 0.5])
         XCTAssertEqual(points.map { $0.y }, [1, 0.75, 0.5])
     }
+
+    func testTouchedHourIsRoundedDownAndStaysInTheGrid() {
+        XCTAssertEqual(WeekGridMath.hour(at: 0, in: 8...20), 8)
+        XCTAssertEqual(WeekGridMath.hour(at: 9.9, in: 8...20), 17)
+        XCTAssertEqual(WeekGridMath.hour(at: 12.5, in: 8...20), 19)
+        XCTAssertEqual(WeekGridMath.hour(at: -1, in: 0...24), 0)
+        XCTAssertEqual(WeekGridMath.hour(at: 24, in: 0...24), 23)
+    }
 }

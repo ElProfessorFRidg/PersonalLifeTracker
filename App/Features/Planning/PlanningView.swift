@@ -164,10 +164,13 @@ private struct PlanningWeekScreen: View {
         let blocks: [WeekBlock] = data.pieces.enumerated().map { (item: (offset: Int, element: PlanningWeekPiece)) -> WeekBlock in
             block(item.element, index: item.offset, days: days)
         }
-        return PLTWeekGrid(columns: columns, blocks: blocks, selectedDay: columnIndex(days)) { (index: Int) in
+        return PLTWeekGrid(columns: columns, blocks: blocks, selectedDay: columnIndex(days), onSelectDay: { (index: Int) in
             guard days.indices.contains(index) else { return }
             select(days[index])
-        }
+        }, onSelectHour: { (index: Int, hour: Int) in
+            guard days.indices.contains(index), let start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: days[index]) else { return }
+            route.sheet = .addAt(start)
+        })
         .animation(reducesAnimations || reducesMotion ? nil : Animation.spring(duration: 0.3), value: selectedDay)
     }
 

@@ -4,6 +4,8 @@ import SwiftData
 /// Feuilles ouvertes depuis le Planning. Une seule à la fois.
 enum PlanningSheet: Identifiable {
     case add(Date)
+    /// Créneau qui commence à l'heure touchée dans la grille.
+    case addAt(Date)
     case edit(PlannedShift)
     /// Le même créneau, un autre jour.
     case duplicate(PlannedShift)
@@ -17,6 +19,7 @@ enum PlanningSheet: Identifiable {
     var id: String {
         switch self {
         case .add: return "add"
+        case .addAt: return "addAt"
         case .edit(let shift): return "edit-\(shift.uid.uuidString)"
         case .duplicate(let shift): return "duplicate-\(shift.uid.uuidString)"
         case .log(let shift): return "log-\(shift.uid.uuidString)"
@@ -99,6 +102,8 @@ struct PlanningSheetHost: ViewModifier {
         switch item {
         case .add(let day):
             PlanningShiftEditView(shift: nil, defaultDay: day, onSaved: show)
+        case .addAt(let start):
+            PlanningShiftEditView(shift: nil, defaultDay: start, startsAt: start, onSaved: show)
         case .edit(let shift):
             PlanningShiftEditView(shift: shift, defaultDay: shift.start, onSaved: show)
         case .duplicate(let shift):

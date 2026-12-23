@@ -176,9 +176,11 @@ struct LieuxView: View {
     private func discoverySection(_ suggestions: [DiscoveredPlace], enlargements: [PlaceEnlargeProposal],
                                   decisions: [UUID: PlaceKindDecision]) -> some View {
         let discovery = geofence.discovery
+        // Sans localisation, l'alerte du haut suffit : pas de titre au-dessus de rien.
+        let hasContent: Bool = !locationDenied || discovery.error != nil || !suggestions.isEmpty || !enlargements.isEmpty
 
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Nouveaux lieux")
+            if hasContent { PLTSectionHeader(title: "Nouveaux lieux") }
             if let error = discovery.error {
                 PLTBanner(kind: .error, title: "Découverte des lieux", message: error)
             }
