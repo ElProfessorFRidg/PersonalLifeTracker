@@ -91,7 +91,7 @@ struct EchReplacementView: View {
         if !items.isEmpty {
             PLTListGroup {
                 ForEach(items.sorted { $0.date > $1.date }) { item in
-                    DOMenuRow(title: DonneesText.dayTitle(item.date, calendar: Calendar.current), subtitle: detail(item),
+                    DOMenuRow(title: DonneesText.capitalized(DonneesText.dayTitle(item.date, calendar: Calendar.current)), subtitle: detail(item),
                               value: Formatting.duration(minutes: item.minutes)) {
                         if modules.isActive("shift_swaps") && !item.forWhom.isEmpty {
                             Button("Noter dans le carnet d'échanges") { noteSwap(item) }

@@ -177,6 +177,15 @@ enum ContratDocs {
         return String(format: "%.2f", value).replacingOccurrences(of: ".", with: ",")
     }
 
+    /// Un centime sous le SMIC se dit : « 0 % d'écart » le cacherait.
+    private static func smicText(_ rate: Double) -> String {
+        let cents: Int = Int((rate * 100).rounded()) - Int((ContratLaw.smicHourlyGross * 100).rounded())
+        if cents < 0 { return "\(decimal(Double(-cents) / 100))\u{00A0}€ sous le SMIC" }
+        if cents == 0 { return "au SMIC" }
+        let percent: Int = Int((Double(cents) / ContratLaw.smicHourlyGross).rounded())
+        return percent == 0 ? "juste au-dessus du SMIC" : "\(percent)\u{00A0}% au-dessus du SMIC"
+    }
+
     static func interviewFacts(model: InterviewModel, facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
         var lines: [String] = []
         let contract: ContractFact? = facts.contract(on: now, calendar: calendar)
@@ -189,12 +198,11 @@ enum ContratDocs {
             weekly.append(facts.minutes(in: FactPeriods.week(now, calendar: calendar, offset: offset), activity: .work, now: now, calendar: calendar))
         }
         let average: Int = weekly.reduce(0, +) / 4
-        if average > 0 { lines.append("Sur les 4 dernières semaines : \(Formatting.duration(minutes: average)) par semaine en moyenne.") }
+        if average > 0 { lines.append("Sur les 4 dernières semaines : \(DonneesText.glued(Formatting.duration(minutes: average))) par semaine en moyenne.") }
         switch model {
         case .raise:
             if let c = contract, let rate = facts.hourlyGross(on: now, contract: c) {
-                let gap: Double = (rate - ContratLaw.smicHourlyGross) / ContratLaw.smicHourlyGross * 100
-                lines.append("Taux actuel : \(decimal(rate)) brut, soit \(Int(gap.rounded())) % d'écart avec le SMIC (\(decimal(ContratLaw.smicHourlyGross))).")
+                lines.append("Taux actuel : \(decimal(rate))\u{00A0}€ brut de l'heure, \(smicText(rate)) (\(decimal(ContratLaw.smicHourlyGross))\u{00A0}€).")
             }
         case .hours:
             if let c = contract, c.weeklyHours > 0 {

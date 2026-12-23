@@ -57,6 +57,7 @@
 - Journée coupée (10 h à 14 h, puis 15 h à 19 h) sans quitter le lieu : la fin prévue passe à 19 h, et la session se confirme toute seule.
 - Assistant de journée : une session du matin n'est plus prise pour le créneau du soir.
 - Deux employeurs le même jour : la session va au bon, même si tu arrives cinq minutes avant la fin du créneau de l'autre.
+- Préparer un entretien : ton taux est comparé au SMIC au centime près, même quand il est juste en dessous.
 - Je rentre : pendant ton service, le message dit « Je finis à 21:00, j'arrive vers 21:20 ».
 - Barre du bas : le contenu ne réapparaît plus sous les boutons.
 - Journée oubliée : la saisie à la main s'ouvre sur toute la journée prévue, pas seulement le dernier créneau.

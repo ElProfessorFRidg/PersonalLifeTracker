@@ -46,7 +46,7 @@ struct TamperLogView: View {
                 ToolHeadline("Aucune session confirmée à sceller")
             case .intact(let count):
                 PLTHeroFigure("\(count)", suffix: count > 1 ? "lignes intactes" : "ligne intacte")
-                PLTHeroCaption("dont \(DonneesText.plural(changes, "correction ou suppression", "corrections ou suppressions"))")
+                PLTHeroCaption(changes == 0 ? "Aucune correction" : "dont \(DonneesText.plural(changes, "correction ou suppression", "corrections ou suppressions"))")
             case .broken(let line):
                 ToolHeadline("Chaîne cassée à la ligne \(line)")
             }

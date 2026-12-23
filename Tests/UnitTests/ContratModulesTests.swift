@@ -108,6 +108,18 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(ContratDocs.cddTrialMaxDays(start: makeDate(cal, 2026, 1, 1, 0, 0), end: makeDate(cal, 2026, 12, 31, 0, 0), calendar: cal), 31)
     }
 
+    func testInterviewSaysWhenTheRateIsUnderTheMinimum() {
+        func line(_ rate: Double) -> String {
+            var facts: AppFacts = AppFacts()
+            facts.contracts = [ContractFact(start: nov16(8, 0), hourlyGross: rate)]
+            return ContratDocs.interviewFacts(model: .raise, facts: facts, now: nov17(8, 0), calendar: TestCalendar.utc).last?
+                .replacingOccurrences(of: "\u{00A0}", with: " ") ?? ""
+        }
+        XCTAssertEqual(line(12.50), "Taux actuel : 12,50 € brut de l'heure, 0,01 € sous le SMIC (12,51 €).")
+        XCTAssertEqual(line(12.51), "Taux actuel : 12,51 € brut de l'heure, au SMIC (12,51 €).")
+        XCTAssertEqual(line(13.76), "Taux actuel : 13,76 € brut de l'heure, 10 % au-dessus du SMIC (12,51 €).")
+    }
+
     func testDialableNumber() {
         XCTAssertEqual(ContratDocs.dialable("+33 6 12.34-56 78"), "+33612345678")
         XCTAssertEqual(ContratDocs.dialable("poste"), "")
