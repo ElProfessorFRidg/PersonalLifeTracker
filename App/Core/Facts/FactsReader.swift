@@ -70,7 +70,7 @@ struct FactsReader<Content: View>: View {
         f.leaves = leaves.map { (l: LeaveEntry) -> LeaveFact in
             return LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID, note: l.note)
         }
-        return f
+        return f.withShiftPlaces()
     }
 }
 
