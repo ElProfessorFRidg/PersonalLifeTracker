@@ -134,6 +134,7 @@ struct AccueilView: View {
                                     onShowAll: { shownSessions = .all })
             }
             NudgesSection(hiddenModules: data.conflict == nil ? [] : ["class_work_tradeoff"])
+            if !isFirstDay { FeatureSuggestionCard() }
         }
     }
 
