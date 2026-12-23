@@ -59,7 +59,7 @@
 - Lieux : un internat est reconnu comme ton école, plus comme ton domicile. Un endroit où tu commences avant 6 h 45 (boulangerie, ménage) penche pour le taf, plus pour l'école. Quelques nuits à l'hôtel ou à l'hôpital ne donnent plus « Tu habites ici ? ».
 - Fiche de paie : le mois se lit aussi quand il est seul sur sa ligne. Contrat : « horaire mensuel » et « essai de 1 mois » sont compris.
 - Demande : « il me reste combien d'heures dans mon contrat », « quel jour j'ai le plus bossé », « combien d'heures avant vendredi », « combien de jours avant mes congés ».
-- Corriger à la voix ou au clavier : « ajoute 30 minutes », « enlève 20 minutes hier », « note : inventaire ».
+- Corriger à la voix ou au clavier : « ajoute 30 minutes », « enlève 20 minutes hier », « resté jusqu'à 19h », « là depuis 13h45 », « note : inventaire ». Dire sa pause (« pause de 16h à 16h20 ») ajoute la pause au lieu de changer les heures de la session.
 - Assistant de journée : une session du matin n'est plus prise pour le créneau du soir.
 - Deux employeurs le même jour : la session va au bon, même si tu arrives cinq minutes avant la fin du créneau de l'autre.
 - Préparer un entretien : ton taux est comparé au SMIC au centime près, même quand il est juste en dessous.

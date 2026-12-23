@@ -254,6 +254,14 @@ struct VoiceCorrectionsView: View {
             session.chosenStart = nil
             session.chosenEnd = nil
             pause = addPause(change.pauseMinutes, to: session)
+        case .pause(let start, let end):
+            // Une pause déjà notée au même moment n'est pas comptée deux fois.
+            if BreakStore.shared.breaks(for: session.uid).contains(where: { $0.start < end && ($0.end ?? Date()) > start }) {
+                failed = true
+                message = "Une pause est déjà notée à ce moment-là."
+                return
+            }
+            pause = try? BreakStore.shared.addManual(sessionUID: session.uid, start: start, end: end)
         case .note(let text):
             session.note = session.note.isEmpty ? text : session.note + "\n" + text
         case .activity(let kind):

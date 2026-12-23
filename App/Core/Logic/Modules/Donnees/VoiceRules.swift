@@ -8,6 +8,7 @@ struct VoiceChange: Equatable, Identifiable {
         case setRange(start: Date, end: Date)
         case create(start: Date, end: Date, activity: ActivityType)
         case note(String)
+        case pause(start: Date, end: Date)
         case activity(ActivityType)
         case delete
     }
@@ -49,7 +50,9 @@ enum VoiceRules {
         for form in ["apres-midi", "apres midi"] { text = text.replacingOccurrences(of: form, with: "aprem") }
         text = text.replacingOccurrences(of: "midi", with: "12 h").replacingOccurrences(of: "minuit", with: "0 h")
         let pause: Int? = pauseMinutes(text)
-        if pause != nil { text = text.replacingOccurrences(of: pausePattern, with: " ", options: .regularExpression) }
+        if pause != nil {
+            for form in [pausePattern, pauseFirstPattern] { text = text.replacingOccurrences(of: form, with: " ", options: .regularExpression) }
+        }
         let words: [String] = DonneesText.words(text)
 
         if let note = noteText(raw) { return addNote(note, words: words, facts: facts, now: now, calendar: calendar) }
@@ -59,9 +62,17 @@ enum VoiceRules {
         if let minutes = added(text) { return extend(by: minutes, words: words, facts: facts, now: now, calendar: calendar) }
         if isRemoval(text) { return remove(words, facts: facts, now: now, calendar: calendar) }
         if let shift = moved(text) { return move(by: shift, words: words, facts: facts, now: now, calendar: calendar) }
+        // « De 14 à 18h30 » : le « h » manque à la première heure.
+        text = text.replacingOccurrences(of: "\\b(?:de|entre) (\\d{1,2}) (a|et) (?=\\d{1,2} ?h)", with: "de $1 h $2 ", options: .regularExpression)
         let clocks: [Clock] = times(text)
-        let isEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "parti", "sorti", "debauch", "quitt", "arret"])
-        let isStart: Bool = DonneesText.hasStem(words, ["commenc", "arriv", "debut", "demarr", "embauch", "attaqu"])
+        let isEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "parti", "sorti", "debauch", "quitt", "arret", "jusqu"]) || words.contains("fin")
+        let isStart: Bool = DonneesText.hasStem(words, ["commenc", "arriv", "debut", "demarr", "embauch", "attaqu"]) || words.contains("depuis")
+        let isWork: Bool = isEnd || isStart || DonneesText.hasStem(words, ["boss", "travail", "taff", "session"]) || words.contains("taf")
+        // « J'ai fini ma pause à 16h » ne change pas la fin de la session.
+        if pause == nil, clocks.count == 1, namesPause(words), !text.contains("sans pause"), !text.contains("pas de pause"), !text.contains("pas pris de pause") {
+            return .failure("Donne le début et la fin de ta pause : « pause de 16 h à 16 h 20 ».")
+        }
+        if !isWork, let result = addPause(words, clocks: clocks, minutes: pause, facts: facts, now: now, calendar: calendar) { return result }
         guard let first = clocks.first else {
             return .failure(isEnd || isStart ? "À quelle heure ? Ajoute l'heure, par exemple « à 21 h 30 »." : help)
         }
@@ -92,10 +103,13 @@ enum VoiceRules {
         }
     }
 
-    private static let pausePattern: String = "(?:avec |dont |et )?(?:(\\d{1,2}|une) ?h(?:eures?)?(?: ?([0-5]\\d))?|(\\d{1,3}) ?(?:min(?:utes?)?|mn)|(une demi[- ]heure)) (?:de |d')?(?:pause|coupure|repas)\\b"
+    private static let pausePattern: String = "(?:avec |dont |et )?(?:(?<!\\d|-|\\ba |- )([1-3]|une) ?h(?:eures?)?(?: ?([0-5]\\d))?|(\\d{1,3}) ?(?:min(?:utes?)?|mn)|(une demi[- ]heure)) (?:de |d')?(?:pause|coupure|repas)\\b"
+
+    /// « Pause de 20 minutes », mais pas « pause de 16h à 16h20 ».
+    private static let pauseFirstPattern: String = "\\b(?:pause|coupure) (?:de |d')?(?:(\\d{1,2}|une) ?h(?:eures?)?(?: ?([0-5]\\d))?|(\\d{1,3}) ?(?:min(?:utes?)?|mn)|(une demi[- ]heure))\\b(?! ?(?:a|-|et)\\b| ?-? ?\\d)"
 
     private static func pauseMinutes(_ text: String) -> Int? {
-        guard let m = DonneesText.matches(pausePattern, in: text).first else { return nil }
+        guard let m = DonneesText.matches(pausePattern, in: text).first ?? DonneesText.matches(pauseFirstPattern, in: text).first else { return nil }
         if !m[4].isEmpty { return 30 }
         if !m[3].isEmpty { return Int(m[3]) }
         return (m[1] == "une" ? 1 : Int(m[1]) ?? 0) * 60 + (Int(m[2]) ?? 0)
@@ -272,6 +286,36 @@ enum VoiceRules {
         if !others.isEmpty { return .failure("T'as déjà une session à ces heures-là. Corrige-la plutôt.") }
         return .change(VoiceChange(sessionID: nil, action: .create(start: start, end: end, activity: kind),
                                    summary: "J'ajoute une session de \(kind.title.lowercased()) le \(DonneesText.day(start, calendar: calendar)), \(hours)", pauseMinutes: kept))
+    }
+
+    private static func namesPause(_ words: [String]) -> Bool {
+        return words.contains("pause") || words.contains("coupure") || DonneesText.hasStem(words, ["mange", "dejeun"])
+    }
+
+    /// « Pause de 16h à 16h20 », « j'ai pris 15 minutes de pause hier » : la session garde ses heures. Sans heure dite, la pause se met au milieu.
+    private static func addPause(_ words: [String], clocks: [Clock], minutes: Int?, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult? {
+        guard minutes != nil ? clocks.isEmpty : (clocks.count == 2 && namesPause(words)) else { return nil }
+        guard let s = target(words, facts: facts, now: now, calendar: calendar) else { return .failure("Je trouve aucune session à corriger ce jour-là.") }
+        let limit: Date = s.end ?? now
+        var start: Date
+        var end: Date
+        if clocks.count == 2 {
+            start = at(clocks[0].hour * 60 + clocks[0].minute, on: s.start, calendar: calendar)
+            end = at(clocks[1].hour * 60 + clocks[1].minute, on: s.start, calendar: calendar)
+            // Session de nuit : la pause est après minuit.
+            if start < s.start { start = calendar.date(byAdding: .day, value: 1, to: start) ?? start }
+            if end <= start { end = calendar.date(byAdding: .day, value: 1, to: end) ?? end }
+        } else {
+            guard let minutes = minutes, minutes > 0 else { return nil }
+            guard s.end != nil else { return .failure("Ta session n'est pas finie. Dis-moi l'heure de la pause.") }
+            let middle: Date = s.start.addingTimeInterval(limit.timeIntervalSince(s.start) / 2)
+            start = middle.addingTimeInterval(TimeInterval(-minutes * 30))
+            end = start.addingTimeInterval(TimeInterval(minutes * 60))
+        }
+        if start < s.start || end > limit { return .failure("Cette pause ne tient pas dans ta session, de \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock(limit, calendar: calendar)).") }
+        let when: String = clocks.isEmpty ? "de \(Formatting.duration(minutes: minutes ?? 0))" : "de \(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar))"
+        return .change(VoiceChange(sessionID: s.id, action: .pause(start: start, end: end),
+                                   summary: "J'ajoute une pause \(when) à ta session du \(DonneesText.day(s.start, calendar: calendar)) ?"))
     }
 
     /// Texte après « note », dans la phrase d'origine (accents gardés).
