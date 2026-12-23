@@ -3,6 +3,8 @@ import SwiftUI
 /// Tout ce que l'onglet Outils affiche, calculé une fois et pas à chaque rendu.
 struct OutilsBoard {
     var tools: [ModuleDefinition] = []
+    /// Fonctions éteintes qui ont un écran : la recherche les propose à activer.
+    var inactive: [ModuleDefinition] = []
     var groups: [ModuleCatalog.Group] = []
     var values: [String: OutilsValue] = [:]
     var nextClass: Date? = nil
@@ -55,6 +57,7 @@ final class OutilsCache {
         var board: OutilsBoard = OutilsBoard()
         let withScreen: Set<String> = screens()
         board.tools = ModuleCatalog.optionalModules().filter { modules.isActive($0.id) && withScreen.contains($0.id) }
+        board.inactive = ModuleCatalog.optionalModules().filter { $0.isAvailable && !modules.isActive($0.id) && withScreen.contains($0.id) }
         let ids: Set<String> = Set(board.tools.map { $0.id })
         board.groups = ModuleCatalog.groups()
             .map { ModuleCatalog.Group(theme: $0.theme, modules: $0.modules.filter { ids.contains($0.id) }) }

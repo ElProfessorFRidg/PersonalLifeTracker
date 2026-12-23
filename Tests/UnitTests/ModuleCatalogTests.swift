@@ -120,6 +120,27 @@ final class ModuleCatalogTests: XCTestCase {
         XCTAssertFalse(found.contains("notes"))
     }
 
+    /// Mots vraiment tapés : verbe, pluriel, faute de frappe, écran qui n'est pas une fonction.
+    func testSearchUnderstandsTheWayPeopleType() {
+        func first(_ query: String) -> String? { return ModuleCatalog.ranked(query: OutilsSearch.essential(query)).first?.id }
+        XCTAssertEqual(first("ticket resto"), "expenses")
+        XCTAssertEqual(first("impôts"), "tax_threshold")
+        XCTAssertTrue(ModuleCatalog.ranked(query: "réveiller").contains { $0.id == "wake_alarm" })
+        XCTAssertEqual(first("epargnne"), "savings")
+        XCTAssertFalse(ModuleCatalog.ranked(query: "manger").contains { $0.id == "work_contacts" })
+        XCTAssertEqual(AppPage.search("devise").first, .settings)
+        XCTAssertEqual(AppPage.search("scanner").first, .planningImport)
+        XCTAssertEqual(AppPage.search("lieux").first, .places)
+        XCTAssertTrue(AppPage.search("zzzz").isEmpty)
+    }
+
+    func testAQuestionIsNotTheNameOfATool() {
+        XCTAssertTrue(AskContext.isQuestion("je bosse quand ?"))
+        XCTAssertTrue(AskContext.isQuestion("combien j'ai gagné"))
+        XCTAssertFalse(AskContext.isQuestion("fiche de paie"))
+        XCTAssertFalse(AskContext.isQuestion("quand"))
+    }
+
     func testSearchWithNoResultGivesNoGroup() {
         XCTAssertTrue(ModuleCatalog.groups(registry: mini, query: "zzzzqq").isEmpty)
     }

@@ -61,7 +61,7 @@ struct OutilsView: View {
             ToolSearchField(placeholder: "Chercher un outil, une session, un lieu", query: $query)
         } content: {
             if isSearching {
-                OutilsSearchResults(query: query, board: board, items: searchItems(facts))
+                OutilsSearchResults(query: query, facts: facts, board: board, items: searchItems(facts))
             } else {
                 favorites(board)
                 recents(board)
@@ -349,28 +349,114 @@ struct OutilsView: View {
 
 /// Résultats : la meilleure fonction en grand, les autres, puis tes données.
 private struct OutilsSearchResults: View {
+    @Environment(ModuleStore.self) private var modules
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.palette) private var palette
     @Query private var sessions: [WorkSession]
     @Query private var places: [Place]
     let query: String
+    let facts: AppFacts
     let board: OutilsBoard
     let items: [BLSearchItem]
 
     var body: some View {
         let ids: Set<String> = Set(board.tools.map { $0.id })
-        let tools: [ModuleDefinition] = ModuleCatalog.ranked(query: OutilsSearch.essential(query)).filter { ids.contains($0.id) }
+        let off: Set<String> = Set(board.inactive.map { $0.id })
+        let ranked: [ModuleDefinition] = ModuleCatalog.ranked(query: OutilsSearch.essential(query))
+        let tools: [ModuleDefinition] = ranked.filter { ids.contains($0.id) }
+        let inactive: [ModuleDefinition] = Array(ranked.filter { off.contains($0.id) }.prefix(5))
+        let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).prefix(3))
+        let reply: AskAnswer? = answer
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
         let found: [BLSearchItem] = wantsData ? BilansSearch.search(query: query, items: items, limit: 20) : []
+        if let reply = reply {
+            replyCard(reply)
+        }
         if let best = tools.first {
             bestResult(best, value: board.values[best.id])
         }
         if tools.count > 1 {
             others(Array(tools.dropFirst()))
         }
+        if !pages.isEmpty {
+            pageList(pages)
+        }
+        if !inactive.isEmpty {
+            inactiveList(inactive)
+        }
         if !found.isEmpty {
             data(found)
         }
-        if tools.isEmpty && found.isEmpty {
+        if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil {
             PLTCard { PLTEmptyState(symbol: "magnifyingglass", title: "Aucun résultat") }
+        }
+    }
+
+    /// « Je bosse quand ? » tapé dans la recherche a sa réponse, sans ouvrir l'outil.
+    private var answer: AskAnswer? {
+        guard modules.isActive("ask_assistant"), AskContext.isQuestion(query) else { return nil }
+        let reply: AskAnswer = AskSource.answer(query, facts: facts, money: { settings.formatMoney($0) })
+        return reply.understood ? reply : nil
+    }
+
+    private func replyCard(_ reply: AskAnswer) -> some View {
+        PLTCard(raised: true) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text(reply.text)
+                    .font(.system(.title3, design: .rounded).weight(.bold))
+                    .foregroundStyle(palette.textPrimary)
+                if let basis = reply.basis {
+                    Text(basis)
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func pageList(_ pages: [AppPage]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Écrans")
+            PLTListGroup {
+                ForEach(pages) { (page: AppPage) in
+                    NavigationLink {
+                        screen(of: page)
+                    } label: {
+                        PLTRow(symbol: page.symbol, title: page.title, showsChevron: true, showsSeparator: page != pages.last)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func screen(of page: AppPage) -> some View {
+        switch page {
+        case .settings: ReglagesView()
+        case .features: FonctionnalitesView()
+        case .setup: SetupAssistantView()
+        case .employment: EmploiView()
+        case .planningImport: PlanningImportView()
+        case .places: LieuxView()
+        case .diagnostic: DiagnosticView()
+        case .snapshots: InstantanesView()
+        case .backup: FolderBackupView()
+        }
+    }
+
+    /// Un appui allume la fonction : elle passe tout de suite en premier résultat.
+    private func inactiveList(_ list: [ModuleDefinition]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "À activer")
+            PLTListGroup {
+                ForEach(list) { (module: ModuleDefinition) in
+                    PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), value: "Activer",
+                           showsSeparator: module.id != list.last?.id, action: { modules.setEnabled(module.id, true) })
+                }
+            }
         }
     }
 

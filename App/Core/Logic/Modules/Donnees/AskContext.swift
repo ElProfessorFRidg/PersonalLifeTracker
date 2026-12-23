@@ -17,6 +17,13 @@ struct AskContext {
         return words.contains("vais") || DonneesText.hasStem(words, ["prevu", "reste", "prochain"])
     }
 
+    /// « je bosse quand », « combien j'ai gagné » : une question, pas le nom d'un écran.
+    static func isQuestion(_ text: String) -> Bool {
+        let words: [String] = DonneesText.words(text)
+        let marks: Set<String> = ["je", "j", "combien", "quand", "quel", "quelle", "quels"]
+        return words.count >= 2 && words.contains { marks.contains($0) }
+    }
+
     // MARK: Jours et périodes nommés
 
     private static let named: [(String, Int, Int)] = [("noel", 12, 25), ("saint sylvestre", 12, 31), ("nouvel an", 12, 31), ("jour de l an", 1, 1),

@@ -106,24 +106,32 @@ enum ModuleCatalog {
     }
 
     /// Chaque mot de la recherche doit se trouver dans le titre, le résumé ou les mots associés. Recherche vide : tout passe.
-    static func matches(_ module: ModuleDefinition, query: String) -> Bool {
+    static func matches(_ module: ModuleDefinition, query: String, typo: Bool = false) -> Bool {
         let words: [String] = normalize(query).split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map { String($0) }
         if words.isEmpty { return true }
-        let haystack: String = normalize("\(module.title) \(module.summary) \(ModuleKeywords.words(for: module.id))")
-        for w in words where !haystack.contains(w) { return false }
-        return true
+        let known: [String] = SearchWords.split("\(module.title) \(module.summary) \(ModuleKeywords.words(for: module.id))")
+        return words.allSatisfy { SearchWords.finds($0, in: known, typo: typo) }
+    }
+
+    /// Une faute de frappe n'est cherchée que si la recherche exacte ne donne rien.
+    private static func found(_ query: String, in modules: [ModuleDefinition]) -> [ModuleDefinition] {
+        let exact: [ModuleDefinition] = modules.filter { matches($0, query: query) }
+        return exact.isEmpty ? modules.filter { matches($0, query: query, typo: true) } : exact
     }
 
     /// Résultats du plus proche au moins proche : titre qui commence par la recherche, titre qui la contient, puis le reste.
     static func ranked(query: String, registry: [ModuleDefinition] = ModuleRegistry.all) -> [ModuleDefinition] {
         let wanted: String = normalize(query).trimmingCharacters(in: .whitespacesAndNewlines)
         if wanted.isEmpty { return [] }
-        let found: [ModuleDefinition] = optionalModules(registry: registry).filter { matches($0, query: wanted) }
+        let found: [ModuleDefinition] = self.found(wanted, in: optionalModules(registry: registry))
         func rank(_ module: ModuleDefinition) -> Int {
             let title: String = normalize(module.title)
             if title.hasPrefix(wanted) { return 0 }
             if title.contains(wanted) { return 1 }
-            return normalize(module.summary).contains(wanted) ? 2 : 3
+            // Un mot associé à la fonction dit mieux ce que tu cherches qu'un mot au milieu de son résumé.
+            let keywords: [String] = SearchWords.split(ModuleKeywords.words(for: module.id))
+            if wanted.split(separator: " ").allSatisfy({ SearchWords.finds(String($0), in: keywords) }) { return 2 }
+            return 3
         }
         var result: [ModuleDefinition] = []
         for level in 0...3 { result.append(contentsOf: found.filter { rank($0) == level }) }
@@ -138,7 +146,7 @@ enum ModuleCatalog {
     /// Groupes par thème, dans l'ordre de `themeOrder`, sans groupe vide. Chaque module optionnel
     /// apparaît dans exactement un groupe. L'ordre du registre est gardé dans un groupe.
     static func groups(registry: [ModuleDefinition] = ModuleRegistry.all, query: String = "") -> [Group] {
-        let candidates: [ModuleDefinition] = optionalModules(registry: registry).filter { matches($0, query: query) }
+        let candidates: [ModuleDefinition] = found(query, in: optionalModules(registry: registry))
         var byTheme: [String: [ModuleDefinition]] = [:]
         for m in candidates {
             byTheme[theme(for: m.id), default: []].append(m)

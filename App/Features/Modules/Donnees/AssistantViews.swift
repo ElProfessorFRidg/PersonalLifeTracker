@@ -2,6 +2,18 @@ import SwiftUI
 import SwiftData
 import UIKit
 
+/// La réponse avec les réglages de l'app : cours du jour, net, jour de paie. Aussi utilisée par la recherche des Outils.
+enum AskSource {
+    static func answer(_ text: String, facts: AppFacts, money: (Double) -> String) -> AskAnswer {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+        let payday: Date? = ArgentPayDateData.load().rules[job.employerKey].map { ArgentPayDay.next(after: now, rule: $0, calendar: calendar).date }
+        return AskRules.answer(text, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
+                               netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard), payday: payday, money: money)
+    }
+}
+
 /// Écran `ask_assistant` : une question, une réponse calculée sur tes données.
 struct AskView: View {
     private struct Exchange: Identifiable {
@@ -80,13 +92,7 @@ struct AskView: View {
     private func ask(_ text: String, facts: AppFacts) {
         let clean: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if clean.isEmpty { return }
-        let now: Date = Date()
-        let calendar: Calendar = Calendar.current
-        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
-        let payday: Date? = ArgentPayDateData.load().rules[job.employerKey].map { ArgentPayDay.next(after: now, rule: $0, calendar: calendar).date }
-        let answer: AskAnswer = AskRules.answer(clean, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
-                                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard), payday: payday,
-                                                money: { settings.formatMoney($0) })
+        let answer: AskAnswer = AskSource.answer(clean, facts: facts, money: { settings.formatMoney($0) })
         exchanges.insert(Exchange(question: clean, answer: answer), at: 0)
         question = ""
         UIAccessibility.post(notification: .announcement, argument: answer.text)
