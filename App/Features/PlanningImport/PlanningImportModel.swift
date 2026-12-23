@@ -50,7 +50,8 @@ enum PlanningImportPhase: Equatable {
     case result
     case failed(title: String, message: String)
     /// `confirmed` : sessions déjà faites que ce planning confirme.
-    case saved(count: Int, skipped: Int, confirmed: Int)
+    /// `logged` : créneaux passés comptés comme faits.
+    case saved(count: Int, skipped: Int, confirmed: Int, logged: Int)
 }
 
 @MainActor
@@ -554,8 +555,9 @@ final class PlanningImportModel {
             if !taughtCodes.isEmpty { ShiftCodes.save(knownCodes) }
             taughtCodes = [:]
             let confirmed: Int = PlannedConfirmation().confirmPast(in: context, base: AppSettings().calculationBase)
+            let logged: Int = PastPlanning.sync(in: context, dropsOrphans: true).intersection(inserted.map { $0.uid }).count
             if inserted.contains(where: { $0.start > Date() }) { LatePlanningReminderStore.noteImport() }
-            phase = .saved(count: inserted.count, skipped: skipped, confirmed: confirmed)
+            phase = .saved(count: inserted.count, skipped: skipped, confirmed: confirmed, logged: logged)
             if !replaced.isEmpty { undo?.register(message: "Planning mis à jour", undo: restore) }
         } catch {
             context.rollback()
@@ -583,6 +585,7 @@ final class PlanningImportModel {
                 context.insert(shift)
             }
             context.saveOrReport()
+            PastPlanning.sync(in: context, dropsOrphans: true)
         }
     }
 }

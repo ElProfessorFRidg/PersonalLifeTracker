@@ -33,11 +33,13 @@ enum HorShiftWriter {
         }
         do { try context.save() } catch { context.rollback(); return nil }
         let count: Int = ids.count
+        PastPlanning.sync(in: context)
         if count > 0 {
             undo?.register(message: count > 1 ? "\(count) créneaux ajoutés" : "Créneau ajouté") {
                 let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
                 for shift in all where ids.contains(shift.uid) { context.delete(shift) }
                 context.saveOrReport()
+                PastPlanning.sync(in: context, dropsOrphans: true)
             }
         }
         return count
@@ -50,9 +52,11 @@ enum HorShiftWriter {
         let copies: [ShiftFact] = targets.map { fact($0) }
         for shift in targets { context.delete(shift) }
         do { try context.save() } catch { context.rollback(); return }
+        PastPlanning.sync(in: context, dropsOrphans: true)
         undo?.register(message: copies.count > 1 ? "\(copies.count) créneaux retirés" : "Créneau retiré") {
             for c in copies { HorShiftWriter.restore(c, context: context) }
             context.saveOrReport()
+            PastPlanning.sync(in: context)
         }
     }
 
@@ -74,12 +78,14 @@ enum HorShiftWriter {
             context.insert(shift)
         }
         do { try context.save() } catch { context.rollback(); return false }
+        PastPlanning.sync(in: context, dropsOrphans: true)
         if copies.isEmpty && added.isEmpty { return true }
         undo?.register(message: "Planning remis") {
             let now: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
             for shift in now where added.contains(shift.uid) { context.delete(shift) }
             for c in copies { HorShiftWriter.restore(c, context: context) }
             context.saveOrReport()
+            PastPlanning.sync(in: context, dropsOrphans: true)
         }
         return true
     }

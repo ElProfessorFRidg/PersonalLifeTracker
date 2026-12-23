@@ -69,8 +69,8 @@ struct PlanningImportView: View {
                 importSources
             case .result:
                 review
-            case .saved(let count, let skipped, let confirmed):
-                saved(count: count, skipped: skipped, confirmed: confirmed)
+            case .saved(let count, let skipped, let confirmed, let logged):
+                saved(count: count, skipped: skipped, confirmed: confirmed, logged: logged)
                 PlanningTeamCard(model: model)
                 if queue.isEmpty { FactsReader { facts in LatePlanningCard(facts: facts) } }
             }
@@ -153,13 +153,17 @@ struct PlanningImportView: View {
         }
     }
 
-    private func saved(count: Int, skipped: Int, confirmed: Int) -> some View {
+    private func saved(count: Int, skipped: Int, confirmed: Int, logged: Int) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Label("Planning enregistré", systemImage: "checkmark.circle.fill")
                 .font(.headline)
                 .foregroundStyle(palette.success)
             if count > 0 {
                 PLTHeroFigure("\(count)", suffix: count > 1 ? "créneaux ajoutés" : "créneau ajouté")
+                    .foregroundStyle(palette.textPrimary)
+            }
+            if logged > 0 {
+                Text(logged > 1 ? "\(logged) déjà passés, comptés comme faits" : "1 déjà passé, compté comme fait")
                     .foregroundStyle(palette.textPrimary)
             }
             if confirmed > 0 {

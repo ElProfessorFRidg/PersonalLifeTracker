@@ -141,7 +141,7 @@ private struct ContractHoursBody: View {
             }
             .map { (s: PlannedShift) -> HoursPlannedShift in HoursPlannedShift(start: s.start, end: s.end) }
         return ContractHoursBalance.report(contract: c, sessions: inputs, planned: planned,
-                                           today: now, rule: rule, trackedSince: inputs.map { $0.start }.min(), calendar: calendar)
+                                           today: now, rule: rule, trackedSince: inputs.map { $0.start }.min() ?? now, calendar: calendar)
     }
 
     private var activeThresholds: [Int] {
@@ -373,10 +373,39 @@ private struct ContractHoursBody: View {
 
     private func historyItems(_ weeks: [WeekBalance]) -> [PLTBarItem] {
         return weeks.map { (w: WeekBalance) -> PLTBarItem in
-            let done: String = ContractHoursText.hours(w.doneMinutes)
-            let quota: String = ContractHoursText.hours(w.quotaMinutes)
             return PLTBarItem(id: Int(w.weekStart.timeIntervalSince1970), label: "S\(w.isoWeek)", done: Double(w.doneMinutes),
-                              summary: "\(rangeText(w)), \(done) sur \(quota)")
+                              summary: "\(rangeText(w)), \(historyDetail(w))")
+        }
+    }
+
+    /// Une semaine sans rien de noté ou coupée par le contrat n'est pas comparée au quota.
+    private func historyDetail(_ w: WeekBalance) -> String {
+        if w.isUntracked { return isAway(w) ? "En congé" : "Rien de noté" }
+        let done: String = ContractHoursText.hours(w.doneMinutes)
+        return w.isPartial ? "\(done), semaine incomplète" : "\(done) sur \(ContractHoursText.hours(w.quotaMinutes))"
+    }
+
+    private func isAway(_ w: WeekBalance) -> Bool {
+        return leaves.contains { (l: LeaveEntry) -> Bool in
+            l.startDay < w.weekEnd && l.endDay >= w.weekStart && (l.employerUID == nil || l.employerUID == employer.uid)
+        }
+    }
+
+    @ViewBuilder
+    private func historyRow(_ w: WeekBalance, isLast: Bool) -> some View {
+        let title: String = "S\(w.isoWeek), \(rangeText(w))"
+        if w.isUntracked && !isAway(w) {
+            NavigationLink {
+                PlanningImportView(week: w.weekStart)
+            } label: {
+                PLTRow(title: title, subtitle: historyDetail(w), value: "Ajouter", showsChevron: true, showsSeparator: !isLast)
+            }
+            .buttonStyle(.plain)
+        } else if w.isUntracked || w.isPartial {
+            PLTRow(title: title, subtitle: historyDetail(w), showsSeparator: !isLast)
+        } else {
+            PLTRow(title: title, subtitle: historyDetail(w), value: deltaText(w), showsSeparator: !isLast)
+                .accessibilityLabel("Semaine \(w.isoWeek), \(rangeText(w)), \(historyDetail(w)), écart \(deltaText(w))")
         }
     }
 
@@ -391,29 +420,31 @@ private struct ContractHoursBody: View {
                         .foregroundStyle(palette.textSecondary)
                 }
             } else {
-                BarresCarte(title: "Heures par semaine", items: historyItems(finished)) {
-                    if let d = rep.distribution {
-                        PLTTwinFigures(left: (label: "Moyenne", value: ContractHoursText.hours(d.averageMinutes)),
-                                       right: (label: "Min et max",
-                                               value: "\(ContractHoursText.shortHours(d.minMinutes)) à \(ContractHoursText.hours(d.maxMinutes))"))
-                        Text(overText(d))
-                            .font(.subheadline)
-                            .foregroundStyle(palette.textSecondary)
-                    }
-                    if finished.contains(where: { (w: WeekBalance) -> Bool in w.isPartial }) {
-                        Text("Moyenne sans les semaines incomplètes.")
-                            .font(.footnote)
-                            .foregroundStyle(palette.textSecondary)
-                    }
+                if finished.contains(where: { (w: WeekBalance) -> Bool in !w.isUntracked }) {
+                    historyChart(finished, distribution: rep.distribution)
                 }
                 PLTListGroup {
                     ForEach(Array(finished.reversed()), id: \.weekStart) { (w: WeekBalance) in
-                        PLTRow(title: "S\(w.isoWeek), \(rangeText(w))",
-                               subtitle: "\(ContractHoursText.hours(w.doneMinutes)) sur \(ContractHoursText.hours(w.quotaMinutes))",
-                               value: deltaText(w),
-                               showsSeparator: w.weekStart != finished.first?.weekStart)
-                            .accessibilityLabel("Semaine \(w.isoWeek), \(rangeText(w)), \(ContractHoursText.hours(w.doneMinutes)) sur \(ContractHoursText.hours(w.quotaMinutes)), écart \(deltaText(w))")
+                        historyRow(w, isLast: w.weekStart == finished.first?.weekStart)
                     }
+                }
+            }
+        }
+    }
+
+    private func historyChart(_ finished: [WeekBalance], distribution: HoursDistribution?) -> some View {
+        BarresCarte(title: "Heures par semaine", items: historyItems(finished)) {
+            if let d = distribution {
+                PLTTwinFigures(left: (label: "Moyenne", value: ContractHoursText.hours(d.averageMinutes)),
+                               right: (label: "Min et max",
+                                       value: "\(ContractHoursText.shortHours(d.minMinutes)) à \(ContractHoursText.hours(d.maxMinutes))"))
+                Text(overText(d))
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
+                if finished.contains(where: { (w: WeekBalance) -> Bool in w.isPartial || w.isUntracked }) {
+                    Text("Moyenne sans les semaines vides ou incomplètes.")
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
                 }
             }
         }

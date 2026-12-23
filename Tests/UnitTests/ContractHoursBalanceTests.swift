@@ -48,6 +48,42 @@ final class ContractHoursBalanceTests: XCTestCase {
         XCTAssertEqual(ended.weeks.count, 1)
     }
 
+    // MARK: Semaines vides ou incomplètes
+
+    /// Une semaine finie sans rien de noté n'est pas « 0 h sur 13 h » : ni manque, ni moyenne, ni compteur.
+    func testWeekWithNothingNotedIsNeitherOwedNorAveraged() throws {
+        let c: HoursContractInput = contract(start: u(2026, 11, 2))
+        let r: ContractHoursReport = run(c, sessions: [session(u(2026, 11, 2, 9), hours: 12), session(u(2026, 11, 16, 9), hours: 14)],
+                                         today: u(2026, 11, 25, 12), rule: .carried)
+        XCTAssertEqual(r.weeks.map { $0.isUntracked }, [false, true, false, false])
+        XCTAssertEqual(r.counters.weeksCounted, 2)
+        XCTAssertEqual(r.counters.catchUpMinutes, 0)
+        let d: HoursDistribution = try XCTUnwrap(r.distribution)
+        XCTAssertEqual(d.weeksCount, 2)
+        XCTAssertEqual(d.averageMinutes, 780)
+        XCTAssertEqual(d.minMinutes, 720)
+        XCTAssertNil(run(c, sessions: [], today: u(2026, 11, 25, 12)).distribution)
+        // Une session à confirmer : la semaine est suivie, mais pas encore comparable.
+        let waiting: HoursSessionInput = HoursSessionInput(start: u(2026, 11, 10, 9), end: u(2026, 11, 10, 12), minutes: 180, isConfirmed: false)
+        let pending: WeekBalance = try XCTUnwrap(week(run(c, sessions: [waiting], today: u(2026, 11, 25, 12)), starting: u(2026, 11, 9)))
+        XCTAssertFalse(pending.isUntracked)
+        XCTAssertFalse(pending.isComparable)
+    }
+
+    /// Contrat commencé un vendredi : 4 h faites ne sont pas « 4 h sur 5 h 34 », la semaine n'entre pas dans les compteurs.
+    func testFirstPartialWeekIsNotComparedWithTheContract() throws {
+        let c: HoursContractInput = contract(start: u(2026, 11, 6))
+        let r: ContractHoursReport = run(c, sessions: [session(u(2026, 11, 6, 7), hours: 4), session(u(2026, 11, 9, 9), hours: 13)],
+                                         today: u(2026, 11, 18, 12), rule: .carried)
+        let first: WeekBalance = try XCTUnwrap(week(r, starting: u(2026, 11, 2)))
+        XCTAssertEqual(first.doneMinutes, 240)
+        XCTAssertTrue(first.isPartial)
+        XCTAssertFalse(first.isComparable)
+        XCTAssertEqual(r.counters.weeksCounted, 1)
+        XCTAssertEqual(r.counters.catchUpMinutes, 0)
+        XCTAssertEqual(r.distribution?.averageMinutes, 780)
+    }
+
     // MARK: Exactement 13 h, en dessous, au-dessus
 
     func testExactly13HoursIsPile() {

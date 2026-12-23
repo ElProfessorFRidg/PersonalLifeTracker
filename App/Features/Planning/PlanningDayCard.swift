@@ -229,27 +229,39 @@ struct PlanningDayCard: View {
                 }
             }
         case .shift(let shift, let isMissed):
-            HStack(spacing: Theme.Spacing.s) {
-                Button(action: { actions.edit(shift) }) {
-                    line(item, tag: isMissed ? "prévu, rien de noté" : "prévu", isDone: false, detail: company(shift)).contentShape(Rectangle())
+            // La réponse la plus probable reste visible, pas cachée dans le menu.
+            VStack(alignment: .leading, spacing: 0) {
+                shiftRow(item, shift, isMissed: isMissed)
+                if isMissed && shift.end <= data.now {
+                    Button("C'est fait") { actions.log(shift) }
+                        .buttonStyle(PLTTextButtonStyle())
+                        .padding(.leading, Theme.Spacing.s + Theme.Spacing.xs)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Modifier les heures")
-                Menu {
-                    if shift.activity == .work && shift.end <= data.now {
-                        Button("C'est fait") { actions.log(shift) }
-                    }
-                    Button("Modifier") { actions.edit(shift) }
-                    Button("Dupliquer") { actions.duplicate(shift) }
-                    Button("Supprimer", role: .destructive) { actions.delete(shift) }
-                } label: {
-                    menuLabel
-                }
-                .accessibilityLabel("Actions pour \(item.title)")
             }
         case .lesson:
             line(item, tag: "prévu", isDone: false)
                 .padding(.trailing, 20)
+        }
+    }
+
+    private func shiftRow(_ item: Item, _ shift: PlannedShift, isMissed: Bool) -> some View {
+        return HStack(spacing: Theme.Spacing.s) {
+            Button(action: { actions.edit(shift) }) {
+                line(item, tag: isMissed ? "prévu, rien de noté" : "prévu", isDone: false, detail: company(shift)).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Modifier les heures")
+            Menu {
+                if !isMissed && shift.activity == .work && shift.end <= data.now {
+                    Button("C'est fait") { actions.log(shift) }
+                }
+                Button("Modifier") { actions.edit(shift) }
+                Button("Dupliquer") { actions.duplicate(shift) }
+                Button("Supprimer", role: .destructive) { actions.delete(shift) }
+            } label: {
+                menuLabel
+            }
+            .accessibilityLabel("Actions pour \(item.title)")
         }
     }
 

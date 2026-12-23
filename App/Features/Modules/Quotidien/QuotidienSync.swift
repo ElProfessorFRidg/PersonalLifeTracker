@@ -14,6 +14,7 @@ struct QuotidienSync: View {
 private struct QuotidienSyncTask: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
     let facts: AppFacts
 
     private struct Key: Equatable {
@@ -26,6 +27,7 @@ private struct QuotidienSyncTask: View {
         Color.clear
             .frame(width: 0, height: 0)
             .task(id: Key(facts: facts, enabled: modules.enabledIDs, phase: scenePhase)) {
+                PastPlanning.sync(in: context)
                 await QuotidienReminders.syncAll(facts: facts)
             }
     }

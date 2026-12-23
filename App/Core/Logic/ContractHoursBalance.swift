@@ -106,6 +106,11 @@ struct WeekBalance: Equatable {
 
     /// Projection moins quota. Pour une semaine finie, c'est le réalisé moins le quota.
     var deltaMinutes: Int { return projectedMinutes - quotaMinutes }
+
+    /// Semaine finie sans aucune heure : rien n'a été noté, ça ne veut pas dire que tu dois ces heures.
+    var isUntracked: Bool { return isComplete && doneMinutes == 0 && pendingCount == 0 }
+    /// Le quota n'a de sens que sur une semaine entière et suivie.
+    var isComparable: Bool { return !isPartial && !isUntracked && pendingCount == 0 }
 }
 
 /// 106.4 : compteurs. Le repos compensateur n'est pas calculé : il dépend de la convention (pack absent), "à renseigner".
@@ -408,7 +413,7 @@ enum ContractHoursBalance {
 
     // MARK: Compteurs (106.4)
 
-    /// Compteurs sur les semaines finies sans session à confirmer. Règle inconnue ou "non reporté" : tout à zéro,
+    /// Compteurs sur les semaines finies, entières et suivies, sans session à confirmer. Règle inconnue ou "non reporté" : tout à zéro,
     /// l'app ne présume rien. Reporté : solde cumulé depuis le début du contrat. Lissé sur le mois : solde du mois
     /// de la semaine la plus récente (mois du jeudi). Payé : seulement le trop, sur ce même mois.
     static func counters(weeks: [WeekBalance], rule: HoursCarryRule) -> HoursCounters {
@@ -417,7 +422,7 @@ enum ContractHoursBalance {
         for w in weeks where w.isComplete {
             if w.pendingCount > 0 {
                 skipped += 1
-            } else {
+            } else if w.isComparable {
                 counted += 1
             }
         }
@@ -428,7 +433,7 @@ enum ContractHoursBalance {
         var netAll: Int = 0
         var netMonth: Int = 0
         var paidMonth: Int = 0
-        for w in weeks where w.isComplete && w.pendingCount == 0 {
+        for w in weeks where w.isComplete && w.isComparable {
             let delta: Int = w.doneMinutes - w.quotaMinutes
             netAll += delta
             if w.monthKey == monthRef {
@@ -459,10 +464,10 @@ enum ContractHoursBalance {
 
     // MARK: Distribution (106.6)
 
-    /// Les 8 dernières semaines finies, pleines (ni début ni fin de contrat partiels) et sans session à confirmer.
+    /// Les 8 dernières semaines finies, entières et suivies, sans session à confirmer.
     static func distribution(weeks: [WeekBalance]) -> HoursDistribution? {
         var eligible: [WeekBalance] = weeks.filter { (w: WeekBalance) -> Bool in
-            return w.isComplete && !w.isPartial && w.pendingCount == 0
+            return w.isComplete && w.isComparable
         }
         if eligible.count > 8 {
             eligible = Array(eligible.suffix(8))

@@ -125,11 +125,13 @@ enum PlanningActions {
         target.start = start
         target.end = end
         context.saveOrReport()
+        PastPlanning.sync(in: context)
         undo?.register(message: message) {
             guard let back = shift(id, context: context) else { return }
             back.start = oldStart
             back.end = oldEnd
             context.saveOrReport()
+            PastPlanning.sync(in: context)
         }
     }
 
@@ -145,11 +147,14 @@ enum PlanningActions {
         let ids: [UUID] = created.map { $0.uid }
         for item in created { context.insert(item) }
         context.saveOrReport()
-        undo?.register(message: message) {
+        let done: Int = PastPlanning.sync(in: context).intersection(ids).count
+        let suffix: String = done == 0 ? "" : (done == 1 ? ", compté comme fait" : ", \(done) comptés comme faits")
+        undo?.register(message: message + suffix) {
             for id in ids {
                 if let back = shift(id, context: context) { context.delete(back) }
             }
             context.saveOrReport()
+            PastPlanning.sync(in: context, dropsOrphans: true)
         }
     }
 
@@ -166,6 +171,7 @@ enum PlanningActions {
         target.employerUID = employerUID
         target.note = note
         context.saveOrReport()
+        PastPlanning.sync(in: context)
         undo?.register(message: "Créneau modifié") {
             guard let back = shift(id, context: context) else { return }
             back.start = old.start
@@ -175,6 +181,7 @@ enum PlanningActions {
             back.employerUID = old.employer
             back.note = old.note
             context.saveOrReport()
+            PastPlanning.sync(in: context)
         }
     }
 
@@ -198,11 +205,7 @@ enum PlanningActions {
         let end: Date = interval.end
         let known: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate < end }))) ?? []
         if known.contains(where: { ($0.endDate ?? Date()) > start }) { return false }
-        var place: Place? = nil
-        if let placeUID = target.placeUID {
-            place = (try? context.fetch(FetchDescriptor<Place>(predicate: #Predicate<Place> { $0.uid == placeUID })))?.first
-        }
-        let session: WorkSession = WorkSession(activity: target.activity, start: start, end: end, place: place, source: .planning, isConfirmed: true)
+        let session: WorkSession = PastPlanning.make(activity: target.activity, start: start, end: end, placeUID: target.placeUID, context: context)
         let id: UUID = session.uid
         context.insert(session)
         context.saveOrReport()
@@ -221,6 +224,7 @@ enum PlanningActions {
         let id: UUID = entry.uid
         context.insert(entry)
         context.saveOrReport()
+        PastPlanning.sync(in: context)
         undo?.register(message: message) { removeLeave(id, context: context) }
     }
 
@@ -232,11 +236,13 @@ enum PlanningActions {
                                               source: target.sourceRaw, note: target.note)
         context.delete(target)
         context.saveOrReport()
+        PastPlanning.sync(in: context, dropsOrphans: true)
         undo?.register(message: "Créneau supprimé") {
             copy.uid = uid
             copy.createdAt = created
             context.insert(copy)
             context.saveOrReport()
+            PastPlanning.sync(in: context)
         }
     }
 
@@ -265,6 +271,7 @@ enum PlanningActions {
         target.note = note
         target.employerUID = employerUID
         context.saveOrReport()
+        PastPlanning.sync(in: context)
         undo?.register(message: "Congé modifié") {
             guard let back = leave(id, context: context) else { return }
             back.startDay = old.start
@@ -283,6 +290,7 @@ enum PlanningActions {
                                           note: target.note, employerUID: target.employerUID)
         context.delete(target)
         context.saveOrReport()
+        PastPlanning.sync(in: context)
         undo?.register(message: "Congé supprimé") {
             copy.uid = id
             copy.createdAt = created
@@ -296,5 +304,6 @@ enum PlanningActions {
         guard let target = leave(id, context: context) else { return }
         context.delete(target)
         context.saveOrReport()
+        PastPlanning.sync(in: context)
     }
 }

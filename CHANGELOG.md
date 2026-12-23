@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Planning : un créneau déjà passé que tu ajoutes (à la main, en photo, par message) compte tout de suite comme fait. Tu le modifies ou le supprimes, tes heures suivent. Une session que tu as corrigée toi-même ne bouge plus.
+- Planning : un créneau passé sans rien de noté a son bouton « C'est fait » sous les heures.
+- Mon contrat : plus de « 0 h sur 5 h 34 » ni de « -13 h » sur des semaines vides. Rien de noté s'affiche comme ça, avec un accès pour ajouter le planning. La moyenne et les compteurs ne prennent que les semaines entières et suivies.
 - Réveil : le trajet vient d'Apple Plans, à l'heure où tu dois arriver, plus de la distance à vol d'oiseau. Tu vois le trajet et la marge séparés, tu choisis à pied, voiture ou transports, ou tu mets ta propre durée. Sans réseau, il garde le dernier trajet connu. « Pars maintenant » s'en sert aussi.
 - Conventions : 47 remplies avec les valeurs en vigueur, chacune datée et avec sa source, dont l'IDCC 1505 (supérettes et épiceries). Nuit à plusieurs taux, jours fériés à part, heures complémentaires d'un temps partiel : comptés dans ta paie.
 - Conventions : quand ça dépend de ta situation (taille du magasin, ton niveau, repos ou paiement), tu choisis dans une liste au lieu de taper un chiffre.

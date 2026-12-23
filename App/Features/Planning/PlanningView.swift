@@ -199,7 +199,7 @@ private struct PlanningWeekScreen: View {
     // MARK: Taf de la semaine
 
     private var weekCard: some View {
-        let done: String = DonneesText.glued(Formatting.duration(minutes: data.workDone))
+        let done: String = data.workDone == 0 ? hours(0) : DonneesText.glued(Formatting.duration(minutes: data.workDone))
         let contract: String? = data.balance.map { "/ \(hours($0.contractMinutes))" }
         return PLTCard {
             Text("Taf de la semaine")
@@ -250,6 +250,7 @@ private struct PlanningWeekScreen: View {
         let planned: String = DonneesText.glued(Formatting.duration(minutes: data.workPlanned))
         if data.week.end <= data.now {
             if data.workPlanned == 0 { return "Rien de prévu" }
+            if data.workDone == 0 { return "\(planned) prévu, rien de noté" }
             return "\(planned) prévu, \(PlanningSupport.differenceText(minutes: data.workDone - data.workPlanned).lowercased())"
         }
         // Le même chiffre que la partie en pointillé de la barre.
