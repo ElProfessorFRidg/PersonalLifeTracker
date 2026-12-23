@@ -4,6 +4,7 @@ import UIKit
 
 /// La réponse avec les réglages de l'app : cours du jour, net, jour de paie. Aussi utilisée par la recherche des Outils.
 enum AskSource {
+    @MainActor
     static func answer(_ text: String, facts: AppFacts, settings: AppSettings) -> AskAnswer {
         let isHidden: Bool = UserDefaults.standard.bool(forKey: PayPreferences.Key.hideAmounts)
         let amounts: ArgentMoney = ArgentMoney(settings: settings, hidden: isHidden)

@@ -139,34 +139,37 @@ final class ParcoursUITests: XCTestCase {
         picture(app, "ecran-\(screen)")
         var dead: [String] = []
         for button in buttons {
-            if button.label == "Retour" || button.label == "Back" { continue }
-            if !button.isEnabled {
-                note("DESACTIVE|\(screen)|\(button.label)")
+            // L'ordre de l'arbre et celui de la requête diffèrent : le nom et l'état viennent du bouton vraiment touché.
+            let element: XCUIElement = app.buttons.element(boundBy: button.index)
+            if !element.exists { continue }
+            let label: String = element.label
+            if label == "Retour" || label == "Back" { continue }
+            if !element.isEnabled {
+                note("DESACTIVE|\(screen)|\(label)")
                 continue
             }
             // Le choix déjà fait ne change rien quand on le retouche.
-            if button.isSelected { continue }
-            let element: XCUIElement = app.buttons.element(boundBy: button.index)
+            if element.isSelected { continue }
             if !reveal(element, in: app) {
-                note("INATTEIGNABLE|\(screen)|\(button.label)")
+                note("INATTEIGNABLE|\(screen)|\(label)")
                 continue
             }
             let before: [UInt8] = look()
             element.tap()
             Thread.sleep(forTimeInterval: 0.6)
             if app.state == .notRunning {
-                note("PLANTAGE|\(screen)|\(button.label)")
-                dead.append("\(screen) : \(button.label) (plantage)")
+                note("PLANTAGE|\(screen)|\(label)")
+                dead.append("\(screen) : \(label) (plantage)")
                 app = launch(options)
                 continue
             }
             if app.state != .runningForeground {
-                note("SORT DE L'APP|\(screen)|\(button.label)")
+                note("SORT DE L'APP|\(screen)|\(label)")
                 app = launch(options)
                 continue
             }
             if let alert = systemAlert() {
-                note("DEMANDE IOS|\(screen)|\(button.label)|\(alert.label)")
+                note("DEMANDE IOS|\(screen)|\(label)|\(alert.label)")
                 refuse(alert)
                 app = launch(options)
                 continue
@@ -198,7 +201,7 @@ final class ParcoursUITests: XCTestCase {
                     again.tap()
                     Thread.sleep(forTimeInterval: 2.5)
                     if app.state != .runningForeground || systemAlert() != nil || fingerprint(app) != baseline || differs(still, look()) {
-                        note("OK AU SECOND ESSAI|\(screen)|\(button.label)")
+                        note("OK AU SECOND ESSAI|\(screen)|\(label)")
                         if let alert = systemAlert() { refuse(alert) }
                         app = launch(options)
                         baseline = fingerprint(app)
@@ -207,9 +210,9 @@ final class ParcoursUITests: XCTestCase {
                 }
             }
             if after == baseline {
-                note("MORT|\(screen)|\(button.label)")
-                picture(app, "mort-\(screen)-\(button.label)")
-                dead.append("\(screen) : \(button.label)")
+                note("MORT|\(screen)|\(label)")
+                picture(app, "mort-\(screen)-\(label)")
+                dead.append("\(screen) : \(label)")
                 continue
             }
             app = launch(options)
