@@ -180,6 +180,24 @@ private struct PlanningScreen: View {
         waitingCard(data.waiting, limit: 3)
         ForEach(comingWeeks) { (summary: PlanningWeekSummary) in
             weekCard(summary, hidesWaiting: true)
+            if summary.week.start == data.currentWeek { tallyRow }
+        }
+    }
+
+    /// En plus ou en moins au total, sur les dernières semaines finies.
+    @ViewBuilder
+    private var tallyRow: some View {
+        if let tally = PlanningHorizon.tally(data.weeks) {
+            let opens: Bool = modules.isActive("contract_hours")
+            let label: PLTRow = PLTRow(title: "\(tally.weeks) dernières semaines", value: tally.net.text, showsChevron: opens, showsSeparator: false)
+            PLTListGroup {
+                if opens {
+                    NavigationLink { ContratHeuresView() } label: { label }
+                        .buttonStyle(.plain)
+                } else {
+                    label
+                }
+            }
         }
     }
 
@@ -260,13 +278,15 @@ private struct PlanningScreen: View {
             HStack(spacing: Theme.Spacing.xs) {
                 PlanningCardHeader(title: month == nil ? PlanningHorizon.title(summary.week.start, now: data.now, calendar: calendar)
                                        : PlanningWeekRules.shortTitle(weekStart: summary.week.start, calendar: calendar),
-                                   detail: weekDetail(summary), isAlert: isOver(summary))
+                                   detail: weekDetail(summary), isAlert: summary.gap?.isMore ?? false)
                 weekMenu(summary)
             }
             if let contract = summary.contractMinutes, contract > 0 {
                 PlanningWeekBar(summary: summary, contract: contract)
                     .padding(.horizontal, 20)
-                    .padding(.bottom, Theme.Spacing.s)
+                HoursSplit(done: summary.doneMinutes, waiting: summary.waitingMinutes, planned: summary.upcomingMinutes, contract: contract)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, Theme.Spacing.s)
             }
             if rows.isEmpty { emptyWeek(summary, isAllWaiting: !all.isEmpty) }
             ForEach(rows) { (item: PlanningRow) in
@@ -286,20 +306,11 @@ private struct PlanningScreen: View {
         .modifier(PLTGroupBackground(color: palette.surface))
     }
 
-    /// « 9 h sur 13 ». Une semaine passée ne compte que ce qui est fait, sauf s'il reste à répondre.
+    /// « 4 h en moins ». Une semaine finie attend tes réponses avant de conclure. Sans contrat, ou en congé : les heures.
     private func weekDetail(_ summary: PlanningWeekSummary) -> String {
-        let isPast: Bool = summary.week.end <= data.now
-        if isPast && summary.waitingMinutes > 0 { return "\(PlanningText.hours(summary.waitingMinutes)) à confirmer" }
-        guard let contract = summary.contractMinutes, contract > 0 else {
-            return summary.workMinutes > 0 ? PlanningText.hours(summary.workMinutes) : ""
-        }
-        if isPast && summary.workMinutes == 0 { return "" }
-        return "\(PlanningText.hours(summary.workMinutes)) sur \(contract % 60 == 0 ? "\(contract / 60)" : PlanningText.hours(contract))"
-    }
-
-    private func isOver(_ summary: PlanningWeekSummary) -> Bool {
-        guard let contract = summary.contractMinutes, contract > 0 else { return false }
-        return summary.week.end > data.now && summary.workMinutes > contract
+        if let gap = summary.gap { return gap.text }
+        if summary.isFinished && summary.waitingMinutes > 0 { return "\(PlanningText.hours(summary.waitingMinutes)) à confirmer" }
+        return summary.workMinutes > 0 ? PlanningText.hours(summary.workMinutes) : ""
     }
 
     /// Rien de prévu : la dernière semaine remplie se reprend d'un toucher.

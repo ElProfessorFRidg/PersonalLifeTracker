@@ -20,13 +20,23 @@ struct PlanningWeekSummary: Equatable, Identifiable {
     let upcomingMinutes: Int
     /// Nil sans contrat, ou quand il n'y a rien à comparer (semaine de congé, avant l'embauche).
     let contractMinutes: Int?
+    /// Congé, ou contrat qui commence ou finit dans la semaine : ce qui manque n'est pas en moins.
+    var isLackExcused: Bool = false
     let studyMinutes: Int
+    let isFinished: Bool
 
     var id: Date { return week.start }
     var lines: [PlanningWeekLine] { return days.flatMap { $0.lines } }
     var waiting: [PlanningWeekLine] { return lines.filter { $0.isWaiting } }
     /// Tout le taf de la semaine, fait ou pas encore.
     var workMinutes: Int { return doneMinutes + waitingMinutes + upcomingMinutes }
+
+    /// En plus ou en moins que le contrat. Une semaine à venir encore vide n'a pas d'écart.
+    var gap: HoursGap? {
+        if !isFinished && workMinutes == 0 { return nil }
+        return HoursGap.of(done: doneMinutes, waiting: waitingMinutes, planned: upcomingMinutes, contract: contractMinutes, isFinished: isFinished,
+                           isLackExcused: isLackExcused)
+    }
 
     /// Ce qui reste à placer pour faire les heures du contrat.
     var freeMinutes: Int? {
@@ -90,11 +100,12 @@ enum PlanningHorizon {
             let away: [PlanningAwayShift] = near.filter { $0.start >= week.start }.compactMap { (s: ShiftFact) -> PlanningAwayShift? in
                 facts.leaves.first(where: { PlanningWeekRules.isOnLeave(s, leaves: [$0], calendar: calendar) }).map { PlanningAwayShift(shift: s, leave: $0) }
             }
+            let target: HoursWeekTarget? = ContractHoursInputs.target(facts: facts, week: week, now: now, calendar: calendar)
             return PlanningWeekSummary(
                 week: week, days: days, away: away, clashes: clashes, doneMinutes: totals.workSeconds / 60, waitingMinutes: waiting,
                 upcomingMinutes: PlanningWeekRules.upcomingMinutes(.work, busy: busy, week: week, now: now),
-                contractMinutes: ContractHoursInputs.target(facts: facts, week: week, now: now, calendar: calendar)?.minutes,
-                studyMinutes: PlanningWeekRules.plannedMinutes(.education, busy: busy, week: week))
+                contractMinutes: target?.minutes, isLackExcused: target?.isLackExcused ?? false,
+                studyMinutes: PlanningWeekRules.plannedMinutes(.education, busy: busy, week: week), isFinished: week.end <= now)
         }
     }
 
@@ -110,6 +121,11 @@ enum PlanningHorizon {
             doneMinutes: done.workSeconds / 60,
             waitingMinutes: lines.filter { $0.isWaiting }.reduce(0) { $0 + $1.minutes },
             upcomingMinutes: lines.filter { $0.state == .plain }.reduce(0) { $0 + $1.minutes })
+    }
+
+    /// En plus et en moins sur les dernières semaines finies.
+    static func tally(_ weeks: [PlanningWeekSummary]) -> HoursTally? {
+        return HoursTally.of(weeks.filter { $0.isFinished }.suffix(HoursTally.weeksShown).map { $0.gap })
     }
 
     /// Le prochain taf, congés exclus. Un créneau commencé n'est plus « prochain ».

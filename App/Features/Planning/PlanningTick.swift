@@ -35,6 +35,7 @@ struct PlanningTick: View {
 /// « Arrivée 13:52, départ 18:07 », mesuré par la position.
 struct PlanningSeenText: View {
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     let start: Date
     /// Nil : toujours sur place.
     let end: Date?
@@ -47,6 +48,8 @@ struct PlanningSeenText: View {
     var body: some View {
         Label {
             Text(text)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(0.7)
         } icon: {
             Image(systemName: "location.fill").imageScale(.small).accessibilityHidden(true)
         }

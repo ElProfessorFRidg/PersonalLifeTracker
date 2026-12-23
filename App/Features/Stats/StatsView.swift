@@ -141,8 +141,10 @@ struct StatsView: View {
         let target: HoursWeekTarget? = ContractHoursBalance.target(contract: input, week: DateInterval(start: r.start, end: r.end), sessions: days,
                                                                    leave: leave, now: now, calendar: calendar)
         // Ce qui est prévu compte aussi : la semaine n'est courte que s'il manque encore des heures une fois le planning fait.
+        let waiting: Int = period != .week ? 0 : HoursWaiting.byWeek(sessions: sessions, shifts: shifts, leaves: leaves, base: settings.calculationBase,
+                                                                     from: r.start, count: 1, now: now, calendar: calendar)[r.start] ?? 0
         return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: target.map { $0.minutes * 60 },
-                             isLackExcused: target?.isLackExcused ?? false)
+                             isLackExcused: target?.isLackExcused ?? false, waitingSeconds: waiting * 60)
     }
 
     /// Le mois de paie, nil sans module, contrat ou taux.

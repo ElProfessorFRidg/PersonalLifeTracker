@@ -89,7 +89,8 @@ enum ScreenSnapshotSeed {
         endParts.month = 12
         endParts.day = 9
         let contractStart: Date = calendar.date(from: startParts) ?? today
-        let contractEnd: Date = calendar.date(from: endParts) ?? today
+        // Le contrat de la maquette finit le 9 décembre : passé cette date, les écrans doivent encore montrer un contrat en cours.
+        let contractEnd: Date = max(calendar.date(from: endParts) ?? today, calendar.date(byAdding: .day, value: 60, to: today) ?? today)
         let contract: Contract = Contract(kind: .cdd, startDate: contractStart, endDate: contractEnd,
                                           weeklyHours: 13, employer: nil)
         contract.hourlyGrossRate = 12.0

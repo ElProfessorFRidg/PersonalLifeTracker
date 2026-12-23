@@ -1,10 +1,11 @@
 # Changelog
 
 ## Unreleased
-- Icône de l'app : dix nouvelles au choix dans Réglages, Apparence. Chacune a sa version sombre et teintée. Celle d'origine reste là par défaut.
+- Icône de l'app : dix nouvelles au choix dans Réglages, Apparence. Chacune a sa version sombre et teintée. Celle d'origine reste là par défaut. L'app ne se fige plus pendant le changement.
 - Widgets : ils restaient sur « Ouvre l'app » quand l'app est signée par un certificat (Ksign, Feather). Ils lisent maintenant le dossier que ta signature accorde, ou passent par le trousseau de l'iPhone. Outils, Widgets dit à quelle heure un widget a lu tes données.
 - Planning refait : ton prochain taf en grand, ce qui attend une réponse, puis tes semaines à la suite avec ce qui est fait et prévu face au contrat. Touche « Décembre » pour voir tout le mois.
 - « Fait » se met tout seul quand tu étais au taf pendant le créneau, avec tes vraies heures d'arrivée et de départ : jusqu'à 1 h d'avance, 30 min de retard, ou resté 1 h 30 de plus. Avant, il fallait coller à 15 min près. L'app ne demande plus que si elle ne t'a pas vu partir, ou si l'écart est plus gros. Un créneau où la position t'a vu sans qu'une session démarre est noté aussi.
+- Heures en plus et en moins : les mêmes mots partout (Planning, Accueil, Stats, Mon contrat), « 2 h en plus », « 4 h en moins » ou « Pile ton contrat », avec sous la barre ce qui est fait, prévu et à confirmer. Un créneau fait dit aussi « +15 min » ou « −15 min » face au planning. Et tes 8 dernières semaines sont additionnées.
 - Ajouter à la main : touche un ou plusieurs jours, les heures et le lieu se remplissent avec ce que tu fais d'habitude ce jour-là, semaines A, B, C, D comprises. Tes autres horaires sont dessous, à un toucher, et « Comme d'habitude » remplit tout. Le total de chaque semaine face au contrat se met à jour pendant que tu choisis.
 - Toucher un créneau ouvre une seule feuille : ses heures, « Fait », « J'y étais pas », et le conflit à régler avec les horaires qui passent.
 - Planning : ton heure d'arrivée et de départ s'affichent quand la position t'a vu sur place, même si tu avais oublié de noter. Tu peux valider ces heures-là plutôt que celles du planning.

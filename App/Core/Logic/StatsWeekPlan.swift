@@ -9,22 +9,17 @@ struct StatsWeekPlan: Equatable {
     let targetSeconds: Int?
     /// Congé, ou contrat qui finit cette semaine : ce qui manque ne « reste » pas à faire.
     var isLackExcused: Bool = false
+    /// Taf passé sans réponse, jamais compté comme fait.
+    var waitingSeconds: Int = 0
 
     var remainingSeconds: Int { return remainingByDay.reduce(0, +) }
     /// Fait plus encore prévu.
     var plannedSeconds: Int { return doneSeconds + remainingSeconds }
 
-    /// Ce que le prévu dépasse du contrat, nil s'il ne dépasse pas.
-    var overSeconds: Int? {
-        guard let target = targetSeconds, plannedSeconds > target else { return nil }
-        return plannedSeconds - target
-    }
-
-    /// Ce qui manque pour le contrat, nil si le prévu le dépasse (jamais les deux) ou si ce manque est normal.
-    var leftSeconds: Int? {
-        guard let target = targetSeconds, overSeconds == nil else { return nil }
-        if isLackExcused && plannedSeconds < target { return nil }
-        return max(0, target - doneSeconds)
+    /// En plus ou en moins que le contrat, comme dans Planning, l'Accueil et Mon contrat.
+    func gap(isFinished: Bool) -> HoursGap? {
+        return HoursGap.of(done: doneSeconds / 60, waiting: waitingSeconds / 60, planned: remainingSeconds / 60, contract: targetSeconds.map { $0 / 60 },
+                           isFinished: isFinished, isLackExcused: isLackExcused)
     }
 
     /// Secondes des créneaux à venir (après `now`), jour par jour. `days` : débuts de journée.
