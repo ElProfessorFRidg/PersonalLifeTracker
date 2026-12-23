@@ -51,7 +51,8 @@ struct HorPatternView: View {
     }
 
     private func found(_ pattern: HorPattern, slots: [HorSlot], monday: Date, facts: AppFacts) -> some View {
-        PLTHeroScreen(title: "Mes habitudes de planning") {
+        let missing: [HorPlanned] = newItems(slots, monday: monday, facts: facts)
+        return PLTHeroScreen(title: "Mes habitudes de planning") {
             PLTHeroFigure("\(pattern.percent) %", suffix: "de confiance")
             PLTHeroCaption(HorPatternRules.explanation(pattern))
         } content: {
@@ -67,21 +68,25 @@ struct HorPatternView: View {
             }
             if let result = result { ToolNote(result) }
         } bar: {
-            Button("Ajouter à mon planning") { confirming = true }
+            Button(missing.isEmpty && !slots.isEmpty ? "Déjà au planning" : "Ajouter à mon planning") { confirming = true }
                 .buttonStyle(.pltPrimary)
-                .disabled(slots.isEmpty)
+                .disabled(missing.isEmpty)
                 .confirmationDialog("Ajouter ces créneaux prévus ?", isPresented: $confirming, titleVisibility: .visible) {
-                    Button("Ajouter") { apply(slots, monday: monday, facts: facts) }
+                    Button("Ajouter") { apply(missing) }
                 }
             Button("Ce n'est pas un motif") { rejected = pattern.period }
                 .buttonStyle(.pltSecondary)
         }
     }
 
-    private func apply(_ slots: [HorSlot], monday: Date, facts: AppFacts) {
+    /// Les créneaux pas encore au planning, hors jours passés et congés.
+    private func newItems(_ slots: [HorSlot], monday: Date, facts: AppFacts) -> [HorPlanned] {
         let single: HorRotation = HorRotation(anchor: monday, weeks: [slots])
-        let items: [HorPlanned] = HorRotationRules.generate(single, from: monday, count: 1, existing: facts.shifts,
-                                                            leaves: facts.leaves, blocks: [], now: Date(), calendar: Calendar.current)
+        return HorRotationRules.generate(single, from: monday, count: 1, existing: facts.shifts,
+                                         leaves: facts.leaves, blocks: [], now: Date(), calendar: Calendar.current)
+    }
+
+    private func apply(_ items: [HorPlanned]) {
         let added: Int? = HorShiftWriter.add(items, source: "rotation", context: context, undo: undoCenter)
         if let added = added {
             result = added == 0 ? "Rien à ajouter : jours déjà remplis, passés ou en congé." : "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés"))."

@@ -18,8 +18,8 @@ struct BLSelfCompareView: View {
             ReponseHero(label: "Taf ce mois-ci, face à ta moyenne", value: work.map { percentText($0) } ?? "Pas assez de mois",
                         note: work.map { "\(Formatting.duration(minutes: $0.current)) contre \(Formatting.duration(minutes: $0.average)) à la même date" })
         }, content: {
-            card(work, activity: .work, verb: "tu as travaillé")
-            card(comparison(facts, .education), activity: .education, verb: "tu as eu cours")
+            workDetail(work)
+            card(comparison(facts, .education))
         })
     }
 
@@ -27,24 +27,30 @@ struct BLSelfCompareView: View {
         return (c.percent > 0 ? "+" : (c.percent < 0 ? "-" : "")) + "\(abs(c.percent)) %"
     }
 
+    /// L'écart et les heures sont déjà en grand au-dessus : ici, seulement le jour qui l'explique.
     @ViewBuilder
-    private func card(_ comparison: BLComparison?, activity: ActivityType, verb: String) -> some View {
+    private func workDetail(_ comparison: BLComparison?) -> some View {
         if let c = comparison {
-            PLTCard {
-                Text(sentence(c, verb: verb)).font(.headline)
-                CTNote(text: "\(Formatting.duration(minutes: c.current)) contre \(Formatting.duration(minutes: c.average)) en moyenne à la même date sur \(c.periods) mois.")
+            PLTListGroup {
+                if abs(c.percent) >= 10 {
+                    PLTRow(symbol: "calendar", title: "Écart surtout le", value: BilansStats.weekdayNames[c.topWeekday - 1], showsSeparator: true)
+                }
+                PLTRow(symbol: "clock.arrow.circlepath", title: "Moyenne sur", value: "\(c.periods) mois", showsSeparator: false)
             }
         } else {
-            PLTCard {
-                Text(activity.title).font(.headline)
-                CTNote(text: "Il faut au moins 2 mois passés avec des données.")
-            }
+            CTNote(text: "Il faut au moins 2 mois passés avec des données.")
         }
     }
 
-    private func sentence(_ c: BLComparison, verb: String) -> String {
-        if abs(c.percent) < 10 { return "Ce mois-ci \(verb) à peu près comme d'habitude." }
-        let way: String = c.percent > 0 ? "de plus" : "de moins"
-        return "Ce mois-ci \(verb) \(abs(c.percent)) % \(way) que ta moyenne, surtout le \(BilansStats.weekdayNames[c.topWeekday - 1])."
+    /// Les cours : seulement s'il y a de quoi comparer.
+    @ViewBuilder
+    private func card(_ comparison: BLComparison?) -> some View {
+        if let c = comparison {
+            PLTListGroup {
+                PLTRow(symbol: "book.fill", title: "Cours ce mois-ci",
+                       subtitle: "\(Formatting.duration(minutes: c.current)) contre \(Formatting.duration(minutes: c.average))",
+                       value: percentText(c), showsSeparator: false)
+            }
+        }
     }
 }
