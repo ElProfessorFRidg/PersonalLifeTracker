@@ -43,6 +43,7 @@
 - CDD terminé alors que tu bosses encore : « Ton contrat continue ? », renouvelé ou CDI en un toucher, dates déjà remplies.
 - Brief du matin : un premier créneau le soir s'annonce le matin. Calendrier scolaire : ce qui est déjà passé n'encombre plus la liste.
 - Planning d'équipe : « Retenir ton équipe ? » après l'import. L'Accueil et le Planning disent avec qui tu bosses, et Demande-moi répond à « avec qui je bosse samedi ? », « qui bosse demain ? », « qui peut me remplacer ? ». Tout reste sur l'iPhone, rien n'est gardé sans ton oui.
+- Configuration : « Recommandé » est coché d'office, avec le nombre de fonctions de chaque choix. « L'essentiel » reste vraiment l'essentiel, plus rien ne s'allume après.
 - Mode vacances : les dates viennent de ton congé noté ou des vacances scolaires.
 - Coût du trajet : distance et durée estimées d'après tes lieux, en grisé.
 - Demande de dernière minute : « dispo 2main 18h 22h ? » ou une conversation WhatsApp collée se comprennent, jour et heures remplis.

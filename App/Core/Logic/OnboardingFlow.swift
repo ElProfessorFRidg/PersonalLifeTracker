@@ -111,6 +111,8 @@ struct PromptWatcher: Equatable {
 
 /// Préréglages de l'étape "Choix des modules".
 enum OnboardingPreset: Equatable {
+    /// Les valeurs par défaut et les fonctions utiles sans effet sur les heures ni la paie. Choix de départ.
+    case recommande
     case essentiel
     case complet
     case choix
@@ -301,6 +303,12 @@ enum OnboardingFlow {
         switch preset {
         case .complet:
             return everything
+        case .recommande:
+            var result: Set<String> = defaults
+            for id in ModuleRegistry.recommendedIDs where everything.contains(id) {
+                result = ModuleRules.enabling(id, in: result, registry: registry)
+            }
+            return result
         case .choix:
             return defaults
         case .essentiel:
@@ -325,14 +333,15 @@ enum OnboardingFlow {
     static func detectPreset(enabled: Set<String>, registry: [ModuleDefinition] = ModuleRegistry.all) -> OnboardingPreset {
         let offered = Set(offeredModuleIDs)
         let mine = enabled.intersection(offered)
+        if mine == presetIDs(.recommande, registry: registry).intersection(offered) { return .recommande }
         if mine == presetIDs(.essentiel, registry: registry).intersection(offered) { return .essentiel }
         if mine == presetIDs(.complet, registry: registry).intersection(offered) { return .complet }
         return .choix
     }
 
-    /// Nombre de modules proposés à l'étape 2 qui sont activés.
-    static func offeredEnabledCount(enabled: Set<String>) -> Int {
-        return enabled.intersection(Set(offeredModuleIDs)).count
+    /// Nombre de fonctions utilisables activées, sans le noyau.
+    static func functionCount(enabled: Set<String>, registry: [ModuleDefinition] = ModuleRegistry.all) -> Int {
+        return registry.filter { $0.isAvailable && !$0.isMandatory && enabled.contains($0.id) }.count
     }
 
     // MARK: Récap

@@ -62,12 +62,15 @@ final class ModuleStore {
 
     /// Fonctions utiles, sans notification ni effet sur les heures ou la paie, allumées une seule fois.
     /// Ce qui est coupé ensuite reste coupé. Les valeurs par défaut du registre (spec/MODULES.md) ne changent pas.
-    static let recommendedIDs: [String] = [
-        "live_earnings", "true_hourly_rate", "simulator", "pay_date", "premium_planner", "month_forecast", "payslip_check",
-        "expenses", "leave", "shift_swaps", "planning_text", "planning_diff", "availability_planner", "study_slots",
-        "weekly_balance", "self_compare", "regularity", "heatmap", "share_summary", "end_prediction", "day_replay"
-    ]
+    static var recommendedIDs: [String] { return ModuleRegistry.recommendedIDs }
     static let recommendedKey: String = "plt.modules.recommended.v1"
+
+    /// Choix fait pendant la configuration : plus rien ne s'allume tout seul après.
+    func keepChoice() {
+        defaults.set(true, forKey: ModuleStore.recommendedKey)
+    }
+
+    var hasChosen: Bool { return defaults.bool(forKey: ModuleStore.recommendedKey) }
 
     func enableRecommendedOnce() {
         if defaults.bool(forKey: ModuleStore.recommendedKey) { return }

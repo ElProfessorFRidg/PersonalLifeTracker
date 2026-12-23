@@ -24,8 +24,7 @@ struct OnboardingReadyStep: View {
     private var courseCount: Int { return SchoolTimetableStore.shared.timetable.courses.count }
 
     private var modulesText: String {
-        let n: Int = OnboardingFlow.offeredEnabledCount(enabled: modules.enabledIDs)
-        return "\(n) sur \(OnboardingFlow.offeredModuleIDs.count)"
+        return "\(OnboardingFlow.functionCount(enabled: modules.enabledIDs)) activées"
     }
 
     var body: some View {

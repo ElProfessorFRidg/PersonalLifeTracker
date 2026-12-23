@@ -288,9 +288,19 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingFlow.detectPreset(enabled: custom), .choix)
     }
 
-    func testOfferedEnabledCountCountsOnlyOfferedModules() {
-        // "notes" et "employment" sont proposés, "undo_safety" et "core" non.
-        XCTAssertEqual(OnboardingFlow.offeredEnabledCount(enabled: ["core", "undo_safety", "notes", "employment"]), 2)
+    func testFunctionCountLeavesTheCoreOut() {
+        XCTAssertEqual(OnboardingFlow.functionCount(enabled: ["core", "undo_safety", "notes", "employment"]), 3)
+        XCTAssertGreaterThan(OnboardingFlow.functionCount(enabled: OnboardingFlow.presetIDs(.essentiel)), 0)
+    }
+
+    func testRecommendedAddsUsefulFunctionsToTheDefaults() {
+        let ids = OnboardingFlow.presetIDs(.recommande)
+        XCTAssertTrue(ids.isSuperset(of: ModuleRegistry.defaultEnabledIDs))
+        XCTAssertTrue(ids.isSuperset(of: Set(ModuleRegistry.recommendedIDs)))
+        XCTAssertFalse(ids.contains("exam_mode"))
+        XCTAssertEqual(OnboardingFlow.detectPreset(enabled: ids), .recommande)
+        // Aucune fonction allumée sans ce qu'elle exige.
+        for id in ids { XCTAssertTrue(ModuleRules.missingRequirements(for: id, enabled: ids).isEmpty, id) }
     }
 
     func testOfferedModulesCountIsSixteenAndUnique() {

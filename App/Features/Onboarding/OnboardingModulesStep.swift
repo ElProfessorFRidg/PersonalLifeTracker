@@ -58,10 +58,14 @@ struct OnboardingModulesStep: View {
     }
 
     var body: some View {
-        OnboardingPage(title: "Tu veux quoi dans l'app ?", actionTitle: "Continuer", action: onContinue) {
+        OnboardingPage(title: "Tu veux quoi dans l'app ?", actionTitle: "Continuer", action: {
+            modules.keepChoice()
+            onContinue()
+        }) {
             PLTListGroup {
-                presetRow(.essentiel, title: "L'essentiel")
+                presetRow(.recommande, title: "Recommandé")
                 presetRow(.complet, title: "Tout")
+                presetRow(.essentiel, title: "L'essentiel")
                 presetRow(.choix, title: "Je choisis", isLast: true)
             }
             if currentPreset == .choix {
@@ -74,13 +78,17 @@ struct OnboardingModulesStep: View {
                 }
             }
         }
+        .onAppear {
+            // Premier passage : rien à cocher pour partir avec les fonctions utiles.
+            if !modules.hasChosen, modules.enabledIDs == ModuleRegistry.defaultEnabledIDs { applyPreset(.recommande) }
+        }
     }
 
     /// Un choix, avec le nombre de fonctions qu'il active.
     private func presetRow(_ preset: OnboardingPreset, title: String, isLast: Bool = false) -> some View {
         let isSelected: Bool = currentPreset == preset
         let ids: Set<String> = preset == .choix ? modules.enabledIDs : OnboardingFlow.presetIDs(preset)
-        let count: Int = OnboardingFlow.offeredEnabledCount(enabled: ids)
+        let count: Int = OnboardingFlow.functionCount(enabled: ids)
         return PLTRow(symbol: isSelected ? "checkmark.circle.fill" : "circle",
                       tone: isSelected ? .accent : .neutral,
                       title: title,
