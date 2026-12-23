@@ -17,43 +17,53 @@ struct AskPeriod: Equatable {
 enum AskRules {
     static let suggestions: [String] = [
         "Combien j'ai bossé cette semaine ?",
-        "Je bosse quand ?",
-        "Combien j'ai gagné ce mois-ci ?",
+        "Mon planning de la semaine prochaine",
+        "Combien je vais gagner ce mois-ci ?",
         "Je finis à quelle heure ?",
-        "Combien de dimanches cette année ?",
-        "Il finit quand mon contrat ?"
+        "C'est quand la paie ?",
+        "Je suis libre samedi ?"
     ]
 
     static let unknown: AskAnswer = AskAnswer(
         text: "J'ai pas compris. Je sais répondre sur tes heures, ton argent, tes prochains créneaux, tes congés notés et ton contrat.",
         basis: nil, understood: false)
 
-    static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, money: (Double) -> String) -> AskAnswer {
+    /// `netRatio` : part du brut gardée en net, en pour cent. `payday` : prochain jour de paie réglé dans l'app.
+    static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
+                       money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
         let folded: String = words.joined(separator: " ")
+        let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar)
 
-        if folded.contains("c est quoi") || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
+        if (folded.contains("c est quoi") && !AskContext.namesPlanning(words)) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }
             return AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)
         }
         let asksWhen: Bool = words.contains("quand") || words.contains("prochain") || words.contains("prochaine") || folded.contains("quelle heure")
-        if DonneesText.hasStem(words, ["contrat"]) { return contract(facts: facts, now: now, calendar: calendar) }
+        let isMoney: Bool = DonneesText.hasStem(words, ["gagn", "salaire", "brut", "argent", "thune", "paye", "paie", "touch"])
+        let hoursNamed: Bool = words.contains("heures") || words.contains("heure") || words.contains("h")
+        if words.contains("taux") || (isMoney && (folded.contains("par heure") || folded.contains("l heure"))) { return ask.rate(money: money) }
+        if DonneesText.hasStem(words, ["contrat"]) {
+            return hoursNamed && !asksWhen && !DonneesText.hasStem(words, ["fini", "fin", "termin"]) ? ask.contractHours() : contract(facts: facts, now: now, calendar: calendar)
+        }
+        if DonneesText.hasStem(words, ["ferie"]) && asksWhen { return ask.nextHoliday() }
         if DonneesText.hasStem(words, ["conge", "vacance"]) { return leaves(words, facts: facts, now: now, calendar: calendar) }
-        let past: Bool = words.contains("ai") || words.contains("etais")
-        if DonneesText.hasStem(words, ["gagn", "salaire", "brut", "argent", "thune", "paye", "paie", "touch"]) {
-            // La date de paie n'est pas une donnée que je connais.
-            if asksWhen { return unknown }
-            return earned(words, facts: facts, now: now, calendar: calendar, money: money)
+        if isMoney {
+            if asksWhen { return ask.payday(payday) }
+            return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),
            folded.contains("combien de \(DonneesText.weekdays[index])") {
             return weekdayCount(index, words, facts: facts, now: now, calendar: calendar)
         }
+        if let special = ask.special() { return special }
+        let past: Bool = words.contains("ai") || words.contains("etais")
         let topic: Bool = DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "cours", "fac", "etudi", "revis", "fini", "termin", "commenc"])
-        if words.contains("combien") || (words.contains("heures") && !asksWhen) || (past && topic) {
+        let isFollowUp: Bool = ask.onlyNamesAPeriod
+        if words.contains("combien") || (hoursNamed && !asksWhen) || (past && topic) || isFollowUp {
             // « Combien j'ai mangé » : aucun mot connu, donc pas de réponse à côté.
-            if !topic && !words.contains("heures") { return unknown }
+            if !topic && !hoursNamed && !isFollowUp && !words.contains("fait") { return unknown }
             return hours(words, facts: facts, now: now, calendar: calendar)
         }
         if topic || (asksWhen && words.contains("creneau")) {
@@ -72,6 +82,8 @@ enum AskRules {
     static func period(_ words: [String], now: Date, calendar: Calendar) -> AskPeriod? {
         let text: String = " " + words.joined(separator: " ") + " "
         let isLast: Bool = text.contains(" dernier") || text.contains(" passe")
+        let isNext: Bool = text.contains(" prochain") || text.contains(" suivant") || text.contains(" pro ")
+        if let since = AskContext.since(words, now: now, calendar: calendar) { return since }
         if text.contains(" avant hier ") {
             let day: Date = calendar.date(byAdding: .day, value: -2, to: now) ?? now
             return AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: "avant-hier")
@@ -81,9 +93,18 @@ enum AskRules {
             return AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: "hier")
         }
         if text.contains(" aujourd hui ") { return AskPeriod(interval: FactPeriods.day(now, calendar: calendar), label: "aujourd'hui") }
+        if text.contains(" week end ") || text.contains(" weekend ") {
+            let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: isLast ? -1 : (isNext ? 1 : 0))
+            let saturday: Date = calendar.date(byAdding: .day, value: 5, to: week.start) ?? week.start
+            return AskPeriod(interval: DateInterval(start: saturday, end: week.end), label: isLast ? "le week-end dernier" : (isNext ? "le week-end prochain" : "ce week-end"))
+        }
         if text.contains(" semaine") {
+            if isNext { return AskPeriod(interval: FactPeriods.week(now, calendar: calendar, offset: 1), label: "la semaine prochaine") }
             return isLast ? AskPeriod(interval: FactPeriods.week(now, calendar: calendar, offset: -1), label: "la semaine dernière")
                           : AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")
+        }
+        if let day = AskContext.namedDay(words, now: now, calendar: calendar, future: false) {
+            return AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: "le \(DonneesText.day(day, calendar: calendar))")
         }
         let year: Int? = words.compactMap { Int($0) }.first(where: { $0 >= 2000 && $0 < 2100 })
         if let index = DonneesText.months.firstIndex(where: { words.contains(DonneesText.fold($0)) }) {
@@ -96,6 +117,7 @@ enum AskRules {
             return AskPeriod(interval: FactPeriods.month(first, calendar: calendar), label: "en \(DonneesText.months[index]) \(c.year ?? 0)")
         }
         if text.contains(" mois ") {
+            if isNext { return AskPeriod(interval: FactPeriods.month(now, calendar: calendar, offset: 1), label: "le mois prochain") }
             return isLast ? AskPeriod(interval: FactPeriods.month(now, calendar: calendar, offset: -1), label: "le mois dernier")
                           : AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
         }
@@ -123,6 +145,12 @@ enum AskRules {
     private static func hours(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
         let kind: ActivityType = activity(words)
         let p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
+        if p.interval.start > now || AskContext.isAhead(words) { return planned(p, kind: kind, facts: facts, now: now) }
+        // « Combien de temps je bosse samedi » parle du samedi qui vient.
+        if !words.contains("ai"), !words.contains("fait"), words.contains("bosse") || words.contains("travaille"),
+           let day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) {
+            return planned(AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: DonneesText.day(day, calendar: calendar)), kind: kind, facts: facts, now: now)
+        }
         let count: Int = facts.sessions.filter { $0.activity == kind && $0.start >= p.interval.start && $0.start < p.interval.end }.count
         let what: String = kind == .work ? "taf" : "cours"
         if count == 0 { return AskAnswer(text: "J'ai aucune heure de \(what) notée \(p.label).", basis: nil, understood: true) }
@@ -131,15 +159,43 @@ enum AskRules {
                          basis: "Calculé sur \(DonneesText.plural(count, "session", "sessions")), base : \(facts.base.title.lowercased()).", understood: true)
     }
 
-    private static func earned(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, money: (Double) -> String) -> AskAnswer {
+    /// Heures encore à venir dans la période.
+    private static func planned(_ p: AskPeriod, kind: ActivityType, facts: AppFacts, now: Date) -> AskAnswer {
+        let what: String = kind == .work ? "taf" : "cours"
+        let next: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= max(now, p.interval.start) && $0.start < p.interval.end }
+        if next.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
+        let minutes: Int = next.reduce(0) { $0 + $1.minutes }
+        return AskAnswer(text: "\(Formatting.duration(minutes: minutes)) de \(what) prévues \(p.label).",
+                         basis: "\(DonneesText.plural(next.count, "créneau", "créneaux")) de ton planning.", understood: true)
+    }
+
+    private static func earned(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?, money: (Double) -> String) -> AskAnswer {
         let p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
+        func amount(_ gross: Double) -> String {
+            guard let ratio = netRatio else { return "\(money(gross)) brut" }
+            return "\(money(gross * ratio / 100)) net (\(money(gross)) brut)"
+        }
+        let basis: String = "Estimation sur tes heures notées, sans majoration ni prime. Ta fiche de paie fait foi."
+        if p.interval.end > now, AskContext.isAhead(words) || p.interval.start > now {
+            let next: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= max(now, p.interval.start) && $0.start < p.interval.end }
+            var ahead: Double = 0
+            for shift in next {
+                guard let c = facts.contract(on: shift.start, calendar: calendar), let rate = facts.hourlyGross(on: shift.start, contract: c) else { continue }
+                ahead += Double(shift.minutes) / 60 * rate
+            }
+            let done: Double = facts.grossEstimate(in: p.interval, now: now, calendar: calendar) ?? 0
+            if ahead + done > 0 {
+                return AskAnswer(text: "Environ \(amount(ahead + done)) \(p.label), avec ton planning.",
+                                 basis: "Tes heures notées plus \(DonneesText.plural(next.count, "créneau prévu", "créneaux prévus")), sans majoration ni prime.", understood: true)
+            }
+        }
         let count: Int = facts.sessions.filter { $0.activity == .work && $0.start >= p.interval.start && $0.start < p.interval.end }.count
         if count == 0 { return AskAnswer(text: "J'ai aucune heure de taf notée \(p.label), donc rien à estimer.", basis: nil, understood: true) }
         guard let gross = facts.grossEstimate(in: p.interval, now: now, calendar: calendar) else {
             return AskAnswer(text: "Je connais pas ton taux horaire. Ajoute-le dans ton contrat et je te réponds.", basis: nil, understood: true)
         }
-        return AskAnswer(text: "Environ \(money(gross)) brut \(p.label).",
-                         basis: "Estimation sur tes heures notées, sans majoration ni prime. Ta fiche de paie fait foi.", understood: true)
+        return AskAnswer(text: "Environ \(amount(gross)) \(p.label).",
+                         basis: basis, understood: true)
     }
 
     private static func weekdayCount(_ index: Int, _ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
@@ -155,21 +211,35 @@ enum AskRules {
                          basis: "Jours où au moins une session de taf a commencé.", understood: true)
     }
 
-    private static func planning(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
+    static func planning(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
         let isStudy: Bool = activity(words) == .education
         let kind: ActivityType = isStudy ? .education : .work
         let what: String = isStudy ? "cours" : "taf"
         var day: Date? = nil
         if words.contains("demain") { day = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) }
         else if words.contains("aujourd") || words.contains("soir") { day = calendar.startOfDay(for: now) }
-        else { day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) }
+        else { day = AskContext.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) }
+        let asksWhere: Bool = words.contains("ou") || Set(facts.places.filter { $0.type.defaultActivity == .work }.map { $0.id }).count > 1
+        func place(_ s: ShiftFact) -> String { return asksWhere ? (facts.place(s.placeID).map { ", \($0.name)" } ?? "") : "" }
         if let day = day {
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
             let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= interval.start && $0.start < interval.end }
             let name: String = DonneesText.day(day, calendar: calendar)
             if list.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(name).", basis: "D'après ton planning dans l'app.", understood: true) }
-            let spans: String = list.map { span($0, calendar: calendar) }.joined(separator: ", puis ")
+            let spans: String = list.map { span($0, calendar: calendar) + place($0) }.joined(separator: ", puis ")
             return AskAnswer(text: "\(String(name.prefix(1)).uppercased())\(String(name.dropFirst())) : \(spans).", basis: "D'après ton planning dans l'app.", understood: true)
+        }
+        let week: String = " " + words.joined(separator: " ") + " "
+        if week.contains(" semaine") || week.contains(" week end ") || week.contains(" weekend ") || words.contains("planning"),
+           let p = period(words, now: now, calendar: calendar) ?? period(["semaine"], now: now, calendar: calendar) {
+            let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.end > now && $0.start >= p.interval.start && $0.start < p.interval.end }
+            if list.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
+            let lines: [String] = list.map { "\(DonneesText.capitalized(DonneesText.day($0.start, calendar: calendar))) : \(span($0, calendar: calendar))\(place($0))" }
+            return AskAnswer(text: lines.joined(separator: "\n"), basis: "D'après ton planning dans l'app.", understood: true)
+        }
+        if DonneesText.hasStem(words, ["fini", "termin"]), let next = facts.nextShift(after: now, activity: kind), calendar.isDate(next.start, inSameDayAs: now),
+           !facts.shifts.contains(where: { $0.activity == kind && $0.start <= now && $0.end > now }) {
+            return AskAnswer(text: "Tu finis à \(Formatting.clock(next.end, calendar: calendar)).", basis: "D'après ton planning dans l'app.", understood: true)
         }
         if let current = facts.shifts.first(where: { $0.activity == kind && $0.start <= now && $0.end > now }), DonneesText.hasStem(words, ["fini", "termin"]) {
             return AskAnswer(text: "Tu finis à \(Formatting.clock(current.end, calendar: calendar)).", basis: "D'après ton planning dans l'app.", understood: true)
@@ -177,11 +247,11 @@ enum AskRules {
         guard let next = facts.nextShift(after: now, activity: kind) else {
             return AskAnswer(text: "J'ai aucun créneau de \(what) à venir.", basis: "Ajoute ton planning pour que je puisse répondre.", understood: true)
         }
-        return AskAnswer(text: "Ton prochain créneau de \(what) : \(DonneesText.day(next.start, calendar: calendar)), \(span(next, calendar: calendar)).",
+        return AskAnswer(text: "Ton prochain créneau de \(what) : \(DonneesText.day(next.start, calendar: calendar)), \(span(next, calendar: calendar))\(place(next)).",
                          basis: "D'après ton planning dans l'app.", understood: true)
     }
 
-    private static func span(_ s: ShiftFact, calendar: Calendar) -> String {
+    static func span(_ s: ShiftFact, calendar: Calendar) -> String {
         return "de \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock(s.end, calendar: calendar))"
     }
 

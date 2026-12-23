@@ -80,7 +80,12 @@ struct AskView: View {
     private func ask(_ text: String, facts: AppFacts) {
         let clean: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if clean.isEmpty { return }
-        let answer: AskAnswer = AskRules.answer(clean, facts: facts.withClassDays(from: Date(), days: 15, calendar: Calendar.current), now: Date(), calendar: Calendar.current,
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+        let payday: Date? = ArgentPayDateData.load().rules[job.employerKey].map { ArgentPayDay.next(after: now, rule: $0, calendar: calendar).date }
+        let answer: AskAnswer = AskRules.answer(clean, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
+                                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard), payday: payday,
                                                 money: { settings.formatMoney($0) })
         exchanges.insert(Exchange(question: clean, answer: answer), at: 0)
         question = ""

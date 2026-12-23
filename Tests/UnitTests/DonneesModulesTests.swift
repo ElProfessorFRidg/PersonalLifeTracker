@@ -223,6 +223,34 @@ final class DonneesModulesTests: XCTestCase {
         XCTAssertEqual(ask("Combien de lundis cette année ?", facts).text, "1 lundi travaillé cette année.")
     }
 
+    /// Lundi 16 novembre fait, mercredi 18 et mercredi 25 prévus, contrat de 12 h.
+    func testQuestionsAboutWhatComesNextAreNotAnsweredWithThePast() {
+        var facts: AppFacts = askFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 9, 1, 0, 0), weeklyHours: 12, hourlyGross: 12.5)]
+        facts.shifts.append(ShiftFact(start: makeDate(cal, 2026, 11, 25, 9, 0), end: makeDate(cal, 2026, 11, 25, 12, 0)))
+        XCTAssertEqual(ask("Combien d'heures il me reste cette semaine ?", facts).text, "Encore 4 h 00 prévues cette semaine.")
+        XCTAssertEqual(ask("Je bosse combien d'heures la semaine prochaine ?", facts).text, "3 h 00 de taf prévues la semaine prochaine.")
+        XCTAssertEqual(ask("C'est quoi mon planning de la semaine prochaine ?", facts).text, "Mercredi 25 novembre : de 09:00 à 12:00")
+        XCTAssertEqual(ask("Combien de temps je bosse mercredi ?", facts).text, "4 h 00 de taf prévues mercredi 18 novembre.")
+        XCTAssertEqual(ask("Combien je vais gagner ce mois-ci ?", facts).text, "Environ 187 € brut ce mois-ci, avec ton planning.")
+        XCTAssertEqual(ask("Je bosse le 25 ?", facts).text, "Mercredi 25 novembre : de 09:00 à 12:00.")
+        XCTAssertEqual(ask("Je bosse à Noël ?", facts).text, "Rien de prévu en taf vendredi 25 décembre.")
+        XCTAssertEqual(ask("Je suis libre mercredi ?", facts).text, "Pas toute la journée : taf de 17:00 à 21:00.")
+    }
+
+    func testQuestionsAboutTheContractAndTheMonth() {
+        var facts: AppFacts = askFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 9, 1, 0, 0), weeklyHours: 6, hourlyGross: 12.5)]
+        XCTAssertEqual(ask("Combien d'heures dans mon contrat ?", facts).text, "6 h 00 par semaine dans ton contrat.")
+        XCTAssertEqual(ask("Je suis payé combien de l'heure ?", facts).text, "12 € brut de l'heure.")
+        XCTAssertEqual(ask("Combien d'heures sup ce mois-ci ?", facts).text, "2 h 00 au-dessus de ton contrat ce mois-ci.")
+        XCTAssertEqual(ask("Combien j'ai bossé depuis septembre ?", facts).text, "8 h 00 de taf depuis le mardi 1er septembre.")
+        XCTAssertEqual(ask("Et la semaine dernière ?", facts).text, "J'ai aucune heure de taf notée la semaine dernière.")
+        XCTAssertEqual(ask("C'est quand la paie ?", facts).text, "Je connais pas ton jour de paie. Note-le dans l'outil Date de paie.")
+        let known: AskAnswer = AskRules.answer("C'est quand la paie ?", facts: facts, now: now, calendar: cal, payday: makeDate(cal, 2026, 11, 30, 0, 0), money: { "\($0)" })
+        XCTAssertTrue(known.text.hasPrefix("Ta paie : lundi 30 novembre, dans 13 jours."), known.text)
+    }
+
     func testUnknownQuestionsAreAdmitted() {
         let facts: AppFacts = askFacts()
         XCTAssertEqual(ask("Il fait beau ?", facts), AskRules.unknown)
