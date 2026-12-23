@@ -40,6 +40,7 @@ struct SessionService {
         try context.save()
         LiveActivityService.sessionDidChange()
         MissedShiftReminder.sessionStarted(at: now, activity: activity)
+        QuotaReminder.sessionChanged(context: context)
         return session
     }
 
@@ -54,6 +55,7 @@ struct SessionService {
         try context.save()
         LiveActivityService.sessionDidChange()
         MissedShiftReminder.sessionStopped(at: end, activity: session.activity, context: context)
+        QuotaReminder.sessionChanged(context: context)
         return session
     }
 
@@ -64,6 +66,7 @@ struct SessionService {
         session.endDate = nil
         try context.save()
         LiveActivityService.sessionDidChange()
+        QuotaReminder.sessionChanged(context: context)
         return true
     }
 

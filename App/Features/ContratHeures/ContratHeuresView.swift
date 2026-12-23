@@ -87,6 +87,7 @@ struct ContratHeuresView: View {
 private struct ContractHoursBody: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
+    @Environment(\.modelContext) private var context
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
     @Query private var leaves: [LeaveEntry]
@@ -430,6 +431,7 @@ private struct ContractHoursBody: View {
                     thresholdsOn.remove(minutes)
                 }
                 ContratHeuresSettings.setThreshold(minutes, on: on, for: employer.uid)
+                QuotaReminder.sessionChanged(context: context)
             }
         )
     }
@@ -440,6 +442,7 @@ private struct ContractHoursBody: View {
             set: { (on: Bool) in
                 alertOn = on
                 ContratHeuresSettings.setAlertEnabled(on, for: employer.uid)
+                QuotaReminder.sessionChanged(context: context)
             }
         )
     }

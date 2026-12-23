@@ -74,9 +74,7 @@ struct ContratAlerteSheet: View {
         NavigationStack {
             PLTScreen(title: "Alerte de quota") {
                 PLTCard {
-                    Toggle("Alerte de quota", isOn: enabled)
-                        .font(.body)
-                        .frame(minHeight: 44)
+                    ReminderToggle("Alerte de quota", isOn: enabled)
                 }
                 if enabled.wrappedValue {
                     PLTCard {
