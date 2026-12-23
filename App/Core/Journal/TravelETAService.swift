@@ -14,16 +14,17 @@ enum TravelETAService {
         }
     }
 
-    /// Temps de trajet estimé en secondes, en partant maintenant.
+    /// Temps de trajet estimé en secondes, en partant maintenant, ou pour arriver à `arrival`.
     static func expectedTravelSeconds(fromLatitude: Double, fromLongitude: Double,
                                       toLatitude: Double, toLongitude: Double,
-                                      mode: TravelMode) async -> Int? {
+                                      mode: TravelMode, arrival: Date? = nil) async -> Int? {
         let source: MKMapItem = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: fromLatitude, longitude: fromLongitude)))
         let destination: MKMapItem = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: toLatitude, longitude: toLongitude)))
         let request: MKDirections.Request = MKDirections.Request()
         request.source = source
         request.destination = destination
         request.transportType = transportType(for: mode)
+        request.arrivalDate = arrival
         let directions: MKDirections = MKDirections(request: request)
         return await withCheckedContinuation { (continuation: CheckedContinuation<Int?, Never>) in
             directions.calculateETA { (response: MKDirections.ETAResponse?, error: Error?) in

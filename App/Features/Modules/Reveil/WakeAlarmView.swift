@@ -17,9 +17,20 @@ private struct WakeAlarmContent: View {
     @State private var access: WakeAlarmAccess? = nil
     @State private var hasAsked: Bool = false
 
+    private let travel: TravelSettingsStore = TravelSettingsStore.shared
+
     private var calendar: Calendar { return Calendar.current }
 
+    private var marginBinding: Binding<Int> {
+        return Binding<Int>(
+            get: { return travel.settings.marginMinutes },
+            set: { (v: Int) in travel.update { (s: inout TravelSettings) in s.marginMinutes = v } }
+        )
+    }
+
     var body: some View {
+        // Lu pour recalculer les heures quand Plans répond.
+        let _: Int = HomeTravelService.shared.updates
         let alarms: [WakeAlarm] = WakeAlarmService.alarms(facts: facts, settings: settings)
         PLTHeroScreen(title: "Réveil") {
             if let next = alarms.first(where: { $0.isOn }) {
@@ -45,14 +56,8 @@ private struct WakeAlarmContent: View {
                 }
                 .buttonStyle(.pltPrimary)
             }
-            PLTCard {
-                PLTStepperRow("Pour me préparer", valueText: Formatting.duration(minutes: settings.prepMinutes),
-                              value: $settings.prepMinutes, in: 10...180, step: 5)
-                PLTStepperRow("Seulement si je commence avant", valueText: "\(settings.limitHour) h",
-                              value: $settings.limitHour, in: 6...20)
-                Toggle("Sonner encore 10 min après", isOn: $settings.ringsTwice)
-                    .frame(minHeight: 44)
-            }
+            tripCards(alarms)
+            settingsCard
         }
         .task(id: scenePhase) {
             access = await WakeAlarmService.access()
@@ -60,11 +65,39 @@ private struct WakeAlarmContent: View {
             if access == .notAsked, !hasAsked, !UITestLaunch.isOn, ModuleFlag.isEnabled(WakeAlarmService.moduleID) {
                 hasAsked = true
                 ask()
+            } else {
+                await WakeAlarmService.sync(facts: facts)
             }
+        }
+        .onChange(of: travel.settings) {
+            Task { await WakeAlarmService.sync(facts: facts) }
         }
         .onChange(of: settings) {
             WakeAlarmService.store.save(settings)
             Task { await WakeAlarmService.sync(facts: facts) }
+        }
+    }
+
+    private func tripCards(_ alarms: [WakeAlarm]) -> some View {
+        ForEach(firstByPlace(alarms)) { (alarm: WakeAlarm) in
+            if let place = alarm.first.placeID.flatMap({ facts.place($0) }) {
+                PLTCard {
+                    HomeTripRow(placeUID: place.id, placeName: place.name, arrival: alarm.first.start, places: facts.places)
+                }
+            }
+        }
+    }
+
+    private var settingsCard: some View {
+        PLTCard {
+            PLTStepperRow("Pour me préparer", valueText: Formatting.duration(minutes: settings.prepMinutes),
+                          value: $settings.prepMinutes, in: 10...180, step: 5)
+            PLTStepperRow("Marge", valueText: Formatting.duration(minutes: travel.settings.marginMinutes),
+                          value: marginBinding, in: 0...TravelDepartureRules.maxMarginMinutes, step: 5)
+            PLTStepperRow("Seulement si je commence avant", valueText: "\(settings.limitHour) h",
+                          value: $settings.limitHour, in: 6...20)
+            Toggle("Sonner encore 10 min après", isOn: $settings.ringsTwice)
+                .frame(minHeight: 44)
         }
     }
 
@@ -108,7 +141,17 @@ private struct WakeAlarmContent: View {
 
     private func detail(_ alarm: WakeAlarm) -> String {
         let reason: String = WakeAlarmRules.reason(alarm, calendar: calendar)
-        return alarm.travelMinutes > 0 ? "\(reason), \(alarm.travelMinutes) min pour y aller" : reason
+        guard let place = alarm.first.placeID, let trip = WakeAlarmService.trip(to: alarm.first, facts: facts) else { return reason }
+        return "\(reason), \(HomeTravel.detail(trip, mode: travel.settings.mode(for: place), marginMinutes: travel.settings.marginMinutes))"
+    }
+
+    /// Le premier réveil de chaque lieu : un réglage de trajet par lieu.
+    private func firstByPlace(_ alarms: [WakeAlarm]) -> [WakeAlarm] {
+        var seen: Set<UUID> = []
+        return alarms.filter { (a: WakeAlarm) -> Bool in
+            guard let place = a.first.placeID, facts.place(place)?.type != .domicile else { return false }
+            return seen.insert(place).inserted
+        }
     }
 
     private func dayName(_ date: Date) -> String {

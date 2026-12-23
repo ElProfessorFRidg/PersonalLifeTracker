@@ -16,6 +16,15 @@ enum TravelMode: String, CaseIterable, Identifiable {
         }
     }
 
+    /// « 15 min à pied »
+    var phrase: String {
+        switch self {
+        case .walking: return "à pied"
+        case .driving: return "en voiture"
+        case .transit: return "en transports"
+        }
+    }
+
     var symbolName: String {
         switch self {
         case .walking: return "figure.walk"
@@ -33,12 +42,15 @@ enum TravelEstimateSource: String, Equatable {
     case straightLine
     /// Durée par défaut du réglage, quand la position est inconnue (localisation refusée).
     case fallback
+    /// Durée réglée à la main pour ce lieu.
+    case manual
 
     var title: String {
         switch self {
         case .mapKit: return "estimation Plans"
         case .straightLine: return "estimation à vol d'oiseau"
         case .fallback: return "durée par défaut"
+        case .manual: return "réglé par toi"
         }
     }
 }

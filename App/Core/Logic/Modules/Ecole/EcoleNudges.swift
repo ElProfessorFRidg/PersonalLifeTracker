@@ -99,7 +99,8 @@ enum EcoleNudges {
         if facts.running != nil { return nil }
         let shifts: [TravelShift] = EcoleClasses.travelShifts(facts: facts, classes: classes)
         guard let shift = TravelDepartureRules.nextShift(shifts: shifts, now: now) else { return nil }
-        let seconds: Int = EcoleReminders.offlineSeconds(to: shift.placeUID, places: facts.places, settings: s.travel)
+        let seconds: Int = HomeTravel.estimate(to: shift.placeUID, arrival: shift.start, places: facts.places,
+                                                 settings: s.travel, calendar: calendar).seconds
         let departure: Date = TravelDepartureRules.departure(shiftStart: shift.start, travelSeconds: seconds,
                                                              marginMinutes: s.travel.marginMinutes)
         guard TravelDepartureRules.isInWindow(now: now, shiftStart: shift.start, departure: departure,

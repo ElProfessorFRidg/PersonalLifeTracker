@@ -63,6 +63,8 @@ final class BreakSettingsStore {
 struct PlaceTravelSetting: Codable, Equatable {
     var modeRaw: String
     var notify: Bool
+    /// Durée depuis le domicile réglée à la main. Nil : calculée.
+    var minutes: Int? = nil
 }
 
 /// Réglages du module Trajet (section 35).
@@ -90,6 +92,11 @@ struct TravelSettings: Codable, Equatable {
         return notifyByDefault
     }
 
+    func minutes(for placeUID: UUID) -> Int? {
+        return places[placeUID.uuidString]?.minutes
+    }
+
+    /// Un autre transport : la durée réglée pour l'ancien ne vaut plus.
     mutating func setMode(_ mode: TravelMode, for placeUID: UUID) {
         let current: Bool = notifies(for: placeUID)
         places[placeUID.uuidString] = PlaceTravelSetting(modeRaw: mode.rawValue, notify: current)
@@ -97,7 +104,12 @@ struct TravelSettings: Codable, Equatable {
 
     mutating func setNotify(_ notify: Bool, for placeUID: UUID) {
         let current: TravelMode = mode(for: placeUID)
-        places[placeUID.uuidString] = PlaceTravelSetting(modeRaw: current.rawValue, notify: notify)
+        places[placeUID.uuidString] = PlaceTravelSetting(modeRaw: current.rawValue, notify: notify, minutes: minutes(for: placeUID))
+    }
+
+    /// Nil : la durée redevient calculée.
+    mutating func setMinutes(_ minutes: Int?, for placeUID: UUID) {
+        places[placeUID.uuidString] = PlaceTravelSetting(modeRaw: mode(for: placeUID).rawValue, notify: notifies(for: placeUID), minutes: minutes)
     }
 }
 

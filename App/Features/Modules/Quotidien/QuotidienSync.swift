@@ -58,7 +58,8 @@ enum QuotidienReminders {
                                        now: now, calendar: calendar, departure: { (shift: ShiftFact) -> Date? in
             guard let travel, let place = shift.placeID, facts.place(place)?.type != .domicile else { return nil }
             return TravelDepartureRules.departure(shiftStart: shift.start,
-                                                  travelSeconds: EcoleReminders.offlineSeconds(to: place, places: facts.places, settings: travel),
+                                                  travelSeconds: HomeTravel.estimate(to: place, arrival: shift.start, places: facts.places,
+                                                                                     settings: travel, calendar: calendar).seconds,
                                                   marginMinutes: travel.marginMinutes)
         })
     }

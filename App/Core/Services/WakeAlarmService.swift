@@ -27,14 +27,37 @@ enum WakeAlarmService {
                                      leaves: facts.leaves, settings: settings, now: now, calendar: calendar) { minutes(to: $0, facts: facts) }
     }
 
-    /// Trajet et marge jusqu'au lieu du créneau, 0 s'il n'est pas connu.
-    static func minutes(to shift: ShiftFact, facts: AppFacts) -> Int {
-        guard let place = shift.placeID, let known = facts.place(place), known.type != .domicile else { return 0 }
-        let travel: TravelSettings = TravelSettingsStore.shared.settings
-        return TravelDepartureRules.minutesCeil(EcoleReminders.offlineSeconds(to: place, places: facts.places, settings: travel)) + travel.marginMinutes
+    /// Trajet depuis le domicile jusqu'au lieu du créneau. Nil si le lieu n'est pas connu.
+    static func trip(to shift: ShiftFact, facts: AppFacts) -> TravelEstimate? {
+        guard let place = shift.placeID, let known = facts.place(place), known.type != .domicile else { return nil }
+        return HomeTravel.estimate(to: place, arrival: shift.start, places: facts.places, settings: TravelSettingsStore.shared.settings)
     }
 
+    /// Trajet et marge jusqu'au lieu du créneau, 0 s'il n'est pas connu.
+    static func minutes(to shift: ShiftFact, facts: AppFacts) -> Int {
+        guard let estimate = trip(to: shift, facts: facts) else { return 0 }
+        return TravelDepartureRules.minutesCeil(estimate.seconds) + TravelSettingsStore.shared.settings.marginMinutes
+    }
+
+    private static var refresh: Task<Void, Never>? = nil
+
+    /// Les réveils sont posés tout de suite avec ce qu'on sait, puis recalés si Plans donne un meilleur trajet.
     static func sync(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
+        let seen: Int = HomeTravelService.shared.updates
+        await post(facts: facts, now: now, calendar: calendar)
+        refresh?.cancel()
+        guard ModuleFlag.isEnabled(moduleID) else { return }
+        refresh = Task { @MainActor in
+            let next: [WakeAlarm] = alarms(facts: facts, settings: store.load(defaultValue: WakeAlarmSettings()), now: now, calendar: calendar)
+            let arrivals: [(placeUID: UUID, date: Date)] = next.compactMap { (a: WakeAlarm) -> (placeUID: UUID, date: Date)? in
+                a.first.placeID.map { ($0, a.first.start) }
+            }
+            await HomeTravelService.shared.refresh(arrivals, places: facts.places, now: now)
+            if HomeTravelService.shared.updates != seen && !Task.isCancelled { await post(facts: facts, now: Date(), calendar: calendar) }
+        }
+    }
+
+    private static func post(facts: AppFacts, now: Date, calendar: Calendar) async {
         let isOn: Bool = ModuleFlag.isEnabled(moduleID)
         let settings: WakeAlarmSettings = store.load(defaultValue: WakeAlarmSettings())
         let rings: [WakeRing] = isOn

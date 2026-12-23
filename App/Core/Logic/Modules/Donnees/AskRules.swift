@@ -34,7 +34,7 @@ enum AskRules {
     /// `classes` : cours des prochains jours, matière et salle.
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
-                       travel: @escaping (ShiftFact) -> Int = { _ in 0 }, money: (Double) -> String) -> AskAnswer {
+                       travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
         let folded: String = words.joined(separator: " ")
@@ -42,7 +42,8 @@ enum AskRules {
 
         // nil : le module Équipe est coupé.
         if let team = team, let mates = AskTeam(words: words, team: team, facts: facts, now: now, calendar: calendar).answer() { return mates }
-        if let trip = AskDeparture(words: words, settings: wake, facts: facts, now: now, calendar: calendar, travel: travel).answer() { return trip }
+        if let trip = AskDeparture(words: words, settings: wake, facts: facts, now: now, calendar: calendar, travel: travel,
+                                   marginMinutes: marginMinutes).answer() { return trip }
         if let course = AskClasses(words: words, classes: classes, facts: facts, now: now, calendar: calendar).answer() { return course }
         if (folded.contains("c est quoi") && !AskContext.namesPlanning(words)) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }

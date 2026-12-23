@@ -31,6 +31,16 @@ final class AskDepartureTests: XCTestCase {
         XCTAssertFalse(ask("à partir de quelle heure je bosse demain").text.contains("Pars à"))
     }
 
+    /// La marge n'est pas du trajet : elle est dite à part.
+    func testMarginIsNotCalledTravel() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [shift(24, 9, 13)]
+        let answer: AskAnswer = AskRules.answer("je pars à quelle heure demain", facts: facts, now: now, calendar: cal,
+                                                travel: { _ in 25 }, marginMinutes: 10, money: { "\($0)" })
+        XCTAssertEqual(answer.text, "Pars à 08:35 jeudi 24 décembre.")
+        XCTAssertEqual(answer.basis, "Taf à 09:00, 15 min pour y aller, 10 min de marge.")
+    }
+
     func testOnlyTheAskedHour() {
         XCTAssertEqual(ask("je finis à quelle heure ce soir").text, "Tu finis à 20:00 mercredi 23 décembre.")
         XCTAssertEqual(ask("je commence à quelle heure demain").text, "Tu commences à 09:00 jeudi 24 décembre.")

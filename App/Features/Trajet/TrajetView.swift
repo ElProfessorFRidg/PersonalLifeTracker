@@ -80,10 +80,15 @@ struct TrajetView: View {
             }
 
             defaults
-            placesSection
+            placesSection(facts: facts, shifts: shifts)
         }
         .task(id: reminderKey(shifts)) {
             await TravelReminderSync.run(facts: facts, shifts: shifts, known: [:], active: ecoleActiveIDs(modules))
+            let seen: Int = HomeTravelService.shared.updates
+            await HomeTravelService.shared.refresh(shifts.map { ($0.placeUID, $0.start) }, places: facts.places)
+            if HomeTravelService.shared.updates != seen && !Task.isCancelled {
+                await TravelReminderSync.run(facts: facts, shifts: shifts, known: [:], active: ecoleActiveIDs(modules))
+            }
         }
         .modifier(NotificationRefusal(isRefused: $notificationsRefused))
         .sheet(isPresented: $showAddPlace) {
@@ -125,7 +130,7 @@ struct TrajetView: View {
         }
     }
 
-    private var placesSection: some View {
+    private func placesSection(facts: AppFacts, shifts: [TravelShift]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Par lieu")
             if places.isEmpty {
@@ -136,7 +141,9 @@ struct TrajetView: View {
             } else {
                 PLTListGroup {
                     ForEach(places) { (place: Place) in
-                        TrajetPlaceRow(placeUID: place.uid, placeName: place.name, onNotifyOn: { askNotificationPermission() })
+                        TrajetPlaceRow(placeUID: place.uid, placeName: place.name,
+                                       arrival: shifts.first(where: { $0.placeUID == place.uid })?.start ?? Date(),
+                                       places: facts.places, onNotifyOn: { askNotificationPermission() })
                         if place.uid != places.last?.uid { DODivider() }
                     }
                 }
@@ -149,7 +156,7 @@ struct TrajetView: View {
         let times: String = shifts.map { (t: TravelShift) -> String in "\(Int(t.start.timeIntervalSince1970)):\(t.placeUID.uuidString)" }
             .joined(separator: ",")
         let places: String = s.places.sorted { $0.key < $1.key }
-            .map { (entry: (key: String, value: PlaceTravelSetting)) -> String in "\(entry.key):\(entry.value.modeRaw):\(entry.value.notify)" }
+            .map { (entry: (key: String, value: PlaceTravelSetting)) -> String in "\(entry.key):\(entry.value.modeRaw):\(entry.value.notify):\(entry.value.minutes ?? 0)" }
             .joined(separator: ",")
         return "\(times)|\(places)|\(s.marginMinutes)|\(s.fallbackMinutes)|\(s.notifyByDefault)|\(s.defaultModeRaw)|\(permissionVersion)"
     }
@@ -162,29 +169,22 @@ struct TrajetView: View {
     }
 }
 
-/// Réglage d'un lieu : mode de transport et notification.
+/// Réglage d'un lieu : transport, durée et notification.
 private struct TrajetPlaceRow: View {
-    @Environment(\.palette) private var palette
-
     let placeUID: UUID
     let placeName: String
+    let arrival: Date
+    let places: [PlaceFact]
     let onNotifyOn: () -> Void
 
     private let store: TravelSettingsStore = TravelSettingsStore.shared
 
-    init(placeUID: UUID, placeName: String, onNotifyOn: @escaping () -> Void) {
+    init(placeUID: UUID, placeName: String, arrival: Date, places: [PlaceFact], onNotifyOn: @escaping () -> Void) {
         self.placeUID = placeUID
         self.placeName = placeName
+        self.arrival = arrival
+        self.places = places
         self.onNotifyOn = onNotifyOn
-    }
-
-    private var modeBinding: Binding<TravelMode> {
-        return Binding<TravelMode>(
-            get: { return store.settings.mode(for: placeUID) },
-            set: { (newValue: TravelMode) in
-                store.update { (s: inout TravelSettings) in s.setMode(newValue, for: placeUID) }
-            }
-        )
     }
 
     private var notifyBinding: Binding<Bool> {
@@ -199,16 +199,7 @@ private struct TrajetPlaceRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            Text(placeName)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(palette.textPrimary)
-            Picker("Transport pour \(placeName)", selection: modeBinding) {
-                ForEach(TravelMode.allCases) { (mode: TravelMode) in
-                    Text(mode.title).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .frame(minHeight: 44)
+            HomeTripRow(placeUID: placeUID, placeName: placeName, arrival: arrival, places: places)
             Toggle("Notifications", isOn: notifyBinding)
                 .frame(minHeight: 44)
                 .accessibilityLabel("Notifications pour \(placeName)")

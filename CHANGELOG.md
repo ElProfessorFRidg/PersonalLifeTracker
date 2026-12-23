@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Réveil : le trajet vient d'Apple Plans, à l'heure où tu dois arriver, plus de la distance à vol d'oiseau. Tu vois le trajet et la marge séparés, tu choisis à pied, voiture ou transports, ou tu mets ta propre durée. Sans réseau, il garde le dernier trajet connu. « Pars maintenant » s'en sert aussi.
 - Conventions : 47 remplies avec les valeurs en vigueur, chacune datée et avec sa source, dont l'IDCC 1505 (supérettes et épiceries). Nuit à plusieurs taux, jours fériés à part, heures complémentaires d'un temps partiel : comptés dans ta paie.
 - Conventions : quand ça dépend de ta situation (taille du magasin, ton niveau, repos ou paiement), tu choisis dans une liste au lieu de taper un chiffre.
 - Lieux : rester chez toi ne crée plus de faux passages quand tu ouvres l'app. Ceux déjà notés disparaissent, et la page du domicile ne parle plus de sessions quand il n'y en a pas.

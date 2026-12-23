@@ -9,6 +9,8 @@ struct AskDeparture {
     let calendar: Calendar
     /// Minutes de trajet jusqu'au créneau, 0 si le lieu n'est pas connu.
     let travel: (ShiftFact) -> Int
+    /// Marge comprise dans `travel`, dite à part.
+    var marginMinutes: Int = 0
 
     func answer() -> AskAnswer? {
         let asksWake: Bool = DonneesText.hasStem(words, ["lever", "leve", "reveil", "debout"])
@@ -25,7 +27,8 @@ struct AskDeparture {
         let leaving: Date = shift.start.addingTimeInterval(TimeInterval(-minutes * 60))
         let name: String = DonneesText.day(shift.start, calendar: calendar)
         let what: String = "\(shift.activity.title) à \(Formatting.clock(shift.start, calendar: calendar))"
-        let trip: String = minutes > 0 ? "\(Formatting.duration(minutes: minutes)) pour y aller" : "trajet inconnu"
+        let margin: String = marginMinutes > 0 ? ", \(Formatting.duration(minutes: marginMinutes)) de marge" : ""
+        let trip: String = minutes > 0 ? "\(Formatting.duration(minutes: max(0, minutes - marginMinutes))) pour y aller\(margin)" : "trajet inconnu"
         if asksLeaving {
             return AskAnswer(text: "Pars à \(Formatting.clock(leaving, calendar: calendar)) \(name).", basis: "\(what), \(trip).", understood: true)
         }

@@ -53,13 +53,16 @@ struct PLTStepperRow: View {
     @Binding private var value: Int
     private let range: ClosedRange<Int>
     private let step: Int
+    private let isKnown: Bool
 
-    init(_ title: String, valueText: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1) {
+    /// `isKnown` : valeur trouvée par l'app, en grisé tant que tu n'y touches pas.
+    init(_ title: String, valueText: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1, isKnown: Bool = false) {
         self.title = title
         self.valueText = valueText
         self._value = value
         self.range = range
         self.step = step
+        self.isKnown = isKnown
     }
 
     var body: some View {
@@ -70,7 +73,7 @@ struct PLTStepperRow: View {
                     .foregroundStyle(palette.textSecondary)
                 Text(valueText)
                     .font(.body.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(palette.textPrimary)
+                    .foregroundStyle(isKnown ? palette.textSecondary : palette.textPrimary)
             }
         }
         .frame(minHeight: 44)

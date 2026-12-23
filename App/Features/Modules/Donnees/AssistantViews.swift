@@ -17,6 +17,7 @@ enum AskSource {
                                classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),
                                team: ModuleStore.isActive("team_swaps", in: UserDefaults.standard) ? EchStores.team.load(defaultValue: []) : nil,
                                wake: WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()), travel: { WakeAlarmService.minutes(to: $0, facts: facts) },
+                               marginMinutes: TravelSettingsStore.shared.settings.marginMinutes,
                                money: { amounts.text(Int(($0 * 100).rounded())) })
     }
 }

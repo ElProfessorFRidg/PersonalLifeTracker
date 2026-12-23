@@ -30,19 +30,6 @@ enum EcoleReminders {
         return result
     }
 
-    /// Trajet estimé sans réseau : depuis le domicile à vol d'oiseau, sinon la durée par défaut.
-    static func offlineSeconds(to placeUID: UUID, places: [PlaceFact], settings: TravelSettings) -> Int {
-        let mode: TravelMode = settings.mode(for: placeUID)
-        var meters: Double? = nil
-        if let home = places.first(where: { $0.type == .domicile }),
-           let target = places.first(where: { $0.id == placeUID }) {
-            meters = TravelDepartureRules.straightLineMeters(fromLatitude: home.latitude, fromLongitude: home.longitude,
-                                                             toLatitude: target.latitude, toLongitude: target.longitude)
-        }
-        return TravelDepartureRules.resolve(mapKitSeconds: nil, distanceMeters: meters, mode: mode,
-                                            fallbackMinutes: settings.fallbackMinutes).seconds
-    }
-
     /// Rappel à l'heure de départ. `known` : durées calculées avec Plans, par début de créneau.
     static func travel(shifts: [TravelShift], places: [PlaceFact], known: [Date: Int], snapshot: EcoleSnapshot,
                        active: Set<String>, now: Date, calendar: Calendar) -> [ModuleReminder] {
@@ -51,7 +38,7 @@ enum EcoleReminders {
             if result.count >= limit { break }
             if !snapshot.travel.notifies(for: shift.placeUID) { continue }
             let seconds: Int = known[shift.start]
-                ?? offlineSeconds(to: shift.placeUID, places: places, settings: snapshot.travel)
+                ?? HomeTravel.estimate(to: shift.placeUID, arrival: shift.start, places: places, settings: snapshot.travel, calendar: calendar).seconds
             let departure: Date = TravelDepartureRules.departure(shiftStart: shift.start, travelSeconds: seconds,
                                                                  marginMinutes: snapshot.travel.marginMinutes)
             if departure <= now || isQuiet(departure, snapshot: snapshot, active: active, calendar: calendar) { continue }
