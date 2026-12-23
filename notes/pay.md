@@ -54,3 +54,9 @@ Le SMIC est surchargeable par l'utilisateur (`plt.pay.smicOverride`, via "Garder
 3. `PaieView.swift` : `.sheet(item: $formRequest) { (request: PaieRateFormRequest) in PaieTauxFormView(request: request) }` avec une struct `Identifiable` à `id` constant, et `@Query(sort: \Contract.startDate, order: .reverse)` sur un modèle de l'autre agent.
 4. `PaieTauxView.swift` : `init(request:)` qui initialise `_text`, `_date`, `_note` avec `State(initialValue:)` alors que `note` a aussi une valeur par défaut et que `text` et `date` n'en ont pas.
 5. `StatsView.swift` : `StatsBarChart` (ZStack avec `.offset(y:)` de graduations, `ForEach(0..<days.count, id: \.self)`, `@ViewBuilder private func bar(...)` avec `if/else` et `strokeBorder` dans `overlay`).
+
+## Conventions : format des fiches (23 décembre 2026)
+- `convention_directory.json` : `rules` = ce qui vaut pour tout le monde, `choices` = ce qui dépend de la situation (jamais appliqué seul), `toFill` = « À savoir ».
+- `night.bands` : morceaux de la nuit à un autre taux. `publicHoliday.days` : dates à un autre taux. `rules.complementary` : temps partiel, converti en tranches avant les heures supplémentaires par `ConventionOverrides.effectiveRules(weeklyMinutes:)`, sauf si un seuil est saisi à la main.
+- Un minimum horaire est arrondi au centime du dessous, pour ne jamais signaler à tort un taux trop bas. Les niveaux sous le SMIC ne sont pas listés.
+- « Pas de majoration du dimanche trouvée » vaut 0 % : le texte a été cherché, sans lecture intégrale de la convention.

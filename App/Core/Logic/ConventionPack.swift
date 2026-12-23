@@ -23,6 +23,13 @@ struct PackPercentRule: Codable, Equatable {
     }
 }
 
+/// Morceau de la nuit payé à un autre taux (21 h à 22 h dans l'IDCC 1505).
+struct PackNightBand: Codable, Equatable {
+    var startMinute: Int
+    var endMinute: Int
+    var percent: Double
+}
+
 /// Heures de nuit : fenêtre en minutes depuis minuit (le début peut être supérieur à la fin : la fenêtre passe minuit).
 struct PackNightRule: Codable, Equatable {
     var startMinute: Int
@@ -30,31 +37,88 @@ struct PackNightRule: Codable, Equatable {
     var percent: Double
     var source: String
     var sourceDate: String?
+    var bands: [PackNightBand]?
 
-    init(startMinute: Int, endMinute: Int, percent: Double, source: String, sourceDate: String? = nil) {
+    init(startMinute: Int, endMinute: Int, percent: Double, source: String, sourceDate: String? = nil, bands: [PackNightBand]? = nil) {
         self.startMinute = startMinute
         self.endMinute = endMinute
         self.percent = percent
         self.source = source
         self.sourceDate = sourceDate
+        self.bands = bands
+    }
+
+    func contains(secondOfDay: Int) -> Bool {
+        return PackNightRule.isInside(secondOfDay, from: startMinute, to: endMinute)
+    }
+
+    func percent(secondOfDay: Int) -> Double {
+        let band: PackNightBand? = (bands ?? []).first(where: { PackNightRule.isInside(secondOfDay, from: $0.startMinute, to: $0.endMinute) })
+        return band?.percent ?? percent
+    }
+
+    /// Heures où le taux change dans la nuit.
+    var cutMinutes: [Int] {
+        return [startMinute, endMinute] + (bands ?? []).flatMap { [$0.startMinute, $0.endMinute] }
+    }
+
+    /// Heures et taux de la nuit, dans l'ordre : un seul morceau, ou plusieurs quand le taux change.
+    var parts: [PackNightBand] {
+        func offset(_ minute: Int) -> Int { return (minute - startMinute + 1440) % 1440 }
+        let length: Int = offset(endMinute)
+        let cuts: [Int] = Set(cutMinutes.map(offset).filter { $0 < length } + [length]).sorted()
+        var out: [PackNightBand] = []
+        for (from, to) in zip(cuts, cuts.dropFirst()) {
+            let start: Int = (startMinute + from) % 1440
+            let end: Int = (startMinute + to) % 1440
+            let value: Double = percent(secondOfDay: start * 60)
+            if let last = out.last, last.percent == value {
+                out[out.count - 1].endMinute = end
+            } else {
+                out.append(PackNightBand(startMinute: start, endMinute: end, percent: value))
+            }
+        }
+        return out
+    }
+
+    /// Fenêtre qui peut passer minuit. Le début est inclus, la fin exclue.
+    static func isInside(_ secondOfDay: Int, from startMinute: Int, to endMinute: Int) -> Bool {
+        let s: Int = startMinute * 60
+        let e: Int = endMinute * 60
+        if s == e { return false }
+        if s < e { return secondOfDay >= s && secondOfDay < e }
+        return secondOfDay >= s || secondOfDay < e
     }
 }
 
 /// Jours fériés : "all" = les 11 jours fériés légaux, "mayFirstOnly" = le 1er mai seulement.
+/// Jour férié payé à un autre taux que les autres : 1er mai, 25 décembre.
+struct PackHolidayDay: Codable, Equatable {
+    var month: Int
+    var day: Int
+    var percent: Double
+}
+
 struct PackHolidayRule: Codable, Equatable {
     var scope: String
     var percent: Double
     var source: String
     var sourceDate: String?
+    var days: [PackHolidayDay]?
 
     static let scopeAll: String = "all"
     static let scopeMayFirstOnly: String = "mayFirstOnly"
 
-    init(scope: String, percent: Double, source: String, sourceDate: String? = nil) {
+    init(scope: String, percent: Double, source: String, sourceDate: String? = nil, days: [PackHolidayDay]? = nil) {
         self.scope = scope
         self.percent = percent
         self.source = source
         self.sourceDate = sourceDate
+        self.days = days
+    }
+
+    func percent(month: Int, day: Int) -> Double {
+        return days?.first(where: { $0.month == month && $0.day == day })?.percent ?? percent
     }
 }
 
@@ -62,10 +126,28 @@ struct PackHolidayRule: Codable, Equatable {
 struct PackOvertimeBand: Codable, Equatable {
     var overMinutes: Int?
     var percent: Double
+    /// Heure complémentaire d'un temps partiel : ajoutée par le calcul, jamais écrite dans un pack.
+    var isComplementary: Bool?
 
-    init(overMinutes: Int?, percent: Double) {
+    init(overMinutes: Int?, percent: Double, isComplementary: Bool? = nil) {
         self.overMinutes = overMinutes
         self.percent = percent
+        self.isComplementary = isComplementary
+    }
+}
+
+/// Heures complémentaires d'un temps partiel : un taux jusqu'à 1/10 des heures du contrat, un autre au-delà.
+struct PackComplementaryRule: Codable, Equatable {
+    var firstPercent: Double
+    var beyondPercent: Double
+    var source: String
+    var sourceDate: String?
+
+    init(firstPercent: Double, beyondPercent: Double, source: String, sourceDate: String? = nil) {
+        self.firstPercent = firstPercent
+        self.beyondPercent = beyondPercent
+        self.source = source
+        self.sourceDate = sourceDate
     }
 }
 
@@ -120,6 +202,7 @@ struct ConventionRules: Codable, Equatable {
     var sunday: PackPercentRule?
     var publicHoliday: PackHolidayRule?
     var overtime: PackOvertimeRule?
+    var complementary: PackComplementaryRule?
     var minimumRate: PackMinimumRate?
     /// "highest" ou "sum". nil = highest.
     var cumulation: String?
@@ -128,12 +211,14 @@ struct ConventionRules: Codable, Equatable {
          sunday: PackPercentRule? = nil,
          publicHoliday: PackHolidayRule? = nil,
          overtime: PackOvertimeRule? = nil,
+         complementary: PackComplementaryRule? = nil,
          minimumRate: PackMinimumRate? = nil,
          cumulation: String? = nil) {
         self.night = night
         self.sunday = sunday
         self.publicHoliday = publicHoliday
         self.overtime = overtime
+        self.complementary = complementary
         self.minimumRate = minimumRate
         self.cumulation = cumulation
     }
@@ -144,7 +229,18 @@ struct ConventionRules: Codable, Equatable {
     }
 
     var isEmpty: Bool {
-        return night == nil && sunday == nil && publicHoliday == nil && overtime == nil && minimumRate == nil
+        return night == nil && sunday == nil && publicHoliday == nil && overtime == nil && complementary == nil && minimumRate == nil
+    }
+
+    func clearing(_ rule: PackChoice.Rule) -> ConventionRules {
+        var out: ConventionRules = self
+        switch rule {
+        case .night: out.night = nil
+        case .sunday: out.sunday = nil
+        case .publicHoliday: out.publicHoliday = nil
+        case .minimumRate: out.minimumRate = nil
+        }
+        return out
     }
 
     /// Les règles de `self` (surcharges de l'utilisateur) passent devant celles de `base` (pack), règle par règle.
@@ -153,8 +249,54 @@ struct ConventionRules: Codable, Equatable {
                                sunday: sunday ?? base.sunday,
                                publicHoliday: publicHoliday ?? base.publicHoliday,
                                overtime: overtime ?? base.overtime,
+                               complementary: complementary ?? base.complementary,
                                minimumRate: minimumRate ?? base.minimumRate,
                                cumulation: cumulation ?? base.cumulation)
+    }
+}
+
+// MARK: - Choix
+
+/// Une valeur qui dépend de ta situation (taille du magasin, niveau, repos ou paiement) : proposée, jamais appliquée seule.
+struct PackChoice: Codable, Equatable, Identifiable {
+    enum Rule: String, Codable, CaseIterable {
+        case night, sunday, publicHoliday, minimumRate
+    }
+
+    var rule: Rule
+    var title: String
+    var percent: Double?
+    var scope: String?
+    var startMinute: Int?
+    var endMinute: Int?
+    var bands: [PackNightBand]?
+    var days: [PackHolidayDay]?
+    var hourlyCents: Int?
+    var source: String
+    var sourceDate: String?
+
+    var id: String { return rule.rawValue + "|" + title }
+
+    /// Les règles avec ce choix à la place de la valeur d'avant. Les autres règles ne bougent pas.
+    func applied(to rules: ConventionRules) -> ConventionRules {
+        var out: ConventionRules = rules
+        let text: String = title + ". " + source
+        switch rule {
+        case .night:
+            out.night = PackNightRule(startMinute: startMinute ?? -1, endMinute: endMinute ?? -1, percent: percent ?? -1,
+                                      source: text, sourceDate: sourceDate, bands: bands)
+        case .sunday:
+            out.sunday = PackPercentRule(percent: percent ?? -1, source: text, sourceDate: sourceDate)
+        case .publicHoliday:
+            out.publicHoliday = PackHolidayRule(scope: scope ?? "", percent: percent ?? -1, source: text, sourceDate: sourceDate, days: days)
+        case .minimumRate:
+            out.minimumRate = PackMinimumRate(hourlyCents: hourlyCents ?? 0, label: title, source: source, sourceDate: sourceDate)
+        }
+        return out
+    }
+
+    func isChosen(in rules: ConventionRules) -> Bool {
+        return applied(to: rules) == rules
     }
 }
 
@@ -177,6 +319,7 @@ struct ConventionPack: Codable, Equatable, Identifiable {
     /// Règles que le pack ne renseigne pas : affichées "à renseigner".
     var toFill: [String]
     var rules: ConventionRules
+    var choices: [PackChoice]
 
     init(id: String,
          name: String,
@@ -189,7 +332,8 @@ struct ConventionPack: Codable, Equatable, Identifiable {
          sourceNote: String = "",
          sourceURLs: [String] = [],
          toFill: [String] = [],
-         rules: ConventionRules = ConventionRules()) {
+         rules: ConventionRules = ConventionRules(),
+         choices: [PackChoice] = []) {
         self.id = id
         self.name = name
         self.idcc = idcc
@@ -202,10 +346,15 @@ struct ConventionPack: Codable, Equatable, Identifiable {
         self.sourceURLs = sourceURLs
         self.toFill = toFill
         self.rules = rules
+        self.choices = choices
+    }
+
+    func choices(for rule: PackChoice.Rule) -> [PackChoice] {
+        return choices.filter { $0.rule == rule }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, idcc, sector, keywords, summary, validFrom, verifiedOn, sourceNote, sourceURLs, toFill, rules
+        case id, name, idcc, sector, keywords, summary, validFrom, verifiedOn, sourceNote, sourceURLs, toFill, rules, choices
     }
 
     init(from decoder: Decoder) throws {
@@ -222,6 +371,7 @@ struct ConventionPack: Codable, Equatable, Identifiable {
         self.sourceURLs = try c.decodeIfPresent([String].self, forKey: .sourceURLs) ?? []
         self.toFill = try c.decodeIfPresent([String].self, forKey: .toFill) ?? []
         self.rules = try c.decodeIfPresent(ConventionRules.self, forKey: .rules) ?? ConventionRules()
+        self.choices = try c.decodeIfPresent([PackChoice].self, forKey: .choices) ?? []
     }
 
     /// Vrai si le pack n'a jamais été vérifié sur une source officielle.
@@ -303,6 +453,14 @@ enum ConventionPackValidator {
             if n.startMinute < 0 || n.startMinute > 1439 || n.endMinute < 0 || n.endMinute > 1439 || n.startMinute == n.endMinute {
                 errors.append(.invalidNightWindow(start: n.startMinute, end: n.endMinute))
             }
+            for b in n.bands ?? [] {
+                if !isValidPercent(b.percent) { errors.append(.percentOutOfRange(rule: "nuit", value: b.percent)) }
+                let inRange: Bool = b.startMinute >= 0 && b.startMinute <= 1439 && b.endMinute >= 0 && b.endMinute <= 1439
+                if !inRange || b.startMinute == b.endMinute || !n.contains(secondOfDay: b.startMinute * 60)
+                    || !n.contains(secondOfDay: ((b.endMinute + 1439) % 1440) * 60) {
+                    errors.append(.invalidNightWindow(start: b.startMinute, end: b.endMinute))
+                }
+            }
             checkSource(rule: "nuit", source: n.source, date: n.sourceDate, into: &errors)
         }
         if let s = rules.sunday {
@@ -313,6 +471,9 @@ enum ConventionPackValidator {
             if !isValidPercent(h.percent) { errors.append(.percentOutOfRange(rule: "jours fériés", value: h.percent)) }
             if h.scope != PackHolidayRule.scopeAll && h.scope != PackHolidayRule.scopeMayFirstOnly {
                 errors.append(.unknownHolidayScope(h.scope))
+            }
+            for d in h.days ?? [] where !isValidPercent(d.percent) || !(1...12).contains(d.month) || !(1...31).contains(d.day) {
+                errors.append(.percentOutOfRange(rule: "jours fériés", value: d.percent))
             }
             checkSource(rule: "jours fériés", source: h.source, date: h.sourceDate, into: &errors)
         }
@@ -334,6 +495,12 @@ enum ConventionPackValidator {
                 }
             }
             checkSource(rule: "heures au-delà du seuil", source: o.source, date: o.sourceDate, into: &errors)
+        }
+        if let c = rules.complementary {
+            for value in [c.firstPercent, c.beyondPercent] where !isValidPercent(value) {
+                errors.append(.percentOutOfRange(rule: "heures complémentaires", value: value))
+            }
+            checkSource(rule: "heures complémentaires", source: c.source, date: c.sourceDate, into: &errors)
         }
         if let m = rules.minimumRate {
             if m.hourlyCents <= 0 || m.hourlyCents > 100_000 { errors.append(.invalidMinimumRate(m.hourlyCents)) }
@@ -357,6 +524,10 @@ enum ConventionPackValidator {
         if let d = pack.validFrom, !isValidDate(d) { errors.append(.invalidDate(field: "validité", value: d)) }
         if let d = pack.verifiedOn, !isValidDate(d) { errors.append(.invalidDate(field: "vérification", value: d)) }
         errors.append(contentsOf: validate(rules: pack.rules))
+        for choice in pack.choices {
+            if choice.title.isEmpty || choice.source.isEmpty { errors.append(.missingSource(rule: choice.rule.rawValue)) }
+            errors.append(contentsOf: validate(rules: choice.applied(to: ConventionRules())))
+        }
         return errors
     }
 }
@@ -516,7 +687,8 @@ enum ConventionCatalog {
         }
         let written: Set<String> = stems(text)
         let found: [(pack: ConventionPack, count: Int)] = packs.filter { $0.idcc != nil }.compactMap { (pack: ConventionPack) -> (pack: ConventionPack, count: Int)? in
-            let name: Set<String> = stems(pack.name)
+            // Une précision entre parenthèses ne fait pas partie du nom officiel.
+            let name: Set<String> = stems(pack.name.replacingOccurrences(of: "\\([^)]*\\)", with: "", options: .regularExpression))
             return name.count >= 2 && name.isSubset(of: written) ? (pack, name.count) : nil
         }.sorted { $0.count > $1.count }
         guard let best = found.first else { return nil }
@@ -596,8 +768,25 @@ enum ConventionOverrides {
     }
 
     /// Règles réellement appliquées : surcharges de l'utilisateur, puis pack (section 22 : priorité à l'utilisateur).
-    static func effectiveRules(pack: ConventionPack, overrides: ConventionRules) -> ConventionRules {
-        return overrides.merged(over: pack.rules)
+    /// `weeklyMinutes` : heures du contrat. Sous la durée légale, les heures en plus sont d'abord des heures complémentaires,
+    /// sauf si l'utilisateur a saisi son propre seuil.
+    static func effectiveRules(pack: ConventionPack, overrides: ConventionRules, weeklyMinutes: Int = 0) -> ConventionRules {
+        var rules: ConventionRules = overrides.merged(over: pack.rules)
+        // Un taux pour tous les jours fériés ne fait pas baisser le 1er mai, que le pack paie à part.
+        if let all = rules.publicHoliday, all.scope == PackHolidayRule.scopeAll,
+           let first = pack.rules.publicHoliday, first.scope == PackHolidayRule.scopeMayFirstOnly, first.percent > all.percent(month: 5, day: 1) {
+            rules.publicHoliday?.days = [PackHolidayDay(month: 5, day: 1, percent: first.percent)] + (all.days ?? []).filter { $0.month != 5 || $0.day != 1 }
+        }
+        guard overrides.overtime == nil, let extra = rules.complementary, let full = rules.overtime,
+              weeklyMinutes > 0, weeklyMinutes < full.weeklyThresholdMinutes else { return rules }
+        let room: Int = full.weeklyThresholdMinutes - weeklyMinutes
+        let tenth: Int = min(weeklyMinutes / 10, room)
+        var bands: [PackOvertimeBand] = []
+        if tenth > 0 { bands.append(PackOvertimeBand(overMinutes: tenth, percent: extra.firstPercent, isComplementary: true)) }
+        if room > tenth { bands.append(PackOvertimeBand(overMinutes: room - tenth, percent: extra.beyondPercent, isComplementary: true)) }
+        rules.overtime = PackOvertimeRule(weeklyThresholdMinutes: weeklyMinutes, bands: bands + full.bands,
+                                          source: extra.source, sourceDate: extra.sourceDate)
+        return rules
     }
 }
 

@@ -75,6 +75,59 @@ final class ConventionPackTests: XCTestCase {
         XCTAssertEqual(ConventionPackValidator.validate(validPack(rules: rules)), [])
     }
 
+    func testNightBandMustStayInsideTheNight() {
+        func errors(_ band: PackNightBand) -> [PackValidationError] {
+            let night = PackNightRule(startMinute: 1260, endMinute: 360, percent: 20, source: "Test", bands: [band])
+            return ConventionPackValidator.validate(rules: ConventionRules(night: night))
+        }
+        XCTAssertEqual(errors(PackNightBand(startMinute: 1260, endMinute: 1320, percent: 5)), [])
+        XCTAssertEqual(errors(PackNightBand(startMinute: 0, endMinute: 360, percent: 50)), [])
+        XCTAssertEqual(errors(PackNightBand(startMinute: 1200, endMinute: 1320, percent: 5)), [.invalidNightWindow(start: 1200, end: 1320)])
+        XCTAssertEqual(errors(PackNightBand(startMinute: 300, endMinute: 420, percent: 5)), [.invalidNightWindow(start: 300, end: 420)])
+        XCTAssertEqual(errors(PackNightBand(startMinute: 1260, endMinute: 1320, percent: 400)), [.percentOutOfRange(rule: "nuit", value: 400)])
+    }
+
+    /// Contrat de 13 h : 1 h 18 à +10 %, puis +25 % jusqu'à 35 h, puis les heures supplémentaires.
+    func testPartTimeHoursComeBeforeOvertime() throws {
+        var pack: ConventionPack = validPack()
+        pack.rules = ConventionRules(overtime: PackOvertimeRule(weeklyThresholdMinutes: 2100, bands: [PackOvertimeBand(overMinutes: 480, percent: 25),
+                                                                                                      PackOvertimeBand(overMinutes: nil, percent: 50)], source: "Test"),
+                                     complementary: PackComplementaryRule(firstPercent: 10, beyondPercent: 25, source: "Temps partiel"))
+        let mine: PackOvertimeRule = try XCTUnwrap(ConventionOverrides.effectiveRules(pack: pack, overrides: ConventionRules(), weeklyMinutes: 780).overtime)
+        XCTAssertEqual(mine.weeklyThresholdMinutes, 780)
+        XCTAssertEqual(mine.bands.map { $0.overMinutes }, [78, 1242, 480, nil])
+        XCTAssertEqual(mine.bands.map { $0.percent }, [10, 25, 25, 50])
+        XCTAssertEqual(mine.source, "Temps partiel")
+        // Temps plein, heures inconnues ou seuil saisi à la main : rien ne change.
+        XCTAssertEqual(ConventionOverrides.effectiveRules(pack: pack, overrides: ConventionRules(), weeklyMinutes: 2100), pack.rules)
+        XCTAssertEqual(ConventionOverrides.effectiveRules(pack: pack, overrides: ConventionRules()), pack.rules)
+        let typed = PackOvertimeRule(weeklyThresholdMinutes: 900, bands: [PackOvertimeBand(overMinutes: nil, percent: 15)], source: "Saisi par toi")
+        XCTAssertEqual(ConventionOverrides.effectiveRules(pack: pack, overrides: ConventionRules(overtime: typed), weeklyMinutes: 780).overtime, typed)
+    }
+
+    /// Fériés à +50 % choisis : le 1er mai reste à +100 %, prévu à part par le pack.
+    func testHolidayRateNeverLowersMayFirst() {
+        var pack: ConventionPack = validPack()
+        pack.rules = ConventionRules(publicHoliday: PackHolidayRule(scope: PackHolidayRule.scopeMayFirstOnly, percent: 100, source: "Loi"))
+        func rate(_ percent: Double, month: Int, day: Int) -> Double? {
+            let mine = ConventionRules(publicHoliday: PackHolidayRule(scope: PackHolidayRule.scopeAll, percent: percent, source: "Choix"))
+            return ConventionOverrides.effectiveRules(pack: pack, overrides: mine).publicHoliday?.percent(month: month, day: day)
+        }
+        XCTAssertEqual(rate(50, month: 5, day: 1), 100)
+        XCTAssertEqual(rate(50, month: 7, day: 14), 50)
+        XCTAssertEqual(rate(150, month: 5, day: 1), 150)
+        // Le 25 décembre à part, choisi avec le reste.
+        let choice = PackChoice(rule: .publicHoliday, title: "Prévu au planning", percent: 50, scope: PackHolidayRule.scopeAll,
+                                days: [PackHolidayDay(month: 12, day: 25, percent: 100)], source: "Convention")
+        let rules: ConventionRules = ConventionOverrides.effectiveRules(pack: pack, overrides: choice.applied(to: ConventionRules()))
+        func at(_ month: Int, _ day: Int) -> Date {
+            return TestCalendar.utc.date(from: DateComponents(year: 2026, month: month, day: day, hour: 10)) ?? Date.distantPast
+        }
+        XCTAssertEqual(PayRules.classify(at: at(12, 25), rules: rules, calendar: TestCalendar.utc).percent, 100)
+        XCTAssertEqual(PayRules.classify(at: at(7, 14), rules: rules, calendar: TestCalendar.utc).percent, 50)
+        XCTAssertEqual(PayRules.classify(at: at(5, 1), rules: rules, calendar: TestCalendar.utc).percent, 100)
+    }
+
     func testDateValidation() {
         XCTAssertTrue(ConventionPackValidator.isValidDate("2026-11-17"))
         XCTAssertTrue(ConventionPackValidator.isValidDate("2028-02-29"))
@@ -249,12 +302,38 @@ final class ConventionPackTests: XCTestCase {
         XCTAssertFalse(generic.toFill.isEmpty)
     }
 
-    func testBundledPacksOtherThanGenericHaveNoRuleValues() {
-        // Seuls les noms et numéros IDCC sont livrés : aucune règle inventée dans les packs de la liste.
-        for p in ConventionCatalog.bundled.packs where p.id != ConventionCatalog.genericID {
-            XCTAssertTrue(p.rules.isEmpty, "Le pack \(p.id) contient des règles non sourcées")
-            XCTAssertTrue(p.isUnverified)
+    /// Une valeur livrée est toujours datée et tirée d'un site officiel. Une convention pas vérifiée n'a aucune valeur.
+    func testBundledValuesAreVerifiedAndSourced() {
+        let official: [String] = ["legifrance.gouv.fr", "travail.gouv.fr", "service-public"]
+        for p in ConventionCatalog.bundled.packs {
+            if p.isUnverified {
+                XCTAssertTrue(p.rules.isEmpty && p.choices.isEmpty, "Le pack \(p.id) contient des valeurs non vérifiées")
+                continue
+            }
+            XCTAssertTrue(p.sourceURLs.contains { (u: String) -> Bool in official.contains { u.contains($0) } }, "Le pack \(p.id) n'a pas de source officielle")
+            XCTAssertFalse(p.rules.isEmpty, "Le pack \(p.id) est vérifié mais vide")
         }
+    }
+
+    /// IDCC 1505, lu sur Légifrance le 23 décembre 2026.
+    func testBundled1505HasBothNightRatesAndItsChoices() throws {
+        let packs: [ConventionPack] = ConventionCatalog.bundled.packs
+        XCTAssertEqual(ConventionCatalog.search("1505", in: packs).map { $0.id }, ["idcc-1505"])
+        XCTAssertTrue(ConventionCatalog.search("épicerie", in: packs).contains { $0.id == "idcc-1505" })
+        XCTAssertEqual(ConventionCatalog.named("commerce de détail alimentaire non spécialisé", in: packs)?.id, "idcc-1505")
+        XCTAssertEqual(ConventionCatalog.named("commerce de détail non alimentaire", in: packs)?.id, "idcc-1517")
+        XCTAssertEqual(ConventionCatalog.named("Convention des hôtels, cafés, restaurants", in: packs)?.id, "idcc-1979")
+        let pack: ConventionPack = ConventionCatalog.pack(for: "1505", in: packs)
+        let night: PackNightRule = try XCTUnwrap(pack.rules.night)
+        XCTAssertEqual(night.parts, [PackNightBand(startMinute: 1260, endMinute: 1320, percent: 5),
+                                     PackNightBand(startMinute: 1320, endMinute: 360, percent: 20)])
+        XCTAssertNil(pack.rules.sunday)
+        let big: PackChoice = try XCTUnwrap(pack.choices(for: .sunday).first { $0.percent == 30 })
+        XCTAssertFalse(big.isChosen(in: ConventionRules()))
+        let mine: ConventionRules = big.applied(to: ConventionRules())
+        XCTAssertEqual(mine.sunday?.percent, 30)
+        XCTAssertTrue(big.isChosen(in: mine))
+        XCTAssertEqual(mine.clearing(.sunday), ConventionRules())
     }
 
     func testBundledSupermarketPackIsFoundByIDCC() {

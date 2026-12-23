@@ -21,7 +21,7 @@ struct PaieMois {
     static func compute(contract: Contract, sessions: [WorkSession], payRates: [PayRate], shifts: [PlannedShift],
                         monthStart: Date, base: CalculationBase, netRatio: Double, now: Date, calendar: Calendar) -> PaieMois {
         let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
-        let context: PaieRulesContext = PaieRulesContext.load(employer: contract.employer)
+        let context: PaieRulesContext = PaieRulesContext.load(contract: contract)
         let inputs: [PaySessionInput] = PaieData.inputs(sessions: sessions, contract: contract)
         let rates: [PayRateEntry] = PaieData.rateEntries(contract: contract, payRates: payRates)
         let ratio: Decimal = PayMath.decimal(PayPreferences.clampedRatio(netRatio))

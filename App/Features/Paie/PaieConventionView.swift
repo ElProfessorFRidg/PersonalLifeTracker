@@ -55,7 +55,7 @@ struct PaieConventionView: View {
                     PaieConventionRulesView(employer: employer, pack: pack)
                 } label: {
                     PLTRow(title: pack.name,
-                           subtitle: pack.isUnverified ? "À vérifier" : "Vérifiée le " + (pack.verifiedOn ?? ""),
+                           subtitle: pack.isUnverified ? "À vérifier" : "Vérifiée le " + PaieRuleText.day(pack.verifiedOn ?? ""),
                            showsChevron: true,
                            showsSeparator: false)
                 }
@@ -219,8 +219,8 @@ struct PaieConventionRulesView: View {
 
     private var validityText: String {
         var parts: [String] = []
-        if let v = pack.validFrom { parts.append("Valable depuis le " + v) } else { parts.append("Date de validité inconnue") }
-        if let c = pack.verifiedOn { parts.append("vérifié le " + c) } else { parts.append("jamais vérifié par l'app") }
+        if let v = pack.validFrom { parts.append("Valable depuis le " + PaieRuleText.day(v)) } else { parts.append("Date de validité inconnue") }
+        if let c = pack.verifiedOn { parts.append("vérifié le " + PaieRuleText.day(c)) } else { parts.append("jamais vérifié par l'app") }
         return parts.joined(separator: ", ") + "."
     }
 
@@ -268,51 +268,44 @@ struct PaieConventionRulesView: View {
 
     private var rulesSection: some View {
         let eff: ConventionRules = effective
-        let edit: () -> Void = { showEditor = true }
+        let holidayTitle: String = eff.publicHoliday.map { (h: PackHolidayRule) -> String in "Jours fériés, " + PaieRuleText.holidayScope(h) } ?? "Majoration des jours fériés"
+        let days: [PackHolidayDay] = eff.publicHoliday?.days ?? []
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Majorations et minimum")
             PLTListGroup {
-                if let n = eff.night {
-                    PLTRow(title: "Nuit " + PaieRuleText.nightWindow(n),
-                           subtitle: ruleNote(n.source, n.sourceDate, overridden: overrides.night != nil),
-                           value: "+" + PaieRuleText.percent(n.percent), showsChevron: true, action: edit)
-                } else {
-                    missingRow(title: "Majoration de nuit")
+                nightRows(eff.night)
+                ruleRow(.sunday, title: eff.sunday == nil ? "Majoration du dimanche" : "Dimanche",
+                        note: eff.sunday.map { ruleNote($0.source, $0.sourceDate, overridden: isTyped(.sunday)) },
+                        value: eff.sunday.map { PaieRuleText.rate($0.percent) })
+                ruleRow(.publicHoliday, title: holidayTitle,
+                        note: eff.publicHoliday.map { ruleNote($0.source, $0.sourceDate, overridden: isTyped(.publicHoliday)) },
+                        value: eff.publicHoliday.map { PaieRuleText.rate($0.percent) })
+                ForEach(days.indices, id: \.self) { (i: Int) in
+                    PLTRow(title: PaieRuleText.holiday(days[i]), value: PaieRuleText.rate(days[i].percent))
                 }
-                if let s = eff.sunday {
-                    PLTRow(title: "Dimanche",
-                           subtitle: ruleNote(s.source, s.sourceDate, overridden: overrides.sunday != nil),
-                           value: "+" + PaieRuleText.percent(s.percent), showsChevron: true, action: edit)
-                } else {
-                    missingRow(title: "Majoration du dimanche")
+                if let c = eff.complementary {
+                    PLTRow(title: "Heures complémentaires",
+                           subtitle: ruleNote(c.source, c.sourceDate, overridden: false),
+                           value: PaieRuleText.complementary(c))
                 }
-                if let h = eff.publicHoliday {
-                    PLTRow(title: "Jours fériés, " + PaieRuleText.holidayScope(h),
-                           subtitle: ruleNote(h.source, h.sourceDate, overridden: overrides.publicHoliday != nil),
-                           value: "+" + PaieRuleText.percent(h.percent), showsChevron: true, action: edit)
-                } else {
-                    missingRow(title: "Majoration des jours fériés")
-                }
-                if let o = eff.overtime {
-                    PLTRow(title: "Heures au-delà du seuil",
-                           subtitle: PaieRuleText.overtimeSummary(o) + ". " + ruleNote(o.source, o.sourceDate, overridden: overrides.overtime != nil),
-                           showsChevron: true, action: edit)
-                } else {
-                    missingRow(title: "Heures au-delà du seuil hebdomadaire")
-                }
-                if let m = eff.minimumRate {
-                    PLTRow(title: m.label,
-                           subtitle: ruleNote(m.source, m.sourceDate, overridden: overrides.minimumRate != nil),
-                           value: PayExport.centsText(m.hourlyCents) + "\u{00A0}€/h",
-                           showsChevron: true, showsSeparator: false, action: edit)
-                } else {
-                    missingRow(title: "Taux horaire minimal", last: true)
-                }
+                ruleRow(nil, title: eff.overtime == nil ? "Heures au-delà du seuil hebdomadaire" : "Heures au-delà du seuil",
+                        note: eff.overtime.map { (o: PackOvertimeRule) -> String in
+                            PaieRuleText.overtimeSummary(o) + ". " + ruleNote(o.source, o.sourceDate, overridden: overrides.overtime != nil)
+                        },
+                        value: eff.overtime == nil ? nil : "")
+                ruleRow(.minimumRate, title: eff.minimumRate?.label ?? "Taux horaire minimal",
+                        note: eff.minimumRate.map { ruleNote($0.source, $0.sourceDate, overridden: isTyped(.minimumRate)) },
+                        value: eff.minimumRate.map { PayExport.centsText($0.hourlyCents) + "\u{00A0}€/h" }, last: true)
             }
             Text("Cumul : " + eff.cumulationMode.title.lowercased() + ". " + PaieRuleText.verifyHint)
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
+    }
+
+    /// Valeur tapée à la main, pas un des cas proposés par la convention.
+    private func isTyped(_ rule: PackChoice.Rule) -> Bool {
+        return overrides.clearing(rule) != overrides && !pack.choices(for: rule).contains { $0.isChosen(in: overrides) }
     }
 
     private func ruleNote(_ source: String, _ date: String?, overridden: Bool) -> String {
@@ -321,19 +314,56 @@ struct PaieConventionRulesView: View {
         return text
     }
 
-    private func missingRow(title: String, last: Bool = false) -> some View {
-        return PLTRow(title: title,
-                      value: "À renseigner",
-                      showsChevron: true,
-                      showsSeparator: !last,
-                      action: { showEditor = true })
+    @ViewBuilder
+    private func nightRows(_ night: PackNightRule?) -> some View {
+        if let n = night {
+            let parts: [PackNightBand] = n.parts
+            ForEach(parts.indices, id: \.self) { (i: Int) in
+                ruleRow(.night, title: "Nuit " + PaieRuleText.window(parts[i].startMinute, parts[i].endMinute),
+                        note: i == parts.count - 1 ? ruleNote(n.source, n.sourceDate, overridden: isTyped(.night)) : nil,
+                        value: PaieRuleText.rate(parts[i].percent))
+            }
+        } else {
+            ruleRow(.night, title: "Majoration de nuit", note: nil, value: nil)
+        }
+    }
+
+    /// Une règle : un menu quand la convention propose des cas, sinon la feuille de saisie. `value` nil : pas encore connue.
+    @ViewBuilder
+    private func ruleRow(_ rule: PackChoice.Rule?, title: String, note: String?, value: String?, last: Bool = false) -> some View {
+        let options: [PackChoice] = rule.map { pack.choices(for: $0) } ?? []
+        if options.isEmpty {
+            PLTRow(title: title, subtitle: note, value: value ?? "À renseigner", showsChevron: true, showsSeparator: !last,
+                   isValuePlaceholder: value == nil, action: { showEditor = true })
+        } else {
+            Menu {
+                ForEach(options) { (option: PackChoice) in
+                    Button { saveOverrides(option.applied(to: overrides)) } label: {
+                        if option.isChosen(in: overrides) {
+                            Label(PaieRuleText.choice(option), systemImage: "checkmark")
+                        } else {
+                            Text(PaieRuleText.choice(option))
+                        }
+                    }
+                }
+                Divider()
+                Button("Autre valeur") { showEditor = true }
+                if let rule = rule, overrides.clearing(rule) != overrides {
+                    Button("Effacer mon choix", role: .destructive) { saveOverrides(overrides.clearing(rule)) }
+                }
+            } label: {
+                PLTRow(title: title, subtitle: note, value: value ?? "À choisir", showsChevron: true, showsSeparator: !last,
+                       isValuePlaceholder: value == nil)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     @ViewBuilder
     private var toFillSection: some View {
         if !pack.toFill.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "À renseigner")
+                PLTSectionHeader(title: "À savoir")
                 PLTCard {
                     ForEach(0..<pack.toFill.count, id: \.self) { i in
                         Text(pack.toFill[i])
@@ -380,6 +410,11 @@ struct PaieRuleOverrideView: View {
     @State private var nightStart: Date
     @State private var nightEnd: Date
     @State private var nightPercent: String
+    @State private var nightBandPercents: [String]
+    private let nightBands: [PackNightBand]
+    private let overrides: ConventionRules
+    /// Ce que montrait la feuille à l'ouverture : une règle pas touchée garde sa valeur, même si la feuille ne sait pas tout montrer.
+    @State private var opened: [String: String] = [:]
     @State private var sundayOn: Bool
     @State private var sundayPercent: String
     @State private var holidayOn: Bool
@@ -411,6 +446,7 @@ struct PaieRuleOverrideView: View {
 
     init(pack: ConventionPack, overrides: ConventionRules, contractHours: Double, onSave: @escaping (ConventionRules) -> Void) {
         self.pack = pack
+        self.overrides = overrides
         self.contractHours = contractHours
         self.onSave = onSave
         let eff: ConventionRules = overrides.merged(over: pack.rules)
@@ -418,6 +454,8 @@ struct PaieRuleOverrideView: View {
         _nightStart = State(initialValue: PaieRuleOverrideView.dateFor(minute: eff.night?.startMinute ?? 21 * 60))
         _nightEnd = State(initialValue: PaieRuleOverrideView.dateFor(minute: eff.night?.endMinute ?? 6 * 60))
         _nightPercent = State(initialValue: eff.night.map { (n: PackNightRule) -> String in PaieRuleOverrideView.plain(n.percent) } ?? "")
+        nightBands = eff.night?.bands ?? []
+        _nightBandPercents = State(initialValue: (eff.night?.bands ?? []).map { (b: PackNightBand) -> String in PaieRuleOverrideView.plain(b.percent) })
         _sundayOn = State(initialValue: eff.sunday != nil)
         _sundayPercent = State(initialValue: eff.sunday.map { (s: PackPercentRule) -> String in PaieRuleOverrideView.plain(s.percent) } ?? "")
         _holidayOn = State(initialValue: eff.publicHoliday != nil)
@@ -462,6 +500,7 @@ struct PaieRuleOverrideView: View {
                 Button("Enregistrer") { save() }
                     .buttonStyle(.pltPrimary)
             }
+            .onAppear { if opened.isEmpty { opened = typed } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -495,7 +534,10 @@ struct PaieRuleOverrideView: View {
                     .frame(minHeight: 44)
                 DatePicker("Fin de la nuit", selection: $nightEnd, displayedComponents: .hourAndMinute)
                     .frame(minHeight: 44)
-                percentField("Majoration en %", text: $nightPercent)
+                percentField(nightBands.isEmpty ? "Majoration en %" : "En général, en %", text: $nightPercent)
+                ForEach(nightBands.indices, id: \.self) { (i: Int) in
+                    percentField("Nuit \(PaieRuleText.window(nightBands[i].startMinute, nightBands[i].endMinute)), en %", text: $nightBandPercents[i])
+                }
             }
         }
     }
@@ -598,27 +640,54 @@ struct PaieRuleOverrideView: View {
 
     // MARK: Enregistrement
 
+    /// Ce que montre chaque carte, pour savoir laquelle a changé.
+    private var typed: [String: String] {
+        let start: Int = PaieRuleOverrideView.minute(of: nightStart)
+        let end: Int = PaieRuleOverrideView.minute(of: nightEnd)
+        return ["night": "\(nightOn) \(start) \(end) \(nightPercent) \(nightBandPercents)",
+                "sunday": "\(sundayOn) \(sundayPercent)",
+                "holiday": "\(holidayOn) \(holidayAll) \(holidayPercent)",
+                "overtime": "\(overtimeOn) \(thresholdHours) \(band1Hours) \(band1Percent) \(band2Percent)",
+                "minimum": "\(minimumOn) \(minimumText)"]
+    }
+
     private func save() {
+        let typed: [String: String] = self.typed
         var result = ConventionRules()
         let user: String = PaieRuleText.userSource
 
         // Nuit
-        if nightOn {
+        if typed["night"] == opened["night"] {
+            result.night = overrides.night
+        } else if nightOn {
             guard let pct = PayRules.parsePercent(nightPercent) else { return fail("La majoration de nuit doit être un nombre entre 0 et 300.") }
             let s: Int = PaieRuleOverrideView.minute(of: nightStart)
             let e: Int = PaieRuleOverrideView.minute(of: nightEnd)
             if s == e { return fail("Le début et la fin de la nuit doivent être différents.") }
-            let candidate = PackNightRule(startMinute: s, endMinute: e, percent: pct,
+            var candidate = PackNightRule(startMinute: s, endMinute: e, percent: pct,
                                           source: pack.rules.night?.source ?? user, sourceDate: pack.rules.night?.sourceDate)
+            // Un taux à part disparaît quand la nuit saisie ne contient plus ses heures.
+            var bands: [PackNightBand] = []
+            for (i, band) in nightBands.enumerated() {
+                guard candidate.contains(secondOfDay: band.startMinute * 60),
+                      candidate.contains(secondOfDay: ((band.endMinute + 1439) % 1440) * 60) else { continue }
+                guard let p = PayRules.parsePercent(nightBandPercents[i]) else { return fail("La majoration de nuit doit être un nombre entre 0 et 300.") }
+                bands.append(PackNightBand(startMinute: band.startMinute, endMinute: band.endMinute, percent: p))
+            }
+            candidate.bands = bands.isEmpty ? nil : bands
             if pack.rules.night != candidate {
-                result.night = PackNightRule(startMinute: s, endMinute: e, percent: pct, source: user)
+                candidate.source = user
+                candidate.sourceDate = nil
+                result.night = candidate
             }
         } else if let p = pack.rules.night {
             result.night = PackNightRule(startMinute: p.startMinute, endMinute: p.endMinute, percent: 0, source: user)
         }
 
         // Dimanche
-        if sundayOn {
+        if typed["sunday"] == opened["sunday"] {
+            result.sunday = overrides.sunday
+        } else if sundayOn {
             guard let pct = PayRules.parsePercent(sundayPercent) else { return fail("La majoration du dimanche doit être un nombre entre 0 et 300.") }
             let candidate = PackPercentRule(percent: pct, source: pack.rules.sunday?.source ?? user, sourceDate: pack.rules.sunday?.sourceDate)
             if pack.rules.sunday != candidate { result.sunday = PackPercentRule(percent: pct, source: user) }
@@ -628,17 +697,22 @@ struct PaieRuleOverrideView: View {
 
         // Jours fériés
         let scope: String = holidayAll ? PackHolidayRule.scopeAll : PackHolidayRule.scopeMayFirstOnly
-        if holidayOn {
+        if typed["holiday"] == opened["holiday"] {
+            result.publicHoliday = overrides.publicHoliday
+        } else if holidayOn {
             guard let pct = PayRules.parsePercent(holidayPercent) else { return fail("La majoration des jours fériés doit être un nombre entre 0 et 300.") }
+            let days: [PackHolidayDay]? = overrides.publicHoliday?.days ?? pack.rules.publicHoliday?.days
             let candidate = PackHolidayRule(scope: scope, percent: pct, source: pack.rules.publicHoliday?.source ?? user,
-                                            sourceDate: pack.rules.publicHoliday?.sourceDate)
-            if pack.rules.publicHoliday != candidate { result.publicHoliday = PackHolidayRule(scope: scope, percent: pct, source: user) }
+                                            sourceDate: pack.rules.publicHoliday?.sourceDate, days: days)
+            if pack.rules.publicHoliday != candidate { result.publicHoliday = PackHolidayRule(scope: scope, percent: pct, source: user, days: days) }
         } else if let p = pack.rules.publicHoliday {
             result.publicHoliday = PackHolidayRule(scope: p.scope, percent: 0, source: user)
         }
 
         // Heures au-delà du seuil
-        if overtimeOn {
+        if typed["overtime"] == opened["overtime"] {
+            result.overtime = overrides.overtime
+        } else if overtimeOn {
             let typedThreshold: String = thresholdHours.trimmingCharacters(in: .whitespaces)
             guard let threshold = PayRules.parseHoursToMinutes(typedThreshold.isEmpty ? knownThreshold : typedThreshold) else { return fail("Le seuil doit être un nombre d'heures, par exemple 35.") }
             guard let p2 = PayRules.parsePercent(band2Percent) else { return fail("La majoration des heures en plus doit être un nombre entre 0 et 300.") }
@@ -660,7 +734,9 @@ struct PaieRuleOverrideView: View {
         }
 
         // Taux minimal
-        if minimumOn {
+        if typed["minimum"] == opened["minimum"] {
+            result.minimumRate = overrides.minimumRate
+        } else if minimumOn {
             guard let cents = PayRules.parseMoneyCents(minimumText) else { return fail("Le taux minimal doit être un montant, par exemple 12,02.") }
             let label: String = pack.rules.minimumRate?.label ?? "Taux horaire minimal"
             let candidate = PackMinimumRate(hourlyCents: cents, label: label,

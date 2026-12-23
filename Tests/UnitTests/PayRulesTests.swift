@@ -80,6 +80,17 @@ final class PayRulesTests: XCTestCase {
         XCTAssertEqual(r.seconds(.normal), 7200)
     }
 
+    /// 20 h à 1 h, +5 % de 21 h à 22 h puis +20 % : 1 h normale, 1 h x 10 € x 5 % = 0,50 €, 3 h x 10 € x 20 % = 6 €.
+    func testNightWithTwoRates() {
+        let night = PackNightRule(startMinute: 21 * 60, endMinute: 6 * 60, percent: 20, source: "Test",
+                                  bands: [PackNightBand(startMinute: 21 * 60, endMinute: 22 * 60, percent: 5)])
+        let r = november([iv(d(2026, 11, 16, 20, 0), d(2026, 11, 17, 1, 0))], rules: ConventionRules(night: night))
+        XCTAssertEqual(r.seconds(.normal), 3600)
+        XCTAssertEqual(r.seconds(.night), 14400)
+        XCTAssertEqual(r.lines.map { $0.majorationCents }.sorted(), [50, 600])
+        XCTAssertEqual(r.majorationCents, 650)
+    }
+
     func testNightMajorationRoundsHalfUpToTheCent() {
         // 1 h de nuit à 12,02 avec +25 % : 12,02 x 0,25 = 3,005 EUR donc 300,5 centimes, arrondi à 301.
         let r = november([iv(d(2026, 11, 16, 22, 0), d(2026, 11, 16, 23, 0))], rules: ConventionRules(night: night25), rate: dec("12.02"))

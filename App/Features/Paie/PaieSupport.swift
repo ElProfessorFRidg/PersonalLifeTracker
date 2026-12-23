@@ -11,7 +11,8 @@ struct PaieRulesContext {
     let premiums: [PayPremium]
     let premiumsLoadFailed: Bool
 
-    static func load(employer: Employer?, defaults: UserDefaults = UserDefaults.standard) -> PaieRulesContext {
+    static func load(contract: Contract, defaults: UserDefaults = UserDefaults.standard) -> PaieRulesContext {
+        let employer: Employer? = contract.employer
         let packs: [ConventionPack] = ConventionCatalog.bundled.packs
         let pack: ConventionPack = ConventionCatalog.pack(for: employer?.conventionID, in: packs)
         let overrides: ConventionRules = ConventionOverrides.load(packID: pack.id, defaults: defaults)
@@ -19,7 +20,8 @@ struct PaieRulesContext {
         let stored: PremiumLoad = PremiumStore.load(defaults: defaults)
         return PaieRulesContext(pack: pack,
                                 overrides: overrides,
-                                rules: ConventionOverrides.effectiveRules(pack: pack, overrides: overrides),
+                                rules: ConventionOverrides.effectiveRules(pack: pack, overrides: overrides,
+                                                                          weeklyMinutes: Int((contract.weeklyHours * 60).rounded())),
                                 employerKey: key,
                                 premiums: PremiumStore.premiums(for: key, in: stored.premiums),
                                 premiumsLoadFailed: stored.failed)
@@ -95,6 +97,7 @@ enum PaieRuleText {
     static func bandTitle(_ band: Int, rules: ConventionRules) -> String {
         guard let o = rules.overtime, band >= 0, band < o.bands.count else { return "Au-delà du seuil" }
         let b: PackOvertimeBand = o.bands[band]
+        if b.isComplementary == true { return "Heures complémentaires" }
         if let limit = b.overMinutes {
             return "Au-delà du seuil, jusqu'à \(Formatting.duration(minutes: limit)) de plus"
         }
@@ -126,12 +129,38 @@ enum PaieRuleText {
     }
 
     static func sourceWithDate(_ source: String, date: String?) -> String {
-        if let d = date { return source + " (relevé le " + d + ")" }
+        if let d = date { return source + " Lu le " + day(d) + "." }
         return source
     }
 
-    static func nightWindow(_ n: PackNightRule) -> String {
-        return "de " + Formatting.clock(minutesFromMidnight: n.startMinute) + " à " + Formatting.clock(minutesFromMidnight: n.endMinute)
+    /// « 2026-12-23 » donne « 23/12/2026 ».
+    static func day(_ iso: String) -> String {
+        return iso.split(separator: "-").reversed().joined(separator: "/")
+    }
+
+    static func choice(_ c: PackChoice) -> String {
+        guard c.rule != .minimumRate, let p = c.percent else { return c.title }
+        return c.title + " : " + (p == 0 ? "aucune majoration" : rate(p))
+    }
+
+    /// « 1er mai », « 25 décembre ».
+    static func holiday(_ d: PackHolidayDay) -> String {
+        let months: [String] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+        guard months.indices.contains(d.month - 1) else { return "" }
+        return (d.day == 1 ? "1er" : String(d.day)) + " " + months[d.month - 1]
+    }
+
+    static func complementary(_ c: PackComplementaryRule) -> String {
+        return c.firstPercent == c.beyondPercent ? rate(c.firstPercent) : rate(c.firstPercent) + ", puis " + rate(c.beyondPercent)
+    }
+
+    /// « Aucune » quand la convention ne prévoit rien, sinon « +20 % ».
+    static func rate(_ value: Double) -> String {
+        return value == 0 ? "Aucune" : "+" + percent(value)
+    }
+
+    static func window(_ start: Int, _ end: Int) -> String {
+        return "de " + Formatting.clock(minutesFromMidnight: start) + " à " + Formatting.clock(minutesFromMidnight: end)
     }
 
     static func holidayScope(_ h: PackHolidayRule) -> String {

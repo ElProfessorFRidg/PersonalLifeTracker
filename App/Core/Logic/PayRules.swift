@@ -378,11 +378,7 @@ enum PayRules {
 
     /// Vrai si `secondOfDay` est dans la fenêtre de nuit (qui peut passer minuit). La borne de début est incluse, celle de fin exclue.
     static func isNight(secondOfDay: Int, startMinute: Int, endMinute: Int) -> Bool {
-        let s: Int = startMinute * 60
-        let e: Int = endMinute * 60
-        if s == e { return false }
-        if s < e { return secondOfDay >= s && secondOfDay < e }
-        return secondOfDay >= s || secondOfDay < e
+        return PackNightRule.isInside(secondOfDay, from: startMinute, to: endMinute)
     }
 
     /// Catégorie et pourcentage de l'instant `date` (début d'un morceau, qui ne change plus jusqu'à sa fin).
@@ -392,13 +388,13 @@ enum PayRules {
         var applicable: [(category: PayCategory, percent: Decimal)] = []
         if let h = rules.publicHoliday,
            FrenchHolidays.isHoliday(year: comps.year ?? 0, month: comps.month ?? 0, day: comps.day ?? 0, scope: h.scope, calendar: calendar) {
-            applicable.append((category: PayCategory.holiday, percent: percentDecimal(h.percent)))
+            applicable.append((category: PayCategory.holiday, percent: percentDecimal(h.percent(month: comps.month ?? 0, day: comps.day ?? 0))))
         }
         if let s = rules.sunday, comps.weekday == 1 {
             applicable.append((category: PayCategory.sunday, percent: percentDecimal(s.percent)))
         }
         if let n = rules.night, isNight(secondOfDay: secondOfDay, startMinute: n.startMinute, endMinute: n.endMinute) {
-            applicable.append((category: PayCategory.night, percent: percentDecimal(n.percent)))
+            applicable.append((category: PayCategory.night, percent: percentDecimal(n.percent(secondOfDay: secondOfDay))))
         }
         if applicable.isEmpty { return (PayCategory.normal, Decimal(0)) }
         var best: (category: PayCategory, percent: Decimal) = applicable[0]
@@ -415,7 +411,7 @@ enum PayRules {
 
     // MARK: Découpe
 
-    /// Instants de coupe d'un intervalle : début, fin, chaque minuit et chaque borne de la fenêtre de nuit.
+    /// Instants de coupe d'un intervalle : début, fin, chaque minuit et chaque borne de la nuit (changement de taux compris).
     static func cutDates(start: Date, end: Date, night: PackNightRule?, calendar: Calendar) -> [Date] {
         var cuts: [Date] = [start, end]
         var day: Date = calendar.startOfDay(for: start)
@@ -423,8 +419,7 @@ enum PayRules {
         while day < end && guardCount < 400 {
             if day > start && day < end { cuts.append(day) }
             if let n = night {
-                let minutes: [Int] = [n.startMinute, n.endMinute]
-                for m in minutes {
+                for m in n.cutMinutes {
                     if let d = calendar.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: day), d > start, d < end {
                         cuts.append(d)
                     }

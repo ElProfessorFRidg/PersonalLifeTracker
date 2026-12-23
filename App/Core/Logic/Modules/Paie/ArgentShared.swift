@@ -72,7 +72,8 @@ struct ArgentConfig {
         let pack: ConventionPack = ConventionCatalog.pack(for: conventionID, in: ConventionCatalog.bundled.packs)
         let overrides: ConventionRules = ConventionOverrides.load(packID: pack.id, defaults: defaults)
         var config: ArgentConfig = ArgentConfig()
-        config.rules = ConventionOverrides.effectiveRules(pack: pack, overrides: overrides)
+        config.rules = ConventionOverrides.effectiveRules(pack: pack, overrides: overrides,
+                                                           weeklyMinutes: Int(((job.contract?.weeklyHours ?? 0) * 60).rounded()))
         config.premiums = PremiumStore.premiums(for: job.employerKey, in: PremiumStore.load(defaults: defaults).premiums)
         config.netRatio = PayMath.decimal(PayPreferences.netRatio(defaults: defaults))
         config.packName = pack.name

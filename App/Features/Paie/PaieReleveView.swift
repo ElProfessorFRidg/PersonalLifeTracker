@@ -22,7 +22,7 @@ struct PaieReleveView: View {
     }
 
     private func buildStatement() -> HoursStatement {
-        let ctx: PaieRulesContext = PaieRulesContext.load(employer: contract.employer)
+        let ctx: PaieRulesContext = PaieRulesContext.load(contract: contract)
         let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
         return HoursStatementBuilder.build(year: comps.year ?? 0, month: comps.month ?? 1,
                                            sessions: PaieData.inputs(sessions: sessions, contract: contract),

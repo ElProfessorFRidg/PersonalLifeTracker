@@ -24,7 +24,6 @@
     "Majoration des heures de nuit",
     "Majoration du dimanche",
     "Jours fériés autres que le 1er mai",
-    "Heures complémentaires du temps partiel, non calculées : à défaut d'accord +10 % jusqu'à 1/10 des heures du contrat, +25 % au-delà (L3123-29). Mets ton seuil à toi dans le seuil hebdomadaire",
     "Taux horaire minimal de ta convention"
   ],
   "rules": {
@@ -48,6 +47,12 @@
       "source": "Code du travail, articles L3121-27 (durée légale de 35 h par semaine) et L3121-36 (majoration de 25 % pour les 8 premières heures au-delà, puis 50 %). Un accord peut fixer un taux plus bas, au moins 10 %. Relu sur Légifrance le 2026-12-22.",
       "sourceDate": "2026-12-22"
     },
-    "cumulation": "highest"
+    "cumulation": "highest",
+    "complementary": {
+      "firstPercent": 10,
+      "beyondPercent": 25,
+      "source": "Code du travail, article L3123-29 : +10 % jusqu'à 1/10 des heures du contrat, +25 % au-delà, à défaut d'accord.",
+      "sourceDate": "2026-12-22"
+    }
   }
 }
