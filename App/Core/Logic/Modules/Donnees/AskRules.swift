@@ -53,6 +53,7 @@ enum AskRules {
         let hoursNamed: Bool = words.contains("heures") || words.contains("heure") || words.contains("h")
         if words.contains("taux") || (isMoney && (folded.contains("par heure") || folded.contains("l heure"))) { return ask.rate(money: money) }
         if DonneesText.hasStem(words, ["contrat"]) {
+            if words.contains("reste") || words.contains("manque"), hoursNamed { return ask.contractLeft() }
             return hoursNamed && !asksWhen && !DonneesText.hasStem(words, ["fini", "fin", "termin"]) ? ask.contractHours() : contract(facts: facts, now: now, calendar: calendar)
         }
         if DonneesText.hasStem(words, ["ferie"]) && asksWhen { return ask.nextHoliday() }
@@ -283,7 +284,12 @@ enum AskRules {
     private static func leaves(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
         let today: Date = calendar.startOfDay(for: now)
         if let next = facts.leaves.filter({ $0.endDay >= today }).min(by: { $0.startDay < $1.startDay }) {
-            return AskAnswer(text: "Ton prochain congé noté : du \(DonneesText.day(next.startDay, calendar: calendar)) au \(DonneesText.day(next.endDay, calendar: calendar)).",
+            let span: String = "du \(DonneesText.day(next.startDay, calendar: calendar)) au \(DonneesText.day(next.endDay, calendar: calendar))"
+            let wait: Int = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: next.startDay)).day ?? 0
+            if words.contains("combien"), words.contains("jours") || words.contains("temps"), words.contains("avant"), wait > 0 {
+                return AskAnswer(text: "Dans \(DonneesText.plural(wait, "jour", "jours")) : \(span).", basis: nil, understood: true)
+            }
+            return AskAnswer(text: "Ton prochain congé noté : \(span).",
                              basis: "Pour ton solde, ouvre l'outil Congés.", understood: true)
         }
         return AskAnswer(text: "T'as aucun congé à venir noté.", basis: "Pour ton solde, ouvre l'outil Congés.", understood: true)

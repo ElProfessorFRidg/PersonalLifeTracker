@@ -82,6 +82,8 @@ struct AskContext {
 
     func special() -> AskAnswer? {
         if words.contains("reste") || folded.contains("encore a faire") || folded.contains("avant que je fini") || folded.contains("avant la fin") { return left() }
+        if folded.contains("quel jour"), folded.contains("le plus") { return busiest() }
+        if words.contains("avant"), words.contains("heures"), let day = nextNamedDay { return before(day) }
         if DonneesText.hasStem(words, ["moyenne"]) { return average() }
         if words.contains("sup") || DonneesText.hasStem(words, ["supplementaire", "complementaire"]) { return overtime() }
         if folded.contains("derniere fois") { return last() }
@@ -103,6 +105,49 @@ struct AskContext {
             return AskAnswer(text: "Je connais pas les heures de ton contrat.", basis: nil, understood: true)
         }
         return AskAnswer(text: "\(hoursText(c)) par semaine dans ton contrat.", basis: nil, understood: true)
+    }
+
+    /// « Il me reste combien d'heures dans mon contrat ? » : la semaine en cours, faite et prévue.
+    func contractLeft() -> AskAnswer {
+        guard let c = facts.contract(on: now, calendar: calendar), c.weeklyHours > 0 else { return contractHours() }
+        let week: DateInterval = FactPeriods.week(now, calendar: calendar)
+        let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
+        let ahead: Int = facts.shifts.filter { $0.activity == .work && $0.start >= now && $0.start < week.end }.reduce(0) { $0 + $1.minutes }
+        let left: Int = Int((c.weeklyHours * 60).rounded()) - done
+        return AskAnswer(text: left > 0 ? "Encore \(Formatting.duration(minutes: left)) sur \(hoursText(c)) cette semaine." : "Tes \(hoursText(c)) sont faites cette semaine.",
+                         basis: "\(Formatting.duration(minutes: done)) faites, \(Formatting.duration(minutes: ahead)) prévues.", understood: true)
+    }
+
+    private var nextNamedDay: Date? {
+        if words.contains("demain") { return calendar.date(byAdding: .day, value: 1, to: today) }
+        return Self.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true)
+    }
+
+    /// « Combien d'heures avant vendredi ? » : ce qui est prévu d'ici là.
+    private func before(_ day: Date) -> AskAnswer {
+        let kind: ActivityType = AskRules.activity(words)
+        let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= now && $0.start < day }
+        let name: String = DonneesText.day(day, calendar: calendar)
+        if list.isEmpty { return AskAnswer(text: "Rien de prévu avant \(name).", basis: "D'après ton planning dans l'app.", understood: true) }
+        return AskAnswer(text: "\(Formatting.duration(minutes: list.reduce(0) { $0 + $1.minutes })) prévues avant \(name).",
+                         basis: "\(DonneesText.plural(list.count, "créneau", "créneaux")) de ton planning.", understood: true)
+    }
+
+    /// « Quel jour j'ai le plus bossé ? »
+    private func busiest() -> AskAnswer {
+        let kind: ActivityType = AskRules.activity(words)
+        let p: AskPeriod = AskRules.period(words, now: now, calendar: calendar)
+            ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
+        let days: Set<Date> = Set(facts.sessions.filter { $0.activity == kind && $0.start >= p.interval.start && $0.start < p.interval.end }
+            .map { calendar.startOfDay(for: $0.start) })
+        let totals: [(day: Date, minutes: Int)] = days.sorted().map { (day: Date) -> (day: Date, minutes: Int) in
+            return (day, facts.minutes(in: FactPeriods.day(day, calendar: calendar), activity: kind, now: now, calendar: calendar))
+        }
+        guard let best = totals.max(by: { $0.minutes < $1.minutes }), best.minutes > 0 else {
+            return AskAnswer(text: "J'ai aucune heure notée \(p.label).", basis: nil, understood: true)
+        }
+        return AskAnswer(text: "\(DonneesText.capitalized(DonneesText.day(best.day, calendar: calendar))), \(Formatting.duration(minutes: best.minutes)).",
+                         basis: "Sur \(DonneesText.plural(totals.count, "jour travaillé", "jours travaillés")) \(p.label).", understood: true)
     }
 
     func nextHoliday() -> AskAnswer {
@@ -217,7 +262,14 @@ struct AskContext {
             ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
         let list: [SessionFact] = facts.sessions.filter { $0.activity == kind && $0.start >= p.interval.start && $0.start < p.interval.end }
         if words.contains("sessions") { return AskAnswer(text: "\(DonneesText.plural(list.count, "session", "sessions")) \(p.label).", basis: nil, understood: true) }
-        let days: Int = Set(list.map { calendar.startOfDay(for: $0.start) }).count
+        var dates: Set<Date> = Set(list.map { calendar.startOfDay(for: $0.start) })
+        // « Je bosse combien de jours cette semaine ? » : les jours faits et ceux qui restent.
+        let isPast: Bool = words.contains("ai") || words.contains("fait")
+        if !isPast, p.interval.end > now {
+            let ahead: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= now && $0.start >= p.interval.start && $0.start < p.interval.end }
+            dates.formUnion(ahead.map { calendar.startOfDay(for: $0.start) })
+        }
+        let days: Int = dates.count
         return AskAnswer(text: "\(DonneesText.plural(days, "jour", "jours")) de \(kind == .work ? "taf" : "cours") \(p.label).", basis: nil, understood: true)
     }
 }
