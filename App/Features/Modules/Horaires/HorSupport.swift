@@ -26,7 +26,8 @@ enum HorShiftWriter {
         for item in items where PlanningRules.validate(start: item.start, end: item.end) == .valid {
             if keys.contains(key(item.start, item.end)) { continue }
             keys.insert(key(item.start, item.end))
-            let shift: PlannedShift = PlannedShift(start: item.start, end: item.end, activity: item.activity, source: source, note: note)
+            let shift: PlannedShift = PlannedShift(start: item.start, end: item.end, activity: item.activity, source: source,
+                                                   note: item.note.isEmpty ? note : item.note)
             ids.insert(shift.uid)
             context.insert(shift)
         }
@@ -196,7 +197,7 @@ struct HorWeekPicker: View {
         Picker("Semaine", selection: $offset) {
             Text("Cette semaine").tag(0)
             Text("La prochaine").tag(1)
-            Text("Dans 2 semaines").tag(2)
+            Text("Dans 2 sem.").tag(2)
         }
         .pickerStyle(.segmented)
     }

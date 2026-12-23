@@ -15,6 +15,8 @@
 			<array>
 				<string>public.image</string>
 				<string>com.adobe.pdf</string>
+				<string>com.apple.ical.ics</string>
+				<string>public.comma-separated-values-text</string>
 			</array>
 		</dict>
 	</array>

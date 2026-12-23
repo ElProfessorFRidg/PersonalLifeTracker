@@ -7,86 +7,28 @@ struct EchImported: Equatable, Identifiable {
     let title: String
 }
 
-/// Petit lecteur ICS : VEVENT, DTSTART, DTEND, SUMMARY. Les récurrences (RRULE) et les journées entières sont ignorées et comptées.
+/// Créneaux lus dans un fichier de calendrier ou un CSV.
 enum EchICSReader {
     struct Result: Equatable {
         var events: [EchImported] = []
         var skipped: Int = 0
     }
 
-    /// Recolle les lignes pliées (suite commençant par une espace ou une tabulation).
-    static func unfold(_ text: String) -> [String] {
-        var lines: [String] = []
-        let normalized: String = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-        for raw in normalized.split(separator: "\n", omittingEmptySubsequences: true) {
-            if let first = raw.first, first == " " || first == "\t", !lines.isEmpty {
-                lines[lines.count - 1] += raw.dropFirst()
-            } else {
-                lines.append(String(raw))
-            }
-        }
-        return lines
+    static func read(_ text: String, calendar: Calendar, now: Date = Date()) -> Result {
+        let found: ICSReader.Result = ICSReader.read(text, calendar: calendar, now: now)
+        let valid: [ICSItem] = found.items.filter { PlanningRules.validate(start: $0.start, end: $0.end) == .valid }
+        return Result(events: valid.map { EchImported(start: $0.start, end: $0.end, title: $0.title) },
+                      skipped: found.skipped + found.items.count - valid.count)
     }
+}
 
-    /// `20261117T140000Z` (UTC), ou local avec TZID, sinon fuseau du calendrier. nil pour une date sans heure.
-    static func date(_ value: String, parameters: String, calendar: Calendar) -> Date? {
-        let isUTC: Bool = value.hasSuffix("Z")
-        let core: String = isUTC ? String(value.dropLast()) : value
-        let formatter: DateFormatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyyMMdd'T'HHmmss"
-        formatter.isLenient = false
-        var zone: TimeZone = calendar.timeZone
-        if isUTC {
-            zone = TimeZone(identifier: "UTC") ?? zone
-        } else if let found = parameters.components(separatedBy: ";").first(where: { $0.uppercased().hasPrefix("TZID=") }),
-                  let named = TimeZone(identifier: String(found.dropFirst(5)).replacingOccurrences(of: "\"", with: "")) {
-            zone = named
-        }
-        formatter.timeZone = zone
-        return core.count == 15 ? formatter.date(from: core) : nil
-    }
-
-    static func read(_ text: String, calendar: Calendar) -> Result {
-        var result: Result = Result()
-        var inside: Bool = false
-        var start: Date? = nil
-        var end: Date? = nil
-        var title: String = ""
-        var recurring: Bool = false
-        for line in unfold(text) {
-            if line.uppercased() == "BEGIN:VEVENT" {
-                inside = true
-                start = nil
-                end = nil
-                title = ""
-                recurring = false
-                continue
-            }
-            if !inside { continue }
-            if line.uppercased() == "END:VEVENT" {
-                inside = false
-                if let s = start, let e = end, PlanningRules.validate(start: s, end: e) == .valid, !recurring {
-                    result.events.append(EchImported(start: s, end: e, title: title))
-                } else {
-                    result.skipped += 1
-                }
-                continue
-            }
-            guard let colon = line.firstIndex(of: ":") else { continue }
-            let head: String = String(line[..<colon])
-            let value: String = String(line[line.index(after: colon)...])
-            let name: String = head.components(separatedBy: ";")[0].uppercased()
-            switch name {
-            case "DTSTART": start = date(value, parameters: head, calendar: calendar)
-            case "DTEND": end = date(value, parameters: head, calendar: calendar)
-            case "SUMMARY": title = value.replacingOccurrences(of: "\\,", with: ",")
-            case "RRULE": recurring = true
-            default: break
-            }
-        }
-        result.events.sort { $0.start < $1.start }
-        return result
+/// Des séances courtes, surtout du lundi au vendredi : un emploi du temps. Sinon du taf. Toujours modifiable à l'écran.
+enum EchImportGuess {
+    static func activity(_ events: [EchImported], calendar: Calendar = Calendar.current) -> ActivityType {
+        if events.count < 4 { return .work }
+        let lengths: [TimeInterval] = events.map { $0.end.timeIntervalSince($0.start) }.sorted()
+        let weekend: Int = events.filter { calendar.isDateInWeekend($0.start) }.count
+        return lengths[lengths.count / 2] <= 2.5 * 3600 && weekend * 5 < events.count ? .education : .work
     }
 }
 

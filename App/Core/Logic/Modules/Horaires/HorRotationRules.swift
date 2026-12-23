@@ -11,6 +11,8 @@ struct HorPlanned: Equatable, Identifiable {
     let start: Date
     let end: Date
     let activity: ActivityType
+    /// Matière d'un cours, vide sinon.
+    var note: String = ""
 }
 
 enum HorRotationRules {

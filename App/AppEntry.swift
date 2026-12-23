@@ -18,8 +18,10 @@ final class AppEntry {
     var showsImport: Bool = false
     /// Pages du planning reçu.
     private(set) var pages: [UIImage] = []
+    /// Texte d'un fichier de calendrier ou d'un tableau reçu.
+    private(set) var text: String?
 
-    /// Photo ou PDF ouvert « avec » l'app. La copie déposée par iOS est effacée une fois lue.
+    /// Photo, PDF ou fichier de calendrier ouvert « avec » l'app. La copie déposée par iOS est effacée une fois lue.
     func open(_ url: URL) {
         guard url.isFileURL else { return }
         let hasAccess: Bool = url.startAccessingSecurityScopedResource()
@@ -27,12 +29,15 @@ final class AppEntry {
         let data: Data? = try? Data(contentsOf: url)
         if url.deletingLastPathComponent().lastPathComponent == "Inbox" { try? FileManager.default.removeItem(at: url) }
         // Une liste vide s'affiche aussi : l'import dit que le fichier est illisible.
-        pages = data.map { PlanningImportQueue.images(from: $0) } ?? []
+        let isText: Bool = ["ics", "csv", "txt"].contains(url.pathExtension.lowercased())
+        text = isText ? data.map { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) ?? "" } ?? "" : nil
+        pages = isText ? [] : data.map { PlanningImportQueue.images(from: $0) } ?? []
         showsImport = true
     }
 
     func openImport() {
         pages = []
+        text = nil
         showsImport = true
     }
 

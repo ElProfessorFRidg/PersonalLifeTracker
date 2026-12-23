@@ -17,6 +17,9 @@ struct OnboardingReadyStep: View {
         return OnboardingFlow.locationStage(permissions.location, hasAskedAlways: prompt.hasAskedAlways, isPrecise: prompt.isPrecise)
     }
 
+    @State private var showsCalendar: Bool = false
+    @State private var isCalendarLinked: Bool = false
+
     private var modulesText: String {
         let n: Int = OnboardingFlow.offeredEnabledCount(enabled: modules.enabledIDs)
         return "\(n) sur \(OnboardingFlow.offeredModuleIDs.count)"
@@ -32,13 +35,27 @@ struct OnboardingReadyStep: View {
                 PLTRow(symbol: "location.fill", tone: isPartial ? .danger : .accent, title: "Localisation",
                        value: stage == .approximate ? "Approximative" : permissions.location.etat, showsChevron: true, action: { goTo(.location) })
                 placesRow
-                if modules.isActive(OnboardingFlow.planningModuleID) { nameRow }
+                if modules.isActive(OnboardingFlow.planningModuleID) {
+                    nameRow
+                    PLTRow(symbol: "calendar.badge.plus", tone: isCalendarLinked ? .accent : .neutral, title: "Calendrier de l'iPhone",
+                           value: isCalendarLinked ? "Relié" : "Facultatif", showsChevron: true, isValuePlaceholder: !isCalendarLinked,
+                           action: { showsCalendar = true })
+                }
                 PLTRow(symbol: "bell.fill", tone: notificationsTone, title: "Notifications",
                        value: notificationsValue, showsChevron: true, showsSeparator: false, action: { goTo(.notifications) })
             }
             if isPartial { locationBanner }
         }
-        .onAppear { prompt.refresh() }
+        .onAppear {
+            prompt.refresh()
+            isCalendarLinked = !CalendarPlanningSync.state.sources.isEmpty
+        }
+        .sheet(isPresented: $showsCalendar, onDismiss: { isCalendarLinked = !CalendarPlanningSync.state.sources.isEmpty }) {
+            NavigationStack {
+                CalendarPlanningView()
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Terminé") { showsCalendar = false } } }
+            }
+        }
         .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
             if phase == .active { prompt.refresh() }
         }

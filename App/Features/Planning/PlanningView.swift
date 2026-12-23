@@ -104,7 +104,7 @@ private struct PlanningWeekScreen: View {
         let number: Int = calendar.component(.weekOfYear, from: weekStart)
         let list: [PlannedShift] = weekShifts
         if list.isEmpty { return "Semaine \(number)" }
-        let isImported: Bool = list.contains(where: { $0.sourceRaw == "photo" || $0.sourceRaw == "text" })
+        let isImported: Bool = list.contains(where: { ["photo", "text", "calendar", "ics"].contains($0.sourceRaw) })
         return "Semaine \(number), planning \(isImported ? "importé" : "saisi")"
     }
 

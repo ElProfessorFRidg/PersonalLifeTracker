@@ -78,18 +78,27 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertEqual(busy, [EchCalendarBusy(calendarID: "a", start: at(16, 9), end: at(16, 10), isHard: false)])
     }
 
-    func testICSReadsFoldedUTCAndTZIDAndSkipsRecurring() {
+    func testICSReadsFoldedUTCAndTZIDAndCountsUnknownRepeats() {
         let text = [
             "BEGIN:VCALENDAR",
             "BEGIN:VEVENT", "DTSTART:20261117T140000Z", "DTEND:20261117T180000Z", "SUMMARY:Ouver", " ture", "END:VEVENT",
             "BEGIN:VEVENT", "DTSTART;TZID=Europe/Paris:20261118T090000", "DTEND;TZID=Europe/Paris:20261118T120000", "END:VEVENT",
-            "BEGIN:VEVENT", "DTSTART:20261119T090000Z", "DTEND:20261119T100000Z", "RRULE:FREQ=WEEKLY", "END:VEVENT",
+            "BEGIN:VEVENT", "DTSTART:20261119T090000Z", "DTEND:20261119T100000Z", "RRULE:FREQ=MONTHLY", "END:VEVENT",
             "END:VCALENDAR"
         ].joined(separator: "\r\n")
-        let result = EchICSReader.read(text, calendar: cal)
+        let result = EchICSReader.read(text, calendar: cal, now: at(16, 7))
         XCTAssertEqual(result.events.map { $0.start }, [at(17, 14), at(18, 8)])
         XCTAssertEqual(result.events.first?.title, "Ouverture")
         XCTAssertEqual(result.skipped, 1)
+    }
+
+    func testShortWeekdaySessionsLookLikeClasses() {
+        func event(_ day: Int, _ hour: Int, _ hours: Int) -> EchImported {
+            return EchImported(start: at(day, hour), end: at(day, hour + hours), title: "")
+        }
+        XCTAssertEqual(EchImportGuess.activity([event(16, 8, 2), event(16, 10, 1), event(17, 8, 2), event(18, 14, 3)], calendar: cal), .education)
+        XCTAssertEqual(EchImportGuess.activity([event(16, 9, 8), event(17, 9, 8), event(20, 12, 7), event(21, 12, 7)], calendar: cal), .work)
+        XCTAssertEqual(EchImportGuess.activity([event(16, 8, 2)], calendar: cal), .work)
     }
 
     func testCSVOvernightAndBadLine() {

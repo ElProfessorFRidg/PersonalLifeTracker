@@ -38,12 +38,13 @@ struct SchoolTimetableView: View {
         }
         .toolSettings {
             alternanceSection
+            NavigationLink("Calendrier de l'iPhone") { CalendarPlanningView() }
+                .buttonStyle(.pltSecondary)
             Button("Importer un fichier .ics") { showFiles = true }
                 .buttonStyle(.pltSecondary)
                 .fileImporter(isPresented: $showFiles, allowedContentTypes: [UTType(filenameExtension: "ics") ?? UTType.data]) { result in
                     importICS(result)
                 }
-            DOMention(text: "Les cours répétés d'un .ics ne sont pas repris.")
             if let text = message { ToolNote(text) }
         }
         .sheet(item: $editing) { (draft: CourseDraft) in

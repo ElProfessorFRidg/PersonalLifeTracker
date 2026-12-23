@@ -105,11 +105,13 @@ final class EcoleModulesTests: XCTestCase {
         XCTAssertFalse(EcoleClasses.isOff(nov(12, 9), snapshot: EcoleSnapshot(), active: [], calendar: paris))
     }
 
-    func testICSReadsEventsAndSkipsRepeats() {
-        let text: String = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Physi\r\n que\r\nDTSTART:20261116T070000Z\r\nDTEND:20261116T080000Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Europe/Paris:20261117T100000\r\nDTEND;TZID=Europe/Paris:20261117T110000\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nEND:VCALENDAR"
-        let result: ICSParseResult = ICSTimetableParser.parse(text, calendar: paris)
-        XCTAssertEqual(result.events, [ICSEvent(title: "Physique", start: nov(16, 8), end: nov(16, 9))])
-        XCTAssertEqual(result.skipped, 1)
+    func testICSReadsEventsAndRepeats() {
+        let text: String = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Physi\r\n que\r\nDTSTART:20261116T070000Z\r\nDTEND:20261116T080000Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Europe/Paris:20261117T100000\r\nDTEND;TZID=Europe/Paris:20261117T110000\r\nRRULE:FREQ=WEEKLY;COUNT=2\r\nEND:VEVENT\r\nEND:VCALENDAR"
+        let result: ICSParseResult = ICSTimetableParser.parse(text, calendar: paris, now: nov(16, 7))
+        XCTAssertEqual(result.events, [ICSEvent(title: "Physique", start: nov(16, 8), end: nov(16, 9)),
+                                       ICSEvent(title: "Cours", start: nov(17, 10), end: nov(17, 11)),
+                                       ICSEvent(title: "Cours", start: nov(24, 10), end: nov(24, 11))])
+        XCTAssertEqual(result.skipped, 0)
     }
 
     // MARK: Budget

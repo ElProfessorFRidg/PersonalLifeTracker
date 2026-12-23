@@ -27,3 +27,11 @@ STATUT : NON COMPILÉ, NON TESTÉ. Écrit sans toolchain Swift, seule la CI comp
 4. `.onChange(of: start) { oldValue, newValue in ... }` (forme iOS 17 à deux paramètres) dans PlanningShiftEditView.
 5. `PlanningRules.copyWeek` : `calendar.dateComponents([.day], from:to:)` entre deux débuts de semaine, attendu 7 à travers le changement d'heure (test dédié).
 Aussi : `PlanningImportView()` n'existe pas tant que l'autre agent n'a pas livré, la CI échoue sans lui.
+
+## Planning depuis le Calendrier de l'iPhone (23/12/2026)
+- MON CHOIX, demandé par « détecte si correspond à planning » : les applis de planning et l'emploi du temps en ligne savent s'abonner au Calendrier iOS. `CalendarPlanningRules` (pur, testé), `CalendarPlanningSync` (EventKit, lecture seule), `CalendarPlanningView`.
+- L'utilisateur choisit « Taf » ou « Cours » par calendrier, avec un filtre facultatif sur le titre et un lieu s'il en a plusieurs. 60 jours à venir. Rien n'est repris du passé.
+- Le titre est gardé seulement pour un cours (sa matière). La section 152 (agenda comme contrainte) reste séparée et ne garde aucun titre.
+- Un créneau supprimé ou corrigé dans l'app n'est plus touché. Un calendrier disparu ne vide pas le planning. Un créneau commencé n'est jamais retiré.
+- Relu au premier plan, quand le Calendrier change et à chaque arrivée ou départ détecté.
+- NON TESTÉ sur iPhone avec un vrai abonnement.

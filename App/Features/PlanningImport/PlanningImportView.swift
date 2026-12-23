@@ -215,6 +215,10 @@ struct PlanningImportView: View {
             if canScan {
                 PLTRow(symbol: "doc.viewfinder", title: "Scanner le planning", showsChevron: true) { showsScanner = true }
             }
+            NavigationLink { CalendarPlanningView() } label: {
+                PLTRow(symbol: "calendar", title: "Calendrier de l'iPhone", showsChevron: true)
+            }
+            .buttonStyle(.plain)
             pasteImageRow
             PLTRow(symbol: "folder", title: "Choisir dans Fichiers", showsChevron: true,
                    showsSeparator: !modules.isActive("planning_text")) { showsFiles = true }

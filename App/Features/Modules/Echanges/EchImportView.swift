@@ -10,6 +10,13 @@ struct EchShareImportView: View {
     @State private var status: String? = nil
     /// Dernier texte lu, relu si la semaine change.
     @State private var source: String? = nil
+    @State private var activity: ActivityType = .work
+    /// Fichier reçu d'une autre app, lu à l'ouverture.
+    private let received: String?
+
+    init(received: String? = nil) {
+        self.received = received
+    }
 
     var body: some View {
         PLTHeroScreen(title: "Importer un planning reçu") {
@@ -34,7 +41,14 @@ struct EchShareImportView: View {
             .onChange(of: week) { (_: Date, _: Date) in
                 if let source = source { load(source) }
             }
-            if !events.isEmpty { preview }
+            if !events.isEmpty {
+                Picker("Ces créneaux sont", selection: $activity) {
+                    Text("Taf").tag(ActivityType.work)
+                    Text("Cours").tag(ActivityType.education)
+                }
+                .pickerStyle(.segmented)
+                preview
+            }
         } bar: {
             if events.isEmpty {
                 NavigationLink {
@@ -44,9 +58,12 @@ struct EchShareImportView: View {
                 }
                 .buttonStyle(.pltPrimary)
             } else {
-                Button("Ajouter \(DonneesText.plural(events.count, "créneau", "créneaux")) de taf") { apply() }
+                Button("Ajouter \(DonneesText.plural(events.count, "créneau", "créneaux"))\(activity == .work ? " de taf" : " de cours")") { apply() }
                     .buttonStyle(.pltPrimary)
             }
+        }
+        .onAppear {
+            if let text = received, source == nil { load(text) }
         }
     }
 
@@ -81,9 +98,12 @@ struct EchShareImportView: View {
         }
         // Deux lignes identiques ne font qu'un créneau.
         var seen: Set<String> = []
-        events = read.events.filter { seen.insert($0.id).inserted }
-        status = read.events.isEmpty ? "Aucun créneau daté trouvé"
-            : "\(DonneesText.plural(read.events.count, "créneau lu", "créneaux lus")), \(DonneesText.plural(read.skipped, "élément ignoré", "éléments ignorés"))."
+        // Un fichier de calendrier garde toute l'année : cette semaine et la suite suffisent.
+        let from: Date = text.contains("BEGIN:VCALENDAR") ? PlanningRules.weekStart(for: Date(), calendar: calendar) : Date.distantPast
+        events = read.events.filter { seen.insert($0.id).inserted && $0.end > from }
+        activity = EchImportGuess.activity(events)
+        status = events.isEmpty ? (read.events.isEmpty ? "Aucun créneau daté trouvé" : "Tous ces créneaux sont passés")
+            : "\(DonneesText.plural(events.count, "créneau lu", "créneaux lus")), \(DonneesText.plural(read.skipped, "élément ignoré", "éléments ignorés"))."
     }
 
     private func message(_ text: String) -> EchICSReader.Result {
@@ -102,7 +122,7 @@ struct EchShareImportView: View {
     }
 
     private func apply() {
-        let items: [HorPlanned] = events.map { HorPlanned(start: $0.start, end: $0.end, activity: .work) }
+        let items: [HorPlanned] = events.map { HorPlanned(start: $0.start, end: $0.end, activity: activity, note: activity == .education ? $0.title : "") }
         if let added = HorShiftWriter.add(items, source: "text", context: context, undo: undoCenter) {
             status = "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés")), \(DonneesText.plural(items.count - added, "déjà présent", "déjà présents"))."
             events = []

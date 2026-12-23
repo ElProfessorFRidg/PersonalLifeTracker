@@ -76,7 +76,7 @@ struct EchCalendarView: View {
             EmptyView()
         } bar: {
             if refused, let url = URL(string: "app-settings:") {
-                Link("Ouvrir les réglages", destination: url).buttonStyle(.pltPrimary)
+                Link("Réglages de l'iPhone", destination: url).buttonStyle(.pltPrimary)
             } else {
                 Button("Autoriser la lecture du calendrier") { ask() }.buttonStyle(.pltPrimary)
             }

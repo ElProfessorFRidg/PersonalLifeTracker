@@ -607,6 +607,8 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     /// Une arrivée ou un départ détecté : comme prévu au planning, il se confirme tout seul. Sinon la question est posée.
     private func askConfirmation(place: DetectionPlace, bound: DetectionBound, date: Date, session: WorkSession?, isUncertain: Bool) {
         guard let session = session else { return }
+        // App en arrière-plan : un changement de dernière minute au Calendrier compte aussi.
+        CalendarPlanningSync.run(context: container.mainContext)
         let slot: ShiftFact? = session.plannedSlot(in: container.mainContext)
         let memory: PlannedConfirmation = PlannedConfirmation()
         // Une heure proposée par l'app attend ta réponse : le planning ne peut pas se confirmer lui-même.

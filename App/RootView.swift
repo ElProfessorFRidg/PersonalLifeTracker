@@ -1,3 +1,4 @@
+import EventKit
 import SwiftUI
 import SwiftData
 
@@ -37,6 +38,12 @@ struct RootView: View {
         }
         .onChange(of: modules.isActive("place_discovery"), initial: true) { _, _ in
             geofence.discovery.refresh()
+        }
+        .onChange(of: scenePhase, initial: true) { (_: ScenePhase, phase: ScenePhase) in
+            if phase == .active { CalendarPlanningSync.run(context: modelContext) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+            CalendarPlanningSync.run(context: modelContext)
         }
         .onChange(of: modules.isActive("undo_safety"), initial: true) { (_: Bool, isOn: Bool) in
             undoCenter.isEnabled = isOn
@@ -103,7 +110,7 @@ struct MainTabView: View {
                 if phase != .active { AppEntry.refreshShortcuts(isRunning: !running.isEmpty) }
             }
             .sheet(isPresented: $entry.showsImport, onDismiss: { selection = .planning }) {
-                SharedPlanningSheet(pages: entry.pages)
+                SharedPlanningSheet(pages: entry.pages, text: entry.text)
             }
             .onReceive(NotificationCenter.default.publisher(for: PendingCorrectionStore.changed)) { _ in
                 showPendingCorrection()
@@ -156,13 +163,20 @@ struct MainTabView: View {
 private struct SharedPlanningSheet: View {
     @Environment(\.dismiss) private var dismiss
     let pages: [UIImage]
+    let text: String?
 
     var body: some View {
         NavigationStack {
-            PlanningImportView(pages: pages)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+            Group {
+                if let text = text {
+                    EchShareImportView(received: text)
+                } else {
+                    PlanningImportView(pages: pages)
                 }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+            }
         }
         .pltTheme()
     }
