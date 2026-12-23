@@ -91,7 +91,7 @@ final class PlanningImportModel {
     // MARK: - Profil
 
     /// "Léo, Léo Martin, LM" donne trois variantes.
-    static func parseNames(_ text: String) -> [String] {
+    nonisolated static func parseNames(_ text: String) -> [String] {
         let separators = CharacterSet(charactersIn: ",;\n")
         return text.components(separatedBy: separators)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
