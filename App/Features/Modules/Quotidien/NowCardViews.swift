@@ -102,14 +102,13 @@ struct NowWaitingList: View {
     }
 
     private func row(_ session: WorkSession, isLast: Bool) -> some View {
-        let isDoubt: Bool = session.endDate != nil && session.hasUnresolvedDoubt
-        let day: String = Formatting.dayTitle(session.startDate, calendar: session.calendar)
-        let reason: String = isDoubt ? "Zone de doute, c'est toi qui choisis" : "À confirmer"
+        let day: String = DonneesText.capitalized(DonneesText.dayTitle(session.startDate, calendar: session.calendar))
+        let place: String = session.place.map { ", \($0.name)" } ?? ""
         return NavigationLink {
             SessionDetailView(session: session)
         } label: {
             PLTRow(symbol: session.activity.symbolName, tone: session.activity.tone,
-                   title: NowCardText.detectedTitle(session), subtitle: "\(day). \(reason)",
+                   title: NowCardText.detectedTitle(session), subtitle: day + place,
                    showsChevron: true, showsSeparator: !isLast)
         }
         .buttonStyle(.plain)

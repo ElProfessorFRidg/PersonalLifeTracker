@@ -17,6 +17,7 @@ struct BLSearchView: View {
                 .onSubmit { remember() }
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 recents
+                suggestions
             } else {
                 FactsReader { facts in
                     results(facts)
@@ -42,6 +43,43 @@ struct BLSearchView: View {
             PLTListGroup {
                 ForEach(recentList, id: \.self) { q in
                     PLTRow(symbol: "clock", tone: .neutral, title: q) { query = q }
+                }
+            }
+        }
+    }
+
+    /// Ce qui existe déjà chez toi, à un toucher.
+    @ViewBuilder
+    private var suggestions: some View {
+        let known: [Place] = places.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        if !known.isEmpty {
+            PLTSectionHeader(title: "Lieux")
+            PLTListGroup {
+                ForEach(known, id: \.uid) { (place: Place) in
+                    NavigationLink {
+                        LieuDetailView(place: place)
+                    } label: {
+                        PLTRow(symbol: place.type.symbolName, tone: place.type.tone, title: place.name,
+                               showsChevron: true, showsSeparator: place.uid != known.last?.uid)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        let latest: [WorkSession] = Array(sessions.sorted { $0.startDate > $1.startDate }.prefix(5))
+        if !latest.isEmpty {
+            PLTSectionHeader(title: "Dernières sessions")
+            PLTListGroup {
+                ForEach(latest, id: \.uid) { (session: WorkSession) in
+                    NavigationLink {
+                        SessionDetailView(session: session)
+                    } label: {
+                        PLTRow(symbol: session.activity.symbolName, tone: session.activity.tone, title: session.place?.name ?? session.activity.title,
+                               subtitle: DonneesText.capitalized(DonneesText.dayTitle(session.startDate, calendar: session.calendar)),
+                               value: Formatting.clock(session.startDate, calendar: session.calendar),
+                               showsChevron: true, showsSeparator: session.uid != latest.last?.uid)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }

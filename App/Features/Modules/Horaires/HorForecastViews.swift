@@ -169,7 +169,7 @@ struct HorLowView: View {
             hero(weeks, hasPastContract: !facts.contracts.isEmpty)
         } content: {
             if weeks.isEmpty {
-                NavigationLink { EmploiView() } label: { Text("Renseigner mon emploi") }
+                NavigationLink { EmploiView() } label: { Text(facts.contracts.isEmpty ? "Ajouter mon contrat" : "Prolonger mon contrat") }
                     .buttonStyle(.pltPrimary)
             } else {
                 if weeks.contains(where: { $0.hasPlanning }) {
