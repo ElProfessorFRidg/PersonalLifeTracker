@@ -476,6 +476,9 @@ enum ScheduleMonthReader {
         }
         var shifts: [ParsedShift] = []
         var rest: [ParsedRestDay] = []
+        // Mois rempli de codes (« M », « S », « N ») : ceux qu'on connaît, et ceux qui reviennent au moins trois fois.
+        let codes: [String: [ShiftTimeRange]] = options.codes.merging(options.legend) { (_, printed) in printed }
+        var pending: [(day: Date, text: String, code: String)] = []
         for (index, group) in contents {
             guard let day = date(cells[index], month: chosen) else { continue }
             let sorted: [OCRTextLine] = group.sorted { $0.midY < $1.midY }
@@ -486,10 +489,21 @@ enum ScheduleMonthReader {
                                                     reason: isGuessed ? "Le mois n'est pas sur la photo, vérifie le jour." : nil,
                                                     text: item.line.text))
             }
-            if content.ranges.isEmpty, let kind = content.rest { rest.append(ParsedRestDay(day: day, kind: kind)) }
+            if !content.ranges.isEmpty { continue }
+            if let kind = content.rest {
+                rest.append(ParsedRestDay(day: day, kind: kind))
+            } else if sorted.count == 1, let line = sorted.first, let code = ShiftCodes.key(line.text) {
+                if let ranges = codes[code] {
+                    shifts += ranges.map { ScheduleContext.shift($0, day: day, confidence: line.confidence, reason: nil, text: line.text) }
+                } else if code.count <= 3 {
+                    pending.append((day, line.text, code))
+                }
+            }
         }
-        if shifts.isEmpty { return nil }
-        return ScheduleContext.personal(shifts: shifts, rest: rest, unreadable: [], warnings: [], guessed: false,
+        let unreadable: [UnreadableCell] = pending.filter { (item) -> Bool in pending.filter { $0.code == item.code }.count >= 3 }
+            .map { UnreadableCell(day: $0.day, rawText: $0.text) }
+        if shifts.isEmpty && unreadable.isEmpty { return nil }
+        return ScheduleContext.personal(shifts: shifts, rest: rest, unreadable: unreadable.sorted { $0.day < $1.day }, warnings: [], guessed: false,
                                         lines: lines, calendar: calendar)
     }
 }

@@ -52,6 +52,24 @@ final class ScheduleShapesTests: XCTestCase {
         XCTAssertEqual(table(cells)?.rowNames, ["Lina", "Tom"], "la légende n'est pas une personne")
     }
 
+    /// Calendrier du mois avec un code par jour, comme à l'hôpital ou à l'usine.
+    func testMonthFilledWithCodes() {
+        var csv = "Janvier 2027\nLun;Mar;Mer;Jeu;Ven;Sam;Dim\n"
+        let codes = ["M", "M", "S", "N", "R", "R", "R"]
+        for week in 0..<5 {
+            let days: [Int] = (0..<7).map { week * 7 + $0 - 3 }
+            csv += days.map { (1...31).contains($0) ? "\($0)" : "" }.joined(separator: ";") + "\n"
+            csv += days.enumerated().map { (1...31).contains($0.element) ? codes[$0.offset] : "" }.joined(separator: ";") + "\n"
+        }
+        let unknown = table(csv)
+        XCTAssertEqual(unknown?.unreadable.count, 16)
+        XCTAssertEqual(unknown?.shifts.count, 0)
+        let known = shifts(csv + "M = 6h-14h;S = 14h-22h;N = 22h-6h")
+        XCTAssertEqual(known.count, 16)
+        XCTAssertEqual(known.first, "4 06:00-14:00")
+        XCTAssertEqual(known.last, "28 22:00-06:00")
+    }
+
     func testUnknownCodesAreAskedThenRemembered() throws {
         let csv = team + "Lina;M;S;M\nTom;S;M;M"
         XCTAssertEqual(table(csv)?.shifts.count, 0)
