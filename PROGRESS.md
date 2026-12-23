@@ -58,6 +58,12 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 - Contrats : 6 styles inventés, 2 reconnus en entier avant, 6 après. Fiches de paie : 5 styles inventés, 2 complets avant, 5 après. Toujours aucun vrai document.
 - Lieux : nouvelles vies simulées. Défaut réel trouvé : un stage aux heures de cours devenait « ton école » avec certitude (`replacesSchool`). Détail dans `notes/place_identification.md`.
 - Salle de cours lue sur la photo, dans un `.ics` ou dans un calendrier, et questions sur les cours dans Demande-moi (`AskClasses`).
+- Bêta 120 (https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51263780228) verte et publiée.
+- Conversation WhatsApp ou SMS exportée (`PlanningChatLog`), jour annulé, « tu finis à 17h samedi » (`PlanningAdjust`), CDD terminé où il y a encore des heures (`ContractContinuation`), collègues d'un planning gardés avec accord (`ScheduleTeamReader`, `AskTeam`) : tests locaux verts. Aucune vraie conversation exportée d'un téléphone essayée.
+- Corriger à la phrase : 18 phrases d'essai, 8 ratées avant, toutes comprises après. Demande de dernière minute : même lecteur que les plannings. Demande-moi : heure du lever et du départ (`AskDeparture`).
+- L'Accueil propose une fonction coupée quand les données montrent qu'elle servirait (`FeatureSuggestionRules`, 10 règles, 8 tests). Configuration : « Recommandé » coché d'office ; « L'essentiel » allumait 21 fonctions après coup, corrigé.
+- Tous les écrans de fonctions vus au moins une fois sur les captures sombres de la bêta 118. Corrigés : valeurs connues absentes (vacances, trajet, réception du planning, nom), lignes en double, minuscules en début de ligne.
+- Robot, passage 4 (https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51259627465) : lots `modules-a` et `modules-b` finis, 16 « morts ». Cause trouvée : l'ordre des boutons dans l'arbre n'est pas celui de la requête, donc le nom noté n'était pas celui du bouton touché et le choix déjà coché passait pour mort. Robot corrigé, passage 5 à lancer avec le lot suivant.
 - NON TESTÉ sur iPhone : tout ce qui dépend de la localisation réelle, le partage depuis une autre app, l'appui long sur l'icône, l'appareil photo, la lecture d'une vraie capture Pronote, d'une vraie fiche de paie ou d'un vrai contrat, la sonnerie du réveil, le bouton du Centre de contrôle.
 
 ## Phases
