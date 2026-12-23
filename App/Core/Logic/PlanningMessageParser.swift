@@ -84,7 +84,7 @@ enum PlanningMessageParser {
             used = reader(scanned, week: next, calendar: calendar, now: now)
             used.isShifted = true
         }
-        var output: Result = adjusted(result(used, lines: lines, names: names), known: known, now: now, calendar: calendar)
+        var output: Result = adjusted(result(used, lines: lines, names: names), lines: lines, known: known, now: now, calendar: calendar)
         if received.count == lines.count {
             let shown: [String: String] = Dictionary(zip(lines, received), uniquingKeysWith: { (a: String, _: String) in a })
             output.skippedLines = output.skippedLines.map { shown[$0] ?? $0 }
@@ -97,14 +97,16 @@ enum PlanningMessageParser {
     }
 
     /// Une ligne sans plage corrige un créneau déjà noté : « tu finis à 17h samedi ».
-    private static func adjusted(_ read: Result, known: [DateInterval], now: Date, calendar: Calendar) -> Result {
-        if known.isEmpty || read.skippedLines.isEmpty { return read }
+    private static func adjusted(_ read: Result, lines: [String], known: [DateInterval], now: Date, calendar: Calendar) -> Result {
+        // « 30 min plus tard demain » n'a pas d'heure : la ligne n'est pas comptée comme non lue.
+        let moves: [String] = lines.filter { !read.skippedLines.contains($0) && PlanningAdjust.isMove($0) }
+        if known.isEmpty || (read.skippedLines.isEmpty && moves.isEmpty) { return read }
         var result: Result = read
         result.skippedLines = []
-        for line in read.skippedLines {
+        for line in read.skippedLines + moves {
             guard let found = PlanningAdjust.read(line, known: known, now: now, calendar: calendar),
                   !result.entries.contains(where: { $0.day == found.day }) else {
-                result.skippedLines.append(line)
+                if !moves.contains(line) { result.skippedLines.append(line) }
                 continue
             }
             result.entries.append(Entry(id: result.entries.count, day: found.day, ranges: [found.range]))

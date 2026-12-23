@@ -67,6 +67,12 @@ final class PlanningChatLogTests: XCTestCase {
 
     func testOneHourChangesTheKnownShift() {
         XCTAssertEqual(lines(read("Finalement tu commences à 11h samedi au lieu de 10h", known: [saturday])), ["26/12 660-1080"])
+        XCTAssertEqual(lines(read("tu peux arriver 30 min plus tard samedi", known: [saturday])), ["26/12 630-1080"])
+        XCTAssertEqual(lines(read("samedi 11h au lieu de 10h", known: [saturday])), ["26/12 660-1080"])
+        XCTAssertEqual(lines(read("samedi tu fais 1h de plus", known: [saturday])), ["26/12 600-1140"])
+        // « La fermeture » est le service du soir : 14 h n'est pas sa fin.
+        XCTAssertEqual(lines(read("samedi tu fais la fermeture à 14h", known: [saturday])), [])
+        XCTAssertEqual(lines(read("Samedi fermeture à 19h", known: [saturday])), ["26/12 600-1140"])
         XCTAssertEqual(lines(read("tu finis à 17h samedi", known: [saturday])), ["26/12 600-1020"])
         XCTAssertEqual(lines(read("Tu peux venir 1h plus tard samedi ?", known: [saturday])), ["26/12 660-1080"])
         XCTAssertEqual(lines(read("tu finis à 17h samedi")), [])

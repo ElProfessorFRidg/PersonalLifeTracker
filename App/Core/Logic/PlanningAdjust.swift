@@ -3,17 +3,24 @@ import Foundation
 /// « Finalement tu commences à 11h samedi au lieu de 10h » : une seule heure, le reste vient du créneau déjà noté ce jour-là. Pur.
 enum PlanningAdjust {
     private static let starts: String = "\\b(?:commenc\\w*|vien\\w*|venir|venez|arriv\\w*|debut\\w*|demarr\\w*|embauch\\w*|a partir de)\\b"
-    private static let ends: String = "\\b(?:fini\\w*|termin\\w*|pars|partir|partiras|sors|debauch\\w*|jusqu'?a)\\b"
+    private static let ends: String = "\\b(?:fini\\w*|termin\\w*|pars|partir|partiras|sors|debauch\\w*|jusqu'?a|(?<!la )ferme(?:ture)?\\s+a)\\b"
 
     static func read(_ line: String, known: [DateInterval], now: Date, calendar: Calendar) -> (day: Date, range: ShiftTimeRange)? {
         let folded: String = DonneesText.fold(line).replacingOccurrences(of: "’", with: "'")
             .replacingOccurrences(of: "(?:au lieu de|et pas|pas a|plutot que)\\s*(?:a\\s*)?\\d{1,2}\\s*(?:h|:)?\\s*\\d{0,2}", with: " ", options: .regularExpression)
-        let isStart: Bool = folded.range(of: starts, options: .regularExpression) != nil
-        let isEnd: Bool = folded.range(of: ends, options: .regularExpression) != nil
-        guard isStart != isEnd, let slot = slot(folded, known: known, now: now, calendar: calendar) else { return nil }
+        guard let slot = slot(folded, known: known, now: now, calendar: calendar) else { return nil }
         let day: Date = calendar.startOfDay(for: slot.start)
         let from: Int = minutes(slot.start, calendar)
         let to: Int = from + Int((slot.duration / 60).rounded())
+        var isStart: Bool = folded.range(of: starts, options: .regularExpression) != nil
+        var isEnd: Bool = folded.range(of: ends, options: .regularExpression) != nil
+        if !isStart && !isEnd {
+            // « Samedi 11h au lieu de 10h » : l'ancienne heure dit laquelle change. « 1h de plus » : la fin.
+            let old: Int? = replaced(line)
+            isStart = old == from
+            isEnd = old == to || folded.range(of: "\\bde (?:plus|moins)\\b", options: .regularExpression) != nil
+        }
+        guard isStart != isEnd else { return nil }
         var start: Int = from
         var end: Int = to
         if let move = moved(folded) {
@@ -41,9 +48,19 @@ enum PlanningAdjust {
         return list.count == 1 ? list[0] : nil
     }
 
-    /// « 30 min plus tard », « 1h plus tôt ».
+    /// Vrai pour « 30 min plus tard » : aucune heure écrite, mais un créneau noté bouge.
+    static func isMove(_ line: String) -> Bool { return moved(DonneesText.fold(line)) != nil }
+
+    /// L'heure remplacée : « au lieu de 10h ».
+    private static func replaced(_ line: String) -> Int? {
+        let folded: String = DonneesText.fold(line)
+        guard let found = folded.range(of: "(?:au lieu de|plutot que)\\s*(?:a\\s*)?\\d{1,2}\\s*(?:h|:)\\s*\\d{0,2}", options: .regularExpression) else { return nil }
+        return clocks(String(folded[found])).first
+    }
+
+    /// « 30 min plus tard », « 1h plus tôt », « 1h de plus ».
     private static func moved(_ folded: String) -> Int? {
-        guard let regex = try? NSRegularExpression(pattern: "(?:(\\d{1,2})\\s*h(?:eures?)?\\s*(\\d{2})?|(\\d{1,2})\\s*min(?:utes?)?|(une demi[- ]heure)|(une heure))\\s+plus\\s+(tot|tard)"),
+        guard let regex = try? NSRegularExpression(pattern: "(?:(\\d{1,2})\\s*h(?:eures?)?\\s*(\\d{2})?|(\\d{1,2})\\s*min(?:utes?)?|(une demi[- ]heure)|(une heure))\\s+(?:plus\\s+|de\\s+)(tot|tard|plus|moins)\\b"),
               let m = regex.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) else { return nil }
         func text(_ i: Int) -> String? { return Range(m.range(at: i), in: folded).map { String(folded[$0]) } }
         var amount: Int = 0
@@ -51,7 +68,7 @@ enum PlanningAdjust {
         if let minutes = text(3).flatMap({ Int($0) }) { amount = minutes }
         if text(4) != nil { amount = 30 }
         if text(5) != nil { amount = 60 }
-        return amount == 0 || amount > 480 ? nil : (text(6) == "tot" ? -amount : amount)
+        return amount == 0 || amount > 480 ? nil : (["tot", "moins"].contains(text(6) ?? "") ? -amount : amount)
     }
 
     private static func clocks(_ folded: String) -> [Int] {
