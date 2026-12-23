@@ -108,11 +108,13 @@ final class AccueilRulesTests: XCTestCase {
 
     // MARK: Semaine
 
-    func testGapIsEitherOverOrRemaining() {
-        XCTAssertEqual(AccueilWeek(doneMinutes: 649, plannedMinutes: 288, quotaMinutes: 780).gapText, "dépasse de 2 h 37")
-        XCTAssertEqual(AccueilWeek(doneMinutes: 649, plannedMinutes: 60, quotaMinutes: 780).gapText, "reste 2 h 11")
-        XCTAssertNil(AccueilWeek(doneMinutes: 780, plannedMinutes: 0, quotaMinutes: 780).gapText)
-        XCTAssertNil(AccueilWeek(doneMinutes: 649, plannedMinutes: 0, quotaMinutes: nil).gapText)
+    func testGapIsEitherMoreOrLess() {
+        XCTAssertEqual(AccueilWeek(doneMinutes: 649, plannedMinutes: 288, quotaMinutes: 780).gap, .more(157))
+        // Fait et prévu : 11 h 49 sur 13 h, il manque 1 h 11 au planning.
+        XCTAssertEqual(AccueilWeek(doneMinutes: 649, plannedMinutes: 60, quotaMinutes: 780).gap, .less(71))
+        XCTAssertEqual(AccueilWeek(doneMinutes: 649, plannedMinutes: 0, quotaMinutes: 780).gap, .left(131))
+        XCTAssertEqual(AccueilWeek(doneMinutes: 780, plannedMinutes: 0, quotaMinutes: 780).gap, .even)
+        XCTAssertNil(AccueilWeek(doneMinutes: 649, plannedMinutes: 0, quotaMinutes: nil).gap)
     }
 
     /// 4 h confirmées lundi, 3 h à confirmer jamais comptées, 3 h prévues mardi, contrat de 13 h.
@@ -134,9 +136,9 @@ final class AccueilRulesTests: XCTestCase {
         facts.leaves = [LeaveFact(startDay: nov17(0, 0), endDay: nov17(0, 0))]
         func week() -> AccueilWeek { return AccueilRules.week(facts: facts, confirmed: [], now: nov16(20, 0), calendar: cal) }
         XCTAssertEqual(week(), AccueilWeek(doneMinutes: 240, plannedMinutes: 0, quotaMinutes: 780, isLackExcused: true))
-        XCTAssertNil(week().gapText)
+        XCTAssertNil(week().gap)
         facts.shifts = [ShiftFact(start: nov17(18, 0), end: nov17(21, 0))]
-        XCTAssertEqual(week().gapText, "reste 6 h")
+        XCTAssertEqual(week().gap, .left(360))
         XCTAssertEqual(week().quotaMinutes, 600)
     }
 

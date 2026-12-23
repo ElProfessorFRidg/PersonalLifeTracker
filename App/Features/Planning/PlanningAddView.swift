@@ -191,7 +191,9 @@ struct PlanningAddView: View {
         let added: Int = drafts.filter { $0.start >= summary.week.start && $0.start < summary.week.end }.reduce(0) { $0 + $1.minutes }
         let total: Int = summary.workMinutes + added
         let contract: Int = summary.contractMinutes ?? 0
-        let isOver: Bool = contract > 0 && total > contract
+        let gap: HoursGap? = total == 0 ? nil : HoursGap.of(done: summary.doneMinutes, waiting: summary.waitingMinutes, planned: summary.upcomingMinutes + added,
+                                                            contract: contract, isFinished: false, isLackExcused: summary.isLackExcused)
+        let isOver: Bool = gap?.isMore ?? false
         return VStack(alignment: .trailing, spacing: 0) {
             Text(total == 0 ? "0 h" : PlanningText.hours(total))
                 .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
@@ -207,7 +209,7 @@ struct PlanningAddView: View {
         .frame(width: 40, alignment: .trailing)
         .padding(.top, 6)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Semaine : \(PlanningText.hours(total))\(contract > 0 ? " sur \(PlanningText.hours(contract))" : "")")
+        .accessibilityLabel("Semaine : \(PlanningText.hours(total))\(contract > 0 ? " sur \(PlanningText.hours(contract))" : "")\(gap.map { ", \($0.text)" } ?? "")")
     }
 
     private func toggle(_ day: Date) {

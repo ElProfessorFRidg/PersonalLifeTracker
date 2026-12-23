@@ -90,10 +90,10 @@ struct AccueilWeekCard: View {
                     .font(.system(.headline, design: .rounded))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Theme.Spacing.s)
-                if let gap = week.gapText {
-                    Text(gap)
+                if let gap = week.gap {
+                    Text(gap.text)
                         .font(.subheadline.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(week.overMinutes > 0 ? palette.warning : palette.textSecondary)
+                        .foregroundStyle(gap.isMore ? palette.warning : palette.textSecondary)
                 }
             }
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
@@ -112,6 +112,10 @@ struct AccueilWeekCard: View {
             if let quota = week.quotaMinutes {
                 PLTGauge(done: Double(week.doneMinutes), planned: Double(week.plannedMinutes), target: Double(quota),
                          summary: gaugeSummary(week, quota: quota))
+                if week.plannedMinutes + week.waitingMinutes > 0 {
+                    HoursSplit(done: week.doneMinutes, waiting: week.waitingMinutes, planned: week.plannedMinutes)
+                        .accessibilityHidden(true)
+                }
             }
             Text(monthText)
                 .font(.subheadline.monospacedDigit())
@@ -120,7 +124,7 @@ struct AccueilWeekCard: View {
     }
 
     private func gaugeSummary(_ week: AccueilWeek, quota: Int) -> String {
-        return "\(ContractHoursText.hours(week.doneMinutes)) faites, \(ContractHoursText.hours(week.plannedMinutes)) prévues, contrat de \(ContractHoursText.hours(quota))"
+        return "\(ContractHoursText.hours(week.doneMinutes)) faites, \(ContractHoursText.hours(week.plannedMinutes)) prévues, \(week.waitingMinutes > 0 ? "\(ContractHoursText.hours(week.waitingMinutes)) à confirmer, " : "")contrat de \(ContractHoursText.hours(quota))"
     }
 
     /// « Décembre : 42 h 10, ≈ 512,30 € net »

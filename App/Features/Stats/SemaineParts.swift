@@ -6,7 +6,7 @@ struct SemaineCadran: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let plan: StatsWeekPlan
     var tone: PLTTone = .work
-    /// Semaine finie : ce qui manque ne « reste » plus à faire.
+    /// Semaine finie : ce qui manque est en moins, pas « à faire ».
     var isFinished: Bool = false
 
     private func text(_ seconds: Int) -> String {
@@ -17,15 +17,9 @@ struct SemaineCadran: View {
         var parts: [String] = ["\(text(plan.doneSeconds)) faites"]
         if let target = plan.targetSeconds { parts.append("contrat \(text(target))") }
         if plan.remainingSeconds > 0 { parts.append("\(text(plan.plannedSeconds)) avec le prévu") }
-        if let gap = gapText { parts.append(gap.lowercased()) }
+        if plan.waitingSeconds > 0 { parts.append("\(text(plan.waitingSeconds)) à confirmer") }
+        if let gap = plan.gap(isFinished: isFinished) { parts.append(gap.text) }
         return parts.joined(separator: ", ")
-    }
-
-    /// Un seul écart à la fois.
-    private var gapText: String? {
-        if let over = plan.overSeconds { return "Dépasse de \(text(over))" }
-        if let left = plan.leftSeconds { return left > 0 ? "\(isFinished ? "Manque" : "Reste") \(text(left))" : "Contrat fait" }
-        return nil
     }
 
     var body: some View {
@@ -52,11 +46,14 @@ struct SemaineCadran: View {
             : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
         return layout {
             if plan.remainingSeconds > 0 {
-                Text("Encore \(text(plan.remainingSeconds)) prévu")
+                Text(DonneesText.glued("Prévu \(text(plan.remainingSeconds))"))
             }
-            if let gap = gapText {
-                Text(gap)
-                    .foregroundStyle(plan.overSeconds == nil ? palette.heroOn : palette.heroOver)
+            if plan.waitingSeconds > 0 {
+                Text(DonneesText.glued("À confirmer \(text(plan.waitingSeconds))"))
+            }
+            if let gap = plan.gap(isFinished: isFinished) {
+                Text(gap.text)
+                    .foregroundStyle(gap.isMore ? palette.heroOver : palette.heroOn)
             }
         }
         .font(.system(.headline, design: .rounded).monospacedDigit())

@@ -112,4 +112,23 @@ final class PlanningHorizonTests: XCTestCase {
         let month: PlanningMonthSummary = PlanningHorizon.month(of: now, weeks: list, facts: f, now: now, calendar: utc)
         XCTAssertEqual(month, PlanningMonthSummary(doneMinutes: 0, waitingMinutes: 480, upcomingMinutes: 480))
     }
+
+    /// Contrat de 13 h. Semaine du 7 : 4 h faites, 5 h en maladie, le contrat attend 8 h. Du 14 : 9 h sans réponse. Du 21 : 4 h faites et 5 h prévues.
+    /// Du 28 : 9 h prévues. Du 4 janvier : 4 h prévues.
+    func testGapOfEachWeek() {
+        let list: [PlanningWeekSummary] = weeks(facts, from: at(12, 7))
+        XCTAssertEqual(list.map { $0.gap }, [.less(240), nil, .less(240), .less(240), .less(540)])
+        // Une seule semaine finie avec une réponse : pas encore de total.
+        XCTAssertNil(PlanningHorizon.tally(list))
+    }
+
+    /// 15 h, 9 h, puis 13 h faites : 2 h en plus, 4 h en moins, 2 h en moins au total sur 3 semaines. La semaine en cours n'y entre pas.
+    func testTallyOfFinishedWeeks() {
+        var f: AppFacts = AppFacts()
+        f.base = .exact
+        f.contracts = [ContractFact(start: at(11, 2), weeklyHours: 13)]
+        f.sessions = [SessionFact(start: at(11, 30, 6), end: at(11, 30, 21)), SessionFact(start: at(12, 8, 8), end: at(12, 8, 17)),
+                      SessionFact(start: at(12, 15, 8), end: at(12, 15, 21)), SessionFact(start: at(12, 22, 8), end: at(12, 22, 12))]
+        XCTAssertEqual(PlanningHorizon.tally(weeks(f, from: at(11, 30), count: 6)), HoursTally(weeks: 3, more: 120, less: 240))
+    }
 }

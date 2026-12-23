@@ -12,29 +12,27 @@ final class StatsWeekPlanTests: XCTestCase {
     private func nov17(_ hour: Int, _ minute: Int) -> Date { return makeDate(cal, 2026, 11, 17, hour, minute) }
 
     func testPlannedOverContractGivesOnlyTheExcess() {
-        // 10 h 49 faites, 4 h 48 à venir, contrat de 13 h : 15 h 37, dépasse de 2 h 37.
+        // 10 h 49 faites, 4 h 48 à venir, contrat de 13 h : 15 h 37, 2 h 37 en plus.
         let plan: StatsWeekPlan = StatsWeekPlan(doneSeconds: 38_940, remainingByDay: [0, 0, 0, 0, 17_280, 0, 0], targetSeconds: 46_800)
         XCTAssertEqual(plan.plannedSeconds, 56_220)
-        XCTAssertEqual(plan.overSeconds, 9_420)
-        XCTAssertNil(plan.leftSeconds)
+        XCTAssertEqual(plan.gap(isFinished: false), .more(157))
     }
 
-    func testUnderContractGivesOnlyWhatIsLeft() {
+    /// 10 h faites, 1 h prévue, contrat de 13 h : 2 h manquent au planning. Semaine finie : 3 h en moins.
+    func testUnderContractGivesOnlyWhatIsMissing() {
         let plan: StatsWeekPlan = StatsWeekPlan(doneSeconds: 36_000, remainingByDay: [3_600], targetSeconds: 46_800)
-        XCTAssertNil(plan.overSeconds)
-        XCTAssertEqual(plan.leftSeconds, 10_800)
+        XCTAssertEqual(plan.gap(isFinished: false), .less(120))
+        XCTAssertEqual(plan.gap(isFinished: true), .less(180))
     }
 
     func testExactlyTheContractIsNotOver() {
         let plan: StatsWeekPlan = StatsWeekPlan(doneSeconds: 46_800, remainingByDay: [], targetSeconds: 46_800)
-        XCTAssertNil(plan.overSeconds)
-        XCTAssertEqual(plan.leftSeconds, 0)
+        XCTAssertEqual(plan.gap(isFinished: false), .even)
     }
 
     func testWithoutContractThereIsNoGap() {
         let plan: StatsWeekPlan = StatsWeekPlan(doneSeconds: 7_200, remainingByDay: [3_600], targetSeconds: nil)
-        XCTAssertNil(plan.overSeconds)
-        XCTAssertNil(plan.leftSeconds)
+        XCTAssertNil(plan.gap(isFinished: false))
         XCTAssertEqual(plan.plannedSeconds, 10_800)
     }
 

@@ -32,19 +32,13 @@ struct AccueilWeek: Equatable {
     let quotaMinutes: Int?
     /// Congé, ou contrat qui finit cette semaine : ce qui manque ne « reste » pas à faire.
     var isLackExcused: Bool = false
+    /// Taf passé sans réponse, jamais compté comme fait.
+    var waitingMinutes: Int = 0
 
-    /// Ce que le total prévu ajoute au contrat, 0 s'il tient dedans.
-    var overMinutes: Int {
-        guard let quota = quotaMinutes else { return 0 }
-        return max(0, doneMinutes + plannedMinutes - quota)
-    }
-
-    /// « dépasse de » ou « reste », jamais les deux. Nil sans contrat, ou pile dans le contrat.
-    var gapText: String? {
-        guard let quota = quotaMinutes else { return nil }
-        if overMinutes > 0 { return "dépasse de \(ContractHoursText.hours(overMinutes))" }
-        if isLackExcused { return nil }
-        return quota > doneMinutes ? "reste \(ContractHoursText.hours(quota - doneMinutes))" : nil
+    /// En plus ou en moins que le contrat, comme dans Planning, Stats et Mon contrat.
+    var gap: HoursGap? {
+        return HoursGap.of(done: doneMinutes, waiting: waitingMinutes, planned: plannedMinutes, contract: quotaMinutes, isFinished: false,
+                           isLackExcused: isLackExcused)
     }
 }
 

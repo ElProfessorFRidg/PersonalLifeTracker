@@ -161,9 +161,18 @@ struct PlanningRowView: View {
             texts
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             if let trailing = trailing {
-                Text(trailing)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: Theme.Spacing.xxs) {
+                    Text(trailing)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                    if let gap = HoursGap.short(shiftGap) {
+                        Text(gap)
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle((shiftGap ?? 0) > 0 ? palette.warning : palette.textPrimary)
+                            .accessibilityLabel(HoursGap.spoken(shiftGap) ?? "")
+                    }
+                }
+                .fixedSize()
             }
         }
         .multilineTextAlignment(.leading)
@@ -272,6 +281,12 @@ struct PlanningRowView: View {
         guard let end = line.end else { return "Depuis \(Formatting.clock(line.start, calendar: calendar))" }
         if planned.start == line.start && planned.end == end { return nil }
         return "Fait de \(PlanningSupport.range(start: line.start, end: end))"
+    }
+
+    /// Fait moins prévu, sur une session finie.
+    private var shiftGap: Int? {
+        guard case .line(let line) = row, line.state == .done, line.activity == .work else { return nil }
+        return line.gapMinutes
     }
 
     private var trailing: String? {

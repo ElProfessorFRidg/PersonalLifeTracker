@@ -158,17 +158,32 @@ private struct ContractHoursBody: View {
 
     // MARK: Corps
 
+    /// Le taf passé sans réponse, sur les semaines affichées : le même que dans Planning.
+    private func waitingByWeek(_ rep: ContractHoursReport) -> [Date: Int] {
+        guard let first = rep.weeks.suffix(HoursTally.weeksShown + 1).first?.weekStart else { return [:] }
+        return HoursWaiting.byWeek(sessions: sessions, shifts: shifts, leaves: leaves, base: settings.calculationBase, from: first,
+                                   count: HoursTally.weeksShown + 1, now: now, calendar: calendar)
+    }
+
+    /// Nil pour une semaine de congé, incomplète, vide ou à confirmer.
+    private func gap(_ w: WeekBalance, _ waiting: [Date: Int]) -> HoursGap? {
+        if w.isComplete && !w.isComparable { return nil }
+        return HoursGap.of(done: w.doneMinutes, waiting: waiting[w.weekStart] ?? 0, planned: w.plannedRemainingMinutes, contract: w.quotaMinutes,
+                           isFinished: w.isComplete, isLackExcused: w.isLackExcused)
+    }
+
     var body: some View {
         let rep: ContractHoursReport = report
+        let waiting: [Date: Int] = waitingByWeek(rep)
         return FonctionPage(title: "Mon contrat", hero: {
-            hero(rep)
+            hero(rep, waiting)
         }, content: {
             if let picker = picker { picker }
             if weeklyMinutes <= 0 {
                 Button("Compléter le contrat") { editsContract = true }
                     .buttonStyle(.pltPrimary)
             } else if rep.state != .notStarted {
-                mainContent(rep)
+                mainContent(rep, waiting)
             }
         })
         .sheet(item: $sheet) { (s: ContratHeuresSheet) in
@@ -184,7 +199,7 @@ private struct ContractHoursBody: View {
     }
 
     @ViewBuilder
-    private func hero(_ rep: ContractHoursReport) -> some View {
+    private func hero(_ rep: ContractHoursReport, _ waiting: [Date: Int]) -> some View {
         if weeklyMinutes <= 0 {
             ReponseHero(label: employer.name, value: "Heures par semaine à renseigner")
         } else if rep.state == .notStarted {
@@ -192,7 +207,8 @@ private struct ContractHoursBody: View {
         } else if let w = rep.current {
             PLTHeroCaption(weekLine(w))
             SemaineCadran(plan: StatsWeekPlan(doneSeconds: w.doneMinutes * 60, remainingByDay: [w.plannedRemainingMinutes * 60],
-                                              targetSeconds: w.quotaMinutes > 0 ? w.quotaMinutes * 60 : nil, isLackExcused: w.isLackExcused),
+                                              targetSeconds: w.quotaMinutes > 0 ? w.quotaMinutes * 60 : nil, isLackExcused: w.isLackExcused,
+                                              waitingSeconds: (waiting[w.weekStart] ?? 0) * 60),
                           isFinished: w.isComplete)
             if let advice = adviceText(w, usualDayMinutes: rep.usualDayMinutes) { PLTHeroCaption(advice) }
         } else {
@@ -201,7 +217,7 @@ private struct ContractHoursBody: View {
     }
 
     @ViewBuilder
-    private func mainContent(_ rep: ContractHoursReport) -> some View {
+    private func mainContent(_ rep: ContractHoursReport, _ waiting: [Date: Int]) -> some View {
         alertBanner(rep)
         if let w = rep.current {
             BarresCarte(title: "Par jour", items: dayItems(w)) {
@@ -212,8 +228,9 @@ private struct ContractHoursBody: View {
                 }
             }
         }
+        tallySection(rep, waiting)
+        historySection(rep, waiting)
         countersSection(rep)
-        historySection(rep)
         DOMention(text: "À vérifier avec ton contrat",
                   detail: "Toutes tes sessions de travail sont comptées, sans distinguer l'employeur. Heures complémentaires, majorations et repos compensateur dépendent de ton contrat et de ta convention.")
     }
@@ -356,12 +373,30 @@ private struct ContractHoursBody: View {
 
     // MARK: Historique (106.6)
 
-    private func deltaText(_ w: WeekBalance) -> String {
-        if w.status == .toConfirm { return "À confirmer" }
-        let d: Int = w.doneMinutes - w.quotaMinutes
-        if d == 0 { return "Pile" }
-        if d > 0 { return "+\(ContractHoursText.hours(d))" }
-        return "-\(ContractHoursText.hours(-d))"
+    /// Tes heures en plus et en moins, semaine par semaine, puis le total.
+    @ViewBuilder
+    private func tallySection(_ rep: ContractHoursReport, _ waiting: [Date: Int]) -> some View {
+        let finished: [WeekBalance] = Array(rep.weeks.filter { (w: WeekBalance) -> Bool in w.isComplete }.suffix(HoursTally.weeksShown))
+        if let tally = HoursTally.of(finished.map { (w: WeekBalance) -> HoursGap? in gap(w, waiting) }) {
+            PLTCard {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+                    Text("\(tally.weeks) dernières semaines")
+                        .font(.system(.headline, design: .rounded))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    Text(tally.net.text)
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(tally.net.isMore ? palette.warning : palette.textSecondary)
+                }
+                PLTTwinFigures(left: (label: "En plus", value: ContractHoursText.hours(tally.more)),
+                               right: (label: "En moins", value: ContractHoursText.hours(tally.less)))
+            }
+        }
+    }
+
+    private func deltaText(_ w: WeekBalance, _ waiting: [Date: Int]) -> String {
+        if w.status == .toConfirm || (waiting[w.weekStart] ?? 0) > 0 { return "À confirmer" }
+        return gap(w, waiting)?.text ?? ""
     }
 
     private func historyItems(_ weeks: [WeekBalance]) -> [PLTBarItem] {
@@ -382,25 +417,26 @@ private struct ContractHoursBody: View {
     }
 
     @ViewBuilder
-    private func historyRow(_ w: WeekBalance, isLast: Bool) -> some View {
+    private func historyRow(_ w: WeekBalance, _ waiting: [Date: Int], isLast: Bool) -> some View {
         let title: String = "S\(w.isoWeek), \(rangeText(w))"
-        if w.isUntracked && w.leaveDays == 0 {
+        let isWaiting: Bool = (waiting[w.weekStart] ?? 0) > 0
+        if w.isUntracked && w.leaveDays == 0 && !isWaiting {
             NavigationLink {
                 PlanningImportView(week: w.weekStart)
             } label: {
                 PLTRow(title: title, subtitle: historyDetail(w), value: "Ajouter", showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.plain)
-        } else if w.isUntracked || w.isPartial || w.isLackExcused {
+        } else if !isWaiting && (w.isUntracked || w.isPartial || w.isLackExcused) {
             PLTRow(title: title, subtitle: historyDetail(w), showsSeparator: !isLast)
         } else {
-            PLTRow(title: title, subtitle: historyDetail(w), value: deltaText(w), showsSeparator: !isLast)
-                .accessibilityLabel("Semaine \(w.isoWeek), \(rangeText(w)), \(historyDetail(w)), écart \(deltaText(w))")
+            PLTRow(title: title, subtitle: historyDetail(w), value: deltaText(w, waiting), showsSeparator: !isLast)
+                .accessibilityLabel("Semaine \(w.isoWeek), \(rangeText(w)), \(historyDetail(w)), \(deltaText(w, waiting))")
         }
     }
 
-    private func historySection(_ rep: ContractHoursReport) -> some View {
-        let finished: [WeekBalance] = Array(rep.weeks.filter { (w: WeekBalance) -> Bool in w.isComplete }.suffix(8))
+    private func historySection(_ rep: ContractHoursReport, _ waiting: [Date: Int]) -> some View {
+        let finished: [WeekBalance] = Array(rep.weeks.filter { (w: WeekBalance) -> Bool in w.isComplete }.suffix(HoursTally.weeksShown))
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Tes dernières semaines")
             if finished.isEmpty {
@@ -415,7 +451,7 @@ private struct ContractHoursBody: View {
                 }
                 PLTListGroup {
                     ForEach(Array(finished.reversed()), id: \.weekStart) { (w: WeekBalance) in
-                        historyRow(w, isLast: w.weekStart == finished.first?.weekStart)
+                        historyRow(w, waiting, isLast: w.weekStart == finished.first?.weekStart)
                     }
                 }
             }

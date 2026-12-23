@@ -50,7 +50,10 @@ struct AccueilData {
         self.study = study
         idle = AccueilRules.idle(slots: slots, sessions: facts.sessions, workSeconds: work.seconds, studySeconds: study.seconds,
                                  now: now, calendar: calendar)
-        week = AccueilRules.week(facts: facts, confirmed: confirmed, now: now, calendar: calendar)
+        var current: AccueilWeek = AccueilRules.week(facts: facts, confirmed: confirmed, now: now, calendar: calendar)
+        let monday: Date = PlanningRules.weekStart(for: now, calendar: calendar)
+        current.waitingMinutes = HoursWaiting.byWeek(facts: facts, from: monday, count: 1, now: now, calendar: calendar)[monday] ?? 0
+        week = current
         monthSeconds = StatsAggregator.aggregate(period: .month, reference: now, inputs: confirmed, base: facts.base,
                                                  now: now, calendar: calendar).workSeconds
         nextWork = slots.first(where: { $0.activity == .work && $0.start > now })
