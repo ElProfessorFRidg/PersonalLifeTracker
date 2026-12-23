@@ -47,7 +47,12 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 - Fiche de paie lue sur une photo ou un PDF (`PayslipReader`) : 5 tests sur des fiches inventées, jamais essayé sur une vraie fiche.
 - Journée de cours en un bloc (`ClassDayRules.planned`) : fin prévue, widgets, activité en direct, compte à rebours et Accueil suivent l'emploi du temps.
 - Robot `parcours.yml` : premier passage plein de fausses alertes (touches perdues par le simulateur lent, segments déjà choisis). Le robot compare maintenant les images, réessaie une fois et ignore ce qui est déjà choisi.
-- NON TESTÉ sur iPhone : tout ce qui dépend de la localisation réelle, le partage depuis une autre app, l'appui long sur l'icône, l'appareil photo, la lecture d'une vraie capture Pronote ou d'une vraie fiche de paie.
+- Bêtas 113 (https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51243551583), 114 (https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51246448279) et 115 (https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51249765953) vertes et publiées : toucher l'heure dans la grille, fiche de paie vers contrat, pause de sortie courte, habitude d'horaire (BN), remplacement (S), alerte de quota (AN), message de retard (W), « Tu y étais ? » sur l'Accueil (Y), départ et cours dans le brief (AA), Centre de contrôle iOS 18 (BC), réveil AlarmKit iOS 26 (module `wake_alarm`, hors spec).
+- Ensuite, défauts trouvés en suivant les parcours de bout en bout : un planning photo refait était refusé (chevauchement) et remplace maintenant l'ancien ; un planning photo n'avait pas de lieu, donc ni trajet ni « Pars maintenant » ; toucher un rappel n'ouvrait pas son écran ; l'alerte de planning tardif (section 70) existait en règles pures sans être branchée.
+- Contrat lu sur photo ou PDF (`ContractReader`) : 5 tests sur des contrats inventés, jamais essayé sur un vrai contrat.
+- Une archive `e.tar` (export des fichiers du dépôt, rien de privé vu dans sa liste) avait été poussée par erreur : retirée, `*.tar` ignoré. Elle reste dans l'historique de la branche.
+- Robot, passage 3 : les écrans vus n'ont plus de bouton mort confirmé ; deux des quatre lots s'arrêtent sur un délai du simulateur (« Timed out while evaluating UI query »), donc le parcours n'est pas complet.
+- NON TESTÉ sur iPhone : tout ce qui dépend de la localisation réelle, le partage depuis une autre app, l'appui long sur l'icône, l'appareil photo, la lecture d'une vraie capture Pronote, d'une vraie fiche de paie ou d'un vrai contrat, la sonnerie du réveil, le bouton du Centre de contrôle.
 
 ## Phases
 
