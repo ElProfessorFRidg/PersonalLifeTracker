@@ -8,6 +8,8 @@ struct NudgesSection: View {
     @AppStorage("plt.nudges.dismissed") private var dismissedRaw: String = ""
     @Environment(ModuleStore.self) private var modules
     @State private var showAll: Bool = false
+    /// Messages lus : retirés au retour sur l'Accueil, pas pendant l'ouverture (l'écran ouvert se refermerait).
+    @State private var opened: [String] = []
 
     static let visibleCount: Int = 2
     /// Au-delà, les plus anciens identifiants masqués sont oubliés.
@@ -46,6 +48,9 @@ struct NudgesSection: View {
                                    showsChevron: true, showsSeparator: nudge.id != shown.last?.id)
                         }
                         .buttonStyle(.plain)
+                        .simultaneousGesture(TapGesture().onEnded {
+                            if nudge.isInformative { opened.append(nudge.id) }
+                        })
                         .contextMenu {
                             Button {
                                 dismiss(nudge.id)
@@ -56,6 +61,11 @@ struct NudgesSection: View {
                         .accessibilityAction(named: "Masquer") { dismiss(nudge.id) }
                     }
                 }
+            }
+            .onAppear {
+                if opened.isEmpty { return }
+                for id in opened { dismiss(id) }
+                opened = []
             }
         }
     }

@@ -49,6 +49,7 @@ final class AppFactsTests: XCTestCase {
         let b: ModuleNudge = ModuleNudge(id: "b", moduleID: "notes", priority: 100, symbol: "x", title: "", message: "")
         let c: ModuleNudge = ModuleNudge(id: "c", moduleID: "notes", priority: 70, symbol: "x", title: "", message: "")
         XCTAssertEqual(NudgeRanking.ranked([a, b, c, a], dismissed: ["c"]).map { $0.id }, ["b", "a"])
+        XCTAssertEqual([a, b, c].map { $0.isInformative }, [true, false, false])
     }
 
     func testReminderFilterSkipsPastAndQuietHours() {

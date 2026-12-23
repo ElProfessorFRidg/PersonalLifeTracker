@@ -13,6 +13,9 @@ struct ModuleNudge: Identifiable, Equatable {
     let title: String
     let message: String
 
+    /// Lu une fois, il a tout dit. Un message à traiter reste tant que la chose n'est pas faite.
+    var isInformative: Bool { return priority < 60 }
+
     init(id: String, moduleID: String, priority: Int, symbol: String, tone: PLTTone = .accent, title: String, message: String) {
         self.id = id
         self.moduleID = moduleID

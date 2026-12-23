@@ -47,6 +47,7 @@
 - Siri répond : « Demande à Life Tracker », « Mon prochain créneau avec Life Tracker », « Ma paie du mois avec Life Tracker ».
 - « Masquer les montants » les cache aussi dans Outils, Bilans, les conflits de cours, les périodes bloquées et les offres.
 - Outils affiche le prochain férié, les jours avant la paie et avant la fin d'un CDD.
+- Accueil : un message « à savoir » que tu as ouvert ne revient plus, les choses à faire restent.
 - Un planning importé sait où tu travailles : trajet, « Pars maintenant », brief et réveil marchent aussi avec un planning photo.
 - Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
