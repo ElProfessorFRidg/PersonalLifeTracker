@@ -205,11 +205,18 @@ struct DepannageView: View {
         }
     }
 
+    /// « Mar. 22, Campus » tient sur une ligne : un choix qui passe à la ligne laisse un grand vide dessous.
+    /// L'heure ne vient que si deux sessions se ressemblent.
     private func sessionLabel(_ item: WorkSession) -> String {
-        let dayText: String = DonneesText.dayTitle(item.startDate, calendar: item.calendar)
-        let clock: String = Formatting.clock(item.startDate, calendar: item.calendar)
-        let name: String = item.place?.name ?? item.activity.title
-        return "\(dayText), \(clock), \(name)"
+        let short: String = shortLabel(item)
+        let isTwin: Bool = recentSessions.contains { (other: WorkSession) -> Bool in other.uid != item.uid && shortLabel(other) == short }
+        return isTwin ? "\(short), \(Formatting.clock(item.startDate, calendar: item.calendar))" : short
+    }
+
+    private func shortLabel(_ item: WorkSession) -> String {
+        let parts: DateComponents = item.calendar.dateComponents([.weekday, .day], from: item.startDate)
+        let weekday: String = DonneesText.capitalized(String(DonneesText.weekdays[((parts.weekday ?? 1) - 1) % 7].prefix(3)))
+        return "\(weekday). \(parts.day ?? 1), \(item.place?.name ?? item.activity.title)"
     }
 
     // MARK: Étape 2
