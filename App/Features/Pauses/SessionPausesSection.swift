@@ -25,7 +25,8 @@ struct SessionPausesSection: View {
 
     var body: some View {
         Group {
-            if modules.isActive("breaks") {
+            // Une pause vue par la détection compte même sans le module : elle doit pouvoir se corriger.
+            if modules.isActive("breaks") || !store.breaks(for: session.uid).isEmpty {
                 content
             }
         }

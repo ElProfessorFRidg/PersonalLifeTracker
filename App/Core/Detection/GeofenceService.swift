@@ -469,6 +469,12 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             var activity: ActivityType = result.activity
             if activity == .unknown { activity = model.type.defaultActivity }
             let wasAlreadyThere: Bool = stateArrivals.removeValue(forKey: place.uid)?.contains(date) ?? false
+            if !wasAlreadyThere, let session = sessionOnBreak(at: model, activity: activity, back: date, context: context),
+               let left = session.endDate, try SessionService(context: context).resume(session) {
+                noteBreak(in: session, place: place, left: left, back: date)
+                // Rien à confirmer : l'arrivée est celle de ce matin.
+                return nil
+            }
             let session: WorkSession = try SessionService(context: context).start(activity: activity, place: model, now: date)
             session.source = .gps
             session.isConfirmed = false
@@ -488,6 +494,28 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             log(.monitoringFailed, place: place, detail: "Démarrage de session impossible : \(error)", date: date)
             return nil
         }
+    }
+
+    /// La session quittée pour une sortie courte, si c'est la dernière et que tu n'as pas déjà répondu pour elle.
+    private func sessionOnBreak(at place: Place, activity: ActivityType, back: Date, context: ModelContext) -> WorkSession? {
+        let limit: Int = ShortExitSetting.minutes()
+        let from: Date = back.addingTimeInterval(-24 * 3600)
+        var query = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate > from && $0.startDate < back },
+                                                 sortBy: [SortDescriptor(\WorkSession.startDate, order: .reverse)])
+        query.fetchLimit = 1
+        guard limit > 0, let last = try? context.fetch(query).first, let left = last.endDate, last.source == .gps, !last.isConfirmed,
+              last.chosenEnd == nil, last.place?.uid == place.uid, last.activity == activity,
+              !PlannedConfirmation().guessedIDs.contains(last.uid.uuidString) else { return nil }
+        let planned: Date? = last.plannedSlot(in: context, leaving: activity == .education ? nil : left)?.end
+        return DetectionPlanning.isBreak(left: left, back: back, plannedEnd: planned, limitMinutes: limit) ? last : nil
+    }
+
+    private func noteBreak(in session: WorkSession, place: DetectionPlace, left: Date, back: Date) {
+        BreakStore.shared.addDetected(sessionUID: session.uid, start: left, end: back)
+        // « Parti à midi ? » n'a plus lieu d'être.
+        NotificationCoordinator.sessionAnswered(session.uid)
+        LiveActivityService.sessionDidChange()
+        log(.arrivalConfirmed, place: place, detail: "Retour après \(Formatting.duration(seconds: Int(back.timeIntervalSince(left)))) : pause notée, la session continue", date: back)
     }
 
     /// Une mesure par arrivée, prise après cinq minutes sur place : elle sert à proposer un meilleur centre et un meilleur rayon.
@@ -531,6 +559,12 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         }
         let context: ModelContext = container.mainContext
         do {
+            if let session = sessionOnBreak(at: model, activity: result.activity, back: entered, context: context), let left = session.endDate {
+                session.endDate = exited
+                try context.save()
+                noteBreak(in: session, place: place, left: left, back: entered)
+                return
+            }
             let candidates = try context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate < exited }))
             if candidates.contains(where: { ($0.endDate ?? .distantFuture) > entered }) {
                 log(.ignoredShortVisit, place: place, detail: "Visite non comptée : une autre session couvre déjà tout ou partie de ce créneau. \(result.reason)", date: exited)

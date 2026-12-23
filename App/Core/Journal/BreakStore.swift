@@ -74,6 +74,13 @@ final class BreakStore {
         return record
     }
 
+    /// Sortie courte vue par la détection.
+    func addDetected(sessionUID: UUID, start: Date, end: Date) {
+        if end <= start { return }
+        records.append(BreakRecord(id: UUID(), sessionUID: sessionUID, start: start, end: end, isManual: false))
+        persist()
+    }
+
     @discardableResult
     func delete(id: UUID) -> BreakRecord? {
         guard let index = records.firstIndex(where: { (r: BreakRecord) -> Bool in return r.id == id }) else { return nil }

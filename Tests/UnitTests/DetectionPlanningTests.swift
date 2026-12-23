@@ -135,4 +135,18 @@ final class DetectionPlanningTests: XCTestCase {
         XCTAssertFalse(early.isConfirmed)
         XCTAssertEqual(good.startDate, nov16(9, 55, 0))
     }
+
+    // MARK: Sortie courte (scénario E)
+
+    func testThirtyMinutesOutThenBackIsABreak() {
+        XCTAssertTrue(DetectionPlanning.isBreak(left: nov16(12, 0), back: nov16(12, 30), plannedEnd: nil, limitMinutes: 45))
+        XCTAssertTrue(DetectionPlanning.isBreak(left: nov16(12, 0), back: nov16(12, 45), plannedEnd: nov16(16, 0), limitMinutes: 45))
+    }
+
+    func testLongExitDisabledSettingOrEndOfShiftStartsANewSession() {
+        XCTAssertFalse(DetectionPlanning.isBreak(left: nov16(12, 0), back: nov16(12, 46), plannedEnd: nil, limitMinutes: 45))
+        XCTAssertFalse(DetectionPlanning.isBreak(left: nov16(12, 0), back: nov16(12, 10), plannedEnd: nil, limitMinutes: 0))
+        XCTAssertFalse(DetectionPlanning.isBreak(left: nov16(11, 50), back: nov16(12, 20), plannedEnd: nov16(12, 0), limitMinutes: 45))
+        XCTAssertFalse(DetectionPlanning.isBreak(left: nov16(12, 0), back: nov16(12, 0), plannedEnd: nil, limitMinutes: 45))
+    }
 }

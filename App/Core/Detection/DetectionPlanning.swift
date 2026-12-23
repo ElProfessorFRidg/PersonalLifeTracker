@@ -42,6 +42,14 @@ enum DetectionPlanning {
         return slot.start
     }
 
+    /// Sortie courte, puis retour au même endroit : une pause, pas une nouvelle session. Partir à l'heure prévue n'est pas une pause.
+    /// `limitMinutes` à 0 : chaque sortie coupe la session.
+    static func isBreak(left: Date, back: Date, plannedEnd: Date?, limitMinutes: Int) -> Bool {
+        guard back > left, back.timeIntervalSince(left) <= TimeInterval(limitMinutes * 60) else { return false }
+        if let end = plannedEnd, left >= end.addingTimeInterval(-followTolerance) { return false }
+        return true
+    }
+
     /// Session arrêtée ou supprimée à la main sans avoir quitté le lieu : rouvrir l'app n'en relance pas une.
     /// `lastSession` : dernière session vue ici (sa fin, ou son début si elle n'existe plus). `lastExit` : dernière sortie connue.
     /// `nextShift` : un autre créneau a commencé depuis, on repart.
@@ -56,6 +64,16 @@ enum DetectionPlanning {
     static func chosenBound(_ exact: Date, planned: Date, base: CalculationBase, calendar: Calendar) -> Date? {
         if base == .exact || SessionDurations.doubtChoices(for: exact, calendar: calendar) == nil { return nil }
         return planned
+    }
+}
+
+/// Réglage « Sortie courte, puis retour » : au-delà, deux sessions (section 32 : 45 min par défaut).
+enum ShortExitSetting {
+    static let key: String = "plt.detection.breakMinutes"
+    static let defaultMinutes: Int = 45
+
+    static func minutes(_ defaults: UserDefaults = UserDefaults.standard) -> Int {
+        return (defaults.object(forKey: key) as? Int) ?? defaultMinutes
     }
 }
 

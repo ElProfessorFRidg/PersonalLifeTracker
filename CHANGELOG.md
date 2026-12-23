@@ -19,6 +19,7 @@
 - Cours : ton arrivée et ton départ se comparent directement à ton emploi du temps, même la pause de midi.
 - Rien détecté 20 min après le début prévu : « Tu y es ? », et « Oui, depuis le début » démarre la session.
 - Départ raté par l'iPhone : la session se ferme quand tu arrives ailleurs, à l'heure prévue du planning, et te demande de confirmer. Arrivée ratée : elle propose le début du créneau.
+- Sortir manger et revenir en moins de 45 min garde une seule session, avec la pause notée (durée réglable).
 - Arrêter ou supprimer une session sans quitter le lieu n'en relance plus une à la réouverture de l'app.
 - Confirmer une session : les heures du planning sont proposées en premier quand elles donnent une autre durée.
 - Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.

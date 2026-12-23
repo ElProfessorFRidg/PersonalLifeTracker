@@ -15,6 +15,7 @@ struct ReglagesView: View {
     @Query private var sessions: [WorkSession]
 
     @AppStorage(PlannedConfirmation.enabledKey) private var confirmsPlanned: Bool = true
+    @AppStorage(ShortExitSetting.key) private var breakMinutes: Int = ShortExitSetting.defaultMinutes
     @State private var capabilities: CapabilityService = CapabilityService()
     @State private var permissions: PermissionRequester = PermissionRequester()
     @State private var showBaseInfo: Bool = false
@@ -122,6 +123,9 @@ struct ReglagesView: View {
             PLTCard {
                 Toggle("Confirmer seul quand ça suit le planning", isOn: $confirmsPlanned)
                     .frame(minHeight: 44)
+                PLTStepperRow("Sortie courte comptée en pause",
+                              valueText: breakMinutes == 0 ? "Jamais" : "Jusqu'à \(Formatting.duration(minutes: breakMinutes))",
+                              value: $breakMinutes, in: 0...120, step: 15)
             }
         }
     }
