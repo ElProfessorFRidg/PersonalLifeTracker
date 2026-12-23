@@ -28,7 +28,7 @@ STATUT : NON COMPILÉ, NON TESTÉ. Écrit sans toolchain Swift (Linux). Seule la
 - Interactions paie, simulateur, rappel d'envoi (106.8) : non branchées.
 
 ## Choix hors spec
-- Semaine partielle : quota proratisé au nombre de jours couverts par le contrat sur 7, arrondi à la minute (13 h sur 4 jours = 446 min). La spec ne donne pas de règle. Signalé "Semaine partielle, à vérifier avec ton contrat". Ces semaines sont exclues de la moyenne.
+- Semaine partielle : quota proratisé au nombre de jours couverts par le contrat sur 7, arrondi à la minute (13 h sur 4 jours = 446 min). La spec ne donne pas de règle. Signalé "Semaine partielle, à vérifier avec ton contrat". Ces semaines sont exclues de la moyenne. Depuis le 23 décembre 2026 : la semaine en cours garde le quota entier quand le contrat y commence (retour d'Aubin : 9 h 17 affiché pour un contrat de 13 h saisi un mercredi).
 - Semaine en cours sans créneau prévu : statut "En cours" (pas "en dessous du contrat") tant que le réalisé n'atteint pas le quota, pour ne pas alarmer un lundi.
 - Une session à cheval sur deux jours ou deux semaines est répartie au prorata du temps réel (cumul arrondi, la somme reste exacte).
 - Session en cours : comptée à l'exact jusqu'à maintenant (comme DaySummary). Session finie avec doute non résolu ou non confirmée : exclue et marquée "à confirmer", la semaine passe en statut "À confirmer" et ne compte pas dans les compteurs.

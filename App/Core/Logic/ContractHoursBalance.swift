@@ -234,7 +234,8 @@ enum ContractHoursBalance {
 
     /// Rapport complet du contrat à la date `today`.
     /// Règle de la semaine partielle (choix hors spec, voir notes/contract_hours.md) : le quota est proratisé
-    /// au nombre de jours couverts par le contrat sur 7, arrondi à la minute.
+    /// au nombre de jours couverts par le contrat sur 7, arrondi à la minute. La semaine en cours garde le quota entier
+    /// quand le contrat y commence : la date de début est souvent celle de la saisie, et le contrat dit bien 13 h par semaine.
     /// `trackedSince` : première session connue. Les semaines d'avant n'ont pas été suivies, elles ne sont pas des heures à rattraper.
     static func report(contract: HoursContractInput,
                        sessions: [HoursSessionInput],
@@ -314,9 +315,11 @@ enum ContractHoursBalance {
         let isCurrent: Bool = !isComplete && ws <= today
 
         var covered: Int = 0
+        var beforeStart: Int = 0
         var remainingDays: Int = 0
         for i in 0..<7 {
             let d: Date = bounds[i]
+            if d < firstDay { beforeStart += 1 }
             var inside: Bool = d >= firstDay
             if let last = lastDay, d > last {
                 inside = false
@@ -328,6 +331,7 @@ enum ContractHoursBalance {
                 }
             }
         }
+        if isCurrent && covered + beforeStart == 7 { covered = 7 }
         let isPartial: Bool = covered < 7
         var quota: Int = weeklyMinutes
         if isPartial {

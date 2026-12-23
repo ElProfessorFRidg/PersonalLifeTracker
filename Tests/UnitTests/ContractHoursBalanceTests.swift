@@ -215,6 +215,22 @@ final class ContractHoursBalanceTests: XCTestCase {
         XCTAssertEqual(second.quotaMinutes, 780)
     }
 
+    /// Contrat de 13 h saisi le mercredi, sans toucher la date de début : la semaine en cours affiche 13 h, pas 780 x 5 / 7 = 9 h 17.
+    func testContractStartingThisWeekKeepsItsHours() throws {
+        let c: HoursContractInput = contract(start: u(2026, 11, 4))
+        let now: ContractHoursReport = run(c, sessions: [], today: u(2026, 11, 4, 10))
+        let current: WeekBalance = try XCTUnwrap(now.current)
+        XCTAssertEqual(current.quotaMinutes, 780)
+        XCTAssertFalse(current.isPartial)
+        XCTAssertEqual(current.remainingDays, 5)
+        // Un contrat qui commence et finit dans la semaine reste réduit : du mercredi au vendredi, 780 x 3 / 7.
+        let short: HoursContractInput = contract(start: u(2026, 11, 4), end: u(2026, 11, 6))
+        XCTAssertEqual(run(short, sessions: [], today: u(2026, 11, 4, 10)).current?.quotaMinutes, 334)
+        // La semaine finie, elle, ne réclame pas les jours d'avant le contrat.
+        let later: ContractHoursReport = run(c, sessions: [], today: u(2026, 11, 11, 12))
+        XCTAssertEqual(week(later, starting: u(2026, 11, 2))?.quotaMinutes, 557)
+    }
+
     func testPartialLastWeekAndEndedContract() {
         // Fin le mercredi 11 novembre : lundi, mardi, mercredi = 3 jours. 780 x 3 / 7 = 334,29 donc 334.
         let c: HoursContractInput = contract(start: u(2026, 11, 2), end: u(2026, 11, 11))
