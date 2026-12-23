@@ -56,6 +56,7 @@ enum PastPlanning {
         for session in sessions where change.removed.contains(session.uid) { context.delete(session) }
         guard context.saveOrReport() else { return [] }
         save(change.records, defaults)
+        SeenShifts.markHandled(change.added.map { $0.shift }, defaults: defaults)
         return Set(change.added.map { $0.shift })
     }
 

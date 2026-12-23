@@ -11,7 +11,7 @@ final class SeenShiftsTests: XCTestCase {
         let facts: AppFacts = try FactsBuilder.load(context: context, base: .exact)
         let visit: PlaceVisitObservation = PlaceVisitObservation(arrival: nov16(13, 52), departure: nov16(18, 7), accuracy: 30)
         return SeenShifts.sync(facts: facts, in: context, now: now, calendar: TestCalendar.utc, defaults: defaults,
-                               visits: { (id: UUID) -> [PlaceVisitObservation] in id == place ? [visit] : [] })
+                               visits: { (id: UUID) -> [PlaceVisitObservation] in id == place ? [visit] : [] }).count
     }
 
     func testSeenShiftIsLoggedOnceAndStaysDeleted() throws {
@@ -35,6 +35,20 @@ final class SeenShiftsTests: XCTestCase {
         try context.save()
         XCTAssertEqual(try sync(context, defaults: defaults, place: shop.uid), 0)
         XCTAssertEqual(try context.fetch(FetchDescriptor<WorkSession>()).count, 0)
+    }
+
+    /// « Fait » puis « Annuler » avant tout passage de la synchro : la session ne revient pas.
+    func testHandledShiftIsNotLogged() throws {
+        let (defaults, name) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let context: ModelContext = ModelContext(try AppModelContainer.make(inMemory: true))
+        let shop: Place = Place(name: "Épicerie", type: .taf, latitude: 48.85, longitude: 2.35, radius: 100, address: "")
+        let shift: PlannedShift = PlannedShift(start: nov16(14, 0), end: nov16(18, 0), activity: .work, placeUID: shop.uid)
+        context.insert(shop)
+        context.insert(shift)
+        try context.save()
+        SeenShifts.markHandled([shift.uid], defaults: defaults)
+        XCTAssertEqual(try sync(context, defaults: defaults, place: shop.uid), 0)
     }
 
     /// Le réglage « Confirmer seul quand ça suit le planning » coupe aussi ce rattrapage.

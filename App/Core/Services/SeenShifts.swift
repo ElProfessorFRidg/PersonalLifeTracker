@@ -6,11 +6,33 @@ import SwiftData
 enum SeenShifts {
     static let handledKey: String = "plt.planning.seenHandled"
 
-    /// Renvoie le nombre de sessions ajoutées.
+    /// Tout ce qui se règle sans toi, dans l'ordre : les heures vues d'abord, celles du planning seulement à défaut.
+    static func settle(facts: AppFacts, in context: ModelContext) {
+        if DemoMode.shared.isOn { return }
+        _ = PlannedConfirmation().confirmPast(in: context, base: AppSettings().calculationBase)
+        sync(facts: facts, in: context)
+        PastPlanning.sync(in: context)
+    }
+
+    /// Ces créneaux ont eu leur session : si tu la supprimes, elle ne revient pas toute seule.
+    static func markHandled(_ ids: [UUID], defaults: UserDefaults = UserDefaults.standard) {
+        if ids.isEmpty { return }
+        let known: [String] = defaults.stringArray(forKey: handledKey) ?? []
+        let new: [String] = ids.map { $0.uuidString }.filter { !known.contains($0) }
+        if !new.isEmpty { defaults.set(known + new, forKey: handledKey) }
+    }
+
+    /// Même chose sur la base telle qu'elle est, juste après un ajout.
+    static func sync(in context: ModelContext) -> [UUID] {
+        guard let facts = try? FactsBuilder.load(context: context, base: .exact) else { return [] }
+        return sync(facts: facts, in: context)
+    }
+
+    /// Renvoie les sessions ajoutées.
     @discardableResult
     static func sync(facts: AppFacts, in context: ModelContext, now: Date = Date(), calendar: Calendar = Calendar.current,
-                     defaults: UserDefaults = UserDefaults.standard, visits: ((UUID) -> [PlaceVisitObservation])? = nil) -> Int {
-        if DemoMode.shared.isOn || !PlannedConfirmation(defaults: defaults).isEnabled { return 0 }
+                     defaults: UserDefaults = UserDefaults.standard, visits: ((UUID) -> [PlaceVisitObservation])? = nil) -> [UUID] {
+        if DemoMode.shared.isOn || !PlannedConfirmation(defaults: defaults).isEnabled { return [] }
         let stored: [String] = defaults.stringArray(forKey: handledKey) ?? []
         var handled: Set<UUID> = Set(stored.compactMap { UUID(uuidString: $0) })
         let known: Set<UUID> = handled
@@ -19,7 +41,7 @@ enum SeenShifts {
         let log: PlaceVisitLog = PlaceVisitLog(defaults: defaults)
         let found: [SeenShiftRules.Found] = SeenShiftRules.found(facts: facts, visits: visits ?? { log.visits($0) }, handled: handled, refused: refused,
                                                                 now: now, calendar: calendar)
-        var count: Int = 0
+        var added: [UUID] = []
         for item in found {
             let end: Date = item.hours.end
             let start: Date = item.hours.start
@@ -29,14 +51,14 @@ enum SeenShifts {
             session.source = .gps
             context.insert(session)
             handled.insert(item.shift.id)
-            count += 1
+            added.append(session.uid)
         }
-        if count > 0 && !context.saveOrReport() { return 0 }
+        if !added.isEmpty && !context.saveOrReport() { return [] }
         // Les créneaux effacés ou trop vieux sortent de la mémoire.
         let oldest: Date = now.addingTimeInterval(-Double(SeenShiftRules.memoryDays + 1) * 86_400)
         let alive: Set<UUID> = Set(facts.shifts.filter { $0.start >= oldest }.map { $0.id })
         let kept: Set<UUID> = handled.intersection(alive)
         if kept != known { defaults.set(kept.map { $0.uuidString }.sorted(), forKey: handledKey) }
-        return count
+        return added
     }
 }

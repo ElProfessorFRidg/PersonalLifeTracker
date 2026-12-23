@@ -6,14 +6,15 @@ enum PlanningSheet: Identifiable {
     /// `isPicked` : ce jour est déjà choisi, il ne reste que les heures à vérifier.
     case add(Date, isPicked: Bool)
     /// Formulaire complet : autre activité, note, plusieurs jours.
-    case addFull(Date)
+    case addFull(Date, draft: PlanningDraft?)
     /// Un créneau : ses heures, « Fait » s'il attend une réponse. `seen` : arrivée et départ vus par la position.
     case shift(PlannedShift, seen: DateInterval?, isWaiting: Bool)
-    case edit(PlannedShift)
+    /// `hours` : heures déjà réglées, pas encore enregistrées.
+    case edit(PlannedShift, hours: DateInterval? = nil)
     /// Le même créneau, un autre jour.
     case duplicate(PlannedShift)
     /// Session à saisir quand les heures prévues croisent une session déjà notée.
-    case log(PlannedShift)
+    case log(PlannedShift, hours: DateInterval? = nil)
     case leave(Date)
     case editLeave(UUID)
     case copy(Date)
@@ -26,9 +27,9 @@ enum PlanningSheet: Identifiable {
         case .share: return "share"
         case .addFull: return "addFull"
         case .shift(let shift, _, _): return "shift-\(shift.uid.uuidString)"
-        case .edit(let shift): return "edit-\(shift.uid.uuidString)"
+        case .edit(let shift, _): return "edit-\(shift.uid.uuidString)"
         case .duplicate(let shift): return "duplicate-\(shift.uid.uuidString)"
-        case .log(let shift): return "log-\(shift.uid.uuidString)"
+        case .log(let shift, _): return "log-\(shift.uid.uuidString)"
         case .leave: return "leave"
         case .editLeave(let id): return "editLeave-\(id.uuidString)"
         case .copy: return "copy"
@@ -129,20 +130,20 @@ struct PlanningSheetHost: ViewModifier {
     private func sheetContent(_ item: PlanningSheet) -> some View {
         switch item {
         case .add(let day, let isPicked):
-            PlanningAddView(data: horizon(), day: day, isPicked: isPicked, openFull: { (day: Date) in route.sheet = .addFull(day) }, onSaved: show)
-        case .addFull(let day):
-            PlanningShiftEditView(shift: nil, defaultDay: day, onSaved: show)
+            PlanningAddView(data: horizon(), day: day, isPicked: isPicked, openFull: { (day: Date, draft: PlanningDraft?) in route.sheet = .addFull(day, draft: draft) }, onSaved: show)
+        case .addFull(let day, let draft):
+            PlanningShiftEditView(shift: nil, defaultDay: day, hours: draft?.interval, place: draft?.placeID, onSaved: show)
         case .shift(let shift, let seen, let isWaiting):
             let clash: PlanningClash? = horizon().clash(shift.uid)
             PlanningShiftSheet(shift: shift, seen: seen, isWaiting: isWaiting, clash: clash, moves: clash.map { moves($0) } ?? [],
                                apply: { (move: PlanningMove) in if let clash = clash { apply(move, to: clash) } },
                                open: { (next: PlanningSheet) in route.sheet = next }, swap: swapAction, refresh: refresh)
-        case .edit(let shift):
-            PlanningShiftEditView(shift: shift, defaultDay: shift.start, onSaved: show)
+        case .edit(let shift, let hours):
+            PlanningShiftEditView(shift: shift, defaultDay: shift.start, hours: hours, onSaved: show)
         case .duplicate(let shift):
             PlanningShiftEditView(shift: nil, defaultDay: PlanningSupport.nextDay(shift.start), copying: shift, onSaved: show)
-        case .log(let shift):
-            SessionAjoutView(plannedShift: shift)
+        case .log(let shift, let hours):
+            SessionAjoutView(plannedShift: shift, suggestedInterval: hours)
         case .leave(let day):
             CongesEditSheet(entry: nil, defaultDay: day)
         case .editLeave(let id):

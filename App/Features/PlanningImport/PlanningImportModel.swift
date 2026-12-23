@@ -555,7 +555,8 @@ final class PlanningImportModel {
             if !taughtCodes.isEmpty { ShiftCodes.save(knownCodes) }
             taughtCodes = [:]
             let confirmed: Int = PlannedConfirmation().confirmPast(in: context, base: AppSettings().calculationBase)
-            let logged: Int = PastPlanning.sync(in: context, dropsOrphans: true).intersection(inserted.map { $0.uid }).count
+            let seen: Int = SeenShifts.sync(in: context).count
+            let logged: Int = seen + PastPlanning.sync(in: context, dropsOrphans: true).intersection(inserted.map { $0.uid }).count
             if inserted.contains(where: { $0.start > Date() }) { LatePlanningReminderStore.noteImport() }
             phase = .saved(count: inserted.count, skipped: skipped, confirmed: confirmed, logged: logged)
             if !replaced.isEmpty { undo?.register(message: "Planning mis à jour", undo: restore) }

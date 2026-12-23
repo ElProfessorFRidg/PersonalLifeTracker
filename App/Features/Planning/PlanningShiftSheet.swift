@@ -117,7 +117,9 @@ struct PlanningShiftSheet: View {
             PLTRow(symbol: "calendar.badge.minus", title: isWaiting ? "J'y étais pas" : "J'y serai pas") { asksReason = true }
             PLTRow(symbol: "plus.square.on.square", title: "Dupliquer") { open(.duplicate(shift)) }
             if let swap = swap, !isWaiting { PLTRow(symbol: "arrow.left.arrow.right", title: "Échanger", action: swap) }
-            PLTRow(symbol: "slider.horizontal.3", title: "Tout modifier", showsSeparator: false) { open(.edit(shift)) }
+            PLTRow(symbol: "slider.horizontal.3", title: "Tout modifier", showsSeparator: false) {
+                open(.edit(shift, hours: isWaiting || !hasChanges || end <= start ? nil : DateInterval(start: start, end: end)))
+            }
         }
         Button("Supprimer ce créneau", role: .destructive) { asksDelete = true }
             .buttonStyle(.pltText)
@@ -176,7 +178,7 @@ struct PlanningShiftSheet: View {
             refresh()
             dismiss()
         } else {
-            open(.log(shift))
+            open(.log(shift, hours: DateInterval(start: start, end: end)))
         }
     }
 

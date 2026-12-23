@@ -14,7 +14,8 @@ struct PlanningAddView: View {
     private static let weekCount: Int = 4
 
     let data: PlanningHorizonData
-    let openFull: (Date) -> Void
+    /// Le formulaire complet reprend le créneau déjà choisi.
+    let openFull: (Date, PlanningDraft?) -> Void
     let onSaved: (Date) -> Void
 
     @State private var firstWeek: Date
@@ -24,7 +25,7 @@ struct PlanningAddView: View {
     @State private var activeID: UUID?
 
     /// `isPicked` : ce jour est déjà choisi, ses heures aussi.
-    init(data: PlanningHorizonData, day: Date, isPicked: Bool, openFull: @escaping (Date) -> Void, onSaved: @escaping (Date) -> Void) {
+    init(data: PlanningHorizonData, day: Date, isPicked: Bool, openFull: @escaping (Date, PlanningDraft?) -> Void, onSaved: @escaping (Date) -> Void) {
         let calendar: Calendar = PlanningSupport.calendar
         self.data = data
         self.openFull = openFull
@@ -79,8 +80,11 @@ struct PlanningAddView: View {
                 } else {
                     draftsCard
                 }
-                Button("Autre activité, note ou répétition") { openFull(sorted.first?.start ?? max(firstWeek, data.now)) }
-                    .buttonStyle(.pltText)
+                // Un seul créneau à la fois dans le formulaire complet : à plusieurs, rien ne doit se perdre.
+                if drafts.count <= 1 {
+                    Button("Autre activité ou note") { openFull(drafts.first?.start ?? max(firstWeek, data.now), drafts.first) }
+                        .buttonStyle(.pltText)
+                }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 PLTActionBar {

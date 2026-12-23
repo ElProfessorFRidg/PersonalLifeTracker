@@ -187,12 +187,15 @@ enum PlanningActions {
         let ids: [UUID] = created.map { $0.uid }
         for item in created { context.insert(item) }
         context.saveOrReport()
-        let done: Int = PastPlanning.sync(in: context).intersection(ids).count
+        // Déjà passé et vu sur place : tes vraies heures. Sinon celles du planning.
+        let seen: [UUID] = SeenShifts.sync(in: context)
+        let done: Int = seen.count + PastPlanning.sync(in: context).intersection(ids).count
         let suffix: String = done == 0 ? "" : (done == 1 ? ", compté comme fait" : ", \(done) comptés comme faits")
         undo?.register(message: message + suffix) {
             for id in ids {
                 if let back = shift(id, context: context) { context.delete(back) }
             }
+            for item in (try? context.fetch(FetchDescriptor<WorkSession>())) ?? [] where seen.contains(item.uid) { context.delete(item) }
             context.saveOrReport()
             PastPlanning.sync(in: context, dropsOrphans: true)
         }
@@ -301,6 +304,7 @@ enum PlanningActions {
         let session: WorkSession = PastPlanning.make(activity: target.activity, start: start, end: end,
                                                      placeUID: PastPlanning.placeUID(of: target, context: context), context: context)
         context.insert(session)
+        SeenShifts.markHandled([target.uid])
         return session.uid
     }
 

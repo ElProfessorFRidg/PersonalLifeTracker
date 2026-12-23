@@ -83,6 +83,8 @@ enum PlanningHorizon {
             let days: [PlanningWeekDay] = PlanningWeekLines.days(
                 week: week, busy: busy, sessions: sessions, visits: visits, skipped: skipped,
                 conflictIDs: Set(clashes.map { $0.shift.id }), onlyWorkPlace: onlyWorkPlace, base: facts.base, now: now, calendar: calendar)
+                // Une nuit du dimanche au lundi reste dans la semaine où elle commence, jamais dans les deux.
+                .map { (d: PlanningWeekDay) -> PlanningWeekDay in PlanningWeekDay(day: d.day, lines: d.lines.filter { $0.start >= week.start }) }
             let totals: StatsResult = totals(.week, reference: week.start, sessions: sessions, base: facts.base, now: now, calendar: calendar)
             let waiting: Int = days.flatMap { $0.lines }.filter { $0.isWaiting && $0.activity == .work }.reduce(0) { $0 + $1.minutes }
             let away: [PlanningAwayShift] = near.filter { $0.start >= week.start }.compactMap { (s: ShiftFact) -> PlanningAwayShift? in

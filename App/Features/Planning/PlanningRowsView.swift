@@ -41,7 +41,7 @@ struct PlanningNextCard: View {
     private var calendar: Calendar { return PlanningSupport.calendar }
 
     private var running: PlanningWeekLine? {
-        return data.week(data.currentWeek)?.lines.first(where: { $0.state == .running && $0.activity == .work })
+        return data.weeks.lazy.flatMap { $0.lines }.first(where: { $0.state == .running && $0.activity == .work })
     }
 
     private var nextClass: PlanningWeekLine? {

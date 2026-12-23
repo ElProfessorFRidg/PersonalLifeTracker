@@ -27,16 +27,19 @@ struct PlanningShiftEditView: View {
     @State private var confirmDelete: Bool = false
     @State private var isClosed: Bool = false
     /// Les heures et le lieu proposés ne sont posés qu'une fois : « Aucun » reste un choix possible.
-    @State private var isPrefilled: Bool = false
+    @State private var isPrefilled: Bool
 
-    init(shift: PlannedShift?, defaultDay: Date, copying model: PlannedShift? = nil,
+    init(shift: PlannedShift?, defaultDay: Date, copying model: PlannedShift? = nil, hours chosen: DateInterval? = nil, place: UUID? = nil,
          onSaved: @escaping (Date) -> Void = { _ in }) {
         self.shift = shift
         self.shiftID = shift?.uid
         self.isCopy = shift == nil && model != nil
         self.onSaved = onSaved
         let cal: Calendar = PlanningSupport.calendar
-        if let s = shift {
+        if let chosen = chosen {
+            _start = State(initialValue: chosen.start)
+            _end = State(initialValue: chosen.end)
+        } else if let s = shift {
             _start = State(initialValue: s.start)
             _end = State(initialValue: s.end)
         } else if let m = model {
@@ -51,7 +54,8 @@ struct PlanningShiftEditView: View {
         }
         let known: PlannedShift? = shift ?? model
         _activity = State(initialValue: known?.activity ?? ActivityType.work)
-        _placeID = State(initialValue: known?.placeUID)
+        _placeID = State(initialValue: known?.placeUID ?? place)
+        _isPrefilled = State(initialValue: chosen != nil)
         _note = State(initialValue: known?.note ?? "")
     }
 

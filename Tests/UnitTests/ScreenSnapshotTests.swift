@@ -177,7 +177,7 @@ final class ScreenSnapshotTests: XCTestCase {
             let day: Date = calendar.date(byAdding: .day, value: 5, to: PlanningRules.shiftWeek(PlanningSupport.currentWeekStart(), by: 1, calendar: calendar)) ?? Date()
             return AnyView(FactsReader { (facts: AppFacts) in
                 PlanningAddView(data: PlanningHorizonData(facts: facts, active: [], now: Date(), calendar: calendar), day: day, isPicked: true,
-                                openFull: { _ in }, onSaved: { _ in })
+                                openFull: { _, _ in }, onSaved: { _ in })
             })
         }
         XCTAssertEqual(results.count, 2)

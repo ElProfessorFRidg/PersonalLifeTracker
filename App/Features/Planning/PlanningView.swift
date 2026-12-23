@@ -69,6 +69,8 @@ private struct PlanningScreen: View {
             get: { return reviewedWeek != nil },
             set: { (shown: Bool) in if !shown { reviewedWeek = nil } }
         )) { WeeklyReviewView(week: reviewedWeek ?? data.now) }
+        // Ce que la position a vu passe en « Fait » sans attendre un tour par l'Accueil.
+        .task(id: data.facts) { SeenShifts.settle(facts: data.facts, in: context) }
         .sensoryFeedback(.success, trigger: data.waiting.count) { (old: Int, new: Int) in new < old }
     }
 
@@ -155,12 +157,13 @@ private struct PlanningScreen: View {
     private func totals(_ shown: Date) -> some View {
         let monthWeeks: [PlanningWeekSummary] = PlanningRows.monthWeeks(of: shown, calendar: calendar).compactMap { data.week($0) }
         let sum: PlanningMonthSummary = data.month(of: shown, weeks: monthWeeks)
-        let parts: [String] = [
+        let texts: [String?] = [
             sum.doneMinutes > 0 ? "\(PlanningText.hours(sum.doneMinutes)) faites" : nil,
             sum.upcomingMinutes > 0 ? "\(PlanningText.hours(sum.upcomingMinutes)) prévues" : nil,
             // À l'ouverture, la carte « À confirmer » le dit déjà.
             sum.waitingMinutes > 0 && month != nil ? "\(PlanningText.hours(sum.waitingMinutes)) à confirmer" : nil
-        ].compactMap { $0 }
+        ]
+        let parts: [String] = texts.compactMap { $0 }
         if !parts.isEmpty {
             PLTHeroCaption(parts.joined(separator: ", "))
         } else if month != nil {
