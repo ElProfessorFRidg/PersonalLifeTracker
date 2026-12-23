@@ -1,8 +1,6 @@
 # Changelog
 
 ## Unreleased
-
-## 0.3.0
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
 - Détection reliée au planning : la notification rappelle l'heure prévue. Arrivée et départ à moins de 15 min du planning : confirmés tout seuls (réglable). Le planning importé après coup confirme les sessions déjà faites qui le suivent.
 - Fonctionnalités : toute la ligne active la fonction, un toucher de plus l'ouvre. 21 fonctions utiles activées d'office.
