@@ -7,11 +7,12 @@ enum ContractHoursInputs {
         return HoursContractInput(weeklyMinutes: Int((c.weeklyHours * 60).rounded()), start: c.start, end: c.end)
     }
 
+    /// Une heure encore à choisir garde sa durée exacte, comme dans Stats, Planning et Paie : le taf a été fait, seul l'arrondi manque.
     static func sessions(_ sessions: [SessionFact], base: CalculationBase, now: Date, calendar: Calendar) -> [HoursSessionInput] {
         return sessions.filter { $0.activity == .work }.map { (s: SessionFact) -> HoursSessionInput in
             let kept = SessionDurations.worked(base: base, start: s.start, end: s.end, chosenStart: s.chosenStart,
                                                chosenEnd: s.chosenEnd, unpaid: s.unpaid, now: now, calendar: calendar)
-            return HoursSessionInput(start: s.start, end: s.end, minutes: kept.isProvisional ? nil : kept.seconds / 60, isConfirmed: s.isConfirmed)
+            return HoursSessionInput(start: s.start, end: s.end, minutes: kept.seconds / 60, isConfirmed: s.isConfirmed)
         }
     }
 

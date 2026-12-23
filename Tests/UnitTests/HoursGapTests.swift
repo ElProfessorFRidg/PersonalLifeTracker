@@ -49,4 +49,27 @@ final class HoursGapTests: XCTestCase {
         XCTAssertEqual(text(tally.net), "1 h en moins")
         XCTAssertNil(HoursTally.of([.more(120), nil]))
     }
+
+    /// Mardi 17 novembre, 20 h. Lundi de 14 h 28 à 18 h 03, arrondi pas encore choisi : 3 h 35. Mardi 14 h à 18 h. Jeudi 3 h prévues.
+    /// 10 h 35 sur 13 h : 2 h 25 en moins, sur l'Accueil, dans Planning, Stats et Outils.
+    func testEveryScreenGivesTheSameGap() throws {
+        let utc: Calendar = TestCalendar.utc
+        let now: Date = nov17(20, 0)
+        let monday: Date = nov16(0, 0)
+        var facts: AppFacts = AppFacts()
+        facts.base = .fullHours
+        facts.contracts = [ContractFact(start: makeDate(utc, 2026, 9, 1, 0, 0), weeklyHours: 13)]
+        facts.sessions = [SessionFact(start: nov16(14, 28), end: nov16(18, 3)), SessionFact(start: nov17(14, 0), end: nov17(18, 0))]
+        facts.shifts = [ShiftFact(start: makeDate(utc, 2026, 11, 19, 18, 0), end: makeDate(utc, 2026, 11, 19, 21, 0))]
+        let home: AccueilWeek = AccueilRules.week(facts: facts, confirmed: [], now: now, calendar: utc)
+        XCTAssertEqual(home.doneMinutes, 455)
+        XCTAssertEqual(home.gap, .less(145))
+        let planning: PlanningWeekSummary = try XCTUnwrap(PlanningHorizon.weeks(
+            from: monday, count: 1, facts: facts, classes: [], visits: { _ in [] }, skipped: [], ignoredConflicts: [], now: now, calendar: utc).first)
+        XCTAssertEqual(planning.gap, home.gap)
+        let inputs: [DaySessionInput] = facts.sessions.map { DaySessionInput(id: $0.id, start: $0.start, end: $0.end, activity: $0.activity) }
+        let stats: StatsResult = StatsAggregator.aggregate(period: .week, reference: now, inputs: inputs, base: facts.base, now: now, calendar: utc)
+        XCTAssertEqual(StatsWeekPlan(doneSeconds: stats.workSeconds, remainingByDay: [10_800], targetSeconds: 46_800).gap(isFinished: false), home.gap)
+        XCTAssertEqual(OutilsValues.contractHours(facts: facts, now: now, calendar: utc)?.done, 455)
+    }
 }

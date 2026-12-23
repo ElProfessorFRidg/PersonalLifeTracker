@@ -120,9 +120,8 @@ private struct ContractHoursBody: View {
 
     private func input(_ s: WorkSession) -> HoursSessionInput {
         let kept = s.worked(base: settings.calculationBase, now: now)
-        // Une heure encore à choisir : pas de durée tant que la réponse manque, comme avant.
-        let minutes: Int? = kept.isProvisional ? nil : kept.seconds / 60
-        return HoursSessionInput(start: s.startDate, end: s.endDate, minutes: minutes, isConfirmed: s.isConfirmed)
+        // Une heure encore à choisir garde sa durée exacte, comme sur les autres écrans.
+        return HoursSessionInput(start: s.startDate, end: s.endDate, minutes: kept.seconds / 60, isConfirmed: s.isConfirmed)
     }
 
     private var report: ContractHoursReport {
