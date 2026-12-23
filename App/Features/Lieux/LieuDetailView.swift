@@ -115,7 +115,7 @@ struct LieuDetailView: View {
                     }
                     zoneCard
                     if !isCounted { loggedVisitsSection }
-                    sessionsSection
+                    if isCounted || !place.sessions.isEmpty { sessionsSection }
                     actionsGroup
                 }
                 .padding(.top, -Theme.Radius.sheet)
@@ -219,7 +219,8 @@ struct LieuDetailView: View {
             let count: Int = loggedVisitsThisMonth.count
             PLTHeroFigure("\(count)", suffix: (count > 1 ? "passages en " : "passage en ") + monthName)
                 .foregroundStyle(palette.textPrimary)
-            PLTHeroCaption("\(Formatting.duration(seconds: sessionSecondsThisMonth(now: now))) en session")
+            let seconds: Int = sessionSecondsThisMonth(now: now)
+            if seconds > 0 { PLTHeroCaption("\(Formatting.duration(seconds: seconds)) en session") }
             PLTHeroCaption(PlaceFormat.lastVisit(loggedVisits.first?.date, now: now, calendar: Calendar.current))
         }
     }
