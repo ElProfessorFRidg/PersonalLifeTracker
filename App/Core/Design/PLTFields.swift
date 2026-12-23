@@ -130,3 +130,31 @@ struct PLTPickerRow<Value: Hashable, Options: View>: View {
         .frame(minHeight: 44)
     }
 }
+
+/// Enregistrer un formulaire qui reste à l'écran : grisé tant que rien n'a changé, puis « Enregistré ».
+struct PLTSaveButton: View {
+    let isChanged: Bool
+    let action: () -> Void
+    @State private var hasSaved: Bool = false
+
+    init(isChanged: Bool, action: @escaping () -> Void) {
+        self.isChanged = isChanged
+        self.action = action
+    }
+
+    var body: some View {
+        Button {
+            action()
+            hasSaved = true
+        } label: {
+            if hasSaved && !isChanged {
+                Label("Enregistré", systemImage: "checkmark")
+            } else {
+                Text("Enregistrer")
+            }
+        }
+        .buttonStyle(.pltPrimary)
+        .disabled(!isChanged)
+        .sensoryFeedback(.success, trigger: hasSaved && !isChanged) { (_: Bool, isDone: Bool) in isDone }
+    }
+}

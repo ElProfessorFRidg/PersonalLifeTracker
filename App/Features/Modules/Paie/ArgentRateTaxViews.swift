@@ -73,8 +73,7 @@ private struct ArgentTravelBody: View {
             fields
             ArgentField(label: "Remboursement employeur par mois", text: $refundText)
             ArgentField(label: "Durée aller en minutes", text: $minutesText, keyboard: .numberPad)
-            Button("Enregistrer") { save() }
-                .buttonStyle(.pltPrimary)
+            PLTSaveButton(isChanged: typed != data) { save() }
         }
         .onAppear { fill() }
         .onChange(of: data.mode) { _, _ in save() }
@@ -88,14 +87,21 @@ private struct ArgentTravelBody: View {
         minutesText = data.oneWayMinutes > 0 ? "\(data.oneWayMinutes)" : ""
     }
 
-    private func save() {
+    /// Ce que donnent les champs tels qu'ils sont remplis.
+    private var typed: ArgentTravelData {
+        var next: ArgentTravelData = data
         // Champ laissé vide : la distance à vol d'oiseau affichée en grisé.
         let known: Double = kmText.isEmpty ? (straightKm?.rounded(.up) ?? 0) : 0
-        data.oneWayKm = ArgentParse.number(kmText, max: 2000) ?? known
-        data.costPerKm = ArgentParse.number(priceText, max: 10) ?? 0
-        data.passCents = ArgentParse.cents(passText) ?? 0
-        data.refundCents = ArgentParse.cents(refundText) ?? 0
-        data.oneWayMinutes = Int(ArgentParse.number(minutesText, max: 600) ?? 0)
+        next.oneWayKm = ArgentParse.number(kmText, max: 2000) ?? known
+        next.costPerKm = ArgentParse.number(priceText, max: 10) ?? 0
+        next.passCents = ArgentParse.cents(passText) ?? 0
+        next.refundCents = ArgentParse.cents(refundText) ?? 0
+        next.oneWayMinutes = Int(ArgentParse.number(minutesText, max: 600) ?? 0)
+        return next
+    }
+
+    private func save() {
+        data = typed
         let store: JSONFileStore<ArgentTravelData> = ArgentStore.file("travel_cost")
         store.save(data)
     }
@@ -246,18 +252,23 @@ private struct ArgentTaxBody: View {
             ArgentField(label: "Salaires nets d'autres employeurs", text: $otherText)
             ArgentField(label: "Seuil", text: $thresholdText,
                         placeholder: ArgentTaxThreshold.known(year: year).map { ArgentParse.text(cents: $0.cents) })
-            Button("Enregistrer") {
-                data.otherCents[String(year)] = ArgentParse.cents(otherText)
-                data.thresholdCents[String(year)] = ArgentParse.cents(thresholdText)
+            PLTSaveButton(isChanged: typed != data) {
+                data = typed
                 let store: JSONFileStore<ArgentTaxData> = ArgentStore.file("tax_threshold")
                 store.save(data)
             }
-            .buttonStyle(.pltSecondary)
         }
         .onAppear {
             otherText = ArgentParse.text(cents: data.otherCents[String(year)])
             thresholdText = ArgentParse.text(cents: data.thresholdCents[String(year)])
         }
+    }
+
+    private var typed: ArgentTaxData {
+        var next: ArgentTaxData = data
+        next.otherCents[String(year)] = ArgentParse.cents(otherText)
+        next.thresholdCents[String(year)] = ArgentParse.cents(thresholdText)
+        return next
     }
 
     private func sources(_ known: ArgentTaxThreshold?) -> some View {

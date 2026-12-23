@@ -77,7 +77,7 @@ struct PausesView: View {
             if notificationsRefused && settings.mode == .reminder {
                 PLTBanner(kind: .warning,
                           title: "Les notifications sont refusées",
-                          actionTitle: "Ouvrir les réglages",
+                          actionTitle: "Réglages de l'iPhone",
                           action: { SystemSettings.open() })
             }
 

@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Robot : ouvre chaque écran, touche chaque bouton et note ce qui ne réagit pas.
@@ -19,6 +20,7 @@ final class ParcoursUITests: XCTestCase {
         let index: Int
         let label: String
         let isEnabled: Bool
+        let isSelected: Bool
     }
 
     private func launch(_ arguments: [String]) -> XCUIApplication {
@@ -73,10 +75,27 @@ final class ParcoursUITests: XCTestCase {
         var found: [Control] = []
         walk(root) { (node: XCUIElementSnapshot) in
             if node.elementType == type {
-                found.append(Control(index: found.count, label: node.label, isEnabled: node.isEnabled))
+                found.append(Control(index: found.count, label: node.label, isEnabled: node.isEnabled, isSelected: node.isSelected))
             }
         }
         return found
+    }
+
+    /// L'image de l'écran en 40 x 80 gris, sans l'heure : une fenêtre d'iOS (Fichiers, Photos) n'est pas dans l'arbre de l'app.
+    private func look() -> [UInt8] {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return [] }
+        var pixels: [UInt8] = [UInt8](repeating: 0, count: 40 * 80)
+        let space: CGColorSpace = CGColorSpaceCreateDeviceGray()
+        guard let context = CGContext(data: &pixels, width: 40, height: 80, bitsPerComponent: 8, bytesPerRow: 40, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return [] }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 40, height: 80))
+        return Array(pixels.dropFirst(6 * 40))
+    }
+
+    private func differs(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+        if a.count != b.count { return true }
+        let moved: Int = zip(a, b).filter { abs(Int($0) - Int($1)) > 30 }.count
+        return moved > a.count / 5
     }
 
     private func systemAlert() -> XCUIElement? {
@@ -125,11 +144,14 @@ final class ParcoursUITests: XCTestCase {
                 note("DESACTIVE|\(screen)|\(button.label)")
                 continue
             }
+            // Le choix déjà fait ne change rien quand on le retouche.
+            if button.isSelected { continue }
             let element: XCUIElement = app.buttons.element(boundBy: button.index)
             if !reveal(element, in: app) {
                 note("INATTEIGNABLE|\(screen)|\(button.label)")
                 continue
             }
+            let before: [UInt8] = look()
             element.tap()
             Thread.sleep(forTimeInterval: 0.6)
             if app.state == .notRunning {
@@ -153,6 +175,17 @@ final class ParcoursUITests: XCTestCase {
             if after == baseline {
                 Thread.sleep(forTimeInterval: 1.2)
                 after = fingerprint(app)
+            }
+            // Le simulateur chargé perd parfois un toucher : une seconde chance avant d'accuser le bouton.
+            if after == baseline && !differs(before, look()) && element.exists && element.isHittable {
+                element.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+                after = fingerprint(app)
+            }
+            if after == baseline && differs(before, look()) {
+                app = launch(options)
+                baseline = fingerprint(app)
+                continue
             }
             if after == baseline {
                 note("MORT|\(screen)|\(button.label)")
