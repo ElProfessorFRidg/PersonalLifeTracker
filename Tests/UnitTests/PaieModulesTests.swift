@@ -126,6 +126,15 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(ArgentTravel.monthlyCents(data, days: 10), 0)
     }
 
+    func testCommuteIsEstimatedFromThePositions() {
+        let car = ArgentTravel.estimate(straightKm: 10, mode: .car)
+        XCTAssertEqual(car?.km, 13)
+        XCTAssertEqual(car?.minutes, 26)
+        XCTAssertEqual(ArgentTravel.estimate(straightKm: 1, mode: .walk)?.minutes, 16)
+        XCTAssertEqual(ArgentTravel.estimate(straightKm: 0.1, mode: .bike)?.km, 1)
+        XCTAssertNil(ArgentTravel.estimate(straightKm: 0, mode: .car))
+    }
+
     func testTrueHourlyRate() {
         // 80 EUR nets pour 10 h : 8 EUR. Frais 10 EUR, 2 jours x 30 min aller (2 h) : 70 EUR / 12 h = 5,83 EUR.
         let r = ArgentTrueRate.compute(netCents: 8000, costCents: 1000, workSeconds: 36_000, sessionCount: 2, workDays: 2,

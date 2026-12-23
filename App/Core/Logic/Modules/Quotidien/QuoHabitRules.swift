@@ -168,6 +168,16 @@ enum QuoVacationRules {
         return "Tout est en pause. Reprise le \(Formatting.dayTitle(end, calendar: calendar))."
     }
 
+    /// Dates proposées : le congé en cours ou à venir, sinon les vacances scolaires en cours, sinon une semaine.
+    static func suggestion(leaves: [LeaveFact], breaks: [DateInterval], now: Date, calendar: Calendar) -> (first: Date, last: Date) {
+        let today: Date = calendar.startOfDay(for: now)
+        let horizon: Date = calendar.date(byAdding: .day, value: 30, to: today) ?? today
+        let next: LeaveFact? = leaves.filter { $0.kind != "sick" && $0.endDay >= today && $0.startDay <= horizon }.min { $0.startDay < $1.startDay }
+        if let leave = next { return (max(calendar.startOfDay(for: leave.startDay), today), calendar.startOfDay(for: leave.endDay)) }
+        if let current = breaks.first(where: { $0.start <= today && $0.end >= today }) { return (today, current.end) }
+        return (today, calendar.date(byAdding: .day, value: 7, to: today) ?? today)
+    }
+
     /// Dernier jour de vacances choisi, inclus : la reprise est le minuit suivant.
     static func pause(firstDay: Date, lastDay: Date?, calendar: Calendar) -> VacationPause {
         let start: Date = calendar.startOfDay(for: firstDay)

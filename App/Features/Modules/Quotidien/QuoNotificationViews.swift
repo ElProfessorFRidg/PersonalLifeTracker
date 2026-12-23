@@ -139,6 +139,7 @@ struct VacationModeView: View {
     @State private var firstDay: Date = Date()
     @State private var lastDay: Date = Date().addingTimeInterval(7 * 86_400)
     @State private var hasEnd: Bool = true
+    @State private var isPrefilled: Bool = false
 
     private var current: VacationPause? {
         guard let p = pause, !p.isOver(Date()) else { return nil }
@@ -156,12 +157,15 @@ struct VacationModeView: View {
             ToolHeadline(QuoVacationRules.stateText(current, now: Date(), calendar: Calendar.current))
         } content: {
             FactsReader { facts in
-                if facts.running != nil {
-                    PLTBanner(kind: .warning, title: "Une session tourne encore",
-                              message: "Arrête-la, sinon elle compte jusqu'à ton départ du lieu.")
+                VStack(spacing: Theme.Spacing.m) {
+                    if facts.running != nil {
+                        PLTBanner(kind: .warning, title: "Une session tourne encore",
+                                  message: "Arrête-la, sinon elle compte jusqu'à ton départ du lieu.")
+                    }
+                    if current == nil { formCard }
                 }
+                .task { prefill(facts.leaves) }
             }
-            if current == nil { formCard }
             DOMention(text: "En pause : aucune arrivée détectée, aucun rappel.")
             if modules.isActive("leave") {
                 PLTListGroup {
@@ -184,6 +188,19 @@ struct VacationModeView: View {
                 .buttonStyle(.pltPrimary)
             }
         }
+    }
+
+    /// Ton congé noté ou les vacances scolaires donnent les dates : il reste à valider.
+    private func prefill(_ leaves: [LeaveFact]) {
+        if isPrefilled { return }
+        isPrefilled = true
+        let calendar: Calendar = Calendar.current
+        let store: SchoolCalendarStore = SchoolCalendarStore()
+        let breaks: [DateInterval] = SchoolCalendarRules.breaks(store.allBreaks(), zone: store.zone, calendar: calendar)
+            .map { DateInterval(start: $0.start, end: $0.end) }
+        let dates = QuoVacationRules.suggestion(leaves: leaves, breaks: breaks, now: Date(), calendar: calendar)
+        firstDay = dates.first
+        lastDay = dates.last
     }
 
     private var formCard: some View {

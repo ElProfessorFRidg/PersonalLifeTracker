@@ -31,6 +31,10 @@ private struct ArgentTravelBody: View {
         return ArgentTravel.straightKm(lat1: home.latitude, lon1: home.longitude, lat2: work.latitude, lon2: work.longitude)
     }
 
+    private var known: (km: Int, minutes: Int)? {
+        return straightKm.flatMap { ArgentTravel.estimate(straightKm: $0, mode: data.mode) }
+    }
+
     var body: some View {
         let month: DateInterval = FactPeriods.month(ctx.now, calendar: ctx.calendar)
         let days: Int = ArgentTravel.workDays(ctx.job.sessions, in: month, calendar: ctx.calendar)
@@ -59,8 +63,8 @@ private struct ArgentTravelBody: View {
     @ViewBuilder
     private var fields: some View {
         if data.mode == .car {
-            ArgentField(label: kmText.isEmpty && straightKm != nil ? "Distance aller en km (à vol d'oiseau)" : "Distance aller en km",
-                        text: $kmText, placeholder: straightKm.map { "\(Int($0.rounded(.up)))" })
+            ArgentField(label: kmText.isEmpty && known != nil ? "Distance aller en km (estimation)" : "Distance aller en km",
+                        text: $kmText, placeholder: known.map { "\($0.km)" })
             ArgentField(label: "Coût au km", text: $priceText)
         }
         if data.mode == .transit {
@@ -72,7 +76,8 @@ private struct ArgentTravelBody: View {
         PLTCard {
             fields
             ArgentField(label: "Remboursement employeur par mois", text: $refundText)
-            ArgentField(label: "Durée aller en minutes", text: $minutesText, keyboard: .numberPad)
+            ArgentField(label: minutesText.isEmpty && known != nil ? "Durée aller en minutes (estimation)" : "Durée aller en minutes",
+                        text: $minutesText, keyboard: .numberPad, placeholder: known.map { "\($0.minutes)" })
             PLTSaveButton(isChanged: typed != data) { save() }
         }
         .onAppear { fill() }
@@ -80,23 +85,23 @@ private struct ArgentTravelBody: View {
     }
 
     private func fill() {
-        kmText = data.oneWayKm > 0 ? String(data.oneWayKm).replacingOccurrences(of: ".", with: ",") : ""
+        // Une estimation enregistrée telle quelle reste en grisé : elle suit le mode choisi.
+        kmText = data.oneWayKm > 0 && data.oneWayKm != Double(known?.km ?? 0) ? String(data.oneWayKm).replacingOccurrences(of: ".", with: ",") : ""
         priceText = data.costPerKm > 0 ? String(data.costPerKm).replacingOccurrences(of: ".", with: ",") : ""
         passText = data.passCents > 0 ? ArgentParse.text(cents: data.passCents) : ""
         refundText = data.refundCents > 0 ? ArgentParse.text(cents: data.refundCents) : ""
-        minutesText = data.oneWayMinutes > 0 ? "\(data.oneWayMinutes)" : ""
+        minutesText = data.oneWayMinutes > 0 && data.oneWayMinutes != known?.minutes ? "\(data.oneWayMinutes)" : ""
     }
 
     /// Ce que donnent les champs tels qu'ils sont remplis.
     private var typed: ArgentTravelData {
         var next: ArgentTravelData = data
-        // Champ laissé vide : la distance à vol d'oiseau affichée en grisé.
-        let known: Double = kmText.isEmpty ? (straightKm?.rounded(.up) ?? 0) : 0
-        next.oneWayKm = ArgentParse.number(kmText, max: 2000) ?? known
+        // Champ laissé vide : l'estimation affichée en grisé.
+        next.oneWayKm = ArgentParse.number(kmText, max: 2000) ?? (kmText.isEmpty ? Double(known?.km ?? 0) : 0)
         next.costPerKm = ArgentParse.number(priceText, max: 10) ?? 0
         next.passCents = ArgentParse.cents(passText) ?? 0
         next.refundCents = ArgentParse.cents(refundText) ?? 0
-        next.oneWayMinutes = Int(ArgentParse.number(minutesText, max: 600) ?? 0)
+        next.oneWayMinutes = Int(ArgentParse.number(minutesText, max: 600) ?? (minutesText.isEmpty ? Double(known?.minutes ?? 0) : 0))
         return next
     }
 

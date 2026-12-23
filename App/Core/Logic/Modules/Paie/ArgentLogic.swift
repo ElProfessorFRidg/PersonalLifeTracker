@@ -107,6 +107,20 @@ enum ArgentTravel {
         return max(0, cost - data.refundCents)
     }
 
+    /// Aller estimé d'après les positions de Maison et du Taf : détour et vitesses de « Pars maintenant », 15 km/h à vélo.
+    static func estimate(straightKm: Double, mode: ArgentTravelMode) -> (km: Int, minutes: Int)? {
+        guard straightKm > 0 else { return nil }
+        let km: Double = straightKm * TravelDepartureRules.detourFactor
+        let speed: Double
+        switch mode {
+        case .car: speed = TravelDepartureRules.drivingSpeed * 3.6
+        case .transit: speed = TravelDepartureRules.transitSpeed * 3.6
+        case .bike: speed = 15
+        case .walk: speed = TravelDepartureRules.walkingSpeed * 3.6
+        }
+        return (max(1, Int(km.rounded())), max(1, Int((km / speed * 60).rounded())))
+    }
+
     /// Distance à vol d'oiseau en km (la route est plus longue).
     static func straightKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double) -> Double {
         let r: Double = 6371.0
