@@ -149,4 +149,44 @@ final class DetectionPlanningTests: XCTestCase {
         XCTAssertFalse(DetectionPlanning.isBreak(left: nov16(11, 50), back: nov16(12, 20), plannedEnd: nov16(12, 0), limitMinutes: 45))
         XCTAssertFalse(DetectionPlanning.isBreak(left: nov16(12, 0), back: nov16(12, 0), plannedEnd: nil, limitMinutes: 45))
     }
+
+    // MARK: Passages
+
+    /// Resté chez soi, app rouverte deux fois : 00:45, 09:50 et 10:40 sont le même passage.
+    func testReopeningTheAppAtHomeIsNotANewVisit() {
+        let noted: [Date] = [nov16(10, 40), nov16(0, 45), nov16(9, 50)]
+        XCTAssertEqual(DetectionPlanning.visits(noted: noted, entries: [], exits: []), [nov16(0, 45)])
+        XCTAssertEqual(DetectionPlanning.visits(noted: noted, entries: [nov16(0, 45)], exits: []), [nov16(0, 45)])
+        XCTAssertEqual(DetectionPlanning.visits(noted: [], entries: [nov16(8, 0)], exits: [nov16(9, 0)]), [])
+    }
+
+    /// Le GPS sort et rentre tout seul en quelques minutes : toujours le même passage, même plusieurs fois de suite.
+    func testShortGpsJumpsKeepTheSameVisit() {
+        let jumps: [Date] = [nov16(9, 50), nov16(10, 40)]
+        XCTAssertEqual(DetectionPlanning.visits(noted: [nov16(0, 45)] + jumps, entries: jumps, exits: [nov16(9, 44), nov16(10, 26)]), [nov16(0, 45)])
+    }
+
+    func testARealAbsenceStartsANewVisit() {
+        // Parti à 8 h, rentré à 18 h, avec un saut du GPS juste en rentrant : l'absence de 10 h compte quand même.
+        XCTAssertEqual(DetectionPlanning.visits(noted: [nov16(0, 45), nov16(18, 4)], entries: [nov16(18, 0), nov16(18, 4)],
+                                                exits: [nov16(8, 0), nov16(18, 2)]), [nov16(0, 45), nov16(18, 4)])
+        XCTAssertEqual(DetectionPlanning.visits(noted: [nov16(8, 0), nov16(12, 15)], entries: [], exits: [nov16(12, 0)]), [nov16(8, 0), nov16(12, 15)])
+        // iOS a vu l'entrée mais jamais la sortie.
+        XCTAssertEqual(DetectionPlanning.visits(noted: [nov16(8, 0), nov16(18, 0)], entries: [nov16(8, 0), nov16(18, 0)], exits: []),
+                       [nov16(8, 0), nov16(18, 0)])
+    }
+
+    /// Le passage de cette nuit est noté et tu n'es pas ressorti : ouvrir l'app n'en note pas un autre. Un lieu de travail n'est pas concerné.
+    @MainActor
+    func testOpeningTheAppAtHomeAfterAnArrivalIsIgnored() throws {
+        let context: ModelContext = ModelContext(try AppModelContainer.make(inMemory: true))
+        let home = DetectionPlace(uid: UUID(), name: "Domicile", type: .domicile)
+        XCTAssertFalse(GeofenceService.isStillThere(home, in: context))
+        context.insert(DetectionEvent(kind: .visitNoted, date: nov16(0, 45), placeUID: home.uid))
+        context.insert(DetectionEvent(kind: .regionExited, date: nov16(9, 0), placeUID: UUID()))
+        XCTAssertTrue(GeofenceService.isStillThere(home, in: context))
+        XCTAssertFalse(GeofenceService.isStillThere(DetectionPlace(uid: home.uid, name: "Taf", type: .taf), in: context))
+        context.insert(DetectionEvent(kind: .regionExited, date: nov16(10, 0), placeUID: home.uid))
+        XCTAssertFalse(GeofenceService.isStillThere(home, in: context))
+    }
 }

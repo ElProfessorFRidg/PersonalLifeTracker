@@ -36,10 +36,9 @@ struct LieuDetailView: View {
         self.place = place
         _camera = State(initialValue: LieuDetailView.cameraPosition(for: place))
         let uid: UUID? = place.uid
-        let arrivalKind = DetectionEventKind.arrivalConfirmed.rawValue
-        let visitKind = DetectionEventKind.visitNoted.rawValue
+        let kinds: [String] = [DetectionEventKind.arrivalConfirmed, .visitNoted, .regionEntered, .regionExited].map { $0.rawValue }
         _visitEvents = Query(filter: #Predicate<DetectionEvent> {
-            $0.placeUID == uid && ($0.kindRaw == visitKind || $0.kindRaw == arrivalKind)
+            $0.placeUID == uid && kinds.contains($0.kindRaw)
         }, sort: [SortDescriptor(\DetectionEvent.date, order: .reverse)])
     }
 
@@ -272,11 +271,15 @@ struct LieuDetailView: View {
     // MARK: Passages
 
     private var loggedVisits: [DetectionEvent] {
-        visitEvents.filter {
+        let noted: [DetectionEvent] = visitEvents.filter {
             if $0.kind == .visitNoted { return true }
             // Older builds distinguished arrivals and later classifications by their journal text.
             return $0.detail.hasPrefix("Visite notée") || $0.detail.hasPrefix("Lieu de courses : visite notée")
         }
+        let kept: Set<Date> = Set(DetectionPlanning.visits(noted: noted.map { $0.date },
+                                                           entries: visitEvents.filter { $0.kind == .regionEntered }.map { $0.date },
+                                                           exits: visitEvents.filter { $0.kind == .regionExited }.map { $0.date }))
+        return noted.filter { kept.contains($0.date) }
     }
 
     private var loggedVisitsThisMonth: [DetectionEvent] {

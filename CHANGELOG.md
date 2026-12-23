@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Lieux : rester chez toi ne crée plus de faux passages quand tu ouvres l'app. Ceux déjà notés disparaissent.
 - Accueil : ton contrat affiche ses vraies heures dès la première semaine (13 h, plus 9 h 17), comme dans Planning.
 - Corrigé : l'app se figeait sur l'Accueil ou sur Lieux, puis restait noire à l'ouverture. Tes données ne sont pas touchées.
 - Chaque bêta a son propre numéro (0.2.130, 0.2.131…) : ton installateur voit enfin les mises à jour.

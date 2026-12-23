@@ -263,11 +263,23 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         }
         if fromState {
             if wasStoppedOnSite(uid, isSchool: dp.type == .cours, now: date) { return }
+            if !hasRunningSession && GeofenceService.isStillThere(dp, in: container.mainContext) { return }
             stateArrivals[uid, default: []].insert(date)
         } else {
             log(.regionEntered, place: dp, detail: "Entrée dans la zone", date: date, accuracy: fix?.accuracy)
         }
         feed(.entered(place: dp, date: date, accuracy: fix?.accuracy))
+    }
+
+    /// Passage déjà noté dans un lieu sans session (domicile, courses) et pas de sortie depuis : rouvrir l'app n'en est pas un autre.
+    static func isStillThere(_ place: DetectionPlace, in context: ModelContext) -> Bool {
+        if place.isMixedUse || place.createsSessions { return false }
+        let uid: UUID? = place.uid
+        let kinds: [String] = [DetectionEventKind.visitNoted.rawValue, DetectionEventKind.regionExited.rawValue]
+        var query = FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.placeUID == uid && kinds.contains($0.kindRaw) },
+                                                    sortBy: [SortDescriptor(\DetectionEvent.date, order: .reverse)])
+        query.fetchLimit = 1
+        return (try? context.fetch(query))?.first?.kind == .visitNoted
     }
 
     /// Présence déjà traitée ici : session arrêtée ou supprimée à la main, et on n'est pas ressorti.

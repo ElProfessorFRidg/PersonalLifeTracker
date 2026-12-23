@@ -63,6 +63,38 @@ enum DetectionPlanning {
         return true
     }
 
+    /// Absence plus courte : le même passage. Sous ce temps, c'est souvent le GPS qui saute alors que tu n'as pas bougé.
+    static let newVisitAbsence: TimeInterval = 15 * 60
+
+    /// Vrais passages dans un lieu. Rouvrir l'app sur place note une arrivée de plus : sans absence avant elle, elle ne compte pas.
+    /// `entries` : entrées vues par iOS. Une entrée sans sortie connue compte si la dernière présence est assez ancienne.
+    static func visits(noted: [Date], entries: [Date], exits: [Date]) -> [Date] {
+        let marks: [(date: Date, order: Int)] = (exits.map { ($0, 0) } + entries.map { ($0, 1) } + noted.map { ($0, 2) })
+            .sorted { $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0 }
+        var kept: [Date] = []
+        var awaySince: Date? = nil
+        var lastSeen: Date? = nil
+        var absence: TimeInterval = 0
+        for mark in marks {
+            if mark.order == 0 {
+                if awaySince == nil { awaySince = mark.date }
+                continue
+            }
+            if let left = awaySince {
+                absence = max(absence, mark.date.timeIntervalSince(left))
+                awaySince = nil
+            } else if mark.order == 1, let seen = lastSeen {
+                absence = max(absence, mark.date.timeIntervalSince(seen))
+            }
+            lastSeen = mark.date
+            if mark.order == 2, kept.isEmpty || absence >= newVisitAbsence {
+                kept.append(mark.date)
+                absence = 0
+            }
+        }
+        return kept
+    }
+
     /// Heure retenue quand la borne est en zone de doute et que le planning tranche. Nil : rien à choisir.
     static func chosenBound(_ exact: Date, planned: Date, base: CalculationBase, calendar: Calendar) -> Date? {
         if base == .exact || SessionDurations.doubtChoices(for: exact, calendar: calendar) == nil { return nil }
