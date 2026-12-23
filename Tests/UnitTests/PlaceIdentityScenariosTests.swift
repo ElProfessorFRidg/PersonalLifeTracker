@@ -138,6 +138,37 @@ final class PlaceIdentityScenariosTests: XCTestCase {
         }
     }
 
+    /// Interne du lundi au vendredi : on y dort, mais c'est l'école. Habiter en face d'une école ne change rien au domicile.
+    func testBoardingSchoolIsTheSchool() {
+        for seed: UInt64 in [2, 11, 29] {
+            var w = PlaceIdentityWorld(seed: seed, weeks: 6)
+            w.poi["lycee"] = school
+            for k in 0..<6 {
+                w.stay("lycee", k, 1, 8, 24 * 4 + 17)
+                for d in 1...5 { w.classes(k, d, 8, 17) }
+                for d in 5...7 { w.night("maison", k, d) }
+            }
+            assertSure(w.decide("lycee"), .cours)
+            XCTAssertEqual(w.decide("maison").leaning, .domicile)
+            var next = student(seed: seed)
+            next.poi["maison"] = school
+            assertSure(next.decide("maison"), .domicile)
+        }
+    }
+
+    /// Fournil de 5 h à midi en semaine, sans planning : pas une école.
+    func testStartingBeforeDawnIsNotASchool() {
+        for seed: UInt64 in [2, 11, 29] {
+            var w = PlaceIdentityWorld(seed: seed, weeks: 5)
+            w.poi["fournil"] = (raw: "MKPOICategoryBakery", category: .courses)
+            for k in 0..<5 {
+                for d in 2...6 { w.stay("fournil", k, d, 5, 12) }
+                for d in 1...7 { w.night("maison", k, d, from: 14, to: 28.5) }
+            }
+            XCTAssertEqual(w.decide("fournil").leaning, .taf)
+        }
+    }
+
     /// Deux bâtiments qui alternent restent tous les deux l'école.
     func testTwoSchoolBuildingsAreBothTheSchool() {
         var w = PlaceIdentityWorld(seed: 5, weeks: 5)

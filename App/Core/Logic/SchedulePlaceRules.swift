@@ -256,6 +256,21 @@ enum SchedulePlaceRules {
         return result
     }
 
+    /// Internat : on y est pendant presque tous ses cours, sans forcément en sortir le soir. Le lieu doit déjà être une école sur Plans.
+    static func boards(visits: [PlaceVisitObservation], context: SchedulePlaceContext, now: Date, calendar: Calendar) -> Bool {
+        guard let first = visits.map({ (v: PlaceVisitObservation) -> Date in return v.arrival }).min() else { return false }
+        let opened: Date = calendar.startOfDay(for: first)
+        let days: [SchedulePlaceClassDay] = context.classDays.filter { (d: SchedulePlaceClassDay) -> Bool in
+            return d.start >= opened && d.end <= now && d.end > d.start
+                && !context.absences.contains(where: { (a: DateInterval) -> Bool in return a.start < d.end && a.end > d.start })
+        }
+        let spent: Int = days.filter { (d: SchedulePlaceClassDay) -> Bool in
+            guard let here = presence(from: d.start, to: d.end, visits: visits) else { return false }
+            return here.covered >= classCoverage * d.end.timeIntervalSince(d.start)
+        }.count
+        return spent >= sureMatches && Double(spent) >= sureRatio * Double(days.count)
+    }
+
     private static func isClassDay(_ day: SchedulePlaceClassDay, visits: [PlaceVisitObservation]) -> Bool {
         let length: TimeInterval = day.end.timeIntervalSince(day.start)
         guard let here = presence(from: day.start, to: day.end, visits: visits),

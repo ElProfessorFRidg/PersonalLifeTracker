@@ -43,6 +43,8 @@ struct PlaceVisitPattern: Equatable {
     var allWeekdays: Int = 0
     /// Passages de moins de 25 min.
     var stopCount: Int = 0
+    /// Arrivée entre 3 h et 6 h 45 pour au moins 3 heures : aucune école n'est ouverte.
+    var dawnCount: Int = 0
 
     /// Arrêt de bus, gare : quelques minutes, presque tous les jours, toujours à la même heure.
     var isTransitShape: Bool {
@@ -50,6 +52,9 @@ struct PlaceVisitPattern: Equatable {
     }
     /// Au moins la moitié des passages finissent tard un vendredi ou un samedi.
     var isNightOut: Bool { return lateOutCount >= 2 && lateOutCount * 2 >= visitCount }
+
+    /// Boulangerie, marché, ménage : la moitié des passages au moins commencent avant 6 h 45.
+    var isDawnWork: Bool { return dawnCount >= 2 && dawnCount * 2 >= visitCount }
 
     var isErrandShape: Bool { return visitCount >= 3 && shortCount * 10 >= visitCount * 7 }
     var isSchoolShape: Bool { return visitCount >= 1 && schoolLengthCount * 10 >= visitCount * 7 }
@@ -100,6 +105,7 @@ struct PlaceVisitPattern: Equatable {
             allDaysSeen.insert(weekday)
             if (weekday == 6 || weekday == 7) && startMinutes >= 18 * 60 && !sameDay { pattern.lateOutCount += 1 }
             if visit.duration < 25 * 60 { pattern.stopCount += 1 }
+            if startMinutes >= 3 * 60 && startMinutes < 6 * 60 + 45 && visit.duration >= 3 * 3600 { pattern.dawnCount += 1 }
             if weekday == 1 {
                 pattern.weekendWorkCount += 1
             } else if weekday == 7 {
@@ -339,6 +345,7 @@ enum PlaceKindClassifier {
     static let weightSchoolFiveDays: Double = 10
     static let weightSchoolHoliday: Double = 8
     static let weightWorkEvening: Double = 25
+    static let weightWorkDawn: Double = 30
     static let weightWorkWeekend: Double = 25
     static let weightWorkIrregular: Double = 15
     static let weightWorkVaried: Double = 10
@@ -408,7 +415,18 @@ enum PlaceKindClassifier {
             school.days = 0
             school.known = max(school.known, scheduleAbsentFrom)
         }
+        var text: PlaceKindTally = PlaceKindTally()
+        textEvidence(&text, name: signals.name, poi: signals.poi, category: signals.poiCategory)
+        // Internat : on dort sur place, mais Plans dit école et l'emploi du temps colle. Une école à côté de chez soi ne colle pas.
+        let isBoarding: Bool = (home == .home || home == .second) && (text.points[.cours] ?? 0) >= weightPoiSchool
+            && SchedulePlaceRules.boards(visits: signals.visits, context: schedule, now: signals.now, calendar: signals.calendar)
+        if isBoarding {
+            home = .passing
+            // Les jours sans sortie ne comptent pas comme des jours de cours manqués.
+            school.known = 0
+        }
         var time: PlaceKindTally = timeEvidence(pattern)
+        if isBoarding { time.add(.cours, weightScheduleLikely, "tu y es pendant tes cours") }
         homeEvidence(&time, home: home, nights: nights, others: signals.others)
         var total: PlaceKindTally = PlaceKindTally()
         var rawTime: [PlaceType: Double] = [:]
@@ -421,8 +439,6 @@ enum PlaceKindClassifier {
             total.reasons[type] = time.sortedReasons(for: type)
         }
 
-        var text: PlaceKindTally = PlaceKindTally()
-        textEvidence(&text, name: signals.name, poi: signals.poi, category: signals.poiCategory)
         for type in PlaceType.allCases {
             guard let value = text.points[type] else { continue }
             total.points[type] = (total.points[type] ?? 0) + value
@@ -633,7 +649,9 @@ enum PlaceKindClassifier {
         }
         let enough: Bool = p.visitCount >= minimumPatternVisits && p.dayCount >= minimumPatternVisits
         if !enough { return t }
-        if p.isSchoolShape && p.weekendWorkCount == 0 {
+        if p.isDawnWork {
+            t.add(.taf, weightWorkDawn, "tu y es avant 6 h 45", fact: "\(p.dawnCount) fois avant 6 h 45")
+        } else if p.isSchoolShape && p.weekendWorkCount == 0 {
             t.add(.cours, weightSchoolWeekdays, "tu y vas du lundi au vendredi, sans week-end",
                   fact: "\(p.dayCount) jours, jamais le week-end")
             if p.regularStartShare >= 0.75 && p.eveningCount == 0 {
