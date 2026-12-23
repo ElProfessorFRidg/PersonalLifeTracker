@@ -166,7 +166,7 @@ final class LiveActivityService {
         guard let facts = readFacts(now: now, calendar: calendar) else { return tail }
         SessionBreaks.closeFinished(facts.sessions)
         SessionBreaks.syncReminder(running: facts.running)
-        let moduleOn: Bool = ModuleStore(defaults: defaults).isActive(LiveActivityService.moduleID)
+        let moduleOn: Bool = ModuleStore.isActive(LiveActivityService.moduleID, in: defaults)
         let showPlace: Bool = LiveActivitySettings.showsPlace(defaults)
         publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, now: now, calendar: calendar))
 

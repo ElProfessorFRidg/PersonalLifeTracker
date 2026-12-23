@@ -12,11 +12,14 @@ enum SchedulePlaceLoader {
             predicate: #Predicate<PlannedShift> { (s: PlannedShift) -> Bool in return s.end > from && s.start < to })
         let shifts: [PlannedShift] = (try? context.fetch(descriptor)) ?? []
         let leaves: [LeaveEntry] = (try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? []
-        let modules: ModuleStore = ModuleStore(defaults: defaults)
-        let hasTimetable: Bool = modules.isActive("school_timetable")
+        let hasTimetable: Bool = ModuleStore.isActive("school_timetable", in: defaults)
         let store: SchoolCalendarStore = SchoolCalendarStore(defaults: defaults)
-        let breaks: [SchoolBreak] = bundledBreaks + store.userBreaks()
-        let zone: SchoolZone? = store.zone
+        // Les dates des vacances sont lues une fois, pas à chaque jour testé.
+        let breaks: [BreakSpan] = SchoolCalendarRules.breaks(bundledBreaks + store.userBreaks(), zone: store.zone, calendar: calendar)
+        let isBreak: (Date) -> Bool = { (date: Date) -> Bool in
+            let day: Date = calendar.startOfDay(for: date)
+            return breaks.contains { day >= $0.start && day <= $0.end }
+        }
 
         var result: SchedulePlaceContext = SchedulePlaceContext()
         result.shifts = shifts.filter { (s: PlannedShift) -> Bool in return s.activity == .work }.map { (s: PlannedShift) -> SchedulePlaceShift in
@@ -31,18 +34,17 @@ enum SchedulePlaceLoader {
             let list: [CourseOccurrence] = SchoolTimetableRules.occurrences(
                 timetable, from: from, days: days,
                 isOff: { (d: Date) -> Bool in
-                    return SchoolCalendarRules.isPublicHoliday(d, calendar: calendar)
-                        || SchoolCalendarRules.isSchoolBreak(d, in: breaks, zone: zone, calendar: calendar)
+                    return SchoolCalendarRules.isPublicHoliday(d, calendar: calendar) || isBreak(d)
                 }, calendar: calendar)
             for course in list where !course.isCancelled { classes.append(DateInterval(start: course.start, end: course.end)) }
         }
         result.classDays = SchedulePlaceRules.classDays(classes, calendar: calendar)
 
-        if hasTimetable || modules.isActive("school_calendar") {
+        if hasTimetable || ModuleStore.isActive("school_calendar", in: defaults) {
             var day: Date = calendar.startOfDay(for: from)
             while day <= now {
                 let weekday: Int = calendar.component(.weekday, from: day)
-                if weekday != 1 && weekday != 7 && SchoolCalendarRules.isSchoolBreak(day, in: breaks, zone: zone, calendar: calendar) {
+                if weekday != 1 && weekday != 7 && isBreak(day) {
                     result.breakDays.insert(day)
                 }
                 guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }

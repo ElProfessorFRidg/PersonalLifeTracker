@@ -61,7 +61,7 @@ struct LieuxView: View {
             if discoveryActive {
                 discoverySection(suggestions, enlargements: plan.enlargements, decisions: reading.decisions)
             }
-            settingsSection(discoveryActive: discoveryActive)
+            settingsSection(discoveryActive: discoveryActive, hasIgnored: discoveryActive && plan.ignoredCount > 0)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: suggestions.map(\.id))
         .sheet(isPresented: $showsAdd) {
@@ -226,9 +226,8 @@ struct LieuxView: View {
         }
     }
 
-    private func settingsSection(discoveryActive: Bool) -> some View {
+    private func settingsSection(discoveryActive: Bool, hasIgnored: Bool) -> some View {
         let canMerge: Bool = places.count >= 2
-        let hasIgnored: Bool = discoveryActive && geofence.discovery.hasIgnoredSuggestions(excluding: places)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if canMerge || discoveryActive {
                 PLTSectionHeader(title: "Réglages des lieux")

@@ -82,7 +82,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
 
     func refresh() {
         sortErrands()
-        let active = ModuleStore(defaults: defaults).isActive("place_discovery")
+        let active = ModuleStore.isActive("place_discovery", in: defaults)
         canMonitorVisits = manager.authorizationStatus == .authorizedAlways
         needsPermissionRequest = manager.authorizationStatus == .notDetermined
         hasPreciseLocation = manager.accuracyAuthorization == .fullAccuracy
@@ -117,7 +117,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
 
     func recordVisit(latitude: Double, longitude: Double, accuracy: Double,
                      arrival: Date, departure: Date, now: Date) {
-        guard ModuleStore(defaults: defaults).isActive("place_discovery") else { return }
+        guard ModuleStore.isActive("place_discovery", in: defaults) else { return }
         let usableFix = PlaceDiscoveryRules.validFix(latitude: latitude, longitude: longitude, accuracy: accuracy)
         let canCompleteKnownArrival = departure <= now && arrival != .distantPast && accuracy > 100 && accuracy <= 200
             && PlaceDiscoveryRules.validFix(latitude: latitude, longitude: longitude, accuracy: 0)
@@ -223,7 +223,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
 
     /// Suggestions, avis, points à vérifier et preuves, lus en une fois.
     func reading(places: [Place], contractPlaceUIDs: Set<UUID> = [], now: Date = Date()) -> PlaceReading {
-        let isActive: Bool = ModuleStore(defaults: defaults).isActive("place_discovery")
+        let isActive: Bool = ModuleStore.isActive("place_discovery", in: defaults)
         let input: ReadingInput = ReadingInput(candidates: isActive ? candidates : [], places: snapshots(of: places), schedule: schedule(now: now),
                                                memory: kindStore.memory, contracts: contractPlaceUIDs,
                                                quarter: Int(now.timeIntervalSinceReferenceDate / 900))
@@ -442,10 +442,6 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         guard let index = candidates.firstIndex(where: { $0.id == id }) else { return }
         candidates[index].dismissed = true
         persist()
-    }
-
-    func hasIgnoredSuggestions(excluding places: [Place], now: Date = Date()) -> Bool {
-        return suggestionPlan(excluding: places, now: now).ignoredCount > 0
     }
 
     func restoreSuggestions() {

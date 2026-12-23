@@ -1,9 +1,8 @@
 name: Premier lancement
 # Configuration complète, passage à l'accueil, relance : la vraie app avec ses onglets. Si elle se fige, la pile d'appels est gardée.
-# Résultats sur la branche ci-premier-lancement.
+# Obligatoire avant chaque bêta (pull-request.yml). Résultats sur la branche ci-premier-lancement.
 on:
-  push:
-    paths: ['Tests/UITests/PremierLancementUITests.swift', '.github/workflows/premier-lancement.yml']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: write
@@ -46,6 +45,7 @@ jobs:
           exit $STATUS
       - name: Publish results
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ci-premier-lancement

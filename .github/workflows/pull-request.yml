@@ -33,6 +33,13 @@ jobs:
       build_ipa: true
       version: ${{ needs.version.outputs.base }}
       test_classes: ${{ github.event.pull_request.head.ref == 'fix/place-detection-ux' && 'PlannedWorkReviewTests' || '' }}
+  # La vraie app avec ses onglets : configuration, accueil, relance. Rien n'est publié si elle se fige.
+  first-launch:
+    name: First Launch
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: write
+    uses: ./.github/workflows/premier-lancement.yml
   # Étape à part : _build-test.yml reste en lecture seule, y compris pour les releases.
   screens:
     name: Publish Screenshots
@@ -58,7 +65,7 @@ jobs:
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens
   publish:
     name: Publish Latest Build
-    needs: build-test
+    needs: [build-test, first-launch]
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
@@ -90,7 +97,7 @@ jobs:
   # Une bêta par compilation verte, installable depuis la source AltStore bêta.
   beta:
     name: Publish Beta
-    needs: [version, build-test]
+    needs: [version, build-test, first-launch]
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Corrigé : l'app se figeait sur l'Accueil ou sur Lieux, puis restait noire à l'ouverture. Tes données ne sont pas touchées.
 - Chaque bêta a son propre numéro (0.2.130, 0.2.131…) : ton installateur voit enfin les mises à jour.
 - « T'as fini ? » : si ta session tourne encore 45 min après la fin prévue, une notif te le demande. Tu réponds dessus, « Oui, à l'heure prévue » ou « Encore là ». Sans planning, elle se base sur ta fin habituelle.
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.

@@ -16,28 +16,35 @@ final class ModuleStore {
 
     init(defaults: UserDefaults = UserDefaults.standard) {
         self.defaults = defaults
-        if let stored = defaults.array(forKey: ModuleStore.defaultsKey) as? [String] {
-            let known = Set(ModuleRegistry.all.map { $0.id })
-            let seen: Set<String>? = (defaults.array(forKey: ModuleStore.seenKey) as? [String]).map { Set($0) }
-            let kept = Set(stored).intersection(known)
-            // Un module arrivé depuis la dernière sauvegarde et coché par défaut est activé tout seul (avec ses dépendances),
-            // sinon une mise à jour ne montrerait jamais ses nouvelles fonctions. Ce que l'utilisateur a décoché reste décoché
-            // quand la liste des modules connus existe. Sans elle (versions avant ce correctif), on ne peut pas distinguer un
-            // choix d'un oubli : on active les modules livrés des étapes 5 et plus, cochés par défaut, qui manquent.
-            let newcomers: Set<String>
-            if let seen = seen {
-                newcomers = ModuleRegistry.all.filter { $0.defaultOn && !seen.contains($0.id) }.reduce(into: Set<String>()) { $0.insert($1.id) }
-            } else {
-                newcomers = ModuleRegistry.all.filter { $0.defaultOn && $0.isAvailable && !kept.contains($0.id) && $0.step >= 5 }.reduce(into: Set<String>()) { $0.insert($1.id) }
-            }
-            var merged: Set<String> = kept.union(ModuleRegistry.mandatoryIDs)
-            for id in newcomers.sorted() { merged = ModuleRules.enabling(id, in: merged) }
-            self.enabledIDs = merged
-            defaults.set(enabledIDs.sorted(), forKey: ModuleStore.defaultsKey)
-            defaults.set(known.sorted(), forKey: ModuleStore.seenKey)
+        self.enabledIDs = ModuleStore.storedIDs(in: defaults)
+        // Seulement après une mise à jour : une écriture à chaque création redessine sans fin les écrans qui lisent un réglage.
+        if defaults.array(forKey: ModuleStore.defaultsKey) != nil { save() }
+    }
+
+    /// Ce qui est activé d'après les réglages enregistrés, nouveautés comprises. Lecture seule.
+    private static func storedIDs(in defaults: UserDefaults) -> Set<String> {
+        guard let stored = defaults.array(forKey: ModuleStore.defaultsKey) as? [String] else { return ModuleRegistry.defaultEnabledIDs }
+        let known = Set(ModuleRegistry.all.map { $0.id })
+        let seen: Set<String>? = (defaults.array(forKey: ModuleStore.seenKey) as? [String]).map { Set($0) }
+        let kept = Set(stored).intersection(known)
+        // Un module arrivé depuis la dernière sauvegarde et coché par défaut est activé tout seul (avec ses dépendances),
+        // sinon une mise à jour ne montrerait jamais ses nouvelles fonctions. Ce que l'utilisateur a décoché reste décoché
+        // quand la liste des modules connus existe. Sans elle (versions avant ce correctif), on ne peut pas distinguer un
+        // choix d'un oubli : on active les modules livrés des étapes 5 et plus, cochés par défaut, qui manquent.
+        let newcomers: Set<String>
+        if let seen = seen {
+            newcomers = ModuleRegistry.all.filter { $0.defaultOn && !seen.contains($0.id) }.reduce(into: Set<String>()) { $0.insert($1.id) }
         } else {
-            self.enabledIDs = ModuleRegistry.defaultEnabledIDs
+            newcomers = ModuleRegistry.all.filter { $0.defaultOn && $0.isAvailable && !kept.contains($0.id) && $0.step >= 5 }.reduce(into: Set<String>()) { $0.insert($1.id) }
         }
+        var merged: Set<String> = kept.union(ModuleRegistry.mandatoryIDs)
+        for id in newcomers.sorted() { merged = ModuleRules.enabling(id, in: merged) }
+        return merged
+    }
+
+    /// Comme `isActive`, pour un service ou un calcul fait pendant le dessin d'un écran : ne crée rien, n'écrit rien.
+    static func isActive(_ id: String, in defaults: UserDefaults) -> Bool {
+        return ModuleRegistry.definition(for: id)?.isAvailable == true && storedIDs(in: defaults).contains(id)
     }
 
     /// Activé dans les réglages (même si le module n'est pas encore livré).
@@ -91,7 +98,14 @@ final class ModuleStore {
 
     private func apply(_ ids: Set<String>) {
         enabledIDs = ids.union(ModuleRegistry.mandatoryIDs)
-        defaults.set(enabledIDs.sorted(), forKey: ModuleStore.defaultsKey)
-        defaults.set(ModuleRegistry.all.map { $0.id }.sorted(), forKey: ModuleStore.seenKey)
+        save()
+    }
+
+    /// N'écrit que ce qui a changé.
+    private func save() {
+        let enabled: [String] = enabledIDs.sorted()
+        let known: [String] = ModuleRegistry.all.map { $0.id }.sorted()
+        if defaults.stringArray(forKey: ModuleStore.defaultsKey) != enabled { defaults.set(enabled, forKey: ModuleStore.defaultsKey) }
+        if defaults.stringArray(forKey: ModuleStore.seenKey) != known { defaults.set(known, forKey: ModuleStore.seenKey) }
     }
 }
