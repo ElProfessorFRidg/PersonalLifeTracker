@@ -57,6 +57,7 @@
 - Assistant de journée : une session du matin n'est plus prise pour le créneau du soir.
 - Deux employeurs le même jour : la session va au bon, même si tu arrives cinq minutes avant la fin du créneau de l'autre.
 - Je rentre : pendant ton service, le message dit « Je finis à 21:00, j'arrive vers 21:20 ».
+- Barre du bas : le contenu ne réapparaît plus sous les boutons.
 - Journée oubliée : la saisie à la main s'ouvre sur toute la journée prévue, pas seulement le dernier créneau.
 - Fin probable : deux créneaux d'affilée ne faussent plus ton heure de sortie habituelle.
 - Prêt à partir : congé posé, période bloquée et pause programmée se cochent tout seuls, la date de départ vient de ton congé.

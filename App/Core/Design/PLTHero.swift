@@ -259,6 +259,8 @@ struct PLTActionBar<Content: View>: View {
             // Le contenu s'efface sous les boutons au lieu de buter sur une barre.
             LinearGradient(stops: [Gradient.Stop(color: palette.background.opacity(0), location: 0), Gradient.Stop(color: palette.background, location: 0.3)],
                            startPoint: .top, endPoint: .bottom)
+                // Jusqu'au bord de l'écran : sinon le contenu réapparaît sous les boutons.
+                .ignoresSafeArea(.container, edges: .bottom)
                 .allowsHitTesting(false)
         }
         .background {

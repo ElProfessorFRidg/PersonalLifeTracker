@@ -360,6 +360,10 @@ struct StatsView: View {
                         }
                         Spacer(minLength: Theme.Spacing.s)
                         GrandChiffre(money.about(d.netCents), size: 30)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(palette.textTertiary)
+                            .accessibilityHidden(true)
                     }
                 }
             }
