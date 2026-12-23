@@ -51,8 +51,9 @@ struct PlanningWeekDay: Equatable, Identifiable {
 enum PlanningWeekLines {
     /// Toute la semaine, jour par jour (7 jours, vides compris). Un créneau fait n'apparaît qu'une fois, avec ses heures réelles.
     /// Les cours d'une même journée tiennent sur une ligne. `skipped` : clés de `PlannedWorkDismissals`.
+    /// `onlyWorkPlace` : ton seul lieu de taf, pour un créneau noté sans lieu.
     static func days(week: DateInterval, busy: [PlanningBusy], sessions: [SessionFact], visits: (UUID) -> [PlaceVisitObservation],
-                     skipped: Set<String>, conflictIDs: Set<UUID>, base: CalculationBase, now: Date, calendar: Calendar) -> [PlanningWeekDay] {
+                     skipped: Set<String>, conflictIDs: Set<UUID>, onlyWorkPlace: UUID? = nil, base: CalculationBase, now: Date, calendar: Calendar) -> [PlanningWeekDay] {
         var lines: [PlanningWeekLine] = sessions.filter { $0.start < week.end && ($0.end ?? now) > week.start }.map {
             line($0, sessions: sessions, busy: busy, visits: visits, base: base, now: now, calendar: calendar)
         }
@@ -65,7 +66,8 @@ enum PlanningWeekLines {
             if slot.activity == .education {
                 lessons.append(slot)
             } else {
-                lines.append(line(slot, visits: visits, skipped: skipped, conflictIDs: conflictIDs, now: now))
+                lines.append(line(slot, placeID: slot.placeID ?? (slot.activity == .work ? onlyWorkPlace : nil), visits: visits, skipped: skipped,
+                                  conflictIDs: conflictIDs, now: now))
             }
         }
         lines += classDays(lessons, calendar: calendar)
@@ -106,16 +108,16 @@ enum PlanningWeekLines {
         return abs(a.timeIntervalSince(b)) < 60
     }
 
-    private static func line(_ slot: PlanningBusy, visits: (UUID) -> [PlaceVisitObservation], skipped: Set<String>,
+    private static func line(_ slot: PlanningBusy, placeID: UUID?, visits: (UUID) -> [PlaceVisitObservation], skipped: Set<String>,
                              conflictIDs: Set<UUID>, now: Date) -> PlanningWeekLine {
         var state: PlanningWeekLine.State = .plain
         if slot.activity == .work && slot.end <= now {
             let key: String? = slot.shiftID.map { PlannedWorkDismissals.id(shift: $0, start: slot.start, end: slot.end) }
             state = key.map { skipped.contains($0) } ?? false ? .skipped : .missed
         }
-        let measured: DateInterval? = slot.end <= now ? slot.placeID.flatMap { seen(start: slot.start, end: slot.end, visits: visits($0)) } : nil
+        let measured: DateInterval? = slot.end <= now ? placeID.flatMap { seen(start: slot.start, end: slot.end, visits: visits($0)) } : nil
         return PlanningWeekLine(id: "p\(slot.shiftID?.uuidString ?? "\(slot.start.timeIntervalSince1970)")", activity: slot.activity,
-                                start: slot.start, end: slot.end, shiftID: slot.shiftID, placeID: slot.placeID,
+                                start: slot.start, end: slot.end, shiftID: slot.shiftID, placeID: placeID,
                                 titles: slot.activity == .work ? [] : [slot.title], state: state,
                                 minutes: Int(slot.end.timeIntervalSince(slot.start)) / 60, seen: measured,
                                 isConflict: slot.shiftID.map { conflictIDs.contains($0) } ?? false)

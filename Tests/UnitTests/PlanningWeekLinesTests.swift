@@ -97,6 +97,19 @@ final class PlanningWeekLinesTests: XCTestCase {
         XCTAssertTrue(list[4].lines[0].isConflict)
     }
 
+    /// Planning en photo, sans lieu : ton seul taf donne le nom et les heures vues.
+    func testShiftWithoutPlaceUsesTheOnlyWorkplace() {
+        let slot: PlanningBusy = PlanningBusy(shiftID: UUID(), start: at(17, 14), end: at(17, 18), activity: .work, title: "Taf")
+        let visit: PlaceVisitObservation = PlaceVisitObservation(arrival: at(17, 13, 50), departure: at(17, 18, 10), accuracy: 20)
+        func line(_ place: UUID?) -> PlanningWeekLine {
+            return PlanningWeekLines.days(week: week, busy: [slot], sessions: [], visits: { [shop] in $0 == shop ? [visit] : [] }, skipped: [],
+                                          conflictIDs: [], onlyWorkPlace: place, base: .exact, now: now, calendar: utc)[1].lines[0]
+        }
+        XCTAssertEqual(line(shop).placeID, shop)
+        XCTAssertEqual(line(shop).seen?.start, at(17, 13, 50))
+        XCTAssertNil(line(nil).seen)
+    }
+
     /// Une nuit commencée dimanche se lit le lundi.
     func testNightFromTheWeekBefore() {
         let night: SessionFact = SessionFact(start: at(15, 22), end: at(16, 6), placeID: shop)

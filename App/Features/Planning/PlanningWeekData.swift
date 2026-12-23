@@ -54,11 +54,13 @@ struct PlanningWeekData {
         self.pieces = PlanningWeekRules.pieces(weekStart: weekStart, busy: occupied, sessions: sessions,
                                                conflictIDs: Set(found.map { $0.shift.id }), now: now, calendar: calendar)
         let log: PlaceVisitLog? = weekStart <= now ? PlaceVisitLog() : nil
+        let workPlaces: [PlaceFact] = facts.places.filter { $0.type == .taf }
         let refused: Data = UserDefaults.standard.data(forKey: PlannedWorkDismissals.key) ?? Data()
         self.days = PlanningWeekLines.days(week: interval, busy: occupied, sessions: sessions,
                                            visits: { (id: UUID) -> [PlaceVisitObservation] in log?.visits(id) ?? [] },
                                            skipped: Set(PlannedWorkDismissals.decode(refused).keys),
-                                           conflictIDs: Set(found.map { $0.shift.id }), base: facts.base, now: now, calendar: calendar)
+                                           conflictIDs: Set(found.map { $0.shift.id }), onlyWorkPlace: workPlaces.count == 1 ? workPlaces[0].id : nil,
+                                           base: facts.base, now: now, calendar: calendar)
         self.totals = result
         // Mêmes heures attendues que Mon contrat, congés compris.
         if let target = ContractHoursInputs.target(facts: facts, week: interval, now: now, calendar: calendar) {
