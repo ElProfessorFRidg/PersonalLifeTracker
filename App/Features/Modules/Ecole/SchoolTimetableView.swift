@@ -27,6 +27,7 @@ struct SchoolTimetableView: View {
         } content: {
             if let text = message { ToolNote(text) }
             if needsLetter { alternanceSection }
+            if !hasCourses { otherSources }
             upcomingSection(next)
             weekSection
             if hasCourses {
@@ -34,18 +35,24 @@ struct SchoolTimetableView: View {
                     .buttonStyle(.pltSecondary)
             }
         } bar: {
-            DOAddButton(title: "Ajouter un cours") { addCourse() }
+            if hasCourses {
+                DOAddButton(title: "Ajouter un cours") { addCourse() }
+            } else {
+                NavigationLink { TimetablePhotoView() } label: { Label("Lire une photo", systemImage: "photo") }
+                    .buttonStyle(.pltPrimary)
+            }
         }
         .toolSettings {
             alternanceSection
+            if hasCourses {
+                NavigationLink("Lire une photo") { TimetablePhotoView() }
+                    .buttonStyle(.pltSecondary)
+            }
             NavigationLink("Calendrier de l'iPhone") { CalendarPlanningView() }
                 .buttonStyle(.pltSecondary)
-            Button("Importer un fichier .ics") { showFiles = true }
-                .buttonStyle(.pltSecondary)
-                .fileImporter(isPresented: $showFiles, allowedContentTypes: [UTType(filenameExtension: "ics") ?? UTType.data]) { result in
-                    importICS(result)
-                }
-            if let text = message { ToolNote(text) }
+        }
+        .fileImporter(isPresented: $showFiles, allowedContentTypes: [UTType(filenameExtension: "ics") ?? UTType.data]) { result in
+            importICS(result)
         }
         .sheet(item: $editing) { (draft: CourseDraft) in
             SchoolCourseSheet(draft: draft) { (course: SchoolCourse) in
@@ -58,6 +65,17 @@ struct SchoolTimetableView: View {
         ), titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { deletePending() }
             Button("Annuler", role: .cancel) { pendingDelete = nil }
+        }
+    }
+
+    private var otherSources: some View {
+        PLTListGroup {
+            PLTRow(symbol: "plus", title: "Ajouter un cours à la main", showsChevron: true) { addCourse() }
+            NavigationLink { CalendarPlanningView() } label: {
+                PLTRow(symbol: "calendar", title: "Calendrier de l'iPhone", showsChevron: true)
+            }
+            .buttonStyle(.plain)
+            PLTRow(symbol: "folder", title: "Fichier .ics", showsChevron: true, showsSeparator: false) { showFiles = true }
         }
     }
 
@@ -350,7 +368,7 @@ struct SchoolTimetableView: View {
 
 /// Reporte dans le planning les changements de la semaine type, quand des cours y ont déjà été mis.
 @MainActor
-private enum TimetableSync {
+enum TimetableSync {
     static func apply(store: SchoolTimetableStore, modules: ModuleStore, context: ModelContext,
                       _ mutate: (inout SchoolTimetable) -> Void) {
         let before: [CourseOccurrence] = occurrences(store, modules: modules)
@@ -384,14 +402,14 @@ private enum TimetableSync {
     }
 }
 
-private struct CourseDraft: Identifiable {
+struct CourseDraft: Identifiable {
     let id: UUID = UUID()
     let course: SchoolCourse
     let isNew: Bool
 }
 
 /// Saisie d'un cours de la semaine type : nouveau, copie ou modification.
-private struct SchoolCourseSheet: View {
+struct SchoolCourseSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Place.name) private var places: [Place]
 

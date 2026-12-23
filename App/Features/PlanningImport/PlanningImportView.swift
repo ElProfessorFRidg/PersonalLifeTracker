@@ -14,6 +14,7 @@ struct PlanningImportView: View {
     @AppStorage("plt.planning.profileNames") private var profileNames = ""
     @State private var model = PlanningImportModel()
     @State private var selectedPhotos: [PhotosPickerItem] = []
+    @State private var showsTimetable: Bool = false
     @State private var queue: [PlanningImportSource] = []
     @State private var isLoadingSource = false
     @State private var showsFiles = false
@@ -70,6 +71,12 @@ struct PlanningImportView: View {
             } catch {
                 failImage()
             }
+        }
+        .onChange(of: model.isTimetable) { (_: Bool, isTimetable: Bool) in
+            if isTimetable { showsTimetable = true }
+        }
+        .navigationDestination(isPresented: $showsTimetable) {
+            TimetablePhotoView(received: [model.image].compactMap { $0 })
         }
         .fullScreenCover(isPresented: $showsScanner) {
             DocumentScannerView { (pages: [UIImage]) in
@@ -339,6 +346,9 @@ struct PlanningImportView: View {
     /// Ce que la lecture a compris : ligne, semaine, alertes.
     @ViewBuilder
     private var readingCard: some View {
+        if model.isTimetable {
+            PLTBanner(kind: .info, title: "Emploi du temps reconnu", actionTitle: "Lire les cours", action: { showsTimetable = true })
+        }
         if let parse = model.parse {
             PLTCard {
                 if !parse.rowNames.isEmpty && parse.rowNames != [""] { rowMenu(parse.rowNames) }

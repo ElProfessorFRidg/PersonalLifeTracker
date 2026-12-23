@@ -19,6 +19,9 @@ struct OnboardingReadyStep: View {
 
     @State private var showsCalendar: Bool = false
     @State private var isCalendarLinked: Bool = false
+    @State private var showsTimetable: Bool = false
+
+    private var courseCount: Int { return SchoolTimetableStore.shared.timetable.courses.count }
 
     private var modulesText: String {
         let n: Int = OnboardingFlow.offeredEnabledCount(enabled: modules.enabledIDs)
@@ -41,6 +44,11 @@ struct OnboardingReadyStep: View {
                            value: isCalendarLinked ? "Relié" : "Facultatif", showsChevron: true, isValuePlaceholder: !isCalendarLinked,
                            action: { showsCalendar = true })
                 }
+                if modules.isActive("school_timetable") {
+                    PLTRow(symbol: "graduationcap.fill", tone: courseCount > 0 ? .accent : .neutral, title: "Emploi du temps",
+                           value: courseCount > 0 ? "\(courseCount) cours" : "En photo", showsChevron: true, isValuePlaceholder: courseCount == 0,
+                           action: { showsTimetable = true })
+                }
                 PLTRow(symbol: "bell.fill", tone: notificationsTone, title: "Notifications",
                        value: notificationsValue, showsChevron: true, showsSeparator: false, action: { goTo(.notifications) })
             }
@@ -54,6 +62,12 @@ struct OnboardingReadyStep: View {
             NavigationStack {
                 CalendarPlanningView()
                     .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Terminé") { showsCalendar = false } } }
+            }
+        }
+        .sheet(isPresented: $showsTimetable) {
+            NavigationStack {
+                SchoolTimetableView()
+                    .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Terminé") { showsTimetable = false } } }
             }
         }
         .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in

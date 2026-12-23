@@ -56,6 +56,8 @@ enum PlanningImportPhase: Equatable {
 final class PlanningImportModel {
     var phase: PlanningImportPhase = .idle
     var progress: Double = 0
+    /// Des matières et des jours : la photo est un emploi du temps, pas un planning de taf.
+    private(set) var isTimetable: Bool = false
     var image: UIImage? = nil
     private(set) var messageWeek: Date?
     private(set) var skippedMessageLines: [String] = []
@@ -97,6 +99,7 @@ final class PlanningImportModel {
         weekOffset = 0
         lineConfirmed = false
         progress = 0
+        isTimetable = false
         phase = .loading
         readTask = Task { [weak self] in
             guard let cgImage = ScheduleOCR.normalizedImage(image) else {
@@ -111,10 +114,11 @@ final class PlanningImportModel {
                 }
                 if Task.isCancelled { return }
                 guard let self else { return }
+                self.isTimetable = TimetablePhotoReader.looksLikeTimetable(found)
                 let initial = ScheduleReader.read(lines: found, options: self.orientationOptions)
                 // Capture d'app ou semaine d'une seule personne, déjà à l'endroit.
                 let isOwnSchedule: Bool = initial.rowNames == [""] && initial.shifts.count >= 2
-                if triesOtherOrientations && !isOwnSchedule && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
+                if triesOtherOrientations && !isOwnSchedule && !self.isTimetable && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
                     let orientations: [UIImage.Orientation] = [.left, .right]
                     var bestLines = found
                     var bestImage = image
