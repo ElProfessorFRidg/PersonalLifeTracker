@@ -46,6 +46,26 @@ final class PlanningWeekLinesTests: XCTestCase {
         XCTAssertEqual(list[3].lines[0].state, .plain)
     }
 
+    /// 8 h 05 à 11 h 58 comptées 8 h à 12 h : la durée n'est plus celle des heures écrites, la ligne le dit.
+    func testRecountedHoursAreFlagged() {
+        let rounded: SessionFact = SessionFact(start: at(16, 8, 5), end: at(16, 11, 58), chosenStart: at(16, 8), chosenEnd: at(16, 12), source: .gps, placeID: shop)
+        func monday(_ base: CalculationBase) -> PlanningWeekLine? {
+            return PlanningWeekLines.days(week: week, busy: [], sessions: [rounded], visits: { _ in [] }, skipped: [], conflictIDs: [],
+                                          base: base, now: now, calendar: utc)[0].lines.first
+        }
+        XCTAssertEqual(monday(.fullHours)?.minutes, 240)
+        XCTAssertEqual(monday(.fullHours)?.isRecounted, true)
+        XCTAssertEqual(monday(.exact)?.minutes, 233)
+        XCTAssertEqual(monday(.exact)?.isRecounted, false)
+        // Créneau à venir et cours isolé : leur durée est celle de leurs heures.
+        let plain: [PlanningWeekDay] = days([work(19, 14, 18), lesson(20, 8, 10, "Maths")])
+        XCTAssertEqual(plain.flatMap { $0.lines }.map { $0.isRecounted }, [false, false])
+        // Deux cours avec un trou : 3 h de cours entre 8 h et 14 h.
+        let split: [PlanningWeekDay] = days([lesson(20, 8, 10, "Maths"), lesson(20, 13, 14, "Anglais")])
+        XCTAssertEqual(split[4].lines.map { $0.minutes }, [180])
+        XCTAssertEqual(split[4].lines.map { $0.isRecounted }, [true])
+    }
+
     /// « Non » : la ligne reste, sans rien demander. Une session détectée attend ta réponse.
     func testSkippedAndToConfirm() {
         let slot: PlanningBusy = work(17, 14, 18)

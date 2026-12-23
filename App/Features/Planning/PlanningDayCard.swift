@@ -319,6 +319,12 @@ struct PlanningDayCard: View {
         return max(0, Int((item.end ?? data.now).timeIntervalSince(item.start)) / 60)
     }
 
+    /// Heures arrondies ou pause : la durée comptée n'est pas celle des heures écrites.
+    private func isRecounted(_ item: Item) -> Bool {
+        guard let end = item.end else { return false }
+        return Int(end.timeIntervalSince(item.start)) / 60 != minutes(item)
+    }
+
     private func line(_ item: Item, tag: String, isDone: Bool, detail: String? = nil) -> some View {
         let hours: String = item.end.map { PlanningSupport.range(start: item.start, end: $0) }
             ?? "Depuis \(Formatting.clock(item.start, calendar: calendar))"
@@ -346,7 +352,7 @@ struct PlanningDayCard: View {
                     }
                 }
                 if !stacked { Spacer(minLength: 0) }
-                Text(DonneesText.glued(Formatting.duration(minutes: minutes(item))))
+                Text(DonneesText.glued(Formatting.duration(minutes: minutes(item))) + (isRecounted(item) ? " comptées" : ""))
                     .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
             }

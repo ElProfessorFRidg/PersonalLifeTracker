@@ -195,6 +195,13 @@ struct PlanningWeekList: View {
         }
     }
 
+    /// « 4 h 00 comptées » quand ce n'est pas la durée des heures écrites au-dessus.
+    private func length(_ line: PlanningWeekLine) -> String {
+        let text: String = DonneesText.glued(Formatting.duration(minutes: line.minutes))
+        if !line.isRecounted { return text }
+        return line.sessionID == nil ? "\(text) de cours" : "\(text) comptées"
+    }
+
     /// Le créneau prévu reste le repère : cocher ne change pas l'heure en gras.
     private func headline(_ line: PlanningWeekLine) -> String {
         if let planned = line.planned { return PlanningSupport.range(start: planned.start, end: planned.end) }
@@ -234,7 +241,7 @@ struct PlanningWeekList: View {
                             .accessibilityLabel("Heures d'arrivée et de départ")
                     }
                 }
-                Text("\(title(line)), \(DonneesText.glued(Formatting.duration(minutes: line.minutes)))")
+                Text("\(title(line)), \(length(line))")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
                 if line.isDetected && line.planned != nil {

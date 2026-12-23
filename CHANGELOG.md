@@ -4,6 +4,7 @@
 - Planning : toute la semaine en liste sous la grille, avec heures, lieu et durée. « Fait » se coche d'un toucher, ou « Tout est fait » d'un coup, et un seul « Annuler » remet tout.
 - Planning : ton heure d'arrivée et de départ s'affichent quand la position t'a vu sur place, même si tu avais oublié de noter. Tu peux valider ces heures-là plutôt que celles du planning.
 - Planning : les heures sont écrites dans la grille. Fait en plein, prévu en clair, passé sans rien de noté en pointillé. Touche un jour pour ne voir que lui, touche-le encore pour revenir à la semaine.
+- Planning : quand tes heures sont arrondies ou qu'il y a une pause, la durée dit « 4 h 00 comptées », au lieu d'un total qui ne colle pas avec les heures écrites.
 - « J'y étais pas » : congé, malade, annulé ou remplacé, et le planning se met à jour. La question ne revient pas.
 - Taux : depuis la paie d'un mois, touche le taux. Le SMIC de ce mois-là se met en un toucher, pour ce mois seulement ou à partir de là. Les anciens SMIC sont connus depuis janvier 2022.
 - Taux : l'historique montre chaque période, le SMIC de l'époque et ce qui était en dessous. Quand le SMIC monte, un contrat au SMIC suit tout seul.

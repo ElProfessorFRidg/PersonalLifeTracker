@@ -39,6 +39,13 @@ struct PlanningWeekLine: Equatable, Identifiable {
 
     /// Attend une réponse : un toucher la compte comme faite.
     var isWaiting: Bool { return state == .missed || state == .toConfirm }
+
+    /// La durée n'est pas celle des heures affichées : heures arrondies, pause ou écart avec le planning.
+    var isRecounted: Bool {
+        guard state != .running, let end = end else { return false }
+        let shown: DateInterval = planned ?? DateInterval(start: start, end: max(start, end))
+        return Int(shown.duration) / 60 != minutes
+    }
 }
 
 struct PlanningWeekDay: Equatable, Identifiable {
