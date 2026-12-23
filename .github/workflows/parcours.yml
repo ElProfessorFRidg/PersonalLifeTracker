@@ -20,10 +20,10 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - { part: ecrans, tests: "testFirstLaunchAsksNothingByItself testEveryFeatureTurnsOnFromItsRow testMainScreens testMainScreensWithoutData" }
-          - { part: modules-a, tests: "testModulesA" }
-          - { part: modules-b, tests: "testModulesB" }
-          - { part: modules-c, tests: "testModulesC" }
+          - { part: ecrans, tests: "testFirstLaunchAsksNothingByItself testEveryFeatureTurnsOnFromItsRow testScreenAccueil testScreenPlanning testScreenLieux testScreenStats testScreenOutils testScreenReglages testScreenSessions testScreenSessionAjout testEmptyAccueil testEmptyPlanning testEmptyLieux testEmptyStats testEmptyOutils" }
+          - { part: modules-a, tests: "testModulesA1 testModulesA2 testModulesA3 testModulesA4 testModulesA5" }
+          - { part: modules-b, tests: "testModulesB1 testModulesB2 testModulesB3 testModulesB4 testModulesB5" }
+          - { part: modules-c, tests: "testModulesC1 testModulesC2 testModulesC3 testModulesC4 testModulesC5" }
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,6 +34,9 @@ jobs:
       - name: Run the robot
         run: |
           UDID=$(scripts/pick_simulator.sh)
+          # Un simulateur qui vient de démarrer rate des captures : on attend qu'il se calme.
+          xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 || true
+          sleep 60
           only=(); for t in ${{ matrix.tests }}; do only+=("-only-testing:UITests/ParcoursUITests/$t"); done
           rm -rf /tmp/parcours; mkdir -p /tmp/parcours build
           STATUS=0

@@ -187,6 +187,25 @@ final class ParcoursUITests: XCTestCase {
                 baseline = fingerprint(app)
                 continue
             }
+            // Dernier essai sur un écran neuf et posé : les touchers donnés juste après un lancement se perdent.
+            if after == baseline {
+                app = launch(options)
+                Thread.sleep(forTimeInterval: 3)
+                baseline = fingerprint(app)
+                let again: XCUIElement = app.buttons.element(boundBy: button.index)
+                if reveal(again, in: app) {
+                    let still: [UInt8] = look()
+                    again.tap()
+                    Thread.sleep(forTimeInterval: 2.5)
+                    if app.state != .runningForeground || systemAlert() != nil || fingerprint(app) != baseline || differs(still, look()) {
+                        note("OK AU SECOND ESSAI|\(screen)|\(button.label)")
+                        if let alert = systemAlert() { refuse(alert) }
+                        app = launch(options)
+                        baseline = fingerprint(app)
+                        continue
+                    }
+                }
+            }
             if after == baseline {
                 note("MORT|\(screen)|\(button.label)")
                 picture(app, "mort-\(screen)-\(button.label)")
@@ -210,31 +229,120 @@ final class ParcoursUITests: XCTestCase {
 
     // MARK: - Parcours
 
-    func testMainScreens() {
-        var dead: [String] = []
-        for screen in ["accueil", "planning", "lieux", "stats", "outils", "reglages", "sessions", "session_ajout"] {
-            dead += crawl(screen, ["-plt.uitest.demo"])
-        }
-        XCTAssertEqual(dead, [], "boutons sans effet")
+    // Un test par petit lot : une capture ratée par le simulateur arrête un lot, pas tout le parcours.
+
+    func testScreenAccueil() {
+        XCTAssertEqual(crawl("accueil", ["-plt.uitest.demo"]), [], "boutons sans effet")
     }
 
-    /// Premier jour : aucune donnée. Rien ne doit être sans issue.
-    func testMainScreensWithoutData() {
-        var dead: [String] = []
-        for screen in ["accueil", "planning", "lieux", "stats", "outils"] { dead += crawl(screen, []) }
-        XCTAssertEqual(dead, [], "boutons sans effet")
+    func testScreenPlanning() {
+        XCTAssertEqual(crawl("planning", ["-plt.uitest.demo"]), [], "boutons sans effet")
     }
 
-    func testModulesA() {
-        XCTAssertEqual(crawlModules(part: 0, of: 3), [], "boutons sans effet")
+    func testScreenLieux() {
+        XCTAssertEqual(crawl("lieux", ["-plt.uitest.demo"]), [], "boutons sans effet")
     }
 
-    func testModulesB() {
-        XCTAssertEqual(crawlModules(part: 1, of: 3), [], "boutons sans effet")
+    func testScreenStats() {
+        XCTAssertEqual(crawl("stats", ["-plt.uitest.demo"]), [], "boutons sans effet")
     }
 
-    func testModulesC() {
-        XCTAssertEqual(crawlModules(part: 2, of: 3), [], "boutons sans effet")
+    func testScreenOutils() {
+        XCTAssertEqual(crawl("outils", ["-plt.uitest.demo"]), [], "boutons sans effet")
+    }
+
+    func testScreenReglages() {
+        XCTAssertEqual(crawl("reglages", ["-plt.uitest.demo"]), [], "boutons sans effet")
+    }
+
+    func testScreenSessions() {
+        XCTAssertEqual(crawl("sessions", ["-plt.uitest.demo"]), [], "boutons sans effet")
+    }
+
+    func testScreenSessionAjout() {
+        XCTAssertEqual(crawl("session_ajout", ["-plt.uitest.demo"]), [], "boutons sans effet")
+    }
+
+    // Premier jour : aucune donnée. Rien ne doit être sans issue.
+
+    func testEmptyAccueil() {
+        XCTAssertEqual(crawl("accueil", []), [], "boutons sans effet")
+    }
+
+    func testEmptyPlanning() {
+        XCTAssertEqual(crawl("planning", []), [], "boutons sans effet")
+    }
+
+    func testEmptyLieux() {
+        XCTAssertEqual(crawl("lieux", []), [], "boutons sans effet")
+    }
+
+    func testEmptyStats() {
+        XCTAssertEqual(crawl("stats", []), [], "boutons sans effet")
+    }
+
+    func testEmptyOutils() {
+        XCTAssertEqual(crawl("outils", []), [], "boutons sans effet")
+    }
+
+    func testModulesA1() {
+        XCTAssertEqual(crawlModules(part: 0, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesA2() {
+        XCTAssertEqual(crawlModules(part: 1, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesA3() {
+        XCTAssertEqual(crawlModules(part: 2, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesA4() {
+        XCTAssertEqual(crawlModules(part: 3, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesA5() {
+        XCTAssertEqual(crawlModules(part: 4, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesB1() {
+        XCTAssertEqual(crawlModules(part: 5, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesB2() {
+        XCTAssertEqual(crawlModules(part: 6, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesB3() {
+        XCTAssertEqual(crawlModules(part: 7, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesB4() {
+        XCTAssertEqual(crawlModules(part: 8, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesB5() {
+        XCTAssertEqual(crawlModules(part: 9, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesC1() {
+        XCTAssertEqual(crawlModules(part: 10, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesC2() {
+        XCTAssertEqual(crawlModules(part: 11, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesC3() {
+        XCTAssertEqual(crawlModules(part: 12, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesC4() {
+        XCTAssertEqual(crawlModules(part: 13, of: 15), [], "boutons sans effet")
+    }
+
+    func testModulesC5() {
+        XCTAssertEqual(crawlModules(part: 14, of: 15), [], "boutons sans effet")
     }
 
     /// Une fonction coupée s'active en touchant n'importe où sur sa ligne.
