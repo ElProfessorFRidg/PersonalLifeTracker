@@ -12,9 +12,9 @@ enum ModuleReminderSync {
         await WakeAlarmService.sync(facts: facts, now: now, calendar: calendar)
         await LatePlanningReminderStore.sync(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled(MissedShiftReminder.moduleID) { await MissedShiftReminder.sync(facts: facts, now: now, calendar: calendar) }
-        if ModuleFlag.isEnabled("weekend_preview") { await weekend(now: now, calendar: calendar) }
+        if ModuleFlag.isEnabled("weekend_preview") { await weekend(facts: facts, now: now, calendar: calendar) }
         if ModuleFlag.isEnabled("recaps") { await recaps(now: now, calendar: calendar) }
-        if ModuleFlag.isEnabled("holiday_outlook") { await holidays(now: now, calendar: calendar) }
+        if ModuleFlag.isEnabled("holiday_outlook") { await holidays(facts: facts, now: now, calendar: calendar) }
     }
 
     private static func syncShortNight(facts: AppFacts, now: Date, calendar: Calendar) async {
@@ -36,17 +36,15 @@ enum ModuleReminderSync {
         await TravelReminderSync.run(facts: facts, shifts: shifts, known: [:], active: active)
     }
 
-    /// La veille du premier jour de ta fin de semaine, à l'heure choisie.
-    static func weekend(now: Date = Date(), calendar: Calendar = Calendar.current, defaults: UserDefaults = UserDefaults.standard) async {
+    /// La veille du premier jour de ta fin de semaine, et le dimanche pour la semaine qui vient, à l'heure choisie.
+    static func weekend(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current, defaults: UserDefaults = UserDefaults.standard) async {
         let raw: String = defaults.string(forKey: "plt.weekend_preview.days") ?? "67"
         let hour: Int = (defaults.object(forKey: "plt.weekend_preview.hour") as? Int) ?? 18
         let selected: Set<Int> = Set(raw.compactMap { $0.wholeNumberValue })
-        var list: [ModuleReminder] = []
-        let block: [Date] = BilansStats.nextBlock(selected: selected, from: now.addingTimeInterval(86_400), calendar: calendar)
-        if let first = block.first, let eve = calendar.date(byAdding: .day, value: -1, to: first),
-           let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: eve) {
-            list.append(ModuleReminder(key: "eve", date: date, title: "Ta fin de semaine", body: "Regarde ce qui t'attend."))
-        }
+        let isWeekOn: Bool = (defaults.object(forKey: "plt.weekend_preview.week") as? Bool) ?? true
+        let full: AppFacts = facts.withClassDays(from: now, days: 16, calendar: calendar)
+        let list: [ModuleReminder] = [WeekAheadRules.weekend(facts: full, selected: selected, hour: hour, now: now, calendar: calendar),
+                                      isWeekOn ? WeekAheadRules.week(facts: full, hour: hour, now: now, calendar: calendar) : nil].compactMap { $0 }
         await ModuleReminderScheduler.replace(moduleID: "weekend_preview", with: list, now: now, calendar: calendar)
     }
 
@@ -65,14 +63,14 @@ enum ModuleReminderSync {
     }
 
     /// Trois jours avant chaque férié, à midi.
-    static func holidays(now: Date = Date(), calendar: Calendar = Calendar.current) async {
+    static func holidays(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
         let year: Int = calendar.component(.year, from: now)
         let all: [BLHoliday] = BilansStats.holidays(year: year, calendar: calendar) + BilansStats.holidays(year: year + 1, calendar: calendar)
         let list: [ModuleReminder] = all.compactMap { (h: BLHoliday) -> ModuleReminder? in
             guard let eve = calendar.date(byAdding: .day, value: -3, to: h.date),
                   let date = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: eve) else { return nil }
             return ModuleReminder(key: "\(Int(h.date.timeIntervalSince1970))", date: date, title: "Férié bientôt : \(h.name)",
-                                  body: "Vérifie ton planning.")
+                                  body: WeekAheadRules.holiday(h.date, facts: facts, calendar: calendar))
         }
         await ModuleReminderScheduler.replace(moduleID: "holiday_outlook", with: list, now: now, calendar: calendar)
     }

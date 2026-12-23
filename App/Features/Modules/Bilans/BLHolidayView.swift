@@ -6,8 +6,8 @@ struct BLHolidayView: View {
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts)
+                .onAppear { schedule(facts) }
         }
-        .onAppear { schedule() }
     }
 
     @ViewBuilder
@@ -24,7 +24,7 @@ struct BLHolidayView: View {
             ReponseHero(label: next?.name ?? "Prochain férié", value: next.map { countdown($0.date, today: today) } ?? "Aucun",
                         note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
         }, content: {
-            NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", onGranted: { schedule() })
+            NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", onGranted: { schedule(facts) })
             if !coming.isEmpty {
                 PLTSectionHeader(title: String(year))
                 group(coming, facts)
@@ -94,7 +94,7 @@ struct BLHolidayView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    private func schedule() {
-        Task { await ModuleReminderSync.holidays() }
+    private func schedule(_ facts: AppFacts) {
+        Task { await ModuleReminderSync.holidays(facts: facts) }
     }
 }

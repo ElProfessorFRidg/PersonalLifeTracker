@@ -47,6 +47,7 @@
 - Demande-moi : « je me lève à quelle heure demain ? », « je pars à quelle heure ? », taf et cours additionnés, et juste l'heure demandée au lieu du créneau entier.
 - L'Accueil propose une fonction quand elle servirait : réveil si tu commences tôt, départ, nuit courte, pauses, congé qui arrive… Un appui l'allume, « Non » et elle n'est plus proposée.
 - Mode vacances : les dates viennent de ton congé noté ou des vacances scolaires.
+- Fin de semaine et jours fériés : le rappel dit ce qui est prévu, au lieu de « viens voir ». Le dimanche, il résume ta semaine, taf et cours.
 - Prêt à partir : congé posé, période bloquée et pause programmée se cochent tout seuls, la date de départ vient de ton congé.
 - Vrai taux horaire : le trajet compte même sans rien saisir, estimé entre Maison et ton taf.
 - Coût du trajet : distance et durée estimées d'après tes lieux, en grisé.

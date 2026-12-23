@@ -5,14 +5,16 @@ struct BLWeekendView: View {
     /// Indices des jours (1 lundi ... 7 dimanche) collés en une chaîne.
     @AppStorage("plt.weekend_preview.days") private var daysRaw: String = "67"
     @AppStorage("plt.weekend_preview.hour") private var hour: Int = 18
+    @AppStorage("plt.weekend_preview.week") private var showsWeek: Bool = true
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts)
+                .onChange(of: daysRaw) { _, _ in schedule(facts) }
+                .onChange(of: hour) { _, _ in schedule(facts) }
+                .onChange(of: showsWeek) { _, _ in schedule(facts) }
+                .onAppear { schedule(facts) }
         }
-        .onChange(of: daysRaw) { _, _ in schedule() }
-        .onChange(of: hour) { _, _ in schedule() }
-        .onAppear { schedule() }
     }
 
     private var selected: Set<Int> {
@@ -28,7 +30,7 @@ struct BLWeekendView: View {
             ReponseHero(label: "Prévu", value: planned == 0 ? "Rien" : Formatting.duration(minutes: planned),
                         note: remaining(facts))
         }, content: {
-            NotificationAccessBanner(onGranted: { schedule() })
+            NotificationAccessBanner(onGranted: { schedule(facts) })
             if block.isEmpty {
                 CTEmpty(symbol: "calendar", title: "Aucun jour choisi", actionTitle: "Choisir samedi et dimanche",
                         action: { daysRaw = "67" })
@@ -85,6 +87,8 @@ struct BLWeekendView: View {
                 }
             }
             PLTStepperRow("Rappel la veille", valueText: "\(hour) h", value: $hour, in: 8...21)
+            Toggle("Ma semaine, le dimanche", isOn: $showsWeek)
+                .frame(minHeight: 44)
         }
     }
 
@@ -110,7 +114,7 @@ struct BLWeekendView: View {
         daysRaw = set.sorted().map(String.init).joined()
     }
 
-    private func schedule() {
-        Task { await ModuleReminderSync.weekend() }
+    private func schedule(_ facts: AppFacts) {
+        Task { await ModuleReminderSync.weekend(facts: facts) }
     }
 }
