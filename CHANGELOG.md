@@ -60,6 +60,7 @@
 - Import de planning : week-end seul (deux jours), créneaux en rangées avec les prénoms dans les cases, noms en colonnes, « Début » et « Fin » dans deux colonnes, mois entier.
 - Codes d'horaires (« M », « S1 », « Matin ») : lus dans la légende, sinon tu donnes leurs heures une fois et l'app les retient.
 - Fichier de toute l'équipe sans nom reconnu : « Tu es qui ? », jamais les heures d'un collègue. « 8,5-12 » et « 13.30-20 » sont lus juste.
+- Contrat en photo : CDD courts, missions d'intérim, apprentissage et contrats étudiants reconnus ; taux, essai et convention lus même écrits autrement.
 
 ## 0.2.0
 - Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.

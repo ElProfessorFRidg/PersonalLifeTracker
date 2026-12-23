@@ -123,8 +123,14 @@ struct PremierContratSheet: View {
         if let rate = found.hourlyRate { rateText = EmploiFormat.plain(rate) }
         if let weekly = found.weeklyHours { hoursText = EmploiFormat.plain(weekly) }
         trialEnd = found.trialEnd
-        idcc = found.idcc
+        idcc = found.idcc ?? found.convention.flatMap { ConventionCatalog.named($0, in: ConventionCatalog.bundled.packs) }?.idcc.flatMap { Int($0) }
         slipNote = found.hasValues ? "Lu sur le contrat, à vérifier." : "Rien de lisible sur ces pages."
+    }
+
+    /// Convention lue sur le contrat, montrée avant d'être enregistrée.
+    private var readConvention: ConventionPack? {
+        guard let code = idcc, (known?.conventionID).map({ $0.isEmpty }) ?? true else { return nil }
+        return ConventionCatalog.bundled.packs.first { $0.idcc.flatMap { Int($0) } == code }
     }
 
     private var employerCard: some View {
@@ -137,6 +143,11 @@ struct PremierContratSheet: View {
                 ForEach(ContractKind.allCases, id: \.self) { (k: ContractKind) in
                     Text(k.title).tag(k)
                 }
+            }
+            if let pack = readConvention {
+                LabeledContent("Convention", value: pack.name)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
             }
         }
     }

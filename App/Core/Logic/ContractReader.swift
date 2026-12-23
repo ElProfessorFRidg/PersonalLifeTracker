@@ -12,11 +12,15 @@ struct ContractReading: Equatable {
     /// Fin de la période d'essai quand le contrat donne sa durée et son début.
     var trialEnd: Date? = nil
     var idcc: Int? = nil
+    /// Nom de la convention collective quand son numéro n'est pas écrit.
+    var convention: String? = nil
     /// Points de `ContratDocs.checklist` dont le contrat parle.
     var present: Set<String> = []
+    /// « Contrat de travail », « Contrat de mission »… écrit en tête.
+    var hasTitle: Bool = false
 
     /// Assez de signes pour dire que c'est bien un contrat, et pas une affiche ou une fiche de paie.
-    var isContract: Bool { return present.count >= 4 && (start != nil || weeklyHours != nil || hourlyRate != nil) }
+    var isContract: Bool { return present.count >= (hasTitle ? 2 : 4) && (start != nil || weeklyHours != nil || hourlyRate != nil) }
 
     var hasValues: Bool { return hourlyRate != nil || weeklyHours != nil || start != nil || end != nil }
 }
@@ -39,14 +43,26 @@ enum ContractReader {
         result.weeklyHours = weekly(text) ?? monthly.flatMap { (hours: Double) -> Double? in weekly(fromMonth: hours) }
         let base: Double? = monthly ?? result.weeklyHours.map { (hours: Double) -> Double in hours * 52 / 12 }
         result.hourlyRate = rate(text, monthlyHours: base)
-        result.trialDays = trialDays(text)
-        if let start = result.start, let trial = trial(text) {
+        let trial: (count: Int, unit: Calendar.Component)? = self.trial(text) ?? weeklyTrial(text, start: result.start, end: result.end, calendar: calendar)
+        result.trialDays = trial.map { $0.unit == .month ? $0.count * 30 : $0.count }
+        if let start = result.start, let trial = trial {
             // « Un mois » se compte de date à date : du 1er septembre au 30 septembre.
             result.trialEnd = calendar.date(byAdding: trial.unit, value: trial.count, to: start).flatMap { calendar.date(byAdding: .day, value: -1, to: $0) }
         }
         result.idcc = number(text, "idcc ?(?:n[°o]? ?)?:? ?(\\d{1,4})\\b").map { Int($0) }
+        if result.idcc == nil { result.convention = convention(raw) }
         result.present = present(text, result)
+        result.hasTitle = position(text, title).map { $0 < 400 } ?? false
         return result
+    }
+
+    private static let title: String = "contrat (?:de travail|de mission|d.apprentissage|de professionnalisation|d.interim|etudiant|saisonnier|a duree|cdd|cdi|d.engagement)|convention de stage"
+
+    /// « Convention collective nationale de la boulangerie-pâtisserie » : la suite, jusqu'à la fin de la phrase.
+    private static func convention(_ raw: String) -> String? {
+        let pattern: String = "[Cc][Oo][Nn][Vv][Ee][Nn][Tt][Ii][Oo][Nn]\\s+[Cc][Oo][Ll][Ll][Ee][Cc][Tt][Ii][Vv][Ee](?:\\s+[Nn]ationale)?(?:\\s+(?:applicable|étendue))?\\s*:?\\s*(?:de la |de l.|du |des |de |d.)?([^.;:(\\n]{4,90})"
+        guard let name = groups(pattern, raw)?[1].trimmingCharacters(in: CharacterSet(charactersIn: " ,-«»\"")), name.count >= 4 else { return nil }
+        return name
     }
 
     // MARK: Type et employeur
@@ -69,14 +85,17 @@ enum ContractReader {
 
     /// « La société SUPERETTE DU CANAL, SAS au capital de… »
     private static func employer(_ raw: String) -> String? {
-        let pattern: String = "(?:[Ll]a [Ss]oci[ée]t[ée]|[Ll].[Ee]ntreprise|[Ll].[Aa]ssociation|[Ee]mployeur ?:|[Rr]aison sociale ?:|LA SOCI[EÉ]T[EÉ]|L.ENTREPRISE)\\s*(?:[Dd][ée]nomm[ée]e\\s*)?:?\\s*[«\"]?\\s*((?:[A-ZÀ-Ý0-9][\\w&'’.\\-]*)(?: (?:(?:de|du|des|la|le|les|et|d'|&)\\b ?)*[A-ZÀ-Ý0-9][\\w&'’.\\-]*){0,5})"
+        let pattern: String = "(?:[Ll]a [Ss]oci[ée]t[ée]|[Ll].[Ee]ntreprise|[Ll].[Aa]ssociation|[Ee]mployeur ?:|[Ee]ntreprise de travail temporaire ?:|[Ee]ntreprise ?:|[ÉE]tablissement ?:|E[Nn][Tt][Rr][Ee] ?:?\\s+(?=(?:SAS|SARL|SASU|EURL|SNC|SA) )|[Rr]aison sociale ?:|LA SOCI[EÉ]T[EÉ]|L.ENTREPRISE)\\s*(?:[Dd][ée]nomm[ée]e\\s*)?:?\\s*[«\"]?\\s*((?:[A-ZÀ-Ý0-9][\\w&'’.\\-]*)(?: (?:(?:de|du|des|la|le|les|et|d'|&)\\b ?)*[A-ZÀ-Ý0-9][\\w&'’.\\-]*){0,5})"
         guard let name = groups(pattern, raw)?[1].trimmingCharacters(in: CharacterSet(charactersIn: " .,-")) else { return nil }
         // « La Société SAS » : la forme juridique n'est pas un nom.
         let legal: Set<String> = ["SAS", "SARL", "SA", "SASU", "EURL", "SNC"]
         let kept: [Substring] = name.split(separator: " ").filter { !legal.contains(String($0).uppercased()) }
         let clean: String = kept.joined(separator: " ")
         guard clean.count >= 2 else { return nil }
-        return clean == clean.uppercased() ? clean.capitalized : clean
+        if clean != clean.uppercased() { return clean }
+        let small: Set<String> = ["De", "Du", "Des", "La", "Le", "Les", "Et", "Aux", "Au"]
+        return clean.capitalized.split(separator: " ").enumerated().map { $0.offset > 0 && small.contains(String($0.element)) ? $0.element.lowercased() : String($0.element) }
+            .joined(separator: " ")
     }
 
     // MARK: Dates
@@ -90,8 +109,8 @@ enum ContractReader {
         if let m = groups("\\bdu " + day + ",?(?: inclus)? (?:au|jusqu.au) " + day, text) {
             return (date(Array(m[1...4]), calendar), date(Array(m[5...8]), calendar))
         }
-        let before: String = "(?:a compter du|a partir du|prend(?:ra)? effet (?:le|au|a compter du)|debut(?:era|e)?(?: du contrat)? ?(?:le|:)|date d.embauche ?:?|date de debut ?:?|entree en fonctions? ?(?:le|:)?|embauchee?(?: a compter)? (?:du|le)|engagee?(?: a compter)? (?:du|le)) ?"
-        let after: String = "(?:jusqu.au|prend(?:ra)? fin le|se termin(?:e|era) le|date de fin ?:?|terme (?:le|du contrat ?:?|fixe au)|echeance ?(?:le|:)|au plus tard le) ?"
+        let before: String = "(?:a compter du|a partir du|prend(?:ra)? effet (?:le|au|a compter du)|debut(?:era|e)?(?: du contrat)? ?(?:le|:)|date d.embauche ?:?|date de debut(?: [a-z' ]{1,50})? ?:?|debut du contrat ?:?|entree en fonctions? ?(?:le|:)?|embauchee?(?: a compter)? (?:du|le)|engagee?(?: a compter)? (?:du|le)) ?"
+        let after: String = "(?:jusqu.au|prend(?:ra)? fin le|se termin(?:e|era) le|date de fin(?: [a-z' ]{1,60})? ?:?|fin du contrat ?:?|terme (?:le|du contrat ?:?|fixe au)|echeance ?(?:le|:)|au plus tard le) ?"
         return (groups(before + day, text).flatMap { date(Array($0[1...4]), calendar) }, groups(after + day, text).flatMap { date(Array($0[1...4]), calendar) })
     }
 
@@ -147,6 +166,7 @@ enum ContractReader {
         let money: String = "(?<![\\d,.])(\\d{1,2}[,.]\\d{2,4}) ?(?:€|euros?|eur)"
         let patterns: [String] = [
             "taux(?: horaire)?(?: brut)?[^.\\d]{0,40}" + money,
+            "(?:remuneration|salaire)[^.\\d]{0,40}horaire[^.\\d]{0,40}" + money,
             money + " ?(?:bruts?)? ?(?:de l.heure|par heure|/ ?h(?:eure)?\\b|l.heure|horaires?)(?: bruts?)?"
         ]
         for pattern in patterns {
@@ -165,15 +185,25 @@ enum ContractReader {
     private static let counts: [String: Int] = ["un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "dix": 10, "quinze": 15]
 
     private static func trial(_ text: String) -> (count: Int, unit: Calendar.Component)? {
-        guard let m = groups("(?:periode|temps) d.essai[^.]{0,60}?\\b(\\d{1,3}|" + counts.keys.sorted(by: >).joined(separator: "|") + ")(?: \\(\\w+\\))? (jours?|semaines?|mois)\\b", text),
+        // « 1 jour par semaine, soit 2 jours » : c'est le total qui compte.
+        if let m = groups("essai[^.]{0,80}?\\bjours? par semaine[^.]{0,60}?\\bsoit (\\d{1,2}) jours?\\b", text), let count = Int(m[1]) { return (count, .day) }
+        if position(text, "essai[^.]{0,80}?\\bjours? (?:ouvres? |calendaires? |travailles? )?par semaine") != nil { return nil }
+        guard let m = groups("(?:(?:periode|temps) d.essai|\\bessai ?:)[^.]{0,60}?\\b(\\d{1,3}|" + counts.keys.sorted(by: >).joined(separator: "|") + ")(?: \\(\\w+\\))? (jours?|semaines?|mois)\\b", text),
               let count = Int(m[1]) ?? counts[m[1]], count > 0 else { return nil }
         if m[2].hasPrefix("j") { return count <= 120 ? (count, .day) : nil }
         if m[2].hasPrefix("s") { return count <= 16 ? (count * 7, .day) : nil }
         return count <= 8 ? (count, .month) : nil
     }
 
-    private static func trialDays(_ text: String) -> Int? {
-        return trial(text).map { $0.unit == .month ? $0.count * 30 : $0.count }
+    /// CDD, « un jour par semaine » : compté sur la durée du contrat, au plus deux semaines jusqu'à six mois, un mois au-delà
+    /// (Code du travail, article L1242-10).
+    private static func weeklyTrial(_ text: String, start: Date?, end: Date?, calendar: Calendar) -> (count: Int, unit: Calendar.Component)? {
+        guard position(text, "essai[^.]{0,80}?\\bjours? (?:ouvres? |calendaires? |travailles? )?par semaine") != nil, let start = start, let end = end,
+              let days = calendar.dateComponents([.day], from: start, to: end).day, days >= 6,
+              let limit = calendar.date(byAdding: .month, value: 6, to: start) else { return nil }
+        let weeks: Int = (days + 1) / 7
+        if end >= limit { return weeks >= 30 ? (1, .month) : (weeks, .day) }
+        return (min(weeks, 14), .day)
     }
 
     // MARK: Points présents

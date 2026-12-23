@@ -24,7 +24,7 @@ final class ContractReaderTests: XCTestCase {
         Convention collective du commerce de détail alimentaire, IDCC n° 2216. Préavis selon la convention.
         """, calendar: calendar)
         XCTAssertEqual(r.kind, .cdi)
-        XCTAssertEqual(r.employer, "Superette Du Canal")
+        XCTAssertEqual(r.employer, "Superette du Canal")
         XCTAssertEqual(r.start, day(2026, 9, 1))
         XCTAssertNil(r.end)
         XCTAssertEqual(r.weeklyHours, 12)
@@ -98,5 +98,46 @@ final class ContractReaderTests: XCTestCase {
         // Une fiche de paie n'est pas un contrat.
         let slip: ContractReading = ContractReader.read(text: "BULLETIN DE PAIE Période du 01/11/2026 au 30/11/2026 Salaire de base 52,00 12,31 640,12 Net payé 505,00", calendar: calendar)
         XCTAssertFalse(slip.isContract)
+    }
+
+    private func read(_ text: String) -> ContractReading { return ContractReader.read(text: text, calendar: calendar) }
+
+    func testShortBakeryContract() {
+        let c = read("""
+        CONTRAT DE TRAVAIL À DURÉE DÉTERMINÉE
+        La société BOULANGERIE DES HALLES, SARL au capital de 8 000 €
+        Il prend effet le lundi 4 janvier 2027 à 8 heures.
+        Période d'essai : 1 jour par semaine, soit 2 jours.
+        La durée du travail est fixée à 12 heures par semaine.
+        Le salarié percevra une rémunération brute horaire de 12,31 euros.
+        Convention collective nationale de la boulangerie-pâtisserie (IDCC 843)
+        """)
+        XCTAssertTrue(c.isContract)
+        XCTAssertEqual(c.employer, "Boulangerie des Halles")
+        XCTAssertEqual(c.hourlyRate, 12.31)
+        XCTAssertEqual(c.trialDays, 2)
+        XCTAssertEqual(c.idcc, 843)
+    }
+
+    func testAgencyAndApprenticeshipContracts() {
+        let mission = read("CONTRAT DE MISSION TEMPORAIRE\nEntreprise de travail temporaire : INTERIM PLUS\nEntreprise utilisatrice : LOGISTIQUE OUEST\nMission du 05/01/2027 au 16/01/2027\nDurée hebdomadaire : 35 heures\nSalaire de référence : 12,50 € brut / heure\nPériode d'essai : 2 jours")
+        XCTAssertTrue(mission.isContract)
+        XCTAssertEqual(mission.employer, "Interim Plus")
+        let learning = read("CONTRAT D'APPRENTISSAGE\nL'employeur : GARAGE MARTIN\nDate de début d'exécution du contrat : 01/09/2026\nDate de fin du contrat ou de la période d'apprentissage : 31/08/2028\nDurée hebdomadaire du travail : 35 heures 00 minutes\nConvention collective IDCC 1090")
+        XCTAssertTrue(learning.isContract)
+        XCTAssertEqual(learning.start, makeDate(calendar, 2026, 9, 1, 0, 0))
+        XCTAssertEqual(learning.end, makeDate(calendar, 2028, 8, 31, 0, 0))
+    }
+
+    func testTrialCountedByTheWeek() {
+        let base = "CONTRAT DE TRAVAIL À DURÉE DÉTERMINÉE\nDu 04/01/2027 au 14/02/2027\nDurée hebdomadaire : 10 heures\n"
+        XCTAssertEqual(read(base + "La période d'essai est calculée à raison d'un jour par semaine.").trialDays, 6)
+        XCTAssertEqual(read("CONTRAT DE TRAVAIL CDI\nA compter du 15.09.2026\nEssai : 1 mois").trialDays, 30)
+    }
+
+    func testConventionWrittenInWords() {
+        XCTAssertEqual(read("Convention collective nationale de la restauration rapide.").convention, "restauration rapide")
+        XCTAssertEqual(read("Convention collective du commerce de détail et de gros à prédominance alimentaire").convention,
+                       "commerce de détail et de gros à prédominance alimentaire")
     }
 }

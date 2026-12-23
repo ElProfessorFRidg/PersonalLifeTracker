@@ -272,6 +272,20 @@ final class ConventionPackTests: XCTestCase {
                 validPack(id: "custom", name: "Personnalisée", idcc: nil, keywords: ["perso"])]
     }
 
+    /// Le contrat écrit la convention en toutes lettres : la plus précise, jamais une au hasard.
+    func testFindsTheConventionNamedInAContract() {
+        let packs: [ConventionPack] = [
+            validPack(id: "idcc-2216", name: "Commerce de détail et de gros à prédominance alimentaire", idcc: "2216", keywords: []),
+            validPack(id: "idcc-1517", name: "Commerce de détail non alimentaire", idcc: "1517", keywords: []),
+            validPack(id: "idcc-573", name: "Commerce de gros", idcc: "573", keywords: []),
+            validPack(id: "idcc-1501", name: "Restauration rapide", idcc: "1501", keywords: [])
+        ]
+        XCTAssertEqual(ConventionCatalog.named("commerce de détail et de gros à prédominance alimentaire", in: packs)?.id, "idcc-2216")
+        XCTAssertEqual(ConventionCatalog.named("commerces de détail non alimentaires", in: packs)?.id, "idcc-1517")
+        XCTAssertEqual(ConventionCatalog.named("la restauration rapide", in: packs)?.id, "idcc-1501")
+        XCTAssertNil(ConventionCatalog.named("boulangerie-pâtisserie", in: packs))
+    }
+
     func testSearchIgnoresAccentsAndCase() {
         XCTAssertEqual(ConventionCatalog.search("SUPERMARCHE", in: catalog()).map { (p: ConventionPack) -> String in p.id }, ["idcc-2216"])
         XCTAssertEqual(ConventionCatalog.search("supermarché", in: catalog()).map { (p: ConventionPack) -> String in p.id }, ["idcc-2216"])

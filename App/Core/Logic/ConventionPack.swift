@@ -509,6 +509,20 @@ enum ConventionCatalog {
         return previous[y.count]
     }
 
+    /// Convention citée en toutes lettres dans un contrat : tous les mots de son nom y sont. La plus précise gagne, rien si deux se valent.
+    static func named(_ text: String, in packs: [ConventionPack]) -> ConventionPack? {
+        func stems(_ value: String) -> Set<String> {
+            return Set(words(value).filter { $0.count >= 3 && !["des", "les", "aux", "par", "sur", "jusqu"].contains($0) }.map { $0.hasSuffix("s") ? String($0.dropLast()) : $0 })
+        }
+        let written: Set<String> = stems(text)
+        let found: [(pack: ConventionPack, count: Int)] = packs.filter { $0.idcc != nil }.compactMap { (pack: ConventionPack) -> (pack: ConventionPack, count: Int)? in
+            let name: Set<String> = stems(pack.name)
+            return name.count >= 2 && name.isSubset(of: written) ? (pack, name.count) : nil
+        }.sorted { $0.count > $1.count }
+        guard let best = found.first else { return nil }
+        return found.count > 1 && found[1].count == best.count ? nil : best.pack
+    }
+
     private static func tokenMatches(_ token: String, haystack: String, haystackWords: [String], idcc: String?) -> Bool {
         var allDigits: Bool = !token.isEmpty
         for ch in token where !(ch.isASCII && ch.isNumber) { allDigits = false }
