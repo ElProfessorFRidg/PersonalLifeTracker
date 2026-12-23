@@ -47,6 +47,8 @@
 - Demande-moi : « je me lève à quelle heure demain ? », « je pars à quelle heure ? », taf et cours additionnés, et juste l'heure demandée au lieu du créneau entier.
 - L'Accueil propose une fonction quand elle servirait : réveil si tu commences tôt, départ, nuit courte, pauses, congé qui arrive… Un appui l'allume, « Non » et elle n'est plus proposée.
 - Mode vacances : les dates viennent de ton congé noté ou des vacances scolaires.
+- Prêt à partir : congé posé, période bloquée et pause programmée se cochent tout seuls, la date de départ vient de ton congé.
+- Vrai taux horaire : le trajet compte même sans rien saisir, estimé entre Maison et ton taf.
 - Coût du trajet : distance et durée estimées d'après tes lieux, en grisé.
 - Demande de dernière minute : « dispo 2main 18h 22h ? » ou une conversation WhatsApp collée se comprennent, jour et heures remplis.
 - Demande-moi comprend beaucoup plus de questions : ce qu'il te reste cette semaine, la semaine prochaine, « je bosse à Noël ? », « je suis libre samedi ? », ta moyenne, ton taux, tes heures au-dessus du contrat, la date de paie, et combien tu vas gagner avec ton planning, en net.

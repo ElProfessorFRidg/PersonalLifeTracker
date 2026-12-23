@@ -217,6 +217,24 @@ enum QuoPrepRules {
         }
     }
 
+    /// Prochain départ connu : le premier jour du prochain congé noté, dans les trois mois.
+    static func nextLeave(_ leaves: [LeaveFact], now: Date, calendar: Calendar) -> LeaveFact? {
+        let today: Date = calendar.startOfDay(for: now)
+        let horizon: Date = calendar.date(byAdding: .day, value: 90, to: today) ?? today
+        return leaves.filter { $0.kind != "sick" && $0.startDay >= today && $0.startDay <= horizon }.min { $0.startDay < $1.startDay }
+    }
+
+    /// Étapes déjà faites dans l'app : cochées sans qu'on y touche.
+    static func alreadyDone(leave: LeaveFact?, pause: VacationPause?, blockedDays: [DateInterval], now: Date) -> Set<String> {
+        var done: Set<String> = []
+        if let leave = leave {
+            done.insert("leave")
+            if blockedDays.contains(where: { $0.start <= leave.endDay && $0.end >= leave.startDay }) { done.insert("blocked") }
+        }
+        if let pause = pause, !pause.isOver(now) { done.insert("vacation") }
+        return done
+    }
+
     static func remaining(_ data: QuoPrepData, active: Set<String>) -> Int {
         return steps(active: active).filter { !data.done.contains($0.id) }.count
     }

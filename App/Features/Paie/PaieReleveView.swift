@@ -120,7 +120,7 @@ struct PaieReleveView: View {
         return NavigationLink {
             PlanningJourView(day: d.day)
         } label: {
-            PLTRow(title: Formatting.dayTitle(d.day, calendar: calendar),
+            PLTRow(title: DonneesText.capitalized(DonneesText.dayTitle(d.day, calendar: calendar)),
                    subtitle: subtitle,
                    value: Formatting.duration(seconds: d.totalSeconds),
                    showsChevron: true,

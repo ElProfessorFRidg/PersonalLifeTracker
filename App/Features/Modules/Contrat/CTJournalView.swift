@@ -51,13 +51,14 @@ struct CTJournalView: View {
 
     private func detail(_ e: CTJournalEntry, _ facts: AppFacts) -> String {
         let day: String = PaieFormat.longDate(e.date, calendar: Calendar.current)
-        let head: String = "\(day) · \(e.kind)\(employerName(e.employerID, facts))"
+        // « Début : Magasin » dit déjà le contrat et l'employeur.
+        let employer: String = employerName(e.employerID, facts)
+        let head: String = [day, e.kind == "Contrat" ? "" : e.kind, e.title.contains(employer) ? "" : employer].filter { !$0.isEmpty }.joined(separator: " · ")
         return e.note.isEmpty ? head : "\(head)\n\(e.note)"
     }
 
     private func employerName(_ id: UUID?, _ facts: AppFacts) -> String {
-        guard let found = facts.employers.first(where: { $0.id == id }) else { return "" }
-        return " · \(found.name)"
+        return facts.employers.first(where: { $0.id == id })?.name ?? ""
     }
 
     private func form(_ facts: AppFacts) -> some View {

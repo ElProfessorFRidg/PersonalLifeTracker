@@ -41,7 +41,7 @@ struct NotesView: View {
             } else {
                 ForEach(groups, id: \.day) { (group: DayNoteGroup) in
                     VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        PLTSectionHeader(title: DonneesText.dayTitle(group.day, calendar: calendar))
+                        PLTSectionHeader(title: DonneesText.capitalized(DonneesText.dayTitle(group.day, calendar: calendar)))
                         PLTListGroup {
                             ForEach(Array(group.notes.enumerated()), id: \.element.id) { item in
                                 PLTRow(title: item.element.text,

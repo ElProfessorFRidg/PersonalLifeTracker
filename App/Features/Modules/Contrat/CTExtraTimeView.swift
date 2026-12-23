@@ -70,7 +70,7 @@ struct CTExtraTimeView: View {
     private func entryRow(_ e: CTExtraEntry) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
-                PLTRow(title: e.label, subtitle: Formatting.dayTitle(e.date, calendar: Calendar.current),
+                PLTRow(title: e.label, subtitle: DonneesText.capitalized(DonneesText.dayTitle(e.date, calendar: Calendar.current)),
                        value: Formatting.duration(minutes: e.minutes), showsSeparator: false)
                 CTDeleteButton(what: "ce temps") {
                     entries.removeAll { $0.id == e.id }

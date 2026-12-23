@@ -113,6 +113,7 @@ struct ProofPackView: View {
     @State private var onlyConfirmed: Bool = false
     @State private var showsPlaces: Bool = true
     @State private var name: String = ""
+    @AppStorage("plt.planning.profileNames") private var profileNames: String = ""
     @State private var pdf: URL? = nil
     @State private var failed: Bool = false
 
@@ -173,15 +174,21 @@ struct ProofPackView: View {
                 .frame(minHeight: 44)
             Toggle("Afficher les lieux", isOn: $showsPlaces)
                 .frame(minHeight: 44)
-            PLTTextField("Ton nom (facultatif)", text: $name)
+            PLTTextField(knownName ?? "Ton nom (facultatif)", text: $name)
                 .textFieldStyle(.plt)
         }
     }
 
+    /// Le nom donné pour lire les plannings, le plus complet.
+    private var knownName: String? {
+        return PlanningImportModel.parseNames(profileNames).max { $0.count < $1.count }
+    }
+
     private func make(_ r: ProofReport) {
         failed = false
+        let typed: String = name.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            pdf = try ProofPDF.write(r, name: name.trimmingCharacters(in: .whitespacesAndNewlines), now: Date(), calendar: Calendar.current)
+            pdf = try ProofPDF.write(r, name: typed.isEmpty ? knownName ?? "" : typed, now: Date(), calendar: Calendar.current)
         } catch {
             failed = true
         }

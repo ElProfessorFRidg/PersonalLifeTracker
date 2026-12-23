@@ -238,13 +238,14 @@ struct VacationPrepView: View {
     @Environment(ModuleStore.self) private var modules
     @State private var data: QuoPrepData = QuoStores.prep.load(defaultValue: QuoPrepData())
     @State private var hasDate: Bool = QuoStores.prep.load(defaultValue: QuoPrepData()).departure != nil
+    @State private var knownDeparture: Date?
 
     private var active: Set<String> {
         return Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
     }
 
     private var departure: Binding<Date> {
-        return Binding<Date>(get: { data.departure ?? Date().addingTimeInterval(14 * 86_400) },
+        return Binding<Date>(get: { data.departure ?? knownDeparture ?? Date().addingTimeInterval(14 * 86_400) },
                              set: { (d: Date) in data.departure = d })
     }
 
@@ -262,10 +263,13 @@ struct VacationPrepView: View {
             if data.departure != nil {
                 NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("vacation_prep", facts: AppFacts()) } })
             }
-            PLTListGroup {
-                ForEach(steps) { step in
-                    stepRow(step, isLast: step.id == steps.last?.id)
+            FactsReader { facts in
+                PLTListGroup {
+                    ForEach(steps) { step in
+                        stepRow(step, isLast: step.id == steps.last?.id)
+                    }
                 }
+                .onAppear { prefill(facts.leaves) }
             }
             PLTCard {
                 Toggle("J'ai une date de départ", isOn: $hasDate)
@@ -290,6 +294,16 @@ struct VacationPrepView: View {
             QuoStores.prep.save(value)
             Task { await QuotidienReminders.sync("vacation_prep", facts: AppFacts()) }
         }
+    }
+
+    /// Congé noté, période bloquée, pause programmée : l'app le sait déjà.
+    private func prefill(_ leaves: [LeaveFact]) {
+        let now: Date = Date()
+        let leave: LeaveFact? = QuoPrepRules.nextLeave(leaves, now: now, calendar: Calendar.current)
+        knownDeparture = leave?.startDay
+        let blocked: [DateInterval] = HorStores.activeBlocks(modules.isActive("blocked_periods"))
+            .filter { $0.endDay >= $0.startDay }.map { DateInterval(start: $0.startDay, end: $0.endDay) }
+        data.done.formUnion(QuoPrepRules.alreadyDone(leave: leave, pause: VacationPauseStore().load(), blockedDays: blocked, now: now))
     }
 
     /// La coche à gauche, le reste de la ligne ouvre l'étape.

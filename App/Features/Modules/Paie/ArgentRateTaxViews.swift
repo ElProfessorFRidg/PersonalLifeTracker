@@ -24,15 +24,8 @@ private struct ArgentTravelBody: View {
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
 
-    private var straightKm: Double? {
-        guard let home = ctx.facts.places.first(where: { $0.type == .domicile }),
-              let work = ctx.facts.places.first(where: { $0.type == .taf }),
-              home.latitude != 0, work.latitude != 0 else { return nil }
-        return ArgentTravel.straightKm(lat1: home.latitude, lon1: home.longitude, lat2: work.latitude, lon2: work.longitude)
-    }
-
     private var known: (km: Int, minutes: Int)? {
-        return straightKm.flatMap { ArgentTravel.estimate(straightKm: $0, mode: data.mode) }
+        return ArgentTravel.estimate(facts: ctx.facts, mode: data.mode)
     }
 
     var body: some View {
@@ -142,9 +135,16 @@ private struct ArgentTrueRateBody: View {
         return (0..<count).map { (i: Int) -> DateInterval in FactPeriods.month(ctx.now, calendar: ctx.calendar, offset: -i) }
     }
 
+    /// Aucune durée saisie dans Coût du trajet, mais Maison et le Taf sont connus.
+    private var isTripEstimated: Bool {
+        return !(modules.isActive("travel_cost") && ArgentTravelData.load().oneWayMinutes > 0) && ArgentTravel.estimate(facts: ctx.facts, mode: .car) != nil
+    }
+
     private var result: ArgentTrueRate? {
         let travel: ArgentTravelData = ArgentTravelData.load()
         let useTravel: Bool = modules.isActive("travel_cost")
+        // Rien de saisi : le trajet estimé entre Maison et le Taf compte quand même.
+        let oneWay: Int = useTravel && travel.oneWayMinutes > 0 ? travel.oneWayMinutes : (ArgentTravel.estimate(facts: ctx.facts, mode: travel.mode)?.minutes ?? 0)
         let expenses: [ArgentExpense] = modules.isActive("expenses") ? ArgentExpensesData.load().expenses : []
         var total: ArgentEstimate = ArgentEstimate()
         var cost: Int = 0
@@ -162,7 +162,7 @@ private struct ArgentTrueRateBody: View {
         }
         return ArgentTrueRate.compute(netCents: total.netCents, costCents: cost, workSeconds: total.seconds - total.unratedSeconds,
                                       sessionCount: count, workDays: days,
-                                      oneWayMinutes: useTravel ? travel.oneWayMinutes : 0, prepMinutes: prepMinutes)
+                                      oneWayMinutes: oneWay, prepMinutes: prepMinutes)
     }
 
     var body: some View {
@@ -194,7 +194,7 @@ private struct ArgentTrueRateBody: View {
             PLTTicketLine(label: "Net estimé", value: money.about(r.netCents))
             PLTTicketLine(label: "Frais et trajets", value: money.text(r.costCents))
             PLTTicketLine(label: "Heures travaillées", value: ArgentFormat.hours(r.workSeconds))
-            PLTTicketLine(label: "Trajet et préparation", value: ArgentFormat.hours(r.extraSeconds))
+            PLTTicketLine(label: isTripEstimated ? "Trajet estimé et préparation" : "Trajet et préparation", value: ArgentFormat.hours(r.extraSeconds))
         }
     }
 }

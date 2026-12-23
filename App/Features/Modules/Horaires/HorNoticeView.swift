@@ -74,7 +74,7 @@ struct HorNoticeView: View {
         VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: HorText.week(monday))
             PLTListGroup {
-                receptionRow(monday)
+                receptionRow(monday, guess: mine.map { $0.createdAt }.filter { $0.timeIntervalSince1970 > 0 && $0 < Date() }.min())
                 if let date = receivedDate(monday), editing != monday {
                     ForEach(mine) { shift in
                         row(shift, received: date)
@@ -85,7 +85,7 @@ struct HorNoticeView: View {
     }
 
     @ViewBuilder
-    private func receptionRow(_ monday: Date) -> some View {
+    private func receptionRow(_ monday: Date, guess: Date?) -> some View {
         if editing == monday {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 DatePicker("Planning reçu le", selection: $draft, in: ...Date(), displayedComponents: .date)
@@ -101,8 +101,10 @@ struct HorNoticeView: View {
                 Button("Effacer la date", role: .destructive) { save(monday, value: 0) }
             }
         } else {
-            PLTRow(symbol: "calendar.badge.clock", title: "Quand as-tu reçu ce planning ?", showsChevron: true, showsSeparator: false,
-                   action: { edit(monday, from: Date()) })
+            // Entré dans l'app ce jour-là : reçu au plus tard à cette date.
+            PLTRow(symbol: "calendar.badge.clock", title: "Reçu le", value: guess.map { "\(HorText.day($0)) ?" } ?? "?",
+                   showsChevron: true, showsSeparator: false, isValuePlaceholder: true,
+                   action: { edit(monday, from: guess ?? Date()) })
         }
     }
 
@@ -112,7 +114,7 @@ struct HorNoticeView: View {
         let isShort: Bool = notice < days && !isAccepted
         let measure: String = DonneesText.plural(notice, "jour ouvré", "jours ouvrés")
         let subtitle: String = isAccepted ? "Accepté" : (isShort ? "\(measure), sous ton repère de \(days)" : measure)
-        return DOMenuRow(title: "\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))", subtitle: subtitle) {
+        return DOMenuRow(title: "\(DonneesText.capitalized(HorText.day(shift.start))), \(HorText.span(shift.start, shift.end))", subtitle: subtitle) {
             ShareLink(item: DonneesText.ordinal(HorNoticeRules.draft(shiftStart: shift.start, days: notice, calendar: calendar))) {
                 Label("Envoyer un message", systemImage: "square.and.arrow.up")
             }

@@ -112,7 +112,7 @@ struct EchProposalView: View {
     private func slots(_ p: EchProposal) -> some View {
         PLTListGroup {
             ForEach(p.slots.indices, id: \.self) { i in
-                PLTRow(symbol: ActivityType.work.symbolName, tone: .work, title: DonneesText.dayTitle(p.slots[i].start, calendar: Calendar.current),
+                PLTRow(symbol: ActivityType.work.symbolName, tone: .work, title: DonneesText.capitalized(DonneesText.dayTitle(p.slots[i].start, calendar: Calendar.current)),
                        value: HorText.span(p.slots[i].start, p.slots[i].end), showsSeparator: i < p.slots.count - 1)
             }
         }

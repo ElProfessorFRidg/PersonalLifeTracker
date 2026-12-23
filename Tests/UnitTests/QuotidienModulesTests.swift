@@ -224,6 +224,17 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoVacationRules.suggestion(leaves: [], breaks: [], now: nov16(8, 0), calendar: utc).last, nov(23, 0, 0))
     }
 
+    func testPrepChecksWhatTheAppAlreadyKnows() {
+        let now: Date = nov16(8, 0)
+        let leave: LeaveFact = LeaveFact(startDay: nov(20, 0, 0), endDay: nov(25, 0, 0))
+        let past: LeaveFact = LeaveFact(startDay: nov(2, 0, 0), endDay: nov(3, 0, 0))
+        XCTAssertEqual(QuoPrepRules.nextLeave([past, leave], now: now, calendar: utc)?.startDay, nov(20, 0, 0))
+        let block: DateInterval = DateInterval(start: nov(19, 0, 0), end: nov(26, 0, 0))
+        let pause: VacationPause = VacationPause(start: nov(20, 0, 0), end: nov(26, 0, 0))
+        XCTAssertEqual(QuoPrepRules.alreadyDone(leave: leave, pause: pause, blockedDays: [block], now: now), ["leave", "blocked", "vacation"])
+        XCTAssertEqual(QuoPrepRules.alreadyDone(leave: nil, pause: nil, blockedDays: [block], now: now), [])
+    }
+
     func testPrepStepsFollowActiveModulesAndRemindThreeDaysBefore() {
         XCTAssertEqual(QuoPrepRules.steps(active: []).map { $0.id }, ["employer", "planning", "export", "state"])
         var data = QuoPrepData(departure: nov(20, 0, 0), done: [])

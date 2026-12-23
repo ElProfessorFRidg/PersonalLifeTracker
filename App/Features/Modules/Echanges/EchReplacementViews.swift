@@ -54,7 +54,7 @@ struct EchReplacementView: View {
             PLTSectionHeader(title: "C'était un remplacement ?")
             PLTListGroup {
                 ForEach(list) { s in
-                    PLTRow(symbol: "plus", title: DonneesText.dayTitle(s.start, calendar: Calendar.current),
+                    PLTRow(symbol: "plus", title: DonneesText.capitalized(DonneesText.dayTitle(s.start, calendar: Calendar.current)),
                            value: Formatting.duration(minutes: minutes(s, facts: facts)),
                            showsSeparator: s.id != list.last?.id,
                            action: { add(EchReplacement(date: s.start, minutes: minutes(s, facts: facts), sourceID: s.id)) })

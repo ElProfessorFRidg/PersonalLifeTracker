@@ -18,7 +18,7 @@ struct BLReplayView: View {
 
     var body: some View {
         FonctionPage(title: "Rejouer ma journée", hero: {
-            ReponseHero(label: Formatting.dayTitle(day, calendar: calendar), value: Formatting.clock(hour: cursor))
+            ReponseHero(label: DonneesText.capitalized(Formatting.dayTitle(day, calendar: calendar)), value: Formatting.clock(hour: cursor))
             ribbon
             controls
         }, content: {
@@ -91,19 +91,30 @@ struct BLReplayView: View {
 
     private var lines: [Line] {
         var result: [Line] = []
+        let today: [DetectionEvent] = events.filter { calendar.isDate($0.date, inSameDayAs: day) }
+        var told: Set<UUID> = []
+        /// Arrivée confirmée et session démarrée à la même minute que le début : une seule ligne, avec la précision.
+        func absorb(_ kinds: Set<DetectionEventKind>, at date: Date) -> String {
+            var margin: Double? = nil
+            for e in today where abs(e.date.timeIntervalSince(date)) < 90 && DetectionEventKind(rawValue: e.kindRaw).map({ kinds.contains($0) }) == true {
+                told.insert(e.uid)
+                margin = margin ?? e.accuracyMeters
+            }
+            return margin.map { ", à \(Int($0)) m près" } ?? ""
+        }
         for s in sessions {
             let name: String = s.place?.name ?? s.activity.title
-            let source: String = s.source == .manual ? "saisie à la main" : "détection"
+            let source: String = s.source == .manual ? "Saisie à la main" : "Détection"
             if calendar.isDate(s.startDate, inSameDayAs: day) {
                 let kept: String = s.chosenStart.map { ", retenu \(Formatting.clock($0, calendar: calendar))" } ?? ""
-                result.append(Line(id: "a-\(s.uid.uuidString)", date: s.startDate, text: "Début : \(name)", detail: source + kept, session: s))
+                result.append(Line(id: "a-\(s.uid.uuidString)", date: s.startDate, text: "Début : \(name)", detail: source + absorb([.arrivalConfirmed, .sessionStarted], at: s.startDate) + kept, session: s))
             }
             if let end = s.endDate, calendar.isDate(end, inSameDayAs: day) {
                 let kept: String = s.chosenEnd.map { ", retenu \(Formatting.clock($0, calendar: calendar))" } ?? ""
-                result.append(Line(id: "d-\(s.uid.uuidString)", date: end, text: "Fin : \(name)", detail: source + kept, session: s))
+                result.append(Line(id: "d-\(s.uid.uuidString)", date: end, text: "Fin : \(name)", detail: source + absorb([.departureConfirmed, .sessionStopped], at: end) + kept, session: s))
             }
         }
-        for e in events where calendar.isDate(e.date, inSameDayAs: day) {
+        for e in today where !told.contains(e.uid) {
             let margin: String = e.accuracyMeters.map { "à \(Int($0)) m près" } ?? ""
             let joined: String = [e.detail, margin].filter { !$0.isEmpty }.joined(separator: ", ")
             let kind: DetectionEventKind = DetectionEventKind(rawValue: e.kindRaw) ?? .monitoringFailed

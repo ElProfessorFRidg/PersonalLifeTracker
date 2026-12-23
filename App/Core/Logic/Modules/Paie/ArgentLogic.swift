@@ -121,6 +121,13 @@ enum ArgentTravel {
         return (max(1, Int(km.rounded())), max(1, Int((km / speed * 60).rounded())))
     }
 
+    /// La même estimation entre ta Maison et ton Taf enregistrés.
+    static func estimate(facts: AppFacts, mode: ArgentTravelMode) -> (km: Int, minutes: Int)? {
+        guard let home = facts.places.first(where: { $0.type == .domicile }), let work = facts.places.first(where: { $0.type == .taf }),
+              home.latitude != 0, work.latitude != 0 else { return nil }
+        return estimate(straightKm: straightKm(lat1: home.latitude, lon1: home.longitude, lat2: work.latitude, lon2: work.longitude), mode: mode)
+    }
+
     /// Distance à vol d'oiseau en km (la route est plus longue).
     static func straightKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double) -> Double {
         let r: Double = 6371.0

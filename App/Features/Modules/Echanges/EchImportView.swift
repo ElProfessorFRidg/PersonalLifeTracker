@@ -96,7 +96,7 @@ struct EchShareImportView: View {
     private var preview: some View {
         PLTListGroup {
             ForEach(events) { event in
-                DOMenuRow(title: "\(HorText.day(event.start)), \(HorText.span(event.start, event.end))",
+                DOMenuRow(title: "\(DonneesText.capitalized(HorText.day(event.start))), \(HorText.span(event.start, event.end))",
                           subtitle: event.title.isEmpty ? nil : event.title) {
                     Button("Ne pas importer", role: .destructive) { skip(event) }
                 }

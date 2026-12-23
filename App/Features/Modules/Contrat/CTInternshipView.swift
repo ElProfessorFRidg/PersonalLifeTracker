@@ -72,7 +72,7 @@ struct CTInternshipView: View {
             PLTListGroup {
                 ForEach(list) { day in
                     HStack(spacing: 0) {
-                        PLTRow(title: Formatting.dayTitle(day.date, calendar: Calendar.current), subtitle: summary(day),
+                        PLTRow(title: DonneesText.capitalized(DonneesText.dayTitle(day.date, calendar: Calendar.current)), subtitle: summary(day),
                                showsSeparator: day.id != list.last?.id, action: {
                             draft = day
                             isWriting = true

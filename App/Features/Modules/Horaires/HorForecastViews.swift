@@ -66,11 +66,11 @@ struct HorEndView: View {
         let planned: String = "Prévu \(Formatting.clock(shift.end, calendar: calendar))"
         guard let p = HorEndRules.predict(close, minimum: minimum) else {
             let missing: String = showsMissing ? ", \(close.count) comparables sur \(minimum)" : ""
-            return PLTRow(title: HorText.day(shift.start), subtitle: planned + missing, showsSeparator: !isLast)
+            return PLTRow(title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: planned + missing, showsSeparator: !isLast)
         }
         let end: Date = shift.end.addingTimeInterval(Double(p.deltaMinutes) * 60)
         let trust: String = p.isStable ? "écarts réguliers" : "écarts très variables"
-        return PLTRow(title: HorText.day(shift.start), subtitle: "\(planned), \(trust)",
+        return PLTRow(title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: "\(planned), \(trust)",
                       value: "≈ \(Formatting.clock(end, calendar: calendar))", showsSeparator: !isLast)
     }
 }
@@ -135,7 +135,7 @@ struct HorLoadView: View {
         let busy: [Int] = dates.indices.filter { load.days[$0] > 0 }
         return PLTListGroup {
             ForEach(busy, id: \.self) { (i: Int) in
-                PLTRow(title: HorText.day(dates[i]),
+                PLTRow(title: DonneesText.capitalized(HorText.day(dates[i])),
                        subtitle: load.days[i] >= 600 ? "Journée de 10 h ou plus" : (load.busiest == i ? "La plus remplie" : nil),
                        value: Formatting.duration(minutes: load.days[i]), showsSeparator: i != busy.last)
             }
