@@ -190,17 +190,18 @@ final class PlanningImportModel {
         start(image: rotated, names: names, notice: notice, triesOtherOrientations: false)
     }
 
-    func readMessage(_ text: String, week: Date, guessesWeek: Bool, names: [String], person: String? = nil) {
+    /// `known` : créneaux déjà au planning, pour « mêmes horaires que la semaine dernière ».
+    func readMessage(_ text: String, week: Date, guessesWeek: Bool, names: [String], person: String? = nil, known: [DateInterval] = []) {
         reset()
         let calendar = PlanningSupport.calendar
         let mine: [String] = names + [person].compactMap { $0 }
-        let result = PlanningMessageParser.read(text, week: week, calendar: calendar, guessesWeek: guessesWeek, names: mine)
+        let result = PlanningMessageParser.read(text, week: week, calendar: calendar, guessesWeek: guessesWeek, names: mine, known: known)
         messageWeek = result.week ?? PlanningRules.weekStart(for: result.entries.first?.day ?? week, calendar: calendar)
         skippedMessageLines = result.skippedLines
         messagePeople = result.people
         pickedPerson = person == nil ? nil : mine.joined(separator: ", ")
         rereadMessage = { [weak self] (name: String) in
-            self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name)
+            self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name, known: known)
         }
         drafts = result.entries.flatMap { entry in
             entry.ranges.map { range in
@@ -212,6 +213,14 @@ final class PlanningImportModel {
                                    isResolved: false, wasEdited: false)
             }
         }.sorted { ($0.day, $0.startMinutes ?? 0) < ($1.day, $1.startMinutes ?? 0) }
+        if let empty = result.emptySource {
+            let text: String = "Rien de noté la semaine du \(DonneesText.day(empty, calendar: calendar))"
+            if drafts.isEmpty {
+                failWith(title: "Rien à recopier", message: text + ".")
+                return
+            }
+            skippedMessageLines.insert(text, at: 0)
+        }
         lineConfirmed = true
         phase = .result
     }

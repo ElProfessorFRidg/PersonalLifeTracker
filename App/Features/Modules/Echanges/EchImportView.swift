@@ -139,7 +139,8 @@ struct EchShareImportView: View {
         let calendar: Calendar = Calendar.current
         let parsed: PlanningMessageParser.Result = PlanningMessageParser.read(
             String(text.prefix(12_000)), week: week, calendar: calendar, guessesWeek: !hasPickedWeek,
-            names: PlanningImportModel.parseNames(profileNames))
+            names: PlanningImportModel.parseNames(profileNames),
+            known: known.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
         people = parsed.people
         var result: EchICSReader.Result = EchICSReader.Result()
         result.skipped = parsed.skippedLines.count

@@ -19,11 +19,17 @@ enum PlanningMessageParser {
         var week: Date? = nil
         /// Prénoms du message quand il parle de plusieurs personnes et qu'aucune n'est toi.
         var people: [String] = []
+        /// Semaine à recopier où rien n'est noté.
+        var emptySource: Date? = nil
     }
 
     /// `guessesWeek` : la semaine affichée n'a pas été choisie, « lundi » écrit un mercredi veut dire lundi prochain.
+    /// `known` : créneaux déjà notés, pour « mêmes horaires que la semaine dernière ».
     static func read(_ text: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
-                     names: [String] = []) -> Result {
+                     names: [String] = [], known: [DateInterval] = []) -> Result {
+        if let wish = PlanningRepeat.find(text, week: week, guessesWeek: guessesWeek, known: known, now: now, calendar: calendar) {
+            return repeated(wish, names: names, known: known, now: now, calendar: calendar)
+        }
         let lines: [String] = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let scanned: [[MessageToken]] = lines.map { MessageScanner.tokens($0) }
         let plain: MessageReader = reader(scanned, week: week, calendar: calendar, now: now)
@@ -34,6 +40,28 @@ enum PlanningMessageParser {
             used.isShifted = true
         }
         return result(used, lines: lines, names: names)
+    }
+
+    private static func repeated(_ wish: PlanningRepeat.Wish, names: [String], known: [DateInterval], now: Date, calendar: Calendar) -> Result {
+        let written: Result = read(wish.rest, week: wish.target, calendar: calendar, now: now, names: names)
+        let changed: [Entry] = written.entries.filter { PlanningRules.weekStart(for: $0.day, calendar: calendar) == wish.target }
+        var ranges: [Date: [ShiftTimeRange]] = [:]
+        for slot in PlanningRepeat.shifts(wish, known: known, calendar: calendar) {
+            let day: Date = calendar.startOfDay(for: slot.start)
+            let c: DateComponents = calendar.dateComponents([.hour, .minute], from: slot.start)
+            let from: Int = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            let to: Int = from + Int((slot.duration / 60).rounded())
+            if to <= from + 1440 { ranges[day, default: []].append(ShiftTimeRange(startMinutes: from, endMinutes: to, crossesMidnight: to > 1440)) }
+        }
+        let isEmpty: Bool = ranges.isEmpty
+        // Les heures écrites remplacent celles du même jour.
+        for entry in changed { ranges[entry.day] = entry.ranges }
+        var result: Result = Result()
+        result.entries = ranges.keys.sorted().enumerated().map { Entry(id: $0.offset, day: $0.element, ranges: ranges[$0.element] ?? []) }
+        result.skippedLines = written.skippedLines
+        result.week = wish.target
+        result.emptySource = isEmpty ? wish.source : nil
+        return result
     }
 
     private static func reader(_ lines: [[MessageToken]], week: Date, calendar: Calendar, now: Date) -> MessageReader {

@@ -180,7 +180,8 @@ struct PlanningImportView: View {
                     Button("Lire les horaires") {
                         acceptedSkippedLines = false
                         model.readMessage(String(message.prefix(12_000)), week: messageWeek, guessesWeek: !hasPickedWeek,
-                                          names: PlanningImportModel.parseNames(profileNames))
+                                          names: PlanningImportModel.parseNames(profileNames),
+                                          known: knownShifts.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
                     }
                     .buttonStyle(.pltPrimary)
                     .disabled(message.count > 12_000)
