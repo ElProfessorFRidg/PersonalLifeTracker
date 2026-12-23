@@ -68,6 +68,14 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertEqual(offer, EchOffer(day: at(20, 0), startMinutes: 570, endMinutes: 720))
     }
 
+    func testOfferWrittenLikeAMessage() {
+        let evening: EchOffer = EchOffer(day: at(17, 0), startMinutes: 1080, endMinutes: 1320)
+        for text in ["hello c possible 2main 18h 22h", "[16/11/2026 08:12] Nolan: tu peux bosser demain soir 18h-22h ?"] {
+            XCTAssertEqual(EchOfferParser.read(text, now: at(16, 9), calendar: cal), evening, text)
+        }
+        XCTAssertEqual(EchOfferParser.read("Tu pourrais venir demain ? genre 13h", now: at(16, 8), calendar: cal), EchOffer(day: at(17, 0)))
+    }
+
     func testAmbiguousHoursAreNotGuessed() {
         let offer = EchOfferParser.read("vendredi 6-2 ?", now: at(16, 8), calendar: cal)
         XCTAssertEqual(offer.day, at(20, 0))

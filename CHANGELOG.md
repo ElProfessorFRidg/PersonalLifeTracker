@@ -43,6 +43,7 @@
 - CDD terminé alors que tu bosses encore : « Ton contrat continue ? », renouvelé ou CDI en un toucher, dates déjà remplies.
 - Brief du matin : un premier créneau le soir s'annonce le matin. Calendrier scolaire : ce qui est déjà passé n'encombre plus la liste.
 - Planning d'équipe : « Retenir ton équipe ? » après l'import. L'Accueil et le Planning disent avec qui tu bosses, et Demande-moi répond à « avec qui je bosse samedi ? », « qui bosse demain ? », « qui peut me remplacer ? ». Tout reste sur l'iPhone, rien n'est gardé sans ton oui.
+- Demande de dernière minute : « dispo 2main 18h 22h ? » ou une conversation WhatsApp collée se comprennent, jour et heures remplis.
 - Demande-moi comprend beaucoup plus de questions : ce qu'il te reste cette semaine, la semaine prochaine, « je bosse à Noël ? », « je suis libre samedi ? », ta moyenne, ton taux, tes heures au-dessus du contrat, la date de paie, et combien tu vas gagner avec ton planning, en net.
 - Corriger une session comprend « j'ai pas bossé hier », « supprime ma session de samedi », « j'ai fini 20 minutes plus tard », « le 16 », « hier c'était 14h-19h », « 2h de plus », « j'étais malade hier », « avec 1h de pause ».
 - Un tableau Excel de toute l'équipe (CSV) se lit dans n'importe quel ordre de colonnes et ne garde que tes lignes.

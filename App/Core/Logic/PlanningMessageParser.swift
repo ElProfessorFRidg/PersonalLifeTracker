@@ -27,8 +27,18 @@ enum PlanningMessageParser {
 
     /// `guessesWeek` : la semaine affichée n'a pas été choisie, « lundi » écrit un mercredi veut dire lundi prochain.
     /// `known` : créneaux déjà notés, pour « mêmes horaires que la semaine dernière ».
-    static func read(_ text: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
+    /// « 2main », « dmain », « ajd » : le jour écrit en SMS.
+    private static func spelled(_ raw: String) -> String {
+        var text: String = raw
+        for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
+            text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
+        }
+        return text
+    }
+
+    static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
+        let text: String = spelled(raw)
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }

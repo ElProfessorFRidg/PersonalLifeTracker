@@ -19,7 +19,17 @@ enum EchOfferParser {
         }
     }
 
+    /// Le lecteur des plannings envoyés par message d'abord : conversations copiées, abréviations, fautes. Sinon le jour et les heures séparément.
     static func read(_ text: String, now: Date, calendar: Calendar) -> EchOffer {
+        let known: PlanningMessageParser.Result = PlanningMessageParser.read(text, week: now, calendar: calendar, now: now, guessesWeek: true)
+        let today: Date = calendar.startOfDay(for: now)
+        if let entry = known.entries.first(where: { $0.day >= today }), let range = entry.ranges.first {
+            return EchOffer(day: entry.day, startMinutes: range.startMinutes, endMinutes: range.endMinutes)
+        }
+        return simple(text, now: now, calendar: calendar)
+    }
+
+    private static func simple(_ text: String, now: Date, calendar: Calendar) -> EchOffer {
         let lower: String = text.lowercased().replacingOccurrences(of: "’", with: "'")
         let day: Date? = readDay(lower, now: now, calendar: calendar)
         // La date « 17/11 » ne doit pas être lue comme une plage horaire.
