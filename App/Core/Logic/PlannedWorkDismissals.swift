@@ -1,8 +1,9 @@
 import Foundation
 
-/// Créneaux pour lesquels « Tu y étais ? » a déjà une réponse, gardés 30 jours. Même mémoire pour l'écran Planning et la notification.
+/// Créneaux pour lesquels « Tu y étais ? » a déjà une réponse, gardés un an : revoir une vieille semaine ne repose pas la question. Même mémoire pour l'écran Planning et la notification.
 enum PlannedWorkDismissals {
     static let key: String = "plt.planning.dismissedWorkReviews"
+    static let memoryDays: Int = 366
 
     struct Entry: Codable {
         let date: Date
@@ -19,7 +20,7 @@ enum PlannedWorkDismissals {
 
     /// Mémoire avec cette réponse en plus, nil si elle ne s'écrit pas.
     static func adding(_ id: String, reason: String, to data: Data, now: Date) -> Data? {
-        var values: [String: Entry] = decode(data).filter { now.timeIntervalSince($0.value.date) < 30 * 86400 }
+        var values: [String: Entry] = decode(data).filter { now.timeIntervalSince($0.value.date) < Double(memoryDays) * 86_400 }
         values[id] = Entry(date: now, reason: reason)
         return try? JSONEncoder().encode(values)
     }

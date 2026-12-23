@@ -57,9 +57,16 @@ final class MissedShiftRulesTests: XCTestCase {
 
     func testDismissalIsReadBackAndExpires() {
         let id: String = PlannedWorkDismissals.id(shift: UUID(), start: nov16(8, 0), end: nov16(12, 0))
-        let old: Data = PlannedWorkDismissals.adding("vieux", reason: "Non", to: Data(), now: nov16(8, 0).addingTimeInterval(-40 * 86_400)) ?? Data()
+        let old: Data = PlannedWorkDismissals.adding("vieux", reason: "Non", to: Data(), now: nov16(8, 0).addingTimeInterval(-400 * 86_400)) ?? Data()
         let data: Data = PlannedWorkDismissals.adding(id, reason: "Non", to: old, now: nov16(8, 30)) ?? Data()
         XCTAssertEqual(Array(PlannedWorkDismissals.decode(data).keys), [id])
         XCTAssertEqual(PlannedWorkDismissals.decode(data)[id]?.reason, "Non")
+    }
+
+    /// Répondu il y a 40 jours : revoir cette semaine-là ne repose pas la question.
+    func testDismissalLastsLongerThanAMonth() {
+        let old: Data = PlannedWorkDismissals.adding("vieux", reason: "Non", to: Data(), now: nov16(8, 0).addingTimeInterval(-40 * 86_400)) ?? Data()
+        let data: Data = PlannedWorkDismissals.adding("neuf", reason: "Non", to: old, now: nov16(8, 30)) ?? Data()
+        XCTAssertEqual(Set(PlannedWorkDismissals.decode(data).keys), ["vieux", "neuf"])
     }
 }
