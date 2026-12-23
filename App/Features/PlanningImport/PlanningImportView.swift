@@ -30,6 +30,8 @@ struct PlanningImportView: View {
     @State private var editError: String?
     @State private var message = ""
     @State private var messageWeek: Date
+    /// La semaine a été choisie : elle n'est plus déduite du message.
+    @State private var hasPickedWeek: Bool
     @State private var acceptedSkippedLines = false
 
     /// Pages reçues d'une autre app, lues dès l'ouverture. Une seule fois.
@@ -37,6 +39,8 @@ struct PlanningImportView: View {
 
     init(week: Date = Date(), pages: [UIImage] = []) {
         _messageWeek = State(initialValue: week)
+        // Ouvert depuis une autre semaine du planning : c'est celle-là.
+        _hasPickedWeek = State(initialValue: !Calendar.current.isDate(week, equalTo: Date(), toGranularity: .weekOfYear))
         _received = State(initialValue: pages)
     }
 
@@ -153,7 +157,8 @@ struct PlanningImportView: View {
                 if hasMessage {
                     Button("Lire les horaires") {
                         acceptedSkippedLines = false
-                        model.readMessage(String(message.prefix(12_000)), week: messageWeek)
+                        model.readMessage(String(message.prefix(12_000)), week: messageWeek, guessesWeek: !hasPickedWeek,
+                                          names: PlanningImportModel.parseNames(profileNames))
                     }
                     .buttonStyle(.pltPrimary)
                     .disabled(message.count > 12_000)
@@ -286,15 +291,16 @@ struct PlanningImportView: View {
                 .font(.system(.title3, design: .rounded).weight(.bold))
             DatePicker("Semaine du planning", selection: $messageWeek, displayedComponents: .date)
                 .frame(minHeight: 44)
+                .onChange(of: messageWeek) { (_: Date, _: Date) in hasPickedWeek = true }
             TextEditor(text: $message)
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 112)
                 .padding(Theme.Spacing.s)
                 .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-                .accessibilityLabel("Texte du planning, un jour par ligne")
+                .accessibilityLabel("Texte du planning")
                 .overlay(alignment: .topLeading) {
                     if message.isEmpty {
-                        Text("Samedi 8h-12h / 14h-18h\nDimanche 9h-13h")
+                        Text("Tu bosses samedi 10h-18h\net dimanche 9h-13h")
                             .foregroundStyle(palette.textSecondary)
                             .padding(Theme.Spacing.m)
                             .allowsHitTesting(false)
@@ -325,6 +331,10 @@ struct PlanningImportView: View {
     private var review: some View {
         reviewHead
         if model.needsLineSelection, let names = model.parse?.rowNames { personPicker(names) }
+        MessagePeoplePicker(people: model.messagePeople) { (name: String) in
+            editingID = nil
+            model.choosePerson(name)
+        }
         if let image = model.image {
             Image(uiImage: image)
                 .resizable()

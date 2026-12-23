@@ -90,7 +90,7 @@ struct EchTeamView: View {
             PLTTextField("Prénom ou initiales", text: $name).textFieldStyle(.plt)
             EchNamePills(name: $name)
             DatePicker("Semaine", selection: $week, displayedComponents: .date)
-            PLTTextField("Lundi 9h-17h, un jour par ligne", text: $message, axis: .vertical)
+            PLTTextField("Lundi 9h-17h, mardi 9h-13h", text: $message, axis: .vertical)
                 .lineLimit(3...10)
                 .textFieldStyle(.plt)
             Button("Enregistrer") { add() }
@@ -129,22 +129,22 @@ struct EchTeamView: View {
 
     private func add() {
         let calendar: Calendar = Calendar.current
-        let read: PlanningMessageParser.Result = PlanningMessageParser.read(message, week: week, calendar: calendar)
+        let read: PlanningMessageParser.Result = PlanningMessageParser.read(message, week: week, calendar: calendar, names: [name])
         if read.entries.isEmpty {
             feedback = "Je n'ai compris aucun horaire."
             return
         }
-        var slots: [EchTeamSlot] = []
+        var weeks: [Date: [EchTeamSlot]] = [:]
         for entry in read.entries {
+            let monday: Date = PlanningRules.weekStart(for: entry.day, calendar: calendar)
             for r in entry.ranges {
-                slots.append(EchTeamSlot(start: ScheduleTextParser.date(day: entry.day, minutes: r.startMinutes, calendar: calendar),
+                weeks[monday, default: []].append(EchTeamSlot(start: ScheduleTextParser.date(day: entry.day, minutes: r.startMinutes, calendar: calendar),
                                          end: ScheduleTextParser.date(day: entry.day, minutes: r.endMinutes, calendar: calendar)))
             }
         }
-        team = EchTeamRules.merging(team, name: name, monday: PlanningRules.weekStart(for: week, calendar: calendar),
-                                    slots: slots, calendar: calendar)
+        for (monday, slots) in weeks { team = EchTeamRules.merging(team, name: name, monday: monday, slots: slots, calendar: calendar) }
         EchStores.team.save(team)
-        feedback = "\(DonneesText.plural(slots.count, "créneau retenu", "créneaux retenus")), \(DonneesText.plural(read.skippedLines.count, "ligne ignorée", "lignes ignorées"))."
+        feedback = "\(DonneesText.plural(weeks.values.reduce(0) { $0 + $1.count }, "créneau retenu", "créneaux retenus")), \(DonneesText.plural(read.skippedLines.count, "ligne ignorée", "lignes ignorées"))."
         message = ""
         isAdding = false
     }

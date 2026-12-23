@@ -8,7 +8,11 @@ struct EchShareImportView: View {
     @Query(sort: \PlannedShift.start) private var known: [PlannedShift]
     /// Anciens créneaux gardés malgré le nouveau planning.
     @State private var keptOld: Set<UUID> = []
+    @AppStorage("plt.planning.profileNames") private var profileNames: String = ""
+    @State private var people: [String] = []
     @State private var week: Date = Date()
+    /// La semaine a été choisie : elle n'est plus déduite du message.
+    @State private var hasPickedWeek: Bool = false
     @State private var events: [EchImported] = []
     @State private var status: String? = nil
     /// Dernier texte lu, relu si la semaine change.
@@ -42,6 +46,11 @@ struct EchShareImportView: View {
                     .frame(minHeight: 44)
             }
             .onChange(of: week) { (_: Date, _: Date) in
+                hasPickedWeek = true
+                if let source = source { load(source) }
+            }
+            MessagePeoplePicker(people: people) { (name: String) in
+                profileNames = (PlanningImportModel.parseNames(profileNames) + [name]).joined(separator: ", ")
                 if let source = source { load(source) }
             }
             if !events.isEmpty {
@@ -99,6 +108,7 @@ struct EchShareImportView: View {
 
     private func load(_ text: String) {
         source = text
+        people = []
         let calendar: Calendar = Calendar.current
         var read: EchICSReader.Result
         if text.contains("BEGIN:VCALENDAR") {
@@ -119,7 +129,10 @@ struct EchShareImportView: View {
 
     private func message(_ text: String) -> EchICSReader.Result {
         let calendar: Calendar = Calendar.current
-        let parsed: PlanningMessageParser.Result = PlanningMessageParser.read(String(text.prefix(12_000)), week: week, calendar: calendar)
+        let parsed: PlanningMessageParser.Result = PlanningMessageParser.read(
+            String(text.prefix(12_000)), week: week, calendar: calendar, guessesWeek: !hasPickedWeek,
+            names: PlanningImportModel.parseNames(profileNames))
+        people = parsed.people
         var result: EchICSReader.Result = EchICSReader.Result()
         result.skipped = parsed.skippedLines.count
         for entry in parsed.entries {

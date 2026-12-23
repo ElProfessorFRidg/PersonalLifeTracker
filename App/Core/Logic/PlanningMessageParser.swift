@@ -1,83 +1,414 @@
 import Foundation
 
-/// One dated week of personal shifts copied from a message.
+/// Horaires écrits dans un message : une liste par jour, une phrase (« tu bosses samedi 10h 18h »), des dates, « demain ».
+/// Pur : rien n'est ajouté au planning ici, chaque créneau reste à vérifier.
 enum PlanningMessageParser {
     struct Entry: Identifiable {
         let id: Int
         let day: Date
         let ranges: [ShiftTimeRange]
+        /// « samedi prochain » peut vouloir dire deux samedis : à regarder avant d'enregistrer.
+        var isGuessed: Bool = false
     }
 
     struct Result {
         var entries: [Entry] = []
+        /// Lignes avec une heure dont rien n'a été tiré. Une formule de politesse n'y est pas.
         var skippedLines: [String] = []
+        /// Lundi de la semaine lue, quand le message ou la date du jour l'a déplacée.
+        var week: Date? = nil
+        /// Prénoms du message quand il parle de plusieurs personnes et qu'aucune n'est toi.
+        var people: [String] = []
     }
 
-    private static let labelledDay = #"^(\p{L}{2,9})\.?\s*:?\s+(.+)$"#
-    private static let datedDay = #"^(\d{1,2})[/.](\d{1,2})\s*:?\s+(.+)$"#
-    private static let clock = #"[0-9]{1,2}(?:[:hH][0-9]{2}|[hH])?"#
-    private static let range = "(?:de\\s+)?(\(clock))\\s*(?:[-–—/]|à|a)\\s*(\(clock))"
-    private static let rangesOnly = "^(?:\(range))(?:\\s*[/,;]\\s*(?:\(range)))*$"
-
-    private static func captures(_ input: String, pattern: String) -> [[String]] {
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return [] }
-        return regex.matches(in: input, range: NSRange(input.startIndex..., in: input)).map { match in
-            (1..<match.numberOfRanges).compactMap { index in
-                Range(match.range(at: index), in: input).map { String(input[$0]) }
-            }
+    /// `guessesWeek` : la semaine affichée n'a pas été choisie, « lundi » écrit un mercredi veut dire lundi prochain.
+    static func read(_ text: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
+                     names: [String] = []) -> Result {
+        let lines: [String] = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let scanned: [[MessageToken]] = lines.map { MessageScanner.tokens($0) }
+        let plain: MessageReader = reader(scanned, week: week, calendar: calendar, now: now)
+        var used: MessageReader = plain
+        if guessesWeek, !plain.namesWeek, plain.usesWeekday, isPast(plain, now: now, calendar: calendar) {
+            let next: Date = PlanningRules.shiftWeek(plain.monday, by: 1, calendar: calendar)
+            used = reader(scanned, week: next, calendar: calendar, now: now)
+            used.isShifted = true
         }
+        return result(used, lines: lines, names: names)
     }
 
-    private static func readRanges(_ hours: String) -> [ShiftTimeRange]? {
-        guard hours.range(of: rangesOnly, options: [.regularExpression, .caseInsensitive]) != nil else { return nil }
-        let parts = captures(hours, pattern: range)
-        var ranges: [ShiftTimeRange] = []
-        for part in parts {
-            guard part.count == 2, let from = ScheduleTextParser.parseClockInput(part[0]) else { return nil }
-            let to = ["24", "24h", "24h00", "24:00"].contains(part[1].lowercased())
-                ? 1440 : ScheduleTextParser.parseClockInput(part[1])
-            guard let to, from != to else { return nil }
-            ranges.append(ShiftTimeRange(startMinutes: from, endMinutes: to < from ? to + 1440 : to,
-                                         crossesMidnight: to < from))
-        }
-        return ranges.isEmpty ? nil : ranges
+    private static func reader(_ lines: [[MessageToken]], week: Date, calendar: Calendar, now: Date) -> MessageReader {
+        var reader: MessageReader = MessageReader(monday: PlanningRules.weekStart(for: week, calendar: calendar), now: now, calendar: calendar)
+        for (index, tokens) in lines.enumerated() { reader.read(tokens, line: index) }
+        return reader
     }
 
-    static func read(_ text: String, week: Date, calendar: Calendar) -> Result {
-        let start = PlanningRules.weekStart(for: week, calendar: calendar)
-        let days = PlanningRules.days(ofWeekStarting: start, calendar: calendar)
-        var result = Result()
-        for (index, line) in text.split(whereSeparator: \.isNewline).enumerated() {
-            let raw = line.trimmingCharacters(in: .whitespaces)
-            guard !raw.isEmpty else { continue }
-            let day: Date?
-            let hours: String
-            if let match = captures(raw, pattern: datedDay).first, match.count == 3,
-               let number = Int(match[0]), let month = Int(match[1]) {
-                day = days.first { calendar.component(.day, from: $0) == number
-                    && calendar.component(.month, from: $0) == month }
-                hours = match[2]
-            } else if let match = captures(raw, pattern: labelledDay).first, match.count == 2,
-                      let header = ScheduleTextParser.parseDayHeader(match[0]),
-                      header.weekdays.count == 1, let offset = header.weekdays.first,
-                      days.indices.contains(offset) {
-                day = days[offset]
-                hours = match[1]
-            } else {
-                result.skippedLines.append(raw)
-                continue
-            }
-            guard let day else {
-                result.skippedLines.append(raw)
-                continue
-            }
-            if case .rest = ScheduleTextParser.parseCell(hours) { continue }
-            if let ranges = readRanges(hours) {
-                result.entries.append(Entry(id: index, day: day, ranges: ranges))
-            } else {
-                result.skippedLines.append(raw)
-            }
+    private static func isPast(_ reader: MessageReader, now: Date, calendar: Calendar) -> Bool {
+        let today: Date = calendar.startOfDay(for: now)
+        return !reader.found.isEmpty && reader.found.allSatisfy { $0.day < today }
+    }
+
+    private static func result(_ reader: MessageReader, lines: [String], names: [String]) -> Result {
+        let mine: MessageOwners.Choice = MessageOwners.choose(reader.found, names: names)
+        var result: Result = Result()
+        result.people = mine.people
+        let bad: Set<Int> = reader.unreadable
+        let kept: [MessageReader.Found] = mine.kept.filter { !bad.contains($0.line) }
+        var order: [Date] = []
+        var byDay: [Date: [MessageReader.Found]] = [:]
+        for item in kept {
+            if byDay[item.day] == nil { order.append(item.day) }
+            if byDay[item.day, default: []].contains(where: { $0.range == item.range }) { continue }
+            byDay[item.day, default: []].append(item)
         }
+        for (index, day) in order.enumerated() {
+            let items: [MessageReader.Found] = byDay[day] ?? []
+            result.entries.append(Entry(id: index, day: day, ranges: items.map { $0.range },
+                                        isGuessed: items.contains { $0.isGuessed }))
+        }
+        let useful: Set<Int> = mine.others.union(kept.map { $0.line })
+        for (index, line) in lines.enumerated() where bad.contains(index) || (reader.withHours.contains(index) && !useful.contains(index)) {
+            result.skippedLines.append(line)
+        }
+        if reader.isShifted || reader.namesWeek { result.week = reader.monday }
         return result
+    }
+}
+
+/// À qui est chaque créneau.
+enum MessageOwners {
+    struct Choice {
+        var kept: [MessageReader.Found]
+        var people: [String]
+        /// Lignes des collègues, écartées sans être « à relire ».
+        var others: Set<Int> = []
+    }
+
+    static func choose(_ found: [MessageReader.Found], names: [String]) -> Choice {
+        var people: [String] = []
+        for item in found {
+            for owner in item.owners where !people.contains(owner) { people.append(owner) }
+        }
+        if people.isEmpty { return Choice(kept: found, people: []) }
+        let mine: Set<String> = Set(people.filter { ScheduleTextParser.nameScore(rowName: $0, variants: names) >= 0.6 })
+        if !mine.isEmpty {
+            let kept: [MessageReader.Found] = found.filter { $0.owners.isEmpty || $0.owners.contains { mine.contains($0) } }
+            return Choice(kept: kept, people: [], others: Set(found.map { $0.line }))
+        }
+        // Un seul prénom, en tête : « Tom, lundi 9h-13h ». On s'adresse à toi.
+        if people.count == 1, found.allSatisfy({ $0.owners.isEmpty || $0.isHeading }) { return Choice(kept: found, people: []) }
+        return Choice(kept: found.filter { $0.owners.isEmpty }, people: people)
+    }
+}
+
+/// Suit le message mot après mot : les jours en attente reçoivent les heures qui suivent.
+struct MessageReader {
+    struct Found: Equatable {
+        let line: Int
+        let day: Date
+        let range: ShiftTimeRange
+        var owners: [String] = []
+        /// Prénom donné en tête de ligne ou seul sur sa ligne, et non collé aux heures.
+        var isHeading: Bool = false
+        var isGuessed: Bool = false
+    }
+
+    private(set) var monday: Date
+    private(set) var found: [Found] = []
+    /// Lignes avec une heure impossible ou une date qui ne tombe pas le jour écrit.
+    private(set) var unreadable: Set<Int> = []
+    private(set) var withHours: Set<Int> = []
+    private(set) var namesWeek: Bool = false
+    private(set) var usesWeekday: Bool = false
+    var isShifted: Bool = false
+
+    private let now: Date
+    private let calendar: Calendar
+    private var days: [Date] = []
+    private var isOpen: Bool = false
+    private var guessed: Bool = false
+    private var heading: String? = nil
+    private var lastLetter: Int = -1
+
+    init(monday: Date, now: Date, calendar: Calendar) {
+        self.monday = monday
+        self.now = now
+        self.calendar = calendar
+    }
+
+    mutating func read(_ tokens: [MessageToken], line: Int) {
+        var state: LineState = LineState(tokens: tokens)
+        if let name = state.headingName {
+            heading = name
+            if state.isOnlyName { return }
+        }
+        // Un jour sans rien derrière, puis une nouvelle ligne avec son jour : le premier était vide.
+        if state.startsWithDay && !isOpen { days = [] }
+        if tokens.contains(where: { $0.isRange || $0.isHour }) { withHours.insert(line) }
+        while let token = state.next() { apply(token, &state, line) }
+        attachBuffered(&state, line)
+        if let first = weekTitle(tokens) {
+            moveToWeek(day: first.day, month: first.month, year: first.year)
+        }
+    }
+
+    /// « Planning du 28/12 au 03/01 », sans heure : c'est la semaine des lignes qui suivent.
+    private func weekTitle(_ tokens: [MessageToken]) -> (day: Int, month: Int?, year: Int?)? {
+        if tokens.contains(where: { $0.isRange || $0.isHour || $0 == .rest }) { return nil }
+        guard let index = tokens.firstIndex(of: .to), index > 0, index + 1 < tokens.count,
+              case .date(let day, let month, let year) = tokens[index - 1], case .date(_, let last, _) = tokens[index + 1] else { return nil }
+        return (day, month ?? last, year)
+    }
+
+    private mutating func apply(_ token: MessageToken, _ state: inout LineState, _ line: Int) {
+        switch token {
+        case .week(let day, let month, let year): moveToWeek(day: day, month: month, year: year)
+        case .weekNumber(let number, let year): moveToWeek(number: number, year: year)
+        case .weekOffset(let offset):
+            monday = PlanningRules.shiftWeek(PlanningRules.weekStart(for: now, calendar: calendar), by: offset, calendar: calendar)
+            namesWeek = true
+        case .weekday(let index): add(weekday: index, &state, line)
+        case .letter(let letter):
+            guard let index = weekday(letter) else { return }
+            add(weekday: index, &state, line)
+        case .date(let day, let month, let year):
+            guard let date = ScheduleTextParser.resolveDay(day: day, month: month, year: year, near: near(month: month), calendar: calendar) else {
+                unreadable.insert(line)
+                return
+            }
+            add(date, &state, line)
+        case .relative(let offset):
+            let today: Date = calendar.startOfDay(for: now)
+            add(calendar.date(byAdding: .day, value: offset, to: today) ?? today, &state, line)
+        case .everyDay:
+            for offset in 0..<7 { add(calendar.date(byAdding: .day, value: offset, to: monday) ?? monday, &state, line) }
+        case .nextOne: nextOne()
+        case .rest:
+            state.restLeads = days.isEmpty || isOpen
+            days = []
+            isOpen = false
+        case .range(let range): attach(range, &state, line)
+        case .broken: unreadable.insert(line)
+        case .name(let name): state.names.append((name, state.chunk))
+        case .to: state.isSpan = state.lastDay != nil && state.previousIsDay
+        case .except: state.excludes = true
+        case .same:
+            guard let last = found.last?.day, !isOpen else { return }
+            for item in found.filter({ $0.day == last }) { attach(item.range, &state, line) }
+        case .comma:
+            state.chunk += 1
+            state.restLeads = false
+        case .and: state.chunk += 1
+        case .hour, .number, .word, .second, .link: break
+        }
+    }
+
+    // MARK: Jours
+
+    /// Un mois absent se cherche autour de la semaine choisie.
+    private func near(month: Int?) -> Date {
+        return calendar.date(byAdding: .day, value: 3, to: monday) ?? monday
+    }
+
+    private func weekday(_ letter: Character) -> Int? {
+        switch letter {
+        case "l": return 0
+        case "m": return lastLetter == 1 ? 2 : 1
+        case "j": return 3
+        case "v": return 4
+        case "s": return 5
+        case "d": return 6
+        default: return nil
+        }
+    }
+
+    private mutating func moveToWeek(day: Int, month: Int?, year: Int?) {
+        guard let date = ScheduleTextParser.resolveDay(day: day, month: month, year: year, near: near(month: month), calendar: calendar) else { return }
+        monday = PlanningRules.weekStart(for: date, calendar: calendar)
+        namesWeek = true
+    }
+
+    private mutating func moveToWeek(number: Int, year: Int?) {
+        let around: Date = near(month: nil)
+        let base: Int = calendar.component(.year, from: around)
+        let years: [Int] = year.map { [$0] } ?? [base - 1, base, base + 1]
+        let options: [Date] = years.compactMap { ScheduleTextParser.numberedWeek(in: "semaine \(number)/\($0)", calendar: calendar) }
+        guard let best = options.min(by: { abs($0.timeIntervalSince(around)) < abs($1.timeIntervalSince(around)) }) else { return }
+        monday = PlanningRules.weekStart(for: best, calendar: calendar)
+        namesWeek = true
+    }
+
+    private mutating func add(weekday index: Int, _ state: inout LineState, _ line: Int) {
+        lastLetter = index
+        if case .date(let day, let month, let year)? = state.peek {
+            _ = state.next()
+            let date: Date? = month == nil && year == nil
+                ? ScheduleTextParser.searchDate(day: day, month: nil, weekday: index, anchor: near(month: nil), calendar: calendar)
+                : ScheduleTextParser.resolveDay(day: day, month: month, year: year, near: near(month: month), calendar: calendar)
+            guard let date = date, ScheduleTextParser.weekdayIndex(date, calendar) == index else {
+                unreadable.insert(line)
+                return
+            }
+            add(date, &state, line)
+            return
+        }
+        usesWeekday = true
+        add(calendar.date(byAdding: .day, value: index, to: monday) ?? monday, &state, line)
+    }
+
+    private mutating func add(_ date: Date, _ state: inout LineState, _ line: Int) {
+        let day: Date = calendar.startOfDay(for: date)
+        defer {
+            state.lastDay = day
+            state.previousIsDay = true
+        }
+        if state.excludes {
+            days.removeAll { $0 == day }
+            return
+        }
+        if state.restLeads { return }
+        if isOpen && !state.isSpan {
+            days = []
+            isOpen = false
+            guessed = false
+        }
+        if state.isSpan, let first = state.lastDay {
+            state.isSpan = false
+            var next: Date = first
+            // « du vendredi au lundi » passe par le week-end.
+            let last: Date = day < first ? (calendar.date(byAdding: .day, value: 7, to: day) ?? day) : day
+            while next < last, let following = calendar.date(byAdding: .day, value: 1, to: next), days.count < 31 {
+                next = calendar.startOfDay(for: following)
+                days.append(next)
+            }
+        } else if !days.contains(day) {
+            days.append(day)
+        }
+        if !state.buffer.isEmpty { state.waiting.append(day) }
+    }
+
+    /// « samedi prochain » : le premier samedi après aujourd'hui.
+    private mutating func nextOne() {
+        guard let last = days.last, let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
+              let date = ScheduleTextParser.firstDate(onOrAfter: tomorrow, weekday: ScheduleTextParser.weekdayIndex(last, calendar),
+                                                      calendar: calendar) else { return }
+        days[days.count - 1] = date
+        guessed = true
+    }
+
+    // MARK: Heures
+
+    private mutating func attach(_ range: ShiftTimeRange, _ state: inout LineState, _ line: Int) {
+        state.previousIsDay = false
+        state.excludes = false
+        state.isSpan = false
+        if state.isRangeFirst {
+            // « 9h-13h samedi, 14h-18h dimanche » : les heures attendent leur jour.
+            if !state.waiting.isEmpty { attachBuffered(&state, line) }
+            state.buffer.append((range, state.chunk))
+            return
+        }
+        for day in days { found.append(entry(range, day: day, chunk: state.chunk, state, line)) }
+        if !days.isEmpty { isOpen = true }
+    }
+
+    private mutating func attachBuffered(_ state: inout LineState, _ line: Int) {
+        for item in state.buffer {
+            for day in state.waiting { found.append(entry(item.0, day: day, chunk: item.1, state, line)) }
+        }
+        if !state.buffer.isEmpty {
+            state.buffer = []
+            state.waiting = []
+            days = []
+            isOpen = false
+        }
+    }
+
+    private func entry(_ range: ShiftTimeRange, day: Date, chunk: Int, _ state: LineState, _ line: Int) -> Found {
+        let close: [String] = state.isAddressed ? [] : state.owners(chunk: chunk)
+        return Found(line: line, day: day, range: range, owners: close.isEmpty ? [heading].compactMap { $0 } : close,
+                     isHeading: close.isEmpty && heading != nil, isGuessed: guessed)
+    }
+
+    /// Ce qui ne vaut que pour la ligne en cours.
+    struct LineState {
+        private let tokens: [MessageToken]
+        private var index: Int = 0
+        var chunk: Int = 0
+        var names: [(String, Int)] = []
+        var buffer: [(ShiftTimeRange, Int)] = []
+        var waiting: [Date] = []
+        var lastDay: Date? = nil
+        var previousIsDay: Bool = false
+        var isSpan: Bool = false
+        var excludes: Bool = false
+        var restLeads: Bool = false
+        let isRangeFirst: Bool
+        /// « tu », « toi » : la ligne te parle, le prénom est celui d'un collègue.
+        let isAddressed: Bool
+        let headingName: String?
+        let isOnlyName: Bool
+        let startsWithDay: Bool
+        private let allNames: [(String, Int, Int)]
+        private let ranges: [(Int, Int)]
+        /// Bouts de phrase avec un jour ou des heures.
+        private let busyChunks: Set<Int>
+
+        init(tokens: [MessageToken]) {
+            let useful: [MessageToken] = tokens.filter { $0.isDay || $0.isRange }
+            isRangeFirst = (useful.first?.isRange ?? false) && useful.contains { $0.isDay }
+            isAddressed = tokens.contains(.second)
+            startsWithDay = tokens.first?.isDay ?? false
+            var name: String? = nil
+            var rest: [MessageToken] = tokens
+            if case .name(let first)? = tokens.first {
+                let after: MessageToken? = tokens.count > 1 ? tokens[1] : nil
+                if after == nil || after == .link || after == .comma || after?.isDay == true || after?.isRange == true {
+                    name = first
+                    rest = Array(tokens.dropFirst())
+                }
+            }
+            headingName = name
+            isOnlyName = name != nil && !rest.contains { $0.isDay || $0.isRange || $0.isHour }
+            self.tokens = rest
+            var chunk: Int = 0
+            var names: [(String, Int, Int)] = []
+            var ranges: [(Int, Int)] = []
+            var busy: Set<Int> = []
+            for (position, token) in rest.enumerated() {
+                if token == .comma || token == .and { chunk += 1 }
+                if case .name(let value) = token { names.append((value, chunk, position)) }
+                if token.isRange { ranges.append((chunk, position)) }
+                if token.isRange || token.isDay { busy.insert(chunk) }
+            }
+            allNames = names
+            self.ranges = ranges
+            busyChunks = busy
+        }
+
+        var peek: MessageToken? { return index < tokens.count ? tokens[index] : nil }
+
+        mutating func next() -> MessageToken? {
+            guard index < tokens.count else { return nil }
+            let token: MessageToken = tokens[index]
+            index += 1
+            if !token.isDay && token != .to && token != .link { previousIsDay = false }
+            return token
+        }
+
+        /// Prénoms écrits dans le même bout de phrase que ces heures, plus la liste qui suit : « 9h-13h : Tom, Marc ».
+        func owners(chunk: Int) -> [String] {
+            let close: [(String, Int, Int)] = allNames.filter { $0.1 == chunk }
+            if ranges.filter({ $0.0 == chunk }).count > 1 {
+                let position: Int = index - 1
+                return [close.last(where: { $0.2 < position }) ?? close.first].compactMap { $0?.0 }
+            }
+            var names: [String] = close.map { $0.0 }
+            var next: Int = chunk + 1
+            while !busyChunks.contains(next), let more = allNames.first(where: { $0.1 == next }) {
+                names.append(more.0)
+                next += 1
+            }
+            return names
+        }
     }
 }

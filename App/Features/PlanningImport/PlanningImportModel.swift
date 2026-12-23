@@ -65,6 +65,11 @@ final class PlanningImportModel {
     var image: UIImage? = nil
     private(set) var messageWeek: Date?
     private(set) var skippedMessageLines: [String] = []
+    /// Prénoms d'un message qui parle de plusieurs personnes, tant qu'aucun n'est le tien.
+    private(set) var messagePeople: [String] = []
+    /// Tes noms avec celui que tu viens de toucher, retenus à l'enregistrement.
+    private var pickedPerson: String? = nil
+    @ObservationIgnored private var rereadMessage: ((String) -> Void)? = nil
     var notice: String? = nil
     var errorMessage: String? = nil
     var drafts: [PlanningShiftDraft] = []
@@ -93,6 +98,8 @@ final class PlanningImportModel {
         readTask?.cancel()
         messageWeek = nil
         skippedMessageLines = []
+        messagePeople = []
+        pickedPerson = nil
         self.image = image
         self.names = names
         self.notice = notice
@@ -176,24 +183,33 @@ final class PlanningImportModel {
         start(image: rotated, names: names, notice: notice, triesOtherOrientations: false)
     }
 
-    func readMessage(_ text: String, week: Date) {
+    func readMessage(_ text: String, week: Date, guessesWeek: Bool, names: [String], person: String? = nil) {
         reset()
         let calendar = PlanningSupport.calendar
-        let result = PlanningMessageParser.read(text, week: week, calendar: calendar)
-        messageWeek = PlanningRules.weekStart(for: week, calendar: calendar)
+        let mine: [String] = names + [person].compactMap { $0 }
+        let result = PlanningMessageParser.read(text, week: week, calendar: calendar, guessesWeek: guessesWeek, names: mine)
+        messageWeek = result.week ?? PlanningRules.weekStart(for: result.entries.first?.day ?? week, calendar: calendar)
         skippedMessageLines = result.skippedLines
+        messagePeople = result.people
+        pickedPerson = person == nil ? nil : mine.joined(separator: ", ")
+        rereadMessage = { [weak self] (name: String) in
+            self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name)
+        }
         drafts = result.entries.flatMap { entry in
             entry.ranges.map { range in
                 PlanningShiftDraft(id: UUID(), day: entry.day,
                                    startMinutes: range.startMinutes, endMinutes: range.endMinutes,
-                                   confidence: range.crossesMidnight ? 0.5 : 1,
-                                   reason: range.crossesMidnight ? "Cette plage finit le lendemain. Vérifie les deux heures." : nil,
+                                   confidence: range.crossesMidnight ? 0.5 : (entry.isGuessed ? 0.7 : 1),
+                                   reason: range.crossesMidnight ? "Cette plage finit le lendemain. Vérifie les deux heures."
+                                       : (entry.isGuessed ? "« Prochain » peut dire deux semaines. Vérifie la date." : nil),
                                    isResolved: false, wasEdited: false)
             }
         }.sorted { ($0.day, $0.startMinutes ?? 0) < ($1.day, $1.startMinutes ?? 0) }
         lineConfirmed = true
         phase = .result
     }
+
+    func choosePerson(_ name: String) { rereadMessage?(name) }
 
     func cancelReading() {
         readTask?.cancel()
@@ -207,6 +223,8 @@ final class PlanningImportModel {
         image = nil
         messageWeek = nil
         skippedMessageLines = []
+        messagePeople = []
+        pickedPerson = nil
         notice = nil
         errorMessage = nil
         parse = nil
@@ -300,6 +318,7 @@ final class PlanningImportModel {
 
     /// Après un import enregistré : la prochaine photo trouve la bonne ligne toute seule.
     var learnedProfile: String? {
+        if let picked = pickedPerson { return picked }
         guard let result = parse, let index = result.chosenRowIndex, !(chosenRowName ?? "").isEmpty else { return nil }
         return ScheduleTextParser.learnedNames(names, rowNames: result.rowNames, chosen: index).joined(separator: ", ")
     }
