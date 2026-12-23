@@ -11,7 +11,8 @@ struct WidgetsModuleView: View {
     @AppStorage(LiveActivitySettings.enabledKey) private var liveActivityOn: Bool = true
     @AppStorage(LiveActivitySettings.showPlaceKey) private var showPlace: Bool = true
     @State private var isAuthorized: Bool = false
-    @State private var isGroupReachable: Bool = false
+    /// Dernière lecture par un widget. Nil : aucun ne l'a encore fait.
+    @State private var lastRead: Date? = nil
 
     private var service: LiveActivityService? { return LiveActivityService.shared }
 
@@ -53,7 +54,7 @@ struct WidgetsModuleView: View {
 
     private func refresh() {
         isAuthorized = ActivityAuthorizationInfo().areActivitiesEnabled
-        isGroupReachable = WidgetAppGroup.containerURL() != nil
+        lastRead = WidgetReceipt.last()
         service?.sync()
     }
 
@@ -98,13 +99,15 @@ struct WidgetsModuleView: View {
         }
     }
 
-    private var widgetsWork: Bool { return isGroupReachable && service?.lastWriteSucceeded != false }
+    private var widgetsWork: Bool { return service?.lastWriteSucceeded != false }
 
     private var widgetStatus: String {
-        if !isGroupReachable {
-            return "Dossier partagé inaccessible. Réinstalle avec AltStore en gardant les extensions."
-        }
-        return widgetsWork ? "Partagées avec tes widgets." : "Je n'arrive pas à les écrire. Rouvre l'app pour réessayer."
+        if !widgetsWork { return "Ta signature bloque le partage. Signe l'app en gardant les extensions." }
+        guard let date = lastRead else { return "Envoyées, pas encore lues par un widget." }
+        let calendar: Calendar = Calendar.current
+        let clock: String = Formatting.clock(date, calendar: calendar)
+        if calendar.isDateInToday(date) { return "Lues par un widget à \(clock)." }
+        return "Lues par un widget \(DonneesText.dayTitle(date, calendar: calendar)) à \(clock)."
     }
 
     // MARK: Siri

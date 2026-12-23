@@ -27,6 +27,13 @@ Le raccourci « Démarrer le taf » est déclaré LiveActivityIntent (StartWorkL
 - L'installation demande 2 App ID au lieu d'1 (10 au maximum par semaine en compte gratuit). Si l'utilisateur retire les extensions à l'installation, plus de widgets ni de Live Activity.
 - NON lu : la FAQ AltStore et la doc Apple (domaines bloqués dans cette session), seulement des extraits de recherche.
 
+## Signature par certificat (Ksign, Feather), le 23/12/2026
+- Les droits du profil du certificat remplacent les nôtres, pour l'app et l'extension : App Group sous un autre nom, ou aucun (App ID générique). `containerURL` répond alors nil et les widgets restent vides.
+- `SignedEntitlements` lit les groupes accordés dans la signature Mach-O (LC_CODE_SIGNATURE, bloc 0xfade7171), sinon dans `embedded.mobileprovision`. `WidgetAppGroup.candidates` les essaie après les nôtres.
+- `WidgetChannel` écrit aussi dans le trousseau, sans groupe précisé : app et extension signées avec le même profil ont le même groupe par défaut (doc Apple, kSecAttrAccessGroup). Lecture : le plus récent gagne.
+- `WidgetReceipt` : le widget note l'heure de sa lecture. C'est la seule preuve que le partage marche, affichée dans Outils, Widgets.
+- Le trousseau survit à la désinstallation : l'app le réécrit à chaque lancement.
+
 ## À faire par l'orchestrateur (hors de mes fichiers)
 - `scripts/make_altstore_source.py` publie `appPermissions.entitlements: []`. AltStore peut refuser une app dont un entitlement n'est pas déclaré
   (VerifyAppOperation.verifyPermissions, « Undeclared Permissions ») : y ajouter `com.apple.security.application-groups`, aussi pour une source déjà publiée

@@ -21,14 +21,14 @@ struct WidgetSnapshotEntry: TimelineEntry {
     }
 }
 
-/// Lit l'instantané écrit par l'app. Ne calcule rien d'autre, ne plante jamais : sans App Group, le contenu est `.unavailable`.
+/// Lit l'instantané écrit par l'app. Ne calcule rien d'autre, ne plante jamais : sans aucun passage, le contenu est `.unavailable`.
 struct SnapshotProvider: TimelineProvider {
     func placeholder(in context: Context) -> WidgetSnapshotEntry {
         return WidgetSnapshotEntry(date: Date(), content: .ready(SnapshotProvider.sample(now: Date())))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (WidgetSnapshotEntry) -> Void) {
-        let real: WidgetContent = WidgetContent.from(data: WidgetSnapshotFile.read())
+        let real: WidgetContent = WidgetSnapshotFile.content()
         // La galerie du système montre un exemple tant que l'app n'a rien écrit.
         if context.isPreview && real == .unavailable {
             completion(placeholder(in: context))
@@ -39,7 +39,8 @@ struct SnapshotProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WidgetSnapshotEntry>) -> Void) {
         let now: Date = Date()
-        let content: WidgetContent = WidgetContent.from(data: WidgetSnapshotFile.read())
+        let content: WidgetContent = WidgetSnapshotFile.content()
+        if content != .unavailable { WidgetReceipt.save(now) }
         guard case .ready(let snapshot) = content else {
             // L'app recharge les widgets quand elle écrit : une relecture par heure suffit comme filet.
             completion(Timeline(entries: [WidgetSnapshotEntry(date: now, content: content)], policy: .after(now.addingTimeInterval(3600))))

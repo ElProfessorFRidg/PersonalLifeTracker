@@ -332,20 +332,22 @@ final class LiveActivityService {
     }
 
     private func publish(_ snapshot: WidgetSnapshot) {
-        if published == nil, let data = WidgetSnapshotFile.read() {
-            published = try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
-        }
-        if let old = published, old.hasSameContent(as: snapshot) {
-            lastWriteSucceeded = true
-            return
-        }
+        if let old = published, old.hasSameContent(as: snapshot) { return }
+        // Une écriture par lancement au moins : une nouvelle signature peut avoir changé le passage vers les widgets.
+        let before: [WidgetSnapshot] = readable()
         let written: Bool = WidgetSnapshotFile.write(snapshot)
         lastWriteSucceeded = written
         if written {
             published = snapshot
+            let isKnown: Bool = !before.isEmpty && before.allSatisfy { $0.hasSameContent(as: snapshot) } && readable().count == before.count
+            if isKnown { return }
             WidgetCenter.shared.reloadAllTimelines()
             if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         }
+    }
+
+    private func readable() -> [WidgetSnapshot] {
+        return WidgetChannel.read(.snapshot).compactMap { try? JSONDecoder().decode(WidgetSnapshot.self, from: $0) }
     }
 
     private func loadRecord() -> LiveActivityRecord? {

@@ -86,7 +86,7 @@ struct WidgetSnapshot: Codable, Equatable {
 
 /// Ce que le widget sait au moment d'afficher.
 enum WidgetContent: Equatable {
-    /// Pas d'App Group, pas de fichier ou fichier illisible : « Ouvre l'app ».
+    /// Aucun passage depuis l'app, ou données illisibles : « Ouvre l'app ».
     case unavailable
     case moduleOff
     case ready(WidgetSnapshot)
@@ -97,23 +97,44 @@ enum WidgetContent: Equatable {
               snapshot.version == WidgetSnapshot.currentVersion else { return .unavailable }
         return snapshot.moduleEnabled ? .ready(snapshot) : .moduleOff
     }
+
+    /// Plusieurs passages possibles, dont un ancien après une nouvelle signature : le plus récent gagne.
+    static func newest(_ list: [Data]) -> WidgetContent {
+        let readable: [Data] = list.filter { from(data: $0) != .unavailable }
+        let latest: Data? = readable.max { (a: Data, b: Data) -> Bool in writtenAt(a) < writtenAt(b) }
+        return from(data: latest)
+    }
+
+    private static func writtenAt(_ data: Data) -> Date {
+        return (try? JSONDecoder().decode(WidgetSnapshot.self, from: data))?.generatedAt ?? Date.distantPast
+    }
 }
 
 enum WidgetSnapshotFile {
-    static func read() -> Data? {
-        guard let url = WidgetAppGroup.snapshotURL() else { return nil }
-        return try? Data(contentsOf: url)
+    /// Ce que l'extension peut lire maintenant.
+    static func content() -> WidgetContent {
+        return WidgetContent.newest(WidgetChannel.read(.snapshot))
     }
 
-    /// Lisible téléphone verrouillé (après le premier déverrouillage), sinon les widgets de l'écran verrouillé seraient vides.
     static func write(_ snapshot: WidgetSnapshot) -> Bool {
-        guard let url = WidgetAppGroup.snapshotURL(), let data = try? JSONEncoder().encode(snapshot) else { return false }
-        do {
-            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            return true
-        } catch {
-            return false
-        }
+        guard let data = try? JSONEncoder().encode(snapshot) else { return false }
+        return WidgetChannel.write(data, .snapshot)
+    }
+}
+
+/// Le widget note quand il a lu les données : l'app sait ainsi si le partage marche vraiment.
+enum WidgetReceipt {
+    static func save(_ date: Date) {
+        guard let data = try? JSONEncoder().encode([date]) else { return }
+        _ = WidgetChannel.write(data, .receipt)
+    }
+
+    static func last() -> Date? {
+        return newest(WidgetChannel.read(.receipt))
+    }
+
+    static func newest(_ list: [Data]) -> Date? {
+        return list.compactMap { (try? JSONDecoder().decode([Date].self, from: $0))?.first }.max()
     }
 }
 

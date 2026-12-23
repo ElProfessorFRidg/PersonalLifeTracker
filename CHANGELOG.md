@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Widgets : ils restaient sur « Ouvre l'app » quand l'app est signée par un certificat (Ksign, Feather). Ils lisent maintenant le dossier que ta signature accorde, ou passent par le trousseau de l'iPhone. Outils, Widgets dit à quelle heure un widget a lu tes données.
 - Planning : toute la semaine en liste sous la grille, avec heures, lieu et durée. « Fait » se coche d'un toucher, ou « Tout est fait » d'un coup, et un seul « Annuler » remet tout.
 - Planning : ton heure d'arrivée et de départ s'affichent quand la position t'a vu sur place, même si tu avais oublié de noter. Tu peux valider ces heures-là plutôt que celles du planning.
 - Planning : les heures sont écrites dans la grille. Fait en plein, prévu en clair, passé sans rien de noté en pointillé. Touche un jour pour ne voir que lui, touche-le encore pour revenir à la semaine.

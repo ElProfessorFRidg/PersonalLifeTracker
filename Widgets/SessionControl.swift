@@ -22,7 +22,7 @@ struct SessionControlProvider: ControlValueProvider {
     var previewValue: Bool { return false }
 
     func currentValue() async throws -> Bool {
-        guard case .ready(let snapshot) = WidgetContent.from(data: WidgetSnapshotFile.read()) else { return false }
+        guard case .ready(let snapshot) = WidgetSnapshotFile.content() else { return false }
         return snapshot.running != nil
     }
 }
