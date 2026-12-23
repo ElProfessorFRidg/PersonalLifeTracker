@@ -251,6 +251,12 @@ final class DonneesModulesTests: XCTestCase {
         XCTAssertTrue(known.text.hasPrefix("Ta paie : lundi 30 novembre, dans 13 jours."), known.text)
     }
 
+    /// Les questions prêtes de Siri doivent toujours avoir une réponse.
+    func testSiriQuestionsAreUnderstood() {
+        for item in QuickQuestion.allCases { XCTAssertTrue(ask(item.question, askFacts()).understood, item.rawValue) }
+        XCTAssertEqual(ask(QuickQuestion.nextShift.question, askFacts()).text, "Ton prochain créneau de taf : mercredi 18 novembre, de 17:00 à 21:00.")
+    }
+
     func testUnknownQuestionsAreAdmitted() {
         let facts: AppFacts = askFacts()
         XCTAssertEqual(ask("Il fait beau ?", facts), AskRules.unknown)

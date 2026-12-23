@@ -175,6 +175,23 @@ enum IntentActions {
         }
     }
 
+    /// Même réponse que « Demande-moi ». Une question pas comprise le dit.
+    static func ask(_ question: String) -> String {
+        let container: ModelContainer
+        do {
+            container = try IntentStore.sharedContainer()
+        } catch {
+            return IntentDialogs.storeUnavailable
+        }
+        do {
+            let settings: AppSettings = AppSettings()
+            let facts: AppFacts = try FactsBuilder.load(context: container.mainContext, base: settings.calculationBase)
+            return AskSource.answer(question, facts: facts, settings: settings).text
+        } catch {
+            return IntentDialogs.failure
+        }
+    }
+
     static func todayHours() -> String {
         let container: ModelContainer
         do {
@@ -248,6 +265,66 @@ struct TodayHoursIntent: AppIntent {
     }
 }
 
+/// « Demande à Life Tracker » : Siri demande la question, l'app répond avec tes données.
+struct AskIntent: AppIntent {
+    static var title: LocalizedStringResource = "Poser une question"
+    static var description: IntentDescription = IntentDescription("Répond sur tes heures, ton planning, ton contrat ou ta paie.")
+    static var openAppWhenRun: Bool = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "Question", requestValueDialog: IntentDialog("Tu veux savoir quoi ?"))
+    var question: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text: String = IntentActions.ask(question)
+        return .result(dialog: "\(text)")
+    }
+}
+
+/// Questions prêtes, dites en une phrase à Siri.
+enum QuickQuestion: String, AppEnum {
+    case nextShift
+    case weekHours
+    case weekPlan
+    case monthPay
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = TypeDisplayRepresentation(name: "Question")
+
+    static let caseDisplayRepresentations: [QuickQuestion: DisplayRepresentation] = [
+        QuickQuestion.nextShift: DisplayRepresentation(title: "Mon prochain créneau"),
+        QuickQuestion.weekHours: DisplayRepresentation(title: "Mes heures de la semaine"),
+        QuickQuestion.weekPlan: DisplayRepresentation(title: "Mon planning de la semaine"),
+        QuickQuestion.monthPay: DisplayRepresentation(title: "Ma paie du mois")
+    ]
+
+    /// Phrase comprise par `AskRules`.
+    var question: String {
+        switch self {
+        case .nextShift: return "Je bosse quand ?"
+        case .weekHours: return "Combien j'ai bossé cette semaine ?"
+        case .weekPlan: return "Mon planning de la semaine"
+        case .monthPay: return "Combien je vais gagner ce mois-ci ?"
+        }
+    }
+}
+
+struct QuickQuestionIntent: AppIntent {
+    static var title: LocalizedStringResource = "Question rapide"
+    static var description: IntentDescription = IntentDescription("Ton prochain créneau, tes heures, ton planning ou ta paie du mois.")
+    static var openAppWhenRun: Bool = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "Question", default: .nextShift)
+    var topic: QuickQuestion
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text: String = IntentActions.ask(topic.question)
+        return .result(dialog: "\(text)")
+    }
+}
+
 struct SignalArrivalIntent: AppIntent {
     static var title: LocalizedStringResource = "Signal d'arrivée"
     static var description: IntentDescription = IntentDescription("Pour une automatisation (Wi-Fi, CarPlay, chargeur) : note ton arrivée, à confirmer. Ne fait rien si une session tourne déjà.")
@@ -316,5 +393,15 @@ struct LifeTrackerShortcuts: AppShortcutsProvider {
                               "Combien j'ai fait aujourd'hui avec \(.applicationName)"],
                     shortTitle: "Mes heures aujourd'hui",
                     systemImageName: "clock")
+        AppShortcut(intent: QuickQuestionIntent(),
+                    phrases: ["\(\.$topic) avec \(.applicationName)",
+                              "Je bosse quand avec \(.applicationName)"],
+                    shortTitle: "Mon prochain créneau",
+                    systemImageName: "calendar")
+        AppShortcut(intent: AskIntent(),
+                    phrases: ["Demande à \(.applicationName)",
+                              "Question pour \(.applicationName)"],
+                    shortTitle: "Poser une question",
+                    systemImageName: "text.bubble")
     }
 }

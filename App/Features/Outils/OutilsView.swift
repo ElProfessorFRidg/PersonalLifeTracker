@@ -395,7 +395,7 @@ private struct OutilsSearchResults: View {
     /// « Je bosse quand ? » tapé dans la recherche a sa réponse, sans ouvrir l'outil.
     private var answer: AskAnswer? {
         guard modules.isActive("ask_assistant"), AskContext.isQuestion(query) else { return nil }
-        let reply: AskAnswer = AskSource.answer(query, facts: facts, money: { settings.formatMoney($0) })
+        let reply: AskAnswer = AskSource.answer(query, facts: facts, settings: settings)
         return reply.understood ? reply : nil
     }
 

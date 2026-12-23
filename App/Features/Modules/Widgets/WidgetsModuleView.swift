@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import ActivityKit
+import AppIntents
 
 /// Écran du module : ce qui marche vraiment sur cet iPhone, deux réglages, et comment ajouter un widget.
 struct WidgetsModuleView: View {
@@ -24,6 +25,7 @@ struct WidgetsModuleView: View {
             }
             stateSection
             howToSection
+            siriSection
         }
         .toolSettings {
             PLTCard {
@@ -103,6 +105,31 @@ struct WidgetsModuleView: View {
             return "Dossier partagé inaccessible. Réinstalle avec AltStore en gardant les extensions."
         }
         return widgetsWork ? "Partagées avec tes widgets." : "Je n'arrive pas à les écrire. Rouvre l'app pour réessayer."
+    }
+
+    // MARK: Siri
+
+    /// Les phrases déclarées dans `LifeTrackerShortcuts`, telles qu'il faut les dire.
+    private static let phrases: [(symbol: String, text: String)] = [
+        ("play.fill", "Démarre mon taf avec Life Tracker"),
+        ("stop.fill", "Arrête ma session avec Life Tracker"),
+        ("clock", "Mes heures de la semaine avec Life Tracker"),
+        ("calendar", "Mon prochain créneau avec Life Tracker"),
+        ("eurosign.circle", "Ma paie du mois avec Life Tracker"),
+        ("text.bubble", "Demande à Life Tracker")
+    ]
+
+    private var siriSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Siri")
+            PLTListGroup {
+                ForEach(Array(WidgetsModuleView.phrases.enumerated()), id: \.offset) { (index: Int, item: (symbol: String, text: String)) in
+                    PLTRow(symbol: item.symbol, title: item.text, showsSeparator: index < WidgetsModuleView.phrases.count - 1)
+                }
+            }
+            ShortcutsLink()
+                .frame(maxWidth: .infinity)
+        }
     }
 
     // MARK: Mode d'emploi

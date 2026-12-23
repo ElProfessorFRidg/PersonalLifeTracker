@@ -74,7 +74,7 @@ enum ModuleKeywords {
         "icloud": "backup nuage synchronisation restaurer",
         "folder_backup": "backup export restaurer excel csv",
         "undo_safety": "erreur supprimer retour restaurer",
-        "live_activity_widgets": "ecran accueil dynamic island raccourci siri watch ile verrouille",
+        "live_activity_widgets": "voix vocal ecran accueil dynamic island raccourci siri watch ile verrouille",
         "smart_notifications": "rappel alerte silence notif notifs notification",
         "morning_brief": "reveil jour resume",
         "voice_corrections": "siri dicter micro",
