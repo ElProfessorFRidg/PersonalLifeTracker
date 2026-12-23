@@ -41,7 +41,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "travel_cost", title: "Coût du trajet", summary: "Combien tes trajets vers le taf te coûtent.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "going_home", title: "Je rentre", summary: "Un message prêt à envoyer avec ton heure d'arrivée.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "savings", title: "Objectifs d'épargne", summary: "Des objectifs d'épargne liés à ta paie estimée.", step: 10, defaultOn: false, requires: ["pay"], isAvailable: true),
-        ModuleDefinition(id: "send_hours_reminder", title: "Rappel d'envoi des heures", summary: "Rappel d'envoi des heures", step: 10, defaultOn: false, requires: ["employment"], isAvailable: true),
+        ModuleDefinition(id: "send_hours_reminder", title: "Rappel d'envoi des heures", summary: "Te rappelle chaque mois d'envoyer tes heures.", step: 10, defaultOn: false, requires: ["employment"], isAvailable: true),
         ModuleDefinition(id: "focus", title: "Concentration", summary: "Un minuteur qui te prévient à la fin, même app fermée.", step: 11, defaultOn: false, requires: [], isAvailable: true),
     ]
 
@@ -59,7 +59,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "departure_checklist", title: "Check avant de partir", summary: "Ta liste à cocher avant le taf ou les cours.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "voice_corrections", title: "Corrections à la voix", summary: "Dicte « J'ai fini à 21 h 30 hier », je corrige après ton accord.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "weekly_balance", title: "Équilibre de la semaine", summary: "Ce que ta semaine laisse de temps libre.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "share_summary", title: "Résumé partageable", summary: "Résumé partageable", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "share_summary", title: "Résumé partageable", summary: "Envoie tes heures de la semaine ou du mois depuis Stats.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "proof_pack", title: "Dossier justificatif", summary: "Un PDF de tes heures sur une période, prêt à envoyer.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "shift_swaps", title: "Carnet d'échanges de créneaux", summary: "Note qui doit quel créneau à qui.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "end_of_day_countdown", title: "Compte à rebours de fin de journée", summary: "Combien de temps il te reste avant la fin.", step: 11, defaultOn: false, requires: [], isAvailable: true),
@@ -100,7 +100,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "low_period_alert", title: "Anticipation des périodes creuses", summary: "Repère les semaines sous ton quota.", step: 11, defaultOn: false, requires: ["employment"], isAvailable: true),
         ModuleDefinition(id: "vacation_prep", title: "Prêt à partir en vacances", summary: "Ta liste avant de partir en vacances.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "team_swaps", title: "Équipe et échanges malins", summary: "Avec qui tu bosses, et qui peut échanger.", step: 11, defaultOn: false, requires: ["planning_ocr"], isAvailable: true),
-        ModuleDefinition(id: "planning_text", title: "Planning par texte", summary: "Planning par texte", step: 10, defaultOn: false, requires: ["planning_ocr"], isAvailable: true),
+        ModuleDefinition(id: "planning_text", title: "Planning par texte", summary: "Colle un message, tes créneaux sont lus.", step: 10, defaultOn: false, requires: ["planning_ocr"], isAvailable: true),
         ModuleDefinition(id: "live_earnings", title: "Compteur de gains en direct", summary: "Ce que tu as gagné depuis le début de la session.", step: 11, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "true_hourly_rate", title: "Vrai taux horaire", summary: "Ce que rapporte une heure, trajets et frais compris.", step: 11, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "notice_check", title: "Délai de prévenance", summary: "Vérifie si un créneau a été annoncé assez tôt.", step: 11, defaultOn: false, requires: ["planning_ocr", "employment"], isAvailable: true),

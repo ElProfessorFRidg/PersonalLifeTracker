@@ -10,6 +10,8 @@
 - Détection reliée au planning : la notification rappelle l'heure prévue. Arrivée et départ à moins de 15 min du planning : confirmés tout seuls (réglable). Le planning importé après coup confirme les sessions déjà faites qui le suivent.
 - Planning depuis le Calendrier de l'iPhone : choisis « Taf » ou « Cours » pour un calendrier (Pronote, Skello, Combo…), tes créneaux suivent tout seuls, même quand ils changent.
 - Fichier de calendrier (.ics) : s'ouvre directement avec l'app, cours répétés chaque semaine compris.
+- Vacances scolaires : ta zone est trouvée avec l'adresse de ton école.
+- Rappel d'envoi des heures : son écran s'ouvre directement. « Enregistré » s'affiche quand c'est fait.
 - Cours : ton arrivée et ton départ se comparent directement à ton emploi du temps, même la pause de midi.
 - Rien détecté 20 min après le début prévu : « Tu y es ? », et « Oui, depuis le début » démarre la session.
 - Départ raté par l'iPhone : la session se ferme quand tu arrives ailleurs, à l'heure prévue du planning, et te demande de confirmer. Arrivée ratée : elle propose le début du créneau.

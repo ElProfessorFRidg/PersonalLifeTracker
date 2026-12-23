@@ -40,7 +40,10 @@ struct RootView: View {
             geofence.discovery.refresh()
         }
         .onChange(of: scenePhase, initial: true) { (_: ScenePhase, phase: ScenePhase) in
-            if phase == .active { CalendarPlanningSync.run(context: modelContext) }
+            if phase == .active {
+                CalendarPlanningSync.run(context: modelContext)
+                SchoolZoneSync.run(context: modelContext)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             CalendarPlanningSync.run(context: modelContext)

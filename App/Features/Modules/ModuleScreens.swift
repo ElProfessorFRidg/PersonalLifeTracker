@@ -21,6 +21,7 @@ enum ModuleScreens {
         case "contract_hours": return AnyView(ContratHeuresView())
         case "leave": return AnyView(CongesView())
         case "weekly_review", "missing_hours": return AnyView(WeeklyReviewView(week: Date()))
+        case "send_hours_reminder": return AnyView(SendHoursReminderScreen())
         case "undo_safety": return AnyView(InstantanesView())
         case "detection_help": return AnyView(DepannageView(session: nil))
         case "clock_check", "battery_recovery": return AnyView(DiagnosticView())

@@ -112,7 +112,8 @@ struct GrandChiffre: View {
         for (index, word) in words.enumerated() {
             let isBig: Bool = !hasFigure || GrandChiffre.isFigure(word)
             // Un chiffre et son unité restent ensemble, une phrase peut passer à la ligne.
-            if index > 0 { text = text + Text(verbatim: hasFigure ? "\u{00A0}" : " ").font(small) }
+            // En toutes lettres, l'arrondi gras resserre trop l'espace : les mots se collent.
+            if index > 0 { text = text + (hasFigure ? Text(verbatim: "\u{00A0}").font(small) : Text(verbatim: " ").font(big).kerning(points * 0.1)) }
             let piece: Text = Text(verbatim: word)
                 .font(isBig ? big : small)
                 .foregroundColor(isBig ? ink : unit)

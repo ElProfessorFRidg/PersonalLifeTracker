@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Formats de dates courts pour les écrans du calendrier (français, fuseau du calendrier).
@@ -12,6 +13,7 @@ enum CalendrierFormat {
 struct CalendrierScolaireView: View {
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(\.modelContext) private var context
 
     @State private var zoneChoice: String = "none"
     @State private var userBreaks: [SchoolBreak] = []
@@ -60,6 +62,7 @@ struct CalendrierScolaireView: View {
         if loaded { return }
         loaded = true
         userBreaks = store.userBreaks()
+        SchoolZoneSync.run(context: context)
         zoneChoice = store.zone?.rawValue ?? "none"
     }
 
@@ -117,8 +120,9 @@ struct CalendrierScolaireView: View {
             .pickerStyle(.segmented)
             .frame(minHeight: 44)
             .onChange(of: zoneChoice) { (_: String, newValue: String) in
-                let current: SchoolCalendarStore = store
-                current.zone = SchoolZone(rawValue: newValue)
+                // La zone trouvée toute seule passe aussi par ici, à l'ouverture.
+                let picked: SchoolZone? = SchoolZone(rawValue: newValue)
+                if picked != store.zone { SchoolZoneSync.choose(picked) }
             }
             .accessibilityLabel("Zone scolaire")
             if zone == nil {
@@ -139,11 +143,20 @@ struct CalendrierScolaireView: View {
         if let next = SchoolCalendarRules.nextBreak(from: searchStart(now: now), in: allBreaks, zone: zone, calendar: calendar),
            let start = SchoolCalendarRules.parseDay(next.startDay, calendar: calendar),
            let end = SchoolCalendarRules.parseDay(next.endDay, calendar: calendar) {
+            // Sans zone, l'hiver et le printemps manquent : le prochain affiché serait faux.
+            let hidesZone: Bool = zone == nil && allBreaks.contains(where: { (item: SchoolBreak) -> Bool in
+                guard item.zone != "all", let day = SchoolCalendarRules.parseDay(item.startDay, calendar: calendar) else { return false }
+                return day > now && day < start
+            })
             let days: Int = SchoolCalendarRules.daysBetween(now, start, calendar: calendar)
             let range: String = DonneesText.ordinal(SchoolCalendarRules.rangeText(start: start, end: end, calendar: calendar))
-            PLTHeroCaption("Prochaines vacances")
-            PLTHeroFigure("\(days)", suffix: days > 1 ? "jours" : "jour")
-            PLTHeroCaption("\(next.name), \(range)")
+            if hidesZone {
+                PLTHeroCaption("Choisis ta zone pour voir les prochaines vacances")
+            } else {
+                PLTHeroCaption("Prochaines vacances")
+                PLTHeroFigure("\(days)", suffix: days > 1 ? "jours" : "jour")
+                PLTHeroCaption("\(next.name), \(range)")
+            }
         } else {
             PLTHeroCaption("Prochaines vacances inconnues")
         }
@@ -172,8 +185,10 @@ struct CalendrierScolaireView: View {
         let urls: [URL] = found.compactMap { (m: [String]) -> URL? in return URL(string: m[0]) }
         return HStack(spacing: Theme.Spacing.m) {
             ForEach(urls, id: \.absoluteString) { (url: URL) in
-                Link("Source : \((url.host ?? "").replacingOccurrences(of: "www.", with: ""))", destination: url)
+                Link((url.host ?? "").replacingOccurrences(of: "www.", with: ""), destination: url)
                     .font(.footnote)
+                    .lineLimit(1)
+                    .accessibilityLabel("Source : \(url.host ?? "")")
                     .frame(minHeight: 44)
             }
             Spacer(minLength: 0)

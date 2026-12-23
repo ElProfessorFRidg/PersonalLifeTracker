@@ -255,6 +255,7 @@ enum SchoolCalendarRules {
     /// Texte "du 17 octobre au 1 novembre" (jours sans cours).
     static func rangeText(start: Date, end: Date, calendar: Calendar) -> String {
         let f: DateFormatter = Formatting.formatter("d MMMM", calendar: calendar)
+        if calendar.isDate(start, inSameDayAs: end) { return "le \(f.string(from: start))" }
         return "du \(f.string(from: start)) au \(f.string(from: end))"
     }
 }

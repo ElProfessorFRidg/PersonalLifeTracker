@@ -174,6 +174,7 @@ final class SchoolCalendarTests: XCTestCase {
 
     func testRangeText() {
         XCTAssertEqual(SchoolCalendarRules.rangeText(start: day(2026, 10, 17), end: day(2026, 11, 1), calendar: paris), "du 17 octobre au 1 novembre")
+        XCTAssertEqual(SchoolCalendarRules.rangeText(start: day(2027, 5, 7), end: day(2027, 5, 7), calendar: paris), "le 7 mai")
     }
 
     // MARK: Fichier de données
