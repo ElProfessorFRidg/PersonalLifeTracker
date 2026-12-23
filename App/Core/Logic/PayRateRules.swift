@@ -46,6 +46,94 @@ enum PayRateRules {
     }
 }
 
+/// Un taux posé depuis un mois affiché.
+struct PayRateChange: Equatable {
+    /// Taux posés, chacun à sa date.
+    let rates: [PayRateEntry]
+    /// Le taux d'avant, remis le mois suivant.
+    let restored: PayRateEntry?
+    /// Les taux déjà datés de cette période sont remplacés. `end` nil : tous ceux d'après.
+    let start: Date
+    let end: Date?
+}
+
+/// Un taux et la période où il s'applique.
+struct PayRatePeriod: Equatable {
+    let entry: PayRateEntry
+    /// Dernier jour. Nil : toujours en vigueur.
+    let end: Date?
+    let isSmic: Bool
+    /// SMIC passé au-dessus de ce taux pendant la période.
+    let higherSmic: Decimal?
+}
+
+extension PayRateRules {
+    enum Span { case month, onward }
+
+    /// Change le taux depuis le mois affiché. `rate` nil : le SMIC de l'époque, puis chaque nouvelle valeur à sa date.
+    /// `.onward` s'arrête au prochain taux déjà enregistré après ce mois : une augmentation notée plus tard reste.
+    static func change(month: Date, span: Span, rate: Decimal?, existing: [PayRateEntry], contractStart: Date,
+                       override: Double = 0, calendar: Calendar) -> PayRateChange {
+        let first: Date = calendar.date(from: calendar.dateComponents([.year, .month], from: month)) ?? calendar.startOfDay(for: month)
+        let next: Date = calendar.date(byAdding: .month, value: 1, to: first) ?? first
+        let contract: Date = calendar.startOfDay(for: contractStart)
+        let start: Date = contract > first && contract < next ? contract : first
+        let sorted: [PayRateEntry] = existing.sorted { $0.effectiveDate < $1.effectiveDate }
+        let following: Date? = sorted.map { calendar.startOfDay(for: $0.effectiveDate) }.first(where: { $0 >= next })
+        let end: Date? = span == .month ? next : following
+
+        var rates: [PayRateEntry] = []
+        if let rate = rate {
+            rates = [PayRateEntry(effectiveDate: start, hourlyGross: rate)]
+        } else {
+            let own: Double? = start >= SmicReference.effectiveDate(calendar: calendar) ? override : nil
+            rates = smicEntries(contractStart: start, override: own, calendar: calendar).filter { $0.effectiveDate < (end ?? Date.distantFuture) }
+        }
+        var restored: PayRateEntry? = nil
+        if span == .month, following != next, let before = sorted.last(where: { $0.effectiveDate < next }), before.hourlyGross != rates.last?.hourlyGross {
+            restored = PayRateEntry(effectiveDate: next, hourlyGross: before.hourlyGross)
+        }
+        return PayRateChange(rates: rates, restored: restored, start: start, end: end)
+    }
+
+    /// Mois suivant un taux déjà enregistré après `month`. Nil : le changement vaut jusqu'à aujourd'hui et après.
+    static func nextChange(after month: Date, in existing: [PayRateEntry], calendar: Calendar) -> Date? {
+        let first: Date = calendar.date(from: calendar.dateComponents([.year, .month], from: month)) ?? month
+        let next: Date = calendar.date(byAdding: .month, value: 1, to: first) ?? first
+        return existing.map { calendar.startOfDay(for: $0.effectiveDate) }.filter { $0 >= next }.min()
+    }
+
+    /// Du plus récent au plus ancien.
+    static func periods(_ entries: [PayRateEntry], today: Date, calendar: Calendar) -> [PayRatePeriod] {
+        let sorted: [PayRateEntry] = entries.sorted { $0.effectiveDate < $1.effectiveDate }
+        let list: [PayRatePeriod] = sorted.enumerated().map { (index: Int, entry: PayRateEntry) -> PayRatePeriod in
+            let end: Date? = index + 1 < sorted.count ? calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: sorted[index + 1].effectiveDate)) : nil
+            let last: Date = max(entry.effectiveDate, end ?? today)
+            let final: Decimal? = SmicReference.hourlyGross(on: last, calendar: calendar)
+            return PayRatePeriod(entry: entry, end: end, isSmic: SmicReference.hourlyGross(on: entry.effectiveDate, calendar: calendar) == entry.hourlyGross,
+                                 higherSmic: final.flatMap { $0 > entry.hourlyGross ? $0 : nil })
+        }
+        return list.reversed()
+    }
+
+    /// Depuis quand « au SMIC » : le début des taux qui n'ont jamais dépassé le SMIC de leur époque.
+    static func smicStart(_ entries: [PayRateEntry], contractStart: Date, calendar: Calendar) -> Date {
+        var start: Date? = nil
+        for entry in entries.sorted(by: { $0.effectiveDate > $1.effectiveDate }) {
+            guard let smic = SmicReference.hourlyGross(on: entry.effectiveDate, calendar: calendar), entry.hourlyGross <= smic else { break }
+            start = calendar.startOfDay(for: entry.effectiveDate)
+        }
+        return start ?? PayCalculator.smicEffectiveDate(contractStart: contractStart, calendar: calendar)
+    }
+
+    /// Les hausses du SMIC arrivées depuis ton dernier taux au SMIC.
+    static func newSmicEntries(after last: PayRateEntry, calendar: Calendar) -> [PayRateEntry] {
+        return smicEntries(contractStart: last.effectiveDate, calendar: calendar).filter {
+            $0.effectiveDate > calendar.startOfDay(for: last.effectiveDate) && $0.hourlyGross > last.hourlyGross
+        }
+    }
+}
+
 extension ContractRules {
     /// Contrat suivi par défaut dans toute l'app : celui en cours, sinon le dernier commencé, sinon le prochain.
     static func followedIndex(in spans: [ContractSpan], at date: Date, calendar: Calendar) -> Int? {

@@ -27,6 +27,18 @@ enum PaieFormat {
         return text.prefix(1).uppercased() + String(text.dropFirst())
     }
 
+    /// « novembre », avec l'année si ce n'est pas celle en cours.
+    static func monthName(_ date: Date, calendar: Calendar) -> String {
+        let isThisYear: Bool = calendar.component(.year, from: date) == calendar.component(.year, from: Date())
+        return formatter(isThisYear ? "LLLL" : "LLLL yyyy", calendar: calendar).string(from: date)
+    }
+
+    /// « de novembre », « d'octobre ».
+    static func ofMonth(_ date: Date, calendar: Calendar) -> String {
+        let name: String = monthName(date, calendar: calendar)
+        return name.hasPrefix("a") || name.hasPrefix("o") ? "d'\(name)" : "de \(name)"
+    }
+
     /// "16 novembre 2026"
     static func longDate(_ date: Date, calendar: Calendar) -> String {
         let text: String = formatter("d MMMM yyyy", calendar: calendar).string(from: date)
@@ -81,6 +93,7 @@ struct PaiePage<Top: View>: View {
     @State private var monthStart: Date = PaieView.firstOfMonth(Date())
     @State private var selectedContractUID: UUID? = nil
     @State private var formRequest: PaieRateFormRequest? = nil
+    @State private var monthRate: PaieMonthRateRequest? = nil
     @State private var showCalc: Bool = false
     @State private var showFirstContract: Bool = false
     /// Semaine de la première session à revoir.
@@ -155,6 +168,9 @@ struct PaiePage<Top: View>: View {
                         .accessibilityLabel(hideAmounts ? "Afficher les montants" : "Masquer les montants")
                     }
                 }
+            }
+            .sheet(item: $monthRate) { (request: PaieMonthRateRequest) in
+                PaieMonthRateSheet(request: request)
             }
             .sheet(item: $formRequest) { (request: PaieRateFormRequest) in
                 PaieTauxFormView(request: request)
@@ -321,8 +337,7 @@ struct PaiePage<Top: View>: View {
 
     /// SMIC du mois affiché, ou celui saisi par toi.
     private var monthSmic: Decimal? {
-        if smicOverride > 0 { return PayMath.decimal(smicOverride) }
-        return SmicReference.hourlyGross(on: monthStart, calendar: calendar)
+        return SmicReference.hourlyGross(on: monthStart, override: smicOverride, calendar: calendar)
     }
 
     private func smicWarning(_ rate: Decimal) -> String? {
@@ -380,13 +395,13 @@ struct PaiePage<Top: View>: View {
     }
 
     private func rateLink(_ label: String, _ rate: Decimal, contract: Contract) -> some View {
-        NavigationLink {
-            PaieTauxView(contractUID: contract.uid, contractStart: contract.startDate)
+        Button {
+            monthRate = PaieMonthRateRequest(contractUID: contract.uid, contractStart: contract.startDate, month: monthStart)
         } label: {
             PaieTicketLien(label: label, value: "x " + PaieFormat.rateText(rate, settings: settings), warning: smicWarning(rate))
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Modifier les taux")
+        .accessibilityHint("Modifier le taux de ce mois")
     }
 
     /// Au mois, c'est le taux du dernier jour qui fait le salaire.

@@ -86,6 +86,70 @@ final class EcoleModulesTests: XCTestCase {
         XCTAssertNil(SchoolTimetableRules.weekLetter(on: nov(16, 12), referenceWeekA: nil, calendar: paris))
     }
 
+    private func course(_ week: String) -> SchoolCourse {
+        return SchoolCourse(subject: week, weekday: 1, startMinutes: 8 * 60, endMinutes: 9 * 60, week: week)
+    }
+
+    private func mondayWeeks(_ table: SchoolTimetable, count: Int, isOff: (Date) -> Bool = { _ in return false }) -> [String] {
+        return SchoolTimetableRules.occurrences(table, from: nov(16, 7), days: count * 7, isOff: isOff, calendar: paris)
+            .map { $0.subject }
+    }
+
+    func testChosenOrderOfSchoolWeeks() {
+        var table = SchoolTimetable(courses: [course("A"), course("B"), course("C")], referenceWeekA: "2026-11-16")
+        // Sans ordre : les lettres qui ont des cours.
+        XCTAssertEqual(SchoolTimetableRules.sequence(table), [0, 1, 2])
+        table.order = [2, 0, 1]
+        XCTAssertEqual(mondayWeeks(table, count: 4), ["C", "A", "B", "C"])
+        table.order = [0, 1, 1, 0]
+        XCTAssertEqual(mondayWeeks(table, count: 5), ["A", "B", "B", "A", "A"])
+        XCTAssertEqual(SchoolTimetableRules.missingLetters(table), ["C"])
+        XCTAssertEqual(SchoolTimetableRules.weekLetter(on: nov(9, 12), referenceWeekA: "2026-11-16", order: [0, 1, 2], calendar: paris), "C")
+    }
+
+    func testCourseWeeksOfferedInTheSheet() {
+        var table: SchoolTimetable = timetable()
+        XCTAssertEqual(SchoolTimetableRules.sequence(table), [0, 1])
+        XCTAssertEqual(SchoolTimetableRules.courseWeeks(table, current: "all"), ["A", "B"])
+        XCTAssertEqual(SchoolTimetableRules.courseWeeks(table, current: "D"), ["A", "B", "D"])
+        table.order = [2, 0, 1]
+        XCTAssertEqual(SchoolTimetableRules.courseWeeks(table, current: "all"), ["A", "B", "C"])
+    }
+
+    func testCurrentSchoolWeekByPosition() {
+        var table = SchoolTimetable(courses: [course("A"), course("B")], order: [0, 1, 1, 0])
+        table = SchoolTimetableRules.anchoring(table, position: 2, on: nov(18, 12), isOff: { _ in return false }, calendar: paris)
+        XCTAssertEqual(table.referenceWeekA, "2026-11-02")
+        XCTAssertEqual(mondayWeeks(table, count: 3), ["B", "A", "A"])
+    }
+
+    func testHolidayWeeksCanBeSkipped() {
+        // Vacances du 23 au 29 novembre, et un seul lundi férié le 7 décembre.
+        let isOff: (Date) -> Bool = { (d: Date) -> Bool in
+            return (d >= self.nov(23, 0) && d < self.nov(30, 0)) || self.paris.isDate(d, inSameDayAs: makeDate(self.paris, 2026, 12, 7, 0, 0))
+        }
+        var table = SchoolTimetable(courses: [course("A"), course("B")], referenceWeekA: "2026-11-16")
+        XCTAssertEqual(mondayWeeks(table, count: 4, isOff: isOff), ["A", "A"])
+        table.skipsHolidays = true
+        // La semaine de vacances ne compte pas ; la semaine du 7, ouverte dès le mardi, compte.
+        XCTAssertEqual(mondayWeeks(table, count: 5, isOff: isOff), ["A", "B", "B"])
+        XCTAssertEqual(SchoolTimetableRules.position(table, on: nov(9, 12), isOff: isOff, calendar: paris), 1)
+        // « Cette semaine c'est la B » après les vacances, puis option retirée : la semaine en cours ne bouge pas.
+        let chosen = SchoolTimetableRules.anchoring(table, position: 1, on: nov(30, 12), isOff: isOff, calendar: paris)
+        XCTAssertEqual(chosen.referenceWeekA, "2026-11-16")
+        let back = SchoolTimetableRules.keepingPosition(chosen, on: nov(30, 12), isOff: isOff, calendar: paris) { $0.skipsHolidays = nil }
+        XCTAssertEqual(SchoolTimetableRules.position(back, on: nov(30, 12), isOff: isOff, calendar: paris), 1)
+        XCTAssertEqual(back.referenceWeekA, "2026-11-23")
+    }
+
+    func testTimetableSavedBeforeOrdersStillLoads() throws {
+        let old = Data("{\"courses\":[],\"referenceWeekA\":\"2026-11-16\",\"cancelled\":[]}".utf8)
+        let table = try JSONDecoder().decode(SchoolTimetable.self, from: old)
+        XCTAssertNil(table.order)
+        XCTAssertNil(table.skipsHolidays)
+        XCTAssertEqual(SchoolTimetableRules.sequence(table), [0, 1])
+    }
+
     func testOccurrencesFollowAlternanceVacationsAndCancellations() {
         var table: SchoolTimetable = timetable()
         let week: [CourseOccurrence] = SchoolTimetableRules.occurrences(table, from: nov(16, 7), days: 14,

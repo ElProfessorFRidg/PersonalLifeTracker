@@ -317,7 +317,14 @@ final class PayCalculatorTests: XCTestCase {
 
     /// Historique publié : 11,88 (nov. 2024), 12,02 (janv. 2026), 12,31 (juin 2026), 12,51 (déc. 2026).
     func testSmicHistoryByDate() {
-        XCTAssertNil(SmicReference.hourlyGross(on: d(2024, 10, 31), calendar: cal))
+        // Insee, série 1375188 : rien d'inventé avant janvier 2022.
+        XCTAssertNil(SmicReference.hourlyGross(on: d(2021, 12, 31), calendar: cal))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2022, 1, 1), calendar: cal), dec("10.57"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2022, 7, 31), calendar: cal), dec("10.85"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2022, 12, 31), calendar: cal), dec("11.07"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2023, 4, 30), calendar: cal), dec("11.27"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2023, 5, 1), calendar: cal), dec("11.52"))
+        XCTAssertEqual(SmicReference.hourlyGross(on: d(2024, 10, 31), calendar: cal), dec("11.65"))
         XCTAssertEqual(SmicReference.hourlyGross(on: d(2025, 6, 1), calendar: cal), dec("11.88"))
         XCTAssertEqual(SmicReference.hourlyGross(on: d(2026, 5, 31, 23, 0), calendar: cal), dec("12.02"))
         XCTAssertEqual(SmicReference.hourlyGross(on: d(2026, 6, 1), calendar: cal), dec("12.31"))

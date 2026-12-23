@@ -165,6 +165,23 @@ final class TimetablePhotoReaderTests: XCTestCase {
         XCTAssertEqual(summary(TimetablePhotoReader.read(lines: dayTitles() + [text("Camille", midX: 0.05, midY: 0.3), text("REPOS", midX: 0.2, midY: 0.3)])), [])
     }
 
+    func testWeeksCAndD() {
+        let lines = [text("Lundi", midX: 0.12, midY: 0.05), text("8h-9h Chimie", midX: 0.3, midY: 0.08, width: 0.3), text("Sem. C", midX: 0.3, midY: 0.095),
+                     text("10h-11h SVT", midX: 0.3, midY: 0.14, width: 0.3), text("(D)", midX: 0.3, midY: 0.155),
+                     text("Jeudi", midX: 0.12, midY: 0.3), text("14h-15h Latin semaine c", midX: 0.3, midY: 0.33, width: 0.3)]
+        XCTAssertEqual(summary(TimetablePhotoReader.read(lines: lines)), ["1 08:00-09:00 Chimie C", "1 10:00-11:00 SVT D", "4 14:00-15:00 Latin C"])
+    }
+
+    func testRoomsAndBuildingsAreNotWeekC() {
+        let lines = [text("Lundi", midX: 0.12, midY: 0.05), text("8h-9h Chimie", midX: 0.3, midY: 0.08, width: 0.3), text("C204", midX: 0.3, midY: 0.095),
+                     text("10h-11h SVT", midX: 0.3, midY: 0.14, width: 0.3), text("Bât C", midX: 0.3, midY: 0.155),
+                     text("14h-15h Latin", midX: 0.3, midY: 0.2, width: 0.3), text("Bât.", midX: 0.3, midY: 0.215), text("C", midX: 0.3, midY: 0.23),
+                     text("16h-17h Musique", midX: 0.3, midY: 0.3, width: 0.3), text("Semaine d'accueil", midX: 0.3, midY: 0.315, width: 0.3)]
+        let found = TimetablePhotoReader.read(lines: lines)
+        XCTAssertEqual(found.map { $0.course.week }, ["all", "all", "all", "all"])
+        XCTAssertEqual(found.map { $0.course.room }, ["C204", "Bât C", "Bât. C", nil])
+    }
+
     // MARK: Salle
 
     func testReadsTheRoom() {

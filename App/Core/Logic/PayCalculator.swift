@@ -178,8 +178,9 @@ enum SmicReference {
     static let checkedYear: Int? = 2026
 
     /// Valeurs successives (date d'effet en AAAAMMJJ, centimes), pour juger une fiche à sa date.
-    /// Source : https://code.travail.gouv.fr/fiche-ministere-travail/le-smic (relu le 2026-12-22).
-    static let history: [(from: Int, cents: Int)] = [(20241101, 1188), (20260101, 1202), (20260601, 1231), (20261201, 1251)]
+    /// Source : https://www.insee.fr/fr/statistiques/1375188 (France hors Mayotte, relu le 2026-12-23).
+    static let history: [(from: Int, cents: Int)] = [(20220101, 1057), (20220501, 1085), (20220801, 1107), (20230101, 1127), (20230501, 1152),
+                                                     (20240101, 1165), (20241101, 1188), (20260101, 1202), (20260601, 1231), (20261201, 1251)]
 
     /// SMIC en vigueur ce jour-là, nil avant la première valeur connue de l'app.
     static func hourlyGross(on day: Date, calendar: Calendar) -> Decimal? {
@@ -187,6 +188,12 @@ enum SmicReference {
         let key: Int = (c.year ?? 0) * 10_000 + (c.month ?? 0) * 100 + (c.day ?? 0)
         guard let found = history.last(where: { $0.from <= key }) else { return nil }
         return Decimal(found.cents) / 100
+    }
+
+    /// SMIC de ce jour-là. Celui que tu as saisi remplace le dernier connu de l'app, jamais les anciens.
+    static func hourlyGross(on day: Date, override: Double, calendar: Calendar) -> Decimal? {
+        if override > 0 && day >= effectiveDate(calendar: calendar) { return PayMath.decimal(override) }
+        return hourlyGross(on: day, calendar: calendar)
     }
 
     static var hourlyGross: Decimal { return Decimal(hourlyGrossCents) / 100 }

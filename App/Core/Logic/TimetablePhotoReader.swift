@@ -483,7 +483,7 @@ enum TimetablePhotoReader {
         var week: String = "all"
         var written: (start: Int, end: Int)?
         var useful: [String] = []
-        for text in texts {
+        for text in joinedLetters(texts) {
             var rest: String = text
             if let r = range(rest) {
                 written = written ?? (r.start, r.end)
@@ -535,16 +535,32 @@ enum TimetablePhotoReader {
         return clean.isEmpty ? nil : (clean.prefix(1).uppercased() + clean.dropFirst(), rest)
     }
 
+    /// « Bât » puis « C » à la ligne : la lettre est celle du bâtiment ou de la salle, pas d'une semaine.
+    private static func joinedLetters(_ texts: [String]) -> [String] {
+        var result: [String] = []
+        for text in texts {
+            if match("^\\s*[A-Da-d]\\s*$", text) != nil, let last = result.last,
+               match("(?i)(?<![\\p{L}\\d])(?:salle|amphi|labo|atelier|b[aâ]timent|b[aâ]t\\.?|groupe|gr\\.?)\\s*$", last) != nil {
+                result[result.count - 1] = last + " " + text.trimmingCharacters(in: .whitespaces)
+            } else {
+                result.append(text)
+            }
+        }
+        return result
+    }
+
     private static func cellWeek(_ text: String) -> (week: String, rest: String)? {
-        guard let m = match("(?i)\\(?\\b(?:semaine|sem\\.?|s\\.)\\s*([AB])\\b\\)?|^\\s*\\(?([AB])\\)?\\s*$|\\bQ([12])\\b", text) else { return nil }
-        let letter: String = (m[1] + m[2]).uppercased()
-        let week: String = letter.isEmpty ? (m[3] == "1" ? "A" : "B") : letter
+        // « semaine d'accueil » n'est pas la D, « S. D. » (des initiales) non plus.
+        let pattern: String = "(?i)\\(?\\b(?:(?:semaine|sem\\.?)\\s*([A-D])\\b(?!['’])|s\\.\\s*([A-D])\\b(?![.'’]))\\)?|^\\s*\\(?([A-D])\\)?\\s*$|\\bQ([12])\\b"
+        guard let m = match(pattern, text) else { return nil }
+        let letter: String = (m[1] + m[2] + m[3]).uppercased()
+        let week: String = letter.isEmpty ? (m[4] == "1" ? "A" : "B") : letter
         return (week, text.replacingOccurrences(of: m[0], with: " ").trimmingCharacters(in: .whitespaces))
     }
 
     /// « Emploi du temps, semaine A » en titre : toute la page est cette semaine-là.
     private static func letterOfPage(_ text: String) -> String? {
-        guard let m = match("(?i)\\bsemaine\\s*([AB])\\b", text), folded(text).contains("emploi") || text.count <= 12 else { return nil }
+        guard let m = match("(?i)\\bsemaine\\s*([A-D])\\b(?!['’])", text), folded(text).contains("emploi") || text.count <= 12 else { return nil }
         return m[1].uppercased()
     }
 

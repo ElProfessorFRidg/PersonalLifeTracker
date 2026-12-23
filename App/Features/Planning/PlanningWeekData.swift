@@ -54,8 +54,10 @@ struct PlanningWeekData {
         self.pieces = PlanningWeekRules.pieces(weekStart: weekStart, busy: occupied, sessions: sessions,
                                                conflictIDs: Set(found.map { $0.shift.id }), now: now, calendar: calendar)
         let log: PlaceVisitLog? = weekStart <= now ? PlaceVisitLog() : nil
-        self.days = PlanningWeekLines.days(week: interval, busy: occupied, sessions: sessions, visits: { (id: UUID) -> [PlaceVisitObservation] in log?.visits(id) ?? [] },
-                                           skipped: Set(PlannedWorkDismissals.decode(UserDefaults.standard.data(forKey: PlannedWorkDismissals.key) ?? Data()).keys),
+        let refused: Data = UserDefaults.standard.data(forKey: PlannedWorkDismissals.key) ?? Data()
+        self.days = PlanningWeekLines.days(week: interval, busy: occupied, sessions: sessions,
+                                           visits: { (id: UUID) -> [PlaceVisitObservation] in log?.visits(id) ?? [] },
+                                           skipped: Set(PlannedWorkDismissals.decode(refused).keys),
                                            conflictIDs: Set(found.map { $0.shift.id }), base: facts.base, now: now, calendar: calendar)
         self.totals = result
         // Mêmes heures attendues que Mon contrat, congés compris.
@@ -74,6 +76,11 @@ struct PlanningWeekData {
     /// Arrivée et départ mesurés pendant ce créneau.
     func seen(_ shiftID: UUID) -> DateInterval? {
         return days.flatMap { $0.lines }.first(where: { $0.shiftID == shiftID })?.seen
+    }
+
+    /// Tu as répondu que tu n'y étais pas.
+    func isSkipped(_ shiftID: UUID) -> Bool {
+        return days.contains(where: { $0.lines.contains(where: { $0.shiftID == shiftID && $0.state == .skipped }) })
     }
 
     var workDone: Int { return totals.workSeconds / 60 }

@@ -53,14 +53,74 @@ final class PayConsistencyTests: XCTestCase {
     }
 
     func testSmicEntriesNeverInventAValueBeforeTheFirstKnownOne() {
-        let list: [PayRateEntry] = PayRateRules.smicEntries(contractStart: d(2023, 5, 1), calendar: cal)
-        XCTAssertEqual(list.first, entry(d(2024, 11, 1), "11.88"))
+        let list: [PayRateEntry] = PayRateRules.smicEntries(contractStart: d(2021, 5, 1), calendar: cal)
+        XCTAssertEqual(list.first, entry(d(2022, 1, 1), "10.57"))
         XCTAssertEqual(list.count, SmicReference.history.count)
     }
 
     func testOwnSmicValueReplacesTheAppOnes() {
         XCTAssertEqual(PayRateRules.smicEntries(contractStart: d(2026, 9, 15), override: 12.6, calendar: cal), [entry(d(2026, 9, 15), "12.6")])
         XCTAssertEqual(PayRateRules.smicEntries(contractStart: d(2026, 9, 15), override: 0, calendar: cal).count, 2)
+    }
+
+    // MARK: Taux d'un mois
+
+    private func change(_ month: Date, _ span: PayRateRules.Span, _ rate: String?, _ existing: [PayRateEntry], start: Date? = nil,
+                        override: Double = 0) -> PayRateChange {
+        return PayRateRules.change(month: month, span: span, rate: rate.flatMap { Decimal(string: $0) }, existing: existing,
+                                   contractStart: start ?? d(2026, 1, 5), override: override, calendar: cal)
+    }
+
+    /// Octobre à 13 € seulement : 12,31 revient le 1er novembre.
+    func testOneMonthOnlyRestoresTheRateBefore() {
+        let known: [PayRateEntry] = [entry(d(2026, 6, 1), "12.31")]
+        XCTAssertEqual(change(d(2026, 10, 1), .month, "13", known),
+                       PayRateChange(rates: [entry(d(2026, 10, 1), "13")], restored: entry(d(2026, 11, 1), "12.31"), start: d(2026, 10, 1), end: d(2026, 11, 1)))
+        // Un taux est déjà daté du mois suivant : rien à remettre.
+        XCTAssertNil(change(d(2026, 11, 1), .month, "13", known + [entry(d(2026, 12, 1), "12.51")]).restored)
+        // Même valeur : pas de ligne en trop.
+        XCTAssertNil(change(d(2026, 10, 1), .month, "12.31", known).restored)
+    }
+
+    /// À partir d'octobre : l'augmentation notée en décembre reste.
+    func testOnwardStopsAtTheNextKnownRate() {
+        let known: [PayRateEntry] = [entry(d(2026, 1, 5), "12.02"), entry(d(2026, 12, 15), "14")]
+        let result: PayRateChange = change(d(2026, 10, 1), .onward, "13", known)
+        XCTAssertEqual(result.rates, [entry(d(2026, 10, 1), "13")])
+        XCTAssertEqual(result.end, d(2026, 12, 15))
+        XCTAssertNil(result.restored)
+        XCTAssertEqual(PayRateRules.nextChange(after: d(2026, 10, 1), in: known, calendar: cal), d(2026, 12, 15))
+        XCTAssertNil(PayRateRules.nextChange(after: d(2026, 12, 1), in: known, calendar: cal))
+    }
+
+    /// Au SMIC depuis mars : 12,02 puis 12,31 en juin et 12,51 en décembre. Un seul mois : la valeur de ce mois.
+    func testSmicOfTheTimeThenEachNewValue() {
+        XCTAssertEqual(change(d(2026, 3, 1), .onward, nil, []).rates,
+                       [entry(d(2026, 3, 1), "12.02"), entry(d(2026, 6, 1), "12.31"), entry(d(2026, 12, 1), "12.51")])
+        XCTAssertEqual(change(d(2023, 6, 1), .month, nil, [], start: d(2023, 1, 1)).rates, [entry(d(2023, 6, 1), "11.52")])
+        // Contrat commencé le 5 : le taux part du 5.
+        XCTAssertEqual(change(d(2026, 1, 1), .month, nil, []).rates, [entry(d(2026, 1, 5), "12.02")])
+        // Le SMIC saisi à la main ne vaut que depuis le dernier connu.
+        XCTAssertEqual(change(d(2026, 12, 1), .month, nil, [], override: 12.6).rates, [entry(d(2026, 12, 1), "12.6")])
+        XCTAssertEqual(change(d(2026, 11, 1), .month, nil, [], override: 12.6).rates, [entry(d(2026, 11, 1), "12.31")])
+    }
+
+    func testPeriodsShowTheSmicOfTheirTime() {
+        let list: [PayRatePeriod] = PayRateRules.periods([entry(d(2026, 6, 1), "12.31"), entry(d(2025, 9, 1), "12"), entry(d(2026, 12, 1), "13")],
+                                                         today: d(2026, 12, 23), calendar: cal)
+        XCTAssertEqual(list.map { $0.end }, [nil, d(2026, 11, 30), d(2026, 5, 31)])
+        XCTAssertEqual(list.map { $0.isSmic }, [false, true, false])
+        // 12 € jusqu'en mai 2026 : le SMIC était passé à 12,02 en janvier.
+        XCTAssertEqual(list.map { $0.higherSmic }, [nil, nil, Decimal(string: "12.02")])
+    }
+
+    /// 11,88 puis 12,02, jamais au-dessus du SMIC : au SMIC depuis le début. Après 13 €, depuis le taux suivant.
+    func testSmicStartAndNewValues() {
+        XCTAssertEqual(PayRateRules.smicStart([entry(d(2025, 9, 1), "11.88"), entry(d(2026, 1, 1), "12.02")], contractStart: d(2025, 9, 1), calendar: cal), d(2025, 9, 1))
+        XCTAssertEqual(PayRateRules.smicStart([entry(d(2025, 9, 1), "13"), entry(d(2026, 6, 1), "12.31")], contractStart: d(2025, 9, 1), calendar: cal), d(2026, 6, 1))
+        XCTAssertEqual(PayRateRules.smicStart([entry(d(2025, 9, 1), "13")], contractStart: d(2025, 9, 1), calendar: cal), d(2026, 12, 1))
+        XCTAssertEqual(PayRateRules.newSmicEntries(after: entry(d(2026, 6, 1), "12.31"), calendar: cal), [entry(d(2026, 12, 1), "12.51")])
+        XCTAssertTrue(PayRateRules.newSmicEntries(after: entry(d(2026, 9, 15), "12.6"), calendar: cal).isEmpty)
     }
 
     // MARK: Contrat suivi

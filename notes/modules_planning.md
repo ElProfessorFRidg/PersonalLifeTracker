@@ -34,3 +34,10 @@ STATUT : NON COMPILÉ, NON TESTÉ (pas de toolchain Swift ici). Tests écrits à
 3. `EchCalendarViews` : `EKEvent` (optionnels implicites) et `requestFullAccessToEvents`.
 4. `HorShiftWriter` : fermetures d'annulation qui capturent le `ModelContext`.
 5. Gros corps `@ViewBuilder` (`EchOfferView.impact`, `HorBlockedView`) : temps du vérificateur de types.
+
+## Ordre des semaines (A B, A B B A, C A B)
+- `HorRotation.order` (optionnel) : indices de `weeks`, 1 à 8 positions. Nil : A, B, C, D à tour de rôle. `WeekCycleRules` (dans HorRotationRules) sert aussi à l'emploi du temps des cours.
+- « Cette semaine c'est la... » choisit une position. Changer l'ordre garde la semaine en cours à sa place.
+- Reconnaissance (`HorRotationRules.detect`) : semaines jusqu'à la semaine en cours (16 au plus), heures à 15 min près, semaine vide ou avec congé inconnue, ordre le plus court avec au moins une semaine revue à sa place. Limite : quatre semaines « A B B A » seules donnent « A B B » (la cinquième lève le doute).
+- SwiftUI (pastilles, écran de création) : NON COMPILÉ.
+

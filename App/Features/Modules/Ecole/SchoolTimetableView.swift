@@ -28,7 +28,7 @@ struct SchoolTimetableView: View {
             hero(next, hasCourses: hasCourses)
         } content: {
             if let text = message { ToolNote(text) }
-            if needsLetter { alternanceSection }
+            if usesAlternance { alternanceSection }
             if hasCourses && !places.contains(where: { $0.type == .cours }) {
                 PLTBanner(kind: .info, title: "Où as-tu cours ?", actionTitle: "Ajouter le lieu", action: { addsSchool = true })
             }
@@ -48,7 +48,7 @@ struct SchoolTimetableView: View {
             }
         }
         .toolSettings {
-            alternanceSection
+            if !usesAlternance { alternanceSection }
             if hasCourses {
                 NavigationLink("Lire une photo") { TimetablePhotoView() }
                     .buttonStyle(.pltSecondary)
@@ -85,9 +85,9 @@ struct SchoolTimetableView: View {
         }
     }
 
-    /// Des cours en semaine A ou B sans savoir quelle semaine on est : le réglage vient à l'écran.
-    private var needsLetter: Bool {
-        return store.timetable.referenceWeekA == nil && store.timetable.courses.contains { $0.week != "all" }
+    /// Des cours d'une semaine précise ou une semaine de référence : le cycle vient à l'écran.
+    private var usesAlternance: Bool {
+        return store.timetable.referenceWeekA != nil || store.timetable.courses.contains { $0.week != "all" }
     }
 
     private func addCourse() {
@@ -259,39 +259,87 @@ struct SchoolTimetableView: View {
         return "\(Formatting.clock(minutesFromMidnight: c.startMinutes)) à \(Formatting.clock(minutesFromMidnight: c.endMinutes))\(c.room.map { ", " + $0 } ?? "")\(week)"
     }
 
-    private var alternanceBinding: Binding<String> {
-        return Binding<String>(
-            get: {
-                return SchoolTimetableRules.weekLetter(on: Date(), referenceWeekA: store.timetable.referenceWeekA,
-                                                       calendar: Calendar.current) ?? "none"
-            },
-            set: { (value: String) in
-                let cal: Calendar = Calendar.current
-                var reference: String? = nil
-                if value == "A" {
-                    reference = SchoolCalendarRules.dayText(Date(), calendar: cal)
-                } else if value == "B", let last = cal.date(byAdding: .day, value: -7, to: Date()) {
-                    reference = SchoolCalendarRules.dayText(last, calendar: cal)
-                }
-                change { (t: inout SchoolTimetable) in t.referenceWeekA = reference }
-            }
-        )
+    /// Jour sans cours, pour savoir si une semaine est vide.
+    private func isOffRule() -> (Date) -> Bool {
+        let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
+        let active: Set<String> = ecoleActiveIDs(modules)
+        let cal: Calendar = calendar
+        return { (d: Date) -> Bool in return EcoleClasses.isOff(d, snapshot: snapshot, active: active, calendar: cal) }
     }
 
     private var alternanceSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Semaine A ou B")
-            Picker("Semaine en cours", selection: alternanceBinding) {
-                Text("Sans").tag("none")
-                Text("A").tag("A")
-                Text("B").tag("B")
-            }
-            .pickerStyle(.segmented)
-            .frame(minHeight: 44)
-            if store.timetable.referenceWeekA != nil {
-                DOMention(text: "Les semaines de vacances comptent dans l'alternance.")
+        let timetable: SchoolTimetable = store.timetable
+        let order: [Int] = SchoolTimetableRules.sequence(timetable)
+        let isOff: (Date) -> Bool = isOffRule()
+        let cal: Calendar = calendar
+        let current: Int? = SchoolTimetableRules.position(timetable, on: Date(), isOff: isOff, calendar: cal)
+        let monday: Date = PlanningRules.weekStart(for: Date(), calendar: cal)
+        var lines: [String] = []
+        if current != nil {
+            for offset in 1...6 {
+                let week: Date = PlanningRules.shiftWeek(monday, by: offset, calendar: cal)
+                // Une semaine sautée n'a pas de lettre.
+                if timetable.skipsHolidays == true && SchoolTimetableRules.isEmptyWeek(week, isOff: isOff, calendar: cal) { continue }
+                if let position = SchoolTimetableRules.position(timetable, on: week, isOff: isOff, calendar: cal) {
+                    lines.append(WeekCycleRules.line(week, letter: order[position], calendar: cal))
+                }
             }
         }
+        let missing: [String] = SchoolTimetableRules.missingLetters(timetable)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Ordre des semaines")
+            PLTCard {
+                WeekCycleEditor(order: order, letterCount: SchoolTimetableRules.letters.count, current: current,
+                                onOrder: { (next: [Int]) in reorder(next) },
+                                onCurrent: { (position: Int) in setCurrent(position) },
+                                onNone: { change { (t: inout SchoolTimetable) in t.referenceWeekA = nil } })
+                WeekCycleUpcoming(lines: lines)
+                Toggle("Sauter les vacances", isOn: skipBinding)
+                    .frame(minHeight: 44)
+                if timetable.skipsHolidays == true && SchoolCalendarStore().zone == nil {
+                    NavigationLink("Choisir ta zone de vacances") { CalendrierScolaireView() }
+                        .frame(minHeight: 44)
+                }
+            }
+            if !missing.isEmpty {
+                ToolNote("Cours en semaine \(missing.joined(separator: " et ")) absents de l'ordre.")
+            }
+        }
+    }
+
+    private func reorder(_ order: [Int]) {
+        let isOff: (Date) -> Bool = isOffRule()
+        let cal: Calendar = calendar
+        change { (t: inout SchoolTimetable) in
+            t = SchoolTimetableRules.keepingPosition(t, on: Date(), isOff: isOff, calendar: cal) { (next: inout SchoolTimetable) in
+                next.order = order
+            }
+        }
+    }
+
+    private func setCurrent(_ position: Int) {
+        let isOff: (Date) -> Bool = isOffRule()
+        let cal: Calendar = calendar
+        change { (t: inout SchoolTimetable) in
+            t = SchoolTimetableRules.anchoring(t, position: position, on: Date(), isOff: isOff, calendar: cal)
+        }
+    }
+
+    private var skipBinding: Binding<Bool> {
+        return Binding<Bool>(
+            get: { return store.timetable.skipsHolidays == true },
+            set: { (on: Bool) in
+                // Les vacances viennent du calendrier scolaire : sans lui, l'option ne ferait rien.
+                if on { modules.setEnabled("school_calendar", true) }
+                let isOff: (Date) -> Bool = isOffRule()
+                let cal: Calendar = calendar
+                change { (t: inout SchoolTimetable) in
+                    t = SchoolTimetableRules.keepingPosition(t, on: Date(), isOff: isOff, calendar: cal) { (next: inout SchoolTimetable) in
+                        next.skipsHolidays = on ? true : nil
+                    }
+                }
+            }
+        )
     }
 
     private func toggleCancel(_ o: CourseOccurrence) {
@@ -548,8 +596,9 @@ struct SchoolCourseSheet: View {
             }
             Picker("Semaine", selection: $week) {
                 Text("Toutes").tag("all")
-                Text("A").tag("A")
-                Text("B").tag("B")
+                ForEach(SchoolTimetableRules.courseWeeks(SchoolTimetableStore.shared.timetable, current: week), id: \.self) { (name: String) in
+                    Text(name).tag(name)
+                }
             }
             .pickerStyle(.segmented)
         }

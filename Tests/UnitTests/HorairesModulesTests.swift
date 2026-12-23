@@ -133,4 +133,121 @@ final class HorairesModulesTests: XCTestCase {
         let text = HorBlockedRules.draft(shift: shift(17, 14, 18), calendar: cal)
         XCTAssertTrue(text.contains("de 14:00 à 18:00"))
     }
+
+    // MARK: Ordre des semaines
+
+    private func rotation(_ order: [Int]?, types: Int = 3) -> HorRotation {
+        let weeks: [[HorSlot]] = (0..<types).map { [HorSlot(day: $0, startMinutes: 480, endMinutes: 720)] }
+        return HorRotation(anchor: at(16, 0), weeks: weeks, order: order)
+    }
+
+    /// Lettres de `count` semaines à partir du lundi 16 novembre décalé de `start` semaines.
+    private func letters(_ rotation: HorRotation, from start: Int, count: Int) -> String {
+        return (start..<start + count).compactMap { (offset: Int) -> String? in
+            let monday: Date = PlanningRules.shiftWeek(at(16, 0), by: offset, calendar: cal)
+            return HorRotationRules.weekIndex(rotation, monday: monday, calendar: cal).map { HorRotationRules.letter($0) }
+        }.joined()
+    }
+
+    func testAnyOrderIsFollowedAlsoBeforeTheAnchor() {
+        XCTAssertEqual(letters(rotation(nil, types: 2), from: 0, count: 4), "ABAB")
+        XCTAssertEqual(letters(rotation([0, 1, 2]), from: -3, count: 6), "ABCABC")
+        XCTAssertEqual(letters(rotation([2, 0, 1]), from: 0, count: 4), "CABC")
+        XCTAssertEqual(letters(rotation([2, 0, 1]), from: -2, count: 2), "AB")
+        XCTAssertEqual(letters(rotation([0, 1, 1, 0]), from: -4, count: 9), "ABBAABBAA")
+        // Un indice sans semaine type est ignoré.
+        XCTAssertEqual(letters(rotation([1, 7, 0], types: 2), from: 0, count: 3), "BAB")
+    }
+
+    func testDaylightSavingDoesNotShiftTheCycle() {
+        let paris: Calendar = TestCalendar.paris
+        let start: Date = makeDate(paris, 2026, 3, 23, 0, 0)
+        let r = HorRotation(anchor: start, weeks: rotation(nil).weeks, order: [0, 1, 1, 0])
+        let spring: [Int?] = (-2...3).map { HorRotationRules.weekIndex(r, monday: PlanningRules.shiftWeek(start, by: $0, calendar: paris), calendar: paris) }
+        XCTAssertEqual(spring, [1, 0, 0, 1, 1, 0])
+        let autumn: Date = makeDate(paris, 2026, 10, 26, 0, 0)
+        XCTAssertEqual(HorRotationRules.weekPosition(r, monday: autumn, calendar: paris), 3)
+    }
+
+    func testCurrentWeekIsChosenByPosition() {
+        let abba: HorRotation = rotation([0, 1, 1, 0], types: 2)
+        let third: HorRotation = HorRotationRules.anchoring(abba, week: 2, onMonday: at(16, 0), calendar: cal)
+        XCTAssertEqual(letters(third, from: 0, count: 4), "BAAB")
+        XCTAssertEqual(WeekCycleRules.choice(1, in: [0, 1, 1, 0]), "B (2e sur 4)")
+        XCTAssertEqual(WeekCycleRules.choice(0, in: [0, 1, 1, 0]), "A (1re sur 4)")
+        XCTAssertEqual(WeekCycleRules.choice(1, in: [0, 1]), "B")
+    }
+
+    func testEditingTheOrderKeepsTheCurrentPosition() {
+        let r: HorRotation = HorRotationRules.anchoring(rotation([0, 1, 1, 0], types: 2), week: 3, onMonday: at(16, 0), calendar: cal)
+        let shorter = HorRotationRules.reordered(r, order: WeekCycleRules.removedLast(r.sequence), onMonday: at(16, 0), calendar: cal)
+        XCTAssertEqual(HorRotationRules.weekPosition(shorter, monday: at(16, 0), calendar: cal), 2)
+        let toggled = HorRotationRules.reordered(r, order: WeekCycleRules.toggled(r.sequence, at: 3, letters: 2), onMonday: at(16, 0), calendar: cal)
+        XCTAssertEqual(letters(toggled, from: 0, count: 1), "B")
+        XCTAssertEqual(WeekCycleRules.appended([0, 1], letters: 2), [0, 1, 0])
+        XCTAssertEqual(WeekCycleRules.appended([0, 1, 2], letters: 4), [0, 1, 2, 0])
+        XCTAssertEqual(WeekCycleRules.appended(Array(repeating: 0, count: 8), letters: 4).count, 8)
+        XCTAssertEqual(WeekCycleRules.removedLast([0]), [0])
+    }
+
+    func testUpcomingWeeksCarryDateAndLetter() {
+        let upcoming = HorRotationRules.upcoming(rotation([0, 1], types: 2), after: at(16, 0), count: 6, calendar: cal)
+        XCTAssertEqual(upcoming.map { $0.index }, [1, 0, 1, 0, 1, 0])
+        XCTAssertEqual(upcoming.last?.monday, at(28, 0, month: 12))
+        XCTAssertEqual(WeekCycleRules.line(at(28, 0, month: 12), letter: 1, calendar: cal), "28 déc. : B")
+    }
+
+    // MARK: Ordre reconnu dans le planning
+
+    /// Une lettre par semaine à partir du 5 octobre ; « . » : semaine sans créneau.
+    private func history(_ text: String) -> [HorWeek] {
+        return text.enumerated().map { (i: Int, letter: Character) -> HorWeek in
+            let monday: Date = PlanningRules.shiftWeek(at(5, 0, month: 10), by: i, calendar: cal)
+            var slots: [HorSlot] = []
+            // Dix minutes d'écart d'une semaine à l'autre : la même semaine type.
+            let drift: Int = i % 2 == 0 ? 0 : 10
+            if letter == "x" { slots = [HorSlot(day: 0, startMinutes: 480 + drift, endMinutes: 720)] }
+            if letter == "y" { slots = [HorSlot(day: 0, startMinutes: 840 + drift, endMinutes: 1200)] }
+            if letter == "z" { slots = [HorSlot(day: 5, startMinutes: 600 + drift, endMinutes: 1080)] }
+            return HorWeek(monday: monday, slots: slots)
+        }
+    }
+
+    private func detected(_ text: String, leaves: [LeaveFact] = []) -> String? {
+        return HorRotationRules.detect(history(text), leaves: leaves, calendar: cal).map { WeekCycleRules.text($0.sequence) }
+    }
+
+    func testDetectsTheShortestOrder() {
+        XCTAssertEqual(detected("xyxy"), "A B")
+        XCTAssertEqual(detected("xyzx"), "A B C")
+        XCTAssertEqual(detected("xyyxx"), "A B B A")
+        XCTAssertEqual(detected("zxyzxy"), "A B C")
+        let abba = HorRotationRules.detect(history("yxxyyxxy"), calendar: cal)
+        XCTAssertEqual(abba?.order, [0, 1, 1, 0])
+        XCTAssertEqual(abba?.anchor, at(5, 0, month: 10))
+        // La semaine type garde les heures de la plus récente.
+        XCTAssertEqual(abba?.weeks.first?.first?.startMinutes, 850)
+    }
+
+    func testAHolidayInTheMiddleIsUnknownNotDifferent() {
+        XCTAssertEqual(detected("xy.yxy"), "A B")
+        // Congé le mercredi 4 novembre : la semaine, pourtant différente, ne compte pas.
+        XCTAssertNil(detected("xyxyzy"))
+        XCTAssertEqual(detected("xyxyzy", leaves: [LeaveFact(startDay: at(4, 0), endDay: at(4, 0))]), "A B")
+    }
+
+    func testNothingIsInvented() {
+        XCTAssertNil(detected("xy"))
+        XCTAssertNil(detected("xyz"))
+        XCTAssertNil(detected("xyxzyy"))
+        XCTAssertNil(detected("x.."))
+        XCTAssertNil(detected(""))
+    }
+
+    func testRotationSavedBeforeOrdersStillLoads() throws {
+        let old = Data("{\"anchor\":0,\"weeks\":[[{\"day\":0,\"startMinutes\":480,\"endMinutes\":720,\"activity\":\"work\"}],[]]}".utf8)
+        let r = try JSONDecoder().decode(HorRotation.self, from: old)
+        XCTAssertNil(r.order)
+        XCTAssertEqual(r.sequence, [0, 1])
+    }
 }

@@ -35,10 +35,73 @@ enum PaieTauxActions {
         return list.sorted { $0.entry.effectiveDate > $1.entry.effectiveDate }
     }
 
-    /// `editing` : le taux ouvert, remplacé par le premier de `entries`.
-    static func save(_ entries: [PayRateEntry], note: String, editing: UUID?, contractUID: UUID, context: ModelContext, undo: UndoCenter?) -> Bool {
+    /// Pose un taux depuis un mois : ceux datés de la période sont remplacés, celui d'avant revient le mois suivant si besoin.
+    static func apply(_ change: PayRateChange, note: String, contractUID: UUID, context: ModelContext, undo: UndoCenter?) -> Bool {
+        if change.rates.isEmpty { return false }
         let calendar: Calendar = Calendar.current
         let before: [Saved] = snapshot(contractUID, context: context)
+        let mine: [PayRate] = fetch(contractUID, context: context).sorted { $0.effectiveDate < $1.effectiveDate }
+        let restoredNote: String = change.restored.flatMap { (r: PayRateEntry) -> String? in
+            mine.last(where: { $0.effectiveDate < r.effectiveDate })?.note
+        } ?? ""
+        keepContractRate(from: change.start, until: change.end, contractUID: contractUID, context: context)
+        for rate in mine {
+            let day: Date = calendar.startOfDay(for: rate.effectiveDate)
+            if day >= change.start && day < (change.end ?? Date.distantFuture) { context.delete(rate) }
+        }
+        for entry in change.rates {
+            context.insert(PayRate(contractUID: contractUID, effectiveDate: entry.effectiveDate, hourlyGross: PayMath.double(entry.hourlyGross), note: note))
+        }
+        if let restored = change.restored {
+            context.insert(PayRate(contractUID: contractUID, effectiveDate: restored.effectiveDate,
+                                   hourlyGross: PayMath.double(restored.hourlyGross), note: restoredNote))
+        }
+        return commit("Taux enregistré", before: before, contractRate: contractRate(contractUID, context: context),
+                      contractUID: contractUID, context: context, undo: undo)
+    }
+
+    /// Un taux daté d'avant le contrat ferait oublier celui écrit dedans : il est daté à son tour.
+    private static func keepContractRate(from start: Date, until end: Date?, contractUID: UUID, context: ModelContext) {
+        guard let known = contract(contractUID, context: context) else { return }
+        let lines: [PaieRateLine] = PaieTauxActions.lines(contractUID: contractUID, rates: fetch(contractUID, context: context), contracts: [known])
+        guard let line = lines.first(where: { $0.rateUID == nil }), line.entry.effectiveDate > start else { return }
+        if let end = end, line.entry.effectiveDate < end { return }
+        context.insert(PayRate(contractUID: contractUID, effectiveDate: line.entry.effectiveDate,
+                               hourlyGross: PayMath.double(line.entry.hourlyGross), note: line.note))
+    }
+
+    /// Nouveau SMIC dans l'app : les contrats dont le dernier taux est noté « SMIC » le suivent. Une seule fois par valeur,
+    /// pour ne pas remettre un taux que tu as supprimé.
+    static func followSmic(context: ModelContext, defaults: UserDefaults = UserDefaults.standard) {
+        let key: String = "plt.pay.smic.followed"
+        let latest: Int = SmicReference.history.last?.from ?? 0
+        if defaults.integer(forKey: key) >= latest { return }
+        let calendar: Calendar = Calendar.current
+        guard let rates = try? context.fetch(FetchDescriptor<PayRate>()), let contracts = try? context.fetch(FetchDescriptor<Contract>()) else { return }
+        for contract in contracts {
+            let mine: [PayRate] = rates.filter { $0.contractUID == contract.uid }
+            guard let last = mine.max(by: { $0.effectiveDate < $1.effectiveDate }), last.note == "SMIC" else { continue }
+            let entry: PayRateEntry = PayRateEntry(effectiveDate: last.effectiveDate, hourlyGross: PayMath.decimal(last.hourlyGross))
+            for next in PayRateRules.newSmicEntries(after: entry, calendar: calendar) where next.effectiveDate <= (contract.endDate ?? Date.distantFuture) {
+                context.insert(PayRate(contractUID: contract.uid, effectiveDate: next.effectiveDate, hourlyGross: PayMath.double(next.hourlyGross), note: "SMIC"))
+            }
+        }
+        do {
+            try context.save()
+            defaults.set(latest, forKey: key)
+        } catch {
+            context.rollback()
+        }
+    }
+
+    /// `editing` : le taux ouvert, remplacé par le premier de `entries`. `keepsContractRate` : faux quand c'est celui du contrat qu'on modifie.
+    static func save(_ entries: [PayRateEntry], note: String, editing: UUID?, keepsContractRate: Bool = true, contractUID: UUID,
+                     context: ModelContext, undo: UndoCenter?) -> Bool {
+        let calendar: Calendar = Calendar.current
+        let before: [Saved] = snapshot(contractUID, context: context)
+        if keepsContractRate, let first = entries.map({ calendar.startOfDay(for: $0.effectiveDate) }).min() {
+            keepContractRate(from: first, until: nil, contractUID: contractUID, context: context)
+        }
         for (index, entry) in entries.enumerated() {
             let day: Date = calendar.startOfDay(for: entry.effectiveDate)
             let mine: [PayRate] = fetch(contractUID, context: context)
@@ -165,23 +228,33 @@ struct PaieTauxView: View {
         }
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Historique")
+                PLTSectionHeader(title: "Par période")
                 PLTListGroup {
+                    let periods: [PayRatePeriod] = PayRateRules.periods(list.map { $0.entry }, today: Date(), calendar: calendar)
                     ForEach(Array(list.enumerated()), id: \.element.id) { item in
-                        rateRow(item.element, older: item.offset + 1 < list.count ? list[item.offset + 1] : nil)
+                        rateRow(item.element, period: periods[item.offset], older: item.offset + 1 < list.count ? list[item.offset + 1] : nil)
                     }
                 }
             }
         }
     }
 
-    private func rateRow(_ line: PaieRateLine, older: PaieRateLine?) -> some View {
+    /// « Du 1er juin 2026 au 30 novembre 2026. SMIC », et le SMIC de la fin s'il est passé au-dessus.
+    private func periodText(_ line: PaieRateLine, _ period: PayRatePeriod) -> String {
+        let start: String = PaieFormat.longDate(line.entry.effectiveDate, calendar: calendar)
+        let dates: String = period.end.map { "Du \(start) au \(PaieFormat.longDate($0, calendar: calendar))" } ?? "Depuis le \(start)"
+        let note: String = period.isSmic ? "SMIC" : line.note
+        let isLow: Bool = EmploiContrat.canProposeSmic(contracts.first(where: { $0.uid == contractUID })?.kind ?? .autre)
+        let low: String = isLow ? period.higherSmic.map { ". Sous le SMIC (\(PaieFormat.rateText($0, settings: settings))), à vérifier" } ?? "" : ""
+        return (note.isEmpty ? dates : "\(dates). \(note)") + low
+    }
+
+    private func rateRow(_ line: PaieRateLine, period: PayRatePeriod, older: PaieRateLine?) -> some View {
         let date: String = PaieFormat.longDate(line.entry.effectiveDate, calendar: calendar)
-        let note: String = line.note.isEmpty ? "" : ". \(line.note)"
         let change: Decimal? = older.flatMap { PayCalculator.percentChange(from: $0.entry.hourlyGross, to: line.entry.hourlyGross) }
         return HStack(spacing: 0) {
             PLTRow(title: PaieFormat.rateText(line.entry.hourlyGross, settings: settings) + " brut par heure",
-                   subtitle: "À partir du \(date)\(note)",
+                   subtitle: periodText(line, period),
                    value: change.map { percentText($0) },
                    showsSeparator: older != nil,
                    action: { edit(line) })
@@ -310,7 +383,7 @@ struct PaieTauxFormView: View {
     private var knownRate: Decimal? {
         if let line = request.editing { return line.entry.hourlyGross }
         if request.isSmic { return nil }
-        return PayRateRules.current(entries, on: request.date ?? Date(), calendar: calendar)?.hourlyGross
+        return PayRateRules.current(entries, on: pickedDate ?? request.date ?? Date(), calendar: calendar)?.hourlyGross
     }
 
     /// Demandé, ou proposé faute de taux. Jamais proposé pour une alternance ou un stage.
@@ -323,11 +396,17 @@ struct PaieTauxFormView: View {
 
     private var isEmpty: Bool { return text.trimmingCharacters(in: .whitespaces).isEmpty }
 
+    /// Le SMIC de la date choisie : un ancien mois garde son ancien SMIC.
+    private var smicThen: Decimal? {
+        let kind: ContractKind = contracts.first(where: { $0.uid == request.contractUID })?.kind ?? .autre
+        return EmploiContrat.canProposeSmic(kind) ? SmicReference.hourlyGross(on: date, override: smicOverride, calendar: calendar) : nil
+    }
+
     private var date: Date {
         if let picked = pickedDate { return calendar.startOfDay(for: picked) }
         if let line = request.editing { return calendar.startOfDay(for: line.entry.effectiveDate) }
         if let proposed = request.date { return calendar.startOfDay(for: proposed) }
-        if request.isSmic && !entries.isEmpty { return PayCalculator.smicEffectiveDate(contractStart: request.contractStart, calendar: calendar) }
+        if request.isSmic && !entries.isEmpty { return PayRateRules.smicStart(entries, contractStart: request.contractStart, calendar: calendar) }
         return PayRateRules.proposedDate(hasRate: !entries.isEmpty, contractStart: request.contractStart, today: Date(), calendar: calendar)
     }
 
@@ -404,6 +483,11 @@ struct PaieTauxFormView: View {
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
             }
+            if !request.isSmic, unit == .gross, let then = smicThen {
+                DOPill(title: "SMIC à cette date, \(PaieFormat.rateText(then, settings: settings))", isOn: (typedGross ?? knownRate) == then) {
+                    text = ArgentFormat.rate(then) ?? ""
+                }
+            }
             if isEmpty && unit == .gross && smic != nil && smicOverride <= 0 { EmploiSmicSource() }
         }
     }
@@ -442,8 +526,16 @@ struct PaieTauxFormView: View {
         }
         let typedNote: String = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let usesSmic: Bool = request.isSmic || (isEmpty && knownRate == nil)
-        let saved: Bool = PaieTauxActions.save(list, note: typedNote.isEmpty && usesSmic ? "SMIC" : typedNote, editing: request.editing?.rateUID,
-                                               contractUID: request.contractUID, context: context, undo: undoCenter)
+        let finalNote: String = typedNote.isEmpty && usesSmic ? "SMIC" : typedNote
+        let saved: Bool
+        if request.isSmic && isEmpty {
+            // « Je suis au SMIC » : chaque valeur à sa date, à la place des taux notés depuis.
+            saved = PaieTauxActions.apply(PayRateChange(rates: list, restored: nil, start: date, end: nil), note: finalNote,
+                                          contractUID: request.contractUID, context: context, undo: undoCenter)
+        } else {
+            saved = PaieTauxActions.save(list, note: finalNote, editing: request.editing?.rateUID, keepsContractRate: request.editing == nil,
+                                         contractUID: request.contractUID, context: context, undo: undoCenter)
+        }
         if !saved {
             errorMessage = "Taux pas enregistré, réessaie."
             return

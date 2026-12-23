@@ -43,6 +43,7 @@ struct RootView: View {
             if phase == .active {
                 CalendarPlanningSync.run(context: modelContext)
                 SchoolZoneSync.run(context: modelContext)
+                PaieTauxActions.followSmic(context: modelContext)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in

@@ -22,7 +22,8 @@
 - Dimanche de Pâques retiré de la liste des fériés (11 jours légaux, L3133-1) ; Pâques calculé par `FrenchHolidays` (tests parked ajustés : 12 -> 11, prochain férié 29/03/2027).
 - Créneau de révision réservé : activité « perso », note « Révision » (avant : « cours »).
 - Budget : sommeil 8 h/nuit, vie quotidienne 4 h/jour, trajet 40 min/jour de cours, révision 10 h/semaine, tout réglable ; « à l'approche » = 30 jours.
-- Alternance A/B comptée en semaines calendaires. Humeur en mot (Bien, Moyen, Dur), pas d'emoji.
+- Alternance A à D dans l'ordre choisi (`SchoolTimetable.order`, nil : lettres qui ont des cours, A B au moins). Semaines calendaires, sauf option « Sauter les vacances » (`skipsHolidays`) : une semaine sans cours du lundi au vendredi ne compte pas. L'activer active le calendrier scolaire.
+- `SchedulePlaceLoader` compte les vacances même calendrier scolaire désactivé : avec le saut des vacances puis le calendrier redésactivé, ses lettres peuvent différer de l'écran. Humeur en mot (Bien, Moyen, Dur), pas d'emoji.
 
 ## Lignes risquées
 - Première compilation de tout le groupe.

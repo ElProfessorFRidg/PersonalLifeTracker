@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Planning : toute la semaine en liste sous la grille, avec heures, lieu et durée. « Fait » se coche d'un toucher, ou « Tout est fait » d'un coup, et un seul « Annuler » remet tout.
+- Planning : ton heure d'arrivée et de départ s'affichent quand la position t'a vu sur place, même si tu avais oublié de noter. Tu peux valider ces heures-là plutôt que celles du planning.
+- Planning : les heures sont écrites dans la grille. Fait en plein, prévu en clair, passé sans rien de noté en pointillé. Touche un jour pour ne voir que lui, touche-le encore pour revenir à la semaine.
+- « J'y étais pas » : congé, malade, annulé ou remplacé, et le planning se met à jour. La question ne revient pas.
+- Taux : depuis la paie d'un mois, touche le taux. Le SMIC de ce mois-là se met en un toucher, pour ce mois seulement ou à partir de là. Les anciens SMIC sont connus depuis janvier 2022.
+- Taux : l'historique montre chaque période, le SMIC de l'époque et ce qui était en dessous. Quand le SMIC monte, un contrat au SMIC suit tout seul.
+- Semaines A, B, C et D dans l'ordre que tu veux (C A B, A B B A), pour le taf et pour les cours. L'ordre du taf est reconnu dans ton planning, et les six prochaines semaines s'affichent.
 - Paie : si ton salaire est le même chaque mois, le net affiché est celui du mois entier (13 h par semaine font 56 h 20), avec les heures en plus et les absences non payées à part. L'app le voit sur ta fiche de paie, ou tu le choisis dans Paie, ligne « Salaire ». Accueil, Outils, Stats, fin de mois et seuil d'impôt donnent le même montant.
 - Stats, mois : « Taf par semaine » face au mois d'avant, sur des semaines entières, au lieu de comparer du 1er au même jour.
 - Demande-moi : « combien j'ai gagné » donne le montant de l'écran Paie. Le net était affiché cent fois trop petit.

@@ -72,7 +72,7 @@ struct PlanningDayCard: View {
             if let model = shifts.first(where: { $0.uid == b.shiftID }) {
                 result.append(Item(id: "p\(model.uid.uuidString)", start: b.start, end: b.end, title: shiftTitle(model, fallback: b.title),
                                    tone: b.activity.tone,
-                                   source: .shift(model, b.activity == .work && PlanningEditRules.isMissed(b, sessions: data.sessions, now: data.now))))
+                                   source: .shift(model, b.activity == .work && !data.isSkipped(model.uid) && PlanningEditRules.isMissed(b, sessions: data.sessions, now: data.now))))
             } else {
                 result.append(Item(id: "c\(b.start.timeIntervalSince1970)\(b.title)", start: b.start, end: b.end, title: b.title,
                                    tone: b.activity.tone, source: .lesson))

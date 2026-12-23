@@ -28,7 +28,7 @@ STATUT : NON COMPILÉ, NON TESTÉ (pas de toolchain Swift). La CI est le seul co
 ## Valeurs légales (relues en ligne le 2026-12-22)
 | Valeur | Où | Source |
 |---|---|---|
-| SMIC 12,51 EUR brut depuis le 01/12/2026 (historique 11,88 / 12,02 / 12,31) | `SmicReference` | https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987 ; https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/montant-smic.html ; https://code.travail.gouv.fr/fiche-ministere-travail/le-smic |
+| SMIC 12,51 EUR brut depuis le 01/12/2026 (historique depuis janvier 2022 : 10,57 / 10,85 / 11,07 / 11,27 / 11,52 / 11,65 / 11,88 / 12,02 / 12,31, Insee https://www.insee.fr/fr/statistiques/1375188) | `SmicReference` | https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987 ; https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/montant-smic.html ; https://code.travail.gouv.fr/fiche-ministere-travail/le-smic |
 | 35 h ; +25 % sur 8 h puis +50 % | pack général | Légifrance L3121-27 (LEGIARTI000033020376), L3121-36 (LEGIARTI000033020341) |
 | 1er mai : +100 % (établissements qui ne peuvent pas fermer) | pack général | L3133-6 (LEGIARTI000033020878) |
 | Heures complémentaires : +10 % jusqu'à 1/10, +25 % au-delà | texte "à renseigner" du pack (NON calculé, le format n'a pas cette règle) | L3123-29 (LEGIARTI000033019947) |
