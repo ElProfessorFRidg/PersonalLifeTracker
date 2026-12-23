@@ -42,10 +42,7 @@ enum ContratWork {
             }.compactMap { $0.employerID }
             if Set(linked).count == 1 { return linked.first }
         }
-        let end: Date = s.end ?? now
-        for shift in facts.shifts where shift.activity == .work && shift.start < end && shift.end > s.start {
-            if let e = shift.employerID { return e }
-        }
+        if let e = ShiftChain.slot(for: s, in: facts.shifts.filter { $0.employerID != nil }, now: now)?.employerID { return e }
         return facts.employers.count == 1 ? facts.employers.first?.id : nil
     }
 

@@ -16,6 +16,7 @@ enum ShiftChain {
             if s.end > s.start, let i = result.lastIndex(where: { joins($0, s, within: gap) }) {
                 result[i].end = max(result[i].end, s.end)
                 result[i].placeID = result[i].placeID ?? s.placeID
+                result[i].employerID = result[i].employerID ?? s.employerID
             } else {
                 result.append(s)
             }
@@ -26,7 +27,9 @@ enum ShiftChain {
     private static func joins(_ a: ShiftFact, _ b: ShiftFact, within pause: TimeInterval) -> Bool {
         let samePlace: Bool = a.placeID == nil || b.placeID == nil || a.placeID == b.placeID
         let sameJob: Bool = a.employerID == nil || b.employerID == nil || a.employerID == b.employerID
-        return a.activity == b.activity && a.note == b.note && samePlace && sameJob && a.end > a.start && b.start <= a.end.addingTimeInterval(pause)
+        // « Caisse » puis « Rayon », c'est la même journée. Une révision après un cours, non.
+        let sameKind: Bool = a.activity == b.activity && (a.activity != .education || a.note == b.note)
+        return sameKind && samePlace && sameJob && a.end > a.start && b.start <= a.end.addingTimeInterval(pause)
     }
 
     /// Coupure d'une journée en deux : plus longue, la deuxième partie est un autre passage.
@@ -43,15 +46,21 @@ enum ShiftChain {
 
     /// Le créneau couvert le plus longtemps par cette session. Nil si aucun ne l'est vraiment.
     static func slot(for s: SessionFact, in shifts: [ShiftFact], now: Date) -> ShiftFact? {
-        return merged(shifts).filter { covers(s, $0, now: now) }.max { overlap(s, $0, now: now) < overlap(s, $1, now: now) }
+        let from: Date = s.start.addingTimeInterval(-86_400)
+        let to: Date = end(of: s, now: now).addingTimeInterval(86_400)
+        return merged(shifts.filter { $0.end > from && $0.start < to }).filter { covers(s, $0, now: now) }.max { overlap(s, $0, now: now) < overlap(s, $1, now: now) }
     }
 
     /// Partir deux minutes après le début du créneau suivant ne le fait pas.
     static func covers(_ s: SessionFact, _ shift: ShiftFact, now: Date) -> Bool {
         if s.activity != shift.activity { return false }
-        let needed: TimeInterval = min(minimumOverlap, shift.end.timeIntervalSince(shift.start) / 2, end(of: s, now: now).timeIntervalSince(s.start) / 2)
-        let common: TimeInterval = overlap(s, shift, now: now)
-        return common > 0 && common >= needed
+        return meets(s.start, end(of: s, now: now), shift.start, shift.end)
+    }
+
+    /// Deux moments en commun pour de vrai : un quart d'heure, ou la moitié du plus court.
+    static func meets(_ start: Date, _ end: Date, _ otherStart: Date, _ otherEnd: Date) -> Bool {
+        let common: TimeInterval = min(end, otherEnd).timeIntervalSince(max(start, otherStart))
+        return common > 0 && common >= min(minimumOverlap, otherEnd.timeIntervalSince(otherStart) / 2, end.timeIntervalSince(start) / 2)
     }
 
     private static func overlap(_ s: SessionFact, _ shift: ShiftFact, now: Date) -> TimeInterval {

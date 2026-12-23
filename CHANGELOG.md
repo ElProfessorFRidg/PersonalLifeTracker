@@ -55,6 +55,8 @@
 - Deux créneaux qui se suivent (10 h à 14 h, puis 14 h à 18 h) comptent comme une seule journée : la bonne fin prévue, sur l'Accueil, les widgets et la détection.
 - Journée coupée (10 h à 14 h, puis 15 h à 19 h) sans quitter le lieu : la fin prévue passe à 19 h, et la session se confirme toute seule.
 - Assistant de journée : une session du matin n'est plus prise pour le créneau du soir.
+- Deux employeurs le même jour : la session va au bon, même si tu arrives cinq minutes avant la fin du créneau de l'autre.
+- Fin probable : deux créneaux d'affilée ne faussent plus ton heure de sortie habituelle.
 - Prêt à partir : congé posé, période bloquée et pause programmée se cochent tout seuls, la date de départ vient de ton congé.
 - Vrai taux horaire : le trajet compte même sans rien saisir, estimé entre Maison et ton taf.
 - Coût du trajet : distance et durée estimées d'après tes lieux, en grisé.

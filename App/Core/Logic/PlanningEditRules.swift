@@ -112,10 +112,10 @@ enum PlanningEditRules {
     /// l'écart se lit alors sur la journée.
     static func match(session: SessionFact, minutes: Int, sessions: [SessionFact], busy: [PlanningBusy]) -> PlannedMatch? {
         guard let end = session.end else { return nil }
-        let planned: [PlanningBusy] = busy.filter { $0.activity == session.activity && $0.start < end && $0.end > session.start }
+        let planned: [PlanningBusy] = busy.filter { $0.activity == session.activity && ShiftChain.meets(session.start, end, $0.start, $0.end) }
         guard planned.count == 1, let slot = planned.first else { return nil }
         let shared: Bool = sessions.contains(where: { (s: SessionFact) -> Bool in
-            s.id != session.id && s.activity == slot.activity && s.start < slot.end && (s.end ?? Date.distantFuture) > slot.start
+            s.id != session.id && s.activity == slot.activity && ShiftChain.meets(s.start, s.end ?? Date.distantFuture, slot.start, slot.end)
         })
         if shared { return nil }
         let length: Int = Int(slot.end.timeIntervalSince(slot.start)) / 60
@@ -126,7 +126,7 @@ enum PlanningEditRules {
     static func isMissed(_ slot: PlanningBusy, sessions: [SessionFact], now: Date) -> Bool {
         if slot.end > now { return false }
         return !sessions.contains(where: { (s: SessionFact) -> Bool in
-            s.activity == slot.activity && s.start < slot.end && (s.end ?? now) > slot.start
+            s.activity == slot.activity && ShiftChain.meets(s.start, s.end ?? now, slot.start, slot.end)
         })
     }
 }

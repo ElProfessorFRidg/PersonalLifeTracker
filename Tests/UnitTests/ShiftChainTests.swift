@@ -82,6 +82,25 @@ final class ShiftChainTests: XCTestCase {
         XCTAssertEqual(DetectionPlanning.slot(arrival: at(9, 55), activity: .work, placeID: nil, shifts: split, leaving: at(14, 3))?.end, at(14))
     }
 
+    func testTheEmployerIsTheOneOfTheShiftReallyWorked() {
+        let bakery: UUID = UUID()
+        let shop: UUID = UUID()
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: at(10), end: at(14), activity: .work, employerID: bakery, note: "Caisse"),
+                        ShiftFact(start: at(14), end: at(18), activity: .work, employerID: shop, note: "Rayon")]
+        let found: UUID? = ContratWork.employerID(of: session(at(13, 55), at(18)), facts: facts, placeMemory: [:], now: at(20), calendar: cal)
+        XCTAssertEqual(found, shop)
+        XCTAssertEqual(ShiftChain.merged(facts.shifts).count, 2, "deux employeurs, deux présences")
+        let roles: [ShiftFact] = [ShiftFact(start: at(10), end: at(14), note: "Caisse"), ShiftFact(start: at(14), end: at(18), note: "Rayon")]
+        XCTAssertEqual(ShiftChain.merged(roles).count, 1)
+    }
+
+    func testEndPredictionReadsTheWholeDay() {
+        let shifts: [ShiftFact] = [work(at(10), at(14)), work(at(14), at(18))]
+        let done: SessionFact = SessionFact(activity: .work, start: at(9, 58), end: at(18, 12), isConfirmed: true)
+        XCTAssertEqual(HorEndRules.samples(shifts: shifts, sessions: [done], now: at(20), calendar: cal).map { $0.deltaMinutes }, [12])
+    }
+
     func testOneDepartureForAWholeSchoolDay() {
         let school: UUID = UUID()
         let shop: UUID = UUID()
