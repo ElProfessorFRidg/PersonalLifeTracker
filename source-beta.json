@@ -15,6 +15,16 @@
       "versions": [
         {
           "version": "0.2.1",
+          "buildVersion": "109",
+          "marketingVersion": "0.2.1-beta.109",
+          "date": "2026-12-23T03:10:58Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.1-beta.109/PersonalLifeTracker-0.2.1-beta.109.ipa",
+          "size": 5903899,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Fonctionnalités : toute la ligne active la fonction, un toucher de plus l'ouvre. 21 fonctions utiles activées d'office.\n- Import de planning : une date cachée ou mal lue ne décale plus la semaine, les noms restent propres. Tu dis une fois qui tu es, les photos suivantes trouvent ta ligne toutes seules. Si le total de la feuille ne colle pas, les créneaux passent « à vérifier ».\n- Autorisations : rien n'est demandé sans que tu touches un bouton. « Tester une notification » dans Réglages.\n- Emploi du temps : toucher un cours pour le modifier, dupliquer, copier une journée ; le planning suit. Tes cours comptent dans tes disponibilités.\n- Sauvegarde : restaurer après une réinstallation ne crée plus de doublons.\n- Diagnostic et Réglages : une ligne en défaut se répare en la touchant."
+        },
+        {
+          "version": "0.2.1",
           "buildVersion": "107",
           "marketingVersion": "0.2.1-beta.107",
           "date": "2026-12-22T23:36:14Z",
