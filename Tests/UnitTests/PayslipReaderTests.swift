@@ -70,4 +70,34 @@ final class PayslipReaderTests: XCTestCase {
         XCTAssertNil(weekly(nil, 80_015))
         XCTAssertNil(weekly(0.55, 80_015))
     }
+
+    /// Heures rondes sans virgule, « salaire horaire », net payé.
+    func testWholeHours() {
+        let lines = row(0, "BULLETIN DE PAYE  du 1 au 30 septembre 2026") + row(1, "Salaire horaire", "80", "12,02", "961,60")
+            + row(2, "Prime panier", "45,00") + row(3, "Total brut", "1006,60") + row(4, "Net à payer", "795,31")
+        let found = PayslipReader.read(lines)
+        XCTAssertEqual(found.slip.paidMinutes, 80 * 60)
+        XCTAssertEqual(found.slip.rate, 12.02)
+        XCTAssertEqual(found.slip.grossCents, 100_660)
+        XCTAssertEqual(found.month, 9)
+    }
+
+    /// Logiciel anglais : « 1,986.88 », « Brut », « Net versé », période « 10/2026 ».
+    func testEnglishNumbersAndShortLabels() {
+        let lines = row(0, "Fiche de paie 10/2026") + row(1, "Appointements", "151.67", "13.10", "1,986.88") + row(2, "Brut", "2,018.32")
+            + row(3, "Net avant impôt", "1,580.10") + row(4, "Net versé", "1,540.60")
+        let found = PayslipReader.read(lines)
+        XCTAssertTrue(found.isPayslip)
+        XCTAssertEqual(found.weeklyHours, 35)
+        XCTAssertEqual(found.slip.netCents, 158_010)
+        XCTAssertEqual(found.month, 10)
+        XCTAssertEqual(found.year, 2026)
+    }
+
+    /// Libellé jamais vu : la ligne se reconnaît parce que heures × taux = montant. Une majoration ne passe pas pour la base.
+    func testUnknownBaseLabelIsFoundByTheMaths() {
+        let lines = row(0, "Bulletin de salaire") + row(1, "Heures dimanche 25 %", "8,00", "12,02", "96,16") + row(2, "Tps réalisé", "48,50", "12,02", "582,97")
+            + row(3, "Salaire brut", "679,13") + row(4, "Net à payer", "540,00")
+        XCTAssertEqual(PayslipReader.read(lines).slip.paidMinutes, 2_910)
+    }
 }

@@ -48,7 +48,8 @@ enum PayslipReader {
         reading.slip.majorationCents = sum(rows, where: { isAny($0, ["majoration", "maj.", "dimanche", "ferie", "nuit"]) && !isAny($0, ["heures compl", "heures suppl", "conge", "absence"]) })
         reading.slip.premiumCents = sum(rows, where: { $0.hasPrefix("prime") || $0.contains(" prime ") })
         reading.slip.grossCents = rows.first(where: { (row: Row) -> Bool in
-            return isAny(row.label, ["salaire brut", "total brut", "brut total", "remuneration brute", "brut du mois"]) && !isAny(row.label, ["cumul", "abatt"])
+            return (isAny(row.label, ["salaire brut", "total brut", "brut total", "remuneration brute", "brut du mois", "brut mensuel", "brut soumis"]) || row.label.hasPrefix("brut"))
+                && !isAny(row.label, ["cumul", "abatt"])
                 && !row.numbers.isEmpty
         }).flatMap { $0.numbers.max() }.map { cents($0) }
         reading.slip.netCents = net(rows)
@@ -93,7 +94,8 @@ enum PayslipReader {
 
     /// Nombres à virgule de la ligne, avec leurs milliers : « 1 041,77 », « 1.041,77 », « 12,0200 ».
     static func numbers(_ text: String) -> [Double] {
-        let pattern: String = "(?<![\\d/,.])-?\\d{1,3}(?:[ .\\u{00A0}\\u{202F}]\\d{3})*[,.]\\d{2,4}(?![\\d/,])|(?<![\\d/,.])-?\\d{4,6}[,.]\\d{2}(?!\\d)"
+        // « 1,986.88 » d'un logiciel anglais, puis les écritures françaises.
+        let pattern: String = "(?<![\\d/,.])-?\\d{1,3}(?:,\\d{3})+\\.\\d{2}(?!\\d)|(?<![\\d/,.])-?\\d{1,3}(?:[ .\\u{00A0}\\u{202F}]\\d{3})*[,.]\\d{2,4}(?![\\d/,])|(?<![\\d/,.])-?\\d{4,6}[,.]\\d{2}(?!\\d)"
             .replacingOccurrences(of: "\\u{00A0}", with: "\u{00A0}").replacingOccurrences(of: "\\u{202F}", with: "\u{202F}")
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
         return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { (m: NSTextCheckingResult) -> Double? in
@@ -126,10 +128,33 @@ enum PayslipReader {
         return nil
     }
 
+    /// Mêmes nombres, avec les heures rondes sans virgule (« 80 »). Réservé aux lignes qui se vérifient par le calcul.
+    private static func looseProduct(_ row: Row) -> (hours: Double, rate: Double, amount: Double)? {
+        if let found = product(row.numbers) { return found }
+        guard row.numbers.count >= 2, let regex = try? NSRegularExpression(pattern: "(?<![\\d/,.%])(\\d{1,3})(?![\\d/,.%])(?=\\s)") else { return nil }
+        for m in regex.matches(in: row.label, range: NSRange(row.label.startIndex..., in: row.label)) {
+            guard let range = Range(m.range(at: 1), in: row.label), let hours = Double(row.label[range]), hours >= 1, hours <= 250 else { continue }
+            if let found = product([hours] + row.numbers), found.hours == hours { return found }
+        }
+        return nil
+    }
+
+    /// Ligne des heures sans libellé connu : la première, avant le brut, dont le calcul tombe juste avec un taux horaire crédible.
+    private static func guessedBase(_ rows: [Row]) -> Row? {
+        let others: [String] = ["majoration", "maj.", "dimanche", "ferie", "nuit", "compl", "suppl", "absence", "conge", "prime", "indemn", "cotis", "securite",
+                                "retraite", "csg", "avantage", "%"]
+        let end: Int = rows.firstIndex { isAny($0.label, ["brut"]) } ?? rows.count
+        return rows[..<end].first { (row: Row) -> Bool in
+            guard !isAny(row.label, others), let found = looseProduct(row) else { return false }
+            return found.rate >= 8 && found.rate <= 60 && found.hours >= 1 && found.hours <= 250
+        }
+    }
+
     private static func readHours(_ rows: [Row], into slip: inout ArgentPayslip) {
-        let baseWords: [String] = ["salaire de base", "salaire base", "salaire mensuel", "salaire horaire", "heures normales", "heures mensualisees", "heures de base", "horaire de base"]
-        guard let base = rows.first(where: { isAny($0.label, baseWords) && !$0.numbers.isEmpty }) else { return }
-        guard let found = product(base.numbers) else {
+        let baseWords: [String] = ["salaire de base", "salaire base", "salaire mensuel", "salaire horaire", "heures normales", "heures mensualisees", "heures de base", "horaire de base", "sal. base", "sal base",
+                                   "appointements", "traitement de base", "heures travaillees", "h. normales"]
+        guard let base = rows.first(where: { isAny($0.label, baseWords) && !$0.numbers.isEmpty }) ?? guessedBase(rows) else { return }
+        guard let found = looseProduct(base) else {
             // Un seul montant : le salaire de base, sans les heures.
             if base.numbers.count == 1 { slip.baseCents = cents(base.numbers[0]) }
             return
@@ -138,7 +163,7 @@ enum PayslipReader {
         slip.baseCents = cents(found.amount)
         var hours: Double = found.hours
         for row in rows where isAny(row.label, ["heures compl", "heures suppl", "h. compl", "h. suppl", "hres compl", "hres suppl"]) {
-            hours += product(row.numbers)?.hours ?? 0
+            hours += looseProduct(row)?.hours ?? 0
         }
         for row in rows where row.label.contains("absence") && !row.label.contains("conge") {
             hours -= abs(product(row.numbers)?.hours ?? 0)
@@ -159,7 +184,7 @@ enum PayslipReader {
     /// « Net à payer avant impôt », sinon le net payé auquel on rend l'impôt prélevé.
     private static func net(_ rows: [Row]) -> Int? {
         if let value = value(rows, ["net a payer avant impot", "net avant impot", "net a payer avant prelevement"]) { return cents(value) }
-        guard let paid = value(rows, ["net a payer", "net paye"]) else { return nil }
+        guard let paid = value(rows, ["net a payer", "net paye", "net verse", "net a verser"]) else { return nil }
         let tax: Double = rows.first(where: { isAny($0.label, ["preleve a la source", "prelevement a la source"]) && !$0.numbers.isEmpty })?.numbers.last ?? 0
         return cents(paid + abs(tax))
     }
@@ -190,6 +215,9 @@ enum PayslipReader {
         for label in labels where isAny(label, ["periode", "bulletin", "mois", "paie"]) {
             if let m = groups("\\b(" + months.joined(separator: "|") + ")\\s+(20\\d{2})\\b", label),
                let index = months.firstIndex(of: m[1]), let year = Int(m[2]) { return (year, index + 1) }
+        }
+        for label in labels where isAny(label, ["periode", "bulletin", "mois", "paie", "paye"]) {
+            if let m = groups("(?<![\\d/.-])(\\d{1,2})[/.-](20\\d{2})\\b", label), let month = Int(m[1]), let year = Int(m[2]), (1...12).contains(month) { return (year, month) }
         }
         return nil
     }
