@@ -1,0 +1,112 @@
+import XCTest
+
+/// La vraie app, comme au premier jour : toute la configuration, « Aller à l'accueil », puis fermer et rouvrir.
+/// Le robot (ParcoursUITests) ouvre les écrans un par un : il ne passe jamais par les onglets.
+final class PremierLancementUITests: XCTestCase {
+
+    private let springboard: XCUIApplication = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private static let folder: URL = URL(fileURLWithPath: "/tmp/premier-lancement", isDirectory: true)
+    private static let tabs: [String] = ["Planning", "Lieux", "Statistiques", "Outils", "Accueil"]
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+        try? FileManager.default.createDirectory(at: PremierLancementUITests.folder, withIntermediateDirectories: true)
+    }
+
+    // MARK: - Outils
+
+    private func start(_ arguments: [String]) -> XCUIApplication {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-plt.uitest"] + arguments + ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        return app
+    }
+
+    private func picture(_ title: String) {
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: PremierLancementUITests.folder.appendingPathComponent("\(name.filter { $0.isLetter })-\(title).png"))
+    }
+
+    /// Accepte la fenêtre d'iOS affichée. Vrai s'il y en avait une.
+    private func acceptSystemAlert(wait: TimeInterval = 0) -> Bool {
+        let alert: XCUIElement = springboard.alerts.firstMatch
+        guard wait > 0 ? alert.waitForExistence(timeout: wait) : alert.exists else { return false }
+        let wanted: [String] = ["Lorsque l’app est active", "Autoriser lorsque l’app est active", "Allow While Using App",
+                                "Toujours autoriser", "Passer à Toujours autoriser", "Change to Always Allow", "Autoriser", "Allow", "OK"]
+        for title in wanted where alert.buttons[title].exists {
+            alert.buttons[title].tap()
+            return true
+        }
+        XCTFail("fenêtre d'iOS inconnue : \(alert.label), \(alert.buttons.allElementsBoundByIndex.map { $0.label })")
+        return true
+    }
+
+    /// Les onglets répondent : chacun s'ouvre, et l'Accueil revient.
+    private func checkTabs(_ app: XCUIApplication, _ moment: String) {
+        let bar: XCUIElement = app.tabBars.firstMatch
+        let isThere: Bool = bar.waitForExistence(timeout: 20)
+        picture("\(moment)-accueil")
+        XCTAssertTrue(isThere, "\(moment) : l'accueil ne s'affiche pas")
+        for tab in PremierLancementUITests.tabs {
+            let button: XCUIElement = bar.buttons[tab]
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "\(moment) : onglet \(tab) absent")
+            button.tap()
+            let selected: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: button)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 15), .completed, "\(moment) : onglet \(tab) ne s'ouvre pas")
+            picture("\(moment)-\(tab)")
+        }
+    }
+
+    private func reopen(_ app: XCUIApplication, _ moment: String) {
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-plt.uitest.onboarding" || $0 == "-plt.uitest.demo" }
+        app.launchArguments.append("-plt.uitest.keep")
+        app.launch()
+        checkTabs(app, moment)
+    }
+
+    // MARK: - Tests
+
+    /// Autorisations acceptées, domicile et taf enregistrés sur place quand iOS donne une position.
+    func testFullSetupThenHome() {
+        let app: XCUIApplication = start(["-plt.uitest.onboarding"])
+        let home: XCUIElement = app.buttons["Aller à l'accueil"]
+        let primary: [String] = ["C'est parti", "Autoriser la localisation", "Passer à « Toujours »", "J'y suis en ce moment",
+                                 "Autoriser les notifications", "Continuer", "Continuer sans", "Plus tard"]
+        var hasAskedHome: Bool = false
+        for step in 0..<40 {
+            if home.exists { break }
+            if acceptSystemAlert() { continue }
+            let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Domicile'")).firstMatch
+            if !hasAskedHome && app.staticTexts["Tes lieux ?"].exists && row.exists {
+                hasAskedHome = true
+                row.tap()
+            } else if let button = primary.map({ app.buttons[$0] }).first(where: { $0.exists && $0.isEnabled && $0.isHittable }) {
+                picture("etape-\(step)")
+                button.tap()
+            }
+            if acceptSystemAlert(wait: 2) { Thread.sleep(forTimeInterval: 1.5) }
+        }
+        XCTAssertTrue(home.waitForExistence(timeout: 5), "la configuration n'arrive pas au bout")
+        picture("pret")
+        home.tap()
+        checkTabs(app, "apres-config")
+        reopen(app, "relance")
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+    }
+
+    /// Tout passer : rien d'autorisé, aucun lieu.
+    func testSkippedSetupThenHome() {
+        let app: XCUIApplication = start([])
+        checkTabs(app, "vide")
+        reopen(app, "relance")
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+    }
+
+    func testDemoHome() {
+        let app: XCUIApplication = start(["-plt.uitest.demo", "-plt.uitest.all"])
+        checkTabs(app, "rempli")
+        reopen(app, "relance")
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+    }
+}
