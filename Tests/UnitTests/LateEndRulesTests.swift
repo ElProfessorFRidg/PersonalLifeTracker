@@ -30,6 +30,19 @@ final class LateEndRulesTests: XCTestCase {
         XCTAssertEqual(LateEndRules.title(.education), "T'as fini tes cours ?")
     }
 
+    func testTheUsualEndHelpsWithoutAPlan() {
+        func date(_ usual: Date) -> Date? {
+            return LateEndRules.question(start: nov16(8, 0), activity: .work, shifts: [], usual: usual, stillThere: nil, now: nov16(8, 1), calendar: calendar)?.date
+        }
+        XCTAssertEqual(date(nov16(12, 0)), nov16(13, 30))
+        // Jamais plus tard que la limite de dix heures.
+        XCTAssertEqual(date(nov16(17, 30)), nov16(18, 0))
+        // Le planning passe devant l'habitude.
+        let shift: ShiftFact = ShiftFact(start: nov16(8, 0), end: nov16(14, 0))
+        XCTAssertEqual(LateEndRules.question(start: nov16(8, 0), activity: .work, shifts: [shift], usual: nov16(12, 0), stillThere: nil, now: nov16(8, 1),
+                                             calendar: calendar), LateEnd(date: nov16(14, 45), end: nov16(14, 0)))
+    }
+
     func testStillThereAsksAgainLater() {
         let shift: ShiftFact = ShiftFact(start: nov16(10, 0), end: nov16(14, 0))
         XCTAssertEqual(ask(nov16(10, 0), [shift], stillThere: nov16(14, 50), now: nov16(14, 50))?.date, nov16(16, 50))

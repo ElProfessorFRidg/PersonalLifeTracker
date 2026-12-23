@@ -13,14 +13,18 @@ enum LateEndRules {
     static let delay: TimeInterval = 45 * 60
     /// « Encore là » : redemande plus tard.
     static let repeatDelay: TimeInterval = 2 * 3600
+    /// Sans planning, une fin habituelle est moins sûre : plus de marge.
+    static let usualDelay: TimeInterval = 90 * 60
     /// Sans fin prévue, même limite que la question de l'Accueil.
     static let unplanned: TimeInterval = 10 * 3600
 
+    /// `usual` : fin habituelle du même jour au même endroit, si le planning ne dit rien.
     /// `stillThere` : dernière fois que tu as répondu « Encore là » pour cette session.
-    static func question(start: Date, activity: ActivityType, shifts: [ShiftFact], stillThere: Date?, now: Date, calendar: Calendar,
-                         preferences: NotificationPreferences = .standard) -> LateEnd? {
+    static func question(start: Date, activity: ActivityType, shifts: [ShiftFact], usual: Date? = nil, stillThere: Date?, now: Date,
+                         calendar: Calendar, preferences: NotificationPreferences = .standard) -> LateEnd? {
         let end: Date? = ShiftChain.plannedEnd(start: start, activity: activity, shifts: shifts, now: now)
-        var date: Date = end?.addingTimeInterval(delay) ?? start.addingTimeInterval(unplanned)
+        let latest: Date = start.addingTimeInterval(unplanned)
+        var date: Date = end?.addingTimeInterval(delay) ?? usual.map { min($0.addingTimeInterval(usualDelay), latest) } ?? latest
         if let answer = stillThere { date = max(date, answer.addingTimeInterval(repeatDelay)) }
         date = outsideQuietHours(date, calendar: calendar, preferences: preferences)
         // Heure passée : la question est déjà sur l'Accueil.

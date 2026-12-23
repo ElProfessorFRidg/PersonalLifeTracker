@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import UserNotifications
 
-/// Le rappel « T'as fini ? » : 45 min après la fin prévue, ou après 10 h sans fin prévue. Retiré dès que la session s'arrête.
+/// Le rappel « T'as fini ? » : 45 min après la fin prévue, sinon 1 h 30 après ta fin habituelle, sinon après 10 h. Retiré dès que la session s'arrête.
 enum LateEndReminder {
     /// Même interrupteur que « Tu y es ? ».
     static let moduleID: String = MissedShiftReminder.moduleID
@@ -28,8 +28,7 @@ enum LateEndReminder {
     /// App ouverte : le planning et les cours sont déjà lus.
     static func sync(facts: AppFacts, now: Date, calendar: Calendar) async {
         guard ModuleFlag.isEnabled(moduleID), let session = facts.running else { return remove() }
-        await schedule(uid: session.id, start: session.start, activity: session.activity,
-                       shifts: facts.withClassDays(calendar: calendar).shifts, now: now, calendar: calendar)
+        await schedule(session, facts: facts.withClassDays(calendar: calendar), now: now, calendar: calendar)
     }
 
     /// Arrivée, départ, démarrage ou arrêt, app ouverte ou non : relu depuis la base.
@@ -40,7 +39,7 @@ enum LateEndReminder {
         guard let session = (try? context.fetch(query))?.first else { return remove() }
         let uid: UUID = session.uid
         let start: Date = session.startDate
-        let activity: ActivityType = session.activity
+        let place: UUID? = session.place?.uid
         let from: Date = start.addingTimeInterval(-24 * 3600)
         let to: Date = start.addingTimeInterval(24 * 3600)
         let planned = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.end > from && $0.start < to })
@@ -48,18 +47,34 @@ enum LateEndReminder {
         facts.shifts = ((try? context.fetch(planned)) ?? []).map { (s: PlannedShift) -> ShiftFact in
             ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID, note: s.note)
         }
-        facts.sessions = [SessionFact(id: uid, activity: activity, start: start, end: nil)]
-        let shifts: [ShiftFact] = facts.withClassDays(calendar: calendar).shifts
-        Task { await schedule(uid: uid, start: start, activity: activity, shifts: shifts, now: now, calendar: calendar) }
+        var running: SessionFact = SessionFact(id: uid, activity: session.activity, start: start, end: nil)
+        running.placeID = place
+        // Deux mois et demi de passages au même endroit : assez pour connaître ta fin habituelle.
+        let oldest: Date = start.addingTimeInterval(-75 * 24 * 3600)
+        let past = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate > oldest && $0.startDate < start },
+                                                sortBy: [SortDescriptor(\WorkSession.startDate)])
+        let visits: [WorkSession] = ((try? context.fetch(past)) ?? []).filter { $0.endDate != nil && $0.place?.uid == place }
+        facts.sessions = visits.map { (s: WorkSession) -> SessionFact in
+            var fact: SessionFact = SessionFact(id: s.uid, activity: s.activity, start: s.startDate, end: s.endDate)
+            fact.placeID = place
+            return fact
+        }
+        facts.sessions.append(running)
+        let known: AppFacts = facts.withClassDays(calendar: calendar)
+        let current: SessionFact = running
+        Task { await schedule(current, facts: known, now: now, calendar: calendar) }
     }
 
-    private static func schedule(uid: UUID, start: Date, activity: ActivityType, shifts: [ShiftFact], now: Date, calendar: Calendar) async {
-        guard let question = LateEndRules.question(start: start, activity: activity, shifts: shifts, stillThere: stillThere(uid), now: now,
-                                                   calendar: calendar, preferences: NotificationPreferencesStore().effective()) else { return }
-        var info: [String: String] = [uidKey: uid.uuidString]
+    private static func schedule(_ session: SessionFact, facts: AppFacts, now: Date, calendar: Calendar) async {
+        let expected: QuoExpectedEnd? = QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: calendar, now: now)
+        let usual: Date? = expected.flatMap { $0.isPlanned ? nil : $0.date }
+        guard let question = LateEndRules.question(start: session.start, activity: session.activity, shifts: facts.shifts, usual: usual,
+                                                   stillThere: stillThere(session.id), now: now, calendar: calendar,
+                                                   preferences: NotificationPreferencesStore().effective()) else { return }
+        var info: [String: String] = [uidKey: session.id.uuidString]
         if let end = question.end { info[endKey] = "\(end.timeIntervalSince1970)" }
-        let reminder: ModuleReminder = ModuleReminder(key: key, date: question.date, title: LateEndRules.title(activity),
-                                                      body: LateEndRules.body(start: start, end: question.end, calendar: calendar),
+        let reminder: ModuleReminder = ModuleReminder(key: key, date: question.date, title: LateEndRules.title(session.activity),
+                                                      body: LateEndRules.body(start: session.start, end: question.end, calendar: calendar),
                                                       category: question.end == nil ? openCategory : plannedCategory, info: info)
         await ModuleReminderScheduler.add(moduleID: moduleID, reminders: [reminder], now: now, calendar: calendar)
     }
