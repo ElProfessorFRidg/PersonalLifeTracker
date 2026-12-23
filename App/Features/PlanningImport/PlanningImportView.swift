@@ -45,7 +45,9 @@ struct PlanningImportView: View {
                 loading
             case .failed(let title, let message):
                 recognized
-                PLTBanner(kind: .error, title: title, message: message)
+                if !model.isTimetable && model.payslip == nil {
+                    PLTBanner(kind: .error, title: title, message: message)
+                }
                 if model.image != nil { rotatePhotoButton }
                 if !queue.isEmpty { nextPhotoButton.buttonStyle(.pltSecondary) }
                 importSources

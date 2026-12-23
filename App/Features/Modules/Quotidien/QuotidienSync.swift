@@ -31,6 +31,7 @@ private struct QuotidienSyncTask: View {
     }
 }
 
+@MainActor
 enum QuotidienReminders {
     static func syncAll(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
         for id in ["morning_brief", "end_of_day_countdown", "departure_checklist", "badge_reminder", "vacation_prep"] {
@@ -57,7 +58,7 @@ enum QuotidienReminders {
             return QuoBriefRules.reminders(facts: facts, settings: QuoStores.brief.load(defaultValue: QuoBriefSettings()),
                                            now: now, calendar: calendar)
         case "end_of_day_countdown":
-            guard let s = facts.running, let end = QuoCountdownRules.expectedEnd(for: s, facts: facts, calendar: calendar) else { return [] }
+            guard let s = facts.running, let end = QuoCountdownRules.expectedEnd(for: s, facts: facts.withClassDays(calendar: calendar), calendar: calendar) else { return [] }
             return QuoCountdownRules.reminders(end: end.date, enabled: QuoStores.countdownThresholds(), now: now)
         case "departure_checklist":
             return QuoChecklistRules.reminders(list: QuoStores.checklist.load(defaultValue: QuoChecklist()),

@@ -15,8 +15,26 @@ enum ClassDayReader {
         return classes(facts: facts, from: day, days: 1, calendar: calendar)
     }
 
+    /// Le planning avec les journées de cours, pour savoir quand une présence doit finir.
+    static func planned(facts: AppFacts, from: Date, days: Int, calendar: Calendar) -> [ShiftFact] {
+        let start: Date = calendar.startOfDay(for: from)
+        return ClassDayRules.planned(facts.shifts, classes: classes(facts: facts, from: start, days: days, calendar: calendar),
+                                     from: start, calendar: calendar)
+    }
+
     static func classes(facts: AppFacts, from: Date, days: Int, calendar: Calendar) -> [ClassSlot] {
         let active: Set<String> = Set(EcoleModules.ids.filter { ModuleFlag.isEnabled($0) })
         return EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active, from: from, days: days, calendar: calendar)
+    }
+}
+
+extension AppFacts {
+    /// Au lycée, la fin prévue est celle du dernier cours : le planning reçoit les journées de cours avant de la chercher.
+    @MainActor
+    func withClassDays(calendar: Calendar) -> AppFacts {
+        guard let session = running, session.activity == .education else { return self }
+        var result: AppFacts = self
+        result.shifts = ClassDayReader.planned(facts: self, from: session.start, days: 1, calendar: calendar)
+        return result
     }
 }

@@ -21,6 +21,25 @@ enum ClassDayRules {
         return ShiftFact(start: start, end: last, activity: .education, placeID: placeID)
     }
 
+    /// Le planning avec chaque journée de cours en un seul bloc, du premier au dernier cours : la fin prévue est celle de la journée,
+    /// pas celle du premier cours. Les révisions réservées et ce qui précède `from` restent tels quels.
+    static func planned(_ shifts: [ShiftFact], classes: [ClassSlot], from: Date, calendar: Calendar) -> [ShiftFact] {
+        var result: [ShiftFact] = shifts.filter { $0.activity != .education || $0.note == EcoleClasses.revisionNote || $0.start < from }
+        var days: [Date: ShiftFact] = [:]
+        for c in classes where c.end > c.start && c.start >= from {
+            let day: Date = calendar.startOfDay(for: c.start)
+            if var known = days[day] {
+                known.start = min(known.start, c.start)
+                known.end = max(known.end, c.end)
+                days[day] = known
+            } else {
+                days[day] = ShiftFact(start: c.start, end: c.end, activity: .education, placeID: c.placeUID)
+            }
+        }
+        result += Array(days.values)
+        return result.sorted { (a: ShiftFact, b: ShiftFact) -> Bool in return a.start < b.start }
+    }
+
     static func shifts(_ classes: [ClassSlot]) -> [ShiftFact] {
         return classes.map { ShiftFact(start: $0.start, end: $0.end, activity: .education, placeID: $0.placeUID) }
     }

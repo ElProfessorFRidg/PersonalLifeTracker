@@ -316,8 +316,11 @@ final class LiveActivityService {
                                unpaid: unpaid[s.uid] ?? [])
         }
         facts.shifts = shifts.map { (s: PlannedShift) -> ShiftFact in
-            return ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID)
+            return ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID, note: s.note)
         }
+        let today: Date = calendar.startOfDay(for: now)
+        let running: Date? = facts.running?.start
+        facts.shifts = ClassDayReader.planned(facts: facts, from: min(today, running ?? today), days: 8, calendar: calendar)
         return facts
     }
 

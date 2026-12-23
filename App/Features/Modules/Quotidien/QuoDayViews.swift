@@ -244,13 +244,13 @@ private struct EndOfDayCountdownContent: View {
 
     private var isEndUnknown: Bool {
         guard let session = facts.running else { return false }
-        return QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: Calendar.current) == nil
+        return QuoCountdownRules.expectedEnd(for: session, facts: facts.withClassDays(calendar: Calendar.current), calendar: Calendar.current) == nil
     }
 
     @ViewBuilder
     private func remaining(now: Date) -> some View {
         if let session = facts.running {
-            if let end = QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: Calendar.current) {
+            if let end = QuoCountdownRules.expectedEnd(for: session, facts: facts.withClassDays(calendar: Calendar.current), calendar: Calendar.current) {
                 gauge(session, end: end, now: now)
             } else {
                 ToolHeadline("Fin inconnue")

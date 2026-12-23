@@ -67,9 +67,12 @@ enum QuoBackgroundReminders {
         let descriptor: FetchDescriptor<PlannedShift> = FetchDescriptor<PlannedShift>(
             predicate: #Predicate<PlannedShift> { $0.end > start })
         let shifts: [ShiftFact] = ((try? context.fetch(descriptor)) ?? []).map { (s: PlannedShift) -> ShiftFact in
-            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity)
+            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, note: s.note)
         }
-        guard let end = DaySummary.plannedEnd(sessionStart: start, activity: placeType.defaultActivity, shifts: shifts) else { return [] }
+        var facts: AppFacts = AppFacts()
+        facts.shifts = shifts
+        let planned: [ShiftFact] = ClassDayReader.planned(facts: facts, from: start, days: 1, calendar: Calendar.current)
+        guard let end = DaySummary.plannedEnd(sessionStart: start, activity: placeType.defaultActivity, shifts: planned) else { return [] }
         return QuoCountdownRules.reminders(end: end, enabled: QuoStores.countdownThresholds(), now: now)
     }
 }

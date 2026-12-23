@@ -82,7 +82,7 @@ final class OutilsCache {
         case "availability_planner":
             return OutilsValues.freeSlots(EchAvailabilityReader.statuses(facts: facts, offset: 1, active: active, now: now, calendar: calendar))
         case "end_of_day_countdown":
-            return OutilsValues.endOfDay(facts: facts, now: now, calendar: calendar)
+            return OutilsValues.endOfDay(facts: facts.withClassDays(calendar: calendar), now: now, calendar: calendar)
         case "load_forecast":
             return OutilsValues.nextWeekLoad(facts: facts, now: now, calendar: calendar)
         case "leave":

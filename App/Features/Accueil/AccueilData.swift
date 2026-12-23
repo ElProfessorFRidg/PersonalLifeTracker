@@ -21,6 +21,8 @@ struct AccueilData {
     let monthNetCents: Int?
     /// Net estimé de la session en cours, nil si rien ne tourne ou si elle n'est pas confirmée.
     let liveNetCents: Int?
+    /// Planning avec les journées de cours en un bloc, pour la fin prévue de la session en cours.
+    let planned: [ShiftFact]
     let nextWork: AccueilSlot?
     /// Premier taf posé sur un cours, pas encore tranché.
     let conflict: ClassWorkConflict?
@@ -33,6 +35,7 @@ struct AccueilData {
                                                       from: calendar.startOfDay(for: now), days: AccueilData.horizonDays, calendar: calendar)
         let slots: [AccueilSlot] = AccueilRules.slots(shifts: facts.shifts, classes: classes)
         self.slots = slots
+        planned = ClassDayRules.planned(facts.shifts, classes: classes, from: calendar.startOfDay(for: now), calendar: calendar)
         segments = AccueilRules.dial(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
         summary = AccueilRules.dialSummary(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
         let confirmed: [DaySessionInput] = facts.sessions.filter { $0.isConfirmed }.map { (s: SessionFact) -> DaySessionInput in
@@ -76,7 +79,7 @@ struct AccueilData {
 
     /// Fin prévue déjà passée d'une session en cours : c'est sûrement l'heure à noter. nil sinon.
     func overdueEnd(start: Date, activity: ActivityType) -> Date? {
-        return DaySummary.overdueEnd(start: start, activity: activity, shifts: facts.shifts, now: now)
+        return DaySummary.overdueEnd(start: start, activity: activity, shifts: planned, now: now)
     }
 
     /// Vrai quand le cadran montre déjà ce créneau : inutile de le répéter plus bas.

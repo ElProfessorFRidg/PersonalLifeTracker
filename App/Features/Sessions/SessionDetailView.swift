@@ -143,7 +143,7 @@ struct SessionDetailView: View {
                 return session.worked(base: base, now: date).seconds
             }
         }
-        if let end = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: facts.shifts) {
+        if let end = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: planned(facts)) {
             let endText: String = Formatting.clock(end, calendar: calendar)
             PLTProgressTrack(fraction: SessionChoiceRules.fraction(start: session.startDate, plannedEnd: end, now: now),
                              tone: session.activity.tone, summary: "Fin prévue à \(endText)")
@@ -163,7 +163,7 @@ struct SessionDetailView: View {
     private func bar(facts: AppFacts, now: Date) -> some View {
         if session.endDate == nil {
             SessionRunningButtons(session: session, overdueEnd: DaySummary.overdueEnd(start: session.startDate, activity: session.activity,
-                                                                                         shifts: facts.shifts, now: now),
+                                                                                         shifts: planned(facts), now: now),
                                   onStop: { stop(at: $0) },
                                   report: { errorMessage = $0 }) {
                 Button("Corriger") { editedBound = .start }
@@ -261,8 +261,13 @@ struct SessionDetailView: View {
         }
     }
 
+    private func planned(_ facts: AppFacts) -> [ShiftFact] {
+        if session.activity != .education { return facts.shifts }
+        return ClassDayReader.planned(facts: facts, from: session.startDate, days: 1, calendar: calendar)
+    }
+
     private func plannedEndText(facts: AppFacts) -> String {
-        let end: Date? = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: facts.shifts)
+        let end: Date? = DaySummary.plannedEnd(sessionStart: session.startDate, activity: session.activity, shifts: planned(facts))
         return end.map { (date: Date) -> String in "prévu \(Formatting.clock(date, calendar: calendar))" } ?? "pas encore noté"
     }
 
