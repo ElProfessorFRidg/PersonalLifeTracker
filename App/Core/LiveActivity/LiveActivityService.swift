@@ -124,6 +124,13 @@ final class LiveActivityService {
         await shared?.sync()?.value
     }
 
+    /// Bouton du Centre de contrôle : il ne connaît pas l'identifiant, il éteint ce qui tourne.
+    static func endRunningSession() async {
+        guard let container = try? IntentStore.sharedContainer(),
+              let session = (try? SessionService(context: container.mainContext).runningSession()) ?? nil else { return }
+        await endSession(id: session.uid.uuidString)
+    }
+
     static func togglePause(id: String) async {
         guard ModuleFlag.isEnabled("breaks"), let container = try? IntentStore.sharedContainer() else { return }
         let running: WorkSession? = (try? SessionService(context: container.mainContext).runningSession()) ?? nil
@@ -337,6 +344,7 @@ final class LiveActivityService {
         if written {
             published = snapshot
             WidgetCenter.shared.reloadAllTimelines()
+            if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         }
     }
 

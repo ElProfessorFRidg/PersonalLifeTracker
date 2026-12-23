@@ -61,3 +61,26 @@ struct StartSessionLiveIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// Bouton du Centre de contrôle : allumé démarre, éteint termine la session en cours.
+@available(iOS 18.0, *)
+struct ToggleSessionControlIntent: SetValueIntent, LiveActivityIntent {
+    static var title: LocalizedStringResource = "Démarrer ou terminer la session"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "En cours")
+    var value: Bool
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        #if !LIFE_TRACKER_WIDGETS
+        if value {
+            await LiveActivityService.startSession()
+        } else {
+            await LiveActivityService.endRunningSession()
+        }
+        #endif
+        return .result()
+    }
+}

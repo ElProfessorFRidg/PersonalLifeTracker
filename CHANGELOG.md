@@ -27,6 +27,7 @@
 - L'alerte de quota sonne pendant ta session, app ouverte ou non (« Plus que 2 h avant ton quota de la semaine »).
 - En retard : un bouton prépare le message pour ton responsable, tu n'as plus qu'à l'envoyer.
 - Un taf prévu sans rien de noté : « Tu y étais ? » s'affiche aussi sur l'Accueil.
+- iOS 18 : un bouton « Session » pour le Centre de contrôle, l'écran verrouillé et le bouton Action.
 - Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
 - Taille et position des lieux ajustées avec tes vraies arrivées.
