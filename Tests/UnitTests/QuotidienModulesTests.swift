@@ -225,7 +225,7 @@ final class QuotidienModulesTests: XCTestCase {
     }
 
     func testPrepChecksWhatTheAppAlreadyKnows() {
-        let now: Date = nov16(8, 0)
+        let now: Date = nov(16, 8, 0)
         let leave: LeaveFact = LeaveFact(startDay: nov(20, 0, 0), endDay: nov(25, 0, 0))
         let past: LeaveFact = LeaveFact(startDay: nov(2, 0, 0), endDay: nov(3, 0, 0))
         XCTAssertEqual(QuoPrepRules.nextLeave([past, leave], now: now, calendar: utc)?.startDay, nov(20, 0, 0))
