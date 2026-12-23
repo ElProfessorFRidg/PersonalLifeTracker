@@ -47,7 +47,7 @@ final class ParcoursUITests: XCTestCase {
 
     private func picture(_ app: XCUIApplication, _ title: String) {
         let safe: String = String(title.map { $0.isLetter || $0.isNumber ? $0 : "-" }.prefix(60))
-        try? app.screenshot().pngRepresentation.write(to: ParcoursUITests.folder.appendingPathComponent(safe + ".png"))
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: ParcoursUITests.folder.appendingPathComponent(safe + ".png"))
     }
 
     /// Les secondes d'un chrono changent toutes seules.

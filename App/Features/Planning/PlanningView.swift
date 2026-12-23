@@ -349,6 +349,7 @@ private struct PlanningWeekScreen: View {
                 Button("Ajouter par texte") { showsImport = true }
             }
             if !weekShifts.isEmpty {
+                Button("Partager la semaine") { route.sheet = .share(weekStart) }
                 Button("Copier la semaine") { route.sheet = .copy(weekStart) }
             } else if let source = reusableWeek {
                 Button("Reprendre la dernière semaine") { reuse(source) }

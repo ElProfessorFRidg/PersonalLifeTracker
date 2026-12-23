@@ -15,10 +15,12 @@ enum PlanningSheet: Identifiable {
     case editLeave(UUID)
     case copy(Date)
     case clash(PlanningClash)
+    case share(Date)
 
     var id: String {
         switch self {
         case .add: return "add"
+        case .share: return "share"
         case .addAt: return "addAt"
         case .edit(let shift): return "edit-\(shift.uid.uuidString)"
         case .duplicate(let shift): return "duplicate-\(shift.uid.uuidString)"
@@ -116,6 +118,8 @@ struct PlanningSheetHost: ViewModifier {
             CongesEditSheet(entry: PlanningActions.leave(id, context: context), defaultDay: data.now)
         case .copy(let start):
             PlanningCopyView(sourceWeekStart: start, onCopied: showWeek)
+        case .share(let start):
+            PlanningShareSheet(facts: data.facts, weekStart: start)
         case .clash(let clash):
             PlanningClashSheet(clash: clash, moves: data.moves(for: clash),
                                apply: { (move: PlanningMove) in apply(move, to: clash) },
