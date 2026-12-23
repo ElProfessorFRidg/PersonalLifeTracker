@@ -56,7 +56,6 @@ struct ExamModeView: View {
         } else {
             PLTEmptyState(symbol: "graduationcap",
                           title: "Pas de période d'examens",
-                          message: "Révisions, bac blanc ou bac.",
                           actionTitle: "Définir ma période",
                           action: { showEdit = true })
         }

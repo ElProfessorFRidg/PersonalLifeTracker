@@ -44,7 +44,7 @@ struct WeeklyReviewView: View {
             if pending.isEmpty {
                 PLTEmptyState(symbol: finished.isEmpty ? "calendar" : "checkmark.circle",
                               title: finished.isEmpty ? "Aucune session terminée" : "Tout est vérifié",
-                              message: DonneesText.plural(finished.count, "session cette semaine-là", "sessions cette semaine-là"))
+                              message: finished.isEmpty ? "" : DonneesText.plural(finished.count, "session cette semaine-là", "sessions cette semaine-là"))
             } else {
                 PLTListGroup {
                     ForEach(pending) { (session: WorkSession) in

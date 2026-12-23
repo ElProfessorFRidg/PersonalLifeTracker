@@ -65,9 +65,6 @@ private struct MorningBriefContent: View {
                 Toggle("Taf prévu dans la semaine", isOn: $settings.showsWeekTotal)
                     .frame(minHeight: 44)
             }
-            if next != nil {
-                DOMention(text: "Se met à jour quand tu ouvres l'app.")
-            }
         }
         .onChange(of: settings) { (_: QuoBriefSettings, value: QuoBriefSettings) in
             QuoStores.brief.save(value)

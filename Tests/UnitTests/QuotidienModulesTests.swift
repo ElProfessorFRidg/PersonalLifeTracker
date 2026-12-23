@@ -41,6 +41,12 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoBriefRules.fireDate(day: nov16(0, 0), facts: facts, settings: QuoBriefSettings(), calendar: utc), nov16(6, 0))
     }
 
+    func testAnEveningShiftIsAnnouncedInTheMorning() {
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(18, 0), end: nov16(21, 0))]
+        XCTAssertEqual(QuoBriefRules.fireDate(day: nov16(0, 0), facts: facts, settings: QuoBriefSettings(), calendar: utc), nov16(10, 0))
+    }
+
     func testFixedBriefAfterTheShiftStartIsNotSent() {
         var facts = AppFacts()
         facts.shifts = [ShiftFact(start: nov16(6, 30), end: nov16(12, 0))]

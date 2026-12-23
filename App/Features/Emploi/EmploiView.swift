@@ -172,6 +172,7 @@ private struct EmployerBlock: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             employerSection
             if let c = current {
+                continuation(c)
                 contractSection(c)
                 endSection(c)
                 if !otherContracts.isEmpty {
@@ -345,16 +346,46 @@ private struct EmployerBlock: View {
                         PLTRow(symbol: "arrow.triangle.2.circlepath",
                                title: "Renouveler le contrat",
                                showsChevron: true,
-                               action: { route = ContratRoute(contract: nil, draft: ContractRules.renewalDraft(from: draft(of: c), now: Date(), calendar: calendar)) })
+                               action: { renew(c) })
                         PLTRow(symbol: "arrow.up.right.circle",
                                title: "Passer en CDI",
                                showsChevron: true,
                                showsSeparator: false,
-                               action: { route = ContratRoute(contract: nil, draft: ContractRules.cdiDraft(from: draft(of: c), now: Date(), calendar: calendar)) })
+                               action: { switchToCDI(c) })
                     }
                 }
             }
         }
+    }
+
+    /// Contrat fini, mais tu bosses toujours là : la suite en un toucher, dates déjà remplies.
+    @ViewBuilder
+    private func continuation(_ c: Contract) -> some View {
+        if status(of: c) == .ended {
+            FactsReader { (facts: AppFacts) in
+                if let found = ContractContinuation.find(facts: facts, now: Date(), calendar: calendar), found.contract.id == c.uid {
+                    PLTCard {
+                        Text("Ton contrat continue ?")
+                            .font(.headline)
+                            .foregroundStyle(palette.textPrimary)
+                        HStack(spacing: Theme.Spacing.s) {
+                            Button("Renouvelé") { renew(c) }
+                                .buttonStyle(.pltPrimary)
+                            Button("En CDI") { switchToCDI(c) }
+                                .buttonStyle(.pltSecondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func renew(_ c: Contract) {
+        route = ContratRoute(contract: nil, draft: ContractRules.renewalDraft(from: draft(of: c), now: Date(), calendar: calendar))
+    }
+
+    private func switchToCDI(_ c: Contract) {
+        route = ContratRoute(contract: nil, draft: ContractRules.cdiDraft(from: draft(of: c), now: Date(), calendar: calendar))
     }
 
     // MARK: Autres contrats

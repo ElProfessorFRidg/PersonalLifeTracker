@@ -41,6 +41,12 @@ enum ContratModules: ModuleGroup {
         var result: [ModuleNudge] = []
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let weekKey: Int = Int(week.start.timeIntervalSince1970)
+        if active.contains("employment"), let found = ContractContinuation.find(facts: facts, now: now, calendar: calendar) {
+            result.append(ModuleNudge(id: "employment-\(found.contract.id.uuidString)", moduleID: "employment", priority: 100,
+                                      symbol: "doc.text", tone: .danger,
+                                      title: "Contrat terminé le \(DonneesText.day(found.end, calendar: calendar))",
+                                      message: "Tu y bosses encore. Renouvelé, ou CDI ?"))
+        }
         if active.contains("rest_alert") {
             let days: Set<Date> = ContratWork.workedDays(ContratWork.spans(facts: facts, now: now), calendar: calendar)
             let count: Int = days.filter { $0 >= week.start && $0 < week.end }.count

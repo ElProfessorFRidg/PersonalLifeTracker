@@ -28,6 +28,8 @@ struct CalendrierScolaireView: View {
         return SchoolZone(rawValue: zoneChoice)
     }
 
+    private var isThisYear: Bool { return year == calendar.component(.year, from: Date()) }
+
     private var allBreaks: [SchoolBreak] {
         var result: [SchoolBreak] = store.bundledData().breaks
         result.append(contentsOf: userBreaks)
@@ -45,7 +47,7 @@ struct CalendrierScolaireView: View {
                 year += delta
             }
             breaksSection(data: data)
-            holidaysSection
+            if !holidays.isEmpty { holidaysSection }
         }
         .onAppear { loadIfNeeded() }
         .sheet(item: $editing) { (draft: SchoolBreak) in
@@ -163,7 +165,10 @@ struct CalendrierScolaireView: View {
     }
 
     private func breaksSection(data: SchoolCalendarData) -> some View {
+        let today: String = SchoolCalendarRules.dayText(Date(), calendar: calendar)
+        // Ce qui est passé ne sert plus : les textes AAAA-MM-JJ se comparent directement.
         let list: [SchoolBreak] = SchoolCalendarRules.breaks(inYear: year, in: allBreaks, zone: zone, calendar: calendar)
+            .filter { !isThisYear || $0.endDay >= today }
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Vacances", actionTitle: "Ajouter", action: { editing = newDraft() })
             if list.isEmpty {
@@ -215,8 +220,13 @@ struct CalendrierScolaireView: View {
         }
     }
 
+    private var holidays: [PublicHoliday] {
+        let today: Date = calendar.startOfDay(for: Date())
+        return SchoolCalendarRules.publicHolidays(year: year, calendar: calendar).filter { !isThisYear || $0.day >= today }
+    }
+
     private var holidaysSection: some View {
-        let list: [PublicHoliday] = SchoolCalendarRules.publicHolidays(year: year, calendar: calendar)
+        let list: [PublicHoliday] = holidays
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Jours fériés")
             PLTListGroup {
@@ -226,7 +236,9 @@ struct CalendrierScolaireView: View {
                            showsSeparator: index < list.count - 1)
                 }
             }
-            DOMention(text: "Le lundi de Pentecôte peut être travaillé selon ton contrat.")
+            if list.contains(where: { $0.name.contains("Pentecôte") }) {
+                DOMention(text: "Le lundi de Pentecôte peut être travaillé selon ton contrat.")
+            }
         }
     }
 

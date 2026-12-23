@@ -93,9 +93,6 @@ struct SmartNotificationsView: View {
             if preferences.quietHoursOn {
                 hourPicker("Silence à partir de", selection: $preferences.quietStartHour)
                 hourPicker("Jusqu'à", selection: $preferences.quietEndHour)
-                Text("Les rappels restent toujours muets de 22:00 à 05:00.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
             }
         }
     }
@@ -116,9 +113,6 @@ struct SmartNotificationsView: View {
         PLTCard {
             PLTStepperRow("Maximum par jour", valueText: "\(preferences.maxPerDay) détections, \(preferences.maxPerDay) rappels",
                           value: $preferences.maxPerDay, in: 1...20)
-            Text("Au-delà, la question reste dans l'app.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
         }
     }
 

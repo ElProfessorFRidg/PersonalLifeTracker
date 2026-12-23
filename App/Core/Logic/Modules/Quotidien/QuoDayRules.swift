@@ -46,6 +46,9 @@ struct QuoBriefSettings: Codable, Equatable {
 }
 
 enum QuoBriefRules {
+    /// Un premier créneau à 18:00 se lit le matin, pas à 17:00.
+    static let latestMinutes: Int = 10 * 60
+
     /// Créneaux de taf et de cours qui commencent ce jour-là.
     static func shifts(on day: Date, facts: AppFacts, calendar: Calendar) -> [ShiftFact] {
         let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
@@ -93,7 +96,8 @@ enum QuoBriefRules {
     static func fireDate(day: Date, facts: AppFacts, settings: QuoBriefSettings, calendar: Calendar) -> Date? {
         guard let first = shifts(on: day, facts: facts, calendar: calendar).first else { return nil }
         if !settings.isAutomatic { return QuoText.date(on: day, minutes: settings.fixedMinutes, calendar: calendar) }
-        let wanted: Date = first.start.addingTimeInterval(-Double(settings.leadMinutes) * 60)
+        let lead: Date = first.start.addingTimeInterval(-Double(settings.leadMinutes) * 60)
+        let wanted: Date = min(lead, QuoText.date(on: day, minutes: latestMinutes, calendar: calendar) ?? lead)
         guard let earliest = QuoText.date(on: day, minutes: settings.earliestMinutes, calendar: calendar) else { return wanted }
         return max(wanted, earliest)
     }
