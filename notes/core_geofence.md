@@ -36,6 +36,7 @@ Statut : code écrit, NON COMPILÉ localement (pas de Swift ici), NON TESTÉ sur
 - Sortie ratée : présence de 5 min dans un autre lieu qui ne touche pas le premier, ou position récente loin de la zone (300 m de marge), ou état « dehors » avec une position précise. Fin proposée : fin du créneau si elle est passée, sinon l'heure où on t'a vu ailleurs. Session jamais confirmée seule. Une session démarrée à la main n'est jamais fermée ainsi.
 - Arrivée ratée (iOS dit « dedans » sans entrée vue) : le début du créneau en cours est proposé, jamais confirmé seul. Sans créneau, l'heure vue est gardée.
 - Session arrêtée ou supprimée à la main sans sortie : l'état « dedans » ne la relance pas pendant 12 h, sauf si un autre créneau commence.
+- Cours : `ClassDayRules` compare l'arrivée au cours le plus proche et le départ à la fin de cours la plus proche, avec les cours du planning et de l'emploi du temps (vacances et fériés retirés).
 - 20 min après un début prévu sans session : « Prévu à 10:00, je ne te vois pas. Tu y es ? » (`MissedShiftRules`, module Heures manquantes).
 - Une mesure par arrivée, prise après 5 min sur place, alimente l'auto-calibration.
 

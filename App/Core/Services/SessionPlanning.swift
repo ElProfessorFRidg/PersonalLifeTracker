@@ -2,9 +2,14 @@ import Foundation
 import SwiftData
 
 extension WorkSession {
-    /// Le créneau du planning qui correspond à cette session, nil si aucun. Avec deux tafs, jamais le créneau de l'autre.
+    /// Le créneau du planning ou de l'emploi du temps qui correspond à cette session, nil si aucun. Avec deux tafs, jamais
+    /// le créneau de l'autre. `leaving` : heure où on t'a vu parti, si la session n'est pas encore fermée.
     @MainActor
-    func plannedSlot(in context: ModelContext) -> ShiftFact? {
+    func plannedSlot(in context: ModelContext, leaving: Date? = nil) -> ShiftFact? {
+        if activity == .education {
+            return ClassDayRules.slot(arrival: startDate, leaving: leaving ?? endDate, placeID: place?.uid,
+                                      classes: ClassDayReader.classes(on: startDate, context: context, calendar: calendar), calendar: calendar)
+        }
         let from: Date = startDate.addingTimeInterval(-24 * 3600)
         let to: Date = startDate.addingTimeInterval(DetectionPlanning.earlyArrival)
         let query = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start > from && $0.start <= to })

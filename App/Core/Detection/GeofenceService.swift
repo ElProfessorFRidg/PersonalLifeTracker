@@ -262,7 +262,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             return
         }
         if fromState {
-            if wasStoppedOnSite(uid, now: date) { return }
+            if wasStoppedOnSite(uid, isSchool: dp.type == .cours, now: date) { return }
             stateArrivals[uid, default: []].insert(date)
         } else {
             log(.regionEntered, place: dp, detail: "Entrée dans la zone", date: date, accuracy: fix?.accuracy)
@@ -271,7 +271,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     }
 
     /// Présence déjà traitée ici : session arrêtée ou supprimée à la main, et on n'est pas ressorti.
-    private func wasStoppedOnSite(_ uid: UUID, now: Date) -> Bool {
+    private func wasStoppedOnSite(_ uid: UUID, isSchool: Bool, now: Date) -> Bool {
         if hasRunningSession { return false }
         let context: ModelContext = container.mainContext
         let from: Date = now.addingTimeInterval(-DetectionPlanning.stoppedOnSiteMemory)
@@ -284,8 +284,11 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         guard let last = (ends + starts).max() else { return false }
         let soon: Date = now.addingTimeInterval(DetectionPlanning.followTolerance)
         let next = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start > last && $0.start <= soon })
-        return DetectionPlanning.wasStoppedOnSite(lastSession: last, lastExit: exits.max(),
-                                                  nextShift: ((try? context.fetch(next)) ?? []).map { $0.start }.min(), now: now)
+        var upcoming: [Date] = ((try? context.fetch(next)) ?? []).filter { $0.placeUID == nil || $0.placeUID == uid }.map { $0.start }
+        if isSchool {
+            upcoming += ClassDayReader.classes(on: now, context: context).map { $0.start }.filter { $0 > last && $0 <= soon }
+        }
+        return DetectionPlanning.wasStoppedOnSite(lastSession: last, lastExit: exits.max(), nextShift: upcoming.min(), now: now)
     }
 
     private func rejectsEntry(for place: Place, fix: RegionFix) -> Bool {
@@ -588,7 +591,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     private func closeMissedDeparture(place: DetectionPlace, elsewhere: DetectionPlace?, seenAt: Date) {
         let service = SessionService(context: container.mainContext)
         guard let running = (try? service.runningSession()) ?? nil, running.place?.uid == place.uid else { return }
-        let end: Date = DetectionPlanning.missedEnd(start: running.startDate, seenGoneAt: seenAt, slot: running.plannedSlot(in: container.mainContext))
+        let end: Date = DetectionPlanning.missedEnd(start: running.startDate, seenGoneAt: seenAt, slot: running.plannedSlot(in: container.mainContext, leaving: seenAt))
         running.isConfirmed = false
         PlannedConfirmation().setArrival(nil)
         PlannedConfirmation().addGuess(running.uid)

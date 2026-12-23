@@ -33,6 +33,9 @@ final class MissedShiftRulesTests: XCTestCase {
         XCTAssertEqual(dates([evening], sessions: [running], now: nov16(9, 0)), [])
         XCTAssertEqual(dates([evening], sessions: [morning], now: nov16(12, 1)), [nov16(14, 20)])
         XCTAssertEqual(dates([evening], sessions: [early], now: nov16(14, 6)), [])
+        // Encore en cours quand le taf commence : la question reste.
+        let lesson: SessionFact = SessionFact(activity: .education, start: nov16(8, 0), end: nil)
+        XCTAssertEqual(dates([evening], sessions: [lesson], now: nov16(9, 0)), [nov16(14, 20)])
     }
 
     func testLeaveAndFollowUpShiftsStayQuiet() {

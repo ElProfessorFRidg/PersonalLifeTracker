@@ -39,7 +39,7 @@ struct SessionService {
         context.insert(session)
         try context.save()
         LiveActivityService.sessionDidChange()
-        MissedShiftReminder.sessionStarted(at: now, context: context)
+        MissedShiftReminder.sessionStarted(at: now, activity: activity)
         return session
     }
 

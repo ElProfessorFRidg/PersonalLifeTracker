@@ -233,11 +233,11 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let uidText: String? = response.notification.request.content.userInfo["sessionUID"] as? String
         let kindText: String? = response.notification.request.content.userInfo["kind"] as? String
         let doubt: Bool = (response.notification.request.content.userInfo["doubt"] as? Bool) ?? false
-        let shiftText: String? = response.notification.request.content.userInfo[MissedShiftReminder.shiftKey] as? String
+        let shiftInfo: [String: String]? = MissedShiftReminder.info(response.notification.request.content)
         Task { @MainActor in
             self.noteResponse(identifier: identifier, date: date)
-            if let uid = shiftText.flatMap({ UUID(uuidString: $0) }) {
-                MissedShiftReminder.answer(actionID: actionID, shiftUID: uid, context: self.container.mainContext)
+            if let info = shiftInfo {
+                MissedShiftReminder.answer(actionID: actionID, info: info, context: self.container.mainContext)
             }
             self.handleResponse(actionID: actionID, sessionUIDText: uidText,
                                 kind: kindText.flatMap { DetectionNotificationKind(rawValue: $0) }, isDoubt: doubt)

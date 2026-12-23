@@ -333,7 +333,7 @@ private struct DepartureChecklistContent: View {
                 PLTSegmentBar(done: checked, total: items.count)
             }
         } content: {
-            if list.remindersOn { accessBanner }
+            if list.remindersOn { NotificationAccessBanner(onGranted: { syncReminders() }) }
             if !items.isEmpty {
                 PLTCard {
                     ForEach(items, id: \.self) { (item: String) in

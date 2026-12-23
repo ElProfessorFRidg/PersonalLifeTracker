@@ -41,6 +41,8 @@ enum MissedShiftRules {
     }
 
     private static func covers(_ session: SessionFact, shift: ShiftFact, now: Date) -> Bool {
+        // En cours pendant que le taf commence : tu n'es pas au taf, la question reste utile.
+        if session.activity != shift.activity { return false }
         guard let end = session.end else {
             return shift.start < session.start.addingTimeInterval(runningCover)
         }
