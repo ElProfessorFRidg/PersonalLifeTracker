@@ -40,9 +40,31 @@ enum TimetablePhotoService {
     }
 }
 
-/// Fiche de paie en photo ou en PDF, lue sur l'iPhone.
+/// Ce que la photo est : une fiche de paie ou un contrat.
+enum WorkPaper {
+    case payslip(PayslipReading)
+    case contract(ContractReading)
+}
+
+/// Fiche de paie ou contrat, en photo ou en PDF, lu sur l'iPhone.
 enum PayslipPhotoService {
     static func read(_ images: [UIImage]) async -> PayslipReading {
+        return PayslipReader.read(await lines(images))
+    }
+
+    static func readContract(_ images: [UIImage]) async -> ContractReading {
+        return ContractReader.read(await lines(images), calendar: Calendar.current)
+    }
+
+    static func readPaper(_ images: [UIImage]) async -> WorkPaper {
+        let found: [OCRTextLine] = await lines(images)
+        let slip: PayslipReading = PayslipReader.read(found)
+        let contract: ContractReading = ContractReader.read(found, calendar: Calendar.current)
+        if slip.isPayslip { return .payslip(slip) }
+        return contract.isContract || (contract.hasValues && slip.hourlyRate == nil) ? .contract(contract) : .payslip(slip)
+    }
+
+    private static func lines(_ images: [UIImage]) async -> [OCRTextLine] {
         var lines: [OCRTextLine] = []
         for (page, image) in images.enumerated() {
             guard let picture = ScheduleOCR.normalizedImage(image),
@@ -52,6 +74,6 @@ enum PayslipPhotoService {
                 OCRTextLine(text: $0.text, minX: $0.minX, minY: $0.minY + Double(page), width: $0.width, height: $0.height, confidence: $0.confidence)
             }
         }
-        return PayslipReader.read(lines)
+        return lines
     }
 }

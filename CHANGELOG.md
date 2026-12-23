@@ -32,6 +32,8 @@
 - Allumer une fonction qui sonne ouvre tout de suite la demande d'autorisation.
 - Le brief du matin donne l'heure de départ.
 - Planning : « Partager la semaine » en image, ou en fichier à ajouter dans un agenda.
+- Photo ou PDF de ton contrat : type, employeur, dates, heures, taux et fin d'essai se remplissent. « Avant de signer » coche ce que le contrat contient et garde le reste à vérifier.
+- Assistant de journée : le déroulé du jour, prévu et réel ensemble. Recherche : tes lieux et dernières sessions dès l'ouverture.
 - Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
 - Taille et position des lieux ajustées avec tes vraies arrivées.

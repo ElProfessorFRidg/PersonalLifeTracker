@@ -1,6 +1,7 @@
 import SwiftUI
+import UIKit
 
-/// Liste de contrôle remplie à la main (pas de scan). Rien n'est gardé sauf si tu l'enregistres dans le journal.
+/// Liste de contrôle, remplie par une photo du contrat ou à la main. Rien n'est gardé sauf si tu l'enregistres dans le journal.
 struct CTContractCheckView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var settings
@@ -11,6 +12,9 @@ struct CTContractCheckView: View {
     @State private var end: Date = Date().addingTimeInterval(90 * 86_400)
     @State private var trialDays: Int = 0
     @State private var saved: Bool = false
+    @State private var reading: ContractReading? = nil
+    @State private var isReading: Bool = false
+    @State private var addsContract: Bool = false
 
     var body: some View {
         let total: Int = ContratDocs.checklist.count
@@ -20,6 +24,7 @@ struct CTContractCheckView: View {
                         note: present == total ? nil : "points présents")
             PLTSegmentBar(done: present, total: total)
         }, content: {
+            photoCard
             checklistCard
             rateCard
             trialCard
@@ -29,6 +34,42 @@ struct CTContractCheckView: View {
         .onChange(of: start) { (_: Date, value: Date) in
             if end < value { end = value }
         }
+    }
+
+    /// Un point absent de la photo reste « À vérifier » : la lecture a pu le rater.
+    private var photoCard: some View {
+        PLTCard {
+            PLTSectionHeader(title: "Lire le contrat")
+            ImageSourceButtons(isBusy: isReading) { (images: [UIImage]) in
+                if images.isEmpty { return }
+                isReading = true
+                Task { @MainActor in
+                    let found: ContractReading = await PayslipPhotoService.readContract(images)
+                    isReading = false
+                    use(found)
+                }
+            }
+            if let reading = reading {
+                if reading.hasValues {
+                    Button("Ajouter ce contrat à l'app") { addsContract = true }
+                        .buttonStyle(.pltPrimary)
+                } else {
+                    ToolNote("Rien de lisible sur ces pages.")
+                }
+            }
+        }
+        .sheet(isPresented: $addsContract) { PremierContratSheet(employer: nil, paper: reading) }
+    }
+
+    private func use(_ found: ContractReading) {
+        reading = found
+        saved = false
+        for id in found.present { statuses[id] = "present" }
+        if let value = found.hourlyRate { rateText = String(value).replacingOccurrences(of: ".", with: ",") }
+        if let kind = found.kind { isCDD = kind == .cdd || kind == .saisonnier }
+        if let first = found.start { start = first }
+        if let last = found.end { end = last }
+        if let days = found.trialDays { trialDays = min(days, 120) }
     }
 
     private var rate: Double? {

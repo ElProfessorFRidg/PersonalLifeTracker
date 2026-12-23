@@ -57,7 +57,12 @@ enum PayslipReader {
 
     // MARK: Lignes du tableau
 
-    private static func rows(_ lines: [OCRTextLine]) -> [Row] {
+    /// Le texte de la page, ligne par ligne, de gauche à droite.
+    static func plainText(_ lines: [OCRTextLine]) -> String {
+        return grouped(lines).map { $0.map { $0.text }.joined(separator: " ") }.joined(separator: "\n")
+    }
+
+    private static func grouped(_ lines: [OCRTextLine]) -> [[OCRTextLine]] {
         var groups: [[OCRTextLine]] = []
         for line in lines.sorted(by: { $0.minY + $0.height / 2 < $1.minY + $1.height / 2 }) {
             let middle: Double = line.minY + line.height / 2
@@ -67,8 +72,11 @@ enum PayslipReader {
                 groups.append([line])
             }
         }
-        return groups.map { (group: [OCRTextLine]) -> Row in
-            let sorted: [OCRTextLine] = group.sorted { $0.minX < $1.minX }
+        return groups.map { $0.sorted { $0.minX < $1.minX } }
+    }
+
+    private static func rows(_ lines: [OCRTextLine]) -> [Row] {
+        return grouped(lines).map { (sorted: [OCRTextLine]) -> Row in
             // Deux espaces entre deux colonnes : « 86,67 » et « 12,02 » ne se collent pas.
             let text: String = sorted.map { $0.text }.joined(separator: "  ")
             return Row(label: folded(text), numbers: numbers(text), minX: sorted.first?.minX ?? 0,

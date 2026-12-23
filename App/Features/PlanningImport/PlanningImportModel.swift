@@ -60,6 +60,8 @@ final class PlanningImportModel {
     private(set) var isTimetable: Bool = false
     /// La photo est une fiche de paie : elle part dans son écran.
     private(set) var payslip: PayslipReading? = nil
+    /// La photo est un contrat de travail : il remplit « Ton contrat ».
+    private(set) var contract: ContractReading? = nil
     var image: UIImage? = nil
     private(set) var messageWeek: Date?
     private(set) var skippedMessageLines: [String] = []
@@ -103,6 +105,7 @@ final class PlanningImportModel {
         progress = 0
         isTimetable = false
         payslip = nil
+        contract = nil
         phase = .loading
         readTask = Task { [weak self] in
             guard let cgImage = ScheduleOCR.normalizedImage(image) else {
@@ -120,10 +123,13 @@ final class PlanningImportModel {
                 self.isTimetable = TimetablePhotoReader.looksLikeTimetable(found)
                 let slip: PayslipReading = PayslipReader.read(found)
                 if slip.isPayslip { self.payslip = slip }
+                let paper: ContractReading = ContractReader.read(found, calendar: Calendar.current)
+                if !slip.isPayslip && paper.isContract { self.contract = paper }
+                let isPaper: Bool = slip.isPayslip || self.contract != nil
                 let initial = ScheduleReader.read(lines: found, options: self.orientationOptions)
                 // Capture d'app ou semaine d'une seule personne, déjà à l'endroit.
                 let isOwnSchedule: Bool = initial.rowNames == [""] && initial.shifts.count >= 2
-                if triesOtherOrientations && !isOwnSchedule && !self.isTimetable && self.payslip == nil && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
+                if triesOtherOrientations && !isOwnSchedule && !self.isTimetable && !isPaper && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
                     let orientations: [UIImage.Orientation] = [.left, .right]
                     var bestLines = found
                     var bestImage = image

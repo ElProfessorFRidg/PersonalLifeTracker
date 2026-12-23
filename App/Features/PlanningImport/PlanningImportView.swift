@@ -16,6 +16,7 @@ struct PlanningImportView: View {
     @State private var selectedPhotos: [PhotosPickerItem] = []
     @State private var showsTimetable: Bool = false
     @State private var showsPayslip: Bool = false
+    @State private var showsContract: Bool = false
     @State private var queue: [PlanningImportSource] = []
     @State private var isLoadingSource = false
     @State private var showsFiles = false
@@ -45,7 +46,7 @@ struct PlanningImportView: View {
                 loading
             case .failed(let title, let message):
                 recognized
-                if !model.isTimetable && model.payslip == nil {
+                if !model.isTimetable && model.payslip == nil && model.contract == nil {
                     PLTBanner(kind: .error, title: title, message: message)
                 }
                 if model.image != nil { rotatePhotoButton }
@@ -86,6 +87,10 @@ struct PlanningImportView: View {
             if slip != nil { showsPayslip = true }
         }
         .navigationDestination(isPresented: $showsPayslip) { ArgentPayslipView(received: model.payslip) }
+        .onChange(of: model.contract) { (_: ContractReading?, paper: ContractReading?) in
+            if paper != nil { showsContract = true }
+        }
+        .sheet(isPresented: $showsContract) { PremierContratSheet(employer: nil, paper: model.contract) }
         .fullScreenCover(isPresented: $showsScanner) {
             DocumentScannerView { (pages: [UIImage]) in
                 showsScanner = false
@@ -356,6 +361,9 @@ struct PlanningImportView: View {
     private var recognized: some View {
         if model.payslip != nil {
             PLTBanner(kind: .info, title: "Fiche de paie reconnue", actionTitle: "Comparer", action: { showsPayslip = true })
+        }
+        if model.contract != nil {
+            PLTBanner(kind: .info, title: "Contrat reconnu", actionTitle: "Remplir ton contrat", action: { showsContract = true })
         }
         if model.isTimetable {
             PLTBanner(kind: .info, title: "Emploi du temps reconnu", actionTitle: "Lire les cours", action: { showsTimetable = true })

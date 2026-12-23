@@ -20,6 +20,8 @@ struct PremierContratSheet: View {
     let employer: Employer?
     /// Fiche de paie déjà lue : elle remplit le taux et les heures.
     var payslip: PayslipReading? = nil
+    /// Contrat déjà lu : il remplit tout ce qu'il dit.
+    var paper: ContractReading? = nil
 
     @State private var name: String = ""
     @State private var kind: ContractKind = .cdi
@@ -33,6 +35,9 @@ struct PremierContratSheet: View {
     @State private var isClosed: Bool = false
     @State private var isReading: Bool = false
     @State private var slipNote: String? = nil
+    @State private var trialEnd: Date? = nil
+    /// Convention écrite dans le contrat, gardée si l'employeur n'en a pas.
+    @State private var idcc: Int? = nil
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -58,7 +63,7 @@ struct PremierContratSheet: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Ton contrat") {
-                if showsRate { payslipCard }
+                payslipCard
                 employerCard
                 datesCard
                 payCard
@@ -80,25 +85,46 @@ struct PremierContratSheet: View {
 
     private var payslipCard: some View {
         PLTCard {
-            PLTSectionHeader(title: "Remplir avec une fiche de paie")
+            PLTSectionHeader(title: "Contrat ou fiche de paie")
             ImageSourceButtons(isBusy: isReading) { (images: [UIImage]) in
                 if images.isEmpty { return }
                 isReading = true
                 Task { @MainActor in
-                    let found: PayslipReading = await PayslipPhotoService.read(images)
+                    let found: WorkPaper = await PayslipPhotoService.readPaper(images)
                     isReading = false
-                    use(found)
+                    switch found {
+                    case .payslip(let slip): use(slip)
+                    case .contract(let contract): use(contract)
+                    }
                 }
             }
             if let slipNote = slipNote { ToolNote(slipNote) }
         }
-        .onAppear { if let known = payslip, slipNote == nil { use(known) } }
+        .onAppear {
+            if slipNote != nil { return }
+            if let known = paper { use(known) } else if let known = payslip { use(known) }
+        }
     }
 
     private func use(_ found: PayslipReading) {
         if let rate = found.hourlyRate { rateText = String(rate).replacingOccurrences(of: ".", with: ",") }
         if let weekly = found.weeklyHours { hoursText = EmploiFormat.plain(weekly) }
         slipNote = found.hourlyRate == nil ? "Taux illisible sur cette fiche." : "Lu sur la fiche, à vérifier."
+    }
+
+    private func use(_ found: ContractReading) {
+        if let read = found.kind { kind = read }
+        if let employer = found.employer { name = employer }
+        if let start = found.start { pickedStart = start }
+        if let end = found.end {
+            hasEnd = true
+            endDate = end
+        }
+        if let rate = found.hourlyRate { rateText = EmploiFormat.plain(rate) }
+        if let weekly = found.weeklyHours { hoursText = EmploiFormat.plain(weekly) }
+        trialEnd = found.trialEnd
+        idcc = found.idcc
+        slipNote = found.hasValues ? "Lu sur le contrat, à vérifier." : "Rien de lisible sur ces pages."
     }
 
     private var employerCard: some View {
@@ -128,6 +154,11 @@ struct PremierContratSheet: View {
                 .frame(minHeight: 44)
             if hasEnd {
                 DatePicker("Fin", selection: $endDate, in: startDate..., displayedComponents: .date)
+                    .frame(minHeight: 44)
+            }
+            if let trial = trialEnd {
+                DatePicker("Fin d'essai", selection: Binding<Date>(get: { max(trial, startDate) }, set: { trialEnd = $0 }), in: startDate...,
+                           displayedComponents: .date)
                     .frame(minHeight: 44)
             }
         }
@@ -194,9 +225,11 @@ struct PremierContratSheet: View {
             target.colorHex = "work"
             context.insert(target)
         }
+        if let code = idcc, target.conventionID == nil { target.conventionID = String(code) }
         let contract: Contract = Contract(kind: kind, startDate: startDate, endDate: end, weeklyHours: weekly, employer: nil)
         let work: [Place] = places.filter { (p: Place) -> Bool in p.type == .taf }
         if work.count == 1 { contract.placeUIDs = work.map { $0.uid } }
+        contract.trialEndDate = trialEnd.map { calendar.startOfDay(for: max($0, startDate)) }
         context.insert(contract)
         contract.employer = target
         for entry in entries {
