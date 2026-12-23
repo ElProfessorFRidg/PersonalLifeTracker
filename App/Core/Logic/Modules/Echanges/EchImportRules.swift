@@ -32,34 +32,74 @@ enum EchImportGuess {
     }
 }
 
-/// CSV simple : une ligne « date ; début ; fin » (date 17/11/2026 ou 2026-11-17).
+/// CSV d'un tableur : la date et les deux heures sont cherchées dans la ligne, quel que soit l'ordre des autres colonnes.
+/// « 17/11/2026 ; 9h ; 17h », « Tom ; mar. 17/11 ; 09:00-12:00 ; 14:00-18:00 ; caisse ».
 enum EchCSVReader {
-    static func read(_ text: String, calendar: Calendar) -> EchICSReader.Result {
+    static func read(_ text: String, calendar: Calendar, now: Date = Date(), names: [String] = []) -> EchICSReader.Result {
         var result: EchICSReader.Result = EchICSReader.Result()
+        var owners: [Bool] = []
         for line in text.split(whereSeparator: \.isNewline) {
-            let fields: [String] = line.split(whereSeparator: { $0 == ";" || $0 == "," || $0 == "\t" })
+            let fields: [String] = line.split(omittingEmptySubsequences: false, whereSeparator: { $0 == ";" || $0 == "," || $0 == "\t" })
                 .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"")) }
-            guard fields.count >= 3, let day = parseDay(fields[0], calendar: calendar),
-                  let from = ScheduleTextParser.parseClockInput(fields[1]),
-                  let to = ScheduleTextParser.parseClockInput(fields[2]), from != to else {
+            guard let index = fields.firstIndex(where: { parseDay($0, calendar: calendar, now: now) != nil }),
+                  let day = parseDay(fields[index], calendar: calendar, now: now) else {
                 result.skipped += 1
                 continue
             }
-            let start: Date = ScheduleTextParser.date(day: day, minutes: from, calendar: calendar)
-            let end: Date = ScheduleTextParser.date(day: day, minutes: to > from ? to : to + 1440, calendar: calendar)
-            result.events.append(EchImported(start: start, end: end, title: fields.count > 3 ? fields[3] : ""))
+            var others: [String] = fields.enumerated().filter { $0.offset != index && !$0.element.isEmpty }.map { $0.element }
+            let ranges: [ShiftTimeRange] = hours(&others)
+            if ranges.isEmpty {
+                result.skipped += 1
+                continue
+            }
+            let isMine: Bool = others.contains { ScheduleTextParser.nameScore(rowName: $0, variants: names) >= 0.8 }
+            for r in ranges {
+                result.events.append(EchImported(start: ScheduleTextParser.date(day: day, minutes: r.startMinutes, calendar: calendar),
+                                                 end: ScheduleTextParser.date(day: day, minutes: r.endMinutes, calendar: calendar),
+                                                 title: others.first ?? ""))
+                owners.append(isMine)
+            }
         }
+        // Le fichier de toute l'équipe : seulement tes lignes.
+        if owners.contains(true) { result.events = zip(result.events, owners).filter { $0.1 }.map { $0.0 } }
         result.events.sort { $0.start < $1.start }
         return result
     }
 
-    static func parseDay(_ text: String, calendar: Calendar) -> Date? {
-        let parts: [Int] = text.split(whereSeparator: { $0 == "/" || $0 == "-" }).compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        let y: Int = text.contains("-") ? parts[0] : parts[2]
-        let d: Int = text.contains("-") ? parts[2] : parts[0]
-        guard y >= 2000, let date = calendar.date(from: DateComponents(year: y, month: parts[1], day: d)),
-              calendar.component(.day, from: date) == d, calendar.component(.month, from: date) == parts[1] else { return nil }
-        return date
+    /// Heures de la ligne, deux par deux ou « 9h-12h » dans une seule case. Les cases lues sont retirées.
+    private static func hours(_ fields: inout [String]) -> [ShiftTimeRange] {
+        var ranges: [ShiftTimeRange] = []
+        var pending: Int? = nil
+        var rest: [String] = []
+        for field in fields {
+            // « 09:00:00 » d'Excel.
+            let clock: String = field.replacingOccurrences(of: "^(\\d{1,2}:\\d{2}):00$", with: "$1", options: .regularExpression)
+            if let minutes = ScheduleTextParser.parseClockInput(clock), clock.contains(where: { !$0.isNumber }) || pending != nil || clock.count <= 2 {
+                if let from = pending {
+                    pending = nil
+                    if from != minutes { ranges.append(ShiftTimeRange(startMinutes: from, endMinutes: minutes > from ? minutes : minutes + 1440, crossesMidnight: minutes < from)) }
+                } else {
+                    pending = minutes
+                }
+                continue
+            }
+            let read: [ShiftTimeRange] = ScheduleTextParser.parseRanges(in: field)
+            if read.isEmpty { rest.append(field) } else { ranges += read }
+        }
+        fields = rest
+        return ranges
+    }
+
+    /// « 17/11/2026 », « 2026-11-17 », « 17/11/26 », « mar. 17/11 ».
+    static func parseDay(_ text: String, calendar: Calendar, now: Date = Date()) -> Date? {
+        let found: [[String]] = DonneesText.matches("^(?:\\p{L}+\\.? +)?(\\d{1,4})[-/.](\\d{1,2})(?:[-/.](\\d{4}|\\d{2}))?$", in: text)
+        guard let m = found.first, let first = Int(m[1]), let month = Int(m[2]) else { return nil }
+        let last: Int? = Int(m[3])
+        let isYearFirst: Bool = m[1].count == 4
+        guard let day = isYearFirst ? last : first, m[1].count != 3 else { return nil }
+        let year: Int? = isYearFirst ? first : last.map { $0 < 100 ? 2000 + $0 : $0 }
+        if let y = year, y < 2000 { return nil }
+        guard (1...12).contains(month) else { return nil }
+        return ScheduleTextParser.resolveDay(day: day, month: month, year: year, near: now, calendar: calendar)
     }
 }

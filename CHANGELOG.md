@@ -40,6 +40,7 @@
 - Coller un message lit les vraies phrases : « tu bosses samedi 10h 18h et dimanche 9h 13h », « demain de 17h à 21h », « du lundi au vendredi », dates, abréviations, fautes. La bonne semaine est devinée. Si le message parle de plusieurs personnes, l'app demande qui tu es et s'en souvient.
 - Demande-moi comprend beaucoup plus de questions : ce qu'il te reste cette semaine, la semaine prochaine, « je bosse à Noël ? », « je suis libre samedi ? », ta moyenne, ton taux, tes heures au-dessus du contrat, la date de paie, et combien tu vas gagner avec ton planning, en net.
 - Corriger une session comprend « j'ai pas bossé hier », « supprime ma session de samedi », « j'ai fini 20 minutes plus tard », « le 16 ».
+- Un tableau Excel de toute l'équipe (CSV) se lit dans n'importe quel ordre de colonnes et ne garde que tes lignes.
 - Un planning importé sait où tu travailles : trajet, « Pars maintenant », brief et réveil marchent aussi avec un planning photo.
 - Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
 - Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.

@@ -114,8 +114,10 @@ struct EchShareImportView: View {
         if text.contains("BEGIN:VCALENDAR") {
             read = EchICSReader.read(text, calendar: calendar)
         } else {
-            read = EchCSVReader.read(text, calendar: calendar)
-            if read.events.isEmpty { read = message(text) }
+            read = EchCSVReader.read(text, calendar: calendar, names: PlanningImportModel.parseNames(profileNames))
+            // « samedi 26/12, 9h-13h » a aussi des virgules : la lecture qui trouve le plus gagne.
+            let sentence: EchICSReader.Result = message(text)
+            if sentence.events.count >= read.events.count { read = sentence } else { people = [] }
         }
         // Deux lignes identiques ne font qu'un créneau.
         var seen: Set<String> = []

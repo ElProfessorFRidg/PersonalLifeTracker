@@ -107,6 +107,21 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertEqual(result.skipped, 1)
     }
 
+    /// Export d'un tableur : nom en premier, jour écrit, heures dans une ou deux cases, secondes d'Excel.
+    func testReadsASpreadsheetOfTheWholeTeam() {
+        let text: String = """
+        Nom;Date;Début;Fin;Poste
+        Tom GARNIER;mar. 17/11/2026;09:00:00;12:00:00;Caisse
+        Sarah BENALI;17/11/2026;12:00;18:00;Caisse
+        Tom GARNIER;18/11/26;9h-12h;14h-18h;Drive
+        Tom GARNIER;19/11/2026;repos;;
+        """
+        let result = EchCSVReader.read(text, calendar: cal, now: at(16, 9), names: ["Tom"])
+        XCTAssertEqual(result.events.map { $0.start }, [at(17, 9), at(18, 9), at(18, 14)])
+        XCTAssertEqual(result.events.map { $0.end }, [at(17, 12), at(18, 12), at(18, 18)])
+        XCTAssertEqual(EchCSVReader.read(text, calendar: cal, now: at(16, 9)).events.count, 4)
+    }
+
     func testSwapMessageSaysWhoTookWhat() {
         let swap = EchSwap(date: at(17, 0), person: "Lea", direction: .gave, minutes: 240)
         let text = EchSwapRules.message(swap, calendar: cal)
