@@ -70,7 +70,7 @@ struct DiagnosticView: View {
             if newPhase == .active { capabilities.refresh() }
         }
         .sheet(isPresented: $addsPlace, onDismiss: { restartMonitoring() }) {
-            LieuAjoutView(locateOnOpen: false, initialType: .taf)
+            LieuAjoutView(initialType: .taf)
         }
         .confirmationDialog("Vider le journal ?", isPresented: $showPurgeConfirm, titleVisibility: .visible) {
             Button("Vider le journal", role: .destructive) { purgeJournal() }

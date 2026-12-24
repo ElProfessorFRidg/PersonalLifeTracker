@@ -23,7 +23,9 @@ final class PermissionRequester: NSObject, CLLocationManagerDelegate {
 
     @ObservationIgnored private let manager: CLLocationManager = CLLocationManager()
     @ObservationIgnored private var locationWaiters: [CheckedContinuation<Void, Never>] = []
-    @ObservationIgnored private var coordinateWaiter: CheckedContinuation<PermissionCoordinate?, Never>?
+    @ObservationIgnored private var coordinateWaiters: [CheckedContinuation<PermissionCoordinate?, Never>] = []
+    /// Numéro de la demande : le délai d'une ancienne demande n'arrête pas la suivante.
+    @ObservationIgnored private var coordinateRequest: Int = 0
 
     override init() {
         super.init()
@@ -49,24 +51,27 @@ final class PermissionRequester: NSObject, CLLocationManagerDelegate {
     }
 
     /// Position actuelle, une seule fois. Nil si non autorisée, impossible à obtenir ou trop longue (10 s).
+    /// Une demande déjà partie sert à tous ceux qui l'attendent.
     func currentCoordinate() async -> PermissionCoordinate? {
         guard location == .whenInUse || location == .always else { return nil }
-        if coordinateWaiter != nil { return nil }
         let result: PermissionCoordinate? = await withCheckedContinuation { (continuation: CheckedContinuation<PermissionCoordinate?, Never>) in
-            self.coordinateWaiter = continuation
+            self.coordinateWaiters.append(continuation)
+            guard self.coordinateWaiters.count == 1 else { return }
+            self.coordinateRequest += 1
+            let request: Int = self.coordinateRequest
             self.manager.requestLocation()
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: 10_000_000_000)
-                self?.finishCoordinate(nil)
+                if self?.coordinateRequest == request { self?.finishCoordinate(nil) }
             }
         }
         return result
     }
 
     private func finishCoordinate(_ value: PermissionCoordinate?) {
-        guard let waiter = coordinateWaiter else { return }
-        coordinateWaiter = nil
-        waiter.resume(returning: value)
+        let waiters: [CheckedContinuation<PermissionCoordinate?, Never>] = coordinateWaiters
+        coordinateWaiters = []
+        for waiter in waiters { waiter.resume(returning: value) }
     }
 
     private func waitForLocationChange(timeoutSeconds: Double?) async {

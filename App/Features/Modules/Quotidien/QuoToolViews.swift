@@ -379,7 +379,7 @@ private struct GoingHomeContent: View {
             if home == nil {
                 Button("Ajouter mon domicile") { addsHome = true }
                     .buttonStyle(.pltSecondary)
-                    .sheet(isPresented: $addsHome) { LieuAjoutView(locateOnOpen: false, initialType: .domicile) }
+                    .sheet(isPresented: $addsHome) { LieuAjoutView(initialType: .domicile) }
             }
             PLTCard {
                 PLTStepperRow("Trajet", valueText: Formatting.duration(minutes: minutes),

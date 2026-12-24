@@ -70,7 +70,7 @@ struct LieuDeplacerView: View {
                           action: { save() }) {
             PlacePositionEditor(center: $center, radius: $radius, address: $address, positionChosen: $positionChosen,
                                 others: allPlaces.filter { $0.uid != place.uid }.map { PlaceMapItem($0) },
-                                tone: place.type.tone, startsAtUser: false, asksPermission: false)
+                                tone: place.type.tone, startsAtUser: false)
         }
     }
 

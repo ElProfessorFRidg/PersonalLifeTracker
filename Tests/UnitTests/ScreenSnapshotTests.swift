@@ -84,6 +84,40 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Des arrêts repérés : le domicile probable d'abord, puis un endroit sans type connu.
+    func test02LieuxNouveaux() {
+        defer { clearStops() }
+        let now: Date = Date()
+        let nights: [PlaceVisitObservation] = [4, 3, 2].map { (day: Int) -> PlaceVisitObservation in
+            return PlaceVisitObservation(arrival: moment(now, daysAgo: day, 21, 40), departure: moment(now, daysAgo: day - 1, 7, 35), accuracy: 20)
+        }
+        let evenings: [PlaceVisitObservation] = [6, 2].map { (day: Int) -> PlaceVisitObservation in
+            return PlaceVisitObservation(arrival: moment(now, daysAgo: day, 18, 30), departure: moment(now, daysAgo: day, 19, 45), accuracy: 20)
+        }
+        let home: DiscoveredPlace = stop(latitude: 48.8790, longitude: 2.3600, nights, name: nil, address: "3 rue des Lilas")
+        let gym: DiscoveredPlace = stop(latitude: 48.8660, longitude: 2.3800, evenings, name: "Gymnase du Canal", address: "8 rue des Lettres")
+        let results: [ShotResult] = shoot("02b-lieux-nouveaux", height: 2300, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            return lieux(h, stops: [gym, home])
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+        for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+    }
+
+    /// Arrivée il y a 40 min dans un endroit inconnu : il est proposé en premier, sans type inventé.
+    func test02LieuxIciInconnu() {
+        defer { clearStops() }
+        let now: Date = Date()
+        let seen: PendingPlaceVisit = PendingPlaceVisit(latitude: 48.8660, longitude: 2.3800, arrival: now.addingTimeInterval(-2400), accuracy: 20)
+        let results: [ShotResult] = shoot("02c-lieux-ici-inconnu", height: 1900, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            h.ongoingSession.endDate = now.addingTimeInterval(-3600)
+            return lieux(h, stops: [], arrival: seen)
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+        for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+    }
+
     func test03LieuAjout() {
         // Feuille : elle porte sa propre NavigationStack.
         let results: [ShotResult] = shoot("03-lieu-ajout", height: 1400, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
@@ -300,6 +334,16 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Sans position dans le simulateur de test : l'adresse. « Tu es chez toi ? » est photographié par PremierLancementUITests.
+    func test14OnboardingDomicile() {
+        let results: [ShotResult] = shoot("14b-onboarding-domicile", height: 844, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(OnboardingPlacePage(slot: .home, permissions: PermissionRequester(), onDone: {}))
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+        for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+    }
+
     func test15Diagnostic() {
         let results: [ShotResult] = shoot("15-diagnostic", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(DiagnosticView())
@@ -376,6 +420,40 @@ final class ScreenSnapshotTests: XCTestCase {
                 for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
             }
         }
+    }
+
+    // MARK: Lieux repérés
+
+    private static let stopsKey: String = "plt.discovery.stops.v1"
+    private static let pendingKey: String = "plt.discovery.pending.v1"
+
+    private func moment(_ now: Date, daysAgo: Int, _ hour: Int, _ minute: Int) -> Date {
+        let calendar: Calendar = Calendar.current
+        let day: Date = calendar.date(byAdding: .day, value: -daysAgo, to: now) ?? now
+        return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+    }
+
+    private func stop(latitude: Double, longitude: Double, _ visits: [PlaceVisitObservation], name: String?, address: String) -> DiscoveredPlace {
+        return DiscoveredPlace(latitude: latitude, longitude: longitude, arrivals: visits.map { (v: PlaceVisitObservation) -> Date in return v.arrival },
+                               visits: visits, context: DiscoveredPlaceContext(name: name, address: address, category: nil))
+    }
+
+    /// L'onglet Lieux avec des arrêts inventés, écrits là où l'app garde ceux d'iOS.
+    private func lieux(_ h: ScreenSnapshotSeedHandles, stops: [DiscoveredPlace], arrival: PendingPlaceVisit? = nil) -> AnyView {
+        guard let container = h.tafPlace.modelContext?.container else { return AnyView(EmptyView()) }
+        clearStops()
+        if let data = try? JSONEncoder().encode(stops) { UserDefaults.standard.set(data, forKey: ScreenSnapshotTests.stopsKey) }
+        if let seen = arrival, let data = try? JSONEncoder().encode([seen]) { UserDefaults.standard.set(data, forKey: ScreenSnapshotTests.pendingKey) }
+        let notifier: DetectionNotifier = DetectionNotifier(container: container)
+        let service: GeofenceService = GeofenceService(container: container, notifier: notifier)
+        ScreenSnapshotTests.retained.append(notifier)
+        ScreenSnapshotTests.retained.append(service)
+        return AnyView(LieuxView().environment(service))
+    }
+
+    private func clearStops() {
+        UserDefaults.standard.removeObject(forKey: ScreenSnapshotTests.stopsKey)
+        UserDefaults.standard.removeObject(forKey: ScreenSnapshotTests.pendingKey)
     }
 
     // MARK: Vérifications communes

@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import UIKit
 
-/// Onglet Lieux : la carte commune, le lieu où tu es, ce qui est à vérifier, puis la liste.
+/// Onglet Lieux : ce qu'il y a à ajouter d'abord (là où tu es, les arrêts repérés, ce qui manque), puis la carte et la liste.
 struct LieuxView: View {
     @Environment(GeofenceService.self) private var geofence
     @Environment(ModuleStore.self) private var modules
@@ -19,14 +19,30 @@ struct LieuxView: View {
     @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }, sort: \WorkSession.startDate, order: .reverse)
     private var openSessions: [WorkSession]
     @AppStorage("plt.discovery.automaticMapsLookup") private var automaticMapsLookup = false
+    /// Domicile, taf ou cours que tu ne veux pas ajouter, séparés par des virgules.
+    @AppStorage("plt.places.hiddenMissing") private var hiddenMissing: String = ""
+    @StateObject private var locator: LocationOnce = LocationOnce()
+    @State private var lastLook: Date?
     @State private var showsAdd = false
     @State private var showsMerge = false
+    @State private var showsAllProposals = false
+    @State private var missingSlot: OnboardingPlaceSlot?
     @State private var ignoredAuditIDs: Set<String> = PlaceAuditIgnore.load()
-    @State private var configureCurrentWorkplace = false
     @State private var permissions = PermissionRequester()
     @State private var isRequestingLocation = false
     @State private var locationDenied = false
     @State private var selectedSuggestion: DiscoveredPlace?
+
+    /// Au-delà, les cartes repoussent trop loin la liste de tes lieux.
+    private static let shownProposals: Int = 3
+
+    /// Tout ce que l'écran propose d'ajouter, lu en une fois.
+    private struct Offer {
+        var here: PlaceHere? = nil
+        var spot: PlaceHereSpot? = nil
+        var proposals: [PlaceProposal] = []
+        var missing: [OnboardingPlaceSlot] = []
+    }
 
     var body: some View {
         let discovery = geofence.discovery
@@ -35,37 +51,35 @@ struct LieuxView: View {
         let plan: PlaceSuggestionPlan = reading.plan
         let problems: [PlaceAuditProblem] = visibleProblems(reading)
         let suggestions: [DiscoveredPlace] = plan.suggestions.map { (i: PlaceSuggestionItem) -> DiscoveredPlace in return i.suggestion }
-        let lookupIDs = automaticMapsLookup ? suggestions.map(\.id).sorted { $0.uuidString < $1.uuidString } : []
+        let offer: Offer = self.offer(reading, suggestions: suggestions, isActive: discoveryActive)
 
         PLTScreen(title: "Lieux", hidesNavigationBar: true) {
-            PLTRootHeader(eyebrow: headerEyebrow, title: "Lieux") {
-                PLTIconButton(systemName: "plus", label: "Ajouter un lieu") { addPlace(here: false) }
-            }
-            if locationDenied {
-                PLTBanner(kind: .error,
-                          title: "Localisation désactivée",
-                          message: "Tes arrivées ne sont plus détectées.",
-                          actionTitle: "Réglages de l'iPhone",
-                          action: openSettings)
-            }
-            if !places.isEmpty {
-                PlacesOverviewMap(items: places.map { PlaceMapItem($0) })
-            }
+            PLTRootHeader(eyebrow: headerEyebrow, title: "Lieux") { addButton }
+            locationStatus(discoveryActive: discoveryActive)
             if let session = currentSession, let place = session.place {
                 currentPlaceCard(place, session: session)
+            }
+            if discoveryActive {
+                proposalsSection(offer.proposals, isQuiet: plan.enlargements.isEmpty)
+            }
+            if !offer.missing.isEmpty { missingSection(offer.missing) }
+            if discoveryActive {
+                ForEach(plan.enlargements, id: \.shape.placeID) { (proposal: PlaceEnlargeProposal) in
+                    enlargeCard(proposal)
+                }
             }
             if !problems.isEmpty {
                 auditCard(problems)
             }
-            savedPlacesSection(reading.facts)
-            if discoveryActive {
-                discoverySection(suggestions, enlargements: plan.enlargements, decisions: reading.decisions)
+            if !places.isEmpty {
+                PlacesOverviewMap(items: places.map { PlaceMapItem($0) })
             }
-            settingsSection(discoveryActive: discoveryActive, hasIgnored: discoveryActive && plan.ignoredCount > 0)
+            savedPlacesSection(reading.facts, isAlone: offer.proposals.isEmpty && offer.missing.isEmpty)
+            settingsSection(discoveryActive: discoveryActive, hasIgnored: discoveryActive && (plan.ignoredCount > 0 || offer.spot == .ignored))
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: suggestions.map(\.id))
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offer.proposals.map { $0.id })
         .sheet(isPresented: $showsAdd) {
-            LieuAjoutView(locateOnOpen: configureCurrentWorkplace, initialType: configureCurrentWorkplace ? .taf : nil)
+            LieuAjoutView()
         }
         .sheet(isPresented: $showsMerge) {
             LieuFusionView()
@@ -73,21 +87,209 @@ struct LieuxView: View {
         .sheet(item: $selectedSuggestion) { candidate in
             DiscoveredPlaceCard(candidate: candidate, discovery: discovery, contractPlaceUIDs: contractPlaceUIDs)
         }
-        .task(id: lookupIDs) {
-            guard automaticMapsLookup else { return }
-            let pendingLookups = suggestions.filter { $0.context == nil }.prefix(5)
-            for candidate in pendingLookups {
-                guard !Task.isCancelled else { return }
-                await discovery.enrich(candidate)
-            }
+        .sheet(item: $missingSlot) { (slot: OnboardingPlaceSlot) in
+            SetupStepSheet { OnboardingPlacePage(slot: slot, permissions: permissions, onDone: { missingSlot = nil }) }
         }
+        .task(id: lookupKey(suggestions, offer: offer)) { await lookUp(suggestions, offer: offer) }
+        .onAppear { lookAround() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
                 locationDenied = LocationOnce.isDenied()
                 discovery.refresh()
+                lookAround()
             }
         }
     }
+
+    // MARK: Ce qu'il y a à ajouter
+
+    private func offer(_ reading: PlaceReading, suggestions: [DiscoveredPlace], isActive: Bool) -> Offer {
+        let now: Date = Date()
+        let known: Set<OnboardingPlaceSlot> = Set(OnboardingPlaces.bySlot(places).keys)
+        let missing: [OnboardingPlaceSlot] = OnboardingFlow.missingPlaces(known: known, enabledModules: modules.enabledIDs, hidden: hiddenSlots)
+        var result: Offer = Offer()
+        if isActive {
+            let discovery: PlaceDiscovery = geofence.discovery
+            // Une session en cours dit déjà où tu es.
+            if currentSession == nil {
+                result.here = PlaceHereRules.here(fix: locator.fix, arrival: discovery.arrivalInProgress(now: now), now: now)
+            }
+            result.spot = result.here.map { (h: PlaceHere) -> PlaceHereSpot in
+                return PlaceHereRules.spot(h, places: zones, suggestions: suggestions, stops: discovery.candidates)
+            }
+            let context: DiscoveredPlaceContext? = result.here.flatMap { (h: PlaceHere) -> DiscoveredPlaceContext? in
+                return PlaceHereRules.nearest(h, in: discovery.candidates)?.context
+            }
+            result.proposals = PlaceProposalRules.proposals(
+                suggestions: suggestions, decisions: reading.decisions, here: result.here, spot: result.spot, hereContext: context,
+                hint: reading.hint, missing: missing.map { (s: OnboardingPlaceSlot) -> PlaceType in return s.type }, now: now,
+                calendar: Calendar.current)
+        }
+        result.missing = PlaceProposalRules.unproposed(missing, proposals: result.proposals)
+        return result
+    }
+
+    /// Zones de tes lieux, sans leurs sessions : c'est tout ce qu'il faut pour savoir si tu es dedans.
+    private var zones: [PlaceSnapshot] {
+        return places.map { (p: Place) -> PlaceSnapshot in
+            return PlaceSnapshot(id: p.uid, name: p.name, type: p.type, latitude: p.latitude, longitude: p.longitude, radius: p.radius,
+                                 alsoWorksHere: p.alsoWorksHere, sessionCount: 0)
+        }
+    }
+
+    private var hiddenSlots: Set<OnboardingPlaceSlot> {
+        return Set(hiddenMissing.components(separatedBy: ",").compactMap { (raw: String) -> OnboardingPlaceSlot? in
+            return OnboardingPlaceSlot(rawValue: raw)
+        })
+    }
+
+    /// Une seule lecture de la position, à l'ouverture de l'onglet et seulement si elle est déjà autorisée.
+    private func lookAround() {
+        let now: Date = Date()
+        guard modules.isActive("place_discovery"), currentSession == nil, LocationOnce.isAllowed() else { return }
+        if let last = lastLook, now.timeIntervalSince(last) < PlaceHereRules.refreshAfter { return }
+        lastLook = now
+        locator.request()
+    }
+
+    /// Change quand il y a un nouvel endroit à chercher. Vide tant que la recherche automatique est coupée.
+    private func lookupKey(_ suggestions: [DiscoveredPlace], offer: Offer) -> [String] {
+        guard automaticMapsLookup else { return [] }
+        var key: [String] = suggestions.map { (s: DiscoveredPlace) -> String in return s.id.uuidString }.sorted()
+        if let here = offer.here, offer.spot == .new { key.append(String(format: "%.3f %.3f", here.latitude, here.longitude)) }
+        return key
+    }
+
+    private func lookUp(_ suggestions: [DiscoveredPlace], offer: Offer) async {
+        guard automaticMapsLookup else { return }
+        let discovery: PlaceDiscovery = geofence.discovery
+        var pending: [DiscoveredPlace] = Array(suggestions.filter { (s: DiscoveredPlace) -> Bool in return s.context == nil }.prefix(5))
+        if let here = offer.here, offer.spot == .new { pending.insert(discovery.stop(at: here), at: 0) }
+        for candidate in pending {
+            guard !Task.isCancelled else { return }
+            await discovery.enrich(candidate)
+        }
+    }
+
+    private var addButton: some View {
+        Button(action: { showsAdd = true }) {
+            Label("Ajouter", systemImage: "plus")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.accent)
+                .lineLimit(1)
+                .padding(.horizontal, Theme.Spacing.m)
+                .frame(minHeight: 44)
+                .background(palette.accentSoft, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ajouter un lieu")
+    }
+
+    @ViewBuilder
+    private func proposalsSection(_ proposals: [PlaceProposal], isQuiet: Bool) -> some View {
+        let shown: [PlaceProposal] = showsAllProposals ? proposals : Array(proposals.prefix(LieuxView.shownProposals))
+        let status: String? = proposals.isEmpty && isQuiet ? quietStatus : nil
+        if let error = geofence.discovery.error {
+            PLTBanner(kind: .error, title: "Découverte des lieux", message: error)
+        }
+        if let status = status {
+            DOMention(text: status)
+        }
+        if !proposals.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Nouveaux lieux")
+                ForEach(shown) { (proposal: PlaceProposal) in
+                    PlaceProposalCard(proposal: proposal, isFirst: proposal.id == proposals.first?.id,
+                                      onAnswer: { (answer: PlaceSuggestionAnswer) in choose(answer, for: proposal) },
+                                      onOpen: { selectedSuggestion = stop(of: proposal) },
+                                      onIgnore: { ignore(proposal) })
+                }
+                if shown.count < proposals.count {
+                    Button("Voir \(DonneesText.plural(proposals.count - shown.count, "autre lieu", "autres lieux"))") { showsAllProposals = true }
+                        .buttonStyle(.pltSecondary)
+                }
+            }
+        }
+    }
+
+    /// Rien à proposer : une ligne dit où ça en est. Sans la localisation, l'alerte du haut suffit.
+    private var quietStatus: String? {
+        if locator.state == .locating { return "Recherche de ta position" }
+        return geofence.discovery.isMonitoring ? "Aucun nouveau lieu repéré." : nil
+    }
+
+    /// Domicile, taf ou cours pas encore ajoutés, et que rien de repéré ne laisse deviner.
+    private func missingSection(_ slots: [OnboardingPlaceSlot]) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "À ajouter", actionTitle: "Masquer", action: { hide(slots) })
+            PLTListGroup {
+                ForEach(slots) { (slot: OnboardingPlaceSlot) in
+                    PLTRow(symbol: slot.type.symbolName, tone: slot.type.tone, title: slot.title, showsChevron: true,
+                           showsSeparator: slot != slots.last, action: { missingSlot = slot })
+                }
+            }
+        }
+    }
+
+    private func hide(_ slots: [OnboardingPlaceSlot]) {
+        let before: String = hiddenMissing
+        let hidden: Binding<String> = $hiddenMissing
+        let all: Set<OnboardingPlaceSlot> = hiddenSlots.union(slots)
+        hidden.wrappedValue = all.map { (s: OnboardingPlaceSlot) -> String in return s.rawValue }.sorted().joined(separator: ",")
+        undoCenter?.register(message: "Rappel masqué") { hidden.wrappedValue = before }
+    }
+
+    /// L'arrêt derrière une carte. Pour l'endroit où tu es, il est créé à ce moment-là.
+    private func stop(of proposal: PlaceProposal) -> DiscoveredPlace? {
+        if let known = proposal.stop { return known }
+        return proposal.here.map { (h: PlaceHere) -> DiscoveredPlace in return geofence.discovery.stop(at: h) }
+    }
+
+    private func choose(_ answer: PlaceSuggestionAnswer, for proposal: PlaceProposal) {
+        guard let found = stop(of: proposal) else { return }
+        let isSaved: Bool = PlaceFixActions.confirm(found, type: answer.type, alsoWorksHere: answer.alsoWorksHere, context: context,
+                                                    undo: undoCenter, geofence: geofence, discovery: geofence.discovery)
+        if !isSaved { selectedSuggestion = found }
+    }
+
+    private func ignore(_ proposal: PlaceProposal) {
+        guard let found = stop(of: proposal) else { return }
+        PlaceFixActions.ignore(found, discovery: geofence.discovery, undo: undoCenter)
+    }
+
+    // MARK: Localisation
+
+    /// Un seul message : ce qui empêche de repérer tes lieux, et comment le régler.
+    @ViewBuilder
+    private func locationStatus(discoveryActive: Bool) -> some View {
+        let discovery: PlaceDiscovery = geofence.discovery
+        if locationDenied {
+            PLTBanner(kind: .error,
+                      title: "Localisation désactivée",
+                      message: "Tes arrivées ne sont plus détectées.",
+                      actionTitle: "Réglages de l'iPhone",
+                      action: openSettings)
+        } else if discoveryActive && discovery.needsPermissionRequest {
+            PLTBanner(kind: .info,
+                      title: "Autorise la localisation pour repérer tes lieux",
+                      actionTitle: isRequestingLocation ? nil : "Autoriser la localisation",
+                      action: isRequestingLocation ? nil : requestLocation)
+        } else if discoveryActive && !discovery.canMonitorVisits {
+            PLTBanner(kind: .warning,
+                      title: "Découverte en pause",
+                      message: "Il faut la localisation sur « Toujours ».",
+                      actionTitle: "Réglages de l'iPhone",
+                      action: openSettings)
+        } else if discoveryActive && !discovery.hasPreciseLocation {
+            PLTBanner(kind: .warning,
+                      title: "Position approximative",
+                      message: "Active « Position exacte » pour séparer les lieux proches.",
+                      actionTitle: "Réglages de l'iPhone",
+                      action: openSettings)
+        }
+    }
+
+    // MARK: À vérifier
 
     private func visibleProblems(_ reading: PlaceReading) -> [PlaceAuditProblem] {
         let found: [PlaceAuditProblem] = reading.problems + (shifts.isEmpty ? [] : geofence.discovery.unplannedProblems())
@@ -97,11 +299,6 @@ struct LieuxView: View {
     /// La session en cours dans un lieu : le lieu où tu es.
     private var currentSession: WorkSession? {
         return openSessions.first { (s: WorkSession) -> Bool in return s.place != nil }
-    }
-
-    private func addPlace(here: Bool) {
-        configureCurrentWorkplace = here
-        showsAdd = true
     }
 
     private func currentPlaceCard(_ place: Place, session: WorkSession) -> some View {
@@ -173,58 +370,7 @@ struct LieuxView: View {
         return uids
     }
 
-    private func discoverySection(_ suggestions: [DiscoveredPlace], enlargements: [PlaceEnlargeProposal],
-                                  decisions: [UUID: PlaceKindDecision]) -> some View {
-        let discovery = geofence.discovery
-        // Sans localisation, l'alerte du haut suffit : pas de titre au-dessus de rien.
-        let hasContent: Bool = !locationDenied || discovery.error != nil || !suggestions.isEmpty || !enlargements.isEmpty
-
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if hasContent { PLTSectionHeader(title: "Nouveaux lieux") }
-            if let error = discovery.error {
-                PLTBanner(kind: .error, title: "Découverte des lieux", message: error)
-            }
-            if discovery.needsPermissionRequest {
-                PLTBanner(kind: .info,
-                          title: "Active la découverte de lieux",
-                          message: "La localisation repère tes arrêts longs.",
-                          actionTitle: isRequestingLocation ? nil : "Autoriser la localisation",
-                          action: isRequestingLocation ? nil : requestLocation)
-            } else if !locationDenied && !discovery.canMonitorVisits {
-                PLTBanner(kind: .warning,
-                          title: "Découverte en pause",
-                          message: "Il faut la localisation sur « Toujours ».",
-                          actionTitle: "Réglages de l'iPhone",
-                          action: openSettings)
-            } else if !locationDenied && discovery.canMonitorVisits && !discovery.hasPreciseLocation {
-                PLTBanner(kind: .warning,
-                          title: "Position approximative",
-                          message: "Active « Position exacte » pour séparer les lieux proches.",
-                          actionTitle: "Réglages de l'iPhone",
-                          action: openSettings)
-            }
-
-            if discovery.isMonitoring && discovery.hasRecentArrivalAwaitingDeparture() {
-                DOMention(text: "Arrivée reçue, durée connue au départ.")
-            }
-
-            ForEach(enlargements, id: \.shape.placeID) { proposal in
-                enlargeCard(proposal)
-            }
-
-            if suggestions.isEmpty {
-                if discovery.isMonitoring && enlargements.isEmpty {
-                    DOMention(text: "Aucun nouveau lieu repéré.")
-                }
-            } else {
-                PLTListGroup {
-                    ForEach(suggestions) { (candidate: DiscoveredPlace) in
-                        suggestionRow(candidate, decision: decisions[candidate.id], lastID: suggestions.last?.id)
-                    }
-                }
-            }
-        }
-    }
+    // MARK: Réglages
 
     private func settingsSection(discoveryActive: Bool, hasIgnored: Bool) -> some View {
         let canMerge: Bool = places.count >= 2
@@ -253,55 +399,6 @@ struct LieuxView: View {
                 }
             }
         }
-    }
-
-    /// L'arrêt, ce qui le prouve, puis la réponse en un toucher. La ligne ouvre le détail.
-    private func suggestionRow(_ candidate: DiscoveredPlace, decision: PlaceKindDecision?, lastID: UUID?) -> some View {
-        let discovery = geofence.discovery
-        let type: PlaceType? = decision?.leaning
-        let count = discovery.visitCount(for: candidate)
-        let visits = count == 1 ? "1 passage" : "\(count) passages"
-        let lastDate = candidate.arrivals.max()
-        let recentVisit = lastDate.map { date in
-            "\(PlaceFormat.dayLabel(date, now: Date(), calendar: .current)) à \(Formatting.clock(date, calendar: .current))"
-        }
-        let title = candidate.context?.name ?? candidate.context?.address ?? recentVisit ?? "Arrêt repéré"
-        let address = candidate.context?.name == nil ? nil : candidate.context?.address
-        let proof: String = decision?.facts.first ?? visits
-        let buildings: String? = (candidate.mergedIDs?.count ?? 0) > 1 ? "\(candidate.mergedIDs?.count ?? 0) bâtiments réunis" : nil
-        let subtitle = [address, buildings, proof]
-            .compactMap { $0 }
-            .joined(separator: " · ")
-
-        return VStack(alignment: .leading, spacing: 0) {
-            PLTRow(symbol: type?.symbolName ?? "questionmark.circle",
-                   tone: type?.tone ?? .accent,
-                   title: title,
-                   subtitle: subtitle,
-                   showsChevron: true,
-                   showsSeparator: false,
-                   action: { selectedSuggestion = candidate })
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text(decision?.question ?? PlaceKindClassifier.shortQuestion(nil))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
-                DOFlowLayout {
-                    ForEach(PlaceSuggestionAnswer.answers(for: decision)) { (answer: PlaceSuggestionAnswer) in
-                        DOPill(title: answer.title, isOn: answer.isGuess) { choose(answer, for: candidate) }
-                    }
-                    DOPill(title: "Autre") { selectedSuggestion = candidate }
-                }
-            }
-            .padding(.horizontal, Theme.Spacing.m)
-            .padding(.bottom, Theme.Spacing.m)
-            if candidate.id != lastID { DODivider() }
-        }
-    }
-
-    private func choose(_ answer: PlaceSuggestionAnswer, for candidate: DiscoveredPlace) {
-        let isSaved: Bool = PlaceFixActions.confirm(candidate, type: answer.type, alsoWorksHere: answer.alsoWorksHere, context: context,
-                                                    undo: undoCenter, geofence: geofence, discovery: geofence.discovery)
-        if !isSaved { selectedSuggestion = candidate }
     }
 
     private func enlargeCard(_ proposal: PlaceEnlargeProposal) -> some View {
@@ -358,26 +455,23 @@ struct LieuxView: View {
         return places.filter { (p: Place) -> Bool in return p.uid != here }
     }
 
-    private func savedPlacesSection(_ facts: [UUID: String]) -> some View {
+    /// `isAlone` : aucun lieu à proposer non plus.
+    @ViewBuilder
+    private func savedPlacesSection(_ facts: [UUID: String], isAlone: Bool) -> some View {
         let listed: [Place] = listedPlaces
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if places.isEmpty {
-                PLTEmptyState(symbol: "mappin.and.ellipse", title: "Aucun lieu",
-                              message: "Tes heures se notent quand tu y es.",
-                              actionTitle: "Ajouter un lieu",
-                              action: { addPlace(here: false) })
-            } else if !listed.isEmpty {
+        if places.isEmpty && isAlone {
+            PLTEmptyState(symbol: "mappin.and.ellipse", title: "Aucun lieu",
+                          message: "Tes heures se notent quand tu y es.",
+                          actionTitle: "Ajouter un lieu",
+                          action: { showsAdd = true })
+        } else if !listed.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: listed.count == places.count ? "Tes lieux" : "Tes autres lieux")
                 PLTListGroup {
                     ForEach(listed) { (place: Place) in
                         placeRow(place, fact: facts[place.uid], isLast: place.uid == listed.last?.uid)
                     }
                 }
-            }
-            if !places.contains(where: { $0.type == .taf || ($0.type == .courses && $0.alsoWorksHere) }) {
-                PLTBanner(kind: .info, title: "Pas encore de lieu de taf",
-                          actionTitle: "J'y suis, l'ajouter",
-                          action: { addPlace(here: true) })
             }
         }
     }
@@ -414,6 +508,7 @@ struct LieuxView: View {
             locationDenied = LocationOnce.isDenied()
             geofence.discovery.refresh()
             isRequestingLocation = false
+            lookAround()
         }
     }
 

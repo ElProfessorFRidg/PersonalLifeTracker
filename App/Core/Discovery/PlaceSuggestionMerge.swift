@@ -272,11 +272,17 @@ enum PlaceSuggestionMerge {
     }
 
     /// Un arrêt ignoré (arrêt de bus, café) ne cache pas le lieu voisin dont le type est prouvé. Refuser ce type-là, si.
-    static func withoutUnrelatedRefusals(_ members: [DiscoveredPlace], leaning: (DiscoveredPlace) -> PlaceType?,
+    /// « Ignorer » là où tu es, sans aucun passage noté, ne vaut que pour ce bâtiment.
+    static func withoutUnrelatedRefusals(_ all: [DiscoveredPlace], leaning: (DiscoveredPlace) -> PlaceType?,
                                          isSure: (DiscoveredPlace) -> Bool) -> [DiscoveredPlace] {
-        let active: [DiscoveredPlace] = members.filter { (m: DiscoveredPlace) -> Bool in return !m.dismissed }
-        if active.isEmpty || active.count == members.count { return members }
-        guard let kept = combine(active), isSure(kept) else { return members }
+        let active: [DiscoveredPlace] = all.filter { (m: DiscoveredPlace) -> Bool in return !m.dismissed }
+        guard active.count < all.count, let kept = combine(active) else { return all }
+        let members: [DiscoveredPlace] = all.filter { (m: DiscoveredPlace) -> Bool in
+            if !m.dismissed || !m.arrivals.isEmpty { return true }
+            return PlaceRules.distanceMeters(latitude1: m.latitude, longitude1: m.longitude,
+                                             latitude2: kept.latitude, longitude2: kept.longitude) <= sameBuildingDistance
+        }
+        if active.count == members.count || !isSure(kept) { return members }
         let kind: PlaceType? = leaning(kept)
         let refused: Bool = members.contains(where: { (m: DiscoveredPlace) -> Bool in
             if !m.dismissed { return false }

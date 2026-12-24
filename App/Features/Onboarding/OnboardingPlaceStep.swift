@@ -5,13 +5,17 @@ import CoreLocation
 /// Tes lieux : domicile, taf et cours, chacun sur sa fiche. Rien n'est obligatoire.
 struct OnboardingPlacesStep: View {
     @Query(sort: \Place.createdAt) private var places: [Place]
+    /// Faux hors de l'onboarding : le domicile n'a pas encore été proposé, il passe en premier.
+    var homeWasAsked: Bool = true
     let onOpen: (OnboardingPlaceSlot) -> Void
     let onContinue: () -> Void
 
     var body: some View {
         let known: [OnboardingPlaceSlot: Place] = OnboardingPlaces.bySlot(places)
-        OnboardingPage(symbol: "mappin.and.ellipse", title: "Tes lieux ?", actionTitle: known.isEmpty ? "Plus tard" : "Continuer",
-                       action: onContinue) {
+        let proposed: OnboardingPlaceSlot? = OnboardingFlow.proposedPlace(known: Set(known.keys), homeWasAsked: homeWasAsked)
+        OnboardingPage(symbol: "mappin.and.ellipse", title: "Tes lieux ?", actionTitle: proposed?.addTitle ?? "Continuer",
+                       secondary: proposed == nil ? nil : OnboardingSecondary(title: "Plus tard", action: onContinue),
+                       action: { if let slot = proposed { onOpen(slot) } else { onContinue() } }) {
             PLTListGroup {
                 ForEach(OnboardingPlaceSlot.allCases) { (slot: OnboardingPlaceSlot) in
                     PLTRow(symbol: slot.type.symbolName, tone: slot.type.tone, title: slot.title,
@@ -40,12 +44,13 @@ enum OnboardingPlaces {
     }
 }
 
-/// Un des trois lieux : là où tu es, ou une adresse. Un toucher sur un résultat l'enregistre. N'ouvre aucune fenêtre d'iOS.
+/// Un des trois lieux : là où tu es, montré sur la carte, ou une adresse. Un toucher l'enregistre. N'ouvre aucune fenêtre d'iOS.
 struct OnboardingPlacePage: View {
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(GeofenceService.self) private var geofence: GeofenceService?
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Place.createdAt) private var places: [Place]
 
     let slot: OnboardingPlaceSlot
@@ -57,6 +62,8 @@ struct OnboardingPlacePage: View {
     @State private var hits: [PlaceAddressHit] = []
     @State private var isSearching: Bool = false
     @State private var isLocating: Bool = false
+    /// Position lue à l'ouverture, montrée avant d'être enregistrée.
+    @State private var here: PermissionCoordinate? = nil
     @State private var searchFailed: Bool = false
     @State private var message: String? = nil
     @State private var attempt: Int = 0
@@ -82,8 +89,12 @@ struct OnboardingPlacePage: View {
 
     var body: some View {
         let known: Place? = existing
-        OnboardingPage(symbol: slot.type.symbolName, title: slot.question, actionTitle: mainTitle(known),
-                       isActionEnabled: !isLocating, secondary: secondary(known), action: { act(known) }) {
+        let isOffered: Bool = known == nil && offersHere
+        OnboardingPage(symbol: isOffered && here != nil ? nil : slot.type.symbolName, title: isOffered ? slot.hereQuestion : slot.question,
+                       actionTitle: mainTitle(known), isActionEnabled: !isLocating, secondary: secondary(known), action: { act(known) }) {
+            if isOffered, let spot = here {
+                PlaceSpotMap(latitude: spot.latitude, longitude: spot.longitude, type: slot.type)
+            }
             field(known)
             results
             if known != nil {
@@ -93,6 +104,11 @@ struct OnboardingPlacePage: View {
             }
         }
         .task(id: "\(text)|\(attempt)") { await search() }
+        .task(id: "\(scenePhase)|\(permissions.location)") {
+            // De retour dans l'app, tu as pu bouger : la position est relue.
+            if scenePhase == .background { here = nil }
+            if scenePhase == .active && existing == nil && canLocate { _ = await position() }
+        }
         .confirmationDialog("Retirer ce lieu ?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
             Button("Retirer", role: .destructive) { remove() }
             Button("Annuler", role: .cancel) {}
@@ -104,17 +120,24 @@ struct OnboardingPlacePage: View {
     private func mainTitle(_ known: Place?) -> String {
         if isLocating { return "Recherche de ta position..." }
         if known != nil { return "Continuer" }
-        return canLocate ? "J'y suis en ce moment" : "Plus tard"
+        return offersHere ? slot.hereTitle : "Plus tard"
     }
 
-    /// Un lieu déjà placé ne bouge qu'avec ce deuxième bouton.
+    /// Vrai si l'endroit où tu es peut devenir ce lieu : position permise, et pas déjà un autre de tes lieux.
+    private var offersHere: Bool {
+        guard canLocate else { return false }
+        return here.map { (h: PermissionCoordinate) -> Bool in return taken(h) == nil } ?? true
+    }
+
+    /// Un lieu déjà placé ne bouge qu'avec ce deuxième bouton. Sinon, il sert à passer.
     private func secondary(_ known: Place?) -> OnboardingSecondary? {
-        guard known != nil, canLocate else { return nil }
+        guard canLocate else { return nil }
+        if known == nil { return offersHere ? OnboardingSecondary(title: "Plus tard", action: { finish() }) : nil }
         return OnboardingSecondary(title: "Le placer là où je suis", action: { saveHere() })
     }
 
     private func act(_ known: Place?) {
-        if known == nil && canLocate { saveHere() } else { finish() }
+        if known == nil && offersHere { saveHere() } else { finish() }
     }
 
     // MARK: Adresse
@@ -197,20 +220,33 @@ struct OnboardingPlacePage: View {
         searchFailed = false
         isLocating = true
         Task { @MainActor in
-            let here: PermissionCoordinate? = await permissions.currentCoordinate()
+            let spot: PermissionCoordinate? = await position()
             isLocating = false
-            guard let here = here else {
+            guard let spot = spot else {
                 message = "Position introuvable. Cherche l'adresse."
                 return
             }
-            let zones: [PlaceRules.Zone] = others.map { PlaceMapItem($0).zone }
-            if let taken = OnboardingFlow.placeAlreadyThere(latitude: here.latitude, longitude: here.longitude, among: zones) {
-                message = "Ici, c'est déjà « \(taken) ». Cherche l'adresse."
+            if let name = taken(spot) {
+                message = "Ici, c'est déjà « \(name) ». Cherche l'adresse."
                 return
             }
             let name: String = OnboardingFlow.placeName(slot, found: nil, address: nil, current: existing?.name, existingNames: otherNames)
-            save(name: name, latitude: here.latitude, longitude: here.longitude, address: "")
+            save(name: name, latitude: spot.latitude, longitude: spot.longitude, address: "")
         }
+    }
+
+    /// La position montrée sur la carte, sinon une lecture.
+    private func position() async -> PermissionCoordinate? {
+        if let known = here { return known }
+        let found: PermissionCoordinate? = await permissions.currentCoordinate()
+        here = found
+        return found
+    }
+
+    /// Nom du lieu déjà placé à cet endroit.
+    private func taken(_ spot: PermissionCoordinate) -> String? {
+        let zones: [PlaceRules.Zone] = others.map { (p: Place) -> PlaceRules.Zone in return PlaceMapItem(p).zone }
+        return OnboardingFlow.placeAlreadyThere(latitude: spot.latitude, longitude: spot.longitude, among: zones)
     }
 
     private var others: [Place] {

@@ -38,3 +38,7 @@ STATUT : NON COMPILÉ, NON TESTÉ. Écrit sans toolchain Swift. Seule la CI comp
 3. `PermissionRequester.swift` : `let result: PermissionCoordinate? = await withCheckedContinuation { (continuation: CheckedContinuation<PermissionCoordinate?, Never>) in ...`
 4. `OnboardingModulesStep.swift` : `@ViewBuilder private func moduleGroup(...)` avec `let defs` suivi d'un `if` (ViewBuilder avec déclaration locale).
 5. `OnboardingView.swift` : `let position = OnboardingFlow.position(...)` (tuple étiqueté) dans `header`, puis `if let position = position` avec accès `.number` / `.total`.
+
+## Domicile (24 décembre 2026)
+
+Étape `home` entre la localisation et « Tes lieux ? » : « Tu es chez toi ? » avec la position sur une carte si elle est autorisée, sinon « Tu habites où ? » et l'adresse. « Plus tard » passe. La liste propose ensuite « Ajouter mon taf ».

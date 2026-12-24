@@ -67,26 +67,34 @@ final class PremierLancementUITests: XCTestCase {
 
     // MARK: - Tests
 
-    /// Autorisations acceptées, domicile et taf enregistrés sur place quand iOS donne une position.
+    /// Autorisations acceptées, domicile proposé puis enregistré sur place quand iOS donne une position. La fiche du taf s'ouvre depuis la liste.
     func testFullSetupThenHome() {
         // Une fenêtre arrivée en retard, pendant un toucher : sans ça, XCTest la ferme sur « Ne pas autoriser » et le toucher suivant ouvre les Réglages.
         let monitor: NSObjectProtocol = addUIInterruptionMonitor(withDescription: "Autorisations") { (_: XCUIElement) -> Bool in self.acceptSystemAlert() }
         defer { removeUIInterruptionMonitor(monitor) }
         let app: XCUIApplication = start(["-plt.uitest.onboarding"])
         let home: XCUIElement = app.buttons["Aller à l'accueil"]
-        let primary: [String] = ["C'est parti", "Autoriser la localisation", "Passer à « Toujours »", "J'y suis en ce moment",
+        let primary: [String] = ["C'est parti", "Autoriser la localisation", "Passer à « Toujours »", "Oui, c'est ici", "J'y suis en ce moment",
                                  "Autoriser les notifications", "Continuer", "Continuer sans", "Plus tard"]
-        var hasAskedHome: Bool = false
+        let onTheSpot: Set<String> = ["Oui, c'est ici", "J'y suis en ce moment"]
+        var spotTaps: Int = 0
+        var sawHome: Bool = false
+        var hasAskedWork: Bool = false
         for step in 0..<40 {
             if home.exists { break }
             if acceptSystemAlert() { continue }
             var asks: Bool = false
-            let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Domicile'")).firstMatch
-            if !hasAskedHome && app.staticTexts["Tes lieux ?"].exists && row.exists {
-                hasAskedHome = true
-                row.tap()
-            } else if let button = primary.map({ app.buttons[$0] }).first(where: { $0.exists && $0.isEnabled && $0.isHittable }) {
+            if app.staticTexts["Tu es chez toi ?"].exists || app.staticTexts["Tu habites où ?"].exists { sawHome = true }
+            // Sans position du simulateur, « Plus tard » prend le relais.
+            let wanted: [String] = spotTaps < 3 ? primary : primary.filter { !onTheSpot.contains($0) }
+            let work: XCUIElement = app.buttons["Ajouter mon taf"]
+            if !hasAskedWork && app.staticTexts["Tes lieux ?"].exists && work.exists {
+                hasAskedWork = true
                 picture("etape-\(step)")
+                work.tap()
+            } else if let button = wanted.map({ app.buttons[$0] }).first(where: { $0.exists && $0.isEnabled && $0.isHittable }) {
+                picture("etape-\(step)")
+                if onTheSpot.contains(button.label) { spotTaps += 1 }
                 asks = ["Autoriser la localisation", "Autoriser les notifications"].contains(button.label)
                 button.tap()
             }
@@ -94,6 +102,7 @@ final class PremierLancementUITests: XCTestCase {
             if acceptSystemAlert(wait: asks ? 12 : 2) { Thread.sleep(forTimeInterval: 1.5) }
         }
         XCTAssertTrue(home.waitForExistence(timeout: 5), "la configuration n'arrive pas au bout")
+        XCTAssertTrue(sawHome, "le domicile n'est pas proposé")
         picture("pret")
         home.tap()
         checkTabs(app, "apres-config")

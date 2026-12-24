@@ -75,6 +75,8 @@ struct OnboardingView: View {
             OnboardingModulesStep(onContinue: { advance(route) })
         case .location:
             OnboardingLocationStep(permissions: permissions, onContinue: { advance(route) })
+        case .home:
+            OnboardingPlacePage(slot: .home, permissions: permissions, onDone: { advance(route) })
         case .places:
             OnboardingPlacesStep(onOpen: { (slot: OnboardingPlaceSlot) in path = OnboardingFlow.opening(slot, in: path) },
                                  onContinue: { advance(route) })

@@ -5,6 +5,8 @@ enum OnboardingStep: String, CaseIterable, Codable, Hashable {
     case welcome
     case modules
     case location
+    /// Le domicile a son propre écran : c'est souvent là que tu installes l'app.
+    case home
     case places
     case planningName
     case notifications
@@ -42,6 +44,20 @@ enum OnboardingPlaceSlot: String, CaseIterable, Codable, Hashable, Identifiable 
         case .school: return "Tu as cours où ?"
         }
     }
+
+    /// Bouton qui ouvre la fiche.
+    var addTitle: String {
+        switch self {
+        case .home: return "Ajouter mon domicile"
+        case .work: return "Ajouter mon taf"
+        case .school: return "Ajouter mes cours"
+        }
+    }
+
+    /// Question quand la position actuelle n'est pas encore un lieu. On configure rarement l'app au taf.
+    var hereQuestion: String { return self == .home ? "Tu es chez toi ?" : question }
+
+    var hereTitle: String { return self == .home ? "Oui, c'est ici" : "J'y suis en ce moment" }
 
     /// Nom donné quand l'adresse n'en a pas.
     var defaultName: String {
@@ -258,6 +274,21 @@ enum OnboardingFlow {
     }
 
     // MARK: Lieux
+
+    /// Lieux qui manquent. Le taf est toujours utile ; les cours seulement avec une fonction de cours. `hidden` : masqués à la main.
+    static func missingPlaces(known: Set<OnboardingPlaceSlot>, enabledModules: Set<String>,
+                              hidden: Set<OnboardingPlaceSlot> = []) -> [OnboardingPlaceSlot] {
+        let studies: Bool = !enabledModules.isDisjoint(with: studyModuleIDs + ["school_timetable"])
+        return OnboardingPlaceSlot.allCases.filter { (slot: OnboardingPlaceSlot) -> Bool in
+            return !known.contains(slot) && !hidden.contains(slot) && (slot != .school || studies)
+        }
+    }
+
+    /// Lieu proposé par le gros bouton de la liste. `homeWasAsked` : le domicile vient d'avoir son écran.
+    static func proposedPlace(known: Set<OnboardingPlaceSlot>, homeWasAsked: Bool) -> OnboardingPlaceSlot? {
+        if !homeWasAsked && !known.contains(.home) { return .home }
+        return known.contains(.work) || known.contains(.school) ? nil : .work
+    }
 
     /// En dessous, deux lieux sont au même endroit.
     static let samePlaceMeters: Double = 40

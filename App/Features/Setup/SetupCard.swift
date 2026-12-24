@@ -278,7 +278,7 @@ struct SetupReader<Content: View>: View {
 }
 
 /// Une étape de l'onboarding, en feuille.
-private struct SetupStepSheet<Content: View>: View {
+struct SetupStepSheet<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
     private let content: Content
 
@@ -304,7 +304,8 @@ private struct SetupPlacesSheet: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            OnboardingPlacesStep(onOpen: { (slot: OnboardingPlaceSlot) in if path.isEmpty { path = [slot] } }, onContinue: onDone)
+            OnboardingPlacesStep(homeWasAsked: false, onOpen: { (slot: OnboardingPlaceSlot) in if path.isEmpty { path = [slot] } },
+                                 onContinue: onDone)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }

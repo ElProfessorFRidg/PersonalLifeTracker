@@ -14,6 +14,8 @@ final class LocationOnce: NSObject, ObservableObject, CLLocationManagerDelegate 
     }
 
     @Published private(set) var state: State = .idle
+    /// Dernière position lue, avec sa précision et son heure.
+    private(set) var fix: PlaceFix? = nil
 
     private let manager: CLLocationManager = CLLocationManager()
 
@@ -32,6 +34,12 @@ final class LocationOnce: NSObject, ObservableObject, CLLocationManagerDelegate 
     /// Vrai tant qu'iOS n'a jamais posé la question : demander la position ouvrirait sa fenêtre.
     static func isUnasked() -> Bool {
         return CLLocationManager().authorizationStatus == .notDetermined
+    }
+
+    /// Vrai si la position peut être lue sans rien demander.
+    static func isAllowed() -> Bool {
+        let status: CLAuthorizationStatus = CLLocationManager().authorizationStatus
+        return status == .authorizedWhenInUse || status == .authorizedAlways
     }
 
     /// Lance une demande de position unique.
@@ -64,7 +72,9 @@ final class LocationOnce: NSObject, ObservableObject, CLLocationManagerDelegate 
         guard let last = locations.last else { return }
         let lat: Double = last.coordinate.latitude
         let lon: Double = last.coordinate.longitude
+        let read: PlaceFix = PlaceFix(latitude: lat, longitude: lon, accuracy: last.horizontalAccuracy, speed: last.speed, date: last.timestamp)
         Task { @MainActor in
+            self.fix = read
             self.state = .located(latitude: lat, longitude: lon)
         }
     }

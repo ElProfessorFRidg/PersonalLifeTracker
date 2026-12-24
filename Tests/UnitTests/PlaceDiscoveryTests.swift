@@ -336,7 +336,7 @@ final class PlaceDiscoveryTests: XCTestCase {
         let arrival = now.addingTimeInterval(-5 * 3600)
         discovery.recordVisit(latitude: 48.85, longitude: 2.35, accuracy: 20,
                               arrival: arrival, departure: .distantFuture, now: now)
-        XCTAssertTrue(discovery.hasRecentArrivalAwaitingDeparture(now: now))
+        XCTAssertEqual(discovery.arrivalInProgress(now: now)?.date, arrival)
         discovery.recordVisit(latitude: 48.8505, longitude: 2.35, accuracy: 150,
                               arrival: arrival.addingTimeInterval(20 * 60), departure: now, now: now)
         XCTAssertTrue(discovery.candidates.isEmpty)
@@ -345,7 +345,7 @@ final class PlaceDiscoveryTests: XCTestCase {
         let candidate = try XCTUnwrap(discovery.suggestions(excluding: [], now: now).first)
         XCTAssertEqual(candidate.latitude, 48.85)
         XCTAssertEqual(discovery.observations(for: candidate, now: now).map(\.duration), [5 * 3600])
-        XCTAssertFalse(discovery.hasRecentArrivalAwaitingDeparture(now: now))
+        XCTAssertNil(discovery.arrivalInProgress(now: now))
     }
 
     @MainActor
@@ -371,4 +371,67 @@ final class PlaceDiscoveryTests: XCTestCase {
         XCTAssertEqual(try container.mainContext.fetch(FetchDescriptor<Place>()).map(\.name), ["Chez moi"])
     }
 
+    // MARK: Là où tu es
+
+    private func here(latitude: Double = 48.85, accuracy: Double = 12) -> PlaceHere {
+        return PlaceHere(latitude: latitude, longitude: 2.35, accuracy: accuracy, since: nil, isSeenNow: true)
+    }
+
+    /// Un toucher suffit : le lieu est créé, avec la zone habituelle, et n'est plus proposé. « Autre » puis « Fermer » ne laisse rien.
+    @MainActor
+    func testPlaceWhereYouAreIsAddedInOneTapAndLeavesNothingWhenClosed() throws {
+        let (defaults, name) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let container = try AppModelContainer.make(inMemory: true)
+        let discovery = PlaceDiscovery(container: container, defaults: defaults)
+        let opened: DiscoveredPlace = discovery.stop(at: here(latitude: 48.86))
+        XCTAssertTrue(discovery.reading(places: []).plan.suggestions.isEmpty)
+        XCTAssertTrue(try container.mainContext.fetch(FetchDescriptor<Place>()).isEmpty)
+
+        let stop: DiscoveredPlace = discovery.stop(at: here())
+        XCTAssertEqual(discovery.candidates.map(\.id), [stop.id])
+        XCTAssertNotEqual(stop.id, opened.id)
+        XCTAssertEqual(discovery.stop(at: here(latitude: 48.8501)).id, stop.id)
+        XCTAssertTrue(discovery.confirm(stop, type: .domicile, name: ""))
+        let places = try container.mainContext.fetch(FetchDescriptor<Place>())
+        XCTAssertEqual(places.map(\.name), ["Domicile"])
+        XCTAssertEqual(places.first?.radius, PlaceRules.defaultRadius)
+        XCTAssertEqual(discovery.kindStore.memory.lessons.count, 1)
+        let zones: [PlaceSnapshot] = places.map { (p: Place) -> PlaceSnapshot in return p.snapshot }
+        XCTAssertEqual(PlaceHereRules.spot(here(), places: zones, suggestions: [], stops: discovery.candidates), .saved)
+    }
+
+    @MainActor
+    func testIgnoringWhereYouAreCanBeUndone() throws {
+        let (defaults, name) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let container = try AppModelContainer.make(inMemory: true)
+        let discovery = PlaceDiscovery(container: container, defaults: defaults)
+        let stop: DiscoveredPlace = discovery.stop(at: here())
+        discovery.dismissSuggestion(stop)
+        XCTAssertEqual(PlaceHereRules.spot(here(), places: [], suggestions: [], stops: discovery.candidates), .ignored)
+        XCTAssertTrue(discovery.kindStore.memory.lessons.isEmpty)
+        discovery.restore(stop, previousLesson: nil)
+        XCTAssertEqual(PlaceHereRules.spot(here(), places: [], suggestions: [], stops: discovery.candidates), .new)
+        discovery.dismissSuggestion(stop)
+        discovery.restoreSuggestions()
+        XCTAssertEqual(PlaceHereRules.spot(here(), places: [], suggestions: [], stops: discovery.candidates), .new)
+    }
+
+    /// Un arrêt plus récent est déjà fini : l'arrivée d'avant ne dit plus où tu es.
+    @MainActor
+    func testArrivalInProgressEndsWhenALaterStopIsOver() throws {
+        let (defaults, name) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let container = try AppModelContainer.make(inMemory: true)
+        let discovery = PlaceDiscovery(container: container, defaults: defaults)
+        let first = now.addingTimeInterval(-6 * 3600)
+        discovery.recordVisit(latitude: 48.85, longitude: 2.35, accuracy: 20, arrival: first, departure: .distantFuture, now: now)
+        XCTAssertEqual(discovery.arrivalInProgress(now: now), PlaceArrival(latitude: 48.85, longitude: 2.35, accuracy: 20, date: first))
+        XCTAssertNil(discovery.arrivalInProgress(now: first.addingTimeInterval(25 * 3600)))
+        let second = now.addingTimeInterval(-3 * 3600)
+        discovery.recordVisit(latitude: 48.86, longitude: 2.35, accuracy: 20, arrival: second,
+                              departure: second.addingTimeInterval(3600), now: now)
+        XCTAssertNil(discovery.arrivalInProgress(now: now))
+    }
 }

@@ -377,7 +377,7 @@ private struct AccueilPendingList: View {
                 }
                 if placeCount > 0 {
                     PLTRow(symbol: "mappin.and.ellipse", tone: .neutral,
-                           title: DonneesText.plural(placeCount, "lieu à vérifier", "lieux à vérifier"),
+                           title: DonneesText.plural(placeCount, "lieu à ajouter", "lieux à ajouter"),
                            showsChevron: true, showsSeparator: false, action: onReviewPlaces)
                 }
             }

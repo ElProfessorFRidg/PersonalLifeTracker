@@ -8,7 +8,9 @@ struct LieuAjoutView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
+    @Environment(GeofenceService.self) private var geofence: GeofenceService?
     @Query(sort: \Place.name) private var places: [Place]
+    @Query private var contracts: [Contract]
 
     @State private var center: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: 48.8566, longitude: 2.3522)
     @State private var radius: Double = PlaceRules.defaultRadius
@@ -19,17 +21,34 @@ struct LieuAjoutView: View {
     @State private var alsoWorksHere: Bool = false
     @State private var showsIssue: Bool = false
     @State private var saveFailed: Bool = false
+    @State private var foundName: String?
+    /// Arrêts déjà repérés, lus une fois à l'ouverture.
+    @State private var detected: [PlaceProposal] = []
+    @State private var selectedStop: DiscoveredPlace?
 
-    private let locateOnOpen: Bool
+    private let initialType: PlaceType?
+    private static let maxDetected: Int = 3
 
-    init(locateOnOpen: Bool = false, initialType: PlaceType? = nil) {
-        self.locateOnOpen = locateOnOpen
+    init(initialType: PlaceType? = nil) {
+        self.initialType = initialType
         _type = State(initialValue: initialType)
+    }
+
+    /// En grisé dans le champ : c'est le nom gardé si tu n'écris rien.
+    private var suggestedName: String? {
+        return PlaceViewRules.suggestedName(found: foundName, address: address, type: type, existingNames: places.map { $0.name })
+    }
+
+    private var finalName: String {
+        let typed: String = PlaceRules.cleanedName(name)
+        return typed.isEmpty ? (suggestedName ?? "") : typed
     }
 
     /// Premier point manquant, revérifié à chaque frappe.
     private var issue: PlaceViewRules.DraftIssue? {
-        return PlaceViewRules.draftIssue(positionChosen: positionChosen, name: name,
+        // Sans type ni nom, c'est le type qui manque : le nom en découle.
+        if positionChosen && type == nil && finalName.isEmpty { return .type }
+        return PlaceViewRules.draftIssue(positionChosen: positionChosen, name: finalName,
                                          existingNames: places.map { $0.name }, hasType: type != nil)
     }
 
@@ -45,14 +64,15 @@ struct LieuAjoutView: View {
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Nouveau lieu") {
+                if !detected.isEmpty { detectedSection }
                 PlacePositionEditor(center: $center, radius: $radius, address: $address, positionChosen: $positionChosen,
-                                    others: places.map { PlaceMapItem($0) }, tone: type?.tone ?? .accent,
-                                    startsAtUser: true, asksPermission: locateOnOpen)
-                PLTTextField("Nom du lieu", text: $name)
+                                    foundName: $foundName, others: places.map { PlaceMapItem($0) }, tone: type?.tone ?? .accent,
+                                    startsAtUser: true)
+                typeSection
+                PLTTextField(suggestedName ?? "Nom du lieu", text: $name)
                     .textInputAutocapitalization(.sentences)
                     .textFieldStyle(.plt)
                     .accessibilityLabel("Nom du lieu")
-                typeSection
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { bar }
             .toolbar {
@@ -62,6 +82,44 @@ struct LieuAjoutView: View {
             }
         }
         .interactiveDismissDisabled(hasDraft)
+        .onAppear { readDetected() }
+        .sheet(item: $selectedStop, onDismiss: { readDetected() }) { (stop: DiscoveredPlace) in
+            if let discovery = geofence?.discovery {
+                DiscoveredPlaceCard(candidate: stop, discovery: discovery, contractPlaceUIDs: contractPlaceUIDs,
+                                    initialType: initialType, onSaved: { dismiss() })
+            }
+        }
+    }
+
+    // MARK: Lieux repérés
+
+    private var contractPlaceUIDs: Set<UUID> {
+        return Set(contracts.flatMap { (c: Contract) -> [UUID] in return c.placeUIDs })
+    }
+
+    private var detectedSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Lieux repérés")
+            PLTListGroup {
+                ForEach(detected) { (proposal: PlaceProposal) in
+                    PLTRow(symbol: proposal.guess?.type.symbolName ?? "mappin", tone: proposal.guess?.type.tone ?? .neutral,
+                           title: proposal.title, subtitle: proposal.facts.first, showsChevron: true,
+                           showsSeparator: proposal.id != detected.last?.id, action: { selectedStop = proposal.stop })
+                }
+            }
+        }
+    }
+
+    /// Le type demandé d'abord : « Ajouter un lieu de taf » montre le taf repéré en premier.
+    private func readDetected() {
+        guard let discovery = geofence?.discovery else { return }
+        let now: Date = Date()
+        let reading: PlaceReading = discovery.reading(places: places, contractPlaceUIDs: contractPlaceUIDs, now: now)
+        let stops: [DiscoveredPlace] = reading.plan.suggestions.map { (i: PlaceSuggestionItem) -> DiscoveredPlace in return i.suggestion }
+        let all: [PlaceProposal] = PlaceProposalRules.proposals(suggestions: stops, decisions: reading.decisions, here: nil, spot: nil, hint: nil,
+                                                                missing: [initialType].compactMap { (t: PlaceType?) -> PlaceType? in return t },
+                                                                now: now, calendar: Calendar.current)
+        detected = Array(all.prefix(LieuAjoutView.maxDetected))
     }
 
     private var bar: some View {
@@ -114,7 +172,7 @@ struct LieuAjoutView: View {
             saveFailed = true
             return
         }
-        let place = Place(name: PlaceRules.cleanedName(name),
+        let place = Place(name: finalName,
                           type: type,
                           latitude: center.latitude,
                           longitude: center.longitude,

@@ -6,6 +6,9 @@ struct DiscoveredPlaceCard: View {
     let candidate: DiscoveredPlace
     let discovery: PlaceDiscovery
     var contractPlaceUIDs: Set<UUID> = []
+    /// Type demandé par l'écran d'avant, choisi d'avance.
+    var initialType: PlaceType? = nil
+    var onSaved: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -36,7 +39,7 @@ struct DiscoveredPlaceCard: View {
             locationSection(current)
             identificationSection(decision, venueType: current.context?.category, current: current)
             typeSection
-            visitSection(current)
+            if !current.arrivals.isEmpty { visitSection(current) }
             if saveFailed {
                 PLTBanner(kind: .error, title: "Lieu non enregistré",
                           message: discovery.confirmationError ?? "Vérifie le nom et réessaie.")
@@ -49,9 +52,8 @@ struct DiscoveredPlaceCard: View {
             .frame(maxWidth: .infinity)
         }
         .onAppear {
-            if type == nil, decision.verdict == .confident, let guess = decision.leaning {
-                type = guess
-            }
+            guard type == nil else { return }
+            type = initialType ?? (decision.verdict == .confident ? decision.leaning : nil)
         }
         .task(id: lookupAttempt) {
             lookupResult = nil
@@ -247,6 +249,7 @@ struct DiscoveredPlaceCard: View {
         if PlaceFixActions.confirm(current, type: type, name: name, alsoWorksHere: alsoWorksHere, context: context,
                                    undo: undoCenter, geofence: geofence, discovery: discovery) {
             dismiss()
+            onSaved?()
         } else {
             saveFailed = true
         }

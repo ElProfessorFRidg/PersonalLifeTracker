@@ -57,7 +57,7 @@ struct SchoolTimetableView: View {
             NavigationLink("Calendrier de l'iPhone") { CalendarPlanningView() }
                 .buttonStyle(.pltSecondary)
         }
-        .sheet(isPresented: $addsSchool) { LieuAjoutView(locateOnOpen: false, initialType: .cours) }
+        .sheet(isPresented: $addsSchool) { LieuAjoutView(initialType: .cours) }
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [UTType(filenameExtension: "ics") ?? UTType.data]) { result in
             importICS(result)
         }

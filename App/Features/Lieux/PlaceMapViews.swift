@@ -53,6 +53,30 @@ struct PlacesOverviewMap: View {
     }
 }
 
+/// Un endroit en aperçu, sans geste : les rues et les commerces autour suffisent à le reconnaître.
+struct PlaceSpotMap: View {
+    @Environment(\.palette) private var palette
+    let latitude: Double
+    let longitude: Double
+    var type: PlaceType? = nil
+
+    var body: some View {
+        let spot: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        let region: MKCoordinateRegion = MKCoordinateRegion(center: spot, latitudinalMeters: 260, longitudinalMeters: 260)
+        let title: String = ""
+        return Map(position: .constant(MapCameraPosition.region(region)), interactionModes: []) {
+            Marker(title, systemImage: type?.symbolName ?? "mappin", coordinate: spot)
+                .tint(type?.tone.color(palette) ?? palette.accent)
+        }
+        .frame(height: 140)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .allowsHitTesting(false)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Carte de l'endroit")
+    }
+}
+
 /// Position d'un lieu : la carte glisse sous une épingle fixe, recherche d'adresse, rayon en direct.
 struct PlacePositionEditor: View {
     @Environment(\.palette) private var palette
@@ -69,23 +93,24 @@ struct PlacePositionEditor: View {
     @Binding private var radius: Double
     @Binding private var address: String
     @Binding private var positionChosen: Bool
+    /// Nom du commerce ou de l'école choisi dans la recherche.
+    @Binding private var foundName: String?
     private let others: [PlaceMapItem]
     private let tone: PLTTone
     private let startsAtUser: Bool
-    private let asksPermission: Bool
 
-    /// `startsAtUser` : centre sur la position si elle est déjà autorisée. `asksPermission` : la demande dès l'ouverture.
+    /// `startsAtUser` : centre sur la position si elle est déjà autorisée.
     init(center: Binding<CLLocationCoordinate2D>, radius: Binding<Double>, address: Binding<String>, positionChosen: Binding<Bool>,
-         others: [PlaceMapItem], tone: PLTTone, startsAtUser: Bool, asksPermission: Bool) {
+         foundName: Binding<String?> = .constant(nil), others: [PlaceMapItem], tone: PLTTone, startsAtUser: Bool) {
         _center = center
         _radius = radius
         _address = address
         _positionChosen = positionChosen
+        _foundName = foundName
         _camera = State(initialValue: PlacePositionEditor.camera(at: center.wrappedValue))
         self.others = others
         self.tone = tone
         self.startsAtUser = startsAtUser
-        self.asksPermission = asksPermission
     }
 
     private static func camera(at coordinate: CLLocationCoordinate2D) -> MapCameraPosition {
@@ -113,6 +138,7 @@ struct PlacePositionEditor: View {
         .task { locateOnOpen() }
         .onChange(of: locator.state) { (_: LocationOnce.State, state: LocationOnce.State) in
             if case .located(let latitude, let longitude) = state {
+                foundName = nil
                 move(to: CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
             }
         }
@@ -143,6 +169,7 @@ struct PlacePositionEditor: View {
                 guard camera.positionedByUser else { return }
                 center = mapContext.region.center
                 if !positionChosen { positionChosen = true }
+                if foundName != nil { foundName = nil }
             }
             .accessibilityLabel("Carte, épingle au centre, zone de \(Int(radius.rounded())) mètres")
             // Épingle fixe : sa pointe est au centre de la carte.
@@ -179,9 +206,7 @@ struct PlacePositionEditor: View {
 
     private func locateOnOpen() {
         guard case .idle = locator.state else { return }
-        let status: CLAuthorizationStatus = CLLocationManager().authorizationStatus
-        let allowed: Bool = status == .authorizedWhenInUse || status == .authorizedAlways
-        if (asksPermission || startsAtUser) && allowed {
+        if startsAtUser && LocationOnce.isAllowed() {
             locator.request()
         } else if !positionChosen, let near = others.first {
             // Sans position, la carte s'ouvre près d'un lieu déjà connu.
@@ -268,6 +293,7 @@ struct PlacePositionEditor: View {
 
     private func choose(_ hit: PlaceAddressHit) {
         address = hit.detail ?? hit.name
+        foundName = hit.name
         hits = []
         move(to: CLLocationCoordinate2D(latitude: hit.latitude, longitude: hit.longitude))
     }

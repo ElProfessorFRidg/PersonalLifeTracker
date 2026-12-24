@@ -14,6 +14,8 @@ struct PlaceReading {
     var problems: [PlaceAuditProblem] = []
     /// Lieux enregistrés : « 4 créneaux sur 5 correspondent », « 21 nuits ».
     var facts: [UUID: String] = [:]
+    /// Type que l'heure laisse penser pour l'endroit où tu es.
+    var hint: PlaceType? = nil
 }
 
 @MainActor
@@ -224,7 +226,9 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     /// Suggestions, avis, points à vérifier et preuves, lus en une fois.
     func reading(places: [Place], contractPlaceUIDs: Set<UUID> = [], now: Date = Date()) -> PlaceReading {
         let isActive: Bool = ModuleStore.isActive("place_discovery", in: defaults)
-        let input: ReadingInput = ReadingInput(candidates: isActive ? candidates : [], places: snapshots(of: places), schedule: schedule(now: now),
+        // Un arrêt ouvert depuis « là où tu es » sans être ajouté n'a aucun passage : il ne compte pas.
+        let seen: [DiscoveredPlace] = candidates.filter { (c: DiscoveredPlace) -> Bool in return c.dismissed || !c.arrivals.isEmpty }
+        let input: ReadingInput = ReadingInput(candidates: isActive ? seen : [], places: snapshots(of: places), schedule: schedule(now: now),
                                                memory: kindStore.memory, contracts: contractPlaceUIDs,
                                                quarter: Int(now.timeIntervalSinceReferenceDate / 900))
         if input == lastInput { return lastReading }
@@ -247,6 +251,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         let isSure: (DiscoveredPlace) -> Bool = { (c: DiscoveredPlace) -> Bool in return decision(c).isProven }
 
         var result: PlaceReading = PlaceReading()
+        result.hint = PlaceHereRules.guess(schedule: input.schedule, now: now, calendar: calendar)
         result.plan = PlaceSuggestionMerge.plan(candidates: input.candidates, places: input.places, now: now, calendar: calendar,
                                                 learnedDistance: input.memory.learnedMergeDistance, leaning: leaning, isSure: isSure)
         let presence: [UUID: PlaceIdentityOther] = PlaceIdentityRules.presence(candidates: input.candidates, places: input.places,
@@ -343,7 +348,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
                                                                                 schedule: schedule(now: now))
         kindStore.recordRefusal(key: Self.lessonKey(suggestion), latitude: suggestion.latitude,
                                 longitude: suggestion.longitude, suggested: decision.leaning,
-                                patternKey: decision.patternKey, now: now)
+                                patternKey: Self.lessonPattern(suggestion, decision), now: now)
     }
 
     /// Annule un refus ou une confirmation : les arrêts reviennent, la réponse n'apprend plus rien.
@@ -356,6 +361,11 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
 
     static func lessonKey(_ suggestion: DiscoveredPlace) -> String {
         return "suggestion-" + suggestion.id.uuidString
+    }
+
+    /// Sans passage, il n'y a pas d'horaires : la réponse ne dit rien des autres lieux.
+    private static func lessonPattern(_ suggestion: DiscoveredPlace, _ decision: PlaceKindDecision) -> String? {
+        return suggestion.arrivals.isEmpty ? nil : decision.patternKey
     }
 
     /// Marque des arrêts comme traités sans rien apprendre (lieu agrandi, couvert).
@@ -404,19 +414,35 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         return removed
     }
 
-    func hasRecentArrivalAwaitingDeparture(now: Date = Date()) -> Bool {
-        pending.contains { visit in
-            let elapsed = now.timeIntervalSince(visit.arrival)
-            return (0...86400).contains(elapsed)
+    /// Dernière arrivée sans départ. Nil si un arrêt commencé plus tard est déjà fini : tu es reparti.
+    func arrivalInProgress(now: Date = Date()) -> PlaceArrival? {
+        let recent: [PendingPlaceVisit] = pending.filter { (v: PendingPlaceVisit) -> Bool in
+            let age: TimeInterval = now.timeIntervalSince(v.arrival)
+            return age >= 0 && age <= PlaceHereRules.arrivalMaxAge
         }
+        guard let last = recent.max(by: { (a: PendingPlaceVisit, b: PendingPlaceVisit) -> Bool in return a.arrival < b.arrival }) else { return nil }
+        let isLater: (PlaceVisitObservation) -> Bool = { (v: PlaceVisitObservation) -> Bool in return v.arrival > last.arrival }
+        let hasLeft: Bool = candidates.contains(where: { (c: DiscoveredPlace) -> Bool in return (c.visits ?? []).contains(where: isLater) })
+            || known.visits.values.contains(where: { (list: [PlaceVisitObservation]) -> Bool in return list.contains(where: isLater) })
+        if hasLeft { return nil }
+        return PlaceArrival(latitude: last.latitude, longitude: last.longitude, accuracy: last.accuracy, date: last.arrival)
+    }
+
+    /// Arrêt de l'endroit où tu es, pour l'ajouter ou l'ignorer comme une suggestion.
+    /// Au toucher, ou pour chercher son nom dans Plans si la recherche automatique est activée.
+    /// Sans passage noté, il disparaît tout seul si tu n'en fais rien.
+    func stop(at here: PlaceHere) -> DiscoveredPlace {
+        let active: [DiscoveredPlace] = candidates.filter { (c: DiscoveredPlace) -> Bool in return !c.dismissed }
+        if let known = PlaceHereRules.nearest(here, in: active) { return known }
+        let made: DiscoveredPlace = DiscoveredPlace(latitude: here.latitude, longitude: here.longitude)
+        candidates.removeAll { (c: DiscoveredPlace) -> Bool in return !c.dismissed && c.arrivals.isEmpty }
+        candidates.append(made)
+        persist()
+        return made
     }
 
     func observations(for candidate: DiscoveredPlace, now: Date = Date()) -> [PlaceVisitObservation] {
         PlaceDiscoveryRules.observations(candidate, now: now)
-    }
-
-    func visitCount(for candidate: DiscoveredPlace) -> Int {
-        PlaceDiscoveryRules.freshArrivals(candidate, now: Date()).count
     }
 
     func recommendation(for candidate: DiscoveredPlace) -> PlaceRecommendation? {
@@ -472,7 +498,8 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         }
         let merged: DiscoveredPlace = current(candidate)
         let memberIDs: [UUID] = candidate.mergedIDs ?? [candidate.id]
-        let radius: Double = suggestedRadius(for: candidate)
+        // Sans passage, une seule lecture de la position : la zone garde sa marge habituelle.
+        let radius: Double = merged.arrivals.isEmpty ? PlaceRules.defaultRadius : suggestedRadius(for: candidate)
         let context = container.mainContext
         do {
             let places = try context.fetch(FetchDescriptor<Place>())
@@ -514,7 +541,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             confirmedPlaceUID = place.uid
             kindStore.recordChoice(key: Self.lessonKey(candidate), latitude: merged.latitude,
                                    longitude: merged.longitude, chosen: type, suggested: decision.leaning,
-                                   patternKey: decision.patternKey, now: now)
+                                   patternKey: Self.lessonPattern(merged, decision), now: now)
             markHandled(memberIDs)
             return true
         } catch {

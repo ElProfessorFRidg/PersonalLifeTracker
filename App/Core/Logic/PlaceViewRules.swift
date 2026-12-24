@@ -40,6 +40,14 @@ enum PlaceViewRules {
         return clean
     }
 
+    /// Nom d'un nouveau lieu quand tu n'écris rien : le commerce ou l'école choisi dans la recherche, sinon le type.
+    static func suggestedName(found: String?, address: String, type: PlaceType?, existingNames: [String]) -> String? {
+        let place: String = PlaceRules.cleanedName(found ?? "")
+        let isStreet: Bool = place.isEmpty || PlaceRules.comparisonKey(address).hasPrefix(PlaceRules.comparisonKey(place))
+        guard let base = isStreet || type == .domicile ? type?.title : place else { return nil }
+        return PlaceIdentityRules.freeName(base, address: address, existing: existingNames)
+    }
+
     enum DraftIssue: Equatable {
         case position
         case name(PlaceRules.NameIssue)

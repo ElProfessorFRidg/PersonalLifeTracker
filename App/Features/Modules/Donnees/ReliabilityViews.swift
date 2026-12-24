@@ -70,7 +70,7 @@ struct ReliabilityCenterView: View {
             if phase == .active { capability.refresh() }
         }
         .sheet(isPresented: $showsAddPlace) {
-            LieuAjoutView(locateOnOpen: false, initialType: .taf)
+            LieuAjoutView(initialType: .taf)
         }
     }
 

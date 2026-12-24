@@ -24,14 +24,14 @@ final class OnboardingFlowTests: XCTestCase {
 
     // MARK: Étapes
 
-    func testAllSevenStepsWhenPlanningModuleIsOn() {
+    func testAllEightStepsWhenPlanningModuleIsOn() {
         let steps = OnboardingFlow.steps(enabledModules: withPlanning)
-        XCTAssertEqual(steps, [.welcome, .modules, .location, .places, .planningName, .notifications, .ready])
+        XCTAssertEqual(steps, [.welcome, .modules, .location, .home, .places, .planningName, .notifications, .ready])
     }
 
     func testPlanningNameIsSkippedWhenPlanningModuleIsOff() {
         let steps = OnboardingFlow.steps(enabledModules: withoutPlanning)
-        XCTAssertEqual(steps, [.welcome, .modules, .location, .places, .notifications, .ready])
+        XCTAssertEqual(steps, [.welcome, .modules, .location, .home, .places, .notifications, .ready])
     }
 
     func testNextSkipsPlanningNameWhenOff() {
@@ -57,7 +57,7 @@ final class OnboardingFlowTests: XCTestCase {
             seen.append(top.step)
             path.removeLast()
         }
-        XCTAssertEqual(seen, [.ready, .notifications, .planningName, .places, .location, .modules])
+        XCTAssertEqual(seen, [.ready, .notifications, .planningName, .places, .home, .location, .modules])
     }
 
     func testBackSkipsPlanningNameWhenOff() {
@@ -109,7 +109,7 @@ final class OnboardingFlowTests: XCTestCase {
         let detour: [OnboardingRoute] = OnboardingFlow.detour(recap, to: .modules)
         XCTAssertEqual(OnboardingFlow.settled(detour, enabledModules: withoutPlanning), detour)
         let back: [OnboardingRoute] = OnboardingFlow.settled(recap, enabledModules: withoutPlanning)
-        XCTAssertEqual(back.map { $0.step }, [.modules, .location, .places, .notifications, .ready])
+        XCTAssertEqual(back.map { $0.step }, [.modules, .location, .home, .places, .notifications, .ready])
         XCTAssertEqual(OnboardingFlow.advancing(detour, from: detour.last ?? .start, enabledModules: withoutPlanning), back)
     }
 
@@ -214,25 +214,49 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertNil(OnboardingFlow.placeAlreadyThere(latitude: 10.01, longitude: 10, among: [home]))
     }
 
-    // MARK: Progression
-
-    func testPositionWithSevenSteps() {
-        let p = OnboardingFlow.position(of: .location, enabledModules: withPlanning)
-        XCTAssertEqual(p?.number, 3)
-        XCTAssertEqual(p?.total, 7)
+    /// Le domicile est demandé juste après la localisation, avant la liste. Une pile enregistrée par l'ancienne version reste lisible.
+    func testHomeComesRightAfterLocationAndCanBeSkipped() {
+        let home: [OnboardingRoute] = walk(to: .home, enabled: withPlanning)
+        XCTAssertEqual(home.map { $0.step }, [.modules, .location, .home])
+        XCTAssertEqual(OnboardingFlow.advancing(home, from: home.last ?? .start, enabledModules: withPlanning).last?.step, .places)
+        let old: Data = Data("[{\"step\":\"modules\",\"isDetour\":false},{\"step\":\"places\",\"isDetour\":false,\"place\":\"home\"}]".utf8)
+        XCTAssertEqual(OnboardingFlow.restored(from: old), [OnboardingRoute(step: .modules), OnboardingRoute(step: .places, place: .home)])
     }
 
-    func testPositionWithSixSteps() {
+    func testMissingPlacesFollowYourFunctionsAndWhatYouHid() {
+        XCTAssertEqual(OnboardingFlow.missingPlaces(known: [], enabledModules: ["school_calendar"]), [.home, .work, .school])
+        XCTAssertEqual(OnboardingFlow.missingPlaces(known: [], enabledModules: ["employment"]), [.home, .work])
+        XCTAssertEqual(OnboardingFlow.missingPlaces(known: [.work], enabledModules: ["school_timetable"], hidden: [.school]), [.home])
+        XCTAssertEqual(OnboardingFlow.missingPlaces(known: Set(OnboardingPlaceSlot.allCases), enabledModules: ["school_calendar"]), [])
+    }
+
+    func testListProposesWorkOnceHomeWasAsked() {
+        XCTAssertEqual(OnboardingFlow.proposedPlace(known: [], homeWasAsked: true), .work)
+        XCTAssertEqual(OnboardingFlow.proposedPlace(known: [.home], homeWasAsked: true), .work)
+        XCTAssertNil(OnboardingFlow.proposedPlace(known: [.school], homeWasAsked: true))
+        XCTAssertNil(OnboardingFlow.proposedPlace(known: [.home, .work], homeWasAsked: false))
+        XCTAssertEqual(OnboardingFlow.proposedPlace(known: [.work], homeWasAsked: false), .home)
+    }
+
+    // MARK: Progression
+
+    func testPositionWithEightSteps() {
+        let p = OnboardingFlow.position(of: .location, enabledModules: withPlanning)
+        XCTAssertEqual(p?.number, 3)
+        XCTAssertEqual(p?.total, 8)
+    }
+
+    func testPositionWithSevenSteps() {
         let p = OnboardingFlow.position(of: .ready, enabledModules: withoutPlanning)
-        XCTAssertEqual(p?.number, 6)
-        XCTAssertEqual(p?.total, 6)
+        XCTAssertEqual(p?.number, 7)
+        XCTAssertEqual(p?.total, 7)
         XCTAssertNil(OnboardingFlow.position(of: .planningName, enabledModules: withoutPlanning))
     }
 
     func testProgressFractions() {
-        XCTAssertEqual(OnboardingFlow.progress(of: .welcome, enabledModules: withPlanning), 1.0 / 7.0, accuracy: 0.0001)
+        XCTAssertEqual(OnboardingFlow.progress(of: .welcome, enabledModules: withPlanning), 1.0 / 8.0, accuracy: 0.0001)
         XCTAssertEqual(OnboardingFlow.progress(of: .ready, enabledModules: withPlanning), 1.0, accuracy: 0.0001)
-        XCTAssertEqual(OnboardingFlow.progress(of: .modules, enabledModules: withoutPlanning), 2.0 / 6.0, accuracy: 0.0001)
+        XCTAssertEqual(OnboardingFlow.progress(of: .modules, enabledModules: withoutPlanning), 2.0 / 7.0, accuracy: 0.0001)
         XCTAssertEqual(OnboardingFlow.progress(of: .planningName, enabledModules: withoutPlanning), 0, accuracy: 0.0001)
     }
 

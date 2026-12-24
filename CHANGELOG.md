@@ -12,6 +12,9 @@
 - Planning : une semaine vide se remplit d'après ton rythme (« Remplir en semaine B »), une seule ou les quatre prochaines, même avec un férié ou des cours dedans, au bon lieu et sans toucher aux congés ni aux jours bloqués. La lettre s'affiche à côté du titre quand tes semaines alternent.
 - Importer un planning : coller un message est toujours proposé.
 - Mon contrat, Planning et Stats : ta première semaine de taf compte dès que les heures du contrat y sont faites, même commencée en milieu de semaine. Elle entre dans la moyenne, les heures en plus et les dépassements.
+- Lieux : l'onglet propose lui-même quoi ajouter. L'endroit où tu es vient en premier s'il est inconnu (« Tu y es depuis 14:28 »), puis les lieux repérés, avec la carte, l'adresse si elle est connue, les jours et les heures où tu y passes. Un toucher suffit : « Oui, l'ajouter », un autre type, ou « Ignorer ».
+- Lieux : domicile, taf ou cours manquants sont proposés, masquables. Le « + » devient un bouton « Ajouter », et sa fiche montre d'abord les lieux repérés. Le nom est facultatif.
+- Premier lancement : le domicile a sa propre étape juste après la localisation (« Tu es chez toi ? » avec la carte, sinon ton adresse), « Plus tard » possible.
 - Notifications : plus de maximum par jour, tu reçois tout. La nuit, tes arrivées et tes départs arrivent sans son au lieu d'être perdus. L'écran liste toutes les fonctions qui rappellent, à couper une par une. L'app ne demande plus si elle doit couper un rappel resté sans réponse.
 - « Mode économie d'énergie » retiré de Réglages, du diagnostic et du dépannage.
 - Fini le faux « Ton horloge semble décalée » quand l'iPhone s'est éteint ou a redémarré. Celui déjà affiché disparaît tout seul.

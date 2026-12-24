@@ -48,3 +48,12 @@ Les commerces à double usage ont maintenant le même délai de grâce de trois 
 - Retour 30 minutes au plus après un départ : le même séjour est prolongé (8 h à 9 h 40 puis 9 h 55 à 18 h compte 10 h). Morceaux reçus dans le désordre réunis de la même façon.
 - Sortie plus longue dans les 2 h suivant l'arrivée : la durée est gardée, sans compter un passage de plus. Avant, le second passage était jeté.
 - Relevé entre deux fiches à moins de 60 m l'une de l'autre (même bâtiment, GPS bruité) : attribué à la plus fréquentée au lieu d'être perdu.
+
+## Lieux à ajouter (24 décembre 2026)
+
+- Ordre de l'onglet : localisation à régler, lieu en cours, « Nouveaux lieux », « À ajouter » (domicile, taf, cours manquants), à vérifier, carte, liste, réglages.
+- Une carte par lieu (`PlaceProposalCard`) : plan, présence, question, nom ou adresse, jours et heures, « Oui, l'ajouter », autres types, « Autre » (fiche), « Ignorer ». Trois cartes, puis « Voir les autres lieux ».
+- Là où tu es (`PlaceHereRules`) : une lecture de position à l'ouverture de l'onglet si elle est déjà autorisée, au plus toutes les 2 minutes, jamais en mouvement ni à plus de 65 m de précision ; sinon l'arrivée livrée par iOS. Type demandé seulement si l'heure l'indique (créneau, cours, nuit) et s'il manque.
+- L'arrêt de l'endroit où tu es n'est créé qu'au toucher (`PlaceDiscovery.stop(at:)`), sans passage. Ajouté : zone de 100 m. Ignoré : seulement ce bâtiment.
+- « Ajouter » : arrêts repérés en haut, position actuelle, adresse. Le nom est facultatif, celui gardé est en grisé.
+- NON TESTÉ sur iPhone : position réelle, délai des arrivées, rendu des cartes.

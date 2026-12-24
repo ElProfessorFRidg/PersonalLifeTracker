@@ -47,6 +47,15 @@ final class PlaceViewRulesTests: XCTestCase {
         XCTAssertEqual(PlaceViewRules.address(previous: "1 rue A", typed: " 2 rue B ", movedMeters: 900), "2 rue B")
     }
 
+    func testSuggestedNameComesFromTheShopThenFromTheType() {
+        XCTAssertEqual(PlaceViewRules.suggestedName(found: "Supérette du Canal", address: "12 quai du Canal, Ville", type: .taf, existingNames: []),
+                       "Supérette du Canal")
+        XCTAssertEqual(PlaceViewRules.suggestedName(found: "12 quai du Canal", address: "12 quai du Canal, Ville", type: .taf, existingNames: []), "Taf")
+        XCTAssertEqual(PlaceViewRules.suggestedName(found: "Fac de lettres", address: "3 rue des Lettres", type: .domicile, existingNames: []), "Domicile")
+        XCTAssertEqual(PlaceViewRules.suggestedName(found: nil, address: "", type: .taf, existingNames: ["taf"]), "Taf 2")
+        XCTAssertNil(PlaceViewRules.suggestedName(found: nil, address: "", type: nil, existingNames: []))
+    }
+
     func testDraftIssueFollowsTheScreenOrder() {
         XCTAssertEqual(PlaceViewRules.draftIssue(positionChosen: false, name: "", existingNames: [], hasType: false), .position)
         XCTAssertEqual(PlaceViewRules.draftIssue(positionChosen: true, name: "   ", existingNames: [], hasType: false), .name(.empty))

@@ -129,6 +129,13 @@ final class PlaceSuggestionMergeTests: XCTestCase {
         XCTAssertEqual(result.ignoredCount, 1)
     }
 
+    /// « Ignorer » là où tu es, à 90 m : le lieu d'à côté reste proposé. Dans le même bâtiment, non.
+    func testIgnoringWhereYouAreOnlyCountsForThatBuilding() {
+        let work: DiscoveredPlace = candidate(north: 90, days: [18, 19])
+        XCTAssertEqual(plan([candidate(north: 0, days: [], dismissed: true), work], kind: .taf).suggestions.map { $0.suggestion.id }, [work.id])
+        XCTAssertTrue(plan([candidate(north: 60, days: [], dismissed: true), work], kind: .taf).suggestions.isEmpty)
+    }
+
     func testCombineKeepsBusiestIdAndMarksMembers() {
         let big: DiscoveredPlace = candidate(north: 0, days: [16, 17, 18])
         let small: DiscoveredPlace = candidate(north: 60, days: [19])
