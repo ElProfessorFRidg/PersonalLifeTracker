@@ -189,6 +189,14 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertNil(page(year(base), "soirs"))
     }
 
+    /// 11 fois 9 h et 1 fois 1 h 30 : 100 h 30. Le ticket arrondit à l'heure du dessous, la page garde les minutes.
+    func testTheTicketDropsMinutesFromAHundredHours() {
+        let short: SessionFact = SessionFact(start: day(11, 1, 14), end: day(11, 1, 15, 30))
+        let retro: Retro? = year((1...11).map { taf(10, $0, hours: 9) } + [short])
+        XCTAssertEqual(big(retro, "total"), "100 h 30")
+        XCTAssertEqual(plain(retro?.ticket.value), "100 h")
+    }
+
     /// 13 fois 4 h = 52 h, soit deux jours et nuits pleins.
     func testLongTotalsAreSaidInDays() {
         XCTAssertEqual(text(year((1...13).map { taf(10, $0, hours: 4) }), "total"), "En **13 jours**. Mis bout à bout, ça fait **2 jours et nuits**.")

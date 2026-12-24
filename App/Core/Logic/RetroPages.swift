@@ -405,7 +405,9 @@ enum RetroPages {
         if f.recap.longestDay != nil { lines.append(RetroLine(title: "Plus longue journée", value: hours(f.recap.longestDayMinutes))) }
         let number: Int = (f.sessions.count * 7919 + f.mainMinutes) % 10_000_000
         let serial: String = "N\u{00A0}\(code) \(padded(f.sessions.count, 4)) \(padded(number, 7))"
-        return RetroTicket(value: hours(f.mainMinutes), caption: caption, facts: Array(lines.prefix(4)), edge: edge, serial: serial,
+        // Dès cent heures, les minutes ne font que rapetisser le grand chiffre.
+        let shown: Int = f.mainMinutes >= 6000 ? f.mainMinutes / 60 * 60 : f.mainMinutes
+        return RetroTicket(value: hours(shown), caption: caption, facts: Array(lines.prefix(4)), edge: edge, serial: serial,
                            days: f.mainDays.count, sessions: f.sessions.count, pulse: f.pulse)
     }
 

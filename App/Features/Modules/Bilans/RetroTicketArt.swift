@@ -134,9 +134,9 @@ private enum RetroTicketArt {
             write(ticket.caption, x: 200, y: base + 74, font: fitted(ticket.caption, 46, .semibold, .standard, 740, kern: -0.5), kern: -0.5, color: color(ink))
 
             for (i, fact) in ticket.facts.enumerated() {
-                let top: CGFloat = 1462 + CGFloat(i) * 104
+                let top: CGFloat = 1450 + CGFloat(i) * 100
                 write(fact.title, x: 200, y: top, font: RetroType.font(32, .medium, width: .standard), kern: 0, color: color(ink, 0.8))
-                write(fact.value, x: 200, y: top + 52, font: fitted(fact.value, 52, .bold, .standard, 500, kern: -1), kern: -1, color: color(ink))
+                write(fact.value, x: 200, y: top + 50, font: fitted(fact.value, 52, .bold, .standard, 500, kern: -1), kern: -1, color: color(ink))
             }
 
             // La période, en grand sur la tranche.
