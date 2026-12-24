@@ -54,15 +54,15 @@ final class PlacePassagesTests: XCTestCase {
 
     func testTextSaysDayAndHours() {
         XCTAssertEqual(text(nil), "Pas encore de passage")
-        XCTAssertEqual(text(PlacePassage(start: nov17(8, 57), end: nov17(12, 3))), "Aujourd'hui, 08:57 à 12:03")
-        XCTAssertEqual(text(PlacePassage(start: nov16(14, 28), end: nov16(18, 3))), "Hier, 14:28 à 18:03")
-        XCTAssertEqual(text(PlacePassage(start: nov16(18, 20), end: nil)), "Hier, arrivée à 18:20")
+        XCTAssertEqual(text(PlacePassage(start: nov17(8, 57), end: nov17(12, 3))), "Aujourd'hui, 08:57\u{00A0}à\u{00A0}12:03")
+        XCTAssertEqual(text(PlacePassage(start: nov16(14, 28), end: nov16(18, 3))), "Hier, 14:28\u{00A0}à\u{00A0}18:03")
+        XCTAssertEqual(text(PlacePassage(start: nov16(18, 20), end: nil)), "Hier, arrivée\u{00A0}à\u{00A0}18:20")
     }
 
     /// Un dimanche passé porte sa date : « Dimanche » tout seul se lirait comme le prochain.
     func testOlderDaysCarryTheirDate() {
         let sunday: Date = makeDate(cal, 2026, 11, 15, 8, 0)
-        XCTAssertEqual(text(PlacePassage(start: sunday, end: makeDate(cal, 2026, 11, 15, 13, 0))), "Dim. 15, 08:00 à 13:00")
+        XCTAssertEqual(text(PlacePassage(start: sunday, end: makeDate(cal, 2026, 11, 15, 13, 0))), "Dim. 15, 08:00\u{00A0}à\u{00A0}13:00")
         let old: Date = makeDate(cal, 2026, 10, 5, 8, 0)
         XCTAssertEqual(PlacePassages.day(old, now: now, calendar: cal), "Lun. 5 oct.")
     }

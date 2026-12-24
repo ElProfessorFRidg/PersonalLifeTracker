@@ -37,8 +37,9 @@ enum PlacePassages {
         guard let p = passage else { return "Pas encore de passage" }
         let from: String = "\(day(p.start, now: now, calendar: calendar)), "
         let clock: String = Formatting.clock(p.start, calendar: calendar)
-        guard let end = p.end else { return from + "arrivée à \(clock)" }
-        return from + "\(clock) à \(Formatting.clock(end, calendar: calendar))"
+        // Espaces insécables : si la ligne est trop courte, elle se coupe après le jour, jamais entre les deux heures.
+        guard let end = p.end else { return from + "arrivée\u{00A0}à\u{00A0}\(clock)" }
+        return from + "\(clock)\u{00A0}à\u{00A0}\(Formatting.clock(end, calendar: calendar))"
     }
 
     /// « Aujourd'hui », « Hier », « Dim. 20 », puis « Lun. 16 nov. ». Le quantième lève le doute : « Dimanche » tout seul se lirait comme le prochain.

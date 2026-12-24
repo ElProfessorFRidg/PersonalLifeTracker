@@ -339,7 +339,9 @@ final class ScreenSnapshotTests: XCTestCase {
         let now: Date = Date()
         let results: [ShotResult] = shoot("02d-lieux-domicile", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
             h.ongoingSession.endDate = now.addingTimeInterval(-3600)
-            guard let context = h.tafPlace.modelContext else { return AnyView(EmptyView()) }
+            // Un seul domicile : les deux thèmes partagent les données.
+            let saved: [Place] = (try? h.tafPlace.modelContext?.fetch(FetchDescriptor<Place>())) ?? []
+            guard let context = h.tafPlace.modelContext, !saved.contains(where: { (p: Place) -> Bool in return p.type == .domicile }) else { return AnyView(LieuxView()) }
             let home: Place = Place(name: "Domicile", type: .domicile, latitude: 48.8790, longitude: 2.3600)
             context.insert(home)
             context.insert(DetectionEvent(kind: .visitNoted, date: moment(now, daysAgo: 1, 21, 40), placeName: home.name, placeUID: home.uid))

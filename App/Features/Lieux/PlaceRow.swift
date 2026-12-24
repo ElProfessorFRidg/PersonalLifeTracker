@@ -43,16 +43,12 @@ struct PlaceRow: View {
         NavigationLink {
             LieuDetailView(place: place)
         } label: {
-            PLTRow(symbol: place.type.symbolName, tone: place.type.tone, title: place.name, subtitle: subtitle,
+            PLTRow(symbol: place.type.symbolName, tone: place.type.tone, title: place.name,
+                   subtitle: PlacePassages.text(passage, isHere: isHere, now: Date(), calendar: Calendar.current),
                    value: monthSeconds > 0 ? Formatting.duration(seconds: monthSeconds) : nil,
                    showsChevron: true, showsSeparator: !isLast)
         }
         .buttonStyle(.plain)
         .accessibilityValue(place.type.title)
-    }
-
-    private var subtitle: String {
-        let text: String = PlacePassages.text(passage, isHere: isHere, now: Date(), calendar: Calendar.current)
-        return place.type == .courses && !place.alsoWorksHere ? text + ", pas compté" : text
     }
 }
