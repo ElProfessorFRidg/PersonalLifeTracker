@@ -67,16 +67,13 @@ struct MissCapabilities: Equatable {
     var location: DiagLocationState?
     var preciseLocation: Bool?
     var backgroundRefreshOn: Bool?
-    var lowPowerMode: Bool?
 
     init(location: DiagLocationState? = nil,
          preciseLocation: Bool? = nil,
-         backgroundRefreshOn: Bool? = nil,
-         lowPowerMode: Bool? = nil) {
+         backgroundRefreshOn: Bool? = nil) {
         self.location = location
         self.preciseLocation = preciseLocation
         self.backgroundRefreshOn = backgroundRefreshOn
-        self.lowPowerMode = lowPowerMode
     }
 }
 
@@ -147,7 +144,6 @@ enum MissCauseID: Int, CaseIterable, Equatable {
     case locationWhenInUse
     case monitoringFailed
     case backgroundRefreshOff
-    case lowPowerMode
     case poorAccuracy
     case preciseLocationOff
     case delayedDelivery
@@ -183,7 +179,6 @@ enum MissCheckID: String, CaseIterable, Equatable {
     case location
     case precise
     case backgroundRefresh
-    case lowPower
     case radius
     case accuracy
     case journal
@@ -408,8 +403,6 @@ enum MissAnalysis {
             return pick(question, arrival: 88, departure: 88, wrong: 45, nothing: 0)
         case .backgroundRefreshOff:
             return pick(question, arrival: 80, departure: 85, wrong: 55, nothing: 0)
-        case .lowPowerMode:
-            return pick(question, arrival: 50, departure: 55, wrong: 65, nothing: 0)
         case .poorAccuracy:
             return pick(question, arrival: 60, departure: 60, wrong: 60, nothing: 70)
         case .preciseLocationOff:
@@ -490,14 +483,6 @@ enum MissAnalysis {
                     ? "Sans elle, iOS réveille moins bien l'app quand tu bouges, donc je n'ai pas vu ta sortie."
                     : "Sans elle, iOS réveille moins bien l'app quand tu bouges. Je peux voir ton arrivée ou ton départ très tard, ou pas du tout.",
                 fix: MissFix(kind: .openSettings, title: "Autoriser l'actualisation en arrière-plan"))
-        }
-
-        // Mode économie d'énergie.
-        if caps.lowPowerMode == true {
-            add(.lowPowerMode, base: .medium, capabilityBased: true,
-                title: "Le Mode économie d'énergie était actif",
-                explanation: "iOS retarde alors les mises à jour de position pour économiser la batterie. La détection peut avoir plusieurs minutes de retard.",
-                fix: MissFix(kind: .openSettings, title: "Désactiver le Mode économie d'énergie"))
         }
 
         // Précision.
@@ -638,22 +623,6 @@ enum MissAnalysis {
             }
         }
         checks.append(MissCheck(id: .backgroundRefresh, title: "Actualisation en arrière-plan", detail: bgDetail, status: bgStatus, fix: bgFix))
-
-        // Économie d'énergie
-        var lpStatus: MissCheckStatus = .unknown
-        var lpDetail: String = unknownText
-        var lpFix: MissFix? = nil
-        if let low = caps.lowPowerMode {
-            if low {
-                lpStatus = .warning
-                lpDetail = "Actif\(scope). La détection peut avoir quelques minutes de retard."
-                lpFix = MissFix(kind: .openSettings, title: "Désactiver le Mode économie d'énergie")
-            } else {
-                lpStatus = .ok
-                lpDetail = "Pas actif\(scope)."
-            }
-        }
-        checks.append(MissCheck(id: .lowPower, title: "Mode économie d'énergie", detail: lpDetail, status: lpStatus, fix: lpFix))
 
         // Rayon
         var radStatus: MissCheckStatus = .unknown

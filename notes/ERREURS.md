@@ -29,3 +29,9 @@ Correction : `AppIconSwitcher.shared` lit iOS une seule fois et garde le choix. 
 
 `WeekBalance.isComparable` excluait toute semaine coupée par le contrat, même avec 17 h faites sur 13. Seul le manque est inconnu une telle semaine, pas le trop : `isLackExcused` suffit. `ContractHoursInputs.target` cherchait aussi le contrat au lundi, donc jamais trouvé quand il commence après : Planning ne comparait pas cette semaine.
 Le test existant ne couvrait qu'une première semaine sous les heures du contrat. Cas à 17 h et à 13 h pile ajoutés, sans changer les attendus existants.
+
+## 2026-12-24 : fonctions retirées à la demande de l'utilisateur, 5 tests en moins
+
+L'utilisateur ne veut plus de maximum de notifications par jour (sections 45 et 123) ni du mode économie d'énergie dans l'app (« ça sert à rien »). La question « Tu ne réagis plus à ces rappels, je les coupe ? » (section 123) part aussi : il ne la reconnaît pas, et iOS propose déjà de couper une app qu'on n'ouvre pas.
+Tests retirés avec le code qu'ils couvraient : `testVerdictDailyLimit`, `testDailyLimitCountsOnlyTheSameDay`, `testDayBoundaryUsesCalendarTimeZone`, `testFiveUnansweredRemindersLeadToAProposal`, `testProposalWaitsAMonthAfterAnAnswer`, `testLowPowerModeIsWarningNotBlocking`. Ajouté : `testOldDailyMaximumIsIgnored`. Aucun test retiré pour faire passer un contrôle.
+L'alerte d'horloge et les autres rappels restent : l'utilisateur les trouve pratiques.

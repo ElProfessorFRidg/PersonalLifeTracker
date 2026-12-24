@@ -63,7 +63,6 @@ final class CapabilityService {
     private(set) var hasPreciseLocation: Bool? = nil
     private(set) var notifications: NotificationAccess = .notDetermined
     private(set) var backgroundRefresh: BackgroundRefreshAccess = .available
-    private(set) var isLowPowerMode: Bool = false
 
     @ObservationIgnored private let locationManager: CLLocationManager = CLLocationManager()
 
@@ -114,7 +113,6 @@ final class CapabilityService {
             hasPreciseLocation = nil
         }
         backgroundRefresh = CapabilityService.backgroundAccess(from: UIApplication.shared.backgroundRefreshStatus)
-        isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
         Task { @MainActor [weak self] in
             let settings: UNNotificationSettings = await UNUserNotificationCenter.current().notificationSettings()
             self?.notifications = CapabilityService.notificationAccess(from: settings.authorizationStatus)

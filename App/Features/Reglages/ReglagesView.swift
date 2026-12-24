@@ -46,9 +46,6 @@ struct ReglagesView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active { capabilities.refresh() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
-            capabilities.refresh()
-        }
         .onChange(of: places.count) { _, _ in prepareExport() }
         .onChange(of: sessions.count) { _, _ in prepareExport() }
         .sheet(isPresented: $showBaseInfo) {
@@ -111,14 +108,8 @@ struct ReglagesView: View {
                           statusSymbol: backgroundStatus.symbol,
                           statusText: backgroundStatus.text,
                           level: backgroundStatus.level,
+                          showsSeparator: false,
                           action: capabilities.backgroundRefresh == .denied ? { permissions.openSystemSettings() } : nil)
-                StatusRow(symbol: "battery.50percent",
-                          title: "Mode économie d'énergie",
-                          subtitle: capabilities.isLowPowerMode ? "La détection peut avoir du retard" : nil,
-                          statusSymbol: capabilities.isLowPowerMode ? "info.circle" : "checkmark",
-                          statusText: capabilities.isLowPowerMode ? "Actif" : "Inactif",
-                          level: capabilities.isLowPowerMode ? .warn : .neutral,
-                          showsSeparator: false)
             }
             PLTCard {
                 Toggle("Confirmer seul quand ça suit le planning", isOn: $confirmsPlanned)

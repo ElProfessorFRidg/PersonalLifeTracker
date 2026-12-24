@@ -24,18 +24,16 @@ enum DetectionNotice: Equatable {
 /// Règles pures des notifications de détection (section 45). Foundation seulement.
 enum DetectionNotificationRules {
 
-    // MARK: Limites (choix de l'app : la spec demande une fréquence maximale par jour et des heures silencieuses sans chiffres)
+    // MARK: Silence de nuit. Pas de maximum par jour, à la demande de l'utilisateur.
 
-    /// Nombre maximal de notifications de détection par jour : 6.
-    static let maxPerDay: Int = 6
     /// Début des heures silencieuses : 22:00.
     static let quietStartHour: Int = 22
-    /// Fin des heures silencieuses : 05:00 (pas de notification de 22:00 à 04:59).
+    /// Fin des heures silencieuses : 05:00 (sans son de 22:00 à 04:59).
     static let quietEndHour: Int = 5
 
     enum Verdict: Equatable {
         case send
-        case dailyLimitReached
+        /// Elle part sans son.
         case quietHours
         /// L'utilisateur a coupé ce type.
         case mutedType
@@ -52,19 +50,14 @@ enum DetectionNotificationRules {
         return hour >= preferences.quietStartHour || hour < preferences.quietEndHour
     }
 
-    /// Décide si on peut envoyer maintenant. `sentDates` : les dates des notifications déjà envoyées.
-    static func verdict(now: Date, sentDates: [Date], calendar: Calendar,
+    /// Décide si on peut envoyer maintenant.
+    static func verdict(now: Date, calendar: Calendar,
                         preferences: NotificationPreferences = .standard,
                         kind: DetectionNotificationKind? = nil,
                         isOnVacation: Bool = false) -> Verdict {
         if isOnVacation { return .vacation }
         if let kind = kind, !preferences.allows(kind.rawValue) { return .mutedType }
         if isQuietHour(now, calendar: calendar, preferences: preferences) { return .quietHours }
-        var today: Int = 0
-        for d in sentDates where calendar.isDate(d, inSameDayAs: now) {
-            today += 1
-        }
-        if today >= preferences.maxPerDay { return .dailyLimitReached }
         return .send
     }
 

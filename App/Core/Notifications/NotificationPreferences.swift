@@ -18,7 +18,6 @@ struct NotificationPreferences: Codable, Equatable {
     var quietStartHour: Int = DetectionNotificationRules.quietStartHour
     /// Heure de fin du silence, 0 à 23 (exclue).
     var quietEndHour: Int = DetectionNotificationRules.quietEndHour
-    var maxPerDay: Int = DetectionNotificationRules.maxPerDay
     /// Types coupés : "arrival", "departure" ou l'identifiant d'un module.
     var mutedTypes: Set<String> = []
 

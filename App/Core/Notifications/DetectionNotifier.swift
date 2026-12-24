@@ -39,7 +39,6 @@ struct PendingCorrectionStore {
 final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
     static let confirmActionID: String = "plt.action.confirm"
     static let correctActionID: String = "plt.action.correct"
-    private static let sentDatesKey: String = "plt.notifications.sentDates"
 
     private let container: ModelContainer
     private let defaults: UserDefaults
@@ -88,19 +87,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: Envoi
 
-    private func sentDates() -> [Date] {
-        let raw: [Double] = (defaults.array(forKey: DetectionNotifier.sentDatesKey) as? [Double]) ?? []
-        return raw.map { Date(timeIntervalSince1970: $0) }
-    }
-
-    private func remember(_ date: Date) {
-        var raw: [Double] = (defaults.array(forKey: DetectionNotifier.sentDatesKey) as? [Double]) ?? []
-        raw.append(date.timeIntervalSince1970)
-        if raw.count > 60 { raw = Array(raw.suffix(60)) }
-        defaults.set(raw, forKey: DetectionNotifier.sentDatesKey)
-    }
-
-    /// Programme la notification d'une borne si les limites le permettent. Un identifiant par session et par borne :
+    /// Programme la notification d'une borne, sans son la nuit. Un identifiant par session et par borne :
     /// un doublon remplace l'ancienne notification au lieu de s'ajouter.
     func notify(kind: DetectionNotificationKind, sessionUID: UUID, placeName: String, placeType: PlaceType,
                 bound: Date, notice: DetectionNotice = .question(planned: nil), now: Date = Date()) -> DetectionNotifyOutcome {
@@ -108,7 +95,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         QuoBackgroundReminders.sessionBoundDetected(kind: kind, placeType: placeType, bound: bound,
                                                     context: container.mainContext, now: now, calendar: calendar)
         let verdict: DetectionNotificationRules.Verdict = DetectionNotificationRules.verdict(
-            now: now, sentDates: sentDates(), calendar: calendar,
+            now: now, calendar: calendar,
             preferences: NotificationPreferencesStore(defaults: defaults).effective(), kind: kind,
             isOnVacation: VacationPauseStore(defaults: defaults).isPaused(now: now))
         switch verdict {
@@ -116,11 +103,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
             return .skipped(reason: "ce type de notification est coupé")
         case .vacation:
             return .skipped(reason: "mode vacances")
-        case .quietHours:
-            return .skipped(reason: "heures silencieuses")
-        case .dailyLimitReached:
-            return .skipped(reason: "maximum quotidien atteint")
-        case .send:
+        case .quietHours, .send:
             break
         }
         let asksHour: Bool = AppSettings(defaults: defaults).calculationBase == .fullHours
@@ -143,14 +126,16 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let content = UNMutableNotificationContent()
         content.title = text.title
         content.body = text.body
-        content.sound = UNNotificationSound.default
+        if verdict == .quietHours {
+            content.interruptionLevel = .passive
+        } else {
+            content.sound = UNNotificationSound.default
+        }
         content.categoryIdentifier = category
         content.userInfo = ["sessionUID": sessionUID.uuidString, "kind": kind.rawValue, "doubt": inDoubt]
         let identifier: String = "plt.\(kind.rawValue).\(sessionUID.uuidString)"
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         center.add(request) { _ in }
-        NotificationHistoryStore(defaults: defaults).record(id: identifier, type: kind.rawValue, date: now)
-        remember(now)
         return .queued(body: text.body)
     }
 
@@ -160,15 +145,6 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let context: ModelContext = container.mainContext
         let all: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
         return all.first { $0.uid == uid }
-    }
-
-    /// Une notification ouverte ou utilisée n'est pas « ignorée » (section 123).
-    func noteResponse(identifier: String, date: Date) {
-        let history: NotificationHistoryStore = NotificationHistoryStore(defaults: defaults)
-        if let type = PendingReminder(id: identifier, date: date).type {
-            history.record(id: identifier, type: type, date: date)
-        }
-        history.markAnswered(id: identifier)
     }
 
     func handleResponse(actionID: String, sessionUIDText: String?, kind: DetectionNotificationKind?, isDoubt: Bool) {
@@ -230,14 +206,12 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         let actionID: String = response.actionIdentifier
         let identifier: String = response.notification.request.identifier
-        let date: Date = response.notification.date
         let uidText: String? = response.notification.request.content.userInfo["sessionUID"] as? String
         let kindText: String? = response.notification.request.content.userInfo["kind"] as? String
         let doubt: Bool = (response.notification.request.content.userInfo["doubt"] as? Bool) ?? false
         let shiftInfo: [String: String]? = MissedShiftReminder.info(response.notification.request.content)
         let lateInfo: [String: String]? = LateEndReminder.info(response.notification.request.content)
         Task { @MainActor in
-            self.noteResponse(identifier: identifier, date: date)
             if let info = shiftInfo {
                 MissedShiftReminder.answer(actionID: actionID, info: info, context: self.container.mainContext)
             }

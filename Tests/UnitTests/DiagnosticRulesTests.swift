@@ -10,7 +10,6 @@ final class DiagnosticRulesTests: XCTestCase {
                          preciseLocation: true,
                          notificationsAllowed: true,
                          backgroundRefreshAvailable: true,
-                         lowPowerMode: false,
                          placeCount: 3,
                          isMonitoring: true,
                          monitoringError: nil,
@@ -31,7 +30,7 @@ final class DiagnosticRulesTests: XCTestCase {
     func testAllGood() {
         let input: DiagInput = goodInput()
         let checks: [DiagCheck] = DiagnosticRules.checks(input)
-        XCTAssertEqual(checks.count, 9)
+        XCTAssertEqual(checks.count, 8)
         XCTAssertTrue(checks.allSatisfy { $0.status == .ok })
         XCTAssertTrue(checks.allSatisfy { $0.fix == .none })
         let summary: DiagSummary = DiagnosticRules.summary(input)
@@ -43,7 +42,7 @@ final class DiagnosticRulesTests: XCTestCase {
 
     func testChecksComeInFixedOrder() {
         let ids: [DiagCheckID] = DiagnosticRules.checks(goodInput()).map { $0.id }
-        XCTAssertEqual(ids, [.location, .precise, .notifications, .backgroundRefresh, .lowPower,
+        XCTAssertEqual(ids, [.location, .precise, .notifications, .backgroundRefresh,
                              .places, .monitoring, .monitoredCount, .lastEvent])
     }
 
@@ -53,7 +52,6 @@ final class DiagnosticRulesTests: XCTestCase {
         input.preciseLocation = nil
         input.notificationsAllowed = false
         input.backgroundRefreshAvailable = false
-        input.lowPowerMode = true
         input.isMonitoring = false
         let summary: DiagSummary = DiagnosticRules.summary(input)
         XCTAssertFalse(summary.isAllGood)
@@ -78,18 +76,6 @@ final class DiagnosticRulesTests: XCTestCase {
         let summary: DiagSummary = DiagnosticRules.summary(input)
         XCTAssertEqual(summary.causeID, .monitoring)
         XCTAssertEqual(summary.status, .blocking)
-    }
-
-    func testLowPowerModeIsWarningNotBlocking() {
-        var input: DiagInput = goodInput()
-        input.lowPowerMode = true
-        let checks: [DiagCheck] = DiagnosticRules.checks(input)
-        XCTAssertFalse(checks.contains(where: { $0.status == .blocking }))
-        XCTAssertEqual(check(.lowPower, in: input).status, .warning)
-        let summary: DiagSummary = DiagnosticRules.summary(input)
-        XCTAssertFalse(summary.isAllGood)
-        XCTAssertEqual(summary.causeID, .lowPower)
-        XCTAssertEqual(summary.status, .warning)
     }
 
     func testTwentyPlacesIsFineTwentyOneWarns() {

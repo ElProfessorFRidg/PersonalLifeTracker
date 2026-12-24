@@ -19,7 +19,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "pattern_detection", title: "Détection de motifs de planning", summary: "Repère tes rythmes de planning habituels.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "schedule_archive", title: "Historique des plannings", summary: "Retrouve et compare tes semaines passées.", step: 10, defaultOn: true, requires: ["planning_ocr"], isAvailable: true),
         ModuleDefinition(id: "now_card", title: "Carte Maintenant (ActionEngine)", summary: "La seule chose à faire maintenant, en haut de l'Accueil.", step: 10, defaultOn: true, requires: [], isAvailable: true),
-        ModuleDefinition(id: "smart_notifications", title: "Notifications qui apprennent (coordinateur)", summary: "Choisis ce qui te dérange et quand, et coupe les rappels qui ne servent pas.", step: 10, defaultOn: true, requires: [], isAvailable: true),
+        ModuleDefinition(id: "smart_notifications", title: "Notifications", summary: "Choisis lesquelles tu reçois, et quand elles se taisent.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "data_trust", title: "Score de fiabilité des données", summary: "Un score par semaine, par jour et par lieu, avec ce qu'il reste à vérifier.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "undo_safety", title: "Annuler partout et instantanés", summary: "Annuler partout, avec des instantanés quotidiens de tes données.", step: 2, defaultOn: true, requires: [], isAvailable: true),
     ]

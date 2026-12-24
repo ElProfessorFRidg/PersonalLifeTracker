@@ -59,7 +59,7 @@ enum QuoBackgroundReminders {
         Task {
             if badgeOn { await ModuleReminderScheduler.replace(moduleID: "badge_reminder", with: badgeReminders, now: now, calendar: calendar) }
             if countdownOn { await ModuleReminderScheduler.replace(moduleID: "end_of_day_countdown", with: countdownList, now: now, calendar: calendar) }
-            await NotificationCoordinator.sweep(now: now, calendar: calendar)
+            await NotificationCoordinator.sweep(calendar: calendar)
         }
     }
 

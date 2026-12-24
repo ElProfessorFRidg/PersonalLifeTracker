@@ -43,14 +43,14 @@ enum QuotidienReminders {
         await ModuleReminderSync.run(facts: facts, now: now, calendar: calendar)
         if !ModuleFlag.isEnabled("vacation_mode") { NotificationCoordinator.cancel(moduleID: "vacation_mode", key: "reprise") }
         if !ModuleFlag.isEnabled("focus") { NotificationCoordinator.cancel(moduleID: "focus", key: "fin") }
-        await NotificationCoordinator.sweep(now: now, calendar: calendar)
+        await NotificationCoordinator.sweep(calendar: calendar)
     }
 
     /// Un seul module, après un réglage dans son écran.
     static func sync(_ id: String, facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
         await ModuleReminderScheduler.replace(moduleID: id, with: reminders(for: id, facts: facts, now: now, calendar: calendar),
                                               now: now, calendar: calendar)
-        await NotificationCoordinator.sweep(now: now, calendar: calendar)
+        await NotificationCoordinator.sweep(calendar: calendar)
     }
 
     /// Taf et cours du jour, et l'heure de départ quand « Pars maintenant » est actif.

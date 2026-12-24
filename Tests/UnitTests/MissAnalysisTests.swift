@@ -7,8 +7,7 @@ final class MissAnalysisTests: XCTestCase {
 
     private let goodCaps: MissCapabilities = MissCapabilities(location: .always,
                                                               preciseLocation: true,
-                                                              backgroundRefreshOn: true,
-                                                              lowPowerMode: false)
+                                                              backgroundRefreshOn: true)
 
     private func event(_ kind: String, _ date: Date, place: String? = "Taf", accuracy: Double? = nil) -> MissEvent {
         return MissEvent(kindRaw: kind, date: date, placeName: place, accuracy: accuracy)
@@ -134,13 +133,12 @@ final class MissAnalysisTests: XCTestCase {
         var caps: MissCapabilities = goodCaps
         caps.location = .whenInUse
         caps.backgroundRefreshOn = false
-        caps.lowPowerMode = true
         let first: MissResult = MissAnalysis.analyze(input(.missedDeparture, atTime: caps, radius: 60))
         let second: MissResult = MissAnalysis.analyze(input(.missedDeparture, atTime: caps, radius: 60))
         XCTAssertEqual(first, second)
-        // Scores attendus pour un départ manqué : 90, 85, 55, 50.
-        XCTAssertEqual(first.causes.map { $0.id }, [.locationWhenInUse, .backgroundRefreshOff, .lowPowerMode, .smallRadius])
-        XCTAssertEqual(first.causes.map { $0.score }, [90, 85, 55, 50])
+        // Scores attendus pour un départ manqué : 90, 85, 50.
+        XCTAssertEqual(first.causes.map { $0.id }, [.locationWhenInUse, .backgroundRefreshOff, .smallRadius])
+        XCTAssertEqual(first.causes.map { $0.score }, [90, 85, 50])
     }
 
     func testTieIsBrokenByDeclarationOrder() {
@@ -216,10 +214,10 @@ final class MissAnalysisTests: XCTestCase {
         XCTAssertEqual(wrong.checks.first(where: { $0.id == .backgroundRefresh })?.status, .warning)
     }
 
-    func testChecksAreAlwaysTheSevenPointsInFixedOrder() {
+    func testChecksAreAlwaysTheSixPointsInFixedOrder() {
         let result: MissResult = MissAnalysis.analyze(input(.missedArrival, atTime: goodCaps))
         XCTAssertEqual(result.checks.map { $0.id },
-                       [.location, .precise, .backgroundRefresh, .lowPower, .radius, .accuracy, .journal])
+                       [.location, .precise, .backgroundRefresh, .radius, .accuracy, .journal])
     }
 
     func testWindowAroundSession() {

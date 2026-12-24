@@ -21,7 +21,7 @@ struct OnboardingNotificationsStep: View {
         switch permissions.notifications {
         case .notDetermined:
             OnboardingPage(symbol: "bell.badge.fill", title: "Je te préviens ?",
-                           lead: "Quand une session démarre ou s'arrête : 6 par jour au plus, silence la nuit.",
+                           lead: "Quand une session démarre ou s'arrête.",
                            actionTitle: isAsking ? "Demande en cours..." : "Autoriser les notifications",
                            isActionEnabled: !isAsking, asksSystem: true,
                            secondary: OnboardingSecondary(title: "Plus tard", action: onContinue), action: { ask() })

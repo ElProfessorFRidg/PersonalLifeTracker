@@ -15,22 +15,21 @@ enum QuoNotificationTypes {
 struct SmartNotificationsView: View {
     @Environment(\.palette) private var palette
     @State private var preferences: NotificationPreferences = NotificationPreferencesStore().load()
-    @State private var proposal: String? = NotificationHistoryStore().proposal(now: Date())
     @State private var knownTypes: [String] = SmartNotificationsView.types()
-    @State private var showClear: Bool = false
 
-    /// Arrivées et départs, plus les modules qui ont déjà envoyé un rappel ou qui sont coupés.
+    /// Arrivées et départs, plus les fonctions actives qui rappellent et celles déjà coupées.
     private static func types() -> [String] {
-        let store: NotificationHistoryStore = NotificationHistoryStore()
-        let seen: Set<String> = Set(store.traces.map { $0.type })
-            .union(NotificationPreferencesStore().load().mutedTypes)
+        let shown: Set<String> = NotificationPreferencesStore().load().mutedTypes
             .union(reminderModules.filter { ModuleFlag.isEnabled($0) })
             .subtracting(["arrival", "departure", "focus", "vacation_mode"])
-        return ["arrival", "departure"] + seen.sorted()
+        return ["arrival", "departure"] + shown.sorted()
     }
 
-    private static let reminderModules: Set<String> = ["morning_brief", "end_of_day_countdown", "departure_checklist",
-                                                       "missing_hours", "badge_reminder", "vacation_prep"]
+    private static let reminderModules: Set<String> = [
+        "age_rules", "badge_reminder", "breaks", "contract_hours", "departure_checklist", "end_of_day_countdown", "holiday_outlook",
+        "live_activity_widgets", "missing_hours", "morning_brief", "pay_date", "pay_period", "planning_ocr", "recaps", "shift_swaps",
+        "short_night", "travel_departure", "vacation_prep", "weekend_preview"
+    ]
 
     var body: some View {
         let allowed: Int = knownTypes.filter { preferences.allows($0) }.count
@@ -41,48 +40,13 @@ struct SmartNotificationsView: View {
             }
         } content: {
             NotificationAccessBanner(title: "Aucune notification ne part")
-            if let type = proposal { proposalCard(type) }
             typesCard
             quietCard
-            limitCard
-            Button("Effacer l'historique", role: .destructive) { showClear = true }
-                .buttonStyle(.pltText)
         }
         .onChange(of: preferences) { (_: NotificationPreferences, value: NotificationPreferences) in
             NotificationPreferencesStore().save(value)
             Task { await NotificationCoordinator.sweep() }
         }
-        .confirmationDialog("Effacer l'historique ?", isPresented: $showClear, titleVisibility: .visible) {
-            Button("Effacer", role: .destructive) {
-                NotificationHistoryStore().clear()
-                proposal = nil
-            }
-            Button("Annuler", role: .cancel) { }
-        } message: {
-            Text("J'oublie quelles notifications t'as ouvertes. Tes réglages restent.")
-        }
-    }
-
-    private func proposalCard(_ type: String) -> some View {
-        PLTCard {
-            Text("T'as laissé passer 5 rappels de suite")
-                .font(.headline)
-            Text("\(QuoNotificationTypes.title(type)) : je les coupe ?")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            HStack(spacing: Theme.Spacing.s) {
-                Button("Couper") { answer(type, mute: true) }
-                    .buttonStyle(.pltPrimary)
-                Button("Garder") { answer(type, mute: false) }
-                    .buttonStyle(.pltSecondary)
-            }
-        }
-    }
-
-    private func answer(_ type: String, mute: Bool) {
-        NotificationHistoryStore().answerProposal(type: type, now: Date())
-        if mute { preferences.setMuted(type, true) }
-        proposal = nil
     }
 
     private var quietCard: some View {
@@ -106,13 +70,6 @@ struct SmartNotificationsView: View {
             ForEach(0..<24, id: \.self) { (hour: Int) in
                 Text(hourText(hour)).tag(hour)
             }
-        }
-    }
-
-    private var limitCard: some View {
-        PLTCard {
-            PLTStepperRow("Maximum par jour", valueText: "\(preferences.maxPerDay) détections, \(preferences.maxPerDay) rappels",
-                          value: $preferences.maxPerDay, in: 1...20)
         }
     }
 

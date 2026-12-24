@@ -69,9 +69,6 @@ struct DiagnosticView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active { capabilities.refresh() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
-            capabilities.refresh()
-        }
         .sheet(isPresented: $addsPlace, onDismiss: { restartMonitoring() }) {
             LieuAjoutView(locateOnOpen: false, initialType: .taf)
         }
@@ -90,7 +87,6 @@ struct DiagnosticView: View {
                          preciseLocation: capabilities.hasPreciseLocation,
                          notificationsAllowed: capabilities.notifications == .allowed || capabilities.notifications == .provisional,
                          backgroundRefreshAvailable: capabilities.backgroundRefresh == .available,
-                         lowPowerMode: capabilities.isLowPowerMode,
                          placeCount: places.count,
                          isMonitoring: geofence.isMonitoring,
                          monitoringError: geofence.lastError,
@@ -148,7 +144,7 @@ struct DiagnosticView: View {
         }
     }
 
-    /// Réparation d'une ligne en défaut. Nil : rien à toucher (ligne saine, ou mode économie d'énergie).
+    /// Réparation d'une ligne en défaut. Nil : rien à toucher (ligne saine).
     private func repair(for check: DiagCheck) -> (() -> Void)? {
         if check.status == .ok { return nil }
         switch check.id {
@@ -162,8 +158,6 @@ struct DiagnosticView: View {
             return { restartMonitoring() }
         case .precise, .backgroundRefresh:
             return check.fix == .openSettings ? { permissions.openSystemSettings() } : nil
-        case .lowPower:
-            return nil
         }
     }
 
@@ -222,7 +216,6 @@ struct DiagnosticView: View {
         case .precise: return "scope"
         case .notifications: return "bell.fill"
         case .backgroundRefresh: return "arrow.triangle.2.circlepath"
-        case .lowPower: return "battery.50percent"
         case .places: return "mappin.and.ellipse"
         case .monitoring: return "dot.radiowaves.left.and.right"
         case .monitoredCount: return "number"

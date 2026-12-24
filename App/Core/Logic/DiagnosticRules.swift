@@ -36,7 +36,6 @@ enum DiagCheckID: String, Equatable, CaseIterable {
     case precise
     case notifications
     case backgroundRefresh
-    case lowPower
     case places
     case monitoring
     case monitoredCount
@@ -65,7 +64,6 @@ struct DiagInput: Equatable {
     var preciseLocation: Bool?
     var notificationsAllowed: Bool
     var backgroundRefreshAvailable: Bool
-    var lowPowerMode: Bool
     var placeCount: Int
     var isMonitoring: Bool
     var monitoringError: String?
@@ -106,7 +104,6 @@ enum DiagnosticRules {
             preciseCheck(input),
             notificationsCheck(input),
             backgroundCheck(input),
-            lowPowerCheck(input),
             placesCheck(input),
             monitoringCheck(input),
             monitoredCountCheck(input),
@@ -175,17 +172,6 @@ enum DiagnosticRules {
         return DiagCheck(id: .backgroundRefresh, title: title,
                          detail: "Coupée. Sans elle, je peux rater une sortie quand l'app dort.",
                          status: .warning, fix: .openSettings, fixTitle: "Réglages de l'iPhone")
-    }
-
-    private static func lowPowerCheck(_ input: DiagInput) -> DiagCheck {
-        let title: String = "Mode économie d'énergie"
-        if input.lowPowerMode {
-            return DiagCheck(id: .lowPower, title: title,
-                             detail: "Actif. La détection peut avoir quelques minutes de retard.",
-                             status: .warning, fix: .openSettings, fixTitle: "Réglages de l'iPhone")
-        }
-        return DiagCheck(id: .lowPower, title: title, detail: "Inactif.",
-                         status: .ok, fix: .none, fixTitle: nil)
     }
 
     private static func placesCheck(_ input: DiagInput) -> DiagCheck {
@@ -290,7 +276,6 @@ enum DiagnosticRules {
         case .precise: return "la position exacte"
         case .notifications: return "les notifications"
         case .backgroundRefresh: return "l'actualisation en arrière-plan"
-        case .lowPower: return "le mode économie d'énergie"
         case .places: return "l'absence de lieu"
         case .monitoring: return "la surveillance arrêtée"
         case .monitoredCount: return "la limite de 20 lieux"

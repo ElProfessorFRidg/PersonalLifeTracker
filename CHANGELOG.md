@@ -12,6 +12,8 @@
 - Planning : une semaine vide se remplit d'après ton rythme (« Remplir en semaine B »), une seule ou les quatre prochaines, même avec un férié ou des cours dedans, au bon lieu et sans toucher aux congés ni aux jours bloqués. La lettre s'affiche à côté du titre quand tes semaines alternent.
 - Importer un planning : coller un message est toujours proposé.
 - Mon contrat, Planning et Stats : ta première semaine de taf compte dès que les heures du contrat y sont faites, même commencée en milieu de semaine. Elle entre dans la moyenne, les heures en plus et les dépassements.
+- Notifications : plus de maximum par jour, tu reçois tout. La nuit, tes arrivées et tes départs arrivent sans son au lieu d'être perdus. L'écran liste toutes les fonctions qui rappellent, à couper une par une. L'app ne demande plus si elle doit couper un rappel resté sans réponse.
+- « Mode économie d'énergie » retiré de Réglages, du diagnostic et du dépannage.
 - Fini le faux « Ton horloge semble décalée » quand l'iPhone s'est éteint ou a redémarré. Celui déjà affiché disparaît tout seul.
 - Jour de paie : depuis « Dernier du mois », le moins passe au 31 au lieu de ne rien faire.
 - Ajouter à la main : touche un ou plusieurs jours, les heures et le lieu se remplissent avec ce que tu fais d'habitude ce jour-là, semaines A, B, C, D comprises. Tes autres horaires sont dessous, à un toucher, et « Comme d'habitude » remplit tout. Le total de chaque semaine face au contrat se met à jour pendant que tu choisis.

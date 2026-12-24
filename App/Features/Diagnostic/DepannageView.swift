@@ -115,7 +115,6 @@ struct DepannageView: View {
         }
         caps.preciseLocation = capabilities.hasPreciseLocation
         caps.backgroundRefreshOn = (capabilities.backgroundRefresh == .available)
-        caps.lowPowerMode = capabilities.isLowPowerMode
         return caps
     }
 
@@ -341,7 +340,6 @@ struct DepannageView: View {
         case .location: return "location.fill"
         case .precise: return "scope"
         case .backgroundRefresh: return "arrow.triangle.2.circlepath"
-        case .lowPower: return "battery.50percent"
         case .radius: return "mappin.and.ellipse"
         case .accuracy: return "dot.radiowaves.left.and.right"
         case .journal: return "list.bullet.rectangle"

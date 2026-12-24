@@ -52,7 +52,6 @@ enum QuotidienModules: ModuleGroup {
                                 message: QuoVacationRules.stateText(pause, now: now, calendar: calendar))]
         }
         var result: [ModuleNudge] = []
-        if active.contains("smart_notifications"), let nudge = notificationNudge(now: now) { result.append(nudge) }
         if active.contains("day_assistant"), let nudge = assistantNudge(facts: facts, now: now, calendar: calendar) { result.append(nudge) }
         if active.contains("departure_checklist") {
             let list: QuoChecklist = QuoStores.checklist.load(defaultValue: QuoChecklist())
@@ -63,13 +62,6 @@ enum QuotidienModules: ModuleGroup {
             if let nudge = prepNudge(data: data, active: active, now: now, calendar: calendar) { result.append(nudge) }
         }
         return result
-    }
-
-    private static func notificationNudge(now: Date) -> ModuleNudge? {
-        guard let type = NotificationHistoryStore().proposal(now: now) else { return nil }
-        let month: Int = Int(now.timeIntervalSince1970 / NotificationLearning.proposalPause)
-        return ModuleNudge(id: "smart_notifications-\(type)-\(month)", moduleID: "smart_notifications", priority: 40, symbol: "bell.slash",
-                           title: "Tu ne réagis plus à ces rappels", message: "\(QuoNotificationTypes.title(type)) : je les coupe ?")
     }
 
     /// Le soir seulement, et seulement si un truc sort de l'ordinaire.
