@@ -7,6 +7,7 @@ struct BLReplayView: View {
     @State private var day: Date = Date()
     @State private var cursor: Double = 24
     @State private var playing: Bool = false
+    @State private var hasOpened: Bool = false
 
     private struct Line: Identifiable {
         let id: String
@@ -29,7 +30,12 @@ struct BLReplayView: View {
             timeline
         })
         .task(id: playing) { await play() }
-        .onAppear { if cursor >= 24 { cursor = lastHour } }
+        .onAppear {
+            if hasOpened { return }
+            hasOpened = true
+            day = ReplayRules.openingDay(sessions: sessions.map { (start: $0.startDate, end: $0.endDate) }, now: Date(), calendar: calendar)
+            cursor = lastHour
+        }
         // Le sélecteur réécrit l'heure du même jour : la lecture ne s'arrête que si la date change.
         .onChange(of: calendar.startOfDay(for: day)) { _, _ in
             playing = false

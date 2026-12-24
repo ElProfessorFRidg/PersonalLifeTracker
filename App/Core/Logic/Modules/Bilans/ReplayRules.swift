@@ -1,0 +1,13 @@
+import Foundation
+
+/// « Rejouer ma journée » s'ouvre sur une journée où il y a quelque chose à rejouer.
+enum ReplayRules {
+    /// Aujourd'hui si une session le touche, sinon le jour de la dernière session, sinon aujourd'hui.
+    static func openingDay(sessions: [(start: Date, end: Date?)], now: Date, calendar: Calendar) -> Date {
+        let today: Date = calendar.startOfDay(for: now)
+        let past: [(start: Date, end: Date?)] = sessions.filter { $0.start <= now }
+        if past.contains(where: { ($0.end ?? now) > today }) { return now }
+        guard let last = past.max(by: { $0.start < $1.start }) else { return now }
+        return last.start
+    }
+}

@@ -385,20 +385,23 @@ final class ParcoursUITests: XCTestCase {
     func testEveryFeatureTurnsOnFromItsRow() {
         let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.screen", "fonctionnalites"])
         var stuck: [String] = []
-        for control in controls(app, type: .switch) {
-            let element: XCUIElement = app.switches.element(boundBy: control.index)
+        // Par nom : l'ordre de l'arbre n'est pas celui de la requête, et chaque ligne contient un deuxième interrupteur sans nom.
+        let names: [String] = controls(app, type: .switch).map { $0.label }.filter { !$0.isEmpty }
+        XCTAssertGreaterThan(Set(names).count, 100, "lignes de fonctions introuvables")
+        for name in names {
+            let element: XCUIElement = app.switches[name].firstMatch
             guard (element.value as? String) == "0" else { continue }
             guard reveal(element, in: app) else {
-                stuck.append("\(control.label) (inatteignable)")
+                stuck.append("\(name) (inatteignable)")
                 continue
             }
             let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
             origin.withOffset(CGVector(dx: 150, dy: element.frame.midY)).tap()
             Thread.sleep(forTimeInterval: 0.4)
             if (element.value as? String) != "1" {
-                stuck.append(control.label)
-                note("NE S'ACTIVE PAS|fonctionnalites|\(control.label)")
-                picture(app, "interrupteur-\(control.label)")
+                stuck.append(name)
+                note("NE S'ACTIVE PAS|fonctionnalites|\(name)")
+                picture(app, "interrupteur-\(name)")
             }
         }
         picture(app, "fonctionnalites-fin")
