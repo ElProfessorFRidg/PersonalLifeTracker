@@ -408,6 +408,37 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// L'Accueil avec un prénom connu, au lieu du bouton « Ton prénom ? ».
+    func test24Bonjour() {
+        let name: String = "PLTBonjour.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: name) else { return XCTFail("réglages isolés impossibles") }
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("Léa", forKey: FirstName.key)
+        let results: [ShotResult] = shoot("24-bonjour", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(AccueilView(onReviewPlaces: {}).defaultAppStorage(defaults))
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
+    /// Première page, page en mots et résumé d'une rétro.
+    func test25Retro() {
+        let pages: [RetroPage] = [
+            RetroPage(id: "taf", tone: .work, label: "Ton taf", value: "42 h 30", text: "en 10 jours, 3 h de plus que le mois d'avant."),
+            RetroPage(id: "cours", tone: .study, label: "Tes cours", value: "61 h", text: "de cours dans le mois."),
+            RetroPage(id: "jour", tone: .work, label: "Ton jour le plus chargé", value: "Samedi", text: "18 h à lui tout seul.")]
+        let retro: Retro = Retro(kind: .month, interval: DateInterval(start: Date(timeIntervalSince1970: 0), duration: 86_400), title: "Ton mois de novembre",
+                                 pages: pages, summary: [RetroLine(title: "Taf", value: "42 h 30"), RetroLine(title: "Jours travaillés", value: "10"),
+                                                         RetroLine(title: "Plus longue journée", value: "8 h 10")], ending: "Bien joué. Au mois prochain.")
+        for page in [0, 2, 3] {
+            let results: [ShotResult] = shoot("25-retro-\(page)", height: 844, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                return AnyView(RetroView(retro: retro, page: page))
+            }
+            assertRendered(results)
+            for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+        }
+    }
+
     /// Un écran par fonction livrée : chacun doit se construire et montrer quelque chose.
     func test22ChaqueFonction() {
         for group in ModuleScreens.groups {

@@ -16,6 +16,8 @@ struct ReglagesView: View {
 
     @AppStorage(PlannedConfirmation.enabledKey) private var confirmsPlanned: Bool = true
     @AppStorage(ShortExitSetting.key) private var breakMinutes: Int = ShortExitSetting.defaultMinutes
+    @AppStorage(FirstName.key) private var firstName: String = ""
+    @AppStorage(FirstName.planningKey) private var planningNames: String = ""
     @State private var capabilities: CapabilityService = CapabilityService()
     @State private var permissions: PermissionRequester = PermissionRequester()
     @State private var showBaseInfo: Bool = false
@@ -251,6 +253,18 @@ struct ReglagesView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Préférences")
             PLTCard {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text("Prénom")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.textSecondary)
+                        .accessibilityHidden(true)
+                    PLTTextField(FirstName.shown(typed: "", planning: planningNames) ?? "Prénom", text: $firstName)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .textFieldStyle(.plt)
+                        .accessibilityLabel("Prénom")
+                }
                 PLTPickerRow("Devise", selection: currencyBinding) {
                     ForEach(Currency.all) { c in
                         Text("\(c.name) (\(c.symbol))").tag(c.code)

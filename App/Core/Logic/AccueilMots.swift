@@ -1,0 +1,290 @@
+import Foundation
+
+// Le bonjour de l'Accueil et la phrase dessous. Elle part toujours de ce qui se passe vraiment (planning, session, congé) et change
+// chaque jour. Pur. Règles d'écriture : tutoiement, aucun accord au masculin ou au féminin, pas de reproche, pas de montant.
+
+/// Ce que la phrase a besoin de savoir.
+struct MotsInput {
+    var now: Date
+    var calendar: Calendar
+    var running: SessionFact? = nil
+    var isPaused: Bool = false
+    /// Fin prévue de la session en cours, nil sans créneau.
+    var plannedEnd: Date? = nil
+    var idle: AccueilIdle = .nothing
+    /// Prochain créneau, taf ou cours.
+    var next: AccueilSlot? = nil
+    /// Taf et cours confirmés aujourd'hui.
+    var doneMinutes: Int = 0
+    var weekGap: HoursGap? = nil
+    /// Congé en cours aujourd'hui.
+    var leave: LeaveFact? = nil
+    var contract: ContractFact? = nil
+    var isRough: Bool = false
+    var isFirstDay: Bool = false
+}
+
+enum MotsMoment: Equatable {
+    case firstDay
+    case rough
+    case paused
+    /// Session lancée il y a moins d'un quart d'heure.
+    case started
+    case running(since: String)
+    case remaining(minutes: Int, end: String, isPastHalf: Bool)
+    case overdue
+    case errand(since: String)
+    case missed(from: String)
+    case fete(String, hasShift: Bool)
+    case anniversary(years: Int, employer: String?)
+    case sick
+    case leave(daysLeft: Int)
+    /// Congé sans solde ou autre : la raison peut être difficile, aucun « profite ».
+    case away
+    case soon(minutes: Int)
+    case later(minutes: Int, at: String, activity: ActivityType)
+    case earlyTomorrow(at: String)
+    case done(minutes: Int, gap: HoursGap?)
+    case holiday
+    case tomorrow(at: String, activity: ActivityType)
+    case free(days: Int, until: String)
+    case nothing
+}
+
+enum AccueilMots {
+    static let startedMinutes: Int = 15
+    static let lastStretchMinutes: Int = 30
+    static let soonMinutes: Int = 60
+
+    // MARK: Bonjour
+
+    /// « Bonjour Léa », « Salut Léa » un jour sur trois, « Bonsoir Léa » de 18 h à 5 h.
+    static func hello(name: String?, now: Date, calendar: Calendar) -> String {
+        let hour: Int = calendar.component(.hour, from: now)
+        let word: String = hour >= 18 || hour < 5 ? "Bonsoir" : dayNumber(now, calendar: calendar) % 3 == 2 ? "Salut" : "Bonjour"
+        return name.map { "\(word) \($0)" } ?? word
+    }
+
+    // MARK: Phrase
+
+    static func phrase(_ input: MotsInput) -> String {
+        let now: MotsMoment = moment(input)
+        let list: [String] = variants(now, now: input.now, calendar: input.calendar)
+        // Une phrase par jour et par moment : elle ne bouge pas d'un passage à l'autre, et ne revient qu'après toutes les autres.
+        return list[(dayNumber(input.now, calendar: input.calendar) + rank(now)) % list.count]
+    }
+
+    static func moment(_ i: MotsInput) -> MotsMoment {
+        if let session = i.running { return runningMoment(session, input: i) }
+        if i.isRough { return .rough }
+        if i.isFirstDay { return .firstDay }
+        let today: Date = i.calendar.startOfDay(for: i.now)
+        if let leave = i.leave, leave.kind != "paid" { return leave.kind == "sick" ? .sick : .away }
+        if i.leave == nil, case .missed(_, let from) = i.idle { return .missed(from: clock(from, i)) }
+
+        let days: Int? = i.next.flatMap { i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: $0.start)).day }
+        if let fete = fete(i.now, calendar: i.calendar) { return .fete(fete, hasShift: days == 0 && i.leave == nil) }
+        if let contract = i.contract, let years = years(contract, i) { return .anniversary(years: years, employer: contract.employerName) }
+        if let leave = i.leave {
+            let left: Int = i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: leave.endDay)).day ?? 0
+            return .leave(daysLeft: left + 1)
+        }
+        if let slot = i.next, days == 0 {
+            let wait: Int = max(1, Int(slot.start.timeIntervalSince(i.now)) / 60)
+            return wait <= soonMinutes ? .soon(minutes: wait) : .later(minutes: rounded(wait), at: clock(slot.start, i), activity: slot.activity)
+        }
+        if let slot = i.next, days == 1, i.calendar.component(.hour, from: i.now) >= 20, i.calendar.component(.hour, from: slot.start) < 9 {
+            return .earlyTomorrow(at: clock(slot.start, i))
+        }
+        if i.doneMinutes > 0 { return .done(minutes: i.doneMinutes, gap: i.weekGap) }
+        if SchoolCalendarRules.isPublicHoliday(i.now, calendar: i.calendar) { return .holiday }
+        guard let slot = i.next, let wait = days else { return .nothing }
+        if wait == 1 { return .tomorrow(at: clock(slot.start, i), activity: slot.activity) }
+        return .free(days: wait, until: dayWord(slot.start, days: wait, calendar: i.calendar))
+    }
+
+    private static func runningMoment(_ session: SessionFact, input i: MotsInput) -> MotsMoment {
+        if i.isPaused { return .paused }
+        let since: String = clock(session.start, i)
+        guard session.activity == .work || session.activity == .education else { return .errand(since: since) }
+        let elapsed: Int = max(0, Int(i.now.timeIntervalSince(session.start)) / 60)
+        if let end = i.plannedEnd {
+            if end <= i.now { return .overdue }
+            let left: Int = max(1, Int(end.timeIntervalSince(i.now)) / 60)
+            if elapsed < startedMinutes && left > lastStretchMinutes { return .started }
+            return .remaining(minutes: left > soonMinutes ? rounded(left) : left, end: clock(end, i), isPastHalf: elapsed > left)
+        }
+        return elapsed < startedMinutes ? .started : .running(since: since)
+    }
+
+    // MARK: Textes
+
+    static func variants(_ moment: MotsMoment, now: Date, calendar: Calendar) -> [String] {
+        switch moment {
+        case .firstDay:
+            return ["Bienvenue. On s'y met quand tu veux.", "Deux ou trois réglages et c'est parti.", "Prends ton temps, rien ne presse."]
+        case .rough:
+            return ["Vas-y à ton rythme aujourd'hui.", "Une chose à la fois, ça suffit.", "Fais au plus simple, ça ira.",
+                    "Le minimum, aujourd'hui, c'est déjà bien."]
+        case .paused:
+            return ["Souffle un coup, je garde le compte.", "Profite de ta pause, rien ne se perd.", "C'est ta pause, prends-la vraiment.",
+                    "Un verre d'eau et ça repart."]
+        case .started:
+            return ["C'est parti, je compte les heures.", "Bon courage pour aujourd'hui.", "Allez, on y va.",
+                    "Je note tout, occupe-toi du reste.", "C'est lancé. Que ça passe vite."]
+        case .running(let since):
+            return ["Je compte, occupe-toi du reste.", "C'est noté depuis \(since).", "Tout est compté, pas de souci.",
+                    "Ça tourne. Reviens quand t'as fini.", "Bon courage, je garde l'heure."]
+        case .errand(let since):
+            return ["Je note, prends ton temps.", "C'est noté depuis \(since).", "Pas de stress, je garde l'heure."]
+        case .overdue:
+            return ["T'as fini ? Pense à arrêter.", "Toujours là ? Je continue de compter.", "Ça déborde, mais je compte tout."]
+        case .remaining(let minutes, let end, let isPastHalf):
+            let left: String = hours(minutes)
+            if minutes <= lastStretchMinutes {
+                return ["Dernière ligne droite, encore \(left).", "Plus que \(left) et c'est fini.", "Ça sent la fin, \(left).",
+                        "Encore \(left) et c'est dans la poche."]
+            }
+            if isPastHalf {
+                return ["Le plus gros est fait, encore \(left).", "Plus que \(left), t'as passé la moitié.", "Ça descend, encore \(left).",
+                        "Tu vois le bout, fin à \(end).", "T'assures, plus que \(left)."]
+            }
+            return ["Encore \(left), ça va le faire.", "Il reste \(left), chaque chose en son temps.", "Fin prévue à \(end), tiens bon.",
+                    "Encore \(left), courage.", "Une heure après l'autre, fin à \(end)."]
+        case .missed(let from):
+            return ["T'y es ? Lance le compteur.", "Si t'y es, un toucher et c'est parti.", "Dis-moi si t'y es, je compte depuis \(from).",
+                    "T'as commencé ? Je rattrape l'heure."]
+        case .fete(let text, let hasShift):
+            return [hasShift ? "\(text) Et courage pour tout à l'heure." : text]
+        case .anniversary(let years, let employer):
+            let place: String = employer.flatMap { $0.isEmpty ? nil : "chez \($0)" } ?? "dans ton taf"
+            return ["\(DonneesText.plural(years, "an", "ans")) \(place) aujourd'hui, bravo !"]
+        case .sick:
+            return ["Soigne-toi bien, le reste attendra.", "Repose-toi, c'est tout ce qui compte.", "Prends soin de toi."]
+        case .away:
+            return ["Prends le temps qu'il te faut.", "Rien ne presse, tout est gardé ici."]
+        case .leave(let daysLeft):
+            if daysLeft <= 1 { return ["Dernier jour de congé, savoure.", "Encore une journée rien qu'à toi."] }
+            return ["Encore \(daysLeft) jours de congé, profite.", "Congé en cours. Le taf attendra.", "\(daysLeft) jours rien que pour toi.",
+                    "Pense à autre chose, c'est tes congés."]
+        case .soon(let minutes):
+            let left: String = hours(minutes)
+            return ["C'est dans \(left), t'as tes affaires ?", "Plus que \(left) avant d'y aller.", "Ça approche, encore \(left).",
+                    "\(left) devant toi, bon courage.", "Bientôt l'heure, encore \(left)."]
+        case .later(let minutes, let at, let activity):
+            let left: String = hours(minutes)
+            var list: [String] = ["\(left) devant toi avant \(noun(activity)).", "Rien avant \(at), profites-en.",
+                                  "T'as encore \(left), fais un truc pour toi.", "T'es large, c'est à \(at).",
+                                  "Pas de stress, il te reste \(left)."]
+            if calendar.component(.weekday, from: now) == 2 { list[3] = "Nouvelle semaine, et rien avant \(at)." }
+            return list
+        case .earlyTomorrow(let at):
+            return ["Ça commence à \(at) demain, bonne nuit.", "Demain \(at), pense au réveil.", "C'est tôt demain, \(at). Repose-toi."]
+        case .done(let minutes, let gap):
+            return doneVariants(minutes, gap: gap, isEvening: calendar.component(.hour, from: now) >= 17)
+        case .holiday:
+            return ["C'est férié aujourd'hui, profite.", "Jour férié, rien ne presse.", "Férié et rien de prévu, la belle vie."]
+        case .tomorrow(let at, let activity):
+            return ["Rien aujourd'hui, ça reprend demain à \(at).", "Journée à toi, la suite demain à \(at).",
+                    "Souffle un peu, demain c'est \(at).", "Rien au planning avant \(noun(activity)) de demain."]
+        case .free(let days, let until):
+            var list: [String] = ["\(days) jours sans rien de prévu.", "Rien au planning avant \(until).", "Ça reprend \(until), d'ici là profite.",
+                                  "T'as \(days) jours devant toi.", "Rien ne presse, ça reprend \(until)."]
+            if isWeekend(now, calendar: calendar) { list[0] = "Bon week-end, rien avant \(until)." }
+            return list
+        case .nothing:
+            var list: [String] = ["Rien de prévu, la journée est à toi.", "Rien au planning, souffle un peu.", "Rien au programme, profite.",
+                                  "Journée tranquille en vue.", "Rien n'est prévu, fais-toi plaisir."]
+            if isWeekend(now, calendar: calendar) { list[3] = "Bon week-end, il est rien qu'à toi." }
+            return list
+        }
+    }
+
+    private static func doneVariants(_ minutes: Int, gap: HoursGap?, isEvening: Bool) -> [String] {
+        let rest: String = isEvening ? "de ta soirée" : "du reste de ta journée"
+        let today: String = hours(minutes)
+        var list: [String] = ["\(today) aujourd'hui, bien joué.", "C'est fait. Profite \(rest).", "Journée pliée, repose-toi bien.",
+                              "\(today) de plus au compteur.", "Voilà une bonne chose de faite.", "T'as assuré aujourd'hui."]
+        switch gap {
+        case .even?: list[4] = "Pile ton contrat cette semaine, joli."
+        case .more(let extra)?: list[4] = "Déjà \(hours(extra)) en plus cette semaine."
+        case .left(let left)?: list[4] = "Plus que \(hours(left)) pour ta semaine."
+        case .less?, nil: break
+        }
+        return list
+    }
+
+    // MARK: Petits calculs
+
+    /// Jours depuis le 1er janvier 2001, dans le calendrier donné.
+    static func dayNumber(_ date: Date, calendar: Calendar) -> Int {
+        var first: DateComponents = DateComponents()
+        first.year = 2001
+        first.month = 1
+        first.day = 1
+        guard let origin = calendar.date(from: first) else { return 0 }
+        return abs(calendar.dateComponents([.day], from: origin, to: calendar.startOfDay(for: date)).day ?? 0)
+    }
+
+    /// Décale les moments entre eux : le même jour, deux moments ne prennent pas la même place dans leur liste.
+    private static func rank(_ moment: MotsMoment) -> Int {
+        switch moment {
+        case .started: return 1
+        case .remaining: return 2
+        case .soon: return 3
+        case .done: return 4
+        case .free: return 1
+        case .nothing: return 2
+        default: return 0
+        }
+    }
+
+    /// Fêtes que tout le monde se souhaite.
+    private static func fete(_ now: Date, calendar: Calendar) -> String? {
+        let c: DateComponents = calendar.dateComponents([.year, .month, .day, .hour], from: now)
+        switch (c.month ?? 0, c.day ?? 0) {
+        case (12, 24): return (c.hour ?? 0) < 16 ? "Bon réveillon ce soir !" : "Bon réveillon !"
+        case (12, 25): return "Joyeux Noël !"
+        case (12, 31): return "Bonne fin d'année !"
+        case (1, 1): return "Bonne année \(c.year ?? 0) !"
+        default: return nil
+        }
+    }
+
+    /// Années pleines dans le contrat, seulement le jour anniversaire.
+    private static func years(_ contract: ContractFact, _ i: MotsInput) -> Int? {
+        let start: DateComponents = i.calendar.dateComponents([.year, .month, .day], from: contract.start)
+        let today: DateComponents = i.calendar.dateComponents([.year, .month, .day], from: i.now)
+        guard start.month == today.month, start.day == today.day else { return nil }
+        let years: Int = (today.year ?? 0) - (start.year ?? 0)
+        return years >= 1 ? years : nil
+    }
+
+    /// Du vendredi 17 h au dimanche soir.
+    private static func isWeekend(_ now: Date, calendar: Calendar) -> Bool {
+        let weekday: Int = calendar.component(.weekday, from: now)
+        return weekday == 7 || weekday == 1 || (weekday == 6 && calendar.component(.hour, from: now) >= 17)
+    }
+
+    /// « samedi » dans la semaine qui vient, sinon « le 3 janvier ».
+    static func dayWord(_ date: Date, days: Int, calendar: Calendar) -> String {
+        let c: DateComponents = calendar.dateComponents([.weekday, .day, .month], from: date)
+        if days < 7 { return DonneesText.weekdays[max(0, min(6, (c.weekday ?? 1) - 1))] }
+        return "le " + DonneesText.ordinal("\(c.day ?? 0) \(DonneesText.months[max(0, min(11, (c.month ?? 1) - 1))])")
+    }
+
+    private static func noun(_ activity: ActivityType) -> String {
+        switch activity {
+        case .work: return "le taf"
+        case .education: return "les cours"
+        default: return "la suite"
+        }
+    }
+
+    /// Une longue attente se dit aux cinq minutes près, sans jamais en promettre plus.
+    private static func rounded(_ minutes: Int) -> Int { return minutes / 5 * 5 }
+
+    private static func hours(_ minutes: Int) -> String { return DonneesText.glued(ContractHoursText.hours(minutes)) }
+
+    private static func clock(_ date: Date, _ i: MotsInput) -> String { return Formatting.clock(date, calendar: i.calendar) }
+}

@@ -1,0 +1,37 @@
+# Donner envie de revenir : ce qui a été retenu, et pourquoi
+
+Recherche du 24/12/2026. L'app n'a ni serveur ni mesure d'audience : rien ici n'est prouvé chez nous, ce sont des choix appuyés sur des sources.
+
+## Ce que disent les sources
+| Constat | Source |
+|---|---|
+| La plupart des apps utilitaires gardent moins de 10 % des gens au bout de 30 jours. | OneSignal, benchmarks 2024 (9,2 %) ; AppsFlyer T3 2026 repris par Spreadcast (2,5 %) |
+| Une notification multiplie par 3,5 l'ouverture dans l'heure, mais un envoi quotidien fixe ne fait pas rester plus longtemps. | JMIR mHealth 2023, essai randomisé, e38342 |
+| Plus de notifications impersonnelles : plus de désinstallations (étude sur des apps de vente). | Innovative Marketing 2021, « Mobile apps in retail » |
+| On abandonne une app de suivi pour : bugs, saisie trop longue, notifications pénibles, manque de personnalisation, lassitude. | Revue JMIR, PMC11694054 |
+| Souligner un objectif raté ou une série cassée démotive. | Consumer Psychology Review 2026, arcp.70004 (cite Silverman et Barasch 2023) |
+| Les séries tiennent par la peur de perdre, pas par l'utilité. L'Europe les range dans le design addictif. | Centre commun de recherche (UE), JRC148512 |
+| Un repère lié à un événement ancre mieux une habitude qu'un rappel à heure fixe. | CHI 2015, « Beyond Self-Tracking and Reminders » |
+| Un ton de conversation, simple et chaleureux, est le mieux reçu. | Nielsen Norman Group, « The Impact of Tone of Voice » |
+| Après 50 ans : on préfère qu'on s'adresse à soi directement, sans émoticône ; trop d'empathie peut paraître condescendant. | PMC6284808 ; CUI 2026, 3816046.3816212 |
+
+## Ce que l'app en fait
+| Fonction | Règle |
+|---|---|
+| Bonjour + prénom | Prénom donné, ou lu à côté d'un nom en majuscules. Un mot seul est proposé en grisé, jamais dit. |
+| Phrase du moment | Part du planning, de la session ou du congé. Une par jour et par moment, chacune revient après toutes les autres. |
+| Chiffre du jour | Une découverte par jour, calculée sur les sessions confirmées. Absent quand les données manquent. |
+| Rétro | Semaine (dimanche 18 h à mardi), mois (dernier soir au 3), année (20 décembre au 10 janvier). Le reste du temps dans Bilans. |
+| Rappels | Dimanche et dernier soir du mois, à l'heure où la rétro s'ouvre. Rien à raconter : pas de rappel. |
+
+## Refusé
+Série de jours à ne pas casser, points, relance « tu nous manques », compte à rebours, retard affiché, comparaison avec d'autres, défilement automatique.
+
+## Relecture des textes (testée par `testEveryPhraseFollowsTheHouseRules`)
+66 caractères au plus, tutoiement, aucun accord masculin ou féminin, pas d'emoji, pas de montant, pas de reproche. Arrêt maladie et congé non payé : jamais « profite ».
+
+## À vérifier sur iPhone (NON TESTÉ)
+1. Toucher « Ton prénom ? », laisser vide avec un prénom grisé, puis OK.
+2. Phrase juste avant, pendant et après une session.
+3. Rétro : boutons, balayage, partage de l'image, VoiceOver, très grand texte.
+4. Rappel du dimanche à 18 h.

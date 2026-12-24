@@ -56,7 +56,10 @@ enum QuotidienReminders {
     /// Taf et cours du jour, et l'heure de départ quand « Pars maintenant » est actif.
     static func brief(facts: AppFacts, settings: QuoBriefSettings, now: Date, calendar: Calendar) -> [ModuleReminder] {
         let travel: TravelSettings? = ModuleFlag.isEnabled("travel_departure") ? TravelSettingsStore.shared.settings : nil
+        let name: String? = FirstName.shown(typed: UserDefaults.standard.string(forKey: FirstName.key) ?? "",
+                                            planning: UserDefaults.standard.string(forKey: FirstName.planningKey) ?? "")
         return QuoBriefRules.reminders(facts: facts.withClassDays(from: now, days: 8, calendar: calendar), settings: settings,
+                                       title: name.map { "Bonjour \($0)" } ?? "Ta journée",
                                        now: now, calendar: calendar, departure: { (shift: ShiftFact) -> Date? in
             guard let travel, let place = shift.placeID, facts.place(place)?.type != .domicile else { return nil }
             return TravelDepartureRules.departure(shiftStart: shift.start,

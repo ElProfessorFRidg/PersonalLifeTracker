@@ -1,0 +1,196 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Lundi 16 novembre 2026 en UTC. Toutes les valeurs attendues sont calculées à la main.
+final class AccueilMotsTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.utc
+
+    private func input(_ now: Date) -> MotsInput {
+        return MotsInput(now: now, calendar: cal)
+    }
+
+    private func taf(_ start: Date, _ end: Date) -> AccueilSlot {
+        return AccueilSlot(start: start, end: end, activity: .work)
+    }
+
+    // MARK: Prénom
+
+    func testFirstNameIsReadNextToAFamilyNameInCapitals() {
+        XCTAssertEqual(FirstName.guess(planning: "DUPONT Léa"), FirstName.Guess(name: "Léa", isSure: true))
+        XCTAssertEqual(FirstName.guess(planning: "LD, jean-marc MARTIN"), FirstName.Guess(name: "Jean-marc", isSure: true))
+    }
+
+    /// Un mot seul peut être un nom de famille : proposé en grisé, jamais dit tout haut.
+    func testLoneWordIsOnlyAHint() {
+        XCTAssertEqual(FirstName.guess(planning: "Léa"), FirstName.Guess(name: "Léa", isSure: false))
+        XCTAssertEqual(FirstName.guess(planning: "DUPONT"), FirstName.Guess(name: "Dupont", isSure: false))
+        XCTAssertNil(FirstName.shown(typed: "", planning: "DUPONT"))
+        XCTAssertEqual(FirstName.shown(typed: "", planning: "DUPONT Léa"), "Léa")
+        XCTAssertEqual(FirstName.shown(typed: "  zoé ", planning: "DUPONT Léa"), "Zoé")
+    }
+
+    func testInitialsAreNotAName() {
+        XCTAssertNil(FirstName.guess(planning: "LD"))
+        XCTAssertNil(FirstName.guess(planning: "L. D., LMD"))
+        XCTAssertNil(FirstName.guess(planning: ""))
+    }
+
+    // MARK: Bonjour
+
+    /// Du 1er janvier 2001 au 16 novembre 2026 : 9 450 jours, divisible par 3.
+    func testHelloFollowsTheHour() {
+        XCTAssertEqual(AccueilMots.dayNumber(nov16(8, 0), calendar: cal), 9450)
+        XCTAssertEqual(AccueilMots.hello(name: "Léa", now: nov16(8, 0), calendar: cal), "Bonjour Léa")
+        XCTAssertEqual(AccueilMots.hello(name: "Léa", now: nov16(18, 0), calendar: cal), "Bonsoir Léa")
+        XCTAssertEqual(AccueilMots.hello(name: "Léa", now: nov16(4, 59), calendar: cal), "Bonsoir Léa")
+        XCTAssertEqual(AccueilMots.hello(name: "Léa", now: makeDate(cal, 2026, 11, 18, 9, 0), calendar: cal), "Salut Léa")
+        XCTAssertEqual(AccueilMots.hello(name: nil, now: nov16(8, 0), calendar: cal), "Bonjour")
+    }
+
+    // MARK: Moment
+
+    func testLaterTodayGivesTheWaitToFiveMinutes() {
+        var i: MotsInput = input(nov16(14, 48))
+        i.next = taf(nov16(18, 0), nov16(21, 0))
+        XCTAssertEqual(AccueilMots.moment(i), .later(minutes: 190, at: "18:00", activity: .work))
+        i.now = nov16(17, 15)
+        XCTAssertEqual(AccueilMots.moment(i), .soon(minutes: 45))
+    }
+
+    func testRunningSessionCountsDownToThePlannedEnd() {
+        var i: MotsInput = input(nov16(18, 5))
+        i.running = SessionFact(start: nov16(18, 0), end: nil)
+        i.plannedEnd = nov16(21, 0)
+        XCTAssertEqual(AccueilMots.moment(i), .started)
+        i.now = nov16(19, 0)
+        XCTAssertEqual(AccueilMots.moment(i), .remaining(minutes: 120, end: "21:00", isPastHalf: false))
+        i.now = nov16(20, 40)
+        XCTAssertEqual(AccueilMots.moment(i), .remaining(minutes: 20, end: "21:00", isPastHalf: true))
+        i.now = nov16(21, 0)
+        XCTAssertEqual(AccueilMots.moment(i), .overdue)
+        i.isPaused = true
+        XCTAssertEqual(AccueilMots.moment(i), .paused)
+    }
+
+    func testRunningWithoutAPlannedEndNeverPromisesOne() {
+        var i: MotsInput = input(nov16(19, 0))
+        i.running = SessionFact(start: nov16(18, 0), end: nil)
+        XCTAssertEqual(AccueilMots.moment(i), .running(since: "18:00"))
+        i.running = SessionFact(activity: .shopping, start: nov16(18, 0), end: nil)
+        XCTAssertEqual(AccueilMots.moment(i), .errand(since: "18:00"))
+    }
+
+    func testEarlyStartTomorrowIsToldTheEveningBefore() {
+        var i: MotsInput = input(nov16(20, 30))
+        i.next = taf(nov17(7, 0), nov17(12, 0))
+        i.doneMinutes = 240
+        XCTAssertEqual(AccueilMots.moment(i), .earlyTomorrow(at: "07:00"))
+        i.now = nov16(19, 30)
+        XCTAssertEqual(AccueilMots.moment(i), .done(minutes: 240, gap: nil))
+        i.doneMinutes = 0
+        XCTAssertEqual(AccueilMots.moment(i), .tomorrow(at: "07:00", activity: .work))
+    }
+
+    func testFreeDaysAreCountedFromToday() {
+        var i: MotsInput = input(nov16(10, 0))
+        i.next = taf(makeDate(cal, 2026, 11, 20, 18, 0), makeDate(cal, 2026, 11, 20, 21, 0))
+        XCTAssertEqual(AccueilMots.moment(i), .free(days: 4, until: "vendredi"))
+        i.next = taf(makeDate(cal, 2026, 12, 1, 18, 0), makeDate(cal, 2026, 12, 1, 21, 0))
+        XCTAssertEqual(AccueilMots.moment(i), .free(days: 15, until: "le 1er décembre"))
+    }
+
+    /// Un arrêt maladie n'est pas des vacances, et un congé d'un autre type ne se commente pas.
+    func testSickLeaveIsNeverAHoliday() {
+        var i: MotsInput = input(nov16(10, 0))
+        i.leave = LeaveFact(startDay: nov16(0, 0), endDay: nov17(0, 0), kind: "paid")
+        XCTAssertEqual(AccueilMots.moment(i), .leave(daysLeft: 2))
+        i.leave = LeaveFact(startDay: nov16(0, 0), endDay: nov17(0, 0), kind: "sick")
+        XCTAssertEqual(AccueilMots.moment(i), .sick)
+        i.leave = LeaveFact(startDay: nov16(0, 0), endDay: nov17(0, 0), kind: "other")
+        XCTAssertEqual(AccueilMots.moment(i), .away)
+        for text in AccueilMots.variants(.sick, now: i.now, calendar: cal) + AccueilMots.variants(.away, now: i.now, calendar: cal) {
+            XCTAssertFalse(text.lowercased().contains("profit"), text)
+        }
+    }
+
+    /// Un créneau resté au planning pendant un congé payé n'appelle pas à y aller.
+    func testLeaveCoversAShiftLeftInThePlanning() {
+        let slot: AccueilSlot = taf(nov16(18, 0), nov16(21, 0))
+        var i: MotsInput = input(nov16(10, 0))
+        i.leave = LeaveFact(startDay: nov16(0, 0), endDay: nov16(0, 0), kind: "paid")
+        i.next = slot
+        XCTAssertEqual(AccueilMots.moment(i), .leave(daysLeft: 1))
+        i.now = nov16(18, 30)
+        i.idle = .missed(slot, from: nov16(18, 0))
+        i.next = nil
+        XCTAssertEqual(AccueilMots.moment(i), .leave(daysLeft: 1))
+    }
+
+    func testChristmasAndTheJobAnniversary() {
+        var i: MotsInput = input(makeDate(cal, 2026, 12, 25, 10, 0))
+        XCTAssertEqual(AccueilMots.phrase(i), "Joyeux Noël !")
+        i.next = taf(makeDate(cal, 2026, 12, 25, 18, 0), makeDate(cal, 2026, 12, 25, 21, 0))
+        XCTAssertEqual(AccueilMots.phrase(i), "Joyeux Noël ! Et courage pour tout à l'heure.")
+        var j: MotsInput = input(nov16(10, 0))
+        j.contract = ContractFact(start: makeDate(cal, 2024, 11, 16, 0, 0), employerName: "Épicerie")
+        XCTAssertEqual(AccueilMots.phrase(j), "2 ans chez Épicerie aujourd'hui, bravo !")
+        j.contract = ContractFact(start: nov16(0, 0), employerName: "Épicerie")
+        XCTAssertEqual(AccueilMots.moment(j), .nothing)
+    }
+
+    // MARK: Phrases
+
+    func testPhraseStaysAllDayAndChangesTheNextOne() {
+        var seen: [String] = []
+        for offset in 0..<5 {
+            let day: Date = cal.date(byAdding: .day, value: offset, to: nov16(9, 0))!
+            let morning: String = AccueilMots.phrase(input(day))
+            XCTAssertEqual(morning, AccueilMots.phrase(input(day.addingTimeInterval(3600))))
+            seen.append(morning)
+        }
+        XCTAssertEqual(Set(seen).count, 5)
+    }
+
+    private var everyMoment: [MotsMoment] {
+        var list: [MotsMoment] = [.firstDay, .rough, .paused, .started, .running(since: "18:00"), .overdue, .errand(since: "18:00"),
+                                  .missed(from: "18:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .soon(minutes: 45),
+                                  .earlyTomorrow(at: "07:00"), .holiday, .nothing, .free(days: 12, until: "le 12 septembre"),
+                                  .anniversary(years: 2, employer: nil), .fete("Bon réveillon ce soir !", hasShift: true)]
+        for minutes in [20, 155] {
+            for half in [true, false] { list.append(.remaining(minutes: minutes, end: "21:00", isPastHalf: half)) }
+        }
+        for activity in [ActivityType.work, ActivityType.education] {
+            list.append(.later(minutes: 635, at: "18:00", activity: activity))
+            list.append(.tomorrow(at: "18:00", activity: activity))
+        }
+        for gap in [HoursGap.more(605), .less(60), .even, .left(605)] { list.append(.done(minutes: 605, gap: gap)) }
+        return list
+    }
+
+    /// La relecture de toutes les phrases : courtes, au tutoiement, sans accord qui se tromperait de personne, sans reproche.
+    func testEveryPhraseFollowsTheHouseRules() {
+        let banned: [String] = ["vous", "votre", "vos", "prêt", "prête", "content", "contente", "fatigué", "fatiguée", "seul", "seule", "motivé",
+                                "motivée", "retard", "oublié", "encore raté", "dommage", "enfin", "série"]
+        let days: [Date] = [nov16(10, 0), nov16(19, 0), makeDate(cal, 2026, 11, 21, 10, 0)]
+        for day in days {
+            for moment in everyMoment {
+                let list: [String] = AccueilMots.variants(moment, now: day, calendar: cal)
+                XCTAssertFalse(list.isEmpty)
+                XCTAssertEqual(Set(list).count, list.count, "\(moment) se répète")
+                for text in list {
+                    XCTAssertLessThanOrEqual(text.count, 66, text)
+                    XCTAssertTrue(text.hasSuffix(".") || text.hasSuffix("!") || text.hasSuffix("?"), text)
+                    XCTAssertFalse(text.contains("\u{2014}") || text.contains("\u{2013}"), text)
+                    XCTAssertFalse(text.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation }), text)
+                    let words: [String] = text.lowercased().split(whereSeparator: { !$0.isLetter }).map { String($0) }
+                    for word in banned { XCTAssertFalse(words.contains(word), "« \(word) » dans : \(text)") }
+                }
+            }
+        }
+    }
+
+    func testThereAreManyPhrases() {
+        let all: Set<String> = Set(everyMoment.flatMap { AccueilMots.variants($0, now: nov16(10, 0), calendar: cal) })
+        XCTAssertGreaterThanOrEqual(all.count, 90)
+    }
+}

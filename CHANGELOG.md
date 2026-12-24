@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- L'Accueil te dit bonjour par ton prénom, avec une phrase qui part de ta vraie journée : le temps qu'il te reste, demain qui commence tôt, un congé, un férié, un an dans ton taf. Plus de 90 phrases, une différente chaque jour. Le prénom se change dans Réglages, Préférences.
+- Chiffre du jour, sur l'Accueil : une découverte par jour sur ton taf et tes cours (ton jour le plus chargé, ta plus longue journée, un cap de 100 h passé). Un toucher ouvre le détail.
+- Ta semaine, ton mois et ton année en chiffres : une page, un chiffre, en plein écran. Proposés sur l'Accueil le dimanche soir, en fin de mois et du 20 décembre au 10 janvier, et à tout moment dans Bilans pour le mois et l'année. L'image à partager ne montre ni lieu ni argent.
+- Rappels : le dimanche à 18 h, ta semaine et celle qui vient. Le dernier soir du mois, ton mois ou ton année. Pas de rappel quand il n'y a rien à montrer. Le brief du matin commence par « Bonjour » et ton prénom.
+- « Tout supprimer » efface aussi ton prénom et ton nom sur le planning.
 - Icône de l'app : dix nouvelles au choix dans Réglages, Apparence. Chacune a sa version sombre et teintée. Celle d'origine reste là par défaut. L'app ne se fige plus pendant le changement.
 - Widgets : ils restaient sur « Ouvre l'app » quand l'app est signée par un certificat (Ksign, Feather). Ils lisent maintenant le dossier que ta signature accorde, ou passent par le trousseau de l'iPhone. Outils, Widgets dit à quelle heure un widget a lu tes données.
 - Planning refait : ton prochain taf en grand, ce qui attend une réponse, puis tes semaines à la suite avec ce qui est fait et prévu face au contrat. Touche « Décembre » pour voir tout le mois.

@@ -14,7 +14,7 @@ enum ModuleReminderSync {
         if ModuleFlag.isEnabled(MissedShiftReminder.moduleID) { await MissedShiftReminder.sync(facts: facts, now: now, calendar: calendar) }
         await LateEndReminder.sync(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled("weekend_preview") { await weekend(facts: facts, now: now, calendar: calendar) }
-        if ModuleFlag.isEnabled("recaps") { await recaps(now: now, calendar: calendar) }
+        if ModuleFlag.isEnabled("recaps") { await recaps(facts: facts, now: now, calendar: calendar) }
         if ModuleFlag.isEnabled("holiday_outlook") { await holidays(facts: facts, now: now, calendar: calendar) }
     }
 
@@ -49,17 +49,11 @@ enum ModuleReminderSync {
         await ModuleReminderScheduler.replace(moduleID: "weekend_preview", with: list, now: now, calendar: calendar)
     }
 
-    /// Le dernier jour du mois à 18 h.
-    static func recaps(now: Date = Date(), calendar: Calendar = Calendar.current) async {
-        var list: [ModuleReminder] = []
-        for step in 0...1 {
-            let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: step)
-            if let last = calendar.date(byAdding: .day, value: -1, to: month.end),
-               let date = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: last) {
-                list.append(ModuleReminder(key: "month\(step)", date: date, title: "Ton bilan du mois",
-                                           body: "Le mois se termine, viens voir ce que ça donne."))
-            }
-        }
+    /// Le dimanche et le dernier jour du mois à 18 h. Un seul rappel le dimanche : celui des week-ends dit déjà la semaine qui vient.
+    static func recaps(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current, defaults: UserDefaults = UserDefaults.standard) async {
+        let weekendSaysIt: Bool = ModuleFlag.isEnabled("weekend_preview") && (defaults.object(forKey: "plt.weekend_preview.week") as? Bool) ?? true
+        let list: [ModuleReminder] = RetroRules.reminders(facts: facts.withClassDays(from: now, days: 16, calendar: calendar),
+                                                          announcesWeek: !weekendSaysIt, now: now, calendar: calendar)
         await ModuleReminderScheduler.replace(moduleID: "recaps", with: list, now: now, calendar: calendar)
     }
 

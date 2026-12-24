@@ -63,13 +63,6 @@ enum BilansModules: ModuleGroup {
                                           symbol: "note.text", title: "Tu as un mémo pour ce lieu", message: facts.place(running.placeID)?.name ?? "Tu y es"))
             }
         }
-        if active.contains("recaps"), calendar.component(.day, from: now) <= 3 {
-            let last: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
-            if BilansStats.tracked(facts, in: last).count >= 3 {
-                result.append(ModuleNudge(id: "recaps-\(Int(last.start.timeIntervalSince1970))", moduleID: "recaps", priority: 10,
-                                          symbol: "sparkles", title: "Ton bilan du mois est prêt", message: "Le mois passé"))
-            }
-        }
         return result
     }
 }
