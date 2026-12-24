@@ -74,6 +74,7 @@ struct BLReplayView: View {
                     .buttonStyle(.pltSecondary)
                     .accessibilityLabel("Événement suivant")
             }
+            .disabled(lines.isEmpty)
         }
     }
 
@@ -92,8 +93,7 @@ struct BLReplayView: View {
     }
 
     private func stepForward() {
-        let next: Line? = lines.first(where: { hour($0.date) > cursor + 0.001 })
-        cursor = next.map { hour($0.date) } ?? lastHour
+        cursor = ReplayRules.next(after: cursor, events: lines.map { hour($0.date) }, lastHour: lastHour)
     }
 
     private var lines: [Line] {

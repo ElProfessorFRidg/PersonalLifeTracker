@@ -10,4 +10,11 @@ enum ReplayRules {
         guard let last = past.max(by: { $0.start < $1.start }) else { return now }
         return last.start
     }
+
+    /// « Suivant » : l'événement d'après, puis la fin de la journée. À la fin, retour au premier.
+    static func next(after cursor: Double, events: [Double], lastHour: Double) -> Double {
+        if let next = events.first(where: { $0 > cursor + 0.001 }) { return next }
+        if cursor < lastHour - 0.001 { return lastHour }
+        return events.first ?? lastHour
+    }
 }

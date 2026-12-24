@@ -403,6 +403,12 @@ final class ParcoursUITests: XCTestCase {
                 note("NE S'ACTIVE PAS|fonctionnalites|\(name)")
                 picture(app, "interrupteur-\(name)")
             }
+            // Activer une alerte ouvre la demande d'iOS par-dessus la liste : répondre, comme on le ferait, avant la ligne suivante.
+            if let alert = systemAlert() {
+                note("DEMANDE IOS|fonctionnalites|\(name)|\(alert.label)")
+                alert.buttons.element(boundBy: max(0, alert.buttons.count - 1)).tap()
+                Thread.sleep(forTimeInterval: 1)
+            }
         }
         picture(app, "fonctionnalites-fin")
         XCTAssertEqual(stuck, [])
