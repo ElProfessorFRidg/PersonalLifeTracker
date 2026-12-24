@@ -14,8 +14,13 @@ struct Retro: Identifiable, Equatable {
     let title: String
     let pages: [RetroPage]
     /// À garder et à partager : jamais de lieu ni d'argent.
-    let ticket: RetroTicket
-    let pulse: [Double]
+    let jar: RetroJar
+
+    /// Les activités de la période, la première page les montre.
+    var activities: [ActivityType] {
+        if case .opening(let list)? = pages.first?.art { return list }
+        return []
+    }
 
     /// « Ta semaine en chiffres »
     var headline: String { return "\(title) en chiffres" }
@@ -144,7 +149,7 @@ enum RetroRules {
                                                 next: isWeek ? nextWeekPage(facts: facts, interval: interval, calendar: calendar) : nil,
                                                 gross: isWeek ? nil : gross, ending: ending(kind, interval: interval, now: now, calendar: calendar))
         return Retro(kind: kind, interval: interval, title: title(kind, interval: interval, calendar: calendar), pages: pages,
-                     ticket: RetroPages.ticket(figures), pulse: figures.pulse)
+                     jar: RetroPages.jar(figures))
     }
 
     static func title(_ kind: RetroKind, interval: DateInterval, calendar: Calendar) -> String {
@@ -201,9 +206,11 @@ enum RetroRules {
         let waiting: Int = inputs.filter { !$0.isConfirmed }.reduce(0) { $0 + ($1.minutes ?? 0) }
         guard let gap = HoursGap.of(done: done, waiting: waiting, contract: target.minutes, isFinished: true, isLackExcused: target.isLackExcused) else { return nil }
         let all: Int = done + waiting
-        return RetroPage(id: "contrat", look: .share, art: .braids([Double(all), Double(target.minutes)]), title: gap.text,
+        let unit: Int = RetroCount.unit([max(all, target.minutes)])
+        return RetroPage(id: "contrat", look: .contract,
+                         art: .crate(done: RetroCount.pieces(all, unit: unit), target: RetroCount.pieces(target.minutes, unit: unit)), title: gap.text,
                          rows: [RetroRow(id: 0, title: "Fait", detail: "", value: hours(all)),
-                                RetroRow(id: 1, title: "Contrat", detail: "", value: hours(target.minutes))])
+                                RetroRow(id: 1, title: "Contrat", detail: "", value: hours(target.minutes))], isSideBySide: true)
     }
 
     private static func nextWeekPage(facts: AppFacts, interval: DateInterval, calendar: Calendar) -> RetroPage? {
@@ -212,7 +219,7 @@ enum RetroRules {
         guard let first = shifts.first else { return nil }
         let day: String = DonneesText.weekdays[max(0, min(6, calendar.component(.weekday, from: first.start) - 1))]
         let minutes: Int = shifts.reduce(0) { $0 + $1.minutes }
-        return RetroPage(id: "suite", look: .calm, art: .calm, kicker: "Et la semaine d'après", big: [hours(minutes)], minutes: minutes,
+        return RetroPage(id: "suite", look: .calm, art: .queue(.work, RetroCount.pieces(minutes, unit: RetroCount.unit([minutes]))), kicker: "Et la semaine d'après", big: [hours(minutes)], minutes: minutes,
                          text: "Ça reprend **\(day) à \(Formatting.clock(first.start, calendar: calendar))**.")
     }
 
@@ -226,5 +233,5 @@ enum RetroRules {
         }
     }
 
-    private static func hours(_ minutes: Int) -> String { return DonneesText.glued(ContractHoursText.hours(minutes)) }
+    private static func hours(_ minutes: Int) -> String { return RetroPages.hours(minutes) }
 }

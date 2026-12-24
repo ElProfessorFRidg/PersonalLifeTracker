@@ -19,16 +19,14 @@ struct RetroView: View {
     @GestureState private var isTouching: Bool = false
     @State private var index: Int
     @State private var clock: RetroClock = RetroClock()
-    @State private var touch: RetroTouch = RetroTouch()
+    @State private var show: RetroShow = RetroShow()
     @State private var answer: RetroChoice? = nil
-    @State private var tilt: CGSize = .zero
-    @State private var images: RetroTicketImages?
+    @State private var poster: UIImage? = nil
 
     init(retro: Retro, page: Int = 0, isStill: Bool = false) {
         self.retro = retro
         self.isStill = isStill
         _index = State(initialValue: page)
-        _images = State(initialValue: isStill ? RetroTicketImages(retro.ticket) : nil)
     }
 
     private var page: RetroPage { return retro.pages[index] }
@@ -60,8 +58,11 @@ struct RetroView: View {
         .foregroundStyle(ink)
         .backgroundPreferenceValue(RetroZoneKey.self) { (zone: Anchor<CGRect>?) in
             GeometryReader { (screen: GeometryProxy) in
-                RetroCanvas(plate: plate(screen.size, zone: zone.map { screen[$0] }), page: index, isStill: isCalm,
-                            isRunning: scenePhase == .active, touch: touch)
+                // En très grand texte, la page défile : le dessin est dedans.
+                if let zone, !isLarge {
+                    RetroCanvas(page: page, index: index, jar: retro.jar, zone: place(screen[zone], in: screen.size), isStill: isCalm,
+                                isRunning: scenePhase == .active, show: show)
+                }
             }
             .ignoresSafeArea()
         }
@@ -74,18 +75,22 @@ struct RetroView: View {
         }
         .task(id: RetroRun(index: index, isAuto: !isCalm && !hasButtons)) { await play() }
         .task {
-            guard images == nil else { return }
-            let ticket: RetroTicket = retro.ticket
-            images = await Task.detached(priority: .userInitiated) { RetroTicketImages(ticket) }.value
+            if isStill || poster != nil { return }
+            let jar: RetroJar = retro.jar
+            poster = await Task.detached(priority: .utility) { RetroPoster.image(jar) }.value
         }
-        .onChange(of: scenePhase) { _, phase in clock.isAway = phase != .active }
+        .onAppear { show.listen(!isCalm) }
+        .onDisappear { show.listen(false) }
+        .onChange(of: scenePhase) { _, phase in
+            clock.isAway = phase != .active
+            show.listen(phase == .active && !isCalm)
+        }
     }
 
-    /// Le motif remplit la place laissée libre par le texte.
-    private func plate(_ size: CGSize, zone: CGRect?) -> RetroPlate {
-        let top: Double = zone.map { Double($0.minY) } ?? Double(size.height) * 0.3
-        let bottom: Double = zone.map { Double($0.maxY) } ?? Double(size.height) * 0.75
-        return RetroArtMath.plate(page.art, look: page.look, width: Double(size.width), height: Double(size.height), top: top, bottom: bottom, pulse: retro.pulse)
+    /// Les pièces remplissent la place laissée libre par le texte, jusqu'en bas de l'écran pour les grands tas.
+    private func place(_ zone: CGRect, in screen: CGSize) -> RetroZone {
+        return RetroZone(width: Double(screen.width), top: Double(zone.minY), bottom: Double(zone.maxY),
+                         floor: Double(page.art.isFullBleed && !hasButtons ? screen.height : zone.maxY))
     }
 
     // MARK: Haut et bas
@@ -101,7 +106,7 @@ struct RetroView: View {
             .accessibilityLabel("Page \(index + 1) sur \(retro.pages.count)")
             HStack {
                 Text(retro.title)
-                    .font(.subheadline.weight(.bold))
+                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
                     .padding(.vertical, Theme.Spacing.xs)
                     .padding(.horizontal, Theme.Spacing.s)
                     .background(paper, in: Capsule())
@@ -126,7 +131,7 @@ struct RetroView: View {
     }
 
     private func story(_ width: CGFloat) -> some View {
-        RetroSheet(page: page, ticket: retro.ticket, images: images, width: width - Theme.Spacing.l * 2, isStill: isCalm, tilt: tilt, answer: answer,
+        RetroSheet(page: page, index: index, jar: retro.jar, poster: poster, show: show, width: width - Theme.Spacing.l * 2, isStill: isCalm, answer: answer,
                    choose: choose, replay: { move(-last) })
             .id(index)
             .transition(.identity)
@@ -186,6 +191,7 @@ struct RetroView: View {
     private func choose(_ choice: RetroChoice) {
         if answer != nil { return }
         answer = choice
+        if choice.isRight { show.cheer() }
         if hasButtons { return }
         let shown: Int = index
         clock.isAnswered = true
@@ -206,7 +212,7 @@ struct RetroView: View {
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .updating($isTouching) { (_: DragGesture.Value, state: inout Bool, _: inout Transaction) in state = true }
-            .onChanged { (value: DragGesture.Value) in hold(value, size) }
+            .onChanged { (value: DragGesture.Value) in hold(value) }
             .onEnded { (value: DragGesture.Value) in release(value, size) })
         .onChange(of: isTouching) { _, now in
             if !now { letGo() }
@@ -222,14 +228,10 @@ struct RetroView: View {
             .accessibilityAction { move(step) }
     }
 
-    private func hold(_ value: DragGesture.Value, _ size: CGSize) {
+    /// Les pièces s'écartent du doigt et le regardent.
+    private func hold(_ value: DragGesture.Value) {
         if clock.touchedAt == nil { clock.touchedAt = value.time }
-        touch.finger = value.location
-        if page.isTicket && !isCalm {
-            withAnimation(.interactiveSpring()) {
-                tilt = CGSize(width: value.location.x / max(1, size.width) - 0.5, height: value.location.y / max(1, size.height) - 0.5)
-            }
-        }
+        show.finger = value.location
     }
 
     private func release(_ value: DragGesture.Value, _ size: CGSize) {
@@ -247,8 +249,7 @@ struct RetroView: View {
 
     private func letGo() {
         clock.touchedAt = nil
-        touch.finger = nil
-        if tilt != .zero { withAnimation(.spring(duration: 0.6, bounce: 0.3)) { tilt = .zero } }
+        show.finger = nil
     }
 }
 
@@ -276,19 +277,19 @@ private struct RetroBar: View {
 
     var body: some View {
         Capsule()
-            .fill(ink.opacity(0.35))
+            .fill(ink.opacity(0.25))
             .overlay {
                 Rectangle()
                     .fill(ink)
                     .scaleEffect(x: isDone ? 1 : isCurrent ? clock.progress : 0, anchor: .leading)
             }
             .clipShape(Capsule())
-            .frame(height: 3)
+            .frame(height: 4)
             .allowsHitTesting(false)
     }
 }
 
-/// La place du motif, entre les textes.
+/// La place des pièces, entre les textes.
 private struct RetroZoneKey: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
@@ -301,7 +302,7 @@ private struct RetroButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.bold))
+            .font(.system(.body, design: .rounded, weight: .heavy))
             .multilineTextAlignment(.center)
             .foregroundStyle(isFilled ? paper : ink)
             .padding(.horizontal, Theme.Spacing.m)
@@ -319,11 +320,12 @@ private struct RetroButtonStyle: ButtonStyle {
 
 private struct RetroSheet: View {
     let page: RetroPage
-    let ticket: RetroTicket
-    let images: RetroTicketImages?
+    let index: Int
+    let jar: RetroJar
+    let poster: UIImage?
+    let show: RetroShow
     let width: CGFloat
     let isStill: Bool
-    let tilt: CGSize
     let answer: RetroChoice?
     let choose: (RetroChoice) -> Void
     let replay: () -> Void
@@ -332,14 +334,15 @@ private struct RetroSheet: View {
     @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
     @State private var isShown: Bool
 
-    init(page: RetroPage, ticket: RetroTicket, images: RetroTicketImages?, width: CGFloat, isStill: Bool, tilt: CGSize, answer: RetroChoice?,
+    init(page: RetroPage, index: Int, jar: RetroJar, poster: UIImage?, show: RetroShow, width: CGFloat, isStill: Bool, answer: RetroChoice?,
          choose: @escaping (RetroChoice) -> Void, replay: @escaping () -> Void) {
         self.page = page
-        self.ticket = ticket
-        self.images = images
+        self.index = index
+        self.jar = jar
+        self.poster = poster
+        self.show = show
         self.width = width
         self.isStill = isStill
-        self.tilt = tilt
         self.answer = answer
         self.choose = choose
         self.replay = replay
@@ -348,37 +351,36 @@ private struct RetroSheet: View {
 
     private var ink: Color { return Color(hex: page.look.ink) }
     private var paper: Color { return Color(hex: page.look.background) }
-    private var isOpening: Bool { return page.art == .opening }
     private var isLarge: Bool { return typeSize.isAccessibilitySize }
-    /// Le jour record et le mot de la fin se lisent en bas, au-dessus de ce qu'ils annoncent.
-    private var isKickerLow: Bool { return page.isTicket || (!page.kicker.isEmpty && !page.rows.isEmpty) }
 
+    /// Le texte en haut, les pièces en dessous.
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            if !isOpening {
-                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    if !isKickerLow { kicker }
+            if !page.isJar {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    kicker
                     figures
                     title
+                    words
                 }
             }
             slot
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 if !page.axis.isEmpty { axis }
-                if isKickerLow { kicker }
-                if isOpening { figures }
-                if !page.rows.isEmpty { rows }
-                words
+                if !page.rows.isEmpty { if page.isSideBySide && !isLarge { captions } else { rows } }
                 if !page.choices.isEmpty { choices }
-                if page.isTicket { ticketButtons }
+                if page.isJar {
+                    kicker
+                    jarButtons
+                }
             }
         }
         .padding(.horizontal, Theme.Spacing.l)
-        .padding(.top, page.isTicket ? 0 : Theme.Spacing.m)
+        .padding(.top, Theme.Spacing.s)
         .padding(.bottom, Theme.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(ink)
-        .modifier(RetroSpoken(text: page.choices.isEmpty && !page.isTicket ? page.spoken : nil))
+        .modifier(RetroSpoken(text: page.choices.isEmpty && !page.isJar ? page.spoken : nil))
         .onAppear { isShown = true }
     }
 
@@ -388,9 +390,9 @@ private struct RetroSheet: View {
     private var kicker: some View {
         if !page.kicker.isEmpty {
             Text(page.kicker)
-                .font(.title3.weight(.semibold))
+                .font(.system(.title3, design: .rounded, weight: .heavy))
                 .fixedSize(horizontal: false, vertical: true)
-                .modifier(reveal(page.isTicket ? 0.6 : 0.05))
+                .modifier(reveal(page.isJar ? 0.6 : 0.05))
                 .allowsHitTesting(false)
         }
     }
@@ -398,25 +400,26 @@ private struct RetroSheet: View {
     @ViewBuilder
     private var figures: some View {
         if !page.big.isEmpty {
-            let ceiling: CGFloat = isOpening ? 88 : 80
+            let ceiling: CGFloat = index == 0 ? 150 : 104
             let maximum: CGFloat = ceiling * min(1, scale)
             let size: CGFloat = page.big.map { RetroType.fitted(tabular($0), width: width * 0.98, maximum: maximum) }.min() ?? maximum
-            VStack(alignment: .leading, spacing: -size * 0.12) {
+            VStack(alignment: .leading, spacing: -size * 0.2) {
                 ForEach(Array(page.big.enumerated()), id: \.offset) { (i: Int, line: String) in
                     Group {
                         if let minutes = page.minutes {
-                            RetroCount(value: isShown ? Double(minutes) : 0, total: minutes)
+                            RetroCounter(value: isShown ? Double(minutes) : 0, total: minutes)
                                 .animation(isStill ? nil : .timingCurve(0.1, 0.7, 0.2, 1, duration: 1.5), value: isShown)
                         } else {
                             Text(line)
                         }
                     }
-                    .font(.system(size: size, weight: .black).width(.expanded).monospacedDigit())
+                    .font(.system(size: size, weight: .black, design: .rounded).monospacedDigit())
                     .lineLimit(1)
                     .fixedSize()
                     .modifier(reveal(0.1 + Double(i) * 0.08))
                 }
             }
+            .padding(.vertical, -size * 0.06)
             .allowsHitTesting(false)
         }
     }
@@ -428,7 +431,7 @@ private struct RetroSheet: View {
     private var title: some View {
         if !page.title.isEmpty {
             Text(page.title)
-                .font(.system(size: RetroType.fitted(page.title, width: width * 0.96, maximum: 33 * min(scale, 1.7), byWord: true), weight: .heavy).width(.expanded))
+                .font(.system(size: RetroType.fitted(page.title, width: width * 0.96, maximum: 36 * min(scale, 1.7), byWord: true), weight: .black, design: .rounded))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .modifier(reveal(0.08))
@@ -438,10 +441,17 @@ private struct RetroSheet: View {
 
     @ViewBuilder
     private var words: some View {
+        if !page.unit.isEmpty {
+            Text(page.unit)
+                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .opacity(0.85)
+                .modifier(reveal(0.4))
+                .allowsHitTesting(false)
+        }
         if !page.text.isEmpty {
             let options: AttributedString.MarkdownParsingOptions = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
             Text((try? AttributedString(markdown: page.text, options: options)) ?? AttributedString(page.text))
-                .font(.title3.weight(.medium))
+                .font(.system(.title3, design: .rounded, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
                 .modifier(reveal(0.4))
                 .allowsHitTesting(false)
@@ -452,7 +462,7 @@ private struct RetroSheet: View {
         HStack(spacing: 0) {
             ForEach(Array(page.axis.enumerated()), id: \.offset) { (i: Int, label: String) in
                 Text(label)
-                    .font(.footnote.weight(i == page.peak ? .black : .semibold))
+                    .font(.system(.footnote, design: .rounded, weight: i == page.peak ? .black : .bold))
                     .opacity(i == page.peak ? 1 : 0.8)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -466,12 +476,33 @@ private struct RetroSheet: View {
 
     // MARK: Liste
 
+    /// Chaque chiffre sous sa colonne.
+    private var captions: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(page.rows) { (row: RetroRow) in
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(row.value)
+                        .font(.system(.title3, design: .rounded, weight: .black).monospacedDigit())
+                    Text([row.title, row.detail].filter { !$0.isEmpty }.joined(separator: " "))
+                        .font(.system(.footnote, design: .rounded, weight: .bold))
+                        .opacity(0.85)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .modifier(reveal(0.4))
+        .allowsHitTesting(false)
+    }
+
     private var rows: some View {
         VStack(spacing: 0) {
             ForEach(page.rows) { (row: RetroRow) in
                 VStack(spacing: Theme.Spacing.s) {
-                    Rectangle()
-                        .frame(height: 1)
+                    Capsule()
+                        .frame(height: 2)
+                        .opacity(0.2)
                         .scaleEffect(x: isShown ? 1 : 0, anchor: .leading)
                         .animation(isStill ? nil : .easeOut(duration: 0.6).delay(0.3 + Double(row.id) * 0.1), value: isShown)
                     line(row)
@@ -489,17 +520,17 @@ private struct RetroSheet: View {
         return layout {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(row.title)
-                    .font(.body.weight(.bold))
+                    .font(.system(.body, design: .rounded, weight: .heavy))
                     .lineLimit(isLarge ? 3 : 1)
                 if !row.detail.isEmpty {
                     Text(row.detail)
-                        .font(.footnote.weight(.medium))
-                        .opacity(0.8)
+                        .font(.system(.footnote, design: .rounded, weight: .semibold))
+                        .opacity(0.85)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(row.value)
-                .font(.body.weight(.bold).monospacedDigit())
+                .font(.system(.body, design: .rounded, weight: .heavy).monospacedDigit())
         }
     }
 
@@ -524,67 +555,47 @@ private struct RetroSheet: View {
         .animation(isStill ? nil : .easeOut(duration: 0.25), value: answer)
     }
 
-    // MARK: Place du motif
+    // MARK: Place des pièces
 
     private var slot: some View {
         GeometryReader { (room: GeometryProxy) in
-            if case .dial = page.art { dialHours(room.size) }
-            if page.isTicket { ticketView(room.size) }
+            if isLarge {
+                RetroCanvas(page: page, index: index, jar: jar, zone: RetroZone(width: Double(width + Theme.Spacing.l * 2), top: 0, bottom: Double(room.size.height),
+                                                                                floor: Double(room.size.height)), isStill: true, isRunning: false, show: show)
+                    .padding(.horizontal, -Theme.Spacing.l)
+            }
+            if page.isJar {
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityLabel(jarText)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: isLarge ? (page.isTicket ? 520 : 240) : 60, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, minHeight: isLarge ? (page.isJar ? 480 : 280) : 60, maxHeight: .infinity)
         .anchorPreference(key: RetroZoneKey.self, value: .bounds) { (bounds: Anchor<CGRect>) -> Anchor<CGRect>? in bounds }
         .allowsHitTesting(false)
     }
 
-    /// Midi en haut, comme le cadran de l'Accueil.
-    private func dialHours(_ size: CGSize) -> some View {
-        let radius: CGFloat = CGFloat(RetroArtMath.dialRadius(width: Float(width + Theme.Spacing.l * 2), zone: Float(size.height))) * 0.44 * 0.68
-        return ZStack {
-            Text("12\u{00A0}h").offset(y: -radius)
-            Text("18\u{00A0}h").offset(x: radius)
-            Text("0\u{00A0}h").offset(y: radius)
-            Text("6\u{00A0}h").offset(x: -radius)
-        }
-        .font(.footnote.weight(.bold))
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .frame(width: size.width, height: size.height)
-        .modifier(reveal(0.7))
+    private var jarText: String {
+        return (["Ton bocal : \(jar.value) \(jar.caption)"] + jar.facts.map { "\($0.title) : \($0.value)" }).joined(separator: ". ")
     }
 
-    @ViewBuilder
-    private func ticketView(_ size: CGSize) -> some View {
-        if let images {
-            let height: CGFloat = min(size.height, (width + Theme.Spacing.s * 2) * 1.9)
-            Image(uiImage: images.ticket)
-                .resizable()
-                .scaledToFit()
-                .frame(height: height)
-                .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
-                .rotation3DEffect(.degrees(-Double(tilt.height) * 14), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
-                .rotation3DEffect(.degrees(Double(tilt.width) * 18), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-                .offset(y: isShown ? 0 : 900)
-                .animation(isStill ? nil : .timingCurve(0.16, 0.84, 0.3, 1, duration: 1.3).delay(0.25), value: isShown)
-                .frame(width: size.width, height: size.height)
-                .accessibilityLabel(ticketText)
-        }
-    }
-
-    private var ticketText: String {
-        return (["Ton ticket : \(ticket.value) \(ticket.caption)"] + ticket.facts.map { "\($0.title) : \($0.value)" }).joined(separator: ". ")
-    }
-
-    private var ticketButtons: some View {
+    private var jarButtons: some View {
         HStack(spacing: Theme.Spacing.s) {
-            if let images {
-                let poster: Image = Image(uiImage: images.poster)
-                ShareLink(item: poster, preview: SharePreview("Mon ticket", image: poster)) { Text("Garder mon ticket") }
+            if let poster {
+                let image: Image = Image(uiImage: poster)
+                ShareLink(item: image, preview: SharePreview("Mon bocal", image: image)) { Text("Garder mon bocal") }
                     .buttonStyle(RetroButtonStyle(ink: ink, paper: paper))
+            } else {
+                // L'image se dessine : le bouton est déjà à sa place.
+                Button("Garder mon bocal") {}
+                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper))
+                    .disabled(true)
             }
             Button(action: replay) {
                 Image(systemName: "arrow.counterclockwise")
                     .font(.body.weight(.bold))
                     .frame(width: 52, height: 52)
-                    .background { Circle().fill(paper).overlay { Circle().strokeBorder(ink.opacity(0.6), lineWidth: 1.5) } }
+                    .background { Circle().strokeBorder(ink.opacity(0.6), lineWidth: 2) }
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -625,7 +636,7 @@ private struct RetroSpoken: ViewModifier {
 }
 
 /// Les heures montent jusqu'au total, sans minutes en chemin dès dix heures.
-private struct RetroCount: View, Animatable {
+private struct RetroCounter: View, Animatable {
     var value: Double
     let total: Int
 
@@ -649,9 +660,9 @@ struct RetroCover: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Theme.Spacing.m) {
+            HStack(alignment: .top, spacing: Theme.Spacing.m) {
                 Text(retro.title)
-                    .font(.system(.title2, weight: .heavy).width(.expanded))
+                    .font(.system(.title, design: .rounded, weight: .black))
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "play.fill")
@@ -661,7 +672,7 @@ struct RetroCover: View {
                     .background(Color(hex: RetroLook.opening.ink), in: Circle())
             }
             .padding(Theme.Spacing.m)
-            .frame(minHeight: 132)
+            .padding(.bottom, Theme.Spacing.xxl)
             .foregroundStyle(Color(hex: RetroLook.opening.ink))
             .background { art }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -670,15 +681,14 @@ struct RetroCover: View {
         .accessibilityLabel("\(retro.title), voir en plein écran")
     }
 
-    /// La rosace dépasse à droite, le titre reste sur la couleur unie.
+    /// Trois pièces dépassent du bord bas et regardent le titre.
     private var art: some View {
-        GeometryReader { (room: GeometryProxy) in
-            RetroStillCanvas(plate: RetroArtMath.plate(.opening, look: .opening, width: Double(room.size.width), height: 380, top: 0, bottom: 380,
-                                                       pulse: retro.pulse), steps: 240)
-                .frame(height: 380)
-                .offset(x: room.size.width * 0.3, y: room.size.height / 2 - 152)
+        Canvas { (context: inout GraphicsContext, size: CGSize) in
+            let scene: RetroScene = RetroPlan.cover(retro.activities, width: Double(size.width), height: Double(size.height))
+            RetroPaint.draw(RetroStage.settled(scene), look: .opening, jar: retro.jar, top: 0, with: RetroScreenBrush(context: context))
         }
         .background(Color(hex: RetroLook.opening.background))
+        .accessibilityHidden(true)
     }
 }
 
@@ -689,6 +699,6 @@ enum RetroMoney {
         var kept: AppFacts = facts
         kept.sessions = facts.sessions.filter { $0.isConfirmed && $0.end != nil }
         guard let amount = kept.grossEstimate(in: interval, now: now, calendar: calendar), amount > 0 else { return nil }
-        return "≈\u{00A0}" + settings.formatMoney(amount)
+        return "≈\u{00A0}" + settings.roughMoney(amount)
     }
 }

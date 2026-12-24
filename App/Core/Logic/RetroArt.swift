@@ -1,36 +1,38 @@
 import Foundation
 
-// Le dessin d'une rétro : 150 lignes fines (cinq groupes de trente) qui se déforment d'une page à la suivante, comme la gravure d'un billet.
-// La forme vient toujours des chiffres de la page. Pur : la carte graphique (RetroShader), le dessin fixe et le ticket suivent les mêmes règles.
-// Repris du récap de l'app de budget d'Aubin, édition 2026.
+// Le récap : chaque heure est une pièce. Carré pour le taf, rond pour les cours, triangle pour les courses, aux couleurs de l'app.
+// Les mêmes pièces se rangent autrement à chaque page et finissent dans un bocal. Pur : ni horloge ni hasard, la même page se dessine toujours pareil.
 
-/// Couleurs d'une page, en hexadécimal : fond, texte, lignes.
+/// Couleurs d'une page, en hexadécimal : fond, texte, et l'intérieur des maisons et du bocal.
 struct RetroLook: Equatable {
     let background: UInt32
     let ink: UInt32
-    let lines: [UInt32]
+    let soft: UInt32
 
-    static let opening: RetroLook = RetroLook(background: 0xD93414, ink: 0xFFFFFF, lines: [0xFFD9C9])
-    static let total: RetroLook = RetroLook(background: 0x1B36F5, ink: 0xFFFFFF, lines: [0x9FD0FF])
-    static let share: RetroLook = RetroLook(background: 0xFFCF3F, ink: 0x2A1500, lines: [0xB23A00])
-    static let riddle: RetroLook = RetroLook(background: 0x0F5B43, ink: 0xEFFFF2, lines: [0xA9ECB0])
-    static let place: RetroLook = RetroLook(background: 0xF6C3E6, ink: 0x3D0327, lines: [0xD6126C])
-    static let month: RetroLook = RetroLook(background: 0xC6F0AD, ink: 0x062E1B, lines: [0x0A7A49])
-    static let duo: RetroLook = RetroLook(background: 0xFFD3B5, ink: 0x3A1000, lines: [0xE23F12, 0x1B36F5])
-    static let weekday: RetroLook = RetroLook(background: 0xCFE0FF, ink: 0x06184F, lines: [0x1B36F5])
-    static let hour: RetroLook = RetroLook(background: 0xFF8F2E, ink: 0x2A0D00, lines: [0x7D1F00])
-    static let day: RetroLook = RetroLook(background: 0xA3122F, ink: 0xFFF0EA, lines: [0xFFA597])
-    static let calm: RetroLook = RetroLook(background: 0xD9F3E4, ink: 0x04352A, lines: [0x078A68])
-    static let night: RetroLook = RetroLook(background: 0x0D1233, ink: 0xF3F1FF, lines: [0x8EA2FF, 0xFFD98A])
-    static let money: RetroLook = RetroLook(background: 0xFFE08A, ink: 0x2D1A00, lines: [0xC06A00])
-    static let ticket: RetroLook = RetroLook(background: 0x0C4A35, ink: 0xEAFFF0, lines: [0x2F8F66])
-
-    static let all: [RetroLook] = [opening, total, share, riddle, place, month, duo, weekday, hour, day, calm, night, money, ticket]
-
-    /// Rouge, vert, bleu de 0 à 1.
-    static func rgb(_ hex: UInt32) -> SIMD3<Float> {
-        return SIMD3<Float>(Float((hex >> 16) & 255), Float((hex >> 8) & 255), Float(hex & 255)) / 255
+    init(_ background: UInt32, _ ink: UInt32, soft: UInt32? = nil) {
+        self.background = background
+        self.ink = ink
+        self.soft = soft ?? background
     }
+
+    static let opening: RetroLook = RetroLook(0xFFD9A0, 0x2A1608)
+    static let total: RetroLook = RetroLook(0xCFEFFF, 0x0B2230)
+    static let contract: RetroLook = RetroLook(0xDDF3C4, 0x16280A)
+    static let share: RetroLook = RetroLook(0xFFF1B8, 0x2B2205)
+    static let riddle: RetroLook = RetroLook(0xE2DAFF, 0x1D1147)
+    static let month: RetroLook = RetroLook(0xFFCBDB, 0x3A0820)
+    static let weekday: RetroLook = RetroLook(0xFFE0C7, 0x331402)
+    static let place: RetroLook = RetroLook(0xD3F0EA, 0x06302A, soft: 0xFFFFFF)
+    static let duo: RetroLook = RetroLook(0xE9F4C0, 0x1D2604)
+    static let hour: RetroLook = RetroLook(0xD6E4FF, 0x0C1C4A)
+    static let day: RetroLook = RetroLook(0xFFD3A8, 0x331300)
+    static let calm: RetroLook = RetroLook(0xC7CEF5, 0x161B45)
+    static let night: RetroLook = RetroLook(0x28306E, 0xF4F0FF)
+    static let morning: RetroLook = RetroLook(0xFFDFB5, 0x33200A)
+    static let money: RetroLook = RetroLook(0xFFF6E3, 0x2E2006)
+    static let jar: RetroLook = RetroLook(0x1E2A5A, 0xFFF6E3, soft: 0x32417E)
+
+    static let all: [RetroLook] = [opening, total, contract, share, riddle, month, weekday, place, duo, hour, day, calm, night, morning, money, jar]
 
     /// Contraste WCAG entre deux couleurs.
     static func contrast(_ a: UInt32, _ b: UInt32) -> Double {
@@ -45,206 +47,562 @@ struct RetroLook: Equatable {
     }
 }
 
-/// Motif d'une page, avec les chiffres qui lui donnent sa forme.
+/// La forme d'une pièce dit l'activité : la couleur ne suffit pas à tout le monde.
+enum RetroShape: Int, CaseIterable {
+    case square
+    case disc
+    case triangle
+
+    static func of(_ activity: ActivityType) -> RetroShape {
+        switch activity {
+        case .education: return .disc
+        case .shopping: return .triangle
+        case .work, .personal, .travel, .unknown: return .square
+        }
+    }
+
+    /// Les coins pour une pièce de demi-taille 1, autour de son centre. Vide pour le rond.
+    var corners: [SIMD2<Double>] {
+        switch self {
+        case .disc: return []
+        case .square: return [SIMD2(-1, -1), SIMD2(1, -1), SIMD2(1, 1), SIMD2(-1, 1)]
+        case .triangle: return [SIMD2(0, -1.3739), SIMD2(1.2096, 0.6869), SIMD2(-1.2096, 0.6869)]
+        }
+    }
+
+    /// La surface d'une pièce de demi-taille 1.
+    var area: Double {
+        switch self {
+        case .square: return 4
+        case .disc: return Double.pi
+        case .triangle: return 2.4927
+        }
+    }
+
+    /// Tourner d'autant ne se voit pas.
+    var turn: Double {
+        switch self {
+        case .square: return Double.pi / 2
+        case .disc: return Double.pi * 2
+        case .triangle: return Double.pi * 2 / 3
+        }
+    }
+}
+
+/// Des pièces d'une même activité.
+struct RetroStack: Equatable {
+    let activity: ActivityType
+    let count: Double
+
+    init(_ activity: ActivityType, _ count: Double) {
+        self.activity = activity
+        self.count = count
+    }
+
+    init(_ activity: ActivityType, _ count: Int) { self.init(activity, Double(count)) }
+}
+
+/// Ce que font les pièces sur une page, avec les chiffres qui les rangent.
 enum RetroArt: Equatable {
-    /// Grande rosace, ondulée par la période.
-    case opening
-    case waves
-    /// Une tresse par valeur, longueur proportionnelle.
-    case braids([Double])
-    case riddle
-    /// Rosace sur le côté, un pétale de plus à chaque passage.
-    case bloom(Int)
-    case twin
-    /// Relief : 12 mois ou 7 jours.
-    case ridge([Double])
-    /// Cadran de 24 h, midi en haut comme sur l'Accueil.
-    case dial([Double])
-    case burst(Int)
-    case calm
-    case night(Int)
-    case ticket
+    /// Trois pièces géantes : les activités de la période.
+    case opening([ActivityType])
+    /// Toutes les heures tombent et s'empilent. `isGold` : la page du brut.
+    case pile(ActivityType, Int, isGold: Bool)
+    /// Un petit tas qui attend la réponse à la devinette.
+    case crowd(ActivityType, Int)
+    /// Une colonne par activité ou par mois. `isLeading` : alignées à gauche, au-dessus de leurs chiffres. `unfinished` : le mois en cours, pâli.
+    case columns([[RetroStack]], peak: Int?, unfinished: Int?, isLeading: Bool)
+    /// Une ligne par jour de la semaine.
+    case lines([[RetroStack]], names: [String], peak: Int?)
+    /// La caisse contient le contrat : ce qui dépasse est en plus, les places vides sont en moins.
+    case crate(done: Int, target: Int)
+    /// Une maison par lieu.
+    case houses([[RetroStack]])
+    /// Un carré et un rond par journée double.
+    case pairs(Int)
+    /// Les 24 heures d'une journée, midi en haut : la taille dit le temps passé.
+    case dial(ActivityType, [Double], peak: Int)
+    /// Les heures d'une seule journée, l'une sur l'autre.
+    case tower([RetroStack])
+    /// Une pièce vide et endormie par jour de repos.
+    case sleepers(ActivityType, Int)
+    case evening(ActivityType, Int, isMorning: Bool)
+    /// Des heures pas encore faites : juste le contour.
+    case queue(ActivityType, Int)
+    case jar([RetroStack])
+
+    /// Le tas va jusqu'au bord bas de l'écran.
+    var isFullBleed: Bool {
+        switch self {
+        case .opening, .pile: return true
+        case .crowd, .columns, .lines, .crate, .houses, .pairs, .dial, .tower, .sleepers, .evening, .queue, .jar: return false
+        }
+    }
 }
 
-/// Un groupe de trente lignes. `a` et `b` : réglages du motif, `b.w` son type (0 rosace, 1 vagues, 2 relief, 3 cadran, 4 tresse, 5 arcs).
-struct RetroShape: Equatable {
-    var a: SIMD4<Float>
-    var b: SIMD4<Float>
+enum RetroMood: Equatable {
+    case awake
+    case happy
+    case asleep
+    case drowsy
+}
 
-    init(_ a0: Float, _ a1: Float, _ a2: Float, _ a3: Float, _ b0: Float, _ b1: Float, _ b2: Float, _ b3: Float) {
-        a = SIMD4<Float>(a0, a1, a2, a3)
-        b = SIMD4<Float>(b0, b1, b2, b3)
+/// Où va une pièce, et comment elle se tient.
+struct RetroPose: Equatable {
+    let activity: ActivityType
+    var x: Double
+    var y: Double
+    /// Demi-taille.
+    var r: Double
+    var angle: Double = 0
+    var mood: RetroMood = .awake
+    /// Regarde à gauche (-1), à droite (1), ou où elle veut (0).
+    var look: Double = 0
+    var isGhost: Bool = false
+    var isGold: Bool = false
+    var isPale: Bool = false
+}
+
+/// Le décor autour des pièces.
+enum RetroProp: Equatable {
+    case crate(x: Double, y: Double, width: Double, height: Double)
+    case house(x: Double, y: Double, width: Double, height: Double, roof: Double)
+    case dot(x: Double, y: Double)
+    case label(String, x: Double, y: Double, isStrong: Bool, isOff: Bool)
+    case clock(x: Double, y: Double, radius: Double)
+    case snore(x: Double, y: Double)
+    case moon(x: Double, y: Double, radius: Double)
+    case sun(x: Double, y: Double, radius: Double)
+    case jar(RetroJarBox)
+}
+
+struct RetroJarBox: Equatable {
+    let x: Double
+    let y: Double
+    let width: Double
+    let height: Double
+    let corner: Double
+    let glass: Double
+    let lid: Double
+}
+
+/// Ce qui retient les pièces qui tombent.
+struct RetroBox: Equatable {
+    var left: Double
+    var right: Double
+    var bottom: Double
+    /// Le bas arrondi du bocal.
+    var corner: Double = 0
+    /// Le haut, une fois le couvercle posé ou la pluie finie.
+    var top: Double
+}
+
+/// La place du dessin sur l'écran, entre les textes.
+struct RetroZone: Equatable {
+    var width: Double
+    var top: Double
+    var bottom: Double
+    /// Le bas de l'écran.
+    var floor: Double
+
+    var height: Double { return max(1, bottom - top) }
+}
+
+struct RetroScene: Equatable {
+    /// Rangées à leur place, ou au-dessus de l'écran avant de tomber.
+    var poses: [RetroPose] = []
+    var props: [RetroProp] = []
+    /// Nil : les pièces se rangent. Sinon elles tombent dedans.
+    var box: RetroBox? = nil
+    /// Les pièces d'avant s'en vont, de nouvelles tombent.
+    var isRain: Bool = false
+    /// Les pièces d'avant remontent d'abord au-dessus de l'écran, pour entrer par le haut du bocal.
+    var isRefill: Bool = false
+}
+
+/// Des heures aux pièces.
+enum RetroCount {
+    static let maximum: Int = 120
+
+    /// Heures par pièce : la plus petite valeur qui garde assez peu de pièces pour les voir une par une.
+    static func unit(_ minutes: [Int]) -> Int {
+        for unit in [1, 2, 5, 10, 15, 20, 25, 50] where minutes.reduce(0, { $0 + pieces($1, unit: unit) }) <= maximum { return unit }
+        return 100
     }
 
-    /// Groupe absent de la page.
-    static let hidden: RetroShape = RetroShape(-900, -900, 1, 2, 8, 1, 0.1, 0)
-    var isHidden: Bool { return a.x < -800 }
-}
+    /// Une activité faite a toujours sa pièce.
+    static func pieces(_ minutes: Int, unit: Int) -> Int {
+        return minutes > 0 ? max(1, Int((Double(minutes) / 60 / Double(unit)).rounded())) : 0
+    }
 
-/// Une page prête à tracer, en points de l'écran.
-struct RetroPlate: Equatable {
-    var shapes: [RetroShape]
-    /// 24 valeurs de 0 à 1.
-    var data: [Float]
-    /// Zone du relief : gauche, haut, droite, bas.
-    var zone: SIMD4<Float>
-    var lineWidth: Float
-    /// Une couleur par groupe.
-    var colors: [SIMD3<Float>]
-    var background: SIMD3<Float>
-}
-
-enum RetroArtMath {
-    static let groups: Int = 5
-    static let linesPerGroup: Int = 30
-    private static let tau: Float = Float.pi * 2
-
-    /// `top` et `bottom` : la place laissée libre entre les textes. `pulse` : douze valeurs, le rythme de la période.
-    static func plate(_ art: RetroArt, look: RetroLook, width: Double, height: Double, top: Double, bottom: Double, pulse: [Double]) -> RetroPlate {
-        let w: Float = Float(width)
-        let h: Float = Float(height)
-        let t: Float = Float(top)
-        let b: Float = Float(max(top + 1, bottom))
-        let u: Float = min(w, h * 0.54)
-        let H: Float = b - t
-        var shapes: [RetroShape] = []
-        var data: [Float] = scaled(pulse)
-        var zone: SIMD4<Float> = SIMD4<Float>(0, t, w, b)
-        var line: Float = 0.8
-
-        func rose(_ x: Float, _ y: Float, _ r: Float, _ rings: [[Float]]) {
-            for q in rings { shapes.append(RetroShape(x, y, r * q[0], r * q[1], q[2], q[3], q[4], 0)) }
+    /// Partage `total` pièces selon des minutes : le compte est toujours juste, et ce qui n'est pas vide garde une pièce.
+    static func split(_ values: [Int], total: Int) -> [Int] {
+        let sum: Int = values.reduce(0, +)
+        var result: [Int] = Array(repeating: 0, count: values.count)
+        if sum <= 0 || total <= 0 { return result }
+        let exact: [Double] = values.map { Double($0) / Double(sum) * Double(total) }
+        for i in values.indices where values[i] > 0 { result[i] = max(1, Int(exact[i])) }
+        let order: [Int] = values.indices.filter { values[$0] > 0 }.sorted {
+            let a: Double = exact[$0] - exact[$0].rounded(.down)
+            let b: Double = exact[$1] - exact[$1].rounded(.down)
+            return a != b ? a > b : $0 < $1
         }
+        var left: Int = total - result.reduce(0, +)
+        var next: Int = 0
+        while left > 0 {
+            result[order[next % order.count]] += 1
+            next += 1
+            left -= 1
+        }
+        while left < 0, let top = result.max(), top > 1, let i = result.firstIndex(of: top) {
+            result[i] -= 1
+            left += 1
+        }
+        return result
+    }
 
+    /// Des soirs ou des journées doubles par pièce, quand il y en a trop pour les montrer une par une.
+    static func group(_ count: Int) -> Int {
+        for size in [1, 2, 5, 10] where (count + size - 1) / size <= 60 { return size }
+        return 20
+    }
+}
+
+/// Le plan de chaque page.
+enum RetroPlan {
+    static let side: Double = 24
+    /// Un soupçon d'air entre deux pièces.
+    static let gap: Double = 1.04
+
+    /// Toujours le même faux hasard : des valeurs bien étalées entre 0 et 1.
+    static func spread(_ i: Int, _ step: Double, _ start: Double = 0) -> Double {
+        let x: Double = Double(i) * step + start
+        return x - x.rounded(.down)
+    }
+
+    static func scene(_ art: RetroArt, in zone: RetroZone) -> RetroScene {
         switch art {
-        case .opening:
-            let r: Float = min(w * 0.86, h * 0.42)
-            rose(w * 0.7, min(h * 0.4, b - r * 0.93), r,
-                 [[0.74, 1, 24, -2, 0.16], [0.53, 0.79, 24, 1, -0.12], [0.35, 0.57, 16, 2, 0.16], [0.17, 0.38, 16, 1, -0.2], [0.05, 0.19, 8, 1, 0.25]])
-        case .waves:
-            // Plus sage que dans l'original : au fil du mouvement, elle ne passe jamais derrière un texte.
-            for _ in 0..<groups { shapes.append(RetroShape(t + H * 0.5, min(H * 0.29, u * 0.55), (390 / w) * 1.1, 0, 0, 0, 0, 1)) }
-        case .braids(let values):
-            let list: [Double] = Array(values.prefix(groups))
-            let top: Double = max(list.max() ?? 1, 0.000001)
-            let gap: Float = min(H / Float(max(list.count, 3)), u * 0.19)
-            let y0: Float = t + (H - gap * Float(list.count)) / 2 + gap / 2
-            for (i, value) in list.enumerated() {
-                shapes.append(RetroShape(-6, y0 + Float(i) * gap, (w + 12) * max(0.05, Float(value / top) * 0.96), gap * 0.72, u / 390, Float(i) * 1.7, 0.7, 4))
-            }
-        case .riddle:
-            rose(w / 2, t + H / 2, min(w * 0.4, H * 0.46),
-                 [[0.72, 1, 19, 1, 0.1], [0.5, 0.76, 19, 2, -0.1], [0.32, 0.54, 11, 1, 0.16], [0.16, 0.36, 11, 2, -0.2], [0.04, 0.18, 5, 1, 0.2]])
-        case .bloom(let count):
-            let n: Float = Float(petals(count))
-            // Un peu plus haut que dans l'original : elle ne mord pas sur la liste.
-            rose(w * 0.74, t + H * 0.5, min(u * 0.56, H * 0.5),
-                 [[0.76, 1, n, -2, 0.1], [0.55, 0.8, n, 1, -0.12], [0.36, 0.6, (n * 0.66).rounded(), 2, 0.14], [0.18, 0.4, (n * 0.5).rounded(), 1, -0.16],
-                  [0.05, 0.21, max(5, (n * 0.3).rounded()), 1, 0.2]])
-        case .twin:
-            let r: Float = min(w * 0.3, H * 0.36)
-            let y: Float = t + H / 2
-            rose(w / 2 - r * 0.62, y - r * 0.2, r, [[0.7, 1, 18, 2, 0.12], [0.36, 0.76, 18, 1, -0.12], [0.06, 0.4, 9, 1, 0.16]])
-            rose(w / 2 + r * 0.62, y + r * 0.2, r, [[0.6, 1, 14, 2, -0.12], [0.1, 0.66, 14, 1, 0.12]])
-        case .ridge(let values):
-            data = scaled(values)
-            zone = SIMD4<Float>(24, t + H * 0.04, w - 24, b + u * 0.03)
-            for _ in 0..<groups { shapes.append(RetroShape(Float(max(2, values.count)), 0, 0, 0, 0, 0, 0, 2)) }
-            line = 0.85
-        case .dial(let hours):
-            data = scaled((0..<24).map { (i: Int) -> Double in hours.count == 24 ? hours[(i + 12) % 24] : 0 })
-            let r: Float = dialRadius(width: w, zone: H)
-            for _ in 0..<groups { shapes.append(RetroShape(w / 2, t + H * 0.5, r * 0.44, r, 0, 0, 0, 3)) }
-        case .burst(let count):
-            let n: Float = Float(min(12, max(1, count)))
-            rose(w * 0.7, t + H * 0.5, min(w * 0.6, H * 0.5),
-                 [[0.7, 1, max(5, n * 3), -2, 0.1], [0.48, 0.76, max(5, n * 3), 1, -0.1], [0.3, 0.54, max(4, n * 2), 1, 0.14], [0.14, 0.34, max(3, n), 1, -0.18],
-                  [0.02, 0.16, max(3, n), 1, 0.2]])
-        case .calm:
-            for i in 0..<groups { shapes.append(RetroShape(t + H * (0.3 + Float(i) * 0.1), u * 0.035 * (1 + Float(i) * 0.3), 1, 0, 0, Float(i), 0, 5)) }
-        case .night(let count):
-            let n: Float = Float(max(5, min(40, count)))
-            let half: Float = (n / 2).rounded(.down)
-            let r: Float = min(w * 0.4, H * 0.5)
-            rose(w * 0.62, t + H * 0.48, r,
-                 [[0.74, 1, n, 2, 0.08], [0.5, 0.78, n, 1, -0.1], [0.3, 0.54, max(5, half), 1, 0.12], [0.14, 0.34, max(4, half), 2, -0.14], [0.02, 0.17, 5, 1, 0.2]])
-        case .ticket:
-            rose(w * 0.5, h * 0.42, min(w * 0.95, h * 0.42),
-                 [[0.76, 1, 30, -2, 0.06], [0.56, 0.8, 30, 1, -0.05], [0.37, 0.6, 18, 2, 0.06], [0.19, 0.41, 18, 1, -0.07], [0.04, 0.23, 9, 1, 0.08]])
+        case .opening(let activities): return opening(activities, zone)
+        case .pile(let activity, let count, let isGold): return pile(activity, count, isGold: isGold, zone)
+        case .crowd(let activity, let count): return crowd(activity, count, zone)
+        case .columns(let list, let peak, let unfinished, let isLeading): return columns(list, peak: peak, unfinished: unfinished, isLeading: isLeading, zone)
+        case .lines(let list, let names, let peak): return lines(list, names: names, peak: peak, zone)
+        case .crate(let done, let target): return crate(done: done, target: target, zone)
+        case .houses(let list): return houses(list, zone)
+        case .pairs(let count): return pairs(count, zone)
+        case .dial(let activity, let hours, let peak): return dial(activity, hours, peak: peak, zone)
+        case .tower(let list): return tower(list, zone)
+        case .sleepers(let activity, let count): return sleepers(activity, count, zone)
+        case .evening(let activity, let count, let isMorning): return evening(activity, count, isMorning: isMorning, zone)
+        case .queue(let activity, let count): return queue(activity, count, zone)
+        case .jar(let list): return jar(list, zone)
         }
-        while shapes.count < groups { shapes.append(RetroShape.hidden) }
-
-        let first: SIMD3<Float> = RetroLook.rgb(look.lines[0])
-        let second: SIMD3<Float> = RetroLook.rgb(look.lines.last ?? look.lines[0])
-        // Deux couleurs : le duo change au quatrième groupe, la nuit au troisième.
-        let split: Int = art == .twin ? 3 : 2
-        return RetroPlate(shapes: shapes, data: data, zone: zone, lineWidth: line * max(0.9, min(1.5, u / 390)),
-                          colors: (0..<groups).map { $0 < split ? first : second }, background: RetroLook.rgb(look.background))
     }
 
-    /// Rayon extérieur du cadran, pour y poser les heures.
-    static func dialRadius(width: Float, zone: Float) -> Float { return min(width * 0.47, zone * 0.5) }
-
-    /// Plus de passages, plus de pétales, sans jamais devenir illisible.
-    static func petals(_ count: Int) -> Int { return max(6, min(36, Int((Double(max(0, count)).squareRoot() * 2).rounded()))) }
-
-    /// De 0 à 1, sur 24 cases.
-    static func scaled(_ values: [Double]) -> [Float] {
-        let top: Double = max(values.max() ?? 0, 0.000001)
-        return (0..<24).map { $0 < values.count ? Float(max(0, values[$0]) / top) : 0 }
+    /// Le rangement de `count` cases (`wide` sur `tall`, en demi-tailles) qui donne les plus grandes pièces.
+    private static func grid(_ count: Int, width: Double, height: Double, wide: Double, tall: Double, most: Double) -> (r: Double, columns: Int) {
+        var best: (r: Double, columns: Int) = (0, 1)
+        for columns in 1...max(1, count) {
+            let rows: Int = (count + columns - 1) / columns
+            let r: Double = min(width / (Double(columns) * wide), height / (Double(max(1, rows)) * tall), most)
+            if r > best.r + 1e-9 { best = (r, columns) }
+        }
+        return best
     }
 
-    // MARK: Un point d'une ligne
-
-    private static func mix(_ a: Float, _ b: Float, _ t: Float) -> Float { return a + (b - a) * t }
-    private static func smooth(_ t: Float) -> Float { return t * t * (3 - 2 * t) }
-
-    /// `u` : la ligne dans son groupe, `t` : l'avancée sur la ligne, `time` : l'horloge du mouvement (0 : immobile).
-    static func point(_ plate: RetroPlate, group: Int, u: Float, t: Float, time: Float, width: Float) -> SIMD2<Float> {
-        let a: SIMD4<Float> = plate.shapes[group].a
-        let b: SIMD4<Float> = plate.shapes[group].b
-        let d: [Float] = plate.data
-        let z: SIMD4<Float> = plate.zone
-        let v: Float = (Float(group) + u) / 5
-        let x: Float = -20 + (width + 40) * t
-        switch Int(b.w) {
-        case 0:
-            let th: Float = t * tau
-            let ph: Float = u * tau + time * b.z * 2
-            var amplitude: Float = (a.w - a.z) / 2
-            let harmonic: Float = abs(b.y)
-            if b.y < 0 {
-                let m: Float = t * 12
-                let i: Int = Int(m) % 12
-                amplitude *= 0.55 + 0.6 * mix(d[i], d[(i + 1) % 12], m - Float(Int(m)))
-            }
-            let r: Float = (a.z + a.w) / 2 + amplitude * sin(b.x * th + ph) * (0.72 + 0.28 * cos(b.x * harmonic * th - ph * 2))
-            return SIMD2<Float>(a.x + cos(th) * r, a.y + sin(th) * r)
-        case 1:
-            let k: Float = x * a.z
-            let wave: Float = sin(k * 0.0105 + v * 2.6 + time * 0.25) * (0.35 + 0.65 * sin(k * 0.0062 + v * 1.9 + 0.6 - time * 0.18))
-            return SIMD2<Float>(x, a.x + a.y * wave + (v - 0.5) * a.y * 1.5 * cos(k * 0.0083 - 1 + v + time * 0.12))
-        case 2:
-            let count: Int = Int(a.x)
-            let slot: Float = (z.z - z.x) / a.x
-            let px: Float = -10 + (width + 20) * t
-            let f: Float = max(0, min(a.x - 1, (px - z.x) / slot - 0.5))
-            let i: Int = min(count - 2, Int(f))
-            let level: Float = mix(d[i], d[i + 1], smooth(f - Float(i)))
-            return SIMD2<Float>(px, z.w - (z.w - z.y) * level * pow(1 - v, 0.85) - (1 - v) * 10 + sin(px * 0.045 + v * 26 + time * 0.6) * 1.5)
-        case 3:
-            let th: Float = t * tau - Float.pi / 2
-            let m: Float = t * 24
-            let i: Int = Int(m) % 24
-            let level: Float = mix(d[i], d[(i + 1) % 24], smooth(m - Float(Int(m))))
-            let r: Float = a.z + (a.w - a.z) * (0.14 * v + 0.86 * level * v) + sin(th * 24 + v * 18 + time * 0.5) * 1.3
-            return SIMD2<Float>(a.x + cos(th) * r, a.y + sin(th) * r)
-        case 4:
-            let px: Float = a.x + a.z * t
-            let p: Float = u * tau
-            return SIMD2<Float>(px, a.y + a.w * 0.5 * sin(px * 0.034 / b.x + p + time * b.z) * (0.74 + 0.26 * cos(px * 0.013 / b.x - p * 2 + b.y)))
-        default:
-            return SIMD2<Float>(x, a.x + (u - 0.5) * a.y * 2.4 + a.y * sin(x * 0.012 + b.y * 0.9 + u * 1.4 + time * 0.3))
+    /// Des rangées bien droites, posées sur le bas.
+    private static func rows(_ activity: ActivityType, _ count: Int, r: Double, columns: Int, left: Double, bottom: Double, mood: RetroMood = .awake,
+                             isGhost: Bool = false) -> [RetroPose] {
+        return (0..<max(0, count)).map { (i: Int) -> RetroPose in
+            RetroPose(activity: activity, x: left + r * gap * Double(1 + 2 * (i % columns)), y: bottom - r * gap * Double(1 + 2 * (i / columns)), r: r,
+                      mood: mood, isGhost: isGhost)
         }
+    }
+
+    // MARK: Ce qui tombe
+
+    /// Toujours trois : une activité absente laisse sa place à la première.
+    private static func three(_ activities: [ActivityType]) -> [ActivityType] {
+        let first: ActivityType = activities.first ?? .work
+        return [first, activities.count > 1 ? activities[1] : first, activities.count > 2 ? activities[2] : first]
+    }
+
+    /// L'entrée dans Bilans : trois têtes qui dépassent du bas de la carte.
+    static func cover(_ activities: [ActivityType], width: Double, height: Double) -> RetroScene {
+        let sizes: [Double] = [40, 33, 30]
+        let across: [Double] = [0.24, 0.52, 0.76]
+        let angles: [Double] = [-0.16, 0, 0.1]
+        return RetroScene(poses: three(activities).enumerated().map { (i: Int, activity: ActivityType) -> RetroPose in
+            RetroPose(activity: activity, x: width * across[i], y: height - sizes[i] * 0.35, r: sizes[i], angle: angles[i])
+        })
+    }
+
+    private static func opening(_ activities: [ActivityType], _ z: RetroZone) -> RetroScene {
+        let all: [ActivityType] = three(activities)
+        let scale: Double = min(z.width / 390, max(0.35, (z.floor - z.top) / 430))
+        let sizes: [Double] = [112, 86, 74]
+        let across: [Double] = [0.3, 0.74, 0.5]
+        let heights: [Double] = [1.2, 3.4, 5.8]
+        let angles: [Double] = [-0.3, 0, 0.4]
+        let poses: [RetroPose] = all.enumerated().map { (i: Int, activity: ActivityType) -> RetroPose in
+            RetroPose(activity: activity, x: z.width * across[i], y: -sizes[i] * scale * heights[i], r: sizes[i] * scale, angle: angles[i])
+        }
+        return RetroScene(poses: poses, box: RetroBox(left: 0, right: z.width, bottom: z.floor, top: 0))
+    }
+
+    private static func pile(_ activity: ActivityType, _ count: Int, isGold: Bool, _ z: RetroZone) -> RetroScene {
+        let n: Int = max(1, count)
+        // Le tas monte aux six dixièmes de la place, avec les vides entre les pièces.
+        let r: Double = max(6, min(46, (z.width * max(1, z.floor - z.top) * 0.6 * 0.8 / Double(n)).squareRoot() / 2))
+        let rain: Double = max(900, min(2300, Double(n) * r * 1.3))
+        let poses: [RetroPose] = (0..<n).map { (i: Int) -> RetroPose in
+            RetroPose(activity: activity, x: r + spread(i, 0.618, 0.2) * (z.width - 2 * r), y: -r * 2 - Double(i) / Double(n) * rain, r: r, angle: Double(i) * 1.3,
+                      isGold: isGold)
+        }
+        return RetroScene(poses: poses, box: RetroBox(left: 0, right: z.width, bottom: z.floor, top: 0))
+    }
+
+    private static func crowd(_ activity: ActivityType, _ count: Int, _ z: RetroZone) -> RetroScene {
+        let n: Int = max(3, min(16, count))
+        let width: Double = z.width - side * 2
+        let r: Double = max(8, min(26, (width * z.height * 0.55 * 0.8 / Double(n)).squareRoot() / 2))
+        let poses: [RetroPose] = (0..<n).map { (i: Int) -> RetroPose in
+            RetroPose(activity: activity, x: side + r + spread(i, 0.618, 0.4) * (width - 2 * r), y: -r * 2 - Double(i) * r * 3.2, r: r, angle: Double(i) * 1.3)
+        }
+        return RetroScene(poses: poses, box: RetroBox(left: side, right: z.width - side, bottom: z.bottom, top: 0), isRain: true)
+    }
+
+    private static func jar(_ list: [RetroStack], _ z: RetroZone) -> RetroScene {
+        let tall: Double = min(z.height - 8, z.width * 1.32)
+        let lid: Double = tall * 0.115
+        let width: Double = min(z.width - side * 4, tall * 0.66)
+        let bottom: Double = z.top + z.height / 2 + tall / 2
+        let top: Double = bottom - tall + lid
+        let left: Double = (z.width - width) / 2
+        let glass: Double = width * 0.03
+        let corner: Double = width * 0.2
+        let room: Double = (width - 2 * glass) * (bottom - top) * 0.94
+        // Des ronds jetés en vrac laissent plus de vide que des carrés.
+        let surface: Double = list.reduce(0) { $0 + $1.count * RetroShape.of($1.activity).area / (RetroShape.of($1.activity) == .disc ? 0.77 : 0.84) }
+        let r: Double = min(34, (room / max(1, surface)).squareRoot())
+        // Bien mélangées : chaque activité s'étale du fond jusqu'en haut.
+        var order: [(activity: ActivityType, rank: Double)] = []
+        for (i, stack) in list.enumerated() {
+            for k in 0..<Int(stack.count) { order.append((stack.activity, (Double(k) + 0.5) / stack.count + Double(i) * 1e-4)) }
+        }
+        order.sort { $0.rank < $1.rank }
+        let poses: [RetroPose] = order.enumerated().map { (i: Int, item: (activity: ActivityType, rank: Double)) -> RetroPose in
+            RetroPose(activity: item.activity, x: left + glass + r * 1.3 + spread(i, 0.618, 0.3) * max(0, width - 2 * glass - 2.6 * r), y: -r * 2 - Double(i) * r * 1.5,
+                      r: r, angle: Double(i) * 1.3)
+        }
+        return RetroScene(poses: poses, props: [.jar(RetroJarBox(x: left, y: top, width: width, height: bottom - top, corner: corner, glass: glass, lid: lid))],
+                          box: RetroBox(left: left + glass, right: left + width - glass, bottom: bottom - glass, corner: corner - glass, top: top + 2),
+                          isRefill: true)
+    }
+
+    // MARK: Ce qui se range
+
+    private static func columns(_ list: [[RetroStack]], peak: Int?, unfinished: Int?, isLeading: Bool, _ z: RetroZone) -> RetroScene {
+        let totals: [Int] = list.map { $0.reduce(0) { $0 + Int($1.count) } }
+        guard let most = totals.max(), most > 0 else { return RetroScene() }
+        let width: Double = (z.width - side * 2) / Double(list.count)
+        func size(_ across: Int) -> Double {
+            return min(width * (list.count > 4 ? 0.96 : 0.88) / (2 * Double(across) * gap), z.height / (2 * gap * Double((most + across - 1) / across)), 40)
+        }
+        let top: Double = (1...8).map { size($0) }.max() ?? 1
+        // Presque aussi grandes mais à plusieurs de front : la colonne a du corps.
+        let across: Int = (1...8).last(where: { size($0) >= top * 0.85 }) ?? 1
+        let r: Double = size(across)
+        var poses: [RetroPose] = []
+        for (i, column) in list.enumerated() {
+            let left: Double = isLeading ? side + width * Double(i) : side + width * (Double(i) + 0.5) - Double(across) * r * gap
+            let look: Double = peak.map { $0 == i ? 0 : $0 > i ? 1 : -1 } ?? 0
+            var k: Int = 0
+            for stack in column {
+                for _ in 0..<Int(stack.count) {
+                    poses.append(RetroPose(activity: stack.activity, x: left + r * gap * Double(1 + 2 * (k % across)), y: z.bottom - r * gap * Double(1 + 2 * (k / across)),
+                                           r: r, mood: i == peak ? .happy : .awake, look: look, isPale: i == unfinished))
+                    k += 1
+                }
+            }
+        }
+        return RetroScene(poses: poses)
+    }
+
+    private static func lines(_ list: [[RetroStack]], names: [String], peak: Int?, _ z: RetroZone) -> RetroScene {
+        let totals: [Int] = list.map { $0.reduce(0) { $0 + Int($1.count) } }
+        guard let most = totals.max(), most > 0 else { return RetroScene() }
+        let lead: Double = 46
+        let tall: Double = z.height / Double(list.count)
+        func size(_ deep: Int) -> Double {
+            return min(tall * 0.86 / (2 * Double(deep) * gap), (z.width - side * 2 - lead) / (2 * gap * Double((most + deep - 1) / deep)), 26)
+        }
+        let deep: Int = (1...5).max(by: { size($0) < size($1) }) ?? 1
+        let r: Double = size(deep)
+        var scene: RetroScene = RetroScene()
+        for (i, line) in list.enumerated() {
+            let y: Double = z.top + tall * (Double(i) + 0.5)
+            let used: Int = min(deep, max(1, totals[i]))
+            scene.props.append(.label(names.indices.contains(i) ? names[i] : "", x: side, y: y, isStrong: i == peak, isOff: totals[i] == 0))
+            var k: Int = 0
+            for stack in line {
+                for _ in 0..<Int(stack.count) {
+                    scene.poses.append(RetroPose(activity: stack.activity, x: side + lead + r * gap * Double(1 + 2 * (k / deep)),
+                                                 y: y + (Double(k % deep) - Double(used - 1) / 2) * 2 * r * gap, r: r, mood: i == peak ? .happy : .awake))
+                    k += 1
+                }
+            }
+        }
+        return scene
+    }
+
+    private static func crate(done: Int, target: Int, _ z: RetroZone) -> RetroScene {
+        let all: Int = max(1, done, target)
+        let tall: Double = z.height * 0.96 - 10
+        let best: (r: Double, columns: Int) = grid(all, width: (z.width - side * 2) * 0.8, height: tall, wide: 2 * gap, tall: 2 * gap, most: 40)
+        let columns: Int = max(1, min(target, best.columns))
+        let rowsNeeded: Int = (all + columns - 1) / columns
+        let r: Double = min(best.r, tall / (Double(rowsNeeded) * 2 * gap))
+        let width: Double = Double(columns) * 2 * r * gap
+        let left: Double = (z.width - width) / 2
+        let base: Double = z.bottom - 10
+        var poses: [RetroPose] = rows(.work, all, r: r, columns: columns, left: left, bottom: base)
+        for i in poses.indices {
+            poses[i].isGhost = i >= done
+            if i >= target { poses[i].mood = .happy }
+        }
+        let height: Double = Double((target + columns - 1) / columns) * 2 * r * gap
+        return RetroScene(poses: poses, props: [.crate(x: left - 7, y: base - height - 2, width: width + 14, height: height + 9)])
+    }
+
+    private static func houses(_ list: [[RetroStack]], _ z: RetroZone) -> RetroScene {
+        let counts: [Int] = list.map { max(1, $0.reduce(0) { $0 + Int($1.count) }) }
+        guard let most = counts.max() else { return RetroScene() }
+        var best: (r: Double, columns: [Int], units: Double, isSquat: Bool) = (0, [], 1, false)
+        for across in 1...14 {
+            let columns: [Int] = counts.map { max(1, min($0, Int((Double(across) * (Double($0) / Double(most)).squareRoot()).rounded()))) }
+            let units: Double = columns.reduce(0) { $0 + Double($1) * 2 * gap + 1.1 } + Double(columns.count - 1) * 0.9
+            let tall: Double = zip(counts, columns).map { (n: Int, c: Int) -> Double in
+                Double((n + c - 1) / c) * 2 * gap + 1.1 + (Double(c) * gap + 0.55) * 0.62
+            }.max() ?? 1
+            let r: Double = min((z.width - side * 2) / units, z.height / tall, 30)
+            // Une maison, pas une tour.
+            let widest: Int = columns.max() ?? 1
+            let isSquat: Bool = Double((most + widest - 1) / widest) <= Double(widest) * 1.35
+            if (isSquat && !best.isSquat) || (isSquat == best.isSquat && r > best.r + 1e-9) { best = (r, columns, units, isSquat) }
+        }
+        let r: Double = best.r
+        var scene: RetroScene = RetroScene()
+        var x: Double = side + (z.width - side * 2 - best.units * r) / 2
+        for (i, stacks) in list.enumerated() {
+            let columns: Int = best.columns[i]
+            let wide: Double = (Double(columns) * 2 * gap + 1.1) * r
+            let tall: Double = (Double((counts[i] + columns - 1) / columns) * 2 * gap + 0.9) * r
+            scene.props.append(.house(x: x, y: z.bottom - tall, width: wide, height: tall, roof: wide * 0.31))
+            var k: Int = 0
+            for stack in stacks {
+                for _ in 0..<Int(stack.count) {
+                    scene.poses.append(RetroPose(activity: stack.activity, x: x + 0.55 * r + r * gap * Double(1 + 2 * (k % columns)),
+                                                 y: z.bottom - 0.45 * r - r * gap * Double(1 + 2 * (k / columns)), r: r))
+                    k += 1
+                }
+            }
+            x += wide + 0.9 * r
+        }
+        return scene
+    }
+
+    private static func pairs(_ count: Int, _ z: RetroZone) -> RetroScene {
+        let n: Int = max(1, count)
+        let wide: Double = 4.9
+        let tall: Double = 2.6
+        let best: (r: Double, columns: Int) = grid(n, width: z.width - side * 2, height: z.height * 0.96, wide: wide, tall: tall, most: 44)
+        let r: Double = best.r
+        let lines: Int = (n + best.columns - 1) / best.columns
+        let left: Double = (z.width - Double(best.columns) * wide * r) / 2
+        let top: Double = z.bottom - Double(lines) * tall * r - (z.height - Double(lines) * tall * r) * 0.35
+        let missing: Int = lines * best.columns - n
+        var poses: [RetroPose] = []
+        for i in 0..<n {
+            let line: Int = i / best.columns
+            let shift: Double = line == lines - 1 ? Double(missing) * wide * r / 2 : 0
+            let x: Double = left + shift + (Double(i % best.columns) + 0.5) * wide * r
+            let y: Double = top + (Double(line) + 0.5) * tall * r
+            poses.append(RetroPose(activity: .work, x: x - r * 1.02, y: y, r: r, angle: 0.09, mood: .happy))
+            poses.append(RetroPose(activity: .education, x: x + r * 1.02, y: y, r: r, mood: .happy))
+        }
+        return RetroScene(poses: poses)
+    }
+
+    private static func dial(_ activity: ActivityType, _ hours: [Double], peak: Int, _ z: RetroZone) -> RetroScene {
+        let outer: Double = min(z.width - 28, z.height) / 2
+        let big: Double = outer * 0.1
+        let ring: Double = outer - big * 1.05
+        let x: Double = z.width / 2
+        let y: Double = z.top + z.height / 2
+        let most: Double = max(1e-9, hours.max() ?? 1)
+        var scene: RetroScene = RetroScene()
+        for (hour, value) in hours.enumerated() {
+            let angle: Double = Double(hour - 12) * Double.pi / 12
+            let at: SIMD2<Double> = SIMD2(x + sin(angle) * ring, y - cos(angle) * ring)
+            if value > 0 {
+                // L'heure de pointe sort du rang.
+                let r: Double = hour == peak ? big * 1.32 : big * 0.9 * max(0.35, (value / most).squareRoot())
+                scene.poses.append(RetroPose(activity: activity, x: at.x, y: at.y, r: r, angle: angle, mood: hour == peak ? .happy : .awake))
+            } else {
+                scene.props.append(.dot(x: at.x, y: at.y))
+            }
+        }
+        scene.props.append(.clock(x: x, y: y, radius: ring - big))
+        return scene
+    }
+
+    private static func tower(_ list: [RetroStack], _ z: RetroZone) -> RetroScene {
+        let total: Double = list.reduce(0) { $0 + $1.count }
+        if total <= 0 { return RetroScene() }
+        let r: Double = min(z.height / (2 * gap * total.rounded(.up)), 40)
+        var poses: [RetroPose] = []
+        var y: Double = z.bottom
+        for stack in list {
+            var left: Double = stack.count
+            while left > 0.05 {
+                // Une demi-heure est une demi-pièce, posée au bout.
+                let size: Double = r * (left < 0.95 ? max(0.45, left) : 1)
+                let k: Double = Double(poses.count)
+                y -= size * gap
+                poses.append(RetroPose(activity: stack.activity, x: z.width / 2 + sin(k * 2.4) * r * 0.16, y: y, r: size, angle: sin(k * 1.7) * 0.05))
+                y -= size * gap
+                left -= 1
+            }
+        }
+        return RetroScene(poses: poses)
+    }
+
+    /// Sept par rangée, comme une semaine.
+    private static func sleepers(_ activity: ActivityType, _ count: Int, _ z: RetroZone) -> RetroScene {
+        let n: Int = max(1, count)
+        let columns: Int = min(n > 56 ? 14 : 7, n)
+        let lines: Int = (n + columns - 1) / columns
+        let r: Double = min((z.width - side * 2) / (Double(columns) * 2 * gap), z.height * 0.8 / (Double(lines) * 2.1 * gap), 38)
+        let left: Double = (z.width - Double(columns) * 2 * r * gap) / 2
+        return RetroScene(poses: rows(activity, n, r: r, columns: columns, left: left, bottom: z.bottom, mood: .asleep, isGhost: true),
+                          props: [.snore(x: left + r * 2.2, y: z.bottom - Double(lines) * 2 * r * gap - 6)])
+    }
+
+    private static func evening(_ activity: ActivityType, _ count: Int, isMorning: Bool, _ z: RetroZone) -> RetroScene {
+        let n: Int = max(1, count)
+        let best: (r: Double, columns: Int) = grid(n, width: z.width - side * 2, height: z.height * 0.5, wide: 2 * gap, tall: 2 * gap, most: 34)
+        let left: Double = (z.width - Double(best.columns) * 2 * best.r * gap) / 2
+        let radius: Double = min(z.height * 0.19, 64)
+        let x: Double = z.width - side - radius
+        let y: Double = z.top + radius + 6
+        return RetroScene(poses: rows(activity, n, r: best.r, columns: best.columns, left: left, bottom: z.bottom, mood: .drowsy),
+                          props: [isMorning ? .sun(x: x, y: y, radius: radius) : .moon(x: x, y: y, radius: radius)])
+    }
+
+    private static func queue(_ activity: ActivityType, _ count: Int, _ z: RetroZone) -> RetroScene {
+        let n: Int = max(1, count)
+        let best: (r: Double, columns: Int) = grid(n, width: z.width - side * 2, height: z.height * 0.9, wide: 2 * gap, tall: 2 * gap, most: 34)
+        return RetroScene(poses: rows(activity, n, r: best.r, columns: best.columns, left: side, bottom: z.bottom, isGhost: true))
     }
 }

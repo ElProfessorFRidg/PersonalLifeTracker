@@ -33,5 +33,5 @@ Série de jours à ne pas casser, points, relance « tu nous manques », compte 
 ## À vérifier sur iPhone (NON TESTÉ)
 1. Toucher « Ton prénom ? », laisser vide avec un prénom grisé, puis OK.
 2. Phrase juste avant, pendant et après une session.
-3. Rétro : passage d'une page à l'autre, appui long, glisser vers le bas, devinette, ticket qui penche, « Garder mon ticket » puis « Enregistrer l'image », VoiceOver, très grand texte.
+3. Rétro : passage d'une page à l'autre, appui long, glisser vers le bas, devinette, tas qui suit l'inclinaison du téléphone et s'écarte du doigt, petits chocs dans la main, « Garder mon bocal » puis « Enregistrer l'image », VoiceOver, très grand texte.
 4. Rappel du dimanche à 18 h.

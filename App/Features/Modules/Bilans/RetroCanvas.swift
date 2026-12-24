@@ -1,221 +1,160 @@
-import MetalKit
+import CoreMotion
 import SwiftUI
+import UIKit
 
-/// Où se pose le doigt, lu par le dessin à chaque image sans redessiner l'écran.
-final class RetroTouch {
-    var finger: CGPoint? = nil
-}
+// Les deux pinceaux des rétros, puis le spectacle à l'écran.
 
-/// Les lignes d'une page, sur tout l'écran. Fixes quand les animations sont réduites ou sans carte graphique.
-struct RetroCanvas: View {
-    let plate: RetroPlate
-    let page: Int
-    let isStill: Bool
-    let isRunning: Bool
-    let touch: RetroTouch
+/// Sur l'écran.
+struct RetroScreenBrush: RetroBrush {
+    let context: GraphicsContext
 
-    private enum Source {
-        case waiting
-        case live(RetroPress)
-        case missing
+    func fill(_ path: Path, _ hex: UInt32, _ alpha: Double) {
+        context.fill(path, with: .color(Color(hex: hex).opacity(alpha)))
     }
 
-    @State private var source: Source = .waiting
+    func stroke(_ path: Path, _ hex: UInt32, width: Double, _ alpha: Double) {
+        context.stroke(path, with: .color(Color(hex: hex).opacity(alpha)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+    }
+
+    func write(_ text: String, at point: CGPoint, size: Double, isStrong: Bool, isLeading: Bool, _ hex: UInt32, _ alpha: Double, angle: Double) {
+        var turned: GraphicsContext = context
+        turned.translateBy(x: point.x, y: point.y)
+        turned.rotate(by: .radians(angle))
+        turned.draw(Text(text).font(.system(size: size, weight: isStrong ? .black : .bold, design: .rounded)).foregroundColor(Color(hex: hex).opacity(alpha)),
+                    at: .zero, anchor: isLeading ? .leading : .center)
+    }
+}
+
+/// Dans une image, hors de l'écran.
+struct RetroImageBrush: RetroBrush {
+    let context: CGContext
+
+    private func color(_ hex: UInt32, _ alpha: Double) -> UIColor {
+        return UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: CGFloat(alpha))
+    }
+
+    func fill(_ path: Path, _ hex: UInt32, _ alpha: Double) {
+        context.setFillColor(color(hex, alpha).cgColor)
+        context.addPath(path.cgPath)
+        context.fillPath()
+    }
+
+    func stroke(_ path: Path, _ hex: UInt32, width: Double, _ alpha: Double) {
+        context.setStrokeColor(color(hex, alpha).cgColor)
+        context.setLineWidth(CGFloat(width))
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        context.addPath(path.cgPath)
+        context.strokePath()
+    }
+
+    func write(_ text: String, at point: CGPoint, size: Double, isStrong: Bool, isLeading: Bool, _ hex: UInt32, _ alpha: Double, angle: Double) {
+        let attributes: [NSAttributedString.Key: Any] = [.font: RetroType.font(CGFloat(size), isStrong ? .black : .bold), .foregroundColor: color(hex, alpha)]
+        let room: CGSize = (text as NSString).size(withAttributes: attributes)
+        context.saveGState()
+        context.translateBy(x: point.x, y: point.y)
+        context.rotate(by: CGFloat(angle))
+        (text as NSString).draw(at: CGPoint(x: isLeading ? 0 : -room.width / 2, y: -room.height / 2), withAttributes: attributes)
+        context.restoreGState()
+    }
+}
+
+// MARK: - À l'écran
+
+/// Le spectacle en cours : l'horloge, l'inclinaison du téléphone et les petits chocs qu'on sent dans la main.
+@MainActor
+final class RetroShow {
+    private struct Place: Equatable {
+        let page: Int
+        let zone: RetroZone
+    }
+
+    /// Où se pose le doigt, lu à chaque image sans redessiner l'écran.
+    var finger: CGPoint? = nil
+
+    private let stage: RetroStage = RetroStage()
+    private var place: Place? = nil
+    private var last: Date? = nil
+    private var still: (place: Place, stage: RetroStage)? = nil
+    private let motion: CMMotionManager = CMMotionManager()
+    private lazy var tap: UIImpactFeedbackGenerator = UIImpactFeedbackGenerator(style: .soft)
+    private var quietUntil: Double = 0
+
+    /// Lit la gravité pendant que la page est ouverte. Aucune autorisation demandée, rien n'est gardé.
+    func listen(_ isOn: Bool) {
+        if !isOn {
+            motion.stopDeviceMotionUpdates()
+        } else if motion.isDeviceMotionAvailable && !motion.isDeviceMotionActive {
+            motion.deviceMotionUpdateInterval = 1.0 / 30
+            motion.startDeviceMotionUpdates()
+        }
+    }
+
+    func cheer() { stage.cheer() }
+
+    func advance(to date: Date, page: Int, art: RetroArt, zone: RetroZone) -> RetroStage {
+        let next: Place = Place(page: page, zone: zone)
+        if place != next {
+            let scene: RetroScene = RetroPlan.scene(art, in: zone)
+            if place?.page == page { stage.adjust(scene) } else { stage.show(scene) }
+            place = next
+        }
+        let seconds: Double = last.map { date.timeIntervalSince($0) } ?? 0
+        last = date
+        if seconds <= 0 { return stage }
+        if let gravity = motion.deviceMotion?.gravity {
+            // Le tas penche avec le téléphone, sans jamais se vider sur le côté.
+            let lean: SIMD2<Double> = SIMD2(max(-0.5, min(0.5, gravity.x)), 1)
+            stage.down = lean / (lean * lean).sum().squareRoot()
+        }
+        stage.finger = finger.map { SIMD2(Double($0.x), Double($0.y)) }
+        stage.step(seconds)
+        if stage.knock > 420 && stage.time > quietUntil {
+            tap.impactOccurred(intensity: CGFloat(min(0.8, stage.knock / 1800)))
+            quietUntil = stage.time + 0.08
+        }
+        return stage
+    }
+
+    /// La page déjà posée. Gardée en mémoire : le tas ne se recalcule pas à chaque dessin.
+    func settled(page: Int, art: RetroArt, zone: RetroZone) -> RetroStage {
+        let wanted: Place = Place(page: page, zone: zone)
+        if let still, still.place == wanted { return still.stage }
+        let new: RetroStage = RetroStage.settled(RetroPlan.scene(art, in: zone))
+        still = (wanted, new)
+        return new
+    }
+}
+
+/// Les pièces d'une page, sur tout l'écran. Posées d'avance quand les animations sont réduites.
+struct RetroCanvas: View {
+    let page: RetroPage
+    let index: Int
+    let jar: RetroJar
+    let zone: RetroZone
+    let isStill: Bool
+    let isRunning: Bool
+    let show: RetroShow
 
     var body: some View {
-        ZStack {
+        Group {
             if isStill {
-                RetroStillCanvas(plate: plate)
+                Canvas { (context: inout GraphicsContext, _: CGSize) in
+                    paint(show.settled(page: index, art: page.art, zone: zone), context)
+                }
             } else {
-                switch source {
-                case .waiting: RetroStroke.color(plate.background)
-                case .live(let press): RetroLiveCanvas(press: press, plate: plate, page: page, isRunning: isRunning, touch: touch)
-                case .missing: RetroStillCanvas(plate: plate)
+                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isRunning)) { timeline in
+                    let now: Date = timeline.date
+                    Canvas { (context: inout GraphicsContext, _: CGSize) in
+                        paint(show.advance(to: now, page: index, art: page.art, zone: zone), context)
+                    }
                 }
             }
         }
         .accessibilityHidden(true)
-        .task {
-            guard !isStill, case .waiting = source else { return }
-            // La compilation prend un instant : hors de l'écran, une seule fois par lancement.
-            let press: RetroPress? = await Task.detached(priority: .userInitiated) { RetroPress.shared }.value
-            source = press.map { Source.live($0) } ?? .missing
-        }
-    }
-}
-
-/// Le tracé des lignes et leurs couleurs. Hors d'une vue : le ticket se dessine en arrière-plan.
-enum RetroStroke {
-    static func color(_ c: SIMD3<Float>) -> Color {
-        return Color(red: Double(c.x), green: Double(c.y), blue: Double(c.z))
     }
 
-    /// Les trente lignes d'un groupe.
-    static func path(_ plate: RetroPlate, group: Int, width: CGFloat, steps: Int) -> CGPath {
-        let path: CGMutablePath = CGMutablePath()
-        for line in 0..<RetroArtMath.linesPerGroup {
-            let u: Float = Float(line) / Float(RetroArtMath.linesPerGroup)
-            for step in 0...steps {
-                let p: SIMD2<Float> = RetroArtMath.point(plate, group: group, u: u, t: Float(step) / Float(steps), time: 0, width: Float(width))
-                let point: CGPoint = CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))
-                if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
-            }
-        }
-        return path
-    }
-}
-
-/// Les mêmes lignes, immobiles.
-struct RetroStillCanvas: View {
-    let plate: RetroPlate
-    var steps: Int = 320
-
-    var body: some View {
-        Canvas { (context: inout GraphicsContext, size: CGSize) in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(RetroStroke.color(plate.background)))
-            for group in 0..<RetroArtMath.groups where !plate.shapes[group].isHidden {
-                let path: Path = Path(RetroStroke.path(plate, group: group, width: size.width, steps: steps))
-                context.stroke(path, with: .color(RetroStroke.color(plate.colors[group])), lineWidth: CGFloat(plate.lineWidth))
-            }
-        }
-    }
-}
-
-/// La carte graphique et ses deux tracés : le papier, puis les lignes.
-final class RetroPress: @unchecked Sendable {
-    static let shared: RetroPress? = RetroPress()
-    static let format: MTLPixelFormat = .bgra8Unorm
-
-    let device: MTLDevice
-    let queue: MTLCommandQueue
-    private let paper: MTLRenderPipelineState
-    private let ink: MTLRenderPipelineState
-
-    init?() {
-        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
-        guard let library = try? device.makeLibrary(source: RetroShader.source, options: nil) else { return nil }
-
-        func pipeline(_ vertex: String, _ fragment: String, blends: Bool) -> MTLRenderPipelineState? {
-            let d: MTLRenderPipelineDescriptor = MTLRenderPipelineDescriptor()
-            d.vertexFunction = library.makeFunction(name: vertex)
-            d.fragmentFunction = library.makeFunction(name: fragment)
-            guard let color = d.colorAttachments[0] else { return nil }
-            color.pixelFormat = RetroPress.format
-            if blends {
-                color.isBlendingEnabled = true
-                color.sourceRGBBlendFactor = .one
-                color.sourceAlphaBlendFactor = .one
-                color.destinationRGBBlendFactor = .oneMinusSourceAlpha
-                color.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-            }
-            return try? device.makeRenderPipelineState(descriptor: d)
-        }
-
-        guard let paper = pipeline("retroSheet", "retroPaper", blends: false), let ink = pipeline("retroLine", "retroInk", blends: true) else { return nil }
-        self.device = device
-        self.queue = queue
-        self.paper = paper
-        self.ink = ink
-    }
-
-    func draw(_ slots: [SIMD4<Float>], pass: MTLRenderPassDescriptor, buffer: MTLCommandBuffer) {
-        guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        let length: Int = slots.count * MemoryLayout<SIMD4<Float>>.stride
-        encoder.setVertexBytes(slots, length: length, index: 0)
-        encoder.setFragmentBytes(slots, length: length, index: 0)
-        encoder.setRenderPipelineState(paper)
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        encoder.setRenderPipelineState(ink)
-        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: (RetroShader.segments + 1) * 2,
-                               instanceCount: RetroArtMath.groups * RetroArtMath.linesPerGroup)
-        encoder.endEncoding()
-    }
-}
-
-private struct RetroLiveCanvas: UIViewRepresentable {
-    let press: RetroPress
-    let plate: RetroPlate
-    let page: Int
-    let isRunning: Bool
-    let touch: RetroTouch
-
-    func makeCoordinator() -> RetroInk { return RetroInk(press: press, touch: touch) }
-
-    func makeUIView(context: Context) -> MTKView {
-        let view: MTKView = MTKView(frame: .zero, device: press.device)
-        view.colorPixelFormat = RetroPress.format
-        view.preferredFramesPerSecond = 60
-        view.isUserInteractionEnabled = false
-        view.delegate = context.coordinator
-        context.coordinator.show(plate, page: page)
-        return view
-    }
-
-    func updateUIView(_ view: MTKView, context: Context) {
-        view.isPaused = !isRunning
-        context.coordinator.show(plate, page: page)
-    }
-}
-
-/// Dessine une image : le passage d'une page à l'autre, le mouvement lent et le doigt qui repousse les lignes.
-@MainActor
-private final class RetroInk: NSObject, MTKViewDelegate {
-    private static let passage: Double = 1.15
-    private static let roll: Double = 0.62
-
-    private let press: RetroPress
-    private let touch: RetroTouch
-    private var before: RetroPlate? = nil
-    private var after: RetroPlate? = nil
-    private var page: Int = -1
-    private var startedAt: CFTimeInterval = 0
-    private var last: CFTimeInterval = 0
-    private var clock: Double = 0
-    private var force: Float = 0
-    private var finger: SIMD2<Float> = SIMD2<Float>(0, 0)
-
-    init(press: RetroPress, touch: RetroTouch) {
-        self.press = press
-        self.touch = touch
-    }
-
-    func show(_ plate: RetroPlate, page: Int) {
-        // Même page : la place libre vient d'être mesurée, le passage continue.
-        if page == self.page {
-            after = plate
-            return
-        }
-        var start: RetroPlate = after ?? plate
-        if after == nil { start.shapes = Array(repeating: RetroShape.hidden, count: RetroArtMath.groups) }
-        before = start
-        after = plate
-        self.page = page
-        startedAt = CACurrentMediaTime()
-    }
-
-    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
-
-    func draw(in view: MTKView) {
-        let size: CGSize = view.bounds.size
-        guard let before = before, let after = after, size.width > 0, size.height > 0, let pass = view.currentRenderPassDescriptor,
-              let drawable = view.currentDrawable, let buffer = press.queue.makeCommandBuffer() else { return }
-        let now: CFTimeInterval = CACurrentMediaTime()
-        clock += min(0.06, last > 0 ? now - last : 0.016)
-        last = now
-        force += ((touch.finger == nil ? 0 : 1) - force) * 0.12
-        if let point = touch.finger {
-            let target: SIMD2<Float> = SIMD2<Float>(Float(point.x), Float(point.y))
-            finger = force < 0.15 ? target : finger + (target - finger) * 0.22
-        }
-        let elapsed: Double = now - startedAt
-        let rolled: Double = min(1, elapsed / RetroInk.roll)
-        let eased: Double = rolled < 0.5 ? 4 * rolled * rolled * rolled : 1 - pow(-2 * rolled + 2, 3) / 2
-        let slots: [SIMD4<Float>] = RetroShader.slots(from: before, to: after, width: Float(size.width), height: Float(size.height),
-                                                      scale: Float(view.drawableSize.width / size.width), clock: Float(clock),
-                                                      progress: Float(min(1, elapsed / RetroInk.passage)), edge: Float(size.height * 1.02 * eased),
-                                                      force: force, finger: finger)
-        press.draw(slots, pass: pass, buffer: buffer)
-        buffer.present(drawable)
-        buffer.commit()
+    private func paint(_ stage: RetroStage, _ context: GraphicsContext) {
+        RetroPaint.draw(stage, look: page.look, jar: jar, top: zone.top - 8, with: RetroScreenBrush(context: context))
     }
 }

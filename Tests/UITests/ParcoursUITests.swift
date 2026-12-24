@@ -426,8 +426,8 @@ final class ParcoursUITests: XCTestCase {
         return Int(bar.label.split(separator: " ").dropFirst().first ?? "") ?? 0
     }
 
-    /// Il avance seul jusqu'au ticket, se rejoue, suit le doigt et se ferme en glissant vers le bas.
-    func testRecapPlaysToTheTicket() {
+    /// Il avance seul jusqu'au bocal, se rejoue, suit le doigt et se ferme en glissant vers le bas.
+    func testRecapPlaysToTheJar() {
         let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all", "-plt.uitest.screen", "recaps"])
         let cover: XCUIElement = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "voir en plein écran")).firstMatch
         XCTAssertTrue(cover.waitForExistence(timeout: 20), "pas d'entrée vers le récap")
@@ -438,10 +438,13 @@ final class ParcoursUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
             picture(app, "recap-\(i < 10 ? "0" : "")\(i)")
         }
-        let keep: XCUIElement = app.buttons["Garder mon ticket"]
-        XCTAssertTrue(keep.waitForExistence(timeout: 150), "le récap n'arrive pas seul au ticket")
-        Thread.sleep(forTimeInterval: 2)
-        picture(app, "recap-ticket")
+        let keep: XCUIElement = app.buttons["Garder mon bocal"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 150), "le récap n'arrive pas seul au bocal")
+        // Les pièces tombent, puis le couvercle et l'étiquette.
+        for i in 0..<4 {
+            Thread.sleep(forTimeInterval: 1.5)
+            picture(app, "recap-bocal-\(i)")
+        }
         let last: Int = recapPage(app)
         app.buttons["Revoir"].tap()
         let first: Int = recapPage(app)

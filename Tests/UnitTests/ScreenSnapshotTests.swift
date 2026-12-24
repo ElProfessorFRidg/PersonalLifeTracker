@@ -500,6 +500,13 @@ final class ScreenSnapshotTests: XCTestCase {
             assertRendered(results)
             for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
         }
+        let image: UIImage = RetroPoster.image(retro.jar)
+        XCTAssertEqual(image.size, CGSize(width: 1080, height: 1920))
+        let kept: [ShotResult] = shoot("25-retro-image", height: 693, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(Image(uiImage: image).resizable().scaledToFit())
+        }
+        assertRendered(kept)
+        for r in kept { XCTAssertFalse(r.looksBlank, "\(r.fileName) : image vide") }
         let list: Int = try XCTUnwrap(retro.pages.firstIndex(where: { $0.id == "lieu" }))
         let large: [ShotResult] = shoot("25-retro-grand-texte", height: 844, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(RetroView(retro: retro, page: list, isStill: true).environment(\.dynamicTypeSize, .accessibility3))

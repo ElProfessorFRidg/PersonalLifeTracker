@@ -22,6 +22,7 @@ final class RetroRulesTests: XCTestCase {
     private func page(_ retro: Retro?, _ id: String) -> RetroPage? { return retro?.pages.first(where: { $0.id == id }) }
     private func big(_ retro: Retro?, _ id: String) -> String? { return plain(page(retro, id)?.big.joined(separator: " ")) }
     private func title(_ retro: Retro?, _ id: String) -> String? { return plain(page(retro, id)?.title) }
+    private func kicker(_ retro: Retro?, _ id: String) -> String? { return plain(page(retro, id)?.kicker) }
     private func text(_ retro: Retro?, _ id: String) -> String? { return plain(page(retro, id)?.text) }
     private func rows(_ retro: Retro?, _ id: String) -> [String]? {
         return page(retro, id)?.rows.map { plain([$0.title, $0.detail, $0.value].filter { !$0.isEmpty }.joined(separator: " | ")) ?? "" }
@@ -64,23 +65,25 @@ final class RetroRulesTests: XCTestCase {
         let next: ShiftFact = ShiftFact(start: nov17(18, 0), end: nov17(21, 0))
         let f: AppFacts = facts([taf(10, 20, hours: 3), taf(11, 4, hours: 6), taf(11, 10, hours: 4), taf(11, 12, hours: 5)], shifts: [next], contracts: [contract])
         let retro: Retro? = RetroRules.waiting(facts: f, seen: [], now: nov16(9, 0), calendar: cal)
-        XCTAssertEqual(retro?.pages.map { $0.id }, ["debut", "total", "contrat", "jours", "suite", "ticket"])
+        XCTAssertEqual(retro?.pages.map { $0.id }, ["debut", "total", "contrat", "jours", "suite", "bocal"])
         XCTAssertEqual(big(retro, "debut"), "Semaine 46")
-        XCTAssertEqual(text(retro, "debut"), "2 sessions.\nOn imprime ton ticket.")
+        XCTAssertEqual(text(retro, "debut"), "2 sessions.\nOn remplit ton bocal.")
         XCTAssertEqual(big(retro, "total"), "9 h")
         XCTAssertEqual(text(retro, "total"), "En **2 jours**, 3 h de plus que la semaine d'avant.")
         XCTAssertEqual(title(retro, "contrat"), "2 h en plus")
         XCTAssertEqual(rows(retro, "contrat"), ["Fait | 9 h", "Contrat | 7 h"])
-        XCTAssertEqual(page(retro, "contrat")?.art, .braids([540, 420]))
-        XCTAssertEqual(title(retro, "jours"), "Jeudi, ta plus grosse journée")
-        XCTAssertEqual(page(retro, "jours")?.art, .ridge([0, 240, 0, 300, 0, 0, 0]))
-        XCTAssertEqual(page(retro, "jours")?.peak, 3)
+        XCTAssertEqual(page(retro, "contrat")?.art, .crate(done: 9, target: 7))
+        XCTAssertEqual(kicker(retro, "jours"), "Jeudi, ta plus grosse journée")
+        XCTAssertEqual(big(retro, "jours"), "5 h")
+        XCTAssertEqual(page(retro, "jours")?.art, .lines([[], [RetroStack(.work, 4)], [], [RetroStack(.work, 5)], [], [], []],
+                                                         names: ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], peak: 3))
         XCTAssertEqual(big(retro, "suite"), "3 h")
         XCTAssertEqual(text(retro, "suite"), "Ça reprend **mardi à 18:00**.")
-        XCTAssertEqual(page(retro, "ticket")?.isTicket, true)
-        XCTAssertEqual(retro?.ticket.facts.map { "\($0.title) \(plain($0.value) ?? "")" }, ["Jours de taf 2", "Plus gros jour Jeudi", "Plus longue journée 5 h"])
-        XCTAssertEqual(retro?.ticket.caption, "de taf, semaine 46")
-        XCTAssertEqual(retro?.ticket.edge, "S46")
+        XCTAssertEqual(page(retro, "suite")?.art, .queue(.work, 3))
+        XCTAssertEqual(page(retro, "bocal")?.isJar, true)
+        XCTAssertEqual(retro?.jar.stacks, [RetroStack(.work, 9)])
+        XCTAssertEqual(retro?.jar.facts.map { "\($0.title) \(plain($0.value) ?? "")" }, ["Jours de taf 2", "Plus gros jour Jeudi", "Plus longue journée 5 h"])
+        XCTAssertEqual(retro?.jar.caption, "de taf, semaine 46")
     }
 
     /// Une session sans réponse n'est pas comptée, et c'est dit. L'écart avec le contrat attend la réponse.
@@ -108,27 +111,31 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertEqual(big(retro, "total"), "42 h")
         XCTAssertEqual(page(retro, "total")?.minutes, 42 * 60)
         XCTAssertEqual(text(retro, "total"), "En **10 jours**.")
-        XCTAssertEqual(title(retro, "mois"), "Octobre, ton plus gros mois")
-        XCTAssertEqual(text(retro, "mois"), "**32 h** de taf. Le plus calme : **novembre**, 10 h.")
+        XCTAssertEqual(kicker(retro, "mois"), "Octobre, ton plus gros mois")
+        XCTAssertEqual(big(retro, "mois"), "32 h")
+        XCTAssertEqual(text(retro, "mois"), "Le plus calme : **novembre**, 10 h.")
         XCTAssertEqual(page(retro, "mois")?.peak, 9)
+        // Une pièce par heure, et décembre, encore en cours, en plus pâle.
+        XCTAssertEqual(page(retro, "mois")?.art, .columns(Array(repeating: [], count: 9) + [[RetroStack(.work, 32)], [RetroStack(.work, 10)], []],
+                                                          peak: 9, unfinished: 11, isLeading: false))
+        XCTAssertEqual(page(retro, "total")?.unit, "")
         XCTAssertEqual(title(retro, "lieu"), "Épicerie, encore toi")
         XCTAssertEqual(rows(retro, "lieu"), ["Épicerie | 10 passages | 42 h"])
         XCTAssertNil(page(retro, "brut"))
         XCTAssertNil(page(retro, "partage"))
         XCTAssertNil(page(retro, "duo"))
-        XCTAssertEqual(page(retro, "ticket")?.kicker, "Bien joué. L'année n'est pas finie, profites-en.")
-        XCTAssertEqual(retro?.pulse, [0, 0, 0, 0, 0, 0, 0, 0, 0, 1920, 600, 0])
+        XCTAssertEqual(page(retro, "bocal")?.kicker, "Bien joué. L'année n'est pas finie, profites-en.")
     }
 
-    /// Le ticket se partage : jamais de lieu ni d'argent, même quand les pages en parlent.
-    func testTheTicketKeepsPlaceAndMoneyOut() {
+    /// Le bocal se partage : jamais de lieu ni d'argent, même quand les pages en parlent.
+    func testTheJarKeepsPlaceAndMoneyOut() {
         let retro: Retro? = year((1...8).map { taf(10, $0, hours: 4) } + [taf(11, 10, hours: 5), taf(11, 12, hours: 5)], gross: "≈ 512,40 €")
         XCTAssertEqual(big(retro, "brut"), "≈ 512,40 €")
-        guard let ticket = retro?.ticket else { return XCTFail("pas de ticket") }
-        let all: String = ([ticket.value, ticket.caption, ticket.edge, ticket.serial] + ticket.facts.flatMap { [$0.title, $0.value] }).joined(separator: " ")
+        guard let jar = retro?.jar else { return XCTFail("pas de bocal") }
+        let all: String = ([jar.value, jar.caption] + jar.facts.flatMap { [$0.title, $0.value] }).joined(separator: " ")
         XCTAssertFalse(all.contains("€") || all.contains("Épicerie") || all.contains("512"), all)
-        XCTAssertEqual(ticket.edge, "2026")
-        XCTAssertEqual(ticket.facts.map { $0.title }, ["Jours de taf", "Plus gros mois", "Plus gros jour", "Plus longue journée"])
+        XCTAssertEqual(jar.caption, "de taf en 2026")
+        XCTAssertEqual(jar.facts.map { $0.title }, ["Jours de taf", "Plus gros mois", "Plus gros jour", "Plus longue journée"])
     }
 
     /// Septembre 6 h, octobre 8 h, novembre 5 h : trois choix dans l'ordre du calendrier, un seul est juste, et la page d'après le dit.
@@ -149,29 +156,39 @@ final class RetroRulesTests: XCTestCase {
         let ids: [String] = retro?.pages.map { $0.id } ?? []
         XCTAssertEqual(page(retro, "devine")?.choices.map { $0.title }, ["Lundi", "Mardi", "Mercredi"])
         XCTAssertEqual(ids.firstIndex(of: "devine").map { ids[$0 + 1] }, "jour")
-        XCTAssertEqual(title(retro, "jour"), "Lundi, ton plus gros jour")
-        XCTAssertEqual(text(retro, "jour"), "**28 h** à lui tout seul, contre 2 h le mercredi.")
+        XCTAssertEqual(kicker(retro, "jour"), "Lundi, ton plus gros jour")
+        XCTAssertEqual(big(retro, "jour"), "28 h")
+        XCTAssertEqual(text(retro, "jour"), "Contre 2 h le mercredi.")
     }
 
     /// Taf 40 h, cours 8 h, sur deux jours communs. 14 h à 18 h tous les jours de taf.
     func testShareDuoAndRushHour() {
         let lessons: [SessionFact] = [1, 2].map { SessionFact(activity: .education, start: day(10, $0, 8), end: day(10, $0, 12), placeName: "Lycée") }
         let retro: Retro? = year((1...10).map { taf(10, $0, hours: 4) } + lessons)
-        XCTAssertEqual(title(retro, "partage"), "83 % de tes heures au taf")
+        XCTAssertEqual(title(retro, "partage"), "Le taf, 83 % de tes heures")
         XCTAssertEqual(rows(retro, "partage"), ["Taf | 83 % | 40 h", "Cours | 17 % | 8 h"])
+        XCTAssertEqual(page(retro, "partage")?.art, .columns([[RetroStack(.work, 40)], [RetroStack(.education, 8)]], peak: nil, unfinished: nil, isLeading: true))
         XCTAssertEqual(big(retro, "duo"), "2 fois")
+        XCTAssertEqual(page(retro, "duo")?.art, .pairs(2))
         XCTAssertEqual(title(retro, "heure"), "14 h, ton heure de pointe")
         XCTAssertEqual(text(retro, "heure"), "Tous tes jours de taf passent par là.")
         XCTAssertEqual(title(retro, "record"), "8 h en un seul jour")
         XCTAssertEqual(rows(retro, "record"), ["Lycée | 08:00 à 12:00 | 4 h", "Épicerie | 14:00 à 18:00 | 4 h"])
+        XCTAssertEqual(page(retro, "record")?.art, .tower([RetroStack(.education, 4), RetroStack(.work, 4)]))
         XCTAssertEqual(rows(retro, "lieu"), ["Épicerie | 10 passages | 40 h", "Lycée | 2 passages | 8 h"])
+        XCTAssertEqual(page(retro, "lieu")?.art, .houses([[RetroStack(.work, 40)], [RetroStack(.education, 8)]]))
+        // Le bocal contient les deux, et son étiquette compte les deux.
+        XCTAssertEqual(retro?.jar.stacks, [RetroStack(.work, 40), RetroStack(.education, 8)])
+        XCTAssertEqual(plain(retro?.jar.value), "48 h")
+        XCTAssertEqual(retro?.jar.caption, "de taf et de cours en 2026")
+        XCTAssertEqual(retro?.jar.facts.map { "\($0.title) \(plain($0.value) ?? "")" }, ["Taf 40 h", "Cours 8 h", "Plus longue journée 8 h"])
     }
 
     /// Du 11 au 24 octobre, rien : 14 jours. Avec un arrêt maladie dedans, la page n'existe pas.
     func testLongestBreakStaysSilentAboutSickLeave() {
         let list: [SessionFact] = (1...10).map { taf(10, $0, hours: 4) } + [taf(10, 25, hours: 4)]
         XCTAssertEqual(title(year(list), "calme"), "14 jours sans taf")
-        XCTAssertEqual(text(year(list), "calme"), "Du **11 octobre** au **24 octobre**. Ta plus longue coupure.")
+        XCTAssertEqual(text(year(list), "calme"), "Du **11 octobre** au **24 octobre**.\nTa plus longue coupure.")
         XCTAssertNil(page(year(list, leaves: [LeaveFact(startDay: day(10, 12), endDay: day(10, 14), kind: "sick")]), "calme"))
         XCTAssertNotNil(page(year(list, leaves: [LeaveFact(startDay: day(10, 12), endDay: day(10, 14), kind: "paid")]), "calme"))
     }
@@ -189,12 +206,12 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertNil(page(year(base), "soirs"))
     }
 
-    /// 11 fois 9 h et 1 fois 1 h 30 : 100 h 30. Le ticket arrondit à l'heure du dessous, la page garde les minutes.
-    func testTheTicketDropsMinutesFromAHundredHours() {
+    /// 11 fois 9 h et 1 fois 1 h 30 : 100 h 30. Le bocal arrondit à l'heure du dessous, la page garde les minutes.
+    func testTheJarDropsMinutesFromAHundredHours() {
         let short: SessionFact = SessionFact(start: day(11, 1, 14), end: day(11, 1, 15, 30))
         let retro: Retro? = year((1...11).map { taf(10, $0, hours: 9) } + [short])
         XCTAssertEqual(big(retro, "total"), "100 h 30")
-        XCTAssertEqual(plain(retro?.ticket.value), "100 h")
+        XCTAssertEqual(plain(retro?.jar.value), "100 h")
     }
 
     /// 13 fois 4 h = 52 h, soit deux jours et nuits pleins.
@@ -206,8 +223,25 @@ final class RetroRulesTests: XCTestCase {
     func testStudentsWithoutAJobGetTheirOwn() {
         let retro: Retro? = year((1...10).map { taf(10, $0, hours: 4, activity: .education) })
         XCTAssertEqual(page(retro, "total")?.kicker, "Tu as eu cours")
-        XCTAssertEqual(retro?.ticket.caption, "de cours en 2026")
-        XCTAssertEqual(retro?.ticket.facts.first?.title, "Jours de cours")
+        XCTAssertEqual(retro?.jar.caption, "de cours en 2026")
+        XCTAssertEqual(retro?.jar.facts.first?.title, "Jours de cours")
+    }
+
+    /// 13 fois 10 h = 130 h : une pièce vaut 2 h, c'est écrit une fois, et le compte est le même partout.
+    func testBigTotalsSayWhatAPieceIsWorth() {
+        let retro: Retro? = year((1...13).map { taf($0 < 8 ? 9 : 10, $0, hours: 9) } + (14...26).map { taf(10, $0, hours: 1) }, gross: "≈ 512 €")
+        XCTAssertEqual(plain(page(retro, "total")?.unit), "1 carré = 2 h")
+        XCTAssertEqual(page(retro, "total")?.art, .pile(.work, 65, isGold: false))
+        XCTAssertEqual(page(retro, "brut")?.art, .pile(.work, 65, isGold: true))
+        XCTAssertEqual(retro?.jar.stacks, [RetroStack(.work, 65)])
+        guard case .columns(let months, _, _, _)? = page(retro, "mois")?.art else { return XCTFail("pas de colonnes") }
+        XCTAssertEqual(months.map { (column: [RetroStack]) -> Int in Int(column.first?.count ?? 0) }.reduce(0, +), 65)
+    }
+
+    func testThousandsAreReadable() {
+        XCTAssertEqual(plain(RetroPages.hours(1527 * 60)), "1 527 h")
+        XCTAssertEqual(plain(RetroPages.hours(1005 * 60 + 30)), "1 005 h 30")
+        XCTAssertEqual(plain(RetroPages.hours(999 * 60)), "999 h")
     }
 
     /// Règles de la maison : ni tiret long, ni vouvoiement, et des titres qui tiennent en trois lignes.
