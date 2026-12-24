@@ -24,3 +24,8 @@ Le [run 50](https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs
 
 Le [run 151](https://github.com/ElProfessorFRidg/PersonalLifeTracker/actions/runs/51438942278) échoue sur `testChangingTheAppIcon` : app sans réponse plus de deux minutes. Le même test était passé au run 149. La pile (`pile-1` sur `ci-premier-lancement`) montre le fil principal arrêté dans `UIApplication.alternateIconName`, qui attend la file où `setAlternateIconName` attend iOS. L'écran relisait ce nom à chaque construction, donc aussi quand iOS affiche son annonce. Réglages le faisait aussi, par le `NavigationLink`.
 Correction : `AppIconSwitcher.shared` lit iOS une seule fois et garde le choix. Ne jamais appeler `alternateIconName` ailleurs. Le test passe maintenant par Réglages et change quatre fois.
+
+## 2026-12-24 : première semaine de contrat écartée
+
+`WeekBalance.isComparable` excluait toute semaine coupée par le contrat, même avec 17 h faites sur 13. Seul le manque est inconnu une telle semaine, pas le trop : `isLackExcused` suffit. `ContractHoursInputs.target` cherchait aussi le contrat au lundi, donc jamais trouvé quand il commence après : Planning ne comparait pas cette semaine.
+Le test existant ne couvrait qu'une première semaine sous les heures du contrat. Cas à 17 h et à 13 h pile ajoutés, sans changer les attendus existants.

@@ -124,8 +124,9 @@ struct WeekBalance: Equatable {
     var isUntracked: Bool { return isComplete && doneMinutes == 0 && pendingCount == 0 }
     /// Il manque des heures, mais on ne sait pas combien étaient attendues : congé sans créneau prévu, ou semaine coupée par le contrat.
     var isLackExcused: Bool { return projectedMinutes < quotaMinutes && (isPartial || (leaveDays > 0 && leaveMinutes == 0)) }
-    /// Le quota n'a de sens que sur une semaine entière et suivie.
-    var isComparable: Bool { return !isPartial && !isUntracked && pendingCount == 0 && !isLackExcused }
+    /// Le quota n'a de sens que sur une semaine suivie. Coupée par le contrat, elle compte dès que ses heures y sont : seul le manque
+    /// reste inconnu.
+    var isComparable: Bool { return !isUntracked && pendingCount == 0 && !isLackExcused }
 }
 
 /// 106.4 : compteurs. Le repos compensateur n'est pas calculé : il dépend de la convention (pack absent), "à renseigner".
@@ -327,8 +328,8 @@ enum ContractHoursBalance {
         return days.count < 3 ? nil : days[days.count / 2]
     }
 
-    /// Heures du contrat pour une semaine regardée seule (Stats). Nil quand il n'y a rien à comparer : semaine finie vide, coupée par
-    /// le contrat ou raccourcie par un congé, et semaine entière de congé. Même règle que Mon contrat.
+    /// Heures du contrat pour une semaine regardée seule (Stats). Nil quand il n'y a rien à comparer : semaine finie vide, heures
+    /// qui manquent à cause d'un congé ou du contrat qui commence ou finit là, et semaine entière de congé. Même règle que Mon contrat.
     static func target(contract: HoursContractInput, week: DateInterval, sessions: [HoursSessionInput], leave: HoursLeave = HoursLeave(),
                        now: Date, calendar: Calendar) -> HoursWeekTarget? {
         let isFinished: Bool = week.end <= now
@@ -470,7 +471,7 @@ enum ContractHoursBalance {
 
     // MARK: Compteurs (106.4)
 
-    /// Compteurs sur les semaines finies, entières et suivies, sans session à confirmer. Règle inconnue ou "non reporté" : tout à zéro,
+    /// Compteurs sur les semaines finies et comparables (`isComparable`), sans session à confirmer. Règle inconnue ou "non reporté" : tout à zéro,
     /// l'app ne présume rien. Reporté : solde cumulé depuis le début du contrat. Lissé sur le mois : solde du mois
     /// de la semaine la plus récente (mois du jeudi). Payé : seulement le trop, sur ce même mois.
     static func counters(weeks: [WeekBalance], rule: HoursCarryRule) -> HoursCounters {
@@ -521,7 +522,7 @@ enum ContractHoursBalance {
 
     // MARK: Distribution (106.6)
 
-    /// Les 8 dernières semaines finies, entières et suivies, sans congé ni session à confirmer.
+    /// Les 8 dernières semaines finies et comparables (`isComparable`), sans congé ni session à confirmer.
     static func distribution(weeks: [WeekBalance]) -> HoursDistribution? {
         var eligible: [WeekBalance] = weeks.filter { (w: WeekBalance) -> Bool in
             return w.isComplete && w.isComparable && w.leaveDays == 0

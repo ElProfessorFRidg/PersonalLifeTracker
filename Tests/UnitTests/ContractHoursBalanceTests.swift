@@ -84,6 +84,31 @@ final class ContractHoursBalanceTests: XCTestCase {
         XCTAssertEqual(r.distribution?.averageMinutes, 780)
     }
 
+    /// Contrat commencé un jeudi, 17 h faites dès cette semaine-là : elles dépassent les 13 h, la semaine compte comme les autres.
+    func testFirstPartialWeekCountsOnceTheContractIsReached() throws {
+        let c: HoursContractInput = contract(start: u(2026, 11, 5))
+        let hours: [Int] = [17, 13, 17, 13, 13, 13, 13]
+        let sessions: [HoursSessionInput] = hours.enumerated().map { (i: Int, h: Int) -> HoursSessionInput in
+            session(ContractHoursBalance.addDays(7 * i, to: u(2026, 11, 6, 6), calendar: utc), hours: h)
+        }
+        let r: ContractHoursReport = run(c, sessions: sessions, today: u(2026, 12, 24, 15), rule: .carried)
+        let first: WeekBalance = try XCTUnwrap(week(r, starting: u(2026, 11, 2)))
+        XCTAssertTrue(first.isPartial)
+        XCTAssertTrue(first.isComparable)
+        XCTAssertEqual(first.status, .over)
+        XCTAssertEqual(first.deltaMinutes, 240)
+        XCTAssertEqual(r.counters.weeksCounted, 7)
+        XCTAssertEqual(r.counters.advanceMinutes, 480)
+        let d: HoursDistribution = try XCTUnwrap(r.distribution)
+        XCTAssertEqual(d.weeksCount, 7)
+        XCTAssertEqual(d.overCount, 2)
+        // 99 h sur 7 semaines : 848,6 minutes.
+        XCTAssertEqual(d.averageMinutes, 849)
+        // 13 h pile : atteint aussi.
+        let exact: ContractHoursReport = run(c, sessions: [session(u(2026, 11, 6, 6), hours: 13)], today: u(2026, 11, 18, 12))
+        XCTAssertEqual(week(exact, starting: u(2026, 11, 2))?.isComparable, true)
+    }
+
     /// Stats suit la même règle : 13 h la semaine en cours et sur une semaine entière suivie, rien sur une semaine vide ou incomplète.
     func testStatsWeekQuotaFollowsTheSameRule() {
         let c: HoursContractInput = contract(start: u(2026, 11, 6))
@@ -94,6 +119,7 @@ final class ContractHoursBalanceTests: XCTestCase {
             return ContractHoursBalance.target(contract: c, week: week, sessions: sessions, now: now, calendar: utc)?.minutes
         }
         XCTAssertNil(quota(u(2026, 11, 2), 240))
+        XCTAssertEqual(quota(u(2026, 11, 2), 1020), 780)
         XCTAssertNil(quota(u(2026, 11, 9), 0))
         XCTAssertEqual(quota(u(2026, 11, 9), 600), 780)
         XCTAssertEqual(quota(u(2026, 11, 16), 0), 780)

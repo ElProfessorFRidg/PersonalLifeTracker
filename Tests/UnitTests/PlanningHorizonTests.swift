@@ -131,4 +131,19 @@ final class PlanningHorizonTests: XCTestCase {
                       SessionFact(start: at(12, 15, 8), end: at(12, 15, 21)), SessionFact(start: at(12, 22, 8), end: at(12, 22, 12))]
         XCTAssertEqual(PlanningHorizon.tally(weeks(f, from: at(11, 30), count: 6)), HoursTally(weeks: 3, more: 120, less: 240))
     }
+
+    /// Contrat commencé le jeudi 3 décembre, 17 h faites dès cette semaine-là : 4 h en plus, comme dans Mon contrat. La semaine d'avant ne compte pas.
+    func testFirstWeekOfTheContractCounts() {
+        var f: AppFacts = AppFacts()
+        f.base = .exact
+        f.contracts = [ContractFact(start: at(12, 3), weeklyHours: 13)]
+        f.sessions = [SessionFact(start: at(11, 25, 8), end: at(11, 25, 21)), SessionFact(start: at(12, 4, 6), end: at(12, 4, 23)),
+                      SessionFact(start: at(12, 8, 8), end: at(12, 8, 21)), SessionFact(start: at(12, 15, 8), end: at(12, 15, 21))]
+        let list: [PlanningWeekSummary] = weeks(f, from: at(11, 23), count: 5)
+        XCTAssertEqual(list.map { $0.gap }, [nil, .more(240), .even, .even, nil])
+        XCTAssertEqual(PlanningHorizon.tally(list), HoursTally(weeks: 3, more: 240, less: 0))
+        // Moins de 13 h cette semaine-là : rien n'est réclamé.
+        f.sessions[1] = SessionFact(start: at(12, 4, 6), end: at(12, 4, 10))
+        XCTAssertNil(weeks(f, from: at(11, 30), count: 1)[0].gap)
+    }
 }

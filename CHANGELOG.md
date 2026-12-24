@@ -11,6 +11,7 @@
 - Les fonctions viennent à toi : elles sont posées là où elles servent et s'ouvrent d'un toucher, sans les activer avant. Réveil et heure de départ sous ton prochain taf et dans chaque créneau, « Je suis en retard » dans l'heure, rejouer ou bloquer un jour, mémos et contacts dans un lieu, vérification de fiche et date de paie dans Paie, comparaisons dans Stats, repos et journal dans Emploi. Celles qui sonnent gardent un interrupteur. Outils ne change pas.
 - Planning : une semaine vide se remplit d'après ton rythme (« Remplir en semaine B »), une seule ou les quatre prochaines, au bon lieu et sans toucher aux congés ni aux jours bloqués. La lettre s'affiche à côté du titre quand tes semaines alternent.
 - Importer un planning : coller un message est toujours proposé.
+- Mon contrat, Planning et Stats : ta première semaine de taf compte dès que les heures du contrat y sont faites, même commencée en milieu de semaine. Elle entre dans la moyenne, les heures en plus et les dépassements.
 - Fini le faux « Ton horloge semble décalée » quand l'iPhone s'est éteint ou a redémarré. Celui déjà affiché disparaît tout seul.
 - Jour de paie : depuis « Dernier du mois », le moins passe au 31 au lieu de ne rien faire.
 - Ajouter à la main : touche un ou plusieurs jours, les heures et le lieu se remplissent avec ce que tu fais d'habitude ce jour-là, semaines A, B, C, D comprises. Tes autres horaires sont dessous, à un toucher, et « Comme d'habitude » remplit tout. Le total de chaque semaine face au contrat se met à jour pendant que tu choisis.

@@ -19,7 +19,9 @@ enum ContractHoursInputs {
     /// Heures attendues une semaine donnée, passée, en cours ou à venir. Nil sans contrat, ou s'il n'y a rien à comparer.
     static func target(facts: AppFacts, week: DateInterval, now: Date, calendar: Calendar) -> HoursWeekTarget? {
         let day: Date = now >= week.start && now < week.end ? now : week.start
-        guard let c = facts.contract(on: day, calendar: calendar), c.weeklyHours > 0 else { return nil }
+        // Semaine finie : un contrat commencé après le lundi est bien celui de cette semaine-là.
+        let days: [Date] = week.end > now ? [day] : (0..<7).map { ContractHoursBalance.addDays($0, to: week.start, calendar: calendar) }
+        guard let c = days.lazy.compactMap({ facts.contract(on: $0, calendar: calendar) }).first, c.weeklyHours > 0 else { return nil }
         let kept: [SessionFact] = facts.sessions.filter { $0.start >= week.start && $0.start < week.end }
         let shifts: [ShiftFact] = facts.shifts.filter { $0.end > week.start && $0.start < week.end }
         return ContractHoursBalance.target(contract: contract(c), week: week,

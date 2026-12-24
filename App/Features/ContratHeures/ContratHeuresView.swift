@@ -164,7 +164,7 @@ private struct ContractHoursBody: View {
                                    count: HoursTally.weeksShown + 1, now: now, calendar: calendar)
     }
 
-    /// Nil pour une semaine de congé, incomplète, vide ou à confirmer.
+    /// Nil pour une semaine vide ou à confirmer, ou dont le manque s'explique (congé, contrat qui commence ou finit là).
     private func gap(_ w: WeekBalance, _ waiting: [Date: Int]) -> HoursGap? {
         if w.isComplete && !w.isComparable { return nil }
         return HoursGap.of(done: w.doneMinutes, waiting: waiting[w.weekStart] ?? 0, planned: w.plannedRemainingMinutes, contract: w.quotaMinutes,
@@ -405,12 +405,11 @@ private struct ContractHoursBody: View {
         }
     }
 
-    /// Une semaine sans rien de noté ou coupée par le contrat n'est pas comparée au quota.
+    /// Une semaine sans rien de noté, ou dont le manque s'explique, n'est pas comparée au quota.
     private func historyDetail(_ w: WeekBalance) -> String {
         if w.isUntracked { return w.leaveDays > 0 ? "En congé" : "Rien de noté" }
         let done: String = ContractHoursText.hours(w.doneMinutes)
-        if w.isPartial { return "\(done), semaine incomplète" }
-        if w.isLackExcused { return "\(done), semaine avec congé" }
+        if w.isLackExcused { return w.isPartial ? "\(done), semaine incomplète" : "\(done), semaine avec congé" }
         let total: String = "\(done) sur \(ContractHoursText.hours(w.quotaMinutes))"
         return w.leaveMinutes > 0 ? "\(total), \(ContractHoursText.hours(w.leaveMinutes)) de congé" : total
     }
@@ -426,7 +425,7 @@ private struct ContractHoursBody: View {
                 PLTRow(title: title, subtitle: historyDetail(w), value: "Ajouter", showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.plain)
-        } else if !isWaiting && (w.isUntracked || w.isPartial || w.isLackExcused) {
+        } else if !isWaiting && (w.isUntracked || w.isLackExcused) {
             PLTRow(title: title, subtitle: historyDetail(w), showsSeparator: !isLast)
         } else {
             PLTRow(title: title, subtitle: historyDetail(w), value: deltaText(w, waiting), showsSeparator: !isLast)
@@ -466,7 +465,7 @@ private struct ContractHoursBody: View {
                 Text(overText(d))
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
-                if finished.contains(where: { (w: WeekBalance) -> Bool in w.isPartial || w.isUntracked || w.leaveDays > 0 }) {
+                if finished.contains(where: { (w: WeekBalance) -> Bool in w.isLackExcused || w.isUntracked || w.leaveDays > 0 }) {
                     Text("Moyenne sans les semaines vides, incomplètes ou en congé.")
                         .font(.footnote)
                         .foregroundStyle(palette.textSecondary)
