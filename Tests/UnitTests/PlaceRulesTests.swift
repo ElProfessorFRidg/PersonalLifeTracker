@@ -144,14 +144,6 @@ final class PlaceRulesTests: XCTestCase {
         XCTAssertTrue(m.hasProvisional)
     }
 
-    func testLastVisitText() {
-        let cal = TestCalendar.utc
-        let now = nov16(22, 0)
-        XCTAssertEqual(PlaceFormat.lastVisit(nil, now: now, calendar: cal), "Pas encore de visite")
-        XCTAssertEqual(PlaceFormat.lastVisit(nov16(17, 56), now: now, calendar: cal), "Dernière visite : aujourd'hui, 17:56")
-        XCTAssertEqual(PlaceFormat.lastVisit(makeDate(cal, 2026, 11, 15, 8, 5), now: now, calendar: cal), "Dernière visite : hier, 08:05")
-    }
-
     func testDayLabel() {
         let cal = TestCalendar.utc
         let now = nov16(22, 0)

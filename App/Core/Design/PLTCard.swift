@@ -140,6 +140,12 @@ struct PLTScreen<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // Bande sous l'heure et la batterie : le texte qui défile ne passe jamais dessous.
+            if hidesNavigationBar {
+                palette.background.frame(height: 1).background(palette.background.ignoresSafeArea(edges: .top))
+            }
+        }
         .background(palette.background.ignoresSafeArea())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)

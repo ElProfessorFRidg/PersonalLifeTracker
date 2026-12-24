@@ -62,8 +62,10 @@ final class SchedulePlaceWiringTests: XCTestCase {
         XCTAssertEqual(after.plan.suggestions.count, 1)
         XCTAssertTrue(after.plan.enlargements.isEmpty)
         XCTAssertEqual(try places(w.container).first?.name, "Domicile")
-        // Les nuits vues avant la confirmation restent comptées.
-        XCTAssertEqual(after.facts[try XCTUnwrap(w.service.confirmedPlaceUID)], "6 nuits en 45 jours")
+        // Les nuits vues avant la confirmation restent celles du lieu : sa ligne montre la dernière.
+        let saved: Place = try XCTUnwrap(try places(w.container).first)
+        XCTAssertEqual(w.service.visits(at: saved).count, 6)
+        XCTAssertEqual(PlacePassageReader.last(saved, events: [], discovery: w.service, now: Date()), PlacePassage(start: ago(2, 22, 30), end: ago(1, 7, 30)))
     }
 
     /// Deux bâtiments d'un lycée à 90 m l'un de l'autre : une suggestion, un lieu.

@@ -12,8 +12,6 @@ struct PlaceReading {
     /// Avis sur chaque suggestion.
     var decisions: [UUID: PlaceKindDecision] = [:]
     var problems: [PlaceAuditProblem] = []
-    /// Lieux enregistrés : « 4 créneaux sur 5 correspondent », « 21 nuits ».
-    var facts: [UUID: String] = [:]
     /// Type que l'heure laisse penser pour l'endroit où tu es.
     var hint: PlaceType? = nil
 }
@@ -203,6 +201,11 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Sessions et visites terminées dans un lieu enregistré.
+    func visits(at place: Place) -> [PlaceVisitObservation] {
+        return known.merged(with: place.snapshot.visits, placeID: place.uid)
+    }
+
     /// Heures passées au taf sans créneau prévu, signalées une fois chacune.
     func unplannedProblems(now: Date = Date()) -> [PlaceAuditProblem] {
         return SchedulePlaceSessions.unplanned(context: container.mainContext, defaults: defaults, now: now)
@@ -274,23 +277,6 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         result.problems.removeAll { (p: PlaceAuditProblem) -> Bool in
             if case .enlargePlace(let shape, _) = p.fix { return enlarging.contains(shape.placeID) }
             return false
-        }
-        for place in input.places {
-            let recent: [PlaceVisitObservation] = place.visits.filter { (v: PlaceVisitObservation) -> Bool in
-                return v.arrival >= now.addingTimeInterval(-PlaceDiscoveryRules.history)
-            }
-            if place.type == .taf || place.alsoWorksHere {
-                let match: SchedulePlaceMatch = SchedulePlaceRules.match(visits: recent, context: input.schedule, placeUID: place.id,
-                                                                         now: now, calendar: calendar)
-                if match.matched > 0 { result.facts[place.id] = SchedulePlaceRules.shiftsText(match) }
-            } else if place.type == .cours {
-                let match: SchedulePlaceMatch = SchedulePlaceRules.classMatch(visits: recent, context: input.schedule, now: now,
-                                                                              calendar: calendar)
-                if match.matched > 0 { result.facts[place.id] = SchedulePlaceRules.classesText(match) }
-            } else if place.type == .domicile, let seen = presence[place.id], !seen.nights.isEmpty {
-                let count: Int = seen.nights.count
-                result.facts[place.id] = count > 1 ? "\(count) nuits en 45 jours" : "1 nuit en 45 jours"
-            }
         }
         return result
     }

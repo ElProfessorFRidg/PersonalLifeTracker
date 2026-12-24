@@ -124,13 +124,16 @@ enum DataTrustRules {
         return calendar.startOfDay(for: leave.startDay) <= day && calendar.startOfDay(for: leave.endDay) >= day
     }
 
-    /// Fiabilité de la DÉTECTION à un lieu : ses dernières sessions terminées (90 jours). Nil avec moins de 3 sessions.
+    /// Fiabilité de la DÉTECTION à un lieu : ses dernières sessions terminées (90 jours), depuis la première détectée. Nil avec moins de 3 sessions.
+    /// Avant elle, rien n'était à détecter : des heures ajoutées après coup ne disent rien du lieu.
     /// Détectée et confirmée 100, détectée en attente 60, saisie à la main 40 (je l'ai ratée, ou tu as préféré l'écrire) ;
     /// moins 40 si tu as demandé une correction, moins 10 au total s'il y a eu plus d'entrées refusées que d'arrivées confirmées.
     static func place(_ placeID: UUID, sessions: [SessionFact], events: [TrustEvent], now: Date) -> TrustReport? {
         let since: Date = now.addingTimeInterval(-Double(placeDays) * 86_400)
-        let here: [SessionFact] = sessions
-            .filter { $0.placeID == placeID && $0.end != nil && $0.start >= since && $0.start <= now }
+        let mine: [SessionFact] = sessions.filter { $0.placeID == placeID && $0.end != nil && $0.start >= since && $0.start <= now }
+        guard let first = mine.filter({ $0.source == .gps }).map({ $0.start }).min() else { return nil }
+        let here: [SessionFact] = mine
+            .filter { $0.start >= first }
             .sorted { $0.start > $1.start }
         let recent: [SessionFact] = Array(here.prefix(placeWindow))
         if recent.count < placeMinimum { return nil }

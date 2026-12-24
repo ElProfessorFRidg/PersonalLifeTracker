@@ -202,9 +202,7 @@ struct LieuDetailView: View {
                     .textSelection(.enabled)
             }
             monthFigure(now: now)
-            // Le badge porte la marge d'une ligne de liste : ici il s'aligne sur le texte.
             PlaceReliabilityBadge(place: place)
-                .padding(.leading, -68)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -213,31 +211,27 @@ struct LieuDetailView: View {
     private func monthFigure(now: Date) -> some View {
         let monthName: String = Formatting.formatter("MMMM", calendar: Calendar.current).string(from: now)
         if isCounted {
-            let total: PlaceViewRules.MonthTotal = countedMonth(now: now)
+            let total: PlaceViewRules.MonthTotal = place.countedMonth(base: settings.calculationBase, now: now)
             PLTHeroFigure(Formatting.duration(seconds: total.seconds), suffix: "en \(monthName)")
                 .foregroundStyle(palette.textPrimary)
             PLTHeroCaption(DonneesText.plural(total.visits, "session", "sessions") + ", "
                            + (total.hasProvisional ? "une heure à choisir" : settings.calculationBase.title.lowercased()))
-            PLTHeroCaption(PlaceFormat.lastVisit(place.sessions.map { $0.startDate }.max(), now: now, calendar: Calendar.current))
+            PLTHeroCaption(lastPassage(now: now))
         } else {
             let count: Int = loggedVisitsThisMonth.count
             PLTHeroFigure("\(count)", suffix: (count > 1 ? "passages en " : "passage en ") + monthName)
                 .foregroundStyle(palette.textPrimary)
             let seconds: Int = sessionSecondsThisMonth(now: now)
             if seconds > 0 { PLTHeroCaption("\(Formatting.duration(seconds: seconds)) en session") }
-            PLTHeroCaption(PlaceFormat.lastVisit(loggedVisits.first?.date, now: now, calendar: Calendar.current))
+            PLTHeroCaption(lastPassage(now: now))
         }
     }
 
-    /// Mêmes sessions et même calcul que Stats : une session à confirmer n'est pas comptée.
-    private func countedMonth(now: Date) -> PlaceViewRules.MonthTotal {
-        // Seulement les sessions qui touchent le mois : le curseur du rayon redessine l'écran à chaque cran.
-        let since: Date = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now
-        let inputs: [DaySessionInput] = place.sessions.filter { $0.isConfirmed && ($0.endDate ?? now) > since }.map { (s: WorkSession) -> DaySessionInput in
-            return DaySessionInput(id: s.uid, start: s.startDate, end: s.endDate, activity: s.activity,
-                                   chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: UnpaidBreaks.intervals(for: s.uid))
-        }
-        return PlaceViewRules.countedMonth(inputs: inputs, base: settings.calculationBase, now: now, calendar: Calendar.current)
+    /// « Dernier passage : hier, 14:28 à 18:03 », comme dans la liste.
+    private func lastPassage(now: Date) -> String {
+        let passage: PlacePassage? = PlacePassageReader.last(place, events: visitEvents, discovery: geofence?.discovery, now: now)
+        let text: String = PlacePassages.text(passage, isHere: false, now: now, calendar: Calendar.current)
+        return passage == nil ? text : "Dernier passage : " + text.prefix(1).lowercased() + text.dropFirst()
     }
 
     private func sessionSecondsThisMonth(now: Date) -> Int {

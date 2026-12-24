@@ -133,7 +133,7 @@ struct DataTrustView: View {
         let report: TrustReport? = DataTrustRules.place(place.id, sessions: facts.sessions, events: events, now: Date())
         let isLast: Bool = place.id == facts.places.last?.id
         guard let report = report else {
-            return PLTRow(title: place.name, subtitle: "Moins de \(DataTrustRules.placeMinimum) sessions en \(DataTrustRules.placeDays) jours",
+            return PLTRow(title: place.name, subtitle: "Moins de \(DataTrustRules.placeMinimum) sessions depuis la première détection",
                           value: "Inconnu", showsSeparator: !isLast)
         }
         return PLTRow(title: place.name, subtitle: report.reasons.map { $0.text }.joined(separator: "\n"),
@@ -141,8 +141,9 @@ struct DataTrustView: View {
     }
 }
 
-/// Badge d'un lieu, pour la liste des lieux. Rien tant qu'il n'y a pas assez de recul.
+/// Badge d'un lieu, sur sa fiche : un toucher donne les raisons. Rien tant qu'il n'y a pas assez de recul.
 struct PlaceReliabilityBadge: View {
+    @Environment(\.palette) private var palette
     @Environment(ModuleStore.self) private var modules: ModuleStore?
     @Query private var events: [DetectionEvent]
     let place: Place
@@ -165,10 +166,22 @@ struct PlaceReliabilityBadge: View {
 
     var body: some View {
         if let report = report {
-            ReliabilityBadge(report.level)
-                .padding(.leading, 68)
-                .padding(.bottom, Theme.Spacing.s)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            NavigationLink {
+                DataTrustView()
+            } label: {
+                HStack(spacing: Theme.Spacing.s) {
+                    Text("Détection")
+                        .font(.subheadline)
+                    ReliabilityBadge(report.level)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(palette.textSecondary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 }

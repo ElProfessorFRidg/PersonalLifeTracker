@@ -64,6 +64,18 @@ final class DonneesModulesTests: XCTestCase {
         XCTAssertEqual(DataTrustRules.place(place, sessions: [a, b, c], events: [refused], now: now)?.score, 77)
     }
 
+    /// Des heures ajoutées après coup, avant la première détection, ne font pas passer le lieu pour « Incertain ».
+    func testPlaceIsJudgedFromItsFirstDetection() {
+        let place: UUID = UUID()
+        let old: [SessionFact] = [6, 7, 8, 9].map { (h: Int) -> SessionFact in return session(nov16(h, 0), nov16(h, 30), source: .planning, place: place) }
+        XCTAssertNil(DataTrustRules.place(place, sessions: old, events: [], now: now))
+        let seen: [SessionFact] = [10, 11, 12].map { (h: Int) -> SessionFact in return session(nov16(h, 0), nov16(h, 30), source: .gps, place: place) }
+        XCTAssertEqual(DataTrustRules.place(place, sessions: old + seen, events: [], now: now)?.score, 100)
+        // Après elle, une session écrite à la main est une détection ratée : (3 x 100 + 40) / 4.
+        let missed: SessionFact = session(nov16(13, 0), nov16(13, 30), source: .manual, place: place)
+        XCTAssertEqual(DataTrustRules.place(place, sessions: old + seen + [missed], events: [], now: now)?.score, 85)
+    }
+
     func testSessionIDIsReadFromAnEventDetail() {
         let id: UUID = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
         XCTAssertEqual(DataTrustRules.sessionID(inDetail: "Correction demandée (session 11111111-2222-3333-4444-555555555555)"), id)

@@ -122,6 +122,14 @@ final class PlaceHereRulesTests: XCTestCase {
         XCTAssertNil(PlaceHereRules.nearest(here(), in: [far]))
     }
 
+    /// Deux zones te couvrent : c'est celle où tu es le plus au cœur.
+    func testSavedPlaceIsTheOneAroundYou() {
+        let home: PlaceSnapshot = place(north: 20)
+        let beside: PlaceSnapshot = place(north: 90)
+        XCTAssertEqual(PlaceHereRules.savedPlace(here(), places: [beside, home]), home.id)
+        XCTAssertNil(PlaceHereRules.savedPlace(here(), places: [place(north: 400)]))
+    }
+
     // MARK: Type que l'heure laisse penser
 
     func testShiftInProgressSuggestsWorkEvenJustBeforeItStarts() {

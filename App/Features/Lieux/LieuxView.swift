@@ -6,6 +6,7 @@ import UIKit
 struct LieuxView: View {
     @Environment(GeofenceService.self) private var geofence
     @Environment(ModuleStore.self) private var modules
+    @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -14,6 +15,8 @@ struct LieuxView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \Place.name) private var places: [Place]
     @Query private var contracts: [Contract]
+    /// Journal des zones : seule trace d'un passage chez toi ou aux courses.
+    @Query private var zoneEvents: [DetectionEvent]
     /// Lu pour que l'écran suive le planning : c'est lui qui dit où est le taf.
     @Query private var shifts: [PlannedShift]
     @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }, sort: \WorkSession.startDate, order: .reverse)
@@ -27,6 +30,7 @@ struct LieuxView: View {
     @State private var showsMerge = false
     @State private var showsAllProposals = false
     @State private var missingSlot: OnboardingPlaceSlot?
+    @State private var openedPlace: Place?
     @State private var ignoredAuditIDs: Set<String> = PlaceAuditIgnore.load()
     @State private var permissions = PermissionRequester()
     @State private var isRequestingLocation = false
@@ -36,12 +40,24 @@ struct LieuxView: View {
     /// Au-delà, les cartes repoussent trop loin la liste de tes lieux.
     private static let shownProposals: Int = 3
 
+    init() {
+        let kinds: [String] = PlacePassageReader.kinds
+        var recent: FetchDescriptor<DetectionEvent> = FetchDescriptor<DetectionEvent>(
+            predicate: #Predicate<DetectionEvent> { kinds.contains($0.kindRaw) },
+            sortBy: [SortDescriptor(\DetectionEvent.date, order: .reverse)])
+        // Plusieurs semaines de passages : le dernier de chaque lieu est dedans.
+        recent.fetchLimit = 300
+        _zoneEvents = Query(recent)
+    }
+
     /// Tout ce que l'écran propose d'ajouter, lu en une fois.
     private struct Offer {
         var here: PlaceHere? = nil
         var spot: PlaceHereSpot? = nil
         var proposals: [PlaceProposal] = []
         var missing: [OnboardingPlaceSlot] = []
+        /// Lieu enregistré où ta position vient d'être lue.
+        var herePlace: UUID? = nil
     }
 
     var body: some View {
@@ -72,9 +88,9 @@ struct LieuxView: View {
                 auditCard(problems)
             }
             if !places.isEmpty {
-                PlacesOverviewMap(items: places.map { PlaceMapItem($0) })
+                PlacesOverviewMap(items: places.map { PlaceMapItem($0) }, onOpen: { (uid: UUID) in open(uid) })
             }
-            savedPlacesSection(reading.facts, isAlone: offer.proposals.isEmpty && offer.missing.isEmpty)
+            savedPlacesSection(here: offer.herePlace, isAlone: offer.proposals.isEmpty && offer.missing.isEmpty)
             settingsSection(discoveryActive: discoveryActive, hasIgnored: discoveryActive && (plan.ignoredCount > 0 || offer.spot == .ignored))
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offer.proposals.map { $0.id })
@@ -90,6 +106,7 @@ struct LieuxView: View {
         .sheet(item: $missingSlot) { (slot: OnboardingPlaceSlot) in
             SetupStepSheet { OnboardingPlacePage(slot: slot, permissions: permissions, onDone: { missingSlot = nil }) }
         }
+        .navigationDestination(item: $openedPlace) { (place: Place) in LieuDetailView(place: place) }
         .task(id: lookupKey(suggestions, offer: offer)) { await lookUp(suggestions, offer: offer) }
         .onAppear { lookAround() }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -116,6 +133,9 @@ struct LieuxView: View {
             }
             result.spot = result.here.map { (h: PlaceHere) -> PlaceHereSpot in
                 return PlaceHereRules.spot(h, places: zones, suggestions: suggestions, stops: discovery.candidates)
+            }
+            result.herePlace = result.here.flatMap { (h: PlaceHere) -> UUID? in
+                return h.isSeenNow ? PlaceHereRules.savedPlace(h, places: zones) : nil
             }
             let context: DiscoveredPlaceContext? = result.here.flatMap { (h: PlaceHere) -> DiscoveredPlaceContext? in
                 return PlaceHereRules.nearest(h, in: discovery.candidates)?.context
@@ -382,7 +402,7 @@ struct LieuxView: View {
                         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                             Toggle("Identifier les lieux avec Plans", isOn: $automaticMapsLookup)
                                 .frame(minHeight: 44)
-                            DOMention(text: "Plans reçoit la position de ces arrêts.")
+                            DOMention(text: "Plans reçoit leur position.")
                         }
                         .padding(.horizontal, Theme.Spacing.m)
                         .padding(.vertical, Theme.Spacing.s)
@@ -450,15 +470,22 @@ struct LieuxView: View {
         return places.count == 1 ? "1 lieu" : "\(places.count) lieux"
     }
 
-    private var listedPlaces: [Place] {
-        let here: UUID? = currentSession?.place?.uid
-        return places.filter { (p: Place) -> Bool in return p.uid != here }
+    /// Le lieu où tu es d'abord. Avec une session en cours, il a déjà sa carte.
+    private func listedPlaces(here: UUID?) -> [Place] {
+        let current: UUID? = currentSession?.place?.uid
+        let others: [Place] = places.filter { (p: Place) -> Bool in return p.uid != current }
+        return others.filter { (p: Place) -> Bool in return p.uid == here } + others.filter { (p: Place) -> Bool in return p.uid != here }
     }
 
     /// `isAlone` : aucun lieu à proposer non plus.
     @ViewBuilder
-    private func savedPlacesSection(_ facts: [UUID: String], isAlone: Bool) -> some View {
-        let listed: [Place] = listedPlaces
+    private func savedPlacesSection(here: UUID?, isAlone: Bool) -> some View {
+        let listed: [Place] = listedPlaces(here: here)
+        let now: Date = Date()
+        let seconds: [UUID: Int] = Dictionary(listed.map { (p: Place) -> (UUID, Int) in
+            return (p.uid, p.countedMonth(base: settings.calculationBase, now: now).seconds)
+        }, uniquingKeysWith: { (first: Int, _: Int) -> Int in return first })
+        let events: [UUID?: [DetectionEvent]] = Dictionary(grouping: zoneEvents, by: { (e: DetectionEvent) -> UUID? in return e.placeUID })
         if places.isEmpty && isAlone {
             PLTEmptyState(symbol: "mappin.and.ellipse", title: "Aucun lieu",
                           message: "Tes heures se notent quand tu y es.",
@@ -466,39 +493,29 @@ struct LieuxView: View {
                           action: { showsAdd = true })
         } else if !listed.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: listed.count == places.count ? "Tes lieux" : "Tes autres lieux")
+                HStack(alignment: .firstTextBaseline) {
+                    PLTSectionHeader(title: listed.count == places.count ? "Tes lieux" : "Tes autres lieux")
+                    // Titre de la colonne des heures.
+                    if seconds.values.contains(where: { (s: Int) -> Bool in return s > 0 }) {
+                        Text(DonneesText.capitalized(Formatting.formatter("MMMM", calendar: Calendar.current).string(from: now)))
+                            .font(.subheadline)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                }
                 PLTListGroup {
                     ForEach(listed) { (place: Place) in
-                        placeRow(place, fact: facts[place.uid], isLast: place.uid == listed.last?.uid)
+                        PlaceRow(place: place,
+                                 passage: PlacePassageReader.last(place, events: events[place.uid] ?? [], discovery: geofence.discovery, now: now),
+                                 isHere: place.uid == here, monthSeconds: seconds[place.uid] ?? 0, isLast: place.uid == listed.last?.uid)
                     }
                 }
             }
         }
     }
 
-    private func placeRow(_ place: Place, fact: String?, isLast: Bool) -> some View {
-        NavigationLink {
-            LieuDetailView(place: place)
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                PLTRow(symbol: place.type.symbolName,
-                       tone: place.type.tone,
-                       title: place.name,
-                       subtitle: subtitle(for: place, fact: fact),
-                       showsChevron: true,
-                       showsSeparator: false)
-                PlaceReliabilityBadge(place: place)
-                if !isLast { DODivider() }
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func subtitle(for place: Place, fact: String?) -> String {
-        let category = place.alsoWorksHere && place.type == .courses ? "Courses et travail" : place.type.title
-        let notCounted = place.type == .courses && !place.alsoWorksHere ? ", pas compté" : ""
-        let last = PlaceFormat.lastVisit(place.sessions.map(\.startDate).max(), now: Date(), calendar: .current)
-        return ["\(category)\(notCounted)", fact, last].compactMap { (part: String?) -> String? in return part }.joined(separator: "\n")
+    /// Ouvert depuis son épingle sur la carte.
+    private func open(_ uid: UUID) {
+        openedPlace = places.first { (p: Place) -> Bool in return p.uid == uid }
     }
 
     private func requestLocation() {

@@ -19,6 +19,9 @@
 - Mon contrat, Planning et Stats : ta première semaine de taf compte dès que les heures du contrat y sont faites, même commencée en milieu de semaine. Elle entre dans la moyenne, les heures en plus et les dépassements.
 - Lieux : l'onglet propose lui-même quoi ajouter. L'endroit où tu es vient en premier s'il est inconnu (« Tu y es depuis 14:28 »), puis les lieux repérés, avec la carte, l'adresse si elle est connue, les jours et les heures où tu y passes. Un toucher suffit : « Oui, l'ajouter », un autre type, ou « Ignorer ».
 - Lieux : domicile, taf ou cours manquants sont proposés, masquables. Le « + » devient un bouton « Ajouter », et sa fiche montre d'abord les lieux repérés. Le nom est facultatif.
+- Lieux : chaque ligne dit ton dernier passage (« Tu y es depuis 14:28 », « Hier, 14:28 à 18:03 ») et tes heures du mois. Chez toi compris : il restait sur « Pas encore de visite ». Le lieu où tu es passe en premier.
+- Lieux : le type écrit deux fois (« Domicile, Domicile ») et « 11 créneaux sur 11 correspondent » sont partis. « Incertain » n'est plus dans la liste, et ne juge plus un lieu sur des heures ajoutées avant qu'il soit détecté. Sur la fiche, un toucher donne les raisons.
+- Lieux : une épingle touchée sur la carte ouvre le lieu, et un doigt posé dessus fait défiler la page. Le contenu ne passe plus sous l'heure et la batterie de l'iPhone.
 - Premier lancement : le domicile a sa propre étape juste après la localisation (« Tu es chez toi ? » avec la carte, sinon ton adresse), « Plus tard » possible.
 - Notifications : plus de maximum par jour, tu reçois tout. La nuit, tes arrivées et tes départs arrivent sans son au lieu d'être perdus. L'écran liste toutes les fonctions qui rappellent, à couper une par une. L'app ne demande plus si elle doit couper un rappel resté sans réponse.
 - « Mode économie d'énergie » retiré de Réglages, du diagnostic et du dépannage.

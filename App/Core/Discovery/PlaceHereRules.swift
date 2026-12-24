@@ -76,13 +76,18 @@ enum PlaceHereRules {
         return PlaceHere(latitude: seen.latitude, longitude: seen.longitude, accuracy: seen.accuracy, since: nil, isSeenNow: true)
     }
 
+    /// Le lieu enregistré où tu es : celui dont la zone te couvre le mieux.
+    static func savedPlace(_ here: PlaceHere, places: [PlaceSnapshot]) -> UUID? {
+        let margin: Double = min(here.accuracy, PlaceSuggestionMerge.defaultAccuracy)
+        let inside: [(id: UUID, edge: Double)] = places.map { (p: PlaceSnapshot) -> (id: UUID, edge: Double) in
+            return (id: p.id, edge: meters(here, p.latitude, p.longitude) - p.radius)
+        }.filter { $0.edge <= margin }
+        return inside.min { $0.edge < $1.edge }?.id
+    }
+
     /// `stops` : tous les arrêts en mémoire, ignorés compris.
     static func spot(_ here: PlaceHere, places: [PlaceSnapshot], suggestions: [DiscoveredPlace], stops: [DiscoveredPlace]) -> PlaceHereSpot {
-        let margin: Double = min(here.accuracy, PlaceSuggestionMerge.defaultAccuracy)
-        let isInside: Bool = places.contains(where: { (p: PlaceSnapshot) -> Bool in
-            return meters(here, p.latitude, p.longitude) <= p.radius + margin
-        })
-        if isInside { return .saved }
+        if savedPlace(here, places: places) != nil { return .saved }
         // Une zone voisine trop grande pour en ajouter une autre à côté.
         let overlap: PlaceOverlapAssessment = PlaceSuggestionMerge.assess(
             latitude: here.latitude, longitude: here.longitude, radius: PlaceRules.minRadius, leaning: nil,

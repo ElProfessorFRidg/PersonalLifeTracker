@@ -334,6 +334,23 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Chez toi, il n'y a jamais de session : la ligne lit le journal de la zone.
+    func test02LieuxDomicile() {
+        let now: Date = Date()
+        let results: [ShotResult] = shoot("02d-lieux-domicile", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            h.ongoingSession.endDate = now.addingTimeInterval(-3600)
+            guard let context = h.tafPlace.modelContext else { return AnyView(EmptyView()) }
+            let home: Place = Place(name: "Domicile", type: .domicile, latitude: 48.8790, longitude: 2.3600)
+            context.insert(home)
+            context.insert(DetectionEvent(kind: .visitNoted, date: moment(now, daysAgo: 1, 21, 40), placeName: home.name, placeUID: home.uid))
+            context.insert(DetectionEvent(kind: .regionExited, date: moment(now, daysAgo: 0, 0, 5), placeName: home.name, placeUID: home.uid))
+            return AnyView(LieuxView())
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+        for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+    }
+
     /// Sans position dans le simulateur de test : l'adresse. « Tu es chez toi ? » est photographié par PremierLancementUITests.
     func test14OnboardingDomicile() {
         let results: [ShotResult] = shoot("14b-onboarding-domicile", height: 844, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in

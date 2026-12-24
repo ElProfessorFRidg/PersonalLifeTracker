@@ -34,19 +34,29 @@ struct PlaceMapItem: Identifiable {
 struct PlacesOverviewMap: View {
     @Environment(\.palette) private var palette
     @State private var camera: MapCameraPosition = .automatic
+    @State private var touched: UUID?
     let items: [PlaceMapItem]
+    /// Une épingle touchée ouvre son lieu.
+    let onOpen: (UUID) -> Void
 
     var body: some View {
-        Map(position: $camera, interactionModes: [.pan, .zoom]) {
+        // Un doigt fait défiler la page, deux zooment.
+        Map(position: $camera, interactionModes: [.zoom], selection: $touched) {
             ForEach(items) { (item: PlaceMapItem) in
                 MapCircle(center: item.coordinate, radius: item.radius)
                     .foregroundStyle(item.type.tone.chart(palette).opacity(0.25))
                     .stroke(item.type.tone.chart(palette), lineWidth: 2)
                 Marker(item.name, systemImage: item.type.symbolName, coordinate: item.coordinate)
                     .tint(item.type.tone.color(palette))
+                    .tag(item.id)
             }
         }
-        .frame(height: 260)
+        .onChange(of: touched) { (_: UUID?, uid: UUID?) in
+            guard let uid = uid else { return }
+            touched = nil
+            onOpen(uid)
+        }
+        .frame(height: 220)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Carte de tes lieux : " + items.map { (i: PlaceMapItem) -> String in return i.name }.joined(separator: ", "))

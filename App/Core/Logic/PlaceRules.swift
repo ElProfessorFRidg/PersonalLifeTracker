@@ -192,20 +192,6 @@ enum PlaceStats {
 
 /// Textes de dates pour les lieux.
 enum PlaceFormat {
-    static func lastVisit(_ date: Date?, now: Date, calendar: Calendar) -> String {
-        guard let date = date else { return "Pas encore de visite" }
-        let clock: String = Formatting.clock(date, calendar: calendar)
-        if calendar.isDate(date, inSameDayAs: now) {
-            return "Dernière visite : aujourd'hui, \(clock)"
-        }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
-            return "Dernière visite : hier, \(clock)"
-        }
-        return "Dernière visite : \(Formatting.dayTitle(date, calendar: calendar)), \(clock)"
-    }
-}
-
-extension PlaceFormat {
     /// "Aujourd'hui", "Hier" ou "lundi 16 novembre" (première lettre en majuscule).
     static func dayLabel(_ date: Date, now: Date, calendar: Calendar) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return "Aujourd'hui" }
