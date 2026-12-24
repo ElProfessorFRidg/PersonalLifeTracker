@@ -85,6 +85,24 @@ enum PlanningRows {
         return line.activity == .education && line.state == .plain
     }
 
+    /// Aucun taf cette semaine : des cours, un férié ou un congé ne l'empêchent pas d'être à remplir.
+    static func isWorkless(_ rows: [PlanningRow]) -> Bool {
+        return rows.allSatisfy { (row: PlanningRow) -> Bool in
+            switch row {
+            case .line(let line): return isPlainClass(line)
+            case .away: return false
+            case .leave, .holiday: return true
+            }
+        }
+    }
+
+    static func hasLeave(_ rows: [PlanningRow]) -> Bool {
+        return rows.contains { (row: PlanningRow) -> Bool in
+            if case .leave = row { return true }
+            return false
+        }
+    }
+
     /// Les semaines entières qui touchent ce mois, du lundi au dimanche.
     static func monthWeeks(of month: Date, calendar: Calendar) -> [Date] {
         let range: (start: Date, end: Date) = StatsAggregator.range(period: .month, reference: month, calendar: calendar)

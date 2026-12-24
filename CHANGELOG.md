@@ -9,7 +9,7 @@
 - Rotation : si toutes tes semaines se ressemblent, l'écran dit « Pareil chaque semaine » au lieu d'un « A » tout seul.
 - Rejouer ma journée s'ouvre sur ta dernière journée notée quand il n'y a encore rien aujourd'hui. « Suivant » repart au début quand tu es à la fin.
 - Les fonctions viennent à toi : elles sont posées là où elles servent et s'ouvrent d'un toucher, sans les activer avant. Réveil et heure de départ sous ton prochain taf et dans chaque créneau, « Je suis en retard » dans l'heure, rejouer ou bloquer un jour, mémos et contacts dans un lieu, vérification de fiche et date de paie dans Paie, comparaisons dans Stats, repos et journal dans Emploi. Celles qui sonnent gardent un interrupteur. Outils ne change pas.
-- Planning : une semaine vide se remplit d'après ton rythme (« Remplir en semaine B »), une seule ou les quatre prochaines, au bon lieu et sans toucher aux congés ni aux jours bloqués. La lettre s'affiche à côté du titre quand tes semaines alternent.
+- Planning : une semaine vide se remplit d'après ton rythme (« Remplir en semaine B »), une seule ou les quatre prochaines, même avec un férié ou des cours dedans, au bon lieu et sans toucher aux congés ni aux jours bloqués. La lettre s'affiche à côté du titre quand tes semaines alternent.
 - Importer un planning : coller un message est toujours proposé.
 - Mon contrat, Planning et Stats : ta première semaine de taf compte dès que les heures du contrat y sont faites, même commencée en milieu de semaine. Elle entre dans la moyenne, les heures en plus et les dépassements.
 - Fini le faux « Ton horloge semble décalée » quand l'iPhone s'est éteint ou a redémarré. Celui déjà affiché disparaît tout seul.

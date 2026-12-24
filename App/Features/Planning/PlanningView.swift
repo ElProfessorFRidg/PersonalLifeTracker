@@ -303,11 +303,11 @@ private struct PlanningScreen: View {
                     .padding(.horizontal, 20)
                     .padding(.vertical, Theme.Spacing.s)
             }
-            if rows.isEmpty { emptyWeek(summary, isAllWaiting: !all.isEmpty) }
             ForEach(rows) { (item: PlanningRow) in
                 row(item)
                 if item.id != rows.last?.id { DODivider() }
             }
+            if PlanningRows.isWorkless(all) { fillRows(summary, rows: all) }
             if classes.days > 0 {
                 Text("Cours : \(DonneesText.plural(classes.days, "jour", "jours")), \(PlanningText.hours(classes.minutes))")
                     .font(.subheadline.monospacedDigit())
@@ -328,27 +328,26 @@ private struct PlanningScreen: View {
         return summary.workMinutes > 0 ? PlanningText.hours(summary.workMinutes) : ""
     }
 
-    /// Rien de prévu : le rythme habituel, sinon la dernière semaine remplie, se pose d'un toucher.
+    /// Pas de taf prévu : le rythme habituel, sinon la dernière semaine remplie, se pose d'un toucher, sous le férié ou les cours.
     @ViewBuilder
-    private func emptyWeek(_ summary: PlanningWeekSummary, isAllWaiting: Bool) -> some View {
-        if !isAllWaiting {
-            let week: Date = summary.week.start
-            let items: [PlanningCycleItem] = week > data.now ? data.fill([week]) : []
-            let source: Date? = summary.week.end <= data.now ? nil
-                : PlanningEditRules.lastFilledWeek(before: week, slots: shifts.filter { $0.activity == .work }.map { $0.planSlot }, calendar: calendar)
-            if !items.isEmpty {
-                cycleRows(week, items: items)
-            } else if let source = source {
-                PLTRow(symbol: "doc.on.doc", title: "Reprendre le \(PlanningWeekRules.shortTitle(weekStart: source, calendar: calendar))",
-                       showsSeparator: false) {
-                    PlanningActions.copyWeek(shifts, from: source, to: [week], context: context, undo: undoCenter)
-                }
-            } else {
-                Text("Rien de prévu")
-                    .foregroundStyle(palette.textSecondary)
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 44)
+    private func fillRows(_ summary: PlanningWeekSummary, rows: [PlanningRow]) -> some View {
+        let week: Date = summary.week.start
+        let items: [PlanningCycleItem] = week > data.now ? data.fill([week]) : []
+        let source: Date? = summary.week.end <= data.now || PlanningRows.hasLeave(rows) ? nil
+            : PlanningEditRules.lastFilledWeek(before: week, slots: shifts.filter { $0.activity == .work }.map { $0.planSlot }, calendar: calendar)
+        if !rows.isEmpty && (!items.isEmpty || source != nil) { DODivider() }
+        if !items.isEmpty {
+            cycleRows(week, items: items)
+        } else if let source = source {
+            PLTRow(symbol: "doc.on.doc", title: "Reprendre le \(PlanningWeekRules.shortTitle(weekStart: source, calendar: calendar))",
+                   showsSeparator: false) {
+                PlanningActions.copyWeek(shifts, from: source, to: [week], context: context, undo: undoCenter)
             }
+        } else if rows.isEmpty {
+            Text("Rien de prévu")
+                .foregroundStyle(palette.textSecondary)
+                .padding(.horizontal, 20)
+                .frame(minHeight: 44)
         }
     }
 

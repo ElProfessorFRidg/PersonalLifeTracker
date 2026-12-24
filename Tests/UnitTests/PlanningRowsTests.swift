@@ -51,6 +51,21 @@ final class PlanningRowsTests: XCTestCase {
         XCTAssertEqual(PlanningRows.classDays(summary, shown: rows).days, 0)
     }
 
+    /// Un férié, des cours ou un congé laissent la semaine à remplir. Un créneau de taf, même un jour d'absence, non.
+    func testWeekWithoutWorkCanBeFilled() {
+        func rows(_ monday: Int, shifts: [ShiftFact] = [], classes: [ClassSlot] = [], leaves: [LeaveFact] = []) -> [PlanningRow] {
+            return PlanningRows.rows(week(monday, shifts: shifts, classes: classes, leaves: leaves), leaves: leaves, holiday: noel, calendar: utc)
+        }
+        let paid: LeaveFact = LeaveFact(startDay: at(29), endDay: at(29), kind: "paid")
+        XCTAssertEqual(rows(21), [.holiday(at(25), "Noël")])
+        XCTAssertTrue(PlanningRows.isWorkless(rows(21)))
+        XCTAssertTrue(PlanningRows.isWorkless(rows(28, classes: [lesson(28, 8, 12)])))
+        XCTAssertTrue(PlanningRows.isWorkless(rows(28, leaves: [paid])))
+        XCTAssertTrue(PlanningRows.hasLeave(rows(28, leaves: [paid])))
+        XCTAssertFalse(PlanningRows.isWorkless(rows(21, shifts: [work(26, 8, 13)])))
+        XCTAssertFalse(PlanningRows.isWorkless(rows(28, shifts: [work(29, 8, 13)], leaves: [paid])))
+    }
+
     /// Malade le 13 avec un créneau : la ligne du créneau le dit. Un congé sans créneau a sa propre ligne, bornée à la semaine.
     func testLeavesWithAndWithoutShift() {
         let sick: LeaveFact = LeaveFact(startDay: at(13), endDay: at(13), kind: "sick")
