@@ -26,6 +26,7 @@ struct LieuDetailView: View {
     @Query(sort: \Place.name) private var allPlaces: [Place]
     @Query private var visitEvents: [DetectionEvent]
 
+    @AppStorage("plt.places.keptNames") private var keptNames: String = ""
     @State private var camera: MapCameraPosition
     @State private var confirmsDelete: Bool = false
     @State private var isDeleted: Bool = false
@@ -110,6 +111,7 @@ struct LieuDetailView: View {
                 zoneMap
                 PLTSheetPanel {
                     summary
+                    if PlaceNameCard.needsName(place, kept: keptNames) { PlaceNameCard(place: place) }
                     if modules.isActive("place_calibration") {
                         CalibrationCard(place: place)
                     }

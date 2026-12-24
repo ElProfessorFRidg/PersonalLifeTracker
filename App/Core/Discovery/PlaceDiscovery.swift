@@ -468,6 +468,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         pending.removeAll()
         known = PlaceIdentityHistory()
         defaults.removeObject(forKey: Self.knownKey)
+        PlaceVenueStore.shared.clear()
         error = nil
         confirmationError = nil
         defaults.removeObject(forKey: Self.key)
@@ -500,7 +501,10 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             let cleaned = PlaceRules.cleanedName(name)
             // Sans nom saisi, un nom libre : jamais une erreur « nom déjà pris » que personne n'a tapé.
             let finalName = cleaned.isEmpty
-                ? PlaceIdentityRules.freeName(merged.context?.name ?? type.title, address: merged.context?.address, existing: places.map(\.name))
+                ? PlaceIdentityRules.freeName(
+                    PlaceNamingRules.defaultName(type: type, found: merged.context?.name, foundType: merged.context?.category,
+                                                 venues: merged.context?.nearby ?? [], employer: onlyEmployer(places, context: context)),
+                    address: merged.context?.address, existing: places.map(\.name))
                 : cleaned
             if let issue = PlaceRules.nameIssue(finalName, existingNames: places.map(\.name)) {
                 confirmationError = issue.message
@@ -534,6 +538,12 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             confirmationError = "Lecture des lieux enregistrés impossible."
             return false
         }
+    }
+
+    /// Ton employeur, s'il n'y en a qu'un et que son lieu n'est pas déjà là.
+    private func onlyEmployer(_ places: [Place], context: ModelContext) -> String? {
+        if places.contains(where: { $0.type == .taf }) { return nil }
+        return PlaceEmployer.name(for: nil, contracts: (try? context.fetch(FetchDescriptor<Contract>())) ?? [])
     }
 
     private func isKnown(_ latitude: Double, _ longitude: Double, place: Place) -> Bool {

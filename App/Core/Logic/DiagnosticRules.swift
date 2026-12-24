@@ -285,8 +285,24 @@ enum DiagnosticRules {
 
     // MARK: Journal
 
+    /// Détail écrit quand la localisation passe sur « Toujours ».
+    static let alwaysGranted: String = "Autorisation Toujours accordée"
+
+    /// Lignes utiles du journal, dans l'ordre reçu (de la plus récente à la plus ancienne). Les anciennes versions écrivaient
+    /// l'autorisation et le début de surveillance à chaque ouverture : on ne garde que les changements.
+    static func isWorthShowing(_ events: [(kind: String, detail: String)]) -> [Bool] {
+        var result: [Bool] = Array(repeating: true, count: events.count)
+        var last: [String: String] = [:]
+        for index in events.indices.reversed() where ["authorizationChanged", "monitoringStarted"].contains(events[index].kind) {
+            let event: (kind: String, detail: String) = events[index]
+            if last[event.kind] == event.detail { result[index] = false }
+            last[event.kind] = event.detail
+        }
+        return result
+    }
+
     /// Phrase lisible pour un type d'événement (valeur brute de DetectionEventKind).
-    static func sentence(forKind rawKind: String, placeName: String?) -> String {
+    static func sentence(forKind rawKind: String, placeName: String?, detail: String = "") -> String {
         let name: String = cleanName(placeName)
         switch rawKind {
         case "regionEntered":
@@ -308,11 +324,11 @@ enum DiagnosticRules {
         case "ignoredShortVisit":
             return name.isEmpty ? "Passage trop court, ignoré" : "Passage trop court ignoré : \(name)"
         case "monitoringStarted":
-            return "Surveillance démarrée"
+            return "Lieux surveillés"
         case "monitoringFailed":
             return "La surveillance a échoué"
         case "authorizationChanged":
-            return "L'autorisation de localisation a changé"
+            return detail == alwaysGranted ? "Localisation sur « Toujours »" : "Localisation limitée"
         case "notificationSent":
             return "Notification envoyée"
         case "userCorrected":
@@ -322,13 +338,15 @@ enum DiagnosticRules {
         }
     }
 
-    static func family(forKind rawKind: String) -> DiagEventFamily {
+    static func family(forKind rawKind: String, detail: String = "") -> DiagEventFamily {
         switch rawKind {
         case "regionEntered", "regionExited", "arrivalConfirmed", "visitNoted", "entryRejected", "departureConfirmed",
              "sessionStarted", "sessionStopped", "ignoredShortVisit":
             return .arrivalsAndDepartures
-        case "monitoringFailed", "authorizationChanged":
+        case "monitoringFailed":
             return .errors
+        case "authorizationChanged":
+            return detail == alwaysGranted ? .other : .errors
         default:
             return .other
         }

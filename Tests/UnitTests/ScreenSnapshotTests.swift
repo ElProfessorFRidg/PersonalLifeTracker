@@ -160,6 +160,20 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Un lieu nommé faute de mieux : de vrais noms à toucher, dans l'onglet puis dans « Renommer ».
+    func test04LieuNom() {
+        let tab: [ShotResult] = shoot("04b-lieux-nom", height: 1900, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            h.tafPlace.name = "Taf"
+            return AnyView(LieuxView())
+        }
+        let rename: [ShotResult] = shoot("04c-lieu-renommer", height: 800, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            h.tafPlace.name = "Taf"
+            return AnyView(LieuRenommerView(place: h.tafPlace))
+        }
+        XCTAssertEqual(tab.count + rename.count, 4)
+        assertRendered(tab + rename)
+    }
+
     func test05Sessions() {
         let results: [ShotResult] = shoot("05-sessions", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(SessionsView())
@@ -389,7 +403,18 @@ final class ScreenSnapshotTests: XCTestCase {
     }
 
     func test15Diagnostic() {
-        let results: [ShotResult] = shoot("15-diagnostic", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let now: Date = Date()
+        let results: [ShotResult] = shoot("15-diagnostic", height: 1900, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            // Ce qu'écrivaient les anciennes versions : la même chose à chaque ouverture. Une fois pour les deux thèmes.
+            let wanted: String = DetectionEventKind.authorizationChanged.rawValue
+            let written: Int = (try? h.tafPlace.modelContext?.fetchCount(FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.kindRaw == wanted }))) ?? 0
+            if let context = h.tafPlace.modelContext, written == 0 {
+                for minutes in [5, 50, 95, 140] {
+                    let date: Date = now.addingTimeInterval(TimeInterval(-60 * minutes))
+                    context.insert(DetectionEvent(kind: .authorizationChanged, date: date, detail: DiagnosticRules.alwaysGranted))
+                    context.insert(DetectionEvent(kind: .monitoringStarted, date: date, detail: "2 sur 2 lieux surveillés"))
+                }
+            }
             return AnyView(DiagnosticView())
         }
         XCTAssertEqual(results.count, 2)

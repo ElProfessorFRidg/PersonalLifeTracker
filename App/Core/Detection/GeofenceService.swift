@@ -35,6 +35,8 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     private static let mixedVisitsKey = "plt.geofence.openMixedVisits"
     @ObservationIgnored private var savedDelays: OpenDetectionDelays = OpenDetectionDelays()
     private static let delaysKey = "plt.geofence.openDelays"
+    private static let authorizationKey = "plt.geofence.lastAuthorization"
+    private static let watchedKey = "plt.geofence.lastWatched"
     /// Vrai pendant le mode vacances : les zones restent enregistrées (reprise automatique), mais leurs événements sont ignorés.
     private var isPaused: Bool { return VacationPauseStore().isPaused(now: Date()) }
     private var hasRunningSession: Bool {
@@ -122,9 +124,19 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         } else {
             manager.stopMonitoringSignificantLocationChanges()
         }
-        if shouldLog {
-            log(.authorizationChanged, detail: message ?? "Autorisation Toujours accordée")
+        if shouldLog && isNew(status) {
+            log(.authorizationChanged, detail: message ?? DiagnosticRules.alwaysGranted)
         }
+    }
+
+    /// iOS redonne l'autorisation à chaque lancement : seul un vrai changement va dans le journal.
+    private func isNew(_ status: CLAuthorizationStatus) -> Bool {
+        let defaults: UserDefaults = UserDefaults.standard
+        let known: Int? = defaults.object(forKey: Self.authorizationKey) as? Int
+        let current: Int = Int(status.rawValue)
+        if known == current { return false }
+        defaults.set(current, forKey: Self.authorizationKey)
+        return known != nil && status != .notDetermined
     }
 
     private func updateLastError() {
@@ -229,7 +241,12 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         monitoredPlaceUIDs = selected
         isMonitoring = !selected.isEmpty
         if changed {
-            log(.monitoringStarted, detail: "\(selected.count) sur \(places.count) lieux surveillés")
+            // Même liste qu'au lancement d'avant : rien de neuf à écrire.
+            let watched: String = selected.map { $0.uuidString }.sorted().joined(separator: ",")
+            if UserDefaults.standard.string(forKey: Self.watchedKey) != watched {
+                UserDefaults.standard.set(watched, forKey: Self.watchedKey)
+                log(.monitoringStarted, detail: "\(selected.count) sur \(places.count) lieux surveillés")
+            }
         }
     }
 
@@ -791,6 +808,8 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         if state == .outside {
             // Si l'app vient d'être relancée par une sortie de zone, l'événement de sortie (avec son heure) doit passer d'abord.
             Task { @MainActor [weak self] in
+                // iOS répond : la surveillance est vivante, même sans passage depuis des jours.
+                self?.lastEventDate = now
                 try? await Task.sleep(nanoseconds: 20_000_000_000)
                 self?.regionOutside(identifier: identifier, date: now)
             }

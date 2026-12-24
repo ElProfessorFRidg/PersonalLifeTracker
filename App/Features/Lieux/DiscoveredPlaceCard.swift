@@ -25,6 +25,7 @@ struct DiscoveredPlaceCard: View {
     @State private var showsVisits = false
     @State private var lookupAttempt = 0
     @Query private var places: [Place]
+    @Query private var contracts: [Contract]
 
     private var currentCandidate: DiscoveredPlace {
         discovery.current(candidate)
@@ -240,6 +241,13 @@ struct DiscoveredPlaceCard: View {
                     .textFieldStyle(.plt)
                     .accessibilityLabel("Nom du lieu")
                     .frame(minHeight: 44)
+                if let chosen = type {
+                    let current: DiscoveredPlace = currentCandidate
+                    PlaceNameChips(type: chosen, current: name, address: current.context?.address ?? "", latitude: current.latitude, longitude: current.longitude,
+                                   existing: places.map { $0.name }, employer: PlaceEmployer.name(for: nil, contracts: contracts)) { (picked: String) in
+                        name = picked
+                    }
+                }
             }
         }
     }

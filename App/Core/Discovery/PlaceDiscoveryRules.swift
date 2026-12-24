@@ -14,6 +14,8 @@ struct DiscoveredPlaceContext: Codable, Hashable {
     let category: PlaceType?
     /// Catégorie Plans brute (MKPointOfInterestCategory.rawValue), absente des anciens contextes.
     var poi: String? = nil
+    /// Tout ce que Plans connaît autour, pour nommer le lieu selon son type.
+    var nearby: [PlaceVenue]? = nil
 }
 
 struct DiscoveredPlace: Codable, Identifiable, Hashable {

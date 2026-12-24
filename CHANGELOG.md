@@ -24,6 +24,8 @@
 - Accueil, « Cette semaine » : ce qui manque ou dépasse s'écrit sous la barre, en face de son vide. La semaine prochaine s'affiche aussi, face à ton contrat, congés retirés. Le net du mois est arrondi à l'euro.
 - Accueil : « Démarrer le taf » au lieu du nom du lieu quand il n'y en a qu'un, la rétro tient sur une ligne, et un jour sans session n'affiche plus de titre ni de carte vide.
 - Ce qui défile s'efface sous l'heure de l'iPhone au lieu d'être coupé net.
+- Noms des lieux : un lieu qui s'appelle « Taf » ou « Cours 2 » te propose de vrais noms à toucher : ton employeur, les commerces et écoles que Plans connaît autour, la rue. Pareil en l'ajoutant et dans « Renommer », avec « Annuler ». Une école ne prend plus le nom de la boulangerie d'à côté. Le journal suit le nouveau nom.
+- Diagnostic : fini « L'autorisation de localisation a changé » en rouge à chaque ouverture. Le journal ne note que les vrais changements, les anciennes répétitions sont cachées, et chaque ligne a son icône (arrivée, départ, session, notification).
 - Lieux : l'onglet propose lui-même quoi ajouter. L'endroit où tu es vient en premier s'il est inconnu (« Tu y es depuis 14:28 »), puis les lieux repérés, avec la carte, l'adresse si elle est connue, les jours et les heures où tu y passes. Un toucher suffit : « Oui, l'ajouter », un autre type, ou « Ignorer ».
 - Lieux : domicile, taf ou cours manquants sont proposés, masquables. Le « + » devient un bouton « Ajouter », et sa fiche montre d'abord les lieux repérés. Le nom est facultatif.
 - Lieux : chaque ligne dit ton dernier passage (« Tu y es depuis 14:28 », « Hier, 14:28 à 18:03 ») et tes heures du mois. Chez toi compris : il restait sur « Pas encore de visite ». Le lieu où tu es passe en premier.
