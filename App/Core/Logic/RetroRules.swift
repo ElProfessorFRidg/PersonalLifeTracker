@@ -7,23 +7,15 @@ enum RetroKind: String, Equatable {
     case year
 }
 
-struct RetroPage: Identifiable, Equatable {
-    let id: String
-    let tone: PLTTone
-    let label: String
-    let value: String
-    let text: String
-}
-
 struct Retro: Identifiable, Equatable {
     let kind: RetroKind
     let interval: DateInterval
     /// « Ta semaine », « Ton mois de décembre », « Ton année 2026 ».
     let title: String
     let pages: [RetroPage]
-    /// Lignes de la dernière page et de l'image partagée : jamais de lieu ni d'argent.
-    let summary: [RetroLine]
-    let ending: String
+    /// À garder et à partager : jamais de lieu ni d'argent.
+    let ticket: RetroTicket
+    let pulse: [Double]
 
     /// « Ta semaine en chiffres »
     var headline: String { return "\(title) en chiffres" }
@@ -142,35 +134,17 @@ enum RetroRules {
         let minimum: Int = kind == .week ? weekMinimum : kind == .month ? monthMinimum : yearMinimum
         if r.sessionCount < minimum { return nil }
 
-        var pages: [RetroPage] = []
+        let figures: RetroFigures = RetroFigures(kind: kind, interval: interval, facts: facts, recap: r, now: now, calendar: calendar)
         let waiting: Int = BilansStats.tracked(all, in: interval).filter { !$0.isConfirmed }.count
-        if r.workMinutes > 0 {
-            let days: String = "en \(DonneesText.plural(r.workedDays, "jour", "jours"))"
-            let change: String = comparison(kind, minutes: r.workMinutes, facts: facts, interval: interval, now: now, calendar: calendar)
-                .map { ", \($0)" } ?? ""
-            let left: String = waiting == 0 ? "" : waiting == 1 ? " 1 session à confirmer n'est pas comptée."
-                : " \(waiting) sessions à confirmer ne sont pas comptées."
-            pages.append(RetroPage(id: "taf", tone: .work, label: "Ton taf", value: hours(r.workMinutes), text: "\(days)\(change).\(left)"))
-        }
-        if kind == .week, let page = contractPage(facts: all, interval: interval, now: now, calendar: calendar) { pages.append(page) }
-        if r.studyMinutes > 0 {
-            pages.append(RetroPage(id: "cours", tone: .study, label: "Tes cours", value: hours(r.studyMinutes), text: studyText(kind)))
-        }
-        if kind == .year, let page = busiestMonth(facts: facts, interval: interval, now: now, calendar: calendar) { pages.append(page) }
-        if let day = r.longestDay, r.workedDays >= 2 {
-            pages.append(RetroPage(id: "record", tone: .work, label: "Ta plus longue journée", value: hours(r.longestDayMinutes),
-                                   text: "C'était \(DonneesText.day(day, calendar: calendar))."))
-        }
-        if kind != .week, let page = weekdayPage(facts: facts, interval: interval, now: now, calendar: calendar) { pages.append(page) }
-        if kind != .week, let place = r.topPlace {
-            pages.append(RetroPage(id: "lieu", tone: .neutral, label: "Ton lieu", value: place, text: "C'est là que t'as passé le plus d'heures."))
-        }
-        if let money = gross, kind != .week {
-            pages.append(RetroPage(id: "brut", tone: .neutral, label: "Estimation", value: money, text: "brut, sans majoration."))
-        }
-        if kind == .week, let page = nextWeekPage(facts: facts, interval: interval, calendar: calendar) { pages.append(page) }
+        let change: String? = comparison(kind, activity: figures.main, minutes: figures.mainMinutes, facts: facts, interval: interval, now: now,
+                                         calendar: calendar)
+        let isWeek: Bool = kind == .week
+        let pages: [RetroPage] = RetroPages.all(figures, change: change, waiting: waiting,
+                                                contract: isWeek ? contractPage(facts: all, interval: interval, now: now, calendar: calendar) : nil,
+                                                next: isWeek ? nextWeekPage(facts: facts, interval: interval, calendar: calendar) : nil,
+                                                gross: isWeek ? nil : gross, ending: ending(kind, interval: interval, now: now, calendar: calendar))
         return Retro(kind: kind, interval: interval, title: title(kind, interval: interval, calendar: calendar), pages: pages,
-                     summary: summary(r, calendar: calendar), ending: ending(kind, interval: interval, now: now, calendar: calendar))
+                     ticket: RetroPages.ticket(figures), pulse: figures.pulse)
     }
 
     static func title(_ kind: RetroKind, interval: DateInterval, calendar: Calendar) -> String {
@@ -188,7 +162,8 @@ enum RetroRules {
     // MARK: Pages
 
     /// « 2 h de plus que la semaine d'avant ». Nil sans période d'avant, ou quand celle-ci n'est pas finie : la comparaison serait fausse.
-    private static func comparison(_ kind: RetroKind, minutes: Int, facts: AppFacts, interval: DateInterval, now: Date, calendar: Calendar) -> String? {
+    private static func comparison(_ kind: RetroKind, activity: ActivityType, minutes: Int, facts: AppFacts, interval: DateInterval, now: Date,
+                                   calendar: Calendar) -> String? {
         let before: DateInterval
         let name: String
         switch kind {
@@ -202,9 +177,9 @@ enum RetroRules {
             before = FactPeriods.year(interval.start, calendar: calendar, offset: -1)
             name = "l'année d'avant"
         }
-        guard isOver(interval, now: now, calendar: calendar), let first = facts.sessions.first(where: { $0.activity == .work })?.start,
+        guard isOver(interval, now: now, calendar: calendar), let first = facts.sessions.first(where: { $0.activity == activity })?.start,
               first < before.start else { return nil }
-        let old: Int = facts.minutes(in: before, activity: .work, now: now, calendar: calendar)
+        let old: Int = facts.minutes(in: before, activity: activity, now: now, calendar: calendar)
         if old == 0 { return nil }
         if minutes == old { return "comme \(name)" }
         return "\(hours(abs(minutes - old))) de \(minutes > old ? "plus" : "moins") que \(name)"
@@ -225,38 +200,10 @@ enum RetroRules {
         let done: Int = inputs.filter { $0.isConfirmed }.reduce(0) { $0 + ($1.minutes ?? 0) }
         let waiting: Int = inputs.filter { !$0.isConfirmed }.reduce(0) { $0 + ($1.minutes ?? 0) }
         guard let gap = HoursGap.of(done: done, waiting: waiting, contract: target.minutes, isFinished: true, isLackExcused: target.isLackExcused) else { return nil }
-        let contract: String = hours(target.minutes)
-        if gap == .even { return RetroPage(id: "contrat", tone: .work, label: "Ton contrat", value: contract, text: "Pile ce qui était prévu.") }
-        return RetroPage(id: "contrat", tone: .work, label: "Ton contrat", value: gap.text, text: "Il prévoit \(contract) par semaine.")
-    }
-
-    private static func studyText(_ kind: RetroKind) -> String {
-        switch kind {
-        case .week: return "de cours cette semaine-là."
-        case .month: return "de cours dans le mois."
-        case .year: return "de cours dans l'année."
-        }
-    }
-
-    private static func busiestMonth(facts: AppFacts, interval: DateInterval, now: Date, calendar: Calendar) -> RetroPage? {
-        var totals: [Int: Int] = [:]
-        for s in facts.sessions where s.activity == .work && s.start >= interval.start && s.start < interval.end {
-            totals[calendar.component(.month, from: s.start), default: 0] += s.countedMinutes(base: facts.base, now: now, calendar: calendar)
-        }
-        guard totals.count >= 2, let best = totals.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) else { return nil }
-        return RetroPage(id: "mois", tone: .work, label: "Ton plus gros mois", value: DonneesText.capitalized(DonneesText.months[best.key - 1]),
-                         text: "\(hours(best.value)) de taf.")
-    }
-
-    private static func weekdayPage(facts: AppFacts, interval: DateInterval, now: Date, calendar: Calendar) -> RetroPage? {
-        var totals: [Int: Int] = [:]
-        for s in facts.sessions where s.activity == .work && s.start >= interval.start && s.start < interval.end {
-            totals[calendar.component(.weekday, from: s.start), default: 0] += s.countedMinutes(base: facts.base, now: now, calendar: calendar)
-        }
-        let ranked: [(key: Int, value: Int)] = totals.sorted { $0.value > $1.value }
-        guard ranked.count >= 2, ranked[0].value > ranked[1].value else { return nil }
-        return RetroPage(id: "jour", tone: .work, label: "Ton jour le plus chargé", value: DonneesText.capitalized(DonneesText.weekdays[ranked[0].key - 1]),
-                         text: "\(hours(ranked[0].value)) à lui tout seul.")
+        let all: Int = done + waiting
+        return RetroPage(id: "contrat", look: .share, art: .braids([Double(all), Double(target.minutes)]), title: gap.text,
+                         rows: [RetroRow(id: 0, title: "Fait", detail: "", value: hours(all)),
+                                RetroRow(id: 1, title: "Contrat", detail: "", value: hours(target.minutes))])
     }
 
     private static func nextWeekPage(facts: AppFacts, interval: DateInterval, calendar: Calendar) -> RetroPage? {
@@ -264,21 +211,9 @@ enum RetroRules {
         let shifts: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= next.start && $0.start < next.end }
         guard let first = shifts.first else { return nil }
         let day: String = DonneesText.weekdays[max(0, min(6, calendar.component(.weekday, from: first.start) - 1))]
-        return RetroPage(id: "suite", tone: .neutral, label: "Et ensuite", value: hours(shifts.reduce(0) { $0 + $1.minutes }),
-                         text: "de taf la semaine suivante, à partir de \(day) \(Formatting.clock(first.start, calendar: calendar)).")
-    }
-
-    // MARK: Résumé
-
-    private static func summary(_ r: BLRecap, calendar: Calendar) -> [RetroLine] {
-        var lines: [RetroLine] = []
-        if r.workMinutes > 0 {
-            lines.append(RetroLine(title: "Taf", value: hours(r.workMinutes)))
-            lines.append(RetroLine(title: "Jours travaillés", value: "\(r.workedDays)"))
-        }
-        if r.studyMinutes > 0 { lines.append(RetroLine(title: "Cours", value: hours(r.studyMinutes))) }
-        if r.longestDay != nil { lines.append(RetroLine(title: "Plus longue journée", value: hours(r.longestDayMinutes))) }
-        return lines
+        let minutes: Int = shifts.reduce(0) { $0 + $1.minutes }
+        return RetroPage(id: "suite", look: .calm, art: .calm, kicker: "Et la semaine d'après", big: [hours(minutes)], minutes: minutes,
+                         text: "Ça reprend **\(day) à \(Formatting.clock(first.start, calendar: calendar))**.")
     }
 
     private static func ending(_ kind: RetroKind, interval: DateInterval, now: Date, calendar: Calendar) -> String {

@@ -21,11 +21,11 @@ Recherche du 24/12/2026. L'app n'a ni serveur ni mesure d'audience : rien ici n'
 | Bonjour + prénom | Prénom donné, ou lu à côté d'un nom en majuscules. Un mot seul est proposé en grisé, jamais dit. |
 | Phrase du moment | Part du planning, de la session ou du congé. Une par jour et par moment, chacune revient après toutes les autres. |
 | Chiffre du jour | Une découverte par jour, calculée sur les sessions confirmées. Absent quand les données manquent. |
-| Rétro | Semaine (dimanche 18 h à mardi), mois (dernier soir au 3), année (20 décembre au 10 janvier). Le reste du temps dans Bilans. |
+| Rétro | Semaine (dimanche 18 h à mardi), mois (dernier soir au 3), année (20 décembre au 10 janvier). Le reste du temps dans Bilans. Avance toute seule (7 s par page, 14 s pour la devinette) comme dans l'app de budget d'Aubin, à sa demande ; jamais avec VoiceOver, le contrôle de sélection, « Réduire les animations » ou un très grand texte. |
 | Rappels | Dimanche et dernier soir du mois, à l'heure où la rétro s'ouvre. Rien à raconter : pas de rappel. |
 
 ## Refusé
-Série de jours à ne pas casser, points, relance « tu nous manques », compte à rebours, retard affiché, comparaison avec d'autres, défilement automatique.
+Série de jours à ne pas casser, points, relance « tu nous manques », compte à rebours, retard affiché, comparaison avec d'autres.
 
 ## Relecture des textes (testée par `testEveryPhraseFollowsTheHouseRules`)
 66 caractères au plus, tutoiement, aucun accord masculin ou féminin, pas d'emoji, pas de montant, pas de reproche. Arrêt maladie et congé non payé : jamais « profite ».
@@ -33,5 +33,5 @@ Série de jours à ne pas casser, points, relance « tu nous manques », compte 
 ## À vérifier sur iPhone (NON TESTÉ)
 1. Toucher « Ton prénom ? », laisser vide avec un prénom grisé, puis OK.
 2. Phrase juste avant, pendant et après une session.
-3. Rétro : boutons, balayage, partage de l'image, VoiceOver, très grand texte.
+3. Rétro : passage d'une page à l'autre, appui long, glisser vers le bas, devinette, ticket qui penche, « Garder mon ticket » puis « Enregistrer l'image », VoiceOver, très grand texte.
 4. Rappel du dimanche à 18 h.

@@ -51,8 +51,7 @@ struct BLRecapsView: View {
             NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", onGranted: { schedule(facts) })
             if isReady {
                 if let ready = retro(facts) {
-                    Button("Voir en plein écran") { shownRetro = ready }
-                        .buttonStyle(.pltPrimary)
+                    RetroCover(retro: ready) { shownRetro = ready }
                 }
                 report(lines(r, facts: facts))
             } else if offset == 0 {

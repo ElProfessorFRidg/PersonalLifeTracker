@@ -36,6 +36,7 @@ targets:
         INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Pour reprendre tes horaires et éviter tes rendez-vous. Lecture seule, rien ne quitte ton téléphone."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Pour déverrouiller l'app si tu actives le verrouillage. Ton visage ne quitte jamais ton téléphone."
         INFOPLIST_KEY_NSCameraUsageDescription: "Pour scanner ton planning papier. La photo reste sur ton téléphone."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Pour garder ton ticket dans tes photos."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Pour lire ton planning depuis une photo ou une capture d'écran. Rien ne quitte ton téléphone."
   # Widgets et Live Activity. Versions héritées des réglages du projet, donc toujours égales à celles de l'app.
   LifeTrackerWidgets:

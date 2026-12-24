@@ -18,12 +18,20 @@ final class RetroRulesTests: XCTestCase {
         return AppFacts(sessions: sessions, shifts: shifts, contracts: contracts, base: .exact)
     }
 
-    private func value(_ retro: Retro?, _ id: String) -> String? {
-        return retro?.pages.first(where: { $0.id == id })?.value.replacingOccurrences(of: "\u{00A0}", with: " ")
+    private func plain(_ text: String?) -> String? { return text?.replacingOccurrences(of: "\u{00A0}", with: " ") }
+    private func page(_ retro: Retro?, _ id: String) -> RetroPage? { return retro?.pages.first(where: { $0.id == id }) }
+    private func big(_ retro: Retro?, _ id: String) -> String? { return plain(page(retro, id)?.big.joined(separator: " ")) }
+    private func title(_ retro: Retro?, _ id: String) -> String? { return plain(page(retro, id)?.title) }
+    private func text(_ retro: Retro?, _ id: String) -> String? { return plain(page(retro, id)?.text) }
+    private func rows(_ retro: Retro?, _ id: String) -> [String]? {
+        return page(retro, id)?.rows.map { plain([$0.title, $0.detail, $0.value].filter { !$0.isEmpty }.joined(separator: " | ")) ?? "" }
     }
 
-    private func text(_ retro: Retro?, _ id: String) -> String? {
-        return retro?.pages.first(where: { $0.id == id })?.text.replacingOccurrences(of: "\u{00A0}", with: " ")
+    private func year(_ sessions: [SessionFact], leaves: [LeaveFact] = [], gross: String? = nil, now: Date? = nil) -> Retro? {
+        var f: AppFacts = facts(sessions.sorted { $0.start < $1.start })
+        f.leaves = leaves
+        let interval: DateInterval = FactPeriods.year(day(12, 24), calendar: cal)
+        return RetroRules.make(.year, interval: interval, facts: f, gross: gross, now: now ?? day(12, 24, 9), calendar: cal)
     }
 
     // MARK: Quand
@@ -56,13 +64,23 @@ final class RetroRulesTests: XCTestCase {
         let next: ShiftFact = ShiftFact(start: nov17(18, 0), end: nov17(21, 0))
         let f: AppFacts = facts([taf(10, 20, hours: 3), taf(11, 4, hours: 6), taf(11, 10, hours: 4), taf(11, 12, hours: 5)], shifts: [next], contracts: [contract])
         let retro: Retro? = RetroRules.waiting(facts: f, seen: [], now: nov16(9, 0), calendar: cal)
-        XCTAssertEqual(retro?.pages.map { $0.id }, ["taf", "contrat", "record", "suite"])
-        XCTAssertEqual(value(retro, "taf"), "9 h")
-        XCTAssertEqual(text(retro, "taf"), "en 2 jours, 3 h de plus que la semaine d'avant.")
-        XCTAssertEqual(value(retro, "contrat"), "2 h en plus")
-        XCTAssertEqual(text(retro, "record"), "C'était jeudi 12 novembre.")
-        XCTAssertEqual(text(retro, "suite"), "de taf la semaine suivante, à partir de mardi 18:00.")
-        XCTAssertEqual(retro?.summary.map { $0.value.replacingOccurrences(of: "\u{00A0}", with: " ") }, ["9 h", "2", "5 h"])
+        XCTAssertEqual(retro?.pages.map { $0.id }, ["debut", "total", "contrat", "jours", "suite", "ticket"])
+        XCTAssertEqual(big(retro, "debut"), "Semaine 46")
+        XCTAssertEqual(text(retro, "debut"), "2 sessions.\nOn imprime ton ticket.")
+        XCTAssertEqual(big(retro, "total"), "9 h")
+        XCTAssertEqual(text(retro, "total"), "En **2 jours**, 3 h de plus que la semaine d'avant.")
+        XCTAssertEqual(title(retro, "contrat"), "2 h en plus")
+        XCTAssertEqual(rows(retro, "contrat"), ["Fait | 9 h", "Contrat | 7 h"])
+        XCTAssertEqual(page(retro, "contrat")?.art, .braids([540, 420]))
+        XCTAssertEqual(title(retro, "jours"), "Jeudi, ta plus grosse journée")
+        XCTAssertEqual(page(retro, "jours")?.art, .ridge([0, 240, 0, 300, 0, 0, 0]))
+        XCTAssertEqual(page(retro, "jours")?.peak, 3)
+        XCTAssertEqual(big(retro, "suite"), "3 h")
+        XCTAssertEqual(text(retro, "suite"), "Ça reprend **mardi à 18:00**.")
+        XCTAssertEqual(page(retro, "ticket")?.isTicket, true)
+        XCTAssertEqual(retro?.ticket.facts.map { "\($0.title) \(plain($0.value) ?? "")" }, ["Jours de taf 2", "Plus gros jour Jeudi", "Plus longue journée 5 h"])
+        XCTAssertEqual(retro?.ticket.caption, "de taf, semaine 46")
+        XCTAssertEqual(retro?.ticket.edge, "S46")
     }
 
     /// Une session sans réponse n'est pas comptée, et c'est dit. L'écart avec le contrat attend la réponse.
@@ -70,9 +88,9 @@ final class RetroRulesTests: XCTestCase {
         let contract: ContractFact = ContractFact(start: day(9, 1), weeklyHours: 7)
         let f: AppFacts = facts([taf(11, 10, hours: 4), taf(11, 11, hours: 3), taf(11, 12, hours: 5, confirmed: false)], contracts: [contract])
         let retro: Retro? = RetroRules.waiting(facts: f, seen: [], now: nov16(9, 0), calendar: cal)
-        XCTAssertEqual(value(retro, "taf"), "7 h")
-        XCTAssertEqual(text(retro, "taf"), "en 2 jours. 1 session à confirmer n'est pas comptée.")
-        XCTAssertNil(value(retro, "contrat"))
+        XCTAssertEqual(big(retro, "total"), "7 h")
+        XCTAssertEqual(text(retro, "total"), "En **2 jours**. 1 session à confirmer n'est pas comptée.")
+        XCTAssertNil(page(retro, "contrat"))
     }
 
     func testAnEmptyWeekHasNoRetro() {
@@ -83,19 +101,117 @@ final class RetroRulesTests: XCTestCase {
 
     /// Octobre : 8 fois 4 h = 32 h. Novembre : 2 fois 5 h = 10 h. Rien de l'année d'avant, et l'année n'est pas finie : pas de comparaison.
     func testYearStillRunning() {
-        let october: [SessionFact] = (1...8).map { taf(10, $0, hours: 4) }
-        let f: AppFacts = facts(october + [taf(11, 10, hours: 5), taf(11, 12, hours: 5)])
-        let interval: DateInterval = FactPeriods.year(day(12, 24), calendar: cal)
-        let retro: Retro? = RetroRules.make(.year, interval: interval, facts: f, gross: nil, now: day(12, 24, 9), calendar: cal)
+        let retro: Retro? = year((1...8).map { taf(10, $0, hours: 4) } + [taf(11, 10, hours: 5), taf(11, 12, hours: 5)])
         XCTAssertEqual(retro?.title, "Ton année 2026")
-        XCTAssertEqual(value(retro, "taf"), "42 h")
-        XCTAssertEqual(text(retro, "taf"), "en 10 jours.")
-        XCTAssertEqual(value(retro, "mois"), "Octobre")
-        XCTAssertEqual(value(retro, "lieu"), "Épicerie")
-        XCTAssertNil(value(retro, "brut"))
-        XCTAssertEqual(retro?.ending, "Bien joué. L'année n'est pas finie, profites-en.")
-        // Ce qui se partage ne dit ni où ni combien.
-        XCTAssertEqual(retro?.summary.map { $0.title }, ["Taf", "Jours travaillés", "Plus longue journée"])
+        XCTAssertEqual(retro?.headline, "Ton année 2026 en chiffres")
+        XCTAssertEqual(big(retro, "debut"), "2026")
+        XCTAssertEqual(big(retro, "total"), "42 h")
+        XCTAssertEqual(page(retro, "total")?.minutes, 42 * 60)
+        XCTAssertEqual(text(retro, "total"), "En **10 jours**.")
+        XCTAssertEqual(title(retro, "mois"), "Octobre, ton plus gros mois")
+        XCTAssertEqual(text(retro, "mois"), "**32 h** de taf. Le plus calme : **novembre**, 10 h.")
+        XCTAssertEqual(page(retro, "mois")?.peak, 9)
+        XCTAssertEqual(title(retro, "lieu"), "Épicerie, encore toi")
+        XCTAssertEqual(rows(retro, "lieu"), ["Épicerie | 10 passages | 42 h"])
+        XCTAssertNil(page(retro, "brut"))
+        XCTAssertNil(page(retro, "partage"))
+        XCTAssertNil(page(retro, "duo"))
+        XCTAssertEqual(page(retro, "ticket")?.kicker, "Bien joué. L'année n'est pas finie, profites-en.")
+        XCTAssertEqual(retro?.pulse, [0, 0, 0, 0, 0, 0, 0, 0, 0, 1920, 600, 0])
+    }
+
+    /// Le ticket se partage : jamais de lieu ni d'argent, même quand les pages en parlent.
+    func testTheTicketKeepsPlaceAndMoneyOut() {
+        let retro: Retro? = year((1...8).map { taf(10, $0, hours: 4) } + [taf(11, 10, hours: 5), taf(11, 12, hours: 5)], gross: "≈ 512,40 €")
+        XCTAssertEqual(big(retro, "brut"), "≈ 512,40 €")
+        guard let ticket = retro?.ticket else { return XCTFail("pas de ticket") }
+        let all: String = ([ticket.value, ticket.caption, ticket.edge, ticket.serial] + ticket.facts.flatMap { [$0.title, $0.value] }).joined(separator: " ")
+        XCTAssertFalse(all.contains("€") || all.contains("Épicerie") || all.contains("512"), all)
+        XCTAssertEqual(ticket.edge, "2026")
+        XCTAssertEqual(ticket.facts.map { $0.title }, ["Jours de taf", "Plus gros mois", "Plus gros jour", "Plus longue journée"])
+    }
+
+    /// Septembre 6 h, octobre 8 h, novembre 5 h : trois choix dans l'ordre du calendrier, un seul est juste, et la page d'après le dit.
+    func testRiddleIsAnsweredByTheNextPage() {
+        let retro: Retro? = year((1...3).map { taf(9, $0, hours: 2) } + (1...4).map { taf(10, $0, hours: 2) } + (2...6).map { taf(11, $0, hours: 1) })
+        let ids: [String] = retro?.pages.map { $0.id } ?? []
+        XCTAssertEqual(page(retro, "devine")?.choices.map { $0.title }, ["Septembre", "Octobre", "Novembre"])
+        XCTAssertEqual(page(retro, "devine")?.choices.filter { $0.isRight }.map { $0.title }, ["Octobre"])
+        XCTAssertEqual(ids.firstIndex(of: "devine").map { ids[$0 + 1] }, "mois")
+        XCTAssertEqual(ids.filter { $0 == "devine" }.count, 1)
+    }
+
+    /// Deux mois seulement : la devinette porte sur le jour de la semaine, juste avant sa page.
+    func testRiddleFallsBackOnTheWeekday() {
+        // Lundis 5, 12, 19 octobre : 4 h. Mardis 6 et 13 : 3 h. Mercredi 7 : 2 h. Lundis 2, 9, 16, 23 novembre : 4 h.
+        let retro: Retro? = year([5, 12, 19].map { taf(10, $0, hours: 4) } + [6, 13].map { taf(10, $0, hours: 3) } + [taf(10, 7, hours: 2)]
+                                 + [2, 9, 16, 23].map { taf(11, $0, hours: 4) })
+        let ids: [String] = retro?.pages.map { $0.id } ?? []
+        XCTAssertEqual(page(retro, "devine")?.choices.map { $0.title }, ["Lundi", "Mardi", "Mercredi"])
+        XCTAssertEqual(ids.firstIndex(of: "devine").map { ids[$0 + 1] }, "jour")
+        XCTAssertEqual(title(retro, "jour"), "Lundi, ton plus gros jour")
+        XCTAssertEqual(text(retro, "jour"), "**28 h** à lui tout seul, contre 2 h le mercredi.")
+    }
+
+    /// Taf 40 h, cours 8 h, sur deux jours communs. 14 h à 18 h tous les jours de taf.
+    func testShareDuoAndRushHour() {
+        let lessons: [SessionFact] = [1, 2].map { SessionFact(activity: .education, start: day(10, $0, 8), end: day(10, $0, 12), placeName: "Lycée") }
+        let retro: Retro? = year((1...10).map { taf(10, $0, hours: 4) } + lessons)
+        XCTAssertEqual(title(retro, "partage"), "83 % de tes heures au taf")
+        XCTAssertEqual(rows(retro, "partage"), ["Taf | 83 % | 40 h", "Cours | 17 % | 8 h"])
+        XCTAssertEqual(big(retro, "duo"), "2 fois")
+        XCTAssertEqual(title(retro, "heure"), "14 h, ton heure de pointe")
+        XCTAssertEqual(text(retro, "heure"), "Tous tes jours de taf passent par là.")
+        XCTAssertEqual(title(retro, "record"), "8 h en un seul jour")
+        XCTAssertEqual(rows(retro, "record"), ["Lycée | 08:00 à 12:00 | 4 h", "Épicerie | 14:00 à 18:00 | 4 h"])
+        XCTAssertEqual(rows(retro, "lieu"), ["Épicerie | 10 passages | 40 h", "Lycée | 2 passages | 8 h"])
+    }
+
+    /// Du 11 au 24 octobre, rien : 14 jours. Avec un arrêt maladie dedans, la page n'existe pas.
+    func testLongestBreakStaysSilentAboutSickLeave() {
+        let list: [SessionFact] = (1...10).map { taf(10, $0, hours: 4) } + [taf(10, 25, hours: 4)]
+        XCTAssertEqual(title(year(list), "calme"), "14 jours sans taf")
+        XCTAssertEqual(text(year(list), "calme"), "Du **11 octobre** au **24 octobre**. Ta plus longue coupure.")
+        XCTAssertNil(page(year(list, leaves: [LeaveFact(startDay: day(10, 12), endDay: day(10, 14), kind: "sick")]), "calme"))
+        XCTAssertNotNil(page(year(list, leaves: [LeaveFact(startDay: day(10, 12), endDay: day(10, 14), kind: "paid")]), "calme"))
+    }
+
+    /// 19 h à 23 h trois fois, dont une finie à 0 h 30 le lendemain : elle reste au soir où elle a commencé.
+    func testEveningsAndMornings() {
+        let base: [SessionFact] = (1...8).map { taf(10, $0, hours: 4) }
+        let evenings: [SessionFact] = [12, 13].map { SessionFact(start: day(10, $0, 19), end: day(10, $0, 23)) }
+            + [SessionFact(start: day(10, 14, 19), end: day(10, 15, 0, 30))]
+        XCTAssertEqual(title(year(base + evenings), "soirs"), "3 soirs au taf")
+        XCTAssertEqual(text(year(base + evenings), "soirs"), "Après 21 h. Le plus tard : **00:30**, le 14 octobre.")
+        let mornings: [SessionFact] = [12, 13, 14, 15].map { SessionFact(start: day(10, $0, 6, $0), end: day(10, $0, 9)) }
+        XCTAssertEqual(title(year(base + mornings), "matins"), "4 matins au taf")
+        XCTAssertEqual(text(year(base + mornings), "matins"), "Avant 8 h. Le plus tôt : **06:12**, le 12 octobre.")
+        XCTAssertNil(page(year(base), "soirs"))
+    }
+
+    /// 13 fois 4 h = 52 h, soit deux jours et nuits pleins.
+    func testLongTotalsAreSaidInDays() {
+        XCTAssertEqual(text(year((1...13).map { taf(10, $0, hours: 4) }), "total"), "En **13 jours**. Mis bout à bout, ça fait **2 jours et nuits**.")
+    }
+
+    /// Sans taf, tout parle des cours.
+    func testStudentsWithoutAJobGetTheirOwn() {
+        let retro: Retro? = year((1...10).map { taf(10, $0, hours: 4, activity: .education) })
+        XCTAssertEqual(page(retro, "total")?.kicker, "Tu as eu cours")
+        XCTAssertEqual(retro?.ticket.caption, "de cours en 2026")
+        XCTAssertEqual(retro?.ticket.facts.first?.title, "Jours de cours")
+    }
+
+    /// Règles de la maison : ni tiret long, ni vouvoiement, et des titres qui tiennent en trois lignes.
+    func testEveryPageFollowsTheHouseRules() {
+        let lessons: [SessionFact] = [1, 2].map { SessionFact(activity: .education, start: day(10, $0, 8), end: day(10, $0, 12)) }
+        let all: [Retro?] = [year((1...8).map { taf(9, $0, hours: 4) } + (1...12).map { taf(10, $0, hours: 9) } + [taf(12, 1, hours: 5)] + lessons, gross: "≈ 512 €")]
+        for item in all.compactMap({ $0 }).flatMap({ $0.pages }) {
+            XCTAssertFalse(item.spoken.contains("—") || item.spoken.contains("–") || item.spoken.contains("**"), item.spoken)
+            XCTAssertNil(item.spoken.range(of: "\\b(vous|votre|vos)\\b", options: .regularExpression), item.spoken)
+            XCTAssertLessThanOrEqual(item.title.count, 40, item.title)
+            XCTAssertLessThanOrEqual(item.text.count, 130, item.text)
+        }
     }
 
     func testMonthTitleElides() {
