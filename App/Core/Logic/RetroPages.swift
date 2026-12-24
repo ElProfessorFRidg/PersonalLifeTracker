@@ -169,7 +169,7 @@ enum RetroPages {
         if let page = day { pages.append(page) }
         pages += [places(f), duo(f), rushHour(f), record(f), f.kind == .year ? calm(f) : nil, nights(f)].compactMap { $0 }
         if let money = gross {
-            pages.append(RetroPage(id: "brut", look: .money, art: .waves, kicker: "Estimation", big: [money], text: "brut, sans majoration."))
+            pages.append(RetroPage(id: "brut", look: .money, art: .waves, kicker: "Estimation", big: [money], text: "Brut, sans majoration."))
         }
         pages.append(ticketPage(ending))
         return pages
@@ -288,7 +288,7 @@ enum RetroPages {
         let list: [(key: String, value: (count: Int, minutes: Int))] = totals
             .sorted { $0.value.minutes != $1.value.minutes ? $0.value.minutes > $1.value.minutes : $0.key < $1.key }
         guard let first = list.first, first.value.count >= habitMinimum else { return nil }
-        return RetroPage(id: "lieu", look: .place, art: .bloom(first.value.count), title: "\(first.key), encore toi",
+        return RetroPage(id: "lieu", look: .place, art: .bloom(first.value.count), title: "\(first.key), encore\u{00A0}toi",
                          rows: list.prefix(maximumRows).enumerated().map { RetroRow(id: $0.offset, title: $0.element.key,
                                                                                     detail: DonneesText.plural($0.element.value.count, "passage", "passages"),
                                                                                     value: hours($0.element.value.minutes)) })
@@ -363,11 +363,11 @@ enum RetroPages {
         let place: String = f.isWork ? "au taf" : "en cours"
         if late.count >= habitMinimum, late.count >= early.count, let last = late.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) {
             return RetroPage(id: "soirs", look: .night, art: .night(late.count), title: "\(DonneesText.glued("\(late.count) soirs")) \(place)",
-                             text: "Après 21 h. Le plus tard : **\(clock(last.value))**, le \(date(last.key, f)).")
+                             text: "Après 21 h. Le plus tard : **\(clock(last.value))**, le\u{00A0}\(date(last.key, f)).")
         }
         if early.count >= habitMinimum, let first = early.min(by: { $0.value != $1.value ? $0.value < $1.value : $0.key < $1.key }) {
             return RetroPage(id: "matins", look: .night, art: .night(early.count), title: "\(DonneesText.glued("\(early.count) matins")) \(place)",
-                             text: "Avant 8 h. Le plus tôt : **\(clock(first.value))**, le \(date(first.key, f)).")
+                             text: "Avant 8 h. Le plus tôt : **\(clock(first.value))**, le\u{00A0}\(date(first.key, f)).")
         }
         return nil
     }

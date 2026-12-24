@@ -130,7 +130,8 @@ final class RetroShaderTests: XCTestCase {
         let before: RetroPlate = plate(.opening, .opening)
         let after: RetroPlate = plate(.waves, .total)
         let bytes: [UInt8] = try pixels(press, from: before, to: after, progress: 0.35, edge: 400)
-        XCTAssertLessThan(distance(bytes, 2, 700, after.background), 0.02)
+        // Deux points du bord où aucune ligne ne passe à moins de 60 points.
+        XCTAssertLessThan(distance(bytes, 2, 40, after.background), 0.02)
         XCTAssertLessThan(distance(bytes, 2, 1600, before.background), 0.02)
         write(image(bytes), "25-retro-passage.png")
     }

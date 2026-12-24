@@ -136,7 +136,8 @@ enum RetroArtMath {
                  [[0.72, 1, 19, 1, 0.1], [0.5, 0.76, 19, 2, -0.1], [0.32, 0.54, 11, 1, 0.16], [0.16, 0.36, 11, 2, -0.2], [0.04, 0.18, 5, 1, 0.2]])
         case .bloom(let count):
             let n: Float = Float(petals(count))
-            rose(w * 0.74, t + H * 0.54, min(u * 0.56, H * 0.56),
+            // Un peu plus haut que dans l'original : elle ne mord pas sur la liste.
+            rose(w * 0.74, t + H * 0.5, min(u * 0.56, H * 0.5),
                  [[0.76, 1, n, -2, 0.1], [0.55, 0.8, n, 1, -0.12], [0.36, 0.6, (n * 0.66).rounded(), 2, 0.14], [0.18, 0.4, (n * 0.5).rounded(), 1, -0.16],
                   [0.05, 0.21, max(5, (n * 0.3).rounded()), 1, 0.2]])
         case .twin:
@@ -155,7 +156,7 @@ enum RetroArtMath {
             for _ in 0..<groups { shapes.append(RetroShape(w / 2, t + H * 0.5, r * 0.44, r, 0, 0, 0, 3)) }
         case .burst(let count):
             let n: Float = Float(min(12, max(1, count)))
-            rose(w * 0.7, t + H * 0.52, min(w * 0.6, H * 0.52),
+            rose(w * 0.7, t + H * 0.5, min(w * 0.6, H * 0.5),
                  [[0.7, 1, max(5, n * 3), -2, 0.1], [0.48, 0.76, max(5, n * 3), 1, -0.1], [0.3, 0.54, max(4, n * 2), 1, 0.14], [0.14, 0.34, max(3, n), 1, -0.18],
                   [0.02, 0.16, max(3, n), 1, 0.2]])
         case .calm:
@@ -167,7 +168,7 @@ enum RetroArtMath {
             rose(w * 0.62, t + H * 0.48, r,
                  [[0.74, 1, n, 2, 0.08], [0.5, 0.78, n, 1, -0.1], [0.3, 0.54, max(5, half), 1, 0.12], [0.14, 0.34, max(4, half), 2, -0.14], [0.02, 0.17, 5, 1, 0.2]])
         case .ticket:
-            rose(w * 0.5, h * 0.44, min(w * 0.95, h * 0.5),
+            rose(w * 0.5, h * 0.42, min(w * 0.95, h * 0.42),
                  [[0.76, 1, 30, -2, 0.06], [0.56, 0.8, 30, 1, -0.05], [0.37, 0.6, 18, 2, 0.06], [0.19, 0.41, 18, 1, -0.07], [0.04, 0.23, 9, 1, 0.08]])
         }
         while shapes.count < groups { shapes.append(RetroShape.hidden) }

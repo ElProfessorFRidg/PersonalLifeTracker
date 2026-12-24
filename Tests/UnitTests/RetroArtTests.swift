@@ -59,6 +59,16 @@ final class RetroArtTests: XCTestCase {
         XCTAssertGreaterThan(radius(0.25), radius(0.75) + 60)
     }
 
+    /// Les rosaces posées au-dessus d'une liste s'arrêtent avant elle.
+    func testRosettesStayAboveTheList() {
+        for art in [RetroArt.bloom(150), .burst(2)] {
+            let p: RetroPlate = plate(art)
+            for step in 0...200 {
+                XCTAssertLessThan(RetroArtMath.point(p, group: 0, u: 0.3, t: Float(step) / 200, time: 0, width: 390).y, 601, "\(art)")
+            }
+        }
+    }
+
     func testBraidsFollowTheirShare() {
         let p: RetroPlate = plate(.braids([40, 20]))
         XCTAssertEqual(p.shapes[1].a.z / p.shapes[0].a.z, 0.5, accuracy: 0.01)

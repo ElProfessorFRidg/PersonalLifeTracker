@@ -417,6 +417,50 @@ final class ParcoursUITests: XCTestCase {
         XCTAssertEqual(stuck, [])
     }
 
+    // MARK: - Récap plein écran
+
+    /// « Page 3 sur 9 » donne 3. Zéro quand le récap est fermé.
+    private func recapPage(_ app: XCUIApplication) -> Int {
+        let bar: XCUIElement = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "Page \\d+ sur \\d+")).firstMatch
+        if !bar.waitForExistence(timeout: 5) { return 0 }
+        return Int(bar.label.split(separator: " ").dropFirst().first ?? "") ?? 0
+    }
+
+    /// Il avance seul jusqu'au ticket, se rejoue, suit le doigt et se ferme en glissant vers le bas.
+    func testRecapPlaysToTheTicket() {
+        let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all", "-plt.uitest.screen", "recaps"])
+        let cover: XCUIElement = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "voir en plein écran")).firstMatch
+        XCTAssertTrue(cover.waitForExistence(timeout: 20), "pas d'entrée vers le récap")
+        XCTAssertTrue(reveal(cover, in: app))
+        cover.tap()
+        // Personne ne touche rien : les photos montrent les pages, les passages et le mouvement.
+        for i in 0..<30 {
+            Thread.sleep(forTimeInterval: 1)
+            picture(app, "recap-\(i < 10 ? "0" : "")\(i)")
+        }
+        let keep: XCUIElement = app.buttons["Garder mon ticket"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 150), "le récap n'arrive pas seul au ticket")
+        Thread.sleep(forTimeInterval: 2)
+        picture(app, "recap-ticket")
+        let last: Int = recapPage(app)
+        app.buttons["Revoir"].tap()
+        let first: Int = recapPage(app)
+        XCTAssertGreaterThan(first, 0)
+        XCTAssertLessThan(first, last, "« Revoir » ne revient pas au début")
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.45)).tap()
+        let next: Int = recapPage(app)
+        XCTAssertGreaterThan(next, first, "toucher à droite n'avance pas")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 4)
+        note("RECAP|dernière \(last), début \(first), après un toucher \(next), après un appui de 4 s \(recapPage(app))")
+        picture(app, "recap-apres-appui")
+
+        let from: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+        XCTAssertTrue(cover.waitForExistence(timeout: 10), "glisser vers le bas ne ferme pas")
+        picture(app, "recap-ferme")
+    }
+
     /// Aucune demande d'autorisation avant un toucher, au premier lancement comme à chaque étape.
     func testFirstLaunchAsksNothingByItself() {
         let app: XCUIApplication = launch(["-plt.uitest.onboarding"])
