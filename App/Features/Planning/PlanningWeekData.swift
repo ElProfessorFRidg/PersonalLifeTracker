@@ -242,6 +242,14 @@ enum PlanningActions {
         return created.count
     }
 
+    /// Pose les créneaux d'une semaine type. Un seul « Annuler ».
+    static func fill(_ items: [PlanningCycleItem], context: ModelContext, undo: UndoCenter?) {
+        let created: [PlannedShift] = items.map { (item: PlanningCycleItem) -> PlannedShift in
+            PlannedShift(start: item.start, end: item.end, activity: item.activity, placeUID: item.placeID, employerUID: item.employerID, source: "rotation")
+        }
+        add(created, message: DonneesText.plural(created.count, "créneau ajouté", "créneaux ajoutés"), context: context, undo: undo)
+    }
+
     /// Le créneau a été fait : une session aux heures données. Faux si une session y est déjà, rien n'est alors ajouté.
     static func logSession(_ target: PlannedShift, interval: DateInterval, context: ModelContext, undo: UndoCenter?) -> Bool {
         guard let id = insertSession(target, interval: interval, context: context) else { return false }

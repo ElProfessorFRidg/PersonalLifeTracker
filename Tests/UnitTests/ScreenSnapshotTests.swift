@@ -188,6 +188,18 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Un créneau à venir : le réveil et l'heure de départ sont là, sans passer par Outils.
+    func test09PlanningCreneauAVenir() {
+        let results: [ShotResult] = shoot("09f-planning-creneau-a-venir", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            guard let shift = addPlanningHistory(h) else { return AnyView(EmptyView()) }
+            let prep: ShiftPrep = ShiftPrep(wake: shift.start.addingTimeInterval(-5400), departure: shift.start.addingTimeInterval(-1500))
+            return AnyView(PlanningShiftSheet(shift: shift, seen: nil, isWaiting: false, clash: nil, moves: [], prep: prep, apply: { _ in },
+                                              open: { _ in }, swap: nil, refresh: {}))
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
     func test09PlanningCreneau() {
         let results: [ShotResult] = shoot("09d-planning-creneau", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
             guard let shift = addPlanningHistory(h) else { return AnyView(EmptyView()) }

@@ -116,6 +116,10 @@ struct LieuDetailView: View {
                     zoneCard
                     if !isCounted { loggedVisitsSection }
                     if isCounted || !place.sessions.isEmpty { sessionsSection }
+                    if place.type == .taf || place.type == .cours {
+                        ToolGroup(spot: place.type == .taf ? .workPlace : .classPlace,
+                                  screens: ["place_memos": { AnyView(BLMemosView(place: place.uid)) }])
+                    }
                     actionsGroup
                 }
                 .padding(.top, -Theme.Radius.sheet)

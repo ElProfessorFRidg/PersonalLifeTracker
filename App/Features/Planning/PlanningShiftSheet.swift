@@ -15,6 +15,7 @@ struct PlanningShiftSheet: View {
     let isWaiting: Bool
     let clash: PlanningClash?
     let moves: [PlanningMove]
+    let prep: ShiftPrep
     let apply: (PlanningMove) -> Void
     let open: (PlanningSheet) -> Void
     let swap: (() -> Void)?
@@ -27,13 +28,14 @@ struct PlanningShiftSheet: View {
     /// Le créneau vient d'être supprimé : plus rien à relire dessus.
     @State private var isClosed: Bool = false
 
-    init(shift: PlannedShift, seen: DateInterval?, isWaiting: Bool, clash: PlanningClash?, moves: [PlanningMove],
+    init(shift: PlannedShift, seen: DateInterval?, isWaiting: Bool, clash: PlanningClash?, moves: [PlanningMove], prep: ShiftPrep = ShiftPrep(),
          apply: @escaping (PlanningMove) -> Void, open: @escaping (PlanningSheet) -> Void, swap: (() -> Void)?, refresh: @escaping () -> Void) {
         self.shift = shift
         self.seen = seen
         self.isWaiting = isWaiting
         self.clash = clash
         self.moves = moves
+        self.prep = prep
         self.apply = apply
         self.open = open
         self.swap = swap
@@ -48,6 +50,11 @@ struct PlanningShiftSheet: View {
     private var calendar: Calendar { return PlanningSupport.calendar }
     private var planned: DateInterval { return DateInterval(start: shift.start, end: max(shift.start, shift.end)) }
     private var hasChanges: Bool { return start != shift.start || end != shift.end }
+    /// Dans l'heure, ou déjà commencé.
+    private var isSoon: Bool {
+        let now: Date = Date()
+        return !isWaiting && shift.start.timeIntervalSince(now) < 3600 && shift.end > now
+    }
     private var length: String { return PlanningText.hours(max(0, Int(end.timeIntervalSince(start)) / 60)) }
 
     private var problem: String? {
@@ -113,7 +120,9 @@ struct PlanningShiftSheet: View {
         }
         PlanningTimeTiles(start: $start, end: $end)
         if let problem = problem { PLTBanner(kind: .error, title: problem) }
+        if !isWaiting && !hasChanges { ShiftPrepGroup(prep: prep, calendar: calendar) }
         PLTListGroup {
+            if isSoon { ToolRow("delay_log", title: "Je suis en retard") }
             PLTRow(symbol: "calendar.badge.minus", title: isWaiting ? "J'y étais pas" : "J'y serai pas") { asksReason = true }
             PLTRow(symbol: "plus.square.on.square", title: "Dupliquer") { open(.duplicate(shift)) }
             if let swap = swap, !isWaiting { PLTRow(symbol: "arrow.left.arrow.right", title: "Échanger", action: swap) }

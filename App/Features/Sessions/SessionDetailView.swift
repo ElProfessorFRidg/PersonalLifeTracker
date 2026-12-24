@@ -199,6 +199,10 @@ struct SessionDetailView: View {
         SessionReplacementRow(session: session, facts: facts)
         noteSection
         SessionNotesRow(session: session)
+        if session.activity == .work {
+            let day: Date = session.startDate
+            ToolGroup(spot: session.endDate == nil ? .runningWork : .endedWork, screens: ["day_replay": { AnyView(BLReplayView(day: day)) }])
+        }
         actionsSection
     }
 

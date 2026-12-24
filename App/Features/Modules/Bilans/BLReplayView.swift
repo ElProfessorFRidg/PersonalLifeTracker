@@ -9,6 +9,11 @@ struct BLReplayView: View {
     @State private var playing: Bool = false
     @State private var hasOpened: Bool = false
 
+    /// Le jour affiché là d'où on vient, nil depuis Outils.
+    private let opened: Date?
+
+    init(day: Date? = nil) { opened = day }
+
     private struct Line: Identifiable {
         let id: String
         let date: Date
@@ -33,7 +38,7 @@ struct BLReplayView: View {
         .onAppear {
             if hasOpened { return }
             hasOpened = true
-            day = ReplayRules.openingDay(sessions: sessions.map { (start: $0.startDate, end: $0.endDate) }, now: Date(), calendar: calendar)
+            day = opened ?? ReplayRules.openingDay(sessions: sessions.map { (start: $0.startDate, end: $0.endDate) }, now: Date(), calendar: calendar)
             cursor = lastHour
         }
         // Le sélecteur réécrit l'heure du même jour : la lecture ne s'arrête que si la date change.

@@ -39,11 +39,10 @@ struct EmploiView: View {
                 ForEach(employers.filter { $0.uid != lead.uid }) { (employer: Employer) in
                     EmployerBlock(employer: employer, isLead: false)
                 }
-                if modules.isActive("multi_employer") {
-                    Button("Ajouter un autre employeur") { showNewEmployer = true }
-                        .buttonStyle(.pltSecondary)
-                }
+                Button("Ajouter un autre employeur") { showNewEmployer = true }
+                    .buttonStyle(.pltSecondary)
                 if hasLinks { linksGroup }
+                ToolGroup(spot: .contract)
             })
         } else {
             PLTScreen(title: "Emploi") {

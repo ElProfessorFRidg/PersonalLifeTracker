@@ -185,6 +185,7 @@ struct StatsView: View {
             if !r.isEmpty { details(r, before: before, now: now, inputs: confirmed) }
             notes(r)
             basePicker
+            if !r.isEmpty { ToolGroup(spot: section == .week ? .weekStats : .monthStats) }
         })
     }
 

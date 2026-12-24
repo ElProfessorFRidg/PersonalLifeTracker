@@ -136,6 +136,7 @@ struct PlanningSheetHost: ViewModifier {
         case .shift(let shift, let seen, let isWaiting):
             let clash: PlanningClash? = horizon().clash(shift.uid)
             PlanningShiftSheet(shift: shift, seen: seen, isWaiting: isWaiting, clash: clash, moves: clash.map { moves($0) } ?? [],
+                               prep: ShiftPrep.of(shift.uid, facts: facts, now: now, calendar: PlanningSupport.calendar),
                                apply: { (move: PlanningMove) in if let clash = clash { apply(move, to: clash) } },
                                open: { (next: PlanningSheet) in route.sheet = next }, swap: swapAction, refresh: refresh)
         case .edit(let shift, let hours):

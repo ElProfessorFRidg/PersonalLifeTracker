@@ -38,6 +38,7 @@ struct SchoolTimetableView: View {
             if hasCourses {
                 Button("Mettre 2 semaines au planning") { sendToPlanning() }
                     .buttonStyle(.pltSecondary)
+                ToolGroup(spot: .timetable)
             }
         } bar: {
             if hasCourses {
@@ -171,7 +172,7 @@ struct SchoolTimetableView: View {
                         occurrenceRow(o)
                     }
                 }
-                if list.contains(where: { $0.isCancelled }) && modules.isActive("study_slots") {
+                if list.contains(where: { $0.isCancelled }) {
                     NavigationLink {
                         CreneauxRevisionView()
                     } label: {

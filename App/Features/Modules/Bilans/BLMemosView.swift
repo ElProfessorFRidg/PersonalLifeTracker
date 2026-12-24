@@ -11,6 +11,14 @@ struct BLMemosView: View {
     @State private var revealed: Set<UUID> = []
     @State private var addsPlace: Bool = false
 
+    /// Ouvert depuis un lieu : ses mémos seulement.
+    private let only: UUID?
+
+    init(place: UUID? = nil) {
+        only = place
+        _placeID = State(initialValue: place)
+    }
+
     static let store: JSONFileStore<[BLMemo]> = JSONFileStore<[BLMemo]>(fileName: "module_place_memos.json")
 
     var body: some View {
@@ -28,7 +36,7 @@ struct BLMemosView: View {
 
     @ViewBuilder
     private func list(_ facts: AppFacts) -> some View {
-        let active: [BLMemo] = memos.filter { !$0.archived }
+        let active: [BLMemo] = memos.filter { !$0.archived && (only == nil || $0.placeID == only) }
         let here: UUID? = facts.running?.placeID
         let sorted: [BLMemo] = active.sorted { ($0.placeID == here ? 0 : 1) < ($1.placeID == here ? 0 : 1) }
         if active.isEmpty {

@@ -257,6 +257,7 @@ struct PaiePage<Top: View>: View {
             flagsSection(r, contract: mois.contract)
             minimumRateSection(r, mois.context)
             conventionSection(mois.contract, mois.context)
+            ToolGroup(spot: .pay, title: "Vérifier et prévoir")
             if r.hasAnySession { exportSection(isMonthly: mois.monthly != nil) }
             sourcesSection
         })

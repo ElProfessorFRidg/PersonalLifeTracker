@@ -7,7 +7,6 @@ import UIKit
 struct PlanningImportView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query private var knownShifts: [PlannedShift]
@@ -219,7 +218,7 @@ struct PlanningImportView: View {
     }
 
     private var hasMessage: Bool {
-        return modules.isActive("planning_text") && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func keep() {
@@ -286,16 +285,10 @@ struct PlanningImportView: View {
             }
             .buttonStyle(.plain)
             pasteImageRow
-            PLTRow(symbol: "folder", title: "Choisir dans Fichiers", showsChevron: true,
-                   showsSeparator: !modules.isActive("planning_text")) { showsFiles = true }
-            if !modules.isActive("planning_text") {
-                PLTRow(symbol: "doc.on.clipboard", title: "Activer le collage d’un planning", showsSeparator: false) {
-                    modules.setEnabled("planning_text", true)
-                }
-            }
+            PLTRow(symbol: "folder", title: "Choisir dans Fichiers", showsChevron: true, showsSeparator: false) { showsFiles = true }
         }
         .disabled(isLoadingSource)
-        if modules.isActive("planning_text") { pasteCard }
+        pasteCard
         SavedCodesSection()
         if isLatePlanningOn { FactsReader { facts in LatePlanningCard(facts: facts) } }
     }

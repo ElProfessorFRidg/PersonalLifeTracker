@@ -12,7 +12,7 @@ struct PlanningView: View {
     var body: some View {
         let current: Date = max(now, Date())
         return FactsReader { (facts: AppFacts) in
-            PlanningScreen(data: PlanningHorizonData(facts: facts, active: ecoleActiveIDs(modules), now: current, calendar: PlanningSupport.calendar),
+            PlanningScreen(data: PlanningHorizonData(facts: facts, active: planningActiveIDs(modules), now: current, calendar: PlanningSupport.calendar),
                            month: startsOnMonth ? current : nil, refresh: { now = Date() })
         }
         .onAppear { now = Date() }
@@ -41,6 +41,9 @@ private struct PlanningScreen: View {
     @State private var showsAllWaiting: Bool = false
     @State private var openedDay: Date? = nil
     @State private var reviewedWeek: Date? = nil
+    @State private var openedTool: String? = nil
+    /// Réveil et départ du prochain créneau, quand il est dans la journée qui vient.
+    @State private var prep: ShiftPrep = ShiftPrep()
 
     init(data: PlanningHorizonData, month: Date?, refresh: @escaping () -> Void) {
         self.data = data
@@ -65,12 +68,16 @@ private struct PlanningScreen: View {
                                     show: { (_: Date) in }, refresh: refresh))
         .navigationDestination(isPresented: $showsImport) { PlanningImportView(week: data.currentWeek) }
         .navigationDestination(item: $openedDay) { (day: Date) in PlanningJourView(day: day) }
+        .navigationDestination(item: $openedTool) { (id: String) in ModuleScreenHost(moduleID: id).modifier(ToolOpening(id: id)) }
         .navigationDestination(isPresented: Binding<Bool>(
             get: { return reviewedWeek != nil },
             set: { (shown: Bool) in if !shown { reviewedWeek = nil } }
         )) { WeeklyReviewView(week: reviewedWeek ?? data.now) }
         // Ce que la position a vu passe en « Fait » sans attendre un tour par l'Accueil.
-        .task(id: data.facts) { SeenShifts.settle(facts: data.facts, in: context) }
+        .task(id: data.facts) {
+            SeenShifts.settle(facts: data.facts, in: context)
+            prep = nextPrep
+        }
         .sensoryFeedback(.success, trigger: data.waiting.count) { (old: Int, new: Int) in new < old }
     }
 
@@ -173,10 +180,17 @@ private struct PlanningScreen: View {
 
     // MARK: À partir de maintenant
 
+    private var nextPrep: ShiftPrep {
+        guard let next = PlanningHorizon.next(in: data.weeks, now: data.now), let id = next.shiftID,
+              next.start.timeIntervalSince(data.now) < 24 * 3600 else { return ShiftPrep() }
+        return ShiftPrep.of(id, facts: data.facts, now: data.now, calendar: calendar)
+    }
+
     @ViewBuilder
     private var comingContent: some View {
         PlanningNextCard(data: data, open: { (line: PlanningWeekLine) in open(line) },
                          add: { route.sheet = .add(data.now, isPicked: false) })
+        ShiftPrepGroup(prep: prep, calendar: calendar)
         waitingCard(data.waiting, limit: 3)
         ForEach(comingWeeks) { (summary: PlanningWeekSummary) in
             weekCard(summary, hidesWaiting: true)
@@ -276,8 +290,7 @@ private struct PlanningScreen: View {
         let classes: (days: Int, minutes: Int) = PlanningRows.classDays(summary, shown: all)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Theme.Spacing.xs) {
-                PlanningCardHeader(title: month == nil ? PlanningHorizon.title(summary.week.start, now: data.now, calendar: calendar)
-                                       : PlanningWeekRules.shortTitle(weekStart: summary.week.start, calendar: calendar),
+                PlanningCardHeader(title: data.title(summary.week.start, short: month != nil),
                                    detail: weekDetail(summary), isAlert: summary.gap?.isMore ?? false)
                 weekMenu(summary)
             }
@@ -313,16 +326,20 @@ private struct PlanningScreen: View {
         return summary.workMinutes > 0 ? PlanningText.hours(summary.workMinutes) : ""
     }
 
-    /// Rien de prévu : la dernière semaine remplie se reprend d'un toucher.
+    /// Rien de prévu : le rythme habituel, sinon la dernière semaine remplie, se pose d'un toucher.
     @ViewBuilder
     private func emptyWeek(_ summary: PlanningWeekSummary, isAllWaiting: Bool) -> some View {
         if !isAllWaiting {
+            let week: Date = summary.week.start
+            let items: [PlanningCycleItem] = week > data.now ? data.fill([week]) : []
             let source: Date? = summary.week.end <= data.now ? nil
-                : PlanningEditRules.lastFilledWeek(before: summary.week.start, slots: shifts.filter { $0.activity == .work }.map { $0.planSlot }, calendar: calendar)
-            if let source = source {
+                : PlanningEditRules.lastFilledWeek(before: week, slots: shifts.filter { $0.activity == .work }.map { $0.planSlot }, calendar: calendar)
+            if !items.isEmpty {
+                cycleRows(week, items: items)
+            } else if let source = source {
                 PLTRow(symbol: "doc.on.doc", title: "Reprendre le \(PlanningWeekRules.shortTitle(weekStart: source, calendar: calendar))",
                        showsSeparator: false) {
-                    PlanningActions.copyWeek(shifts, from: source, to: [summary.week.start], context: context, undo: undoCenter)
+                    PlanningActions.copyWeek(shifts, from: source, to: [week], context: context, undo: undoCenter)
                 }
             } else {
                 Text("Rien de prévu")
@@ -331,6 +348,26 @@ private struct PlanningScreen: View {
                     .frame(minHeight: 44)
             }
         }
+    }
+
+    @ViewBuilder
+    private func cycleRows(_ week: Date, items: [PlanningCycleItem]) -> some View {
+        let letter: String? = data.cycle?.letter(week, calendar: calendar)
+        let weeks: [Date] = PlanningCycle.emptyWeeks(from: week, shifts: data.facts.shifts, now: data.now, calendar: calendar)
+        let all: [PlanningCycleItem] = weeks.count > 1 ? data.fill(weeks) : []
+        PLTRow(symbol: "calendar.badge.plus", title: letter.map { "Remplir en semaine \($0)" } ?? "Remplir comme d'habitude",
+               value: PlanningText.hours(minutes(items)), showsSeparator: all.count > items.count) {
+            PlanningActions.fill(items, context: context, undo: undoCenter)
+        }
+        if all.count > items.count {
+            PLTRow(symbol: "calendar", title: "Remplir \(weeks.count) semaines", value: PlanningText.hours(minutes(all)), showsSeparator: false) {
+                PlanningActions.fill(all, context: context, undo: undoCenter)
+            }
+        }
+    }
+
+    private func minutes(_ items: [PlanningCycleItem]) -> Int {
+        return items.reduce(0) { $0 + Int($1.end.timeIntervalSince($1.start)) / 60 }
     }
 
     private func weekMenu(_ summary: PlanningWeekSummary) -> some View {
@@ -346,6 +383,15 @@ private struct PlanningScreen: View {
                 Button("Revoir la semaine") { reviewedWeek = start }
             }
             Button("Poser un congé") { route.sheet = .leave(start <= data.now && summary.week.end > data.now ? data.now : start) }
+            if summary.week.end > data.now {
+                Section {
+                    ForEach(ToolSpot.week.toolIDs, id: \.self) { (id: String) in
+                        if let module = ModuleRegistry.definition(for: id) {
+                            Button(ModuleIcons.shortTitle(for: module)) { openedTool = id }
+                        }
+                    }
+                }
+            }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))

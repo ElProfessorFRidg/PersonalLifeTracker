@@ -1,0 +1,45 @@
+import Foundation
+
+/// Endroits de l'app où une fonction d'Outils sert vraiment.
+enum ToolSpot: CaseIterable {
+    /// Menu d'une semaine du Planning.
+    case week
+    case comingDay
+    case pastDay
+    case workPlace
+    case classPlace
+    case pay
+    case weekStats
+    case monthStats
+    case runningWork
+    case endedWork
+    case contract
+    case timetable
+
+    /// Fonctions proposées ici, la plus utile d'abord. Le reste vit dans Outils.
+    var toolIDs: [String] {
+        switch self {
+        case .week: return ["schedule_rotation", "plan_proposals", "availability_planner", "blocked_periods"]
+        case .comingDay: return ["blocked_periods", "study_slots"]
+        case .pastDay: return ["day_replay"]
+        case .workPlace: return ["place_memos", "work_contacts", "badge_reminder", "departure_checklist"]
+        case .classPlace: return ["place_memos", "departure_checklist"]
+        case .pay: return ["payslip_check", "pay_date", "month_forecast", "premium_planner"]
+        case .weekStats: return ["self_compare", "regularity"]
+        case .monthStats: return ["heatmap", "self_compare", "regularity"]
+        case .runningWork: return ["end_of_day_countdown", "going_home"]
+        case .endedWork: return ["day_replay", "extra_time"]
+        case .contract: return ["rest_alert", "contract_journal", "work_contacts"]
+        case .timetable: return ["study_slots", "exam_mode", "class_work_tradeoff"]
+        }
+    }
+}
+
+enum ToolSpots {
+    /// Fonctions qui sonnent, coupent le suivi ou changent un calcul : un interrupteur, jamais d'activation parce qu'on a ouvert l'écran.
+    static let switched: Set<String> = [
+        "morning_brief", "end_of_day_countdown", "departure_checklist", "badge_reminder", "vacation_prep", "travel_departure", "short_night",
+        "weekend_preview", "holiday_outlook", "wake_alarm", "send_hours_reminder", "rest_alert", "exam_mode", "vacation_mode", "breaks",
+        "pay_period", "multi_employer", "biometric_lock", "nfc", "backup_signals", "tamper_log"
+    ]
+}

@@ -55,6 +55,7 @@ private struct PlanningDayScreen: View {
                                   apply: { (move: PlanningMove) in PlanningActions.apply(move, to: clash, context: context, undo: undoCenter) },
                                   openAll: { route.sheet = .clash(clash) })
             }
+            tools
         } bar: {
             if clash == nil {
                 Button("Ajouter un créneau") { route.sheet = .add(day, isPicked: true) }.buttonStyle(.pltPrimary)
@@ -63,9 +64,19 @@ private struct PlanningDayScreen: View {
             }
         }
         .modifier(PlanningSheetHost(route: $route, facts: facts, now: data.now, shifts: shifts,
-                                    horizon: { PlanningHorizonData(facts: facts, active: ecoleActiveIDs(modules), now: data.now, calendar: calendar) },
+                                    horizon: { PlanningHorizonData(facts: facts, active: planningActiveIDs(modules), now: data.now, calendar: calendar) },
                                     moves: { (clash: PlanningClash) in data.moves(for: clash) }, show: { (saved: Date) in day = calendar.startOfDay(for: saved) },
                                     refresh: refresh))
+    }
+
+    @ViewBuilder
+    private var tools: some View {
+        let today: Date = calendar.startOfDay(for: data.now)
+        if day < today {
+            ToolGroup(spot: .pastDay, screens: ["day_replay": { AnyView(BLReplayView(day: day)) }])
+        } else if day > today {
+            ToolGroup(spot: .comingDay, names: ["blocked_periods": "Bloquer ce jour"], screens: ["blocked_periods": { AnyView(HorBlockedView(day: day)) }])
+        }
     }
 
     // MARK: Tête

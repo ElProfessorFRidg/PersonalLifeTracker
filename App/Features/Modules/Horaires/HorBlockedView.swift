@@ -20,6 +20,12 @@ struct HorBlockedView: View {
     @State private var editedID: UUID? = nil
     @Environment(\.modelContext) private var context
 
+    /// Jour à bloquer quand on vient du Planning.
+    private let opened: Date?
+    @State private var hasOpened: Bool = false
+
+    init(day: Date? = nil) { opened = day }
+
     var body: some View {
         PLTHeroScreen(title: "Périodes bloquées") {
             if current.isEmpty {
@@ -35,7 +41,11 @@ struct HorBlockedView: View {
         } bar: {
             DOAddButton(title: "Bloquer une période") { startNew() }
         }
-        .onAppear { blocks = HorStores.blocks.load(defaultValue: []) }
+        .onAppear {
+            blocks = HorStores.blocks.load(defaultValue: [])
+            if opened != nil && !hasOpened { startNew() }
+            hasOpened = true
+        }
         .sheet(isPresented: $isAdding) {
             ToolSheet(editedID == nil ? "Bloquer une période" : "Modifier la période", close: "Annuler") {
                 form
@@ -211,8 +221,8 @@ struct HorBlockedView: View {
     private func startNew() {
         editedID = nil
         reason = ""
-        startDay = Date()
-        endDay = Date()
+        startDay = opened ?? Date()
+        endDay = startDay
         allDay = true
         weekday = -1
         isHard = true
