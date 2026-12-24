@@ -47,11 +47,11 @@ struct RetroView: View {
                     top
                     if isLarge {
                         GeometryReader { (room: GeometryProxy) in
-                            ScrollView { sheet(root.size.width).frame(minHeight: room.size.height) }
+                            ScrollView { story(root.size.width).frame(minHeight: room.size.height) }
                                 .scrollBounceBehavior(.basedOnSize)
                         }
                     } else {
-                        sheet(root.size.width)
+                        story(root.size.width)
                     }
                     if hasButtons { steps }
                 }
@@ -125,7 +125,7 @@ struct RetroView: View {
         .padding(.top, Theme.Spacing.s)
     }
 
-    private func sheet(_ width: CGFloat) -> some View {
+    private func story(_ width: CGFloat) -> some View {
         RetroSheet(page: page, ticket: retro.ticket, images: images, width: width - Theme.Spacing.l * 2, isStill: isCalm, tilt: tilt, answer: answer,
                    choose: choose, replay: { move(-last) })
             .id(index)
@@ -155,6 +155,7 @@ struct RetroView: View {
         let next: Int = min(last, max(0, index + step))
         if next == index { return }
         answer = nil
+        clock.isAnswered = false
         clock.progress = 0
         index = next
         isPageFocused = true
@@ -399,7 +400,7 @@ private struct RetroSheet: View {
         if !page.big.isEmpty {
             let ceiling: CGFloat = isOpening ? 88 : 80
             let maximum: CGFloat = ceiling * min(1, scale)
-            let size: CGFloat = page.big.map { RetroType.fitted($0, width: width * 0.98, maximum: maximum) }.min() ?? maximum
+            let size: CGFloat = page.big.map { RetroType.fitted(tabular($0), width: width * 0.98, maximum: maximum) }.min() ?? maximum
             VStack(alignment: .leading, spacing: -size * 0.12) {
                 ForEach(Array(page.big.enumerated()), id: \.offset) { (i: Int, line: String) in
                     Group {
@@ -419,6 +420,9 @@ private struct RetroSheet: View {
             .allowsHitTesting(false)
         }
     }
+
+    /// Les chiffres ont tous la largeur du zéro : le nombre ne tremble pas en montant.
+    private func tabular(_ text: String) -> String { return String(text.map { $0.isNumber ? Character("0") : $0 }) }
 
     @ViewBuilder
     private var title: some View {

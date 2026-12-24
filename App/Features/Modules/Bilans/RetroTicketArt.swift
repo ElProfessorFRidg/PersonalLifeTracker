@@ -67,7 +67,7 @@ private enum RetroTicketArt {
         c.setLineJoin(.round)
         for group in 0..<RetroArtMath.groups where !plate.shapes[group].isHidden {
             c.setStrokeColor(tint(plate.colors[group], alpha).cgColor)
-            c.addPath(RetroStillCanvas.path(plate, group: group, width: width, steps: steps))
+            c.addPath(RetroStroke.path(plate, group: group, width: width, steps: steps))
             c.strokePath()
         }
     }

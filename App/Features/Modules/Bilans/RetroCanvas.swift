@@ -28,7 +28,7 @@ struct RetroCanvas: View {
                 RetroStillCanvas(plate: plate)
             } else {
                 switch source {
-                case .waiting: RetroStillCanvas.color(plate.background)
+                case .waiting: RetroStroke.color(plate.background)
                 case .live(let press): RetroLiveCanvas(press: press, plate: plate, page: page, isRunning: isRunning, touch: touch)
                 case .missing: RetroStillCanvas(plate: plate)
                 }
@@ -44,23 +44,10 @@ struct RetroCanvas: View {
     }
 }
 
-/// Les mêmes lignes, immobiles.
-struct RetroStillCanvas: View {
-    let plate: RetroPlate
-    var steps: Int = 320
-
+/// Le tracé des lignes et leurs couleurs. Hors d'une vue : le ticket se dessine en arrière-plan.
+enum RetroStroke {
     static func color(_ c: SIMD3<Float>) -> Color {
         return Color(red: Double(c.x), green: Double(c.y), blue: Double(c.z))
-    }
-
-    var body: some View {
-        Canvas { (context: inout GraphicsContext, size: CGSize) in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(RetroStillCanvas.color(plate.background)))
-            for group in 0..<RetroArtMath.groups where !plate.shapes[group].isHidden {
-                let path: Path = Path(RetroStillCanvas.path(plate, group: group, width: size.width, steps: steps))
-                context.stroke(path, with: .color(RetroStillCanvas.color(plate.colors[group])), lineWidth: CGFloat(plate.lineWidth))
-            }
-        }
     }
 
     /// Les trente lignes d'un groupe.
@@ -75,6 +62,22 @@ struct RetroStillCanvas: View {
             }
         }
         return path
+    }
+}
+
+/// Les mêmes lignes, immobiles.
+struct RetroStillCanvas: View {
+    let plate: RetroPlate
+    var steps: Int = 320
+
+    var body: some View {
+        Canvas { (context: inout GraphicsContext, size: CGSize) in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(RetroStroke.color(plate.background)))
+            for group in 0..<RetroArtMath.groups where !plate.shapes[group].isHidden {
+                let path: Path = Path(RetroStroke.path(plate, group: group, width: size.width, steps: steps))
+                context.stroke(path, with: .color(RetroStroke.color(plate.colors[group])), lineWidth: CGFloat(plate.lineWidth))
+            }
+        }
     }
 }
 
