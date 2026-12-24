@@ -16,6 +16,8 @@ struct AccueilData {
     let study: ActivityDayTotal
     let idle: AccueilIdle
     let week: AccueilWeek
+    /// Prévu la semaine prochaine, nil sans rien au planning.
+    let nextWeek: AccueilWeek?
     let monthSeconds: Int
     /// Net estimé du mois, nil sans module Paie ou sans taux.
     let monthNetCents: Int?
@@ -57,6 +59,7 @@ struct AccueilData {
         let monday: Date = PlanningRules.weekStart(for: now, calendar: calendar)
         current.waitingMinutes = HoursWaiting.byWeek(facts: facts, from: monday, count: 1, now: now, calendar: calendar)[monday] ?? 0
         week = current
+        nextWeek = AccueilRules.nextWeek(facts: facts, now: now, calendar: calendar)
         monthSeconds = StatsAggregator.aggregate(period: .month, reference: now, inputs: confirmed, base: facts.base,
                                                  now: now, calendar: calendar).workSeconds
         nextWork = slots.first(where: { $0.activity == .work && $0.start > now })
@@ -81,6 +84,15 @@ struct AccueilData {
 
     var nowHour: Double {
         return DialMath.hour(of: now, day: now, calendar: calendar)
+    }
+
+    /// Rien de fait ni de prévu aujourd'hui : le cadran serait vide, le prochain rendez-vous prend sa place.
+    var isRestDay: Bool { return segments.isEmpty }
+
+    /// Vrai s'il n'y a qu'un lieu de ce type : inutile d'écrire son nom.
+    func isOnlyPlace(_ place: PlaceFact?) -> Bool {
+        guard let place = place else { return true }
+        return facts.places.filter { $0.type == place.type }.count == 1
     }
 
     /// Nom du lieu d'un créneau, sinon sa matière, sinon son type.

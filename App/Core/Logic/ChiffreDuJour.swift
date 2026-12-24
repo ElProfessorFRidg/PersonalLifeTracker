@@ -49,7 +49,6 @@ enum ChiffreDuJourRules {
             busiestWeekday(recent, calendar: calendar),
             againstLastMonth(work, now: now, calendar: calendar),
             longestDay(work + study, calendar: calendar),
-            nextWeek(facts, now: now, calendar: calendar),
             usualDay(recent, calendar: calendar),
             nextFreeDay(facts, now: now, calendar: calendar),
             early(recent, shifts: facts.shifts),
@@ -97,13 +96,6 @@ enum ChiffreDuJourRules {
         guard totals.count >= 5, let best = totals.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) else { return nil }
         return ChiffreDuJour(id: "record", value: hours(best.value), label: "ta plus longue journée, \(DonneesText.day(best.key, calendar: calendar))",
                              day: best.key)
-    }
-
-    private static func nextWeek(_ facts: AppFacts, now: Date, calendar: Calendar) -> ChiffreDuJour? {
-        let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
-        let shifts: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= week.start && $0.start < week.end }
-        guard let first = shifts.first else { return nil }
-        return ChiffreDuJour(id: "semaine", value: hours(shifts.reduce(0) { $0 + $1.minutes }), label: "de taf prévues la semaine prochaine", day: first.start)
     }
 
     private static func usualDay(_ recent: [Day], calendar: Calendar) -> ChiffreDuJour? {

@@ -17,6 +17,10 @@
 - Planning : une semaine vide se remplit d'après ton rythme (« Remplir en semaine B »), une seule ou les quatre prochaines, même avec un férié ou des cours dedans, au bon lieu et sans toucher aux congés ni aux jours bloqués. La lettre s'affiche à côté du titre quand tes semaines alternent.
 - Importer un planning : coller un message est toujours proposé.
 - Mon contrat, Planning et Stats : ta première semaine de taf compte dès que les heures du contrat y sont faites, même commencée en milieu de semaine. Elle entre dans la moyenne, les heures en plus et les dépassements.
+- Accueil, un jour sans rien : ton prochain taf en grand (« Dimanche 27, dans 3 jours, 08:00 à 13:00 ») remplace le cadran vide, et « Démarrer » n'est plus le bouton principal. Le cadran revient dès qu'il y a quelque chose dans ta journée. Pour un taf plus loin que demain, il montre le jour en grand au lieu de l'heure.
+- Accueil, « Cette semaine » : ce qui manque ou dépasse s'écrit sous la barre, en face de son vide. La semaine prochaine s'affiche aussi, face à ton contrat, congés retirés. Le net du mois est arrondi à l'euro.
+- Accueil : « Démarrer le taf » au lieu du nom du lieu quand il n'y en a qu'un, la rétro tient sur une ligne, et un jour sans session n'affiche plus de titre ni de carte vide.
+- Ce qui défile s'efface sous l'heure de l'iPhone au lieu d'être coupé net.
 - Lieux : l'onglet propose lui-même quoi ajouter. L'endroit où tu es vient en premier s'il est inconnu (« Tu y es depuis 14:28 »), puis les lieux repérés, avec la carte, l'adresse si elle est connue, les jours et les heures où tu y passes. Un toucher suffit : « Oui, l'ajouter », un autre type, ou « Ignorer ».
 - Lieux : domicile, taf ou cours manquants sont proposés, masquables. Le « + » devient un bouton « Ajouter », et sa fiche montre d'abord les lieux repérés. Le nom est facultatif.
 - Lieux : chaque ligne dit ton dernier passage (« Tu y es depuis 14:28 », « Hier, 14:28 à 18:03 ») et tes heures du mois. Chez toi compris : il restait sur « Pas encore de visite ». Le lieu où tu es passe en premier.

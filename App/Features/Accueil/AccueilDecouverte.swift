@@ -46,15 +46,12 @@ struct RetroInviteCard: View {
     let onHide: () -> Void
 
     var body: some View {
-        PLTCard {
-            Text(retro.headline)
-                .font(.system(.title3, design: .rounded).weight(.bold))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            SessionButtonPair {
-                Button("Regarder", action: onOpen).buttonStyle(.pltPrimary)
-                Button("Masquer", action: onHide).buttonStyle(.pltSecondary)
-            }
+        PLTListGroup {
+            PLTRow(symbol: "chart.bar.fill", tone: .neutral, title: retro.headline, showsChevron: true, showsSeparator: false, action: onOpen)
         }
+        .contextMenu {
+            Button(action: onHide) { Label("Masquer", systemImage: "eye.slash") }
+        }
+        .accessibilityAction(named: "Masquer", onHide)
     }
 }

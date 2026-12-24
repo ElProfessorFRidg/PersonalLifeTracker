@@ -117,7 +117,11 @@ struct AccueilView: View {
             if isFirstDay {
                 AccueilFirstDayHero(setup: setup, start: { openSheet(nil, data: data) })
             } else {
-                AccueilDial(data: data, running: live, pause: pause, hidesMoney: hidesMoney, isRough: isRough(data.now))
+                if data.isRestDay && live == nil {
+                    AccueilRestHero(data: data, isRough: isRough(data.now))
+                } else {
+                    AccueilDial(data: data, running: live, pause: pause, hidesMoney: hidesMoney, isRough: isRough(data.now))
+                }
                 buttons(data: data, live: live)
             }
         } content: {
@@ -135,14 +139,13 @@ struct AccueilView: View {
                     RetroInviteCard(retro: retro, onOpen: { open(retro, facts: data.facts) },
                                     onHide: { retroSeen = RetroSeen.adding(retro.id, to: retroSeen) })
                 }
-                if data.week.quotaMinutes != nil || data.monthSeconds > 0 {
+                if data.week.quotaMinutes != nil || data.monthSeconds > 0 || data.nextWeek != nil {
                     weekCard(data)
                 }
             }
             AccueilNextSection(data: data, isRunning: live != nil)
             if !isFirstDay {
-                AccueilTodaySection(data: data, sessions: today(data.now), onAdd: { showAdd = true },
-                                    onShowAll: { shownSessions = .all })
+                AccueilTodaySection(data: data, sessions: today(data.now), onShowAll: { shownSessions = .all })
             }
             Group {
                 if let chiffre = data.chiffre { ChiffreDuJourCard(chiffre: chiffre) }

@@ -148,7 +148,55 @@ final class AccueilRulesTests: XCTestCase {
         XCTAssertEqual(week, AccueilWeek(doneMinutes: 240, plannedMinutes: 0, quotaMinutes: nil))
     }
 
+    /// Sept créneaux de 5 h pour 13 h au contrat : 22 h en plus. Une session qui tourne encore ne compte pas dans la semaine d'après.
+    func testNextWeekIsComparedToTheContract() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 9, 1, 0, 0), weeklyHours: 13)]
+        facts.sessions = [SessionFact(start: nov16(8, 0), end: nil)]
+        facts.shifts = (23...29).map { (d: Int) -> ShiftFact in return ShiftFact(start: makeDate(cal, 2026, 11, d, 8, 0), end: makeDate(cal, 2026, 11, d, 13, 0)) }
+        let week: AccueilWeek? = AccueilRules.nextWeek(facts: facts, now: nov16(20, 0), calendar: cal)
+        XCTAssertEqual(week, AccueilWeek(doneMinutes: 0, plannedMinutes: 2100, quotaMinutes: 780))
+        XCTAssertEqual(week?.gap, .more(1320))
+        XCTAssertNil(AccueilRules.nextWeek(facts: facts, now: nov16(20, 0).addingTimeInterval(7 * 86_400), calendar: cal))
+    }
+
+    /// Un créneau posé un jour de congé n'est pas à faire. Sans contrat, le total prévu reste affiché, sans écart.
+    func testNextWeekLeavesOutDaysOffAndWorksWithoutContract() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2026, 11, 24, 18, 0), end: makeDate(cal, 2026, 11, 24, 21, 0)),
+                        ShiftFact(start: makeDate(cal, 2026, 11, 26, 18, 0), end: makeDate(cal, 2026, 11, 26, 22, 0)),
+                        ShiftFact(start: makeDate(cal, 2026, 11, 27, 8, 0), end: makeDate(cal, 2026, 11, 27, 12, 0), activity: .education)]
+        facts.leaves = [LeaveFact(startDay: makeDate(cal, 2026, 11, 24, 0, 0), endDay: makeDate(cal, 2026, 11, 24, 0, 0))]
+        let week: AccueilWeek? = AccueilRules.nextWeek(facts: facts, now: nov16(20, 0), calendar: cal)
+        XCTAssertEqual(week, AccueilWeek(doneMinutes: 0, plannedMinutes: 240, quotaMinutes: nil))
+        XCTAssertNil(week?.gap)
+    }
+
     // MARK: Textes
+
+    /// Au-delà de demain, c'est le jour qui se lit en grand : « 08:00 » passerait pour l'heure d'aujourd'hui.
+    func testCenterTextShowsTheDayWhenItIsNotTodayOrTomorrow() {
+        let now: Date = nov16(17, 37)
+        let tonight = AccueilRules.centerText(work(nov16(18, 0), nov16(21, 0)), name: "Épicerie", now: now, calendar: cal)
+        XCTAssertEqual([tonight.title, tonight.figure, tonight.caption], ["Taf aujourd'hui", "18:00", "Épicerie, jusqu'à 21:00"])
+        let tomorrow = AccueilRules.centerText(work(nov17(8, 0), nov17(13, 0)), name: "Épicerie", now: now, calendar: cal)
+        XCTAssertEqual([tomorrow.title, tomorrow.figure], ["Taf demain", "08:00"])
+        let later = AccueilRules.centerText(work(makeDate(cal, 2026, 11, 22, 8, 0), makeDate(cal, 2026, 11, 22, 13, 0)), name: "Épicerie", now: now, calendar: cal)
+        XCTAssertEqual([later.title, later.figure, later.caption], ["Prochain taf", "Dim. 22", "08:00 à 13:00"])
+    }
+
+    func testStartTitleNamesThePlaceOnlyWhenThereAreSeveral() {
+        XCTAssertEqual(AccueilRules.startTitle(.work, placeName: "Épicerie", isOnlyPlace: true), "Démarrer le taf")
+        XCTAssertEqual(AccueilRules.startTitle(.work, placeName: "Épicerie", isOnlyPlace: false), "Démarrer, Épicerie")
+        XCTAssertEqual(AccueilRules.startTitle(.education, placeName: nil, isOnlyPlace: true), "Démarrer les cours")
+    }
+
+    func testNextDayGivesTheMonthOnlyWhenItChanges() {
+        let now: Date = makeDate(cal, 2026, 12, 24, 17, 37)
+        XCTAssertEqual(PlanningRows.nextDay(makeDate(cal, 2026, 12, 24, 20, 0), now: now, calendar: cal), "Aujourd'hui")
+        XCTAssertEqual(PlanningRows.nextDay(makeDate(cal, 2026, 12, 27, 8, 0), now: now, calendar: cal), "Dimanche 27")
+        XCTAssertEqual(PlanningRows.nextDay(makeDate(cal, 2027, 1, 1, 8, 0), now: now, calendar: cal), "Vendredi 1er janvier")
+    }
 
     func testDayNames() {
         let now: Date = nov16(12, 0)

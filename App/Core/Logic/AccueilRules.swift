@@ -103,6 +103,29 @@ enum AccueilRules {
         return next.map { AccueilIdle.next($0) } ?? .nothing
     }
 
+    /// Au centre du cadran. Un autre jour que demain : c'est le jour qu'on lit en grand, sinon l'heure passe pour celle d'aujourd'hui.
+    static func centerText(_ slot: AccueilSlot, name: String, now: Date, calendar: Calendar) -> (title: String, figure: String, caption: String) {
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: slot.start)).day ?? 0
+        if days <= 1 {
+            return (title: "\(slot.activity.title) \(dayName(slot.start, now: now, calendar: calendar).lowercased())",
+                    figure: Formatting.clock(slot.start, calendar: calendar),
+                    caption: "\(name), jusqu'à \(Formatting.clock(slot.end, calendar: calendar))")
+        }
+        let next: String = slot.activity == .work ? "Prochain taf" : (slot.activity == .education ? "Prochains cours" : slot.activity.title)
+        let day: String = Formatting.formatter("EEE d", calendar: calendar).string(from: slot.start)
+        return (title: next, figure: String(day.prefix(1)).uppercased() + String(day.dropFirst()), caption: range(slot, calendar: calendar))
+    }
+
+    /// « Démarrer le taf ». Le nom du lieu seulement quand il y en a plusieurs du même type.
+    static func startTitle(_ activity: ActivityType, placeName: String?, isOnlyPlace: Bool) -> String {
+        if let name = placeName, !isOnlyPlace { return "Démarrer, \(name)" }
+        switch activity {
+        case .work: return "Démarrer le taf"
+        case .education: return "Démarrer les cours"
+        default: return "Démarrer, \(activity.title)"
+        }
+    }
+
     // MARK: Cadran
 
     /// Sessions du jour en plein, puis ce qui reste prévu en retrait. Une session de nuit est coupée à minuit.
@@ -182,6 +205,20 @@ enum AccueilRules {
         let total: StatsResult = StatsAggregator.aggregate(period: .week, reference: now, inputs: confirmed, base: facts.base,
                                                            now: now, calendar: calendar)
         return AccueilWeek(doneMinutes: total.workSeconds / 60, plannedMinutes: 0, quotaMinutes: nil)
+    }
+
+    /// La semaine d'après, telle que prévue : même calcul que « Cette semaine », congés retirés. Nil si rien n'est prévu.
+    static func nextWeek(facts: AppFacts, now: Date, calendar: Calendar) -> AccueilWeek? {
+        let period: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
+        var ahead: AppFacts = facts
+        ahead.sessions = []
+        let week: AccueilWeek = self.week(facts: ahead, confirmed: [], now: period.start, calendar: calendar)
+        if week.quotaMinutes != nil { return week.plannedMinutes > 0 ? week : nil }
+        let minutes: Int = facts.shifts.filter { (s: ShiftFact) -> Bool in
+            return s.activity == .work && s.start >= period.start && s.start < period.end
+                && !PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar)
+        }.reduce(0) { $0 + $1.minutes }
+        return minutes > 0 ? AccueilWeek(doneMinutes: 0, plannedMinutes: minutes, quotaMinutes: nil) : nil
     }
 
     // MARK: Textes

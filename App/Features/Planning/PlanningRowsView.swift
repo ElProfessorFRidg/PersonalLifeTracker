@@ -34,8 +34,6 @@ struct PlanningCardHeader: View {
 
 /// Le prochain taf, en très grand. En service : jusqu'à quand. Sans taf à venir : le prochain cours.
 struct PlanningNextCard: View {
-    @Environment(\.palette) private var palette
-    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 52
     let data: PlanningHorizonData
     let open: (PlanningWeekLine) -> Void
     let add: () -> Void
@@ -52,19 +50,7 @@ struct PlanningNextCard: View {
 
     var body: some View {
         if let line = running ?? PlanningHorizon.next(in: data.weeks, now: data.now) ?? nextClass {
-            Button(action: { open(line) }) {
-                VStack(alignment: .leading, spacing: 0) {
-                    when(line)
-                    hours(line)
-                    Text(detail(line))
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .accessibilityElement(children: .combine)
-            }
+            Button(action: { open(line) }) { headline(line) }
             .buttonStyle(.plain)
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
@@ -74,28 +60,13 @@ struct PlanningNextCard: View {
         }
     }
 
-    private func when(_ line: PlanningWeekLine) -> some View {
-        let isSameMonth: Bool = calendar.isDate(line.start, equalTo: data.now, toGranularity: .month)
-        let day: String = DonneesText.capitalized(Formatting.formatter(isSameMonth ? "EEEE d" : "EEEE d MMMM", calendar: calendar).string(from: line.start))
-        let title: String = line.state == .running ? "En ce moment" : (calendar.isDate(line.start, inSameDayAs: data.now) ? "Aujourd'hui" : day)
-        let note: String = line.state == .running ? "depuis \(Formatting.clock(line.start, calendar: calendar))"
-            : PlanningRows.countdown(to: line.start, now: data.now, calendar: calendar)
-        return (Text(title).fontWeight(.semibold).foregroundStyle(palette.textPrimary) + Text(" \(note)").foregroundStyle(palette.textSecondary))
-            .font(.system(.body, design: .rounded))
-    }
-
-    private func hours(_ line: PlanningWeekLine) -> some View {
+    private func headline(_ line: PlanningWeekLine) -> some View {
+        let isRunning: Bool = line.state == .running
         let shown: DateInterval? = line.planned ?? line.end.map { DateInterval(start: line.start, end: max(line.start, $0)) }
-        let points: CGFloat = min(size, 76)
-        let big: Font = .system(size: points, weight: .heavy, design: .rounded).monospacedDigit()
-        let small: Font = .system(size: points * 0.44, weight: .medium, design: .rounded)
-        let start: Text = Text(Formatting.clock(shown?.start ?? line.start, calendar: calendar)).font(big)
-        let end: Text = Text(" à ").font(small).foregroundStyle(palette.textSecondary)
-            + Text(Formatting.clock(shown?.end ?? line.start, calendar: calendar)).font(big)
-        return (shown == nil ? start : start + end)
-            .foregroundStyle(line.activity.tone.color(palette))
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
+        return NextSlotHeadline(title: isRunning ? "En ce moment" : PlanningRows.nextDay(line.start, now: data.now, calendar: calendar),
+                                note: isRunning ? "depuis \(Formatting.clock(line.start, calendar: calendar))"
+                                    : PlanningRows.countdown(to: line.start, now: data.now, calendar: calendar),
+                                start: shown?.start ?? line.start, end: shown?.end, activity: line.activity, detail: detail(line), calendar: calendar)
     }
 
     /// « Épicerie du Pont, 5 h ».

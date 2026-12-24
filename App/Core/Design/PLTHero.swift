@@ -211,8 +211,7 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
-            // Bande sous l'heure et la batterie : le texte qui défile ne passe jamais dessous.
-            base.frame(height: isRoot ? 1 : 0).background(base.ignoresSafeArea(edges: .top))
+            if isRoot { PLTTopStrip(color: base) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if hasBar && !inlineBar { PLTActionBar { bar } }

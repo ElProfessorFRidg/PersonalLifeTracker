@@ -182,6 +182,11 @@ final class AppSettings {
         return MoneyFormat.format(amount: amount, symbol: c.symbol, fractionDigits: c.fractionDigits)
     }
 
+    /// Une estimation, à l'unité : des centimes la feraient passer pour un montant exact.
+    func roughMoney(_ amount: Double) -> String {
+        return MoneyFormat.format(amount: amount, symbol: currency.symbol, fractionDigits: 0)
+    }
+
     /// Un gain ou une perte estimés : cachés comme sur Paie quand « masquer les montants » est allumé.
     func privateMoney(_ amount: Double) -> String {
         return defaults.bool(forKey: PayPreferences.Key.hideAmounts) ? "\u{2022}\u{2022}\u{2022}\u{2022}" : formatMoney(amount)

@@ -116,6 +116,24 @@ struct PLTSectionHeader: View {
     }
 }
 
+/// Bande sous l'heure et la batterie : ce qui défile s'efface juste avant, au lieu de passer dessous ou d'être coupé net.
+struct PLTTopStrip: View {
+    let color: Color
+
+    var body: some View {
+        color
+            .frame(height: 1)
+            .background(color.ignoresSafeArea(edges: .top))
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [color, color.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 12)
+                    .offset(y: 1)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Fond d'écran + défilement + marges latérales + titre de navigation. Les écrans de contenu s'appuient dessus.
 struct PLTScreen<Content: View>: View {
     @Environment(\.palette) private var palette
@@ -141,10 +159,7 @@ struct PLTScreen<Content: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
-            // Bande sous l'heure et la batterie : le texte qui défile ne passe jamais dessous.
-            if hidesNavigationBar {
-                palette.background.frame(height: 1).background(palette.background.ignoresSafeArea(edges: .top))
-            }
+            if hidesNavigationBar { PLTTopStrip(color: palette.background) }
         }
         .background(palette.background.ignoresSafeArea())
         .navigationTitle(title)

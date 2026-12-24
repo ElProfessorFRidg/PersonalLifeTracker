@@ -76,6 +76,31 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Rien aujourd'hui, un taf dans trois jours, une grosse semaine après : le prochain taf remplace le cadran vide.
+    func test01AccueilRepos() {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let results: [ShotResult] = shoot("01b-accueil-repos", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            guard let context = h.tafPlace.modelContext else { return AnyView(EmptyView()) }
+            let day: DateInterval = FactPeriods.day(now, calendar: calendar)
+            for s in (try? context.fetch(FetchDescriptor<WorkSession>())) ?? [] where (s.endDate ?? now) > day.start { context.delete(s) }
+            // Refait à chaque thème : les deux partagent les données.
+            for p in (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? [] where p.end > day.start { context.delete(p) }
+            let nextWeek: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
+            let days: [Date] = [calendar.date(byAdding: .day, value: 3, to: day.start) ?? now] + (0..<6).map { (i: Int) -> Date in
+                return calendar.date(byAdding: .day, value: i, to: nextWeek.start) ?? now
+            }
+            for d in Set(days) where d >= day.end {
+                let start: Date = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: d) ?? d
+                context.insert(PlannedShift(start: start, end: start.addingTimeInterval(5 * 3600), activity: .work, placeUID: h.tafPlace.uid, employerUID: h.employer.uid))
+            }
+            return AnyView(AccueilView(onReviewPlaces: {}))
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+        for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+    }
+
     func test02Lieux() {
         let results: [ShotResult] = shoot("02-lieux", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(LieuxView())

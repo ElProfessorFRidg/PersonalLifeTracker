@@ -81,21 +81,14 @@ struct AccueilWeekCard: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let week: AccueilWeek = data.week
         PLTCard {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Cette semaine")
-                    .font(.system(.headline, design: .rounded))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Theme.Spacing.s)
-                if let gap = week.gap {
-                    Text(gap.text)
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(gap.isMore ? palette.warning : palette.textSecondary)
-                }
-            }
+            Text("Cette semaine")
+                .font(.system(.headline, design: .rounded))
+                .accessibilityAddTraits(.isHeader)
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
                 Text(DonneesText.glued(ContractHoursText.hours(week.doneMinutes)))
                     .font(.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit())
@@ -112,28 +105,75 @@ struct AccueilWeekCard: View {
             if let quota = week.quotaMinutes {
                 PLTGauge(done: Double(week.doneMinutes), planned: Double(week.plannedMinutes), target: Double(quota),
                          summary: gaugeSummary(week, quota: quota))
-                if week.plannedMinutes + week.waitingMinutes > 0 {
-                    HoursSplit(done: week.doneMinutes, waiting: week.waitingMinutes, planned: week.plannedMinutes)
-                        .accessibilityHidden(true)
-                }
+                underGauge(week)
             }
-            Text(monthText)
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
+            Rectangle()
+                .fill(palette.separator)
+                .frame(height: 0.5)
+                .accessibilityHidden(true)
+            if let next = data.nextWeek {
+                line("Semaine prochaine", value: Text(hours(next.plannedMinutes)), gap: next.gap)
+            }
+            line(monthName, value: Text(monthValue), gap: nil)
         }
+    }
+
+    /// Le vide de la barre, c'est l'écart : il s'écrit dessous, à droite, en face de ce qui est fait et prévu.
+    private func underGauge(_ week: AccueilWeek) -> some View {
+        let layout: AnyLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Spacing.s))
+        return layout {
+            if week.plannedMinutes + week.waitingMinutes > 0 {
+                HoursSplit(done: week.doneMinutes, waiting: week.waitingMinutes, planned: week.plannedMinutes)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(true)
+            } else if !typeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
+            if let gap = week.gap {
+                gapText(gap)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .fixedSize()
+            }
+        }
+    }
+
+    private func gapText(_ gap: HoursGap) -> Text {
+        return Text(gap.text).foregroundStyle(gap.isMore ? palette.warning : palette.textPrimary)
+    }
+
+    private func line(_ label: String, value: Text, gap: HoursGap?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+            Text(label)
+                .foregroundStyle(palette.textSecondary)
+            Spacer(minLength: Theme.Spacing.s)
+            (gap.map { value + Text(", ") + gapText($0) } ?? value)
+                .fontWeight(.semibold)
+                .foregroundStyle(palette.textPrimary)
+                .multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline.monospacedDigit())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func hours(_ minutes: Int) -> String {
+        return DonneesText.glued(ContractHoursText.hours(minutes))
     }
 
     private func gaugeSummary(_ week: AccueilWeek, quota: Int) -> String {
         return "\(ContractHoursText.hours(week.doneMinutes)) faites, \(ContractHoursText.hours(week.plannedMinutes)) prévues, \(week.waitingMinutes > 0 ? "\(ContractHoursText.hours(week.waitingMinutes)) à confirmer, " : "")contrat de \(ContractHoursText.hours(quota))"
     }
 
-    /// « Décembre : 42 h 10, ≈ 512,30 € net »
-    private var monthText: String {
-        let month: String = QuoText.sentenceCase(Formatting.formatter("LLLL", calendar: data.calendar).string(from: data.now))
-        let total: String = DonneesText.glued(ContractHoursText.hours(data.monthSeconds / 60))
-        guard let cents = data.monthNetCents else { return "\(month) : \(total)" }
-        let money: String = hidesMoney ? "••••" : settings.formatMoney(PayMath.units(fromCents: cents))
-        return "\(month) : \(total), ≈ \(money) net"
+    private var monthName: String {
+        return QuoText.sentenceCase(Formatting.formatter("LLLL", calendar: data.calendar).string(from: data.now))
+    }
+
+    /// « 42 h 10, ≈ 512 € net »
+    private var monthValue: String {
+        guard let cents = data.monthNetCents else { return hours(data.monthSeconds / 60) }
+        let money: String = hidesMoney ? "••••" : settings.roughMoney(PayMath.units(fromCents: cents))
+        return "\(hours(data.monthSeconds / 60)), ≈ \(money) net"
     }
 }
 
@@ -231,17 +271,18 @@ struct AccueilTodaySection: View {
     let data: AccueilData
     /// Sessions qui touchent aujourd'hui, de la plus ancienne à la plus récente.
     let sessions: [WorkSession]
-    let onAdd: () -> Void
     let onShowAll: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Aujourd'hui", actionTitle: "Tout voir", action: onShowAll)
-            if sessions.isEmpty {
-                PLTListGroup {
-                    PLTRow(title: "Rien de noté aujourd'hui", value: "Ajouter", showsSeparator: false, action: onAdd)
-                }
-            } else {
+        if sessions.isEmpty {
+            // Rien à montrer : pas de titre ni de carte vide, juste l'accès aux autres jours. Ajouter est en haut de l'écran.
+            PLTListGroup {
+                PLTRow(symbol: "clock.arrow.circlepath", tone: .neutral, title: "Toutes tes sessions", showsChevron: true, showsSeparator: false,
+                       action: onShowAll)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Aujourd'hui", actionTitle: "Tout voir", action: onShowAll)
                 PLTCard {
                     PLTTwinFigures(left: (label: "Taf", value: DaySummary.tileValue(data.work)),
                                    right: (label: "Cours", value: DaySummary.tileValue(data.study)))

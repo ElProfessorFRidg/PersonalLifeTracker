@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Cadran de la journée. Le dessin suit le passage de 30 s ; seul le chrono du centre bat la seconde.
 struct AccueilDial: View {
-    private static let rest: String = "C'est fini pour aujourd'hui, repose-toi."
+    static let rest: String = "C'est fini pour aujourd'hui, repose-toi."
 
     let data: AccueilData
     let running: WorkSession?
@@ -85,9 +85,10 @@ struct AccueilDial: View {
     private var idleCenter: some View {
         switch data.idle {
         case .missed(let slot, _):
-            slotLink("\(slot.activity.title) prévu, pas démarré", slot: slot)
+            slotLink((title: "\(slot.activity.title) prévu, pas démarré", figure: Formatting.clock(slot.start, calendar: data.calendar),
+                      caption: "\(data.name(slot)), jusqu'à \(Formatting.clock(slot.end, calendar: data.calendar))"), slot: slot)
         case .next(let slot):
-            slotLink("\(slot.activity.title) \(dayText(slot.start))", slot: slot)
+            slotLink(AccueilRules.centerText(slot, name: data.name(slot), now: data.now, calendar: data.calendar), slot: slot)
         case .total(let activity, let seconds):
             idleTitle("\(activity.title) aujourd'hui", activity: activity)
             PLTHeroFigure(Formatting.duration(seconds: seconds))
@@ -100,14 +101,14 @@ struct AccueilDial: View {
     }
 
     /// Le créneau au centre ouvre sa journée dans le planning.
-    private func slotLink(_ title: String, slot: AccueilSlot) -> some View {
+    private func slotLink(_ text: (title: String, figure: String, caption: String), slot: AccueilSlot) -> some View {
         NavigationLink {
             PlanningJourView(day: slot.start)
         } label: {
             VStack(spacing: Theme.Spacing.xs) {
-                idleTitle(title, activity: slot.activity)
-                PLTHeroFigure(Formatting.clock(slot.start, calendar: data.calendar))
-                PLTHeroCaption("\(data.name(slot)), jusqu'à \(Formatting.clock(slot.end, calendar: data.calendar))")
+                idleTitle(text.title, activity: slot.activity)
+                PLTHeroFigure(text.figure)
+                PLTHeroCaption(text.caption)
             }
             .contentShape(Rectangle())
         }
@@ -122,11 +123,6 @@ struct AccueilDial: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// « demain », « ven. 25 déc. » : en minuscules, après le type d'activité.
-    private func dayText(_ date: Date) -> String {
-        return AccueilRules.dayName(date, now: data.now, calendar: data.calendar).lowercased()
-    }
-
     private func lastRange(_ activity: ActivityType) -> String {
         guard let last = data.facts.sessions.last(where: { $0.activity == activity && $0.isConfirmed && $0.end != nil }), let end = last.end else { return "" }
         return "\(Formatting.clock(last.start, calendar: data.calendar)) à \(Formatting.clock(end, calendar: data.calendar))"
@@ -135,6 +131,45 @@ struct AccueilDial: View {
     private func ink(_ activity: ActivityType?) -> Color {
         guard let activity = activity else { return palette.heroOn }
         return PLTHeroColors(tone: activity.tone, palette: palette).fill
+    }
+}
+
+/// Un jour sans rien : le prochain rendez-vous, comme en haut du Planning. Un cadran vide prendrait la moitié de l'écran.
+struct AccueilRestHero: View {
+    let data: AccueilData
+    /// Mode journée difficile : un mot court en plus.
+    let isRough: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            if case .next(let slot) = data.idle {
+                let shown: AccueilSlot = wholeDay(slot)
+                NavigationLink {
+                    PlanningJourView(day: shown.start)
+                } label: {
+                    NextSlotHeadline(title: PlanningRows.nextDay(shown.start, now: data.now, calendar: data.calendar),
+                                     note: PlanningRows.countdown(to: shown.start, now: data.now, calendar: data.calendar),
+                                     start: shown.start, end: shown.end, activity: shown.activity, detail: detail(shown), calendar: data.calendar)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Voir la journée")
+            } else {
+                PLTHeroFigure("Rien de prévu")
+            }
+            if isRough { PLTHeroCaption(AccueilDial.rest) }
+        }
+        .padding(.vertical, Theme.Spacing.m)
+    }
+
+    /// Toute la journée de cours, pas seulement le premier.
+    private func wholeDay(_ slot: AccueilSlot) -> AccueilSlot {
+        guard slot.activity == .education, let day = data.nextSchoolDay, day.start == slot.start else { return slot }
+        return day
+    }
+
+    private func detail(_ slot: AccueilSlot) -> String {
+        if slot.activity == .education { return slot.label.isEmpty ? data.name(slot) : "\(slot.label) en premier" }
+        return "\(data.name(slot)), \(PlanningText.hours(Int(slot.end.timeIntervalSince(slot.start)) / 60))"
     }
 }
 
@@ -168,12 +203,19 @@ struct AccueilIdleButtons: View {
                     }
                 }
             }
+        } else if data.isRestDay, case .next = data.idle {
+            // Pas de taf aujourd'hui : démarrer reste possible, sans être l'action du jour. La feuille propose la dernière fois.
+            Button {
+                actions.openSheet(nil)
+            } label: {
+                Label("Démarrer", systemImage: "play.fill")
+            }
         } else if let last = suggestion {
             SessionButtonPair {
                 Button {
                     actions.start(last.activity, last.place?.id, nil)
                 } label: {
-                    Label("Démarrer, \(last.place?.name ?? last.activity.title)", systemImage: "play.fill")
+                    Label(AccueilRules.startTitle(last.activity, placeName: last.place?.name, isOnlyPlace: data.isOnlyPlace(last.place)), systemImage: "play.fill")
                 }
                 .buttonStyle(PLTHeroButtonStyle(tone: .neutral, isPrimary: true))
                 Button("Autre") { actions.openSheet(nil) }

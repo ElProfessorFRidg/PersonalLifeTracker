@@ -190,6 +190,14 @@ enum PlanningRows {
         return parts.joined(separator: ", ")
     }
 
+    /// « Aujourd'hui », « Dimanche 27 », « Vendredi 1er janvier » : le mois seulement quand il change.
+    static func nextDay(_ date: Date, now: Date, calendar: Calendar) -> String {
+        if calendar.isDate(date, inSameDayAs: now) { return "Aujourd'hui" }
+        if calendar.isDate(date, equalTo: now, toGranularity: .month) { return AccueilRules.title(date, calendar: calendar) }
+        let text: String = Formatting.dayTitle(date, calendar: calendar)
+        return String(text.prefix(1)).uppercased() + String(text.dropFirst())
+    }
+
     /// « dans 4 jours », « demain », « aujourd'hui ».
     static func countdown(to date: Date, now: Date, calendar: Calendar) -> String {
         let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
