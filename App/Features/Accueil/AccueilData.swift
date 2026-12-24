@@ -33,6 +33,9 @@ struct AccueilData {
     /// Rétro à proposer et chiffre du jour, nil sans le module Bilans.
     let retro: Retro?
     let chiffre: ChiffreDuJour?
+    /// Les 7 prochains jours, et les dates à ne pas rater.
+    let days: [UpcomingDay]
+    let events: [UpcomingEvent]
 
     init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, retroSeen: Set<String> = [], now: Date, calendar: Calendar) {
         self.now = now
@@ -80,6 +83,19 @@ struct AccueilData {
             monthNetCents = nil
             liveNetCents = nil
         }
+
+        let hasClasses: Bool = !classes.isEmpty || facts.places.contains(where: { $0.type == .cours })
+        var coming: UpcomingInput = UpcomingInput(now: now, calendar: calendar, planned: planned, leaves: facts.leaves,
+                                                  doneWork: work.seconds / 60, doneStudy: study.seconds / 60)
+        if hasClasses && active.contains("school_calendar") { coming.breaks = snapshot.breaks }
+        coming.zone = snapshot.zone
+        if active.contains("exam_mode") { coming.exams = snapshot.examPeriod }
+        coming.contractEnd = facts.contract(on: now, calendar: calendar)?.end
+        if active.contains("pay_date"), let rule = ArgentPayDateData.load().rules[job.employerKey] {
+            coming.payday = ArgentPayDay.next(after: now, rule: rule, calendar: calendar).date
+        }
+        days = UpcomingRules.days(coming)
+        events = UpcomingRules.events(coming)
     }
 
     var nowHour: Double {
@@ -88,6 +104,16 @@ struct AccueilData {
 
     /// Rien de fait ni de prévu aujourd'hui : le cadran serait vide, le prochain rendez-vous prend sa place.
     var isRestDay: Bool { return segments.isEmpty }
+
+    /// Quelque chose à dire des jours qui viennent.
+    var hasUpcoming: Bool { return !events.isEmpty || days.contains(where: { !$0.isEmpty }) }
+
+    /// Modules dont l'Accueil dit déjà la même chose plus haut : la carte du conflit, et les fériés et vacances des 7 prochains jours.
+    var saidModules: Set<String> {
+        var said: Set<String> = conflict == nil ? [] : ["class_work_tradeoff"]
+        if hasUpcoming { said.formUnion(["holiday_outlook", "school_calendar"]) }
+        return said
+    }
 
     /// Vrai s'il n'y a qu'un lieu de ce type : inutile d'écrire son nom.
     func isOnlyPlace(_ place: PlaceFact?) -> Bool {

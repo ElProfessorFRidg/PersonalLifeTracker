@@ -28,11 +28,6 @@ enum ThemeChoice: String, CaseIterable, Identifiable {
         case .amoled: return .amoled
         }
     }
-
-    /// Vrai si le fond de l'app est sombre pour ce choix.
-    func isDark(systemIsDark: Bool) -> Bool {
-        return themeMode(systemIsDark: systemIsDark) != .light
-    }
 }
 
 enum Density: String, CaseIterable, Identifiable {

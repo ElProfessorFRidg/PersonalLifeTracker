@@ -83,11 +83,6 @@ final class UndoCenter {
         return true
     }
 
-    func dismissToast() {
-        dismissTask?.cancel()
-        current = nil
-    }
-
     /// Fin du délai : ne ferme que le toast portant cet identifiant (un toast plus récent reste).
     func expire(id: UUID) {
         if current?.id == id { current = nil }

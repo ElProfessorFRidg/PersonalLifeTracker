@@ -9,8 +9,9 @@ private func pltButtonBody(label: AnyView, fill: Color, foreground: Color, palet
         .padding(.horizontal, Theme.Spacing.m)
         .background(enabled ? fill : palette.fill, in: Capsule())
         .contentShape(Capsule())
-        .scaleEffect(pressed ? 0.97 : 1)
+        .scaleEffect(pressed ? 0.95 : 1)
         .opacity(pressed ? 0.85 : 1)
+        .pltAnimation(.snappy(duration: 0.2), value: pressed)
 }
 
 /// Action principale : une seule par écran.

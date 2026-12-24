@@ -69,7 +69,7 @@ final class ScreenSnapshotTests: XCTestCase {
     // MARK: Tests, un par écran
 
     func test01Accueil() {
-        let results: [ShotResult] = shoot("01-accueil", height: 1700, themes: ShotTheme.threeThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let results: [ShotResult] = shoot("01-accueil", height: 2200, themes: ShotTheme.threeThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(AccueilView(onReviewPlaces: {}))
         }
         XCTAssertEqual(results.count, 3)
@@ -80,7 +80,7 @@ final class ScreenSnapshotTests: XCTestCase {
     func test01AccueilRepos() {
         let now: Date = Date()
         let calendar: Calendar = Calendar.current
-        let results: [ShotResult] = shoot("01b-accueil-repos", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+        let results: [ShotResult] = shoot("01b-accueil-repos", height: 1900, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
             guard let context = h.tafPlace.modelContext else { return AnyView(EmptyView()) }
             let day: DateInterval = FactPeriods.day(now, calendar: calendar)
             for s in (try? context.fetch(FetchDescriptor<WorkSession>())) ?? [] where (s.endDate ?? now) > day.start { context.delete(s) }
@@ -698,6 +698,8 @@ final class ScreenSnapshotTests: XCTestCase {
         let format: UIGraphicsImageRendererFormat = UIGraphicsImageRendererFormat()
         format.scale = ScreenSnapshotTests.scale
         format.opaque = true
+        // PNG en 8 bits : bien plus rapide à écrire et bien plus léger que les 16 bits par défaut.
+        format.preferredRange = .standard
         let renderer: UIGraphicsImageRenderer = UIGraphicsImageRenderer(size: frame.size, format: format)
         let image: UIImage = renderer.image { (_: UIGraphicsImageRendererContext) in
             host.view.drawHierarchy(in: CGRect(origin: CGPoint.zero, size: frame.size), afterScreenUpdates: true)

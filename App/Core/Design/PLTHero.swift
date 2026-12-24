@@ -103,6 +103,8 @@ struct PLTHeroFigure: View {
                 .font(isWords ? .system(size: points, weight: .bold, design: .rounded)
                               : .system(size: points, weight: .bold, design: .rounded).monospacedDigit())
                 .contentTransition(.numericText())
+                // Le chrono change chaque seconde : lui ne roule pas.
+                .pltAnimation(value: size == .timer ? "" : value)
                 .lineLimit(isWords ? 2 : 1)
                 .minimumScaleFactor(0.5)
             if let suffix = suffix {
@@ -148,8 +150,9 @@ struct PLTHeroButtonStyle: ButtonStyle {
             .background(isPrimary ? PLTHeroColors(tone: tone, palette: palette).fill : PLTHeroColors(tone: tone, palette: palette).well,
                         in: Capsule())
             .contentShape(Capsule())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.5)
+            .pltAnimation(.snappy(duration: 0.2), value: configuration.isPressed)
     }
 }
 

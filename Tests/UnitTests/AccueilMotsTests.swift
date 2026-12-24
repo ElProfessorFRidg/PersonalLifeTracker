@@ -138,6 +138,24 @@ final class AccueilMotsTests: XCTestCase {
         XCTAssertEqual(AccueilMots.moment(j), .nothing)
     }
 
+    // MARK: Veille de férié
+
+    /// Jeudi 24 décembre 2026, 17:44, rien au planning ni demain : la phrase dit que demain est férié.
+    func testChristmasEveSaysTomorrowIsAHoliday() {
+        let i: MotsInput = input(makeDate(cal, 2026, 12, 24, 17, 44))
+        let list: [String] = AccueilMots.variants(AccueilMots.moment(i), now: i.now, calendar: cal)
+        XCTAssertTrue(list.allSatisfy { $0.contains("Demain, c'est férié.") }, list.joined(separator: " / "))
+    }
+
+    /// Mercredi 10 novembre 2027, veille du 11.
+    func testHolidayEveChangesWithThePlanning() {
+        var i: MotsInput = input(makeDate(cal, 2027, 11, 10, 19, 0))
+        XCTAssertEqual(AccueilMots.moment(i), .holidayTomorrow(at: nil))
+        i.next = taf(makeDate(cal, 2027, 11, 11, 10, 0), makeDate(cal, 2027, 11, 11, 15, 0))
+        XCTAssertEqual(AccueilMots.moment(i), .holidayTomorrow(at: "10:00"))
+        XCTAssertNotEqual(AccueilMots.moment(input(makeDate(cal, 2027, 11, 9, 19, 0))), .holidayTomorrow(at: nil))
+    }
+
     // MARK: Phrases
 
     func testPhraseStaysAllDayAndChangesTheNextOne() {
@@ -154,7 +172,8 @@ final class AccueilMotsTests: XCTestCase {
     private var everyMoment: [MotsMoment] {
         var list: [MotsMoment] = [.firstDay, .rough, .paused, .started, .running(since: "18:00"), .overdue, .errand(since: "18:00"),
                                   .missed(from: "18:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .soon(minutes: 45),
-                                  .earlyTomorrow(at: "07:00"), .holiday, .nothing, .free(days: 12, until: "le 12 septembre"),
+                                  .earlyTomorrow(at: "07:00"), .holiday, .holidayTomorrow(at: nil), .holidayTomorrow(at: "08:00"),
+                                  .nothing, .free(days: 12, until: "le 12 septembre"),
                                   .anniversary(years: 2, employer: nil), .fete("Bon réveillon ce soir !", hasShift: true)]
         for minutes in [20, 155] {
             for half in [true, false] { list.append(.remaining(minutes: minutes, end: "21:00", isPastHalf: half)) }

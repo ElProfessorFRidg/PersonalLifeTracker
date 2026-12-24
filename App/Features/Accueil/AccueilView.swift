@@ -86,7 +86,12 @@ struct AccueilView: View {
     /// Feuilles de la carte Maintenant, rappels du quotidien, et ouverture d'une session demandée par une notification.
     private func routed<Screen: View>(_ screen: Screen) -> some View {
         screen
+        .overlay { AccueilFete(now: Date(), calendar: calendar) }
         .background { QuotidienSync() }
+        // Démarrer et arrêter se sentent sans regarder l'écran.
+        .sensoryFeedback(trigger: running?.uid) { (_: UUID?, new: UUID?) -> SensoryFeedback? in
+            return new == nil ? SensoryFeedback.success : SensoryFeedback.impact(weight: .medium)
+        }
         .modifier(AccueilNowSheets(whySession: $whySession))
         .fullScreenCover(item: $shownRetro) { (retro: Retro) in RetroView(retro: retro) }
         .navigationDestination(item: $correctedSession) { (session: WorkSession) in
@@ -134,6 +139,9 @@ struct AccueilView: View {
             }
             questions(data: data, setup: setup, isFirstDay: isFirstDay)
             PlannedWorkReviewSection()
+            if !isFirstDay && data.hasUpcoming {
+                AccueilDaysCard(data: data)
+            }
             Group {
                 if let retro = data.retro {
                     RetroInviteCard(retro: retro, onOpen: { open(retro, facts: data.facts) },
@@ -149,10 +157,12 @@ struct AccueilView: View {
             }
             Group {
                 if let chiffre = data.chiffre { ChiffreDuJourCard(chiffre: chiffre) }
-                NudgesSection(hiddenModules: data.conflict == nil ? [] : ["class_work_tradeoff"])
+                NudgesSection(hiddenModules: data.saidModules)
                 if !isFirstDay { FeatureSuggestionCard() }
             }
         }
+        // Du repos au cadran, puis au chrono : on voit ce qui change.
+        .pltAnimation(.smooth(duration: 0.4), value: live?.uid)
     }
 
     /// La même, avec le brut quand la Paie est active. Vue une fois, l'Accueil ne la repropose plus.

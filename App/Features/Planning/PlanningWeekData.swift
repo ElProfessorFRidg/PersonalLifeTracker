@@ -85,14 +85,6 @@ struct PlanningWeekData {
         return days.contains(where: { $0.lines.contains(where: { $0.shiftID == shiftID && $0.state == .skipped }) })
     }
 
-    var workDone: Int { return totals.workSeconds / 60 }
-    var studyDone: Int { return totals.studySeconds / 60 }
-    var workUpcoming: Int { return PlanningWeekRules.upcomingMinutes(.work, busy: busy, week: week, now: now) }
-    var workPlanned: Int { return PlanningWeekRules.plannedMinutes(.work, busy: busy, week: week) }
-    /// Prévu jusqu'à maintenant : ce qui aurait déjà dû être fait.
-    var workExpected: Int { return PlanningEditRules.elapsedMinutes(.work, busy: busy, week: week, now: now) }
-    var studyPlanned: Int { return PlanningWeekRules.plannedMinutes(.education, busy: busy, week: week) }
-
     /// Premier jour touché par le conflit.
     func clash(on day: Date) -> PlanningClash? {
         return clashes.first(where: { calendar.isDate($0.shift.start, inSameDayAs: day) })

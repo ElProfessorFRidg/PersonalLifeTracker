@@ -169,7 +169,8 @@ struct AccueilRestHero: View {
 
     private func detail(_ slot: AccueilSlot) -> String {
         if slot.activity == .education { return slot.label.isEmpty ? data.name(slot) : "\(slot.label) en premier" }
-        return "\(data.name(slot)), \(PlanningText.hours(Int(slot.end.timeIntervalSince(slot.start)) / 60))"
+        let text: String = "\(data.name(slot)), \(PlanningText.hours(Int(slot.end.timeIntervalSince(slot.start)) / 60))"
+        return data.isHoliday(slot) ? "\(text), férié" : text
     }
 }
 

@@ -4,10 +4,6 @@ import Vision
 
 /// Lecture de texte d'une photo de planning, entièrement sur l'appareil (Vision). Rien ne part sur le réseau.
 /// La qualité de lecture ne peut se juger que sur un vrai iPhone avec de vrais plannings.
-enum ScheduleOCRError: Error {
-    case invalidImage
-}
-
 enum ScheduleOCR {
 
     /// Image redessinée à l'endroit (orientation appliquée) et réduite si elle est très grande.

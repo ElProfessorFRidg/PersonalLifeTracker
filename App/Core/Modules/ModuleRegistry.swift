@@ -30,8 +30,6 @@ struct ModuleDefinition: Identifiable, Equatable {
 
 /// Registre statique des modules. Les données des modules optionnels sont dans ModuleRegistryData.swift.
 enum ModuleRegistry {
-    static let coreID: String = "core"
-
     static let core: ModuleDefinition = ModuleDefinition(
         id: "core",
         title: "Noyau",

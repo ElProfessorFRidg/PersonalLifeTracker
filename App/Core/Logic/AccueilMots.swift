@@ -46,6 +46,8 @@ enum MotsMoment: Equatable {
     case earlyTomorrow(at: String)
     case done(minutes: Int, gap: HoursGap?)
     case holiday
+    /// Férié demain : `at`, l'heure du taf ou des cours s'il y en a quand même.
+    case holidayTomorrow(at: String?)
     case tomorrow(at: String, activity: ActivityType)
     case free(days: Int, until: String)
     case nothing
@@ -83,7 +85,12 @@ enum AccueilMots {
         if i.leave == nil, case .missed(_, let from) = i.idle { return .missed(from: clock(from, i)) }
 
         let days: Int? = i.next.flatMap { i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: $0.start)).day }
-        if let fete = fete(i.now, calendar: i.calendar) { return .fete(fete, hasShift: days == 0 && i.leave == nil) }
+        let tomorrow: Date = i.calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        let isHolidayTomorrow: Bool = SchoolCalendarRules.isPublicHoliday(tomorrow, calendar: i.calendar)
+        if let fete = fete(i.now, calendar: i.calendar) {
+            let hasShift: Bool = days == 0 && i.leave == nil
+            return .fete(isHolidayTomorrow && !hasShift && days != 1 ? "\(fete) Demain, c'est férié." : fete, hasShift: hasShift)
+        }
         if let contract = i.contract, let years = years(contract, i) { return .anniversary(years: years, employer: contract.employerName) }
         if let leave = i.leave {
             let left: Int = i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: leave.endDay)).day ?? 0
@@ -96,6 +103,7 @@ enum AccueilMots {
         if let slot = i.next, days == 1, i.calendar.component(.hour, from: i.now) >= 20, i.calendar.component(.hour, from: slot.start) < 9 {
             return .earlyTomorrow(at: clock(slot.start, i))
         }
+        if isHolidayTomorrow { return .holidayTomorrow(at: days == 1 ? i.next.map { clock($0.start, i) } : nil) }
         if i.doneMinutes > 0 { return .done(minutes: i.doneMinutes, gap: i.weekGap) }
         if SchoolCalendarRules.isPublicHoliday(i.now, calendar: i.calendar) { return .holiday }
         guard let slot = i.next, let wait = days else { return .nothing }
@@ -184,6 +192,9 @@ enum AccueilMots {
             return doneVariants(minutes, gap: gap, isEvening: calendar.component(.hour, from: now) >= 17)
         case .holiday:
             return ["C'est férié aujourd'hui, profite.", "Jour férié, rien ne presse.", "Férié et rien de prévu, la belle vie."]
+        case .holidayTomorrow(let at):
+            if let at = at { return ["Férié demain, mais t'es au planning à \(at).", "Demain, c'est férié et ça commence à \(at). Courage."] }
+            return ["Demain, c'est férié, profites-en.", "Férié demain, rien ne presse ce soir.", "Rien demain, c'est férié."]
         case .tomorrow(let at, let activity):
             return ["Rien aujourd'hui, ça reprend demain à \(at).", "Journée à toi, la suite demain à \(at).",
                     "Souffle un peu, demain c'est \(at).", "Rien au planning avant \(noun(activity)) de demain."]
