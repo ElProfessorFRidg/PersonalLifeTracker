@@ -156,6 +156,8 @@ final class RetroStage {
             pieces[i].pale = pieces[i].goal.isPale ? 1 : 0
         }
         age = 20
+        // Un instant où tout le monde a les yeux ouverts, ou presque.
+        time = 1
     }
 
     private static func key(_ activity: ActivityType, _ rank: Int) -> Int {
