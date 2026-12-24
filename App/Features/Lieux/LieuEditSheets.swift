@@ -7,7 +7,9 @@ struct LieuRenommerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \Place.name) private var allPlaces: [Place]
+    @Query private var contracts: [Contract]
     @State private var name: String
     private let place: Place
 
@@ -32,14 +34,16 @@ struct LieuRenommerView: View {
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
             }
+            PlaceNameChips(type: place.type, current: name, address: place.address, latitude: place.latitude, longitude: place.longitude,
+                           existing: allPlaces.filter { $0.uid != place.uid }.map { $0.name },
+                           employer: PlaceEmployer.name(for: place.uid, contracts: contracts)) { (picked: String) in name = picked }
         }
         .presentationDetents([.medium, .large])
     }
 
     private func save() {
         guard issue == nil else { return }
-        place.name = PlaceRules.cleanedName(name)
-        context.saveOrReport()
+        if PlaceRules.cleanedName(name) != place.name { PlaceFixActions.rename(place, to: name, context: context, undo: undoCenter) }
         dismiss()
     }
 }

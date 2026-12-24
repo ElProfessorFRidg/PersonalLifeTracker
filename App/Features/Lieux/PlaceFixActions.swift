@@ -97,6 +97,24 @@ enum PlaceFixActions {
         return keeper
     }
 
+    /// Le journal suit : les anciens passages portent le nouveau nom.
+    static func rename(_ place: Place, to name: String, context: ModelContext, undo: UndoCenter?) {
+        let uid: UUID = place.uid
+        let before: String = place.name
+        setName(PlaceRules.cleanedName(name), of: uid, context: context)
+        undo?.register(message: "Lieu renommé : \(place.name)") { setName(before, of: uid, context: context) }
+    }
+
+    private static func setName(_ name: String, of uid: UUID, context: ModelContext) {
+        let places: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
+        guard let place = places.first(where: { (p: Place) -> Bool in return p.uid == uid }) else { return }
+        place.name = name
+        let wanted: UUID? = uid
+        let events: [DetectionEvent] = (try? context.fetch(FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.placeUID == wanted }))) ?? []
+        for event in events { event.placeName = name }
+        context.saveOrReport()
+    }
+
     // MARK: Suggestions
 
     /// Enregistre une suggestion. « Annuler » retire le lieu, fait revenir la suggestion et oublie la réponse.

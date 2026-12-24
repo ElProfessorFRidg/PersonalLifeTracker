@@ -1,6 +1,6 @@
 name: Premier lancement
 # Configuration complète, passage à l'accueil, relance : la vraie app avec ses onglets. Si elle se fige, la pile d'appels est gardée.
-# Obligatoire avant chaque bêta (pull-request.yml). Résultats sur la branche ci-premier-lancement.
+# Obligatoire avant chaque bêta (pull-request.yml). Deux moitiés en parallèle, résultats sur les branches ci-premier-lancement-<partie>.
 on:
   workflow_call:
   workflow_dispatch:
@@ -11,9 +11,23 @@ concurrency:
   cancel-in-progress: true
 jobs:
   premier-lancement:
-    name: Premier lancement
+    name: Premier lancement ${{ matrix.part }}
     runs-on: macos-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # La seconde partie prend toute la classe sauf les tests de la première : un nouveau test n'est jamais oublié.
+          - part: icone-config
+            selection: >-
+              -only-testing:UITests/PremierLancementUITests/testChangingTheAppIcon
+              -only-testing:UITests/PremierLancementUITests/testFullSetupThenHome
+          - part: demo-vide
+            selection: >-
+              -only-testing:UITests/PremierLancementUITests
+              -skip-testing:UITests/PremierLancementUITests/testChangingTheAppIcon
+              -skip-testing:UITests/PremierLancementUITests/testFullSetupThenHome
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -24,18 +38,25 @@ jobs:
       - name: Set up, open home, relaunch
         run: |
           UDID=$(scripts/pick_simulator.sh)
-          xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 || true
-          xcrun simctl location "$UDID" set 48.8566,2.3522
           OUT=/tmp/premier-lancement; rm -rf "$OUT"; mkdir -p "$OUT" build
+          # Le simulateur démarre pendant la compilation.
+          xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 &
+          BOOT=$!
+          STATUS=0
+          xcodebuild build-for-testing -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
+            COMPILER_INDEX_STORE_ENABLE=NO > build/lancement.log 2>&1 || STATUS=$?
+          wait $BOOT || true
+          xcrun simctl location "$UDID" set 48.8566,2.3522
           # Une app figée occupe tout un cœur : on note alors ce qu'elle fait.
           ( n=0; while [ $n -lt 12 ]; do sleep 4
               read -r PID CPU <<< "$(ps -Ao pid,pcpu,comm | awk '/PersonalLifeTracker\.app\/PersonalLifeTracker$/ {print $1, int($2)}' | head -1)"
               if [ -n "$PID" ] && [ "${CPU:-0}" -ge 80 ]; then n=$((n+1)); sudo sample "$PID" 2 -mayDie -file "$OUT/pile-$n-$(date +%H%M%S).txt" >/dev/null 2>&1 || true; fi
             done ) &
           WATCH=$!
-          STATUS=0
-          xcodebuild test -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
-            -parallel-testing-enabled NO -only-testing:UITests/PremierLancementUITests > build/lancement.log 2>&1 || STATUS=$?
+          if [ "$STATUS" -eq 0 ]; then
+            xcodebuild test-without-building -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
+              -parallel-testing-enabled NO ${{ matrix.selection }} >> build/lancement.log 2>&1 || STATUS=$?
+          fi
           kill $WATCH 2>/dev/null || true
           sudo chown -R "$(id -u)" "$OUT"
           cp build/lancement.log "$OUT/xcodebuild.log"
@@ -48,7 +69,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: ci-premier-lancement
+          BRANCH: ci-premier-lancement-${{ matrix.part }}
         run: |
           cd /tmp/premier-lancement
           find . -name '*.png' -exec sips -Z 1000 {} \; >/dev/null 2>&1 || true

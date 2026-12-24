@@ -73,7 +73,8 @@ struct PlanningNextCard: View {
     private func detail(_ line: PlanningWeekLine) -> String {
         let name: String = line.titles.isEmpty ? (data.facts.place(line.placeID)?.name ?? line.activity.title) : PlanningWeekLines.subjects(line.titles)
         let minutes: Int = line.planned.map { Int($0.duration) / 60 } ?? line.minutes
-        return minutes > 0 ? "\(name), \(PlanningText.hours(minutes))" : name
+        let text: String = minutes > 0 ? "\(name), \(PlanningText.hours(minutes))" : name
+        return SchoolCalendar.isHoliday(line.start, calendar: calendar) ? "\(text), férié" : text
     }
 }
 
@@ -222,6 +223,11 @@ struct PlanningRowView: View {
     private func lineTexts(_ line: PlanningWeekLine) -> some View {
         headline(PlanningText.hours(line), isStruck: line.state == .skipped)
         if let name = name(line) { note(name) }
+        if line.activity == .work, let holiday = SchoolCalendar.holidayName(line.start, calendar: calendar) {
+            Label("\(holiday), férié", systemImage: "flag.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(palette.warning)
+        }
         if line.isDetected && line.planned != nil {
             PlanningSeenText(start: line.start, end: line.end)
         } else if let seen = line.seen {

@@ -93,6 +93,7 @@ struct AccueilWeekCard: View {
                 Text(DonneesText.glued(ContractHoursText.hours(week.doneMinutes)))
                     .font(.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit())
                     .contentTransition(.numericText())
+                    .pltAnimation(value: week.doneMinutes)
                 if let quota = week.quotaMinutes {
                     Text("/ \(DonneesText.glued(ContractHoursText.hours(quota)))")
                         .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())

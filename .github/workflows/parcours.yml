@@ -34,14 +34,21 @@ jobs:
       - name: Run the robot
         run: |
           UDID=$(scripts/pick_simulator.sh)
-          # Un simulateur qui vient de démarrer rate des captures : on attend qu'il se calme.
-          xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 || true
-          sleep 60
+          # Le simulateur démarre pendant la compilation.
+          xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 &
+          BOOT=$!
           only=(); for t in ${{ matrix.tests }}; do only+=("-only-testing:UITests/ParcoursUITests/$t"); done
           rm -rf /tmp/parcours; mkdir -p /tmp/parcours build
           STATUS=0
-          xcodebuild test -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
-            -parallel-testing-enabled NO "${only[@]}" > build/robot.log 2>&1 || STATUS=$?
+          xcodebuild build-for-testing -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
+            COMPILER_INDEX_STORE_ENABLE=NO > build/robot.log 2>&1 || STATUS=$?
+          # Un simulateur qui vient de démarrer rate des captures : on attend qu'il se calme.
+          wait $BOOT || true
+          sleep 60
+          if [ "$STATUS" -eq 0 ]; then
+            xcodebuild test-without-building -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
+              -parallel-testing-enabled NO "${only[@]}" >> build/robot.log 2>&1 || STATUS=$?
+          fi
           cp build/robot.log /tmp/parcours/xcodebuild.log
           grep -E "error: |Executed" build/robot.log | sort -u | head -60 || true
           cat /tmp/parcours/*.txt 2>/dev/null | grep -v "^ECRAN" | sort | head -200 || true

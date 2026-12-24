@@ -24,6 +24,7 @@ struct LieuxView: View {
     @AppStorage("plt.discovery.automaticMapsLookup") private var automaticMapsLookup = false
     /// Domicile, taf ou cours que tu ne veux pas ajouter, séparés par des virgules.
     @AppStorage("plt.places.hiddenMissing") private var hiddenMissing: String = ""
+    @AppStorage("plt.places.keptNames") private var keptNames: String = ""
     @StateObject private var locator: LocationOnce = LocationOnce()
     @State private var lastLook: Date?
     @State private var showsAdd = false
@@ -86,6 +87,9 @@ struct LieuxView: View {
             }
             if !problems.isEmpty {
                 auditCard(problems)
+            }
+            if let unnamed = places.first(where: { (p: Place) -> Bool in return PlaceNameCard.needsName(p, kept: keptNames) }) {
+                PlaceNameCard(place: unnamed).id(unnamed.uid)
             }
             if !places.isEmpty {
                 PlacesOverviewMap(items: places.map { PlaceMapItem($0) }, onOpen: { (uid: UUID) in open(uid) })

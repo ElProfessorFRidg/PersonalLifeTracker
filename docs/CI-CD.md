@@ -3,10 +3,10 @@
 ## Workflows
 | Fichier | Déclencheur | Rôle |
 |---|---|---|
-| _build-test.yml | appelé | garde-fous Python, XcodeGen, tests simulateur, IPA non signé (option) |
+| _build-test.yml | appelé | trois jobs en parallèle : tests simulateur en deux moitiés (avec les garde-fous Python), IPA non signé (option) |
 | ci.yml | push sur main | build + tests |
 | pull-request.yml | PR | build + tests, puis bêta 0.2.N (N = numéro du run) dans source-beta.json ; la stable suivante doit être 0.3.0 ou plus |
-| premier-lancement.yml | appelé par pull-request.yml, ou à la main | la vraie app : configuration, cinq onglets, relance. Pas de bêta si elle se fige (résultats : branche ci-premier-lancement) |
+| premier-lancement.yml | appelé par pull-request.yml, ou à la main | la vraie app : configuration, cinq onglets, relance. Deux parties en parallèle. Pas de bêta si elle se fige (résultats : branches ci-premier-lancement-icone-config et -demo-vide) |
 | beta.yml | tag `v1.2.0-beta.1` | build, pré-release GitHub avec IPA, mise à jour de source-beta.json |
 | release.yml | tag `v1.2.0` | build, release GitHub avec IPA, mise à jour de source.json |
 | manual-build.yml | à la main | IPA en artefact (sans release) |

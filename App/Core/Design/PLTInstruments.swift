@@ -25,9 +25,11 @@ struct PLTArcGauge<Center: View>: View {
         let stacked: Bool = typeSize.isAccessibilitySize
         return VStack(spacing: Theme.Spacing.s) {
             ZStack {
-                ticks
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(summary)
+                PLTGrow { (growth: Double) in
+                    PLTArcTicks(done: done, planned: planned, target: target, vivid: PLTHeroColors(tone: tone, palette: palette).fill, growth: growth)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(summary)
                 if !stacked { center.multilineTextAlignment(.center).frame(maxWidth: 190) }
             }
             .frame(width: 280, height: 216)
@@ -35,18 +37,33 @@ struct PLTArcGauge<Center: View>: View {
         }
         .frame(maxWidth: .infinity)
     }
+}
 
-    private var ticks: some View {
+/// Les graduations seules, qui s'allument une à une.
+private struct PLTArcTicks: View, Animatable {
+    @Environment(\.palette) private var palette
+    let done: Double
+    let planned: Double
+    let target: Double?
+    let vivid: Color
+    var growth: Double
+
+    var animatableData: Double {
+        get { return growth }
+        set { growth = newValue }
+    }
+
+    var body: some View {
         let scale: Double = PLTGauge.scale(done: done, planned: planned, target: target)
-        let vivid: Color = PLTHeroColors(tone: tone, palette: palette).fill
+        let lit: Double = scale * growth
         return Canvas { (context: inout GraphicsContext, size: CGSize) in
             let middle: CGPoint = CGPoint(x: size.width / 2, y: 138)
             let count: Int = 61
             for index in 0..<count {
                 let ratio: Double = Double(index) / Double(count - 1)
                 let value: Double = ratio * scale
-                let isDone: Bool = done > 0 && value <= done
-                let isPlanned: Bool = !isDone && value <= done + planned
+                let isDone: Bool = done > 0 && value <= min(done, lit)
+                let isPlanned: Bool = !isDone && value <= min(done + planned, lit)
                 let isOver: Bool = target.map { value > $0 } ?? false
                 let angle: Double = (-210 + ratio * 240) * .pi / 180
                 let outer: Double = 130
@@ -120,19 +137,21 @@ struct PLTBarChart: View {
 
     var body: some View {
         let top: Double = max(items.map { $0.done + $0.planned }.max() ?? 0, 0.01)
-        return HStack(alignment: .bottom, spacing: items.count > 12 ? 3 : 8) {
-            ForEach(items) { (item: PLTBarItem) in
-                column(item, top: top)
+        return PLTGrow { (growth: Double) in
+            HStack(alignment: .bottom, spacing: items.count > 12 ? 3 : 8) {
+                ForEach(items) { (item: PLTBarItem) in
+                    column(item, top: top, growth: CGFloat(growth))
+                }
             }
         }
     }
 
-    private func column(_ item: PLTBarItem, top: Double) -> some View {
+    private func column(_ item: PLTBarItem, top: Double, growth: CGFloat) -> some View {
         let radius: CGFloat = items.count > 12 ? 4 : 10
         let shape: RoundedRectangle = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let color: Color = tone.chart(palette)
-        let doneHeight: CGFloat = CGFloat(item.done / top) * height
-        let plannedHeight: CGFloat = CGFloat(item.planned / top) * height
+        let doneHeight: CGFloat = CGFloat(item.done / top) * height * growth
+        let plannedHeight: CGFloat = CGFloat(item.planned / top) * height * growth
         let isDimmed: Bool = selectedID != nil && selectedID != item.id
         return VStack(spacing: Theme.Spacing.xs) {
             VStack(spacing: 2) {

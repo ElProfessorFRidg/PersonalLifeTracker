@@ -126,7 +126,8 @@ struct BLReplayView: View {
                 result.append(Line(id: "d-\(s.uid.uuidString)", date: end, text: "Fin : \(name)", detail: source + absorb([.departureConfirmed, .sessionStopped], at: end) + kept, session: s))
             }
         }
-        for e in today where !told.contains(e.uid) {
+        // L'autorisation déjà bonne et la liste des lieux surveillés ne racontent rien de la journée.
+        for e in today where !told.contains(e.uid) && e.kind != .monitoringStarted && e.detail != DiagnosticRules.alwaysGranted {
             let margin: String = e.accuracyMeters.map { "à \(Int($0)) m près" } ?? ""
             let joined: String = [e.detail, margin].filter { !$0.isEmpty }.joined(separator: ", ")
             let kind: DetectionEventKind = DetectionEventKind(rawValue: e.kindRaw) ?? .monitoringFailed

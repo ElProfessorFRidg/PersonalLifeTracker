@@ -138,11 +138,6 @@ struct ArgentTravelData: Codable, Equatable {
     }
 }
 
-/// Module true_hourly_rate.
-struct ArgentTrueRateData: Codable, Equatable {
-    var prepMinutes: Int = 0
-}
-
 /// Module payslip_check : les lignes recopiées d'une fiche. nil = pas saisi.
 struct ArgentPayslip: Codable, Equatable {
     var paidMinutes: Int? = nil

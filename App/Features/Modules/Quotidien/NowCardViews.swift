@@ -22,15 +22,6 @@ enum NowCardText {
         return "T'es arrivé \(phrase) à \(start), c'est bon ?"
     }
 
-    static func detectedMessage(_ session: WorkSession) -> String {
-        guard session.source == .gps, let place = session.place else {
-            return "Vérifie juste les heures."
-        }
-        let day: String = Calendar.current.isDateInToday(session.startDate)
-            ? "" : QuoText.sentenceCase(Formatting.dayTitle(session.startDate, calendar: session.calendar)) + ". "
-        return "\(day)Détecté à l'entrée de \(place.name)."
-    }
-
     static func seen(_ session: WorkSession) -> String {
         let start: String = Formatting.clock(session.startDate, calendar: session.calendar)
         switch session.source {

@@ -23,6 +23,7 @@ struct PLTGroupBackground: ViewModifier {
             .background(LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
             .clipShape(shape)
             .overlay { shape.strokeBorder(light, lineWidth: 1).allowsHitTesting(false) }
+            .pltRise()
     }
 }
 

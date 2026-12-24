@@ -20,21 +20,4 @@ extension LocationAccessLevel {
         case .denied, .restricted: return "Choisis « Toujours », ou lance tes sessions à la main."
         }
     }
-
-    var symbole: String {
-        switch self {
-        case .always: return "checkmark"
-        case .notDetermined, .whenInUse: return "location.fill"
-        case .denied, .restricted: return "location.slash.fill"
-        }
-    }
-
-    /// iOS ne montre sa fenêtre qu'une fois : ensuite, tout se passe dans Réglages.
-    var bouton: String? {
-        switch self {
-        case .always: return nil
-        case .notDetermined: return "Continuer"
-        case .whenInUse, .denied, .restricted: return "Réglages de l'iPhone"
-        }
-    }
 }

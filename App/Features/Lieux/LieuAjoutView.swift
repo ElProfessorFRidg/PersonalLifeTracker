@@ -73,6 +73,12 @@ struct LieuAjoutView: View {
                     .textInputAutocapitalization(.sentences)
                     .textFieldStyle(.plt)
                     .accessibilityLabel("Nom du lieu")
+                if positionChosen && type != nil {
+                    PlaceNameChips(type: type, current: finalName, address: address, latitude: center.latitude, longitude: center.longitude,
+                                   existing: places.map { $0.name }, employer: PlaceEmployer.name(for: nil, contracts: contracts)) { (picked: String) in
+                        name = picked
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { bar }
             .toolbar {

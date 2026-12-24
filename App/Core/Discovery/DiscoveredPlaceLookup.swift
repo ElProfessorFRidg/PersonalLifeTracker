@@ -4,34 +4,54 @@ import MapKit
 enum DiscoveredPlaceLookup {
     static func lookup(_ place: DiscoveredPlace, accuracy: Double, identifyVenue: Bool) async -> DiscoveredPlaceContext? {
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
-        let item: MKMapItem?
-        if identifyVenue { item = await nearbyVenue(location, accuracy: accuracy) }
-        else { item = nil }
+        var around: [Found] = []
+        if identifyVenue { around = await found(around: location) ?? [] }
+        let item: MKMapItem? = nearbyVenue(around, accuracy: accuracy)
+        let nearby: [PlaceVenue]? = around.isEmpty ? nil : around.compactMap { venue($0) }
         var address = item.flatMap { formattedAddress($0.placemark) }
         if address == nil && !Task.isCancelled {
             let geocoder = CLGeocoder()
             if let placemarks = try? await geocoder.reverseGeocodeLocation(location) {
                 address = placemarks.first.flatMap { formattedAddress($0) }
-                return DiscoveredPlaceContext(name: item?.name, address: address, category: category(item), poi: item?.pointOfInterestCategory?.rawValue)
+                return DiscoveredPlaceContext(name: item?.name, address: address, category: category(item),
+                                              poi: item?.pointOfInterestCategory?.rawValue, nearby: nearby)
             }
         }
         guard !Task.isCancelled, item != nil || address != nil else { return nil }
-        return DiscoveredPlaceContext(name: item?.name, address: address, category: category(item), poi: item?.pointOfInterestCategory?.rawValue)
+        return DiscoveredPlaceContext(name: item?.name, address: address, category: category(item),
+                                      poi: item?.pointOfInterestCategory?.rawValue, nearby: nearby)
     }
 
-    private static func nearbyVenue(_ location: CLLocation, accuracy: Double) async -> MKMapItem? {
+    /// Ce que Plans connaît autour d'un lieu, le plus proche d'abord. Nil si la recherche a échoué.
+    static func venues(latitude: Double, longitude: Double) async -> [PlaceVenue]? {
+        return await found(around: CLLocation(latitude: latitude, longitude: longitude))?.compactMap { venue($0) }
+    }
+
+    private typealias Found = (item: MKMapItem, meters: Double)
+
+    private static func venue(_ found: Found) -> PlaceVenue? {
+        guard let name = found.item.name, !name.isEmpty else { return nil }
+        return PlaceVenue(name: name, type: category(found.item), meters: found.meters)
+    }
+
+    private static func found(around location: CLLocation) async -> [Found]? {
         let request = MKLocalPointsOfInterestRequest(center: location.coordinate, radius: 100)
-        let search = MKLocalSearch(request: request)
-        guard let response = try? await search.start() else { return nil }
-        let matches = response.mapItems.compactMap { item -> (MKMapItem, CLLocationDistance)? in
+        let response: MKLocalSearch.Response
+        do { response = try await MKLocalSearch(request: request).start() }
+        catch { return (error as? MKError)?.code == .placemarkNotFound ? [] : nil }
+        return response.mapItems.compactMap { (item: MKMapItem) -> Found? in
             guard let point = item.placemark.location else { return nil }
-            let distance = point.distance(from: location)
-            return distance <= 80 ? (item, distance) : nil
-        }.sorted { $0.1 < $1.1 }
-        guard let nearest = matches.first, nearest.0.pointOfInterestCategory != nil,
-              nearest.1 <= min(45, max(25, accuracy)) else { return nil }
-        if matches.count > 1 && matches[1].1 - nearest.1 < 18 { return nil }
-        return nearest.0
+            let meters: Double = point.distance(from: location)
+            return meters <= PlaceNamingRules.nearMeters ? (item: item, meters: meters) : nil
+        }.sorted { $0.meters < $1.meters }
+    }
+
+    /// Le commerce ou l'école où tu es, seulement s'il est seul tout près.
+    private static func nearbyVenue(_ matches: [Found], accuracy: Double) -> MKMapItem? {
+        guard let nearest = matches.first, nearest.item.pointOfInterestCategory != nil,
+              nearest.meters <= min(45, max(25, accuracy)) else { return nil }
+        if matches.count > 1 && matches[1].meters - nearest.meters < 18 { return nil }
+        return nearest.item
     }
 
     private static func category(_ item: MKMapItem?) -> PlaceType? {

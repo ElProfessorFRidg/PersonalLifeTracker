@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
 # Construit un IPA NON SIGNÉ (AltStore le resigne à l'installation).
 # usage: build_ipa.sh <version x.y.z> <build number> <sortie.ipa>
+# XCODE_EXTRA_SETTINGS : réglages ou options xcodebuild en plus, séparés par des espaces.
+# XCODE_BASE_SETTINGS : remplace les réglages de vitesse par défaut (vide pour mesurer sans eux).
 set -euo pipefail
 VERSION="${1:?version}"; BUILD="${2:?build}"; OUT="${3:?sortie.ipa}"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "ERREUR: version x.y.z requise"; exit 1; }
 [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "ERREUR: numéro de build invalide"; exit 1; }
 SCHEME="${SCHEME:-PersonalLifeTracker}"
 rm -rf build && mkdir -p build
+# Pas de dSYM (jamais gardé) ni d'index de code (inutile hors de Xcode).
+read -r -a SETTINGS <<< "${XCODE_BASE_SETTINGS-DEBUG_INFORMATION_FORMAT=dwarf COMPILER_INDEX_STORE_ENABLE=NO} ${XCODE_EXTRA_SETTINGS:-}"
+DEBUT=$SECONDS
 xcodebuild archive -project PersonalLifeTracker.xcodeproj -scheme "$SCHEME" \
   -configuration Release -destination 'generic/platform=iOS' \
   -archivePath build/app.xcarchive \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" | tail -40
+  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+  ${SETTINGS[@]+"${SETTINGS[@]}"} | tee build/archive.log | tail -40
+echo "Durée de l'archive : $((SECONDS - DEBUT)) s"
 APP=$(ls -d build/app.xcarchive/Products/Applications/*.app | head -1)
 [ -d "$APP" ] || { echo "ERREUR: .app introuvable dans l'archive"; exit 1; }
 APPEX="$APP/PlugIns/LifeTrackerWidgets.appex"

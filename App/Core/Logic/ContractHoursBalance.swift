@@ -626,17 +626,6 @@ enum ContractHoursText {
         return "\(tenths / 10),\(tenths % 10)"
     }
 
-    static func statusTitle(_ status: WeekStatus) -> String {
-        switch status {
-        case .inContract: return "Dans le contrat"
-        case .under: return "En dessous du contrat"
-        case .over: return "Au-dessus du contrat"
-        case .inProgress: return "En cours"
-        case .toConfirm: return "À confirmer"
-        case .excused: return "Congé ou semaine incomplète"
-        }
-    }
-
     /// Ce qui manque au planning, en créneaux comme les tiens. Nil quand « Reste » dit déjà tout.
     static func placeMissing(minutes: Int, days: Int, hasPlanning: Bool, usualDayMinutes: Int?) -> String? {
         let shifts: String? = ContractHoursBalance.usualShifts(missing: minutes, days: days, usualDayMinutes: usualDayMinutes)

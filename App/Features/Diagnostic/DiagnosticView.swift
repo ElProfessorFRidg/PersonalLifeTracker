@@ -226,15 +226,18 @@ struct DiagnosticView: View {
     private func restartMonitoring() {
         geofence.refreshMonitoredPlaces()
         capabilities.refresh()
-        restartMessage = "Surveillance relancée à \(DiagnosticFormat.time(Date()))."
+        restartMessage = "Surveillance relancée à \(Formatting.clock(Date(), calendar: Calendar.current))."
     }
 
     // MARK: Journal
 
     private var filteredEvents: [DetectionEvent] {
         var result: [DetectionEvent] = []
-        for event in events {
-            if filter.accepts(DiagnosticRules.family(forKind: event.kindRaw)) {
+        let worth: [Bool] = DiagnosticRules.isWorthShowing(events.map { (e: DetectionEvent) -> (kind: String, detail: String) in
+            return (kind: e.kindRaw, detail: e.detail)
+        })
+        for (index, event) in events.enumerated() where worth[index] {
+            if filter.accepts(DiagnosticRules.family(forKind: event.kindRaw, detail: event.detail)) {
                 result.append(event)
                 if result.count >= DiagnosticView.maxDisplayedEvents { break }
             }
@@ -296,29 +299,40 @@ struct DiagnosticView: View {
     }
 
     private func eventRow(_ event: DetectionEvent, isLast: Bool) -> some View {
-        let family: DiagEventFamily = DiagnosticRules.family(forKind: event.kindRaw)
-        let title: String = DiagnosticRules.sentence(forKind: event.kindRaw, placeName: event.placeName)
+        let family: DiagEventFamily = DiagnosticRules.family(forKind: event.kindRaw, detail: event.detail)
+        // Le nom d'aujourd'hui, même si tu as renommé le lieu depuis.
+        let place: Place? = places.first(where: { (p: Place) -> Bool in return p.uid == event.placeUID })
+        let title: String = DiagnosticRules.sentence(forKind: event.kindRaw, placeName: place?.name ?? event.placeName, detail: event.detail)
         var parts: [String] = []
         let detail: String = event.detail.trimmingCharacters(in: .whitespacesAndNewlines)
         // Le titre le dit déjà : pas deux fois.
-        if !detail.isEmpty && !title.hasPrefix(detail) { parts.append(detail) }
+        if !detail.isEmpty && !title.hasPrefix(detail) && detail != DiagnosticRules.alwaysGranted { parts.append(detail) }
         if let accuracy = DiagnosticRules.accuracyText(event.accuracyMeters) {
             parts.append("Précision \(accuracy)")
         }
         let subtitle: String? = parts.isEmpty ? nil : parts.joined(separator: " · ")
-        return PLTRow(symbol: eventSymbol(family),
+        return PLTRow(symbol: eventSymbol(event.kindRaw, family: family),
                       tone: eventTone(family),
                       title: title,
                       subtitle: subtitle,
-                      value: DiagnosticFormat.timeWithSeconds(event.date),
+                      value: Formatting.clock(event.date, calendar: Calendar.current),
                       showsSeparator: !isLast)
     }
 
-    private func eventSymbol(_ family: DiagEventFamily) -> String {
-        switch family {
-        case .arrivalsAndDepartures: return "mappin.circle.fill"
-        case .errors: return "exclamationmark.triangle.fill"
-        case .other: return "circle.fill"
+    private func eventSymbol(_ kind: String, family: DiagEventFamily) -> String {
+        if family == .errors { return "exclamationmark.triangle.fill" }
+        switch DetectionEventKind(rawValue: kind) {
+        case .regionEntered, .arrivalConfirmed: return "arrow.down.to.line"
+        case .regionExited, .departureConfirmed: return "arrow.up.right"
+        case .visitNoted: return "mappin"
+        case .entryRejected, .ignoredShortVisit: return "xmark"
+        case .sessionStarted: return "play.fill"
+        case .sessionStopped: return "stop.fill"
+        case .monitoringStarted: return "dot.radiowaves.left.and.right"
+        case .authorizationChanged: return "location.fill"
+        case .notificationSent: return "bell.fill"
+        case .userCorrected: return "pencil"
+        case .monitoringFailed, .none: return "exclamationmark.triangle.fill"
         }
     }
 
@@ -338,16 +352,5 @@ struct DiagnosticView: View {
         } catch {
             purgeError = "Je n'ai pas réussi à vider le journal. Rien n'a été effacé."
         }
-    }
-}
-
-/// Formats d'heure du diagnostic (24 h, secondes, calendrier courant).
-enum DiagnosticFormat {
-    static func timeWithSeconds(_ date: Date) -> String {
-        return Formatting.formatter("HH:mm:ss", calendar: Calendar.current).string(from: date)
-    }
-
-    static func time(_ date: Date) -> String {
-        return timeWithSeconds(date)
     }
 }

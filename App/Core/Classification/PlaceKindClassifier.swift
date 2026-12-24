@@ -358,11 +358,6 @@ enum PlaceKindClassifier {
     static let weightOneDayAWeek: Double = 20
 
     // Poids des indices de texte et de l'utilisateur.
-    static let weightNameStrong: Double = 50
-    static let weightNameWeak: Double = 25
-    static let weightNameWork: Double = 40
-    static let weightNameErrand: Double = 40
-    static let weightNameLeisure: Double = 30
     static let weightPoiSchool: Double = 45
     static let weightPoiLibrary: Double = 20
     static let weightPoiErrand: Double = 30

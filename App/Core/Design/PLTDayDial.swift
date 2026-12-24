@@ -61,7 +61,7 @@ struct PLTDayDial<Center: View>: View {
         let stacked: Bool = typeSize.isAccessibilitySize
         return VStack(spacing: Theme.Spacing.m) {
             ZStack {
-                DialFace(segments: segments, nowHour: nowHour)
+                PLTGrow { (growth: Double) in DialFace(segments: segments, nowHour: nowHour, growth: growth) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(summary)
                 if !stacked {
@@ -79,10 +79,17 @@ struct PLTDayDial<Center: View>: View {
 }
 
 /// Le dessin seul. Il ne change qu'une fois par minute : à garder hors de la vue qui bat la seconde.
-struct DialFace: View {
+struct DialFace: View, Animatable {
     @Environment(\.palette) private var palette
     let segments: [DialSegment]
     let nowHour: Double?
+    /// De 0 à 1 : les morceaux se déroulent depuis leur début.
+    var growth: Double = 1
+
+    var animatableData: Double {
+        get { return growth }
+        set { growth = newValue }
+    }
 
     var body: some View {
         Canvas { (context: inout GraphicsContext, size: CGSize) in
@@ -140,7 +147,7 @@ struct DialFace: View {
         // Bouts ronds dessinés dans la durée, pas en plus : un taf de 3 h couvre 3 h.
         let cap: Double = band / 2 / radius * 180 / .pi
         var from: Double = DialMath.degrees(hour: hours.start) + cap
-        var to: Double = DialMath.degrees(hour: hours.end) - cap
+        var to: Double = DialMath.degrees(hour: hours.start + (hours.end - hours.start) * growth) - cap
         if to < from {
             let middle: Double = (from + to) / 2
             from = middle - 0.01

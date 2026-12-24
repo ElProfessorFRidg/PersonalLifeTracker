@@ -56,19 +56,6 @@ struct SendHoursReminderScheduler {
         }
     }
 
-    /// Demande l'autorisation si elle n'a jamais été demandée. Retourne l'état final.
-    func requestAuthorizationIfNeeded() async -> Bool {
-        let current: UNNotificationSettings = await UNUserNotificationCenter.current().notificationSettings()
-        if current.authorizationStatus == .notDetermined {
-            do {
-                _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-            } catch {
-                // Une erreur se lit comme un refus : l'état est relu ci-dessous.
-            }
-        }
-        return await isAuthorized()
-    }
-
     func cancelAll() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: SendHoursReminderScheduler.allIdentifiers)
     }

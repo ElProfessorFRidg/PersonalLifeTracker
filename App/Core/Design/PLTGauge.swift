@@ -32,28 +32,34 @@ struct PLTGauge: View {
         let fill: Color = colors?.fill ?? tone.chart(palette)
         let track: Color = colors?.well ?? palette.fill
         let mark: Color = heroTone == nil ? palette.textPrimary : palette.heroOn
-        return GeometryReader { proxy in
-            let width: CGFloat = proxy.size.width
-            let doneWidth: CGFloat = width * CGFloat(min(done / top, 1))
-            let totalWidth: CGFloat = width * CGFloat(min((done + planned) / top, 1))
-            ZStack(alignment: .leading) {
-                Capsule().fill(track)
-                if planned > 0 {
-                    Capsule()
-                        .strokeBorder(fill, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                        .frame(width: max(totalWidth, 12))
-                }
-                if done > 0 {
-                    Capsule().fill(fill).frame(width: max(doneWidth, 12))
-                }
-                if let goal = target, goal > 0, done + planned > goal {
-                    Rectangle().fill(mark).frame(width: 2.5).offset(x: width * CGFloat(goal / top) - 1)
-                }
+        return PLTGrow { (growth: Double) in
+            GeometryReader { proxy in
+                bar(width: proxy.size.width, growth: CGFloat(growth), top: top, fill: fill, track: track, mark: mark)
             }
         }
         .frame(height: 12)
+        .pltAnimation(value: done)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(summary)
+    }
+
+    private func bar(width: CGFloat, growth: CGFloat, top: Double, fill: Color, track: Color, mark: Color) -> some View {
+        let doneWidth: CGFloat = width * CGFloat(min(done / top, 1))
+        let totalWidth: CGFloat = width * CGFloat(min((done + planned) / top, 1))
+        return ZStack(alignment: .leading) {
+            Capsule().fill(track)
+            if planned > 0 {
+                Capsule()
+                    .strokeBorder(fill, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    .frame(width: max(totalWidth * growth, 12))
+            }
+            if done > 0 {
+                Capsule().fill(fill).frame(width: max(doneWidth * growth, 12))
+            }
+            if let goal = target, goal > 0, done + planned > goal {
+                Rectangle().fill(mark).frame(width: 2.5).offset(x: width * CGFloat(goal / top) - 1)
+            }
+        }
     }
 }
 

@@ -154,8 +154,27 @@ final class DiagnosticRulesTests: XCTestCase {
         XCTAssertEqual(DiagnosticRules.family(forKind: "departureConfirmed"), .arrivalsAndDepartures)
         XCTAssertEqual(DiagnosticRules.family(forKind: "monitoringFailed"), .errors)
         XCTAssertEqual(DiagnosticRules.family(forKind: "authorizationChanged"), .errors)
+        XCTAssertEqual(DiagnosticRules.family(forKind: "authorizationChanged", detail: DiagnosticRules.alwaysGranted), .other)
         XCTAssertEqual(DiagnosticRules.family(forKind: "notificationSent"), .other)
         XCTAssertEqual(DiagnosticRules.family(forKind: "inconnu"), .other)
+    }
+
+    /// L'app ouverte quatre fois sans rien changer : une seule ligne de chaque. Un vrai changement reste, retour compris.
+    func testRepeatedLaunchLinesAreHidden() {
+        let always: String = DiagnosticRules.alwaysGranted
+        let limited: String = "Il faut l'autorisation Toujours pour détecter quand l'app est fermée."
+        let events: [(kind: String, detail: String)] = [
+            ("authorizationChanged", always), ("monitoringStarted", "3 sur 3 lieux surveillés"),
+            ("authorizationChanged", limited), ("regionEntered", "Entrée dans la zone"), ("regionEntered", "Entrée dans la zone"),
+            ("authorizationChanged", always), ("monitoringStarted", "2 sur 2 lieux surveillés"),
+            ("authorizationChanged", always), ("monitoringStarted", "2 sur 2 lieux surveillés")
+        ]
+        XCTAssertEqual(DiagnosticRules.isWorthShowing(events), [true, true, true, true, true, false, false, true, true])
+    }
+
+    func testAuthorizationLineSaysWhatItIs() {
+        XCTAssertEqual(DiagnosticRules.sentence(forKind: "authorizationChanged", placeName: nil, detail: DiagnosticRules.alwaysGranted), "Localisation sur « Toujours »")
+        XCTAssertEqual(DiagnosticRules.sentence(forKind: "authorizationChanged", placeName: nil, detail: "La localisation est refusée."), "Localisation limitée")
     }
 
     func testAccuracyText() {

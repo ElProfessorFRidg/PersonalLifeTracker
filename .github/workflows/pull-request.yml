@@ -32,7 +32,6 @@ jobs:
     with:
       build_ipa: true
       version: ${{ needs.version.outputs.base }}
-      test_classes: ${{ github.event.pull_request.head.ref == 'fix/place-detection-ux' && 'PlannedWorkReviewTests' || '' }}
   # La vraie app avec ses onglets : configuration, accueil, relance. Rien n'est publié si elle se fige.
   first-launch:
     name: First Launch
@@ -52,7 +51,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: screens
+          pattern: screens-*
+          merge-multiple: true
           path: screens
       - name: Push to the ci-screens branch
         env:
