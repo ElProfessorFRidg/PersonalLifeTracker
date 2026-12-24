@@ -406,8 +406,11 @@ final class ParcoursUITests: XCTestCase {
             // Activer une alerte ouvre la demande d'iOS par-dessus la liste : répondre, comme on le ferait, avant la ligne suivante.
             if let alert = systemAlert() {
                 note("DEMANDE IOS|fonctionnalites|\(name)|\(alert.label)")
-                alert.buttons.element(boundBy: max(0, alert.buttons.count - 1)).tap()
-                Thread.sleep(forTimeInterval: 1)
+                // Un toucher donné pendant que la fenêtre s'ouvre se perd : recommencer tant qu'elle est là.
+                for _ in 0..<3 where alert.exists {
+                    alert.buttons.element(boundBy: max(0, alert.buttons.count - 1)).tap()
+                    Thread.sleep(forTimeInterval: 1.5)
+                }
             }
         }
         picture(app, "fonctionnalites-fin")

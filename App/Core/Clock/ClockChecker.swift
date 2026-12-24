@@ -28,6 +28,10 @@ struct ClockJump: Codable, Equatable {
     /// Fenêtre entre les deux indices (bornes triées) : les sessions qui la traversent sont à vérifier.
     var windowStart: Date
     var windowEnd: Date
+
+    /// Une heure qui recule a forcément été changée. Une heure qui semble avancer ne prouve rien : un iPhone éteint ou redémarré
+    /// entre deux indices donne le même écart, puisque le compteur repart de zéro et peut déjà avoir dépassé l'ancienne valeur.
+    var isCertain: Bool { return direction == .backward }
 }
 
 enum TimeZoneChangeKind: String, Codable, Equatable {

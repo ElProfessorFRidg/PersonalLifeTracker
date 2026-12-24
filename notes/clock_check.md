@@ -17,6 +17,7 @@ STATUT : NON COMPILÉ, NON TESTÉ (pas de toolchain Swift ici, seule la CI compi
 - Pas de PrivacyInfo.xcprivacy : déclarer l'API d'horloge monotone (SystemBootTime, raison requise).
 
 ## Seuils et origine
+- Seule une heure qui recule alerte (`ClockJump.isCertain`). Une heure qui semble avancer peut venir d'un redémarrage que le compteur ne montre pas, ou d'une veille non comptée : ni alerte, ni session marquée.
 - Saut : |écart mural - écart monotone| strictement supérieur à 30 s (spec 140 (a), défaut réglable). Exactement 30 s est toléré.
 - Redémarrage (monotone qui diminue) : résultat "inconnu" (`rebootDetected`), jamais un saut.
 - Fuseau : id différent = `.zone`, même id avec décalage UTC différent = `.daylightSaving` (spec 140 (c)). Informatif : les instants ne bougent pas, aucune session n'est marquée.

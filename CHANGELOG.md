@@ -8,6 +8,7 @@
 - Heures en plus et en moins : les mêmes mots partout (Planning, Accueil, Stats, Mon contrat), « 2 h en plus », « 4 h en moins » ou « Pile ton contrat », avec sous la barre ce qui est fait, prévu et à confirmer. Un créneau fait dit aussi « +15 min » ou « −15 min » face au planning. Et tes 8 dernières semaines sont additionnées. Un taf dont l'arrondi reste à choisir compte partout, l'Accueil et Mon contrat l'oubliaient.
 - Rotation : si toutes tes semaines se ressemblent, l'écran dit « Pareil chaque semaine » au lieu d'un « A » tout seul.
 - Rejouer ma journée s'ouvre sur ta dernière journée notée quand il n'y a encore rien aujourd'hui. « Suivant » repart au début quand tu es à la fin.
+- Fini le faux « Ton horloge semble décalée » quand l'iPhone s'est éteint ou a redémarré. Celui déjà affiché disparaît tout seul.
 - Jour de paie : depuis « Dernier du mois », le moins passe au 31 au lieu de ne rien faire.
 - Ajouter à la main : touche un ou plusieurs jours, les heures et le lieu se remplissent avec ce que tu fais d'habitude ce jour-là, semaines A, B, C, D comprises. Tes autres horaires sont dessous, à un toucher, et « Comme d'habitude » remplit tout. Le total de chaque semaine face au contrat se met à jour pendant que tu choisis.
 - Toucher un créneau ouvre une seule feuille : ses heures, « Fait », « J'y étais pas », et le conflit à régler avec les horaires qui passent.

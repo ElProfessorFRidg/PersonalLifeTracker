@@ -17,13 +17,9 @@ enum ClockText {
 
     static func jumpMessage(_ jump: ClockJump, affected: Int) -> String {
         let way: String = jump.direction == .forward ? "avancé" : "reculé"
-        var text: String = "Entre deux de mes repères, l'heure du téléphone a \(way) de \(magnitude(seconds: jump.shiftSeconds)) par rapport au temps écoulé. "
-        text += "Je ne peux pas savoir quelle heure est la bonne. Active Réglages, Général, Date et heure, Réglage automatique pour la remettre d'équerre."
-        if affected > 0 {
-            text += affected == 1 ? " 1 session est marquée à vérifier." : " \(affected) sessions sont marquées à vérifier."
-        }
-        text += " Je ne modifie aucune heure sans ton accord."
-        return text
+        let text: String = "L'heure de ton iPhone a \(way)."
+        if affected == 0 { return text }
+        return text + (affected == 1 ? " 1 session à vérifier." : " \(affected) sessions à vérifier.")
     }
 
     static func zoneTitle(_ change: TimeZoneChange) -> String {
@@ -36,12 +32,7 @@ enum ClockText {
     }
 
     static func zoneMessage(_ change: TimeZoneChange) -> String {
-        switch change.kind {
-        case .daylightSaving:
-            return "Le décalage avec UTC est passé de \(offset(change.fromOffsetSeconds)) à \(offset(change.toOffsetSeconds)). Tes heures exactes ne bougent pas, seule leur lecture change."
-        case .zone:
-            return "Ton téléphone est passé de \(change.fromID) à \(change.toID) (\(offset(change.fromOffsetSeconds)) puis \(offset(change.toOffsetSeconds))). Tes heures exactes ne bougent pas, chaque session garde son fuseau."
-        }
+        return "De \(offset(change.fromOffsetSeconds)) à \(offset(change.toOffsetSeconds)). Tes heures ne bougent pas."
     }
 
     /// "UTC+1", "UTC+5:30", "UTC-3".

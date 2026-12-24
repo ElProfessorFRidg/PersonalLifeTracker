@@ -35,7 +35,13 @@ struct ClockCheckStore {
 
     func loadAlert() -> ClockAlert? {
         guard let data = defaults.data(forKey: ClockCheckStore.alertKey) else { return nil }
-        return try? JSONDecoder().decode(ClockAlert.self, from: data)
+        guard var alert = try? JSONDecoder().decode(ClockAlert.self, from: data) else { return nil }
+        // Alerte gardée par une ancienne version pour un écart qui ne prouve rien : oubliée.
+        if let jump = alert.jump, !jump.isCertain {
+            if alert.timeZoneChange == nil { return nil }
+            alert.jump = nil
+        }
+        return alert
     }
 
     func saveAlert(_ alert: ClockAlert?) {
@@ -80,10 +86,12 @@ enum ClockCheckService {
                                                             current: current,
                                                             toleranceSeconds: store.toleranceSeconds)
         store.saveObservation(current)
-        if result.isClean { return result }
+        // Un écart qui ne prouve rien n'alerte pas et ne remet aucune session en doute.
+        let certain: ClockJump? = result.jump.flatMap { $0.isCertain ? $0 : nil }
+        if certain == nil && result.timeZoneChange == nil { return result }
 
         var affected: Int = 0
-        if let jump = result.jump, let context = context {
+        if let jump = certain, let context = context {
             let sessions: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
             for session in sessions {
                 if ClockChecker.isAffected(sessionStart: session.startDate, sessionEnd: session.endDate, jump: jump, now: now) {
@@ -95,7 +103,7 @@ enum ClockCheckService {
         }
         store.saveAlert(ClockAlert(id: UUID(),
                                    detectedAt: now,
-                                   jump: result.jump,
+                                   jump: certain,
                                    timeZoneChange: result.timeZoneChange,
                                    affectedSessionCount: affected,
                                    isDismissed: false))

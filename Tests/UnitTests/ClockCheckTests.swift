@@ -103,6 +103,38 @@ final class ClockCheckTests: XCTestCase {
         XCTAssertEqual(r.timeZoneChange?.kind, .daylightSaving)
     }
 
+    /// Cas signalé par Aubin : « décalée de 1 h 40 » alors que rien n'a changé.
+    /// Dernier indice à 12 h 40, 5 min après un démarrage. iPhone éteint, rallumé, app ouverte à 14 h 27, 12 min après le nouveau démarrage :
+    /// le compteur est passé de 300 à 720 s, donc pas de redémarrage visible, et 107 min moins 7 min font 1 h 40.
+    func testRestartHiddenByTheCounterProvesNothing() throws {
+        let r = ClockChecker.compare(previous: obs(nov16(12, 40), uptime: 300), current: obs(nov16(14, 27), uptime: 720))
+        XCTAssertFalse(r.rebootDetected)
+        let jump = try XCTUnwrap(r.jump)
+        XCTAssertEqual(jump.shiftSeconds, 6000, accuracy: 0.001)
+        XCTAssertFalse(jump.isCertain)
+        // L'heure qui recule, elle, a forcément été changée.
+        let back = ClockChecker.compare(previous: obs(nov16(12, 40), uptime: 300), current: obs(nov16(11, 7), uptime: 720))
+        XCTAssertEqual(back.jump?.isCertain, true)
+    }
+
+    func testOldUnprovenAlertIsForgotten() {
+        let iso = makeIsolatedDefaults()
+        defer { iso.defaults.removePersistentDomain(forName: iso.name) }
+        let store = ClockCheckStore(defaults: iso.defaults)
+        func save(_ direction: ClockJumpDirection, zone: TimeZoneChange?) {
+            let jump = ClockJump(shiftSeconds: direction == .forward ? 6000 : -6000, direction: direction, windowStart: nov16(12, 40), windowEnd: nov16(14, 27))
+            store.saveAlert(ClockAlert(id: UUID(), detectedAt: nov16(14, 27), jump: jump, timeZoneChange: zone, affectedSessionCount: 0, isDismissed: false))
+        }
+        save(.forward, zone: nil)
+        XCTAssertNil(store.loadAlert())
+        save(.backward, zone: nil)
+        XCTAssertNotNil(store.loadAlert()?.jump)
+        // Un vrai changement de fuseau reste affiché, sans le faux décalage.
+        save(.forward, zone: TimeZoneChange(kind: .zone, fromID: "Europe/Paris", toID: "Europe/London", fromOffsetSeconds: 3600, toOffsetSeconds: 0))
+        XCTAssertNil(store.loadAlert()?.jump)
+        XCTAssertNotNil(store.loadAlert()?.timeZoneChange)
+    }
+
     // MARK: Sessions concernées
 
     func testSessionsSpanningTheJumpWindow() {
