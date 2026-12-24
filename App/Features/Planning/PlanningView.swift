@@ -182,7 +182,9 @@ private struct PlanningScreen: View {
 
     /// Rien pendant une session de taf : la carte parle de maintenant, pas du créneau d'après.
     private var nextPrep: ShiftPrep {
-        let isWorking: Bool = data.weeks.lazy.flatMap { $0.lines }.contains(where: { $0.state == .running && $0.activity == .work })
+        let isWorking: Bool = data.weeks.contains(where: { (week: PlanningWeekSummary) -> Bool in
+            return week.lines.contains(where: { (line: PlanningWeekLine) -> Bool in return line.state == .running && line.activity == .work })
+        })
         guard !isWorking, let next = PlanningHorizon.next(in: data.weeks, now: data.now), let id = next.shiftID,
               next.start.timeIntervalSince(data.now) < 24 * 3600 else { return ShiftPrep() }
         return ShiftPrep.of(id, facts: data.facts, now: data.now, calendar: calendar)
