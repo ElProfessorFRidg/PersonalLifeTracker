@@ -28,8 +28,11 @@ struct AccueilData {
     let nextSchoolDay: AccueilSlot?
     /// Premier taf posé sur un cours, pas encore tranché.
     let conflict: ClassWorkConflict?
+    /// Rétro à proposer et chiffre du jour, nil sans le module Bilans.
+    let retro: Retro?
+    let chiffre: ChiffreDuJour?
 
-    init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, now: Date, calendar: Calendar) {
+    init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, retroSeen: Set<String> = [], now: Date, calendar: Calendar) {
         self.now = now
         self.calendar = calendar
         self.facts = facts
@@ -60,6 +63,9 @@ struct AccueilData {
         nextSchoolDay = AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: now)
         conflict = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
             .first(where: { !snapshot.decidedConflicts.contains($0.id) })
+        let hasRecaps: Bool = active.contains("recaps")
+        retro = hasRecaps ? RetroRules.waiting(facts: facts, seen: retroSeen, now: now, calendar: calendar) : nil
+        chiffre = hasRecaps ? ChiffreDuJourRules.today(facts: facts, now: now, calendar: calendar) : nil
 
         let job: ArgentJob = active.contains("pay") ? ArgentJob.from(facts: facts, now: now, calendar: calendar) : ArgentJob()
         if job.hasRate {

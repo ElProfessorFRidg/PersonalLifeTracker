@@ -68,8 +68,9 @@ final class AppFactsTests: XCTestCase {
     }
 
     func testWipeRemovesModuleDataButKeepsSettingsAndLock() {
-        let keys: [String] = ["plt.recaps.x", "plt.biometric_lock.on", "plt.modules.enabled", "AppleLanguages"]
-        XCTAssertEqual(DataWipe.keysToRemove(keys), ["plt.recaps.x"])
+        let keys: [String] = ["plt.recaps.x", "plt.biometric_lock.on", "plt.modules.enabled", "AppleLanguages", "plt.profile.firstName",
+                              "plt.planning.profileNames"]
+        XCTAssertEqual(DataWipe.keysToRemove(keys), ["plt.planning.profileNames", "plt.profile.firstName", "plt.recaps.x"])
     }
 
     func testPinnedToolsToggle() {

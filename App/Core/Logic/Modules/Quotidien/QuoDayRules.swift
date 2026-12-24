@@ -103,7 +103,7 @@ enum QuoBriefRules {
     }
 
     /// Briefs des 7 prochains jours où quelque chose est prévu. Rien après le début du premier créneau : ce serait trop tard.
-    static func reminders(facts: AppFacts, settings: QuoBriefSettings, now: Date, calendar: Calendar,
+    static func reminders(facts: AppFacts, settings: QuoBriefSettings, title: String = "Ta journée", now: Date, calendar: Calendar,
                           departure: (ShiftFact) -> Date? = { _ in nil }) -> [ModuleReminder] {
         var result: [ModuleReminder] = []
         let today: Date = calendar.startOfDay(for: now)
@@ -114,7 +114,7 @@ enum QuoBriefRules {
                   let text = body(day: day, facts: facts, settings: settings, withPending: result.isEmpty, calendar: calendar,
                                   departure: departure)
             else { continue }
-            result.append(ModuleReminder(key: QuoText.dayKey(day, calendar: calendar), date: date, title: "Ta journée", body: text))
+            result.append(ModuleReminder(key: QuoText.dayKey(day, calendar: calendar), date: date, title: title, body: text))
         }
         return Array(result.prefix(5))
     }

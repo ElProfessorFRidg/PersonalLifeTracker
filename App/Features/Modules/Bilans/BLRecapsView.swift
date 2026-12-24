@@ -6,13 +6,15 @@ struct BLRecapsView: View {
     @State private var yearly: Bool = false
     @State private var offset: Int = 0
     @State private var hideSensitive: Bool = false
+    @State private var shownRetro: Retro?
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts)
+                .onAppear { schedule(facts) }
         }
         .onChange(of: yearly) { _, _ in offset = 0 }
-        .onAppear { schedule() }
+        .fullScreenCover(item: $shownRetro) { (retro: Retro) in RetroView(retro: retro) }
     }
 
     @ViewBuilder
@@ -46,8 +48,12 @@ struct BLRecapsView: View {
                         note: isReady ? DonneesText.plural(r.workedDays, "jour travaillé", "jours travaillés") : nil)
             periodPicker
         }, content: {
-            NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", onGranted: { schedule() })
+            NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", onGranted: { schedule(facts) })
             if isReady {
+                if let ready = retro(facts) {
+                    Button("Voir en plein écran") { shownRetro = ready }
+                        .buttonStyle(.pltPrimary)
+                }
                 report(lines(r, facts: facts))
             } else if offset == 0 {
                 BLAddSessionButton()
@@ -102,8 +108,16 @@ struct BLRecapsView: View {
         return (["Mon bilan, \(title)"] + body).joined(separator: "\n")
     }
 
-    /// Un rappel le dernier jour du mois à 18 h.
-    private func schedule() {
-        Task { await ModuleReminderSync.recaps() }
+    private func retro(_ facts: AppFacts) -> Retro? {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let gross: String? = RetroMoney.gross(facts, interval: interval, settings: settings, isPayActive: modules.isActive("pay"),
+                                              now: now, calendar: calendar)
+        return RetroRules.make(yearly ? .year : .month, interval: interval, facts: facts, gross: gross, now: now, calendar: calendar)
+    }
+
+    /// Le dimanche et le dernier jour du mois, à 18 h.
+    private func schedule(_ facts: AppFacts) {
+        Task { await ModuleReminderSync.recaps(facts: facts) }
     }
 }

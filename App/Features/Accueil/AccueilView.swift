@@ -13,6 +13,7 @@ struct AccueilView: View {
     @Query private var places: [Place]
     @AppStorage(RoughDayStore.lastDayKey) private var roughDay: Double = 0
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
+    @AppStorage(RetroSeen.key) private var retroSeen: String = ""
     let onReviewPlaces: () -> Void
 
     @State private var startRequest: DemarrerRequest?
@@ -27,6 +28,8 @@ struct AccueilView: View {
     @State private var whySession: WorkSession?
     @State private var correctedSession: WorkSession?
     @State private var isVisible: Bool = false
+    /// Rétro ouverte en plein écran.
+    @State private var shownRetro: Retro?
     /// Change après « Pas maintenant » pour relire les reports.
     @State private var postponeVersion: Int = 0
 
@@ -72,7 +75,8 @@ struct AccueilView: View {
                 TimelineView(.periodic(from: Date(), by: 30)) { timeline in
                     // Un passage peut dater d'avant le dernier tap : jamais une session dans le futur.
                     let now: Date = max(timeline.date, Date())
-                    page(data: AccueilData(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active, now: now, calendar: calendar),
+                    page(data: AccueilData(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active,
+                                           retroSeen: RetroSeen.set(retroSeen), now: now, calendar: calendar),
                          setup: setup)
                 }
             }
@@ -84,6 +88,7 @@ struct AccueilView: View {
         screen
         .background { QuotidienSync() }
         .modifier(AccueilNowSheets(whySession: $whySession))
+        .fullScreenCover(item: $shownRetro) { (retro: Retro) in RetroView(retro: retro) }
         .navigationDestination(item: $correctedSession) { (session: WorkSession) in
             SessionDetailView(session: session)
         }
@@ -108,7 +113,7 @@ struct AccueilView: View {
         let isFirstDay: Bool = setup.isShown && sessions.isEmpty
         let tone: PLTTone = pause == nil ? (live?.activity.tone ?? .neutral) : .neutral
         return PLTHeroScreen(title: "Accueil", isRoot: true, tone: tone) {
-            header(now: data.now)
+            AccueilBonjour(input: data.mots(isPaused: pause != nil, isRough: isRough(data.now), isFirstDay: isFirstDay)) { headerButtons }
             if isFirstDay {
                 AccueilFirstDayHero(setup: setup, start: { openSheet(nil, data: data) })
             } else {
@@ -125,27 +130,39 @@ struct AccueilView: View {
             }
             questions(data: data, setup: setup, isFirstDay: isFirstDay)
             PlannedWorkReviewSection()
-            if data.week.quotaMinutes != nil || data.monthSeconds > 0 {
-                weekCard(data)
+            Group {
+                if let retro = data.retro {
+                    RetroInviteCard(retro: retro, onOpen: { open(retro, facts: data.facts) },
+                                    onHide: { retroSeen = RetroSeen.adding(retro.id, to: retroSeen) })
+                }
+                if data.week.quotaMinutes != nil || data.monthSeconds > 0 {
+                    weekCard(data)
+                }
             }
             AccueilNextSection(data: data, isRunning: live != nil)
             if !isFirstDay {
                 AccueilTodaySection(data: data, sessions: today(data.now), onAdd: { showAdd = true },
                                     onShowAll: { shownSessions = .all })
             }
-            NudgesSection(hiddenModules: data.conflict == nil ? [] : ["class_work_tradeoff"])
-            if !isFirstDay { FeatureSuggestionCard() }
+            Group {
+                if let chiffre = data.chiffre { ChiffreDuJourCard(chiffre: chiffre) }
+                NudgesSection(hiddenModules: data.conflict == nil ? [] : ["class_work_tradeoff"])
+                if !isFirstDay { FeatureSuggestionCard() }
+            }
         }
     }
 
-    private func header(now: Date) -> some View {
+    /// La même, avec le brut quand la Paie est active. Vue une fois, l'Accueil ne la repropose plus.
+    private func open(_ retro: Retro, facts: AppFacts) {
+        let now: Date = Date()
+        let gross: String? = RetroMoney.gross(facts, interval: retro.interval, settings: settings, isPayActive: modules.isActive("pay"),
+                                              now: now, calendar: calendar)
+        shownRetro = RetroRules.make(retro.kind, interval: retro.interval, facts: facts, gross: gross, now: now, calendar: calendar) ?? retro
+        retroSeen = RetroSeen.adding(retro.id, to: retroSeen)
+    }
+
+    private var headerButtons: some View {
         HStack(spacing: Theme.Spacing.s) {
-            Text(AccueilRules.title(now, calendar: calendar))
-                .font(.system(.largeTitle, design: .rounded).weight(.bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: Theme.Spacing.s)
             Button {
                 showAdd = true
             } label: {

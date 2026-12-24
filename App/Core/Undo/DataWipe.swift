@@ -26,11 +26,11 @@ enum DataWipe {
         for info in snapshots.list() { try? snapshots.delete(fileName: info.fileName) }
     }
 
-    /// Pur : clés "plt.<module>.xxx" qui portent des données d'un module. Le verrouillage est gardé.
+    /// Pur : clés "plt.<module>.xxx" qui portent des données d'un module, et ton nom. Le verrouillage est gardé.
     static func keysToRemove(_ keys: [String]) -> [String] {
         let prefixes: [String] = ModuleRegistry.all
             .filter { $0.id != "biometric_lock" && $0.id != "privacy_shield" }
-            .map { "plt.\($0.id)." }
+            .map { "plt.\($0.id)." } + ["plt.profile.", FirstName.planningKey]
         return keys.filter { (key: String) -> Bool in prefixes.contains(where: { key.hasPrefix($0) }) }.sorted()
     }
 }
