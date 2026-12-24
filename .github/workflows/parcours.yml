@@ -11,8 +11,15 @@ concurrency:
   group: parcours-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # GitHub ne donne que 5 machines macOS à la fois : les jobs de la PR les prennent d'abord, la bêta n'attend pas le robot.
+  attente:
+    name: Attente
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 90
   robot:
     name: Robot ${{ matrix.part }}
+    needs: attente
     runs-on: macos-latest
     timeout-minutes: 120
     strategy:
