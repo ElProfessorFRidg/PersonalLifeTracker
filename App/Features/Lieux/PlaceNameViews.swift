@@ -11,6 +11,8 @@ struct PlaceNameChips: View {
     /// Noms des autres lieux.
     let existing: [String]
     var employer: String?
+    /// « Écrire un nom », là où il n'y a pas de champ à côté.
+    var onWrite: (() -> Void)?
     let onPick: (String) -> Void
 
     @AppStorage("plt.discovery.automaticMapsLookup") private var automaticMapsLookup: Bool = false
@@ -28,13 +30,16 @@ struct PlaceNameChips: View {
         let names: [String] = PlaceNamingRules.suggestions(type: type, current: current, address: address, venues: venues ?? [],
                                                            employer: employer, existing: existing)
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if !names.isEmpty || (canSearch && !isSearching) {
+            if !names.isEmpty || onWrite != nil || (canSearch && !isSearching) {
                 DOFlowLayout {
                     ForEach(names, id: \.self) { (name: String) in
                         DOPill(title: name) { onPick(name) }
                     }
                     if canSearch && !isSearching {
                         DOPill(title: didFail ? "Réessayer dans Plans" : "Chercher dans Plans") { Task { await search() } }
+                    }
+                    if let onWrite = onWrite {
+                        DOPill(title: "Écrire un nom", action: onWrite)
                     }
                 }
             }
@@ -91,10 +96,9 @@ struct PlaceNameCard: View {
             }
             PlaceNameChips(type: place.type, current: place.name, address: place.address, latitude: place.latitude, longitude: place.longitude,
                            existing: places.filter { $0.uid != place.uid }.map { $0.name },
-                           employer: PlaceEmployer.name(for: place.uid, contracts: contracts)) { (name: String) in
+                           employer: PlaceEmployer.name(for: place.uid, contracts: contracts), onWrite: { isWriting = true }) { (name: String) in
                 PlaceFixActions.rename(place, to: name, context: context, undo: undoCenter)
             }
-            Button("Écrire un nom") { isWriting = true }
         }
         .sheet(isPresented: $isWriting) { LieuRenommerView(place: place) }
     }

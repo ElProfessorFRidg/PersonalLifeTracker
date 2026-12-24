@@ -306,7 +306,10 @@ struct DiagnosticView: View {
         var parts: [String] = []
         let detail: String = event.detail.trimmingCharacters(in: .whitespacesAndNewlines)
         // Le titre le dit déjà : pas deux fois.
-        if !detail.isEmpty && !title.hasPrefix(detail) && detail != DiagnosticRules.alwaysGranted { parts.append(detail) }
+        if !detail.isEmpty && !title.hasPrefix(detail) && detail != DiagnosticRules.alwaysGranted {
+            // Le titre dit déjà « Lieux surveillés ».
+            parts.append(detail.replacingOccurrences(of: " lieux surveillés", with: ""))
+        }
         if let accuracy = DiagnosticRules.accuracyText(event.accuracyMeters) {
             parts.append("Précision \(accuracy)")
         }
