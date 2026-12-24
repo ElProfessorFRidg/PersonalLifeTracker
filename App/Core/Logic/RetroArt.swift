@@ -122,7 +122,8 @@ enum RetroArtMath {
             rose(w * 0.7, min(h * 0.4, b - r * 0.93), r,
                  [[0.74, 1, 24, -2, 0.16], [0.53, 0.79, 24, 1, -0.12], [0.35, 0.57, 16, 2, 0.16], [0.17, 0.38, 16, 1, -0.2], [0.05, 0.19, 8, 1, 0.25]])
         case .waves:
-            for _ in 0..<groups { shapes.append(RetroShape(t + H * 0.55, min(H * 0.42, u * 0.55), (390 / w) * 1.1, 0, 0, 0, 0, 1)) }
+            // Plus sage que dans l'original : au fil du mouvement, elle ne passe jamais derrière un texte.
+            for _ in 0..<groups { shapes.append(RetroShape(t + H * 0.5, min(H * 0.29, u * 0.55), (390 / w) * 1.1, 0, 0, 0, 0, 1)) }
         case .braids(let values):
             let list: [Double] = Array(values.prefix(groups))
             let top: Double = max(list.max() ?? 1, 0.000001)

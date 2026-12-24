@@ -69,6 +69,29 @@ final class RetroArtTests: XCTestCase {
         }
     }
 
+    /// Les vagues et les courbes bougent sans arrêt : pendant deux minutes, elles restent entre les textes (200 et 600).
+    func testMovingLinesNeverReachTheText() {
+        for art in [RetroArt.waves, .calm] {
+            let p: RetroPlate = plate(art)
+            var top: Float = 600
+            var bottom: Float = 200
+            for second in stride(from: Float(0), through: 120, by: 1.5) {
+                for group in 0..<RetroArtMath.groups {
+                    for step in 0...40 {
+                        for u in [Float(0), 0.97] {
+                            let y: Float = RetroArtMath.point(p, group: group, u: u, t: Float(step) / 40, time: second, width: 390).y
+                            top = min(top, y)
+                            bottom = max(bottom, y)
+                        }
+                    }
+                }
+            }
+            XCTAssertGreaterThan(top, 190, "\(art)")
+            XCTAssertLessThan(bottom, 610, "\(art)")
+            XCTAssertGreaterThan(bottom - top, 150, "\(art) : trop plat")
+        }
+    }
+
     func testBraidsFollowTheirShare() {
         let p: RetroPlate = plate(.braids([40, 20]))
         XCTAssertEqual(p.shapes[1].a.z / p.shapes[0].a.z, 0.5, accuracy: 0.01)
