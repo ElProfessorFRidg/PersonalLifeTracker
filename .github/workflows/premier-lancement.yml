@@ -44,7 +44,7 @@ jobs:
           BOOT=$!
           STATUS=0
           xcodebuild build-for-testing -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
-            COMPILER_INDEX_STORE_ENABLE=NO > build/lancement.log 2>&1 || STATUS=$?
+            COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=wholemodule GCC_GENERATE_DEBUGGING_SYMBOLS=NO > build/lancement.log 2>&1 || STATUS=$?
           wait $BOOT || true
           xcrun simctl location "$UDID" set 48.8566,2.3522
           # Une app figée occupe tout un cœur : on note alors ce qu'elle fait.

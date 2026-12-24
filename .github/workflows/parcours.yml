@@ -41,7 +41,7 @@ jobs:
           rm -rf /tmp/parcours; mkdir -p /tmp/parcours build
           STATUS=0
           xcodebuild build-for-testing -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
-            COMPILER_INDEX_STORE_ENABLE=NO > build/robot.log 2>&1 || STATUS=$?
+            COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=wholemodule GCC_GENERATE_DEBUGGING_SYMBOLS=NO > build/robot.log 2>&1 || STATUS=$?
           # Un simulateur qui vient de démarrer rate des captures : on attend qu'il se calme.
           wait $BOOT || true
           sleep 60

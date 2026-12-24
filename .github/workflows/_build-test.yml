@@ -48,10 +48,11 @@ jobs:
           xcrun simctl boot "$UDID" > /dev/null 2>&1 || true
           mkdir -p build
           STATUS=0
+          # Module entier d'un bloc : sur une machine vierge, bien plus rapide que fichier par fichier.
           xcodebuild test -project PersonalLifeTracker.xcodeproj -scheme PersonalLifeTracker \
             -destination "id=$UDID" -resultBundlePath build/tests.xcresult \
             -IDEBuildingContinueBuildingAfterErrors=YES ${{ matrix.selection }} \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > build/xcodebuild.log 2>&1 || STATUS=$?
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=wholemodule GCC_GENERATE_DEBUGGING_SYMBOLS=NO > build/xcodebuild.log 2>&1 || STATUS=$?
           echo "=== erreurs ==="
           grep -E "error: |: fatal|Fatal error" build/xcodebuild.log | sort -u | head -150 || true
           echo "=== fin du journal ==="
