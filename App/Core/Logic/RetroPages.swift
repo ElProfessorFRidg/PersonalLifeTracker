@@ -48,7 +48,7 @@ struct RetroPage: Identifiable, Equatable {
     /// Tout ce que la page dit, sans les marques de gras.
     var spoken: String {
         let lines: [String] = rows.map { [$0.title, $0.detail, $0.value].filter { !$0.isEmpty }.joined(separator: ", ") }
-        return ([kicker] + [big.joined(separator: " "), title] + lines + [unit, text.replacingOccurrences(of: "**", with: "")])
+        return ([kicker] + [big.joined(separator: " "), title] + lines + [text.replacingOccurrences(of: "**", with: "").trimmingCharacters(in: CharacterSet(charactersIn: ".")), unit])
             .filter { !$0.isEmpty }.joined(separator: ". ")
     }
 }
@@ -329,7 +329,7 @@ enum RetroPages {
         guard let hour = candidates.max(by: { hours.minutes[$0] != hours.minutes[$1] ? hours.minutes[$0] < hours.minutes[$1] : $0 > $1 }) else { return nil }
         let what: String = f.isWork ? "de taf" : "de cours"
         let share: Int = Int((Double(top) * 100 / Double(days)).rounded())
-        let text: String = top == days ? "Tous tes jours \(what) passent par\u{00A0}là." : "**\(DonneesText.glued("\(share) %"))** de tes jours \(what) passent par\u{00A0}là."
+        let text: String = top == days ? "Tous tes jours \(what) y\u{00A0}passent." : "**\(DonneesText.glued("\(share) %"))** de tes jours \(what) y\u{00A0}passent."
         return RetroPage(id: "heure", look: .hour, art: .dial(f.main, hours.minutes.map { Double($0) }, peak: hour), title: "\(DonneesText.glued("\(hour) h")), ton heure de pointe",
                          text: text)
     }

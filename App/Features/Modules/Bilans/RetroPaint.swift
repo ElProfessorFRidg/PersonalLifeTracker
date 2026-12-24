@@ -256,9 +256,14 @@ enum RetroPaint {
         let center: CGAffineTransform = CGAffineTransform(translationX: box.x + box.width / 2, y: box.y + box.height * 0.63).rotated(by: angle)
         brush.fill(rounded(0, 0, width / 2, height / 2, corner: width * 0.05).applying(center), RetroLook.jar.ink, alpha)
         let big: Double = Double(RetroType.fitted(jar.value, width: width * 0.86, maximum: width * 0.27))
-        let small: Double = Double(RetroType.fitted(jar.caption, width: width * 0.86, maximum: width * 0.078))
-        brush.write(jar.value, at: CGPoint(x: 0, y: -height * 0.1).applying(center), size: big, isStrong: true, isLeading: false, RetroLook.jar.background, alpha, angle: angle)
-        brush.write(jar.caption, at: CGPoint(x: 0, y: height * 0.28).applying(center), size: small, isStrong: false, isLeading: false, RetroLook.jar.background, alpha,
-                    angle: angle)
+        // « de taf et de cours, décembre 2026 » se lit mieux sur deux lignes.
+        let lines: [String] = jar.caption.components(separatedBy: ", ")
+        let small: Double = lines.map { Double(RetroType.fitted($0, width: width * 0.86, maximum: width * 0.078)) }.min() ?? 0
+        let lift: Double = lines.count > 1 ? 0.16 : 0.1
+        brush.write(jar.value, at: CGPoint(x: 0, y: -height * lift).applying(center), size: big, isStrong: true, isLeading: false, RetroLook.jar.background, alpha, angle: angle)
+        for (i, line) in lines.enumerated() {
+            let y: Double = height * (lines.count > 1 ? 0.19 + 0.17 * Double(i) : 0.28)
+            brush.write(line, at: CGPoint(x: 0, y: y).applying(center), size: small, isStrong: false, isLeading: false, RetroLook.jar.background, alpha, angle: angle)
+        }
     }
 }

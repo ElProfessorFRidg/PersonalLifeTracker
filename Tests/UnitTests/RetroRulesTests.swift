@@ -171,7 +171,7 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertEqual(big(retro, "duo"), "2 fois")
         XCTAssertEqual(page(retro, "duo")?.art, .pairs(2))
         XCTAssertEqual(title(retro, "heure"), "14 h, ton heure de pointe")
-        XCTAssertEqual(text(retro, "heure"), "Tous tes jours de taf passent par là.")
+        XCTAssertEqual(text(retro, "heure"), "Tous tes jours de taf y passent.")
         XCTAssertEqual(title(retro, "record"), "8 h en un seul jour")
         XCTAssertEqual(rows(retro, "record"), ["Lycée | 08:00 à 12:00 | 4 h", "Épicerie | 14:00 à 18:00 | 4 h"])
         XCTAssertEqual(page(retro, "record")?.art, .tower([RetroStack(.education, 4), RetroStack(.work, 4)]))

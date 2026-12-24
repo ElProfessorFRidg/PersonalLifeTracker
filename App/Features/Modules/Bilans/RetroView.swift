@@ -352,6 +352,7 @@ private struct RetroSheet: View {
     private var ink: Color { return Color(hex: page.look.ink) }
     private var paper: Color { return Color(hex: page.look.background) }
     private var isLarge: Bool { return typeSize.isAccessibilitySize }
+    private var isCounting: Bool { return page.minutes != nil }
 
     /// Le texte en haut, les pièces en dessous.
     var body: some View {
@@ -402,7 +403,7 @@ private struct RetroSheet: View {
         if !page.big.isEmpty {
             let ceiling: CGFloat = index == 0 ? 150 : 104
             let maximum: CGFloat = ceiling * min(1, scale)
-            let size: CGFloat = page.big.map { RetroType.fitted(tabular($0), width: width * 0.98, maximum: maximum) }.min() ?? maximum
+            let size: CGFloat = page.big.map { RetroType.fitted(isCounting ? tabular($0) : $0, width: width * 0.98, maximum: maximum) }.min() ?? maximum
             VStack(alignment: .leading, spacing: -size * 0.2) {
                 ForEach(Array(page.big.enumerated()), id: \.offset) { (i: Int, line: String) in
                     Group {
@@ -413,7 +414,7 @@ private struct RetroSheet: View {
                             Text(line)
                         }
                     }
-                    .font(.system(size: size, weight: .black, design: .rounded).monospacedDigit())
+                    .font(isCounting ? .system(size: size, weight: .black, design: .rounded).monospacedDigit() : .system(size: size, weight: .black, design: .rounded))
                     .lineLimit(1)
                     .fixedSize()
                     .modifier(reveal(0.1 + Double(i) * 0.08))
@@ -441,19 +442,21 @@ private struct RetroSheet: View {
 
     @ViewBuilder
     private var words: some View {
-        if !page.unit.isEmpty {
-            Text(page.unit)
-                .font(.system(.subheadline, design: .rounded, weight: .bold))
-                .opacity(0.85)
-                .modifier(reveal(0.4))
-                .allowsHitTesting(false)
-        }
         if !page.text.isEmpty {
             let options: AttributedString.MarkdownParsingOptions = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
             Text((try? AttributedString(markdown: page.text, options: options)) ?? AttributedString(page.text))
                 .font(.system(.title3, design: .rounded, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, page.title.isEmpty ? 0 : Theme.Spacing.xs)
                 .modifier(reveal(0.4))
+                .allowsHitTesting(false)
+        }
+        if !page.unit.isEmpty {
+            Text(page.unit)
+                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .opacity(0.85)
+                .padding(.top, Theme.Spacing.xs)
+                .modifier(reveal(0.5))
                 .allowsHitTesting(false)
         }
     }
