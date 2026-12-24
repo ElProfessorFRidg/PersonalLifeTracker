@@ -188,13 +188,54 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Fonctions comme au premier jour : celles qui sonnent sont coupées et montrent leur interrupteur.
+    private var defaultModules: ModuleStore {
+        return ModuleStore(defaults: UserDefaults(suiteName: "PLTScreenshots.\(UUID().uuidString)") ?? UserDefaults.standard)
+    }
+
+    /// Une semaine sur deux : lundi 9 à 13 h et mercredi 14 à 18 h, puis mardi 17 à 21 h et samedi 8 à 13 h. La semaine prochaine est vide.
+    private func addAlternatingWeeks(_ h: ScreenSnapshotSeedHandles) {
+        guard let context = h.tafPlace.modelContext else { return }
+        let known: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
+        // Le contenu peut être construit deux fois : le planning n'est remplacé qu'une fois.
+        if known.contains(where: { $0.note == "rythme" }) { return }
+        for shift in known { context.delete(shift) }
+        for leave in (try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? [] { context.delete(leave) }
+        for session in (try? context.fetch(FetchDescriptor<WorkSession>())) ?? [] { context.delete(session) }
+        let calendar: Calendar = PlanningSupport.calendar
+        let week: Date = PlanningRules.weekStart(for: Date(), calendar: calendar)
+        for back in 0..<5 {
+            let monday: Date = PlanningRules.shiftWeek(week, by: -back, calendar: calendar)
+            let slots: [(day: Int, from: Int, to: Int)] = back % 2 == 0 ? [(0, 9, 13), (2, 14, 18)] : [(1, 17, 21), (5, 8, 13)]
+            for slot in slots {
+                guard let day = calendar.date(byAdding: .day, value: slot.day, to: monday),
+                      let start = calendar.date(bySettingHour: slot.from, minute: 0, second: 0, of: day),
+                      let end = calendar.date(bySettingHour: slot.to, minute: 0, second: 0, of: day) else { continue }
+                let shift: PlannedShift = PlannedShift(start: start, end: end, activity: .work, placeUID: h.tafPlace.uid)
+                shift.note = "rythme"
+                context.insert(shift)
+            }
+        }
+        try? context.save()
+    }
+
+    /// Semaine prochaine vide : elle se remplit en semaine B, seule ou avec les suivantes.
+    func test09PlanningSemaineVide() {
+        let results: [ShotResult] = shoot("09g-planning-semaine-vide", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            addAlternatingWeeks(h)
+            return AnyView(PlanningView())
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
     /// Un créneau à venir : le réveil et l'heure de départ sont là, sans passer par Outils.
     func test09PlanningCreneauAVenir() {
         let results: [ShotResult] = shoot("09f-planning-creneau-a-venir", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
             guard let shift = addPlanningHistory(h) else { return AnyView(EmptyView()) }
             let prep: ShiftPrep = ShiftPrep(wake: shift.start.addingTimeInterval(-5400), departure: shift.start.addingTimeInterval(-1500))
             return AnyView(PlanningShiftSheet(shift: shift, seen: nil, isWaiting: false, clash: nil, moves: [], prep: prep, apply: { _ in },
-                                              open: { _ in }, swap: nil, refresh: {}))
+                                              open: { _ in }, swap: nil, refresh: {}).environment(defaultModules))
         }
         XCTAssertEqual(results.count, 2)
         assertRendered(results)

@@ -180,8 +180,10 @@ private struct PlanningScreen: View {
 
     // MARK: À partir de maintenant
 
+    /// Rien pendant une session de taf : la carte parle de maintenant, pas du créneau d'après.
     private var nextPrep: ShiftPrep {
-        guard let next = PlanningHorizon.next(in: data.weeks, now: data.now), let id = next.shiftID,
+        let isWorking: Bool = data.weeks.lazy.flatMap { $0.lines }.contains(where: { $0.state == .running && $0.activity == .work })
+        guard !isWorking, let next = PlanningHorizon.next(in: data.weeks, now: data.now), let id = next.shiftID,
               next.start.timeIntervalSince(data.now) < 24 * 3600 else { return ShiftPrep() }
         return ShiftPrep.of(id, facts: data.facts, now: data.now, calendar: calendar)
     }
