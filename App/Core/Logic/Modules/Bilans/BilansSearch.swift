@@ -161,12 +161,13 @@ struct BLMemo: Identifiable, Codable, Equatable {
 }
 
 enum BilansMemos {
-    static func live(_ memos: [BLMemo], placeID: UUID?, now: Date, calendar: Calendar) -> [BLMemo] {
+    /// Ni vus, ni passés de date.
+    static func open(_ memos: [BLMemo], now: Date, calendar: Calendar) -> [BLMemo] {
         let today: Date = calendar.startOfDay(for: now)
-        return memos.filter { (m: BLMemo) -> Bool in
-            if m.archived || m.placeID != placeID { return false }
-            guard let expiry = m.expiry else { return true }
-            return calendar.startOfDay(for: expiry) >= today
-        }
+        return memos.filter { (m: BLMemo) -> Bool in !m.archived && (m.expiry.map { calendar.startOfDay(for: $0) >= today } ?? true) }
+    }
+
+    static func live(_ memos: [BLMemo], placeID: UUID?, now: Date, calendar: Calendar) -> [BLMemo] {
+        return open(memos, now: now, calendar: calendar).filter { $0.placeID == placeID }
     }
 }

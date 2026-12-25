@@ -110,6 +110,7 @@ final class BilansModulesTests: XCTestCase {
         let memos = [BLMemo(placeID: place, text: "a", expiry: day(16, 0)),
                      BLMemo(placeID: place, text: "b", expiry: day(15, 0)),
                      BLMemo(placeID: place, text: "c", archived: true)]
+        XCTAssertEqual(BilansMemos.open(memos, now: day(16, 18), calendar: cal).map { $0.text }, ["a"])
         XCTAssertEqual(BilansMemos.live(memos, placeID: place, now: day(16, 18), calendar: cal).map { $0.text }, ["a"])
     }
 }

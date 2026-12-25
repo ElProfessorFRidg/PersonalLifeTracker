@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct BLMemosView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var memos: [BLMemo] = []
     @State private var placeID: UUID? = nil
     @State private var text: String = ""
@@ -25,7 +27,7 @@ struct BLMemosView: View {
         PLTScreen(title: "Mémos de lieu") {
             FactsReader { facts in
                 VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    list(facts)
+                    wall(facts)
                     form(facts)
                 }
             }
@@ -35,39 +37,33 @@ struct BLMemosView: View {
     }
 
     @ViewBuilder
-    private func list(_ facts: AppFacts) -> some View {
-        let active: [BLMemo] = memos.filter { !$0.archived && (only == nil || $0.placeID == only) }
+    private func wall(_ facts: AppFacts) -> some View {
         let here: UUID? = facts.running?.placeID
-        let sorted: [BLMemo] = active.sorted { ($0.placeID == here ? 0 : 1) < ($1.placeID == here ? 0 : 1) }
-        if active.isEmpty {
-            CTEmpty(symbol: ModuleIcons.symbol(for: "place_memos"), title: "Aucun mémo")
+        let open: [BLMemo] = BilansMemos.open(memos, now: Date(), calendar: Calendar.current).filter { only == nil || $0.placeID == only }
+        let sorted: [BLMemo] = open.filter { $0.placeID == here } + open.filter { $0.placeID != here }
+        if sorted.isEmpty {
+            MemoBlank()
         } else {
-            PLTListGroup {
-                ForEach(sorted) { memo in
-                    row(memo, facts: facts, isHere: memo.placeID == here, isLast: memo.id == sorted.last?.id)
-                }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 150), spacing: Theme.Spacing.m, alignment: .top)], spacing: Theme.Spacing.l) {
+                ForEach(sorted) { (memo: BLMemo) in note(memo, facts: facts, isHere: here != nil && memo.placeID == here) }
             }
+            .padding(.vertical, Theme.Spacing.s)
         }
     }
 
-    /// Le texte reste caché tant qu'on ne touche pas la ligne.
-    private func row(_ memo: BLMemo, facts: AppFacts, isHere: Bool, isLast: Bool) -> some View {
+    private func note(_ memo: BLMemo, facts: AppFacts, isHere: Bool) -> some View {
         let isShown: Bool = revealed.contains(memo.id)
-        let name: String = facts.place(memo.placeID)?.name ?? "Lieu supprimé"
-        return HStack(spacing: 0) {
-            PLTRow(title: isHere ? "\(name), tu y es" : name, subtitle: isShown ? memo.text : "••••••",
-                   value: isShown ? "Masquer" : "Afficher", showsSeparator: !isLast) {
-                if isShown { revealed.remove(memo.id) } else { revealed.insert(memo.id) }
-            }
-            .accessibilityLabel(isShown ? "\(name), \(memo.text), masquer" : "\(name), mémo caché, afficher")
-            if isShown && memo.once {
-                Button { archive(memo.id) } label: {
-                    Image(systemName: "checkmark").frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Vu, archiver ce mémo")
-            }
-            CTDeleteButton(what: "ce mémo") { remove(memo.id) }
+        return MemoNote(memo: memo, place: facts.place(memo.placeID)?.name ?? "Lieu supprimé", isHere: isHere, isShown: isShown,
+                        until: memo.expiry.map { "Jusqu'au \(DonneesText.dayTitle($0, calendar: Calendar.current).lowercased())" }) {
+            if isShown { revealed.remove(memo.id) } else { revealed.insert(memo.id) }
+        } done: {
+            archive(memo)
         }
+        .contextMenu {
+            Button("Supprimer", systemImage: "trash", role: .destructive) { remove(memo) }
+        }
+        .accessibilityAction(named: "Supprimer") { remove(memo) }
+        .transition(.asymmetric(insertion: .offset(y: -30).combined(with: .opacity), removal: .offset(x: 40, y: 260).combined(with: .opacity)))
     }
 
     @ViewBuilder
@@ -104,20 +100,33 @@ struct BLMemosView: View {
 
     private func add(_ chosen: UUID?) {
         guard let place = chosen else { return }
-        memos.append(BLMemo(placeID: place, text: text, once: once, expiry: hasExpiry ? expiry : nil))
-        BLMemosView.store.save(memos)
+        let memo: BLMemo = BLMemo(placeID: place, text: text, once: once, expiry: hasExpiry ? expiry : nil)
+        // Il arrive ouvert : tu viens de l'écrire.
+        revealed.insert(memo.id)
+        change { $0.append(memo) }
         text = ""
         isAdding = false
     }
 
-    private func archive(_ id: UUID) {
-        guard let i = memos.firstIndex(where: { $0.id == id }) else { return }
-        memos[i].archived = true
+    private func change(_ edit: (inout [BLMemo]) -> Void) {
+        withAnimation(.snappy) { edit(&memos) }
         BLMemosView.store.save(memos)
     }
 
-    private func remove(_ id: UUID) {
-        memos.removeAll { $0.id == id }
-        BLMemosView.store.save(memos)
+    private func archive(_ memo: BLMemo) {
+        change { (all: inout [BLMemo]) in
+            for i in all.indices where all[i].id == memo.id { all[i].archived = true }
+        }
+        undoCenter?.register(message: "Mémo enlevé") {
+            change { (all: inout [BLMemo]) in
+                for i in all.indices where all[i].id == memo.id { all[i].archived = false }
+            }
+        }
+    }
+
+    private func remove(_ memo: BLMemo) {
+        guard let index = memos.firstIndex(where: { $0.id == memo.id }) else { return }
+        change { $0.remove(at: index) }
+        undoCenter?.register(message: "Mémo supprimé") { change { $0.insert(memo, at: min(index, $0.count)) } }
     }
 }

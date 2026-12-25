@@ -721,6 +721,33 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + empty)
     }
 
+    func test74PostItEtPique() {
+        let id: UUID = UUID()
+        func note(_ text: String, _ byte: UInt8, isShown: Bool, once: Bool = false, isHere: Bool = false) -> MemoNote {
+            let memo: BLMemo = BLMemo(id: UUID(uuid: (byte, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)), placeID: id, text: text, once: once)
+            return MemoNote(memo: memo, place: "Supérette du Canal", isHere: isHere, isShown: isShown, until: once ? nil : "Jusqu'au 3 janvier", toggle: {}, done: {})
+        }
+        func paper(_ title: String, _ amount: String, _ isOwed: Bool) -> ExpenseSpike.Paper { return ExpenseSpike.Paper(id: title + amount, title: title, amount: amount, isOwed: isOwed) }
+        let papers: [ExpenseSpike.Paper] = [paper("Transport", "2,15 €", false), paper("Repas", "9,80 €", false), paper("Tenue", "34,90 €", true),
+                                            paper("Repas", "11,20 €", false), paper("Parking", "3,00 €", true)]
+        let page: [ShotResult] = shoot("74-postit-pique", height: 1000, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 24) {
+                HStack(alignment: .top, spacing: 16) {
+                    note("", 0, isShown: false, isHere: true)
+                    note("Casier 14, code derrière la porte", 1, isShown: true, once: true)
+                }
+                HStack(alignment: .top, spacing: 16) {
+                    note("Entrée du personnel côté quai", 2, isShown: true)
+                    note("", 3, isShown: false)
+                }
+                MemoBlank()
+                ExpenseSpike(papers: papers)
+            }.padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test71RouteEtSac() {
         let page: [ShotResult] = shoot("71-route-sac", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView { VStack(spacing: 24) {

@@ -248,6 +248,7 @@ private struct ArgentExpensesBody: View {
         FonctionPage(title: "Frais", hero: {
             ReponseHero(label: "À ta charge ce mois-ci", value: list.isEmpty ? "Aucun frais" : money.text(own),
                         note: list.isEmpty ? nil : netNote(own))
+            if !list.isEmpty { ExpenseSpike(papers: papers(list)) }
         }, content: {
             addCard
             if data.expenses.isEmpty && !isAdding {
@@ -261,6 +262,12 @@ private struct ArgentExpensesBody: View {
             if !data.expenses.isEmpty { entries }
             export
         })
+    }
+
+    private func papers(_ list: [ArgentExpense]) -> [ExpenseSpike.Paper] {
+        return list.sorted { $0.date < $1.date }.map { (e: ArgentExpense) -> ExpenseSpike.Paper in
+            ExpenseSpike.Paper(id: e.id, title: e.category, amount: money.text(e.cents), isOwed: e.reimbursable && e.reimbursedCents < e.cents)
+        }
     }
 
     /// Ce qu'on te doit, avec le plus ancien, soldé d'un toucher.
@@ -384,7 +391,7 @@ private struct ArgentExpensesBody: View {
                             isPresented: Binding<Bool>(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
                             titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) {
-                data.expenses.removeAll { $0.id == toDelete?.id }
+                withAnimation(.snappy) { data.expenses.removeAll { $0.id == toDelete?.id } }
                 toDelete = nil
                 save()
             }
@@ -433,7 +440,8 @@ private struct ArgentExpensesBody: View {
             data.expenses[i].reimbursable = reimbursable
             data.expenses[i].reimbursedCents = reimbursable ? min(cents, data.expenses[i].reimbursedCents) : 0
         } else {
-            data.expenses.append(ArgentExpense(date: date, cents: cents, category: category, reimbursable: reimbursable))
+            let fresh: ArgentExpense = ArgentExpense(date: date, cents: cents, category: category, reimbursable: reimbursable)
+            withAnimation(.snappy) { data.expenses.append(fresh) }
         }
         isAdding = false
         save()
