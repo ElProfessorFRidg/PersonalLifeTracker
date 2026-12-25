@@ -169,4 +169,12 @@ final class SmartPicksTests: XCTestCase {
         let filled: [SmartPick] = SmartPicks.list(spot: .study, facts: data, nudges: [], context: SmartContext(active: ["school_timetable"]), now: at(14, 10), calendar: cal)
         XCTAssertNil(pick("school_timetable", filled))
     }
+
+    func testGoingHomeRightAfterTheLastSession() {
+        let data: AppFacts = facts(sessions: [worked(18, 14, 18)])
+        XCTAssertEqual(pick("going_home", picks(data, at: at(18, 18, 10)))?.reason, "Fini à 18:00")
+        XCTAssertNil(pick("going_home", picks(data, at: at(18, 19))), "trop tard")
+        let busy: AppFacts = facts(sessions: [worked(18, 14, 18)], shifts: [ShiftFact(start: at(18, 18, 30), end: at(18, 21), placeID: market.id)])
+        XCTAssertNil(pick("going_home", picks(busy, at: at(18, 18, 10))), "un autre créneau suit")
+    }
 }

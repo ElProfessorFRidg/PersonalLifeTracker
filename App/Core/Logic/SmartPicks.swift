@@ -138,7 +138,7 @@ struct SmartMoment {
     }
 
     func picks(exam: Date?) -> [SmartPick] {
-        let found: [SmartPick?] = [late, overrun, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, holiday, revision(exam),
+        let found: [SmartPick?] = [late, overrun, goingHome, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, holiday, revision(exam),
                                    busyDay, replay, balance, twoPlaces]
         return found.compactMap { $0 }
     }
@@ -162,6 +162,15 @@ struct SmartMoment {
         if minutes < 10 { return nil }
         return SmartPick("extra_time", key: last.id.uuidString, title: "\(minutes) min en plus", reason: "Fini à \(clock(end)), prévu \(clock(shift.end))",
                          score: 72, tone: .work)
+    }
+
+    /// Tu viens de finir, et rien d'autre n'est prévu dans l'heure : le message est prêt.
+    private var goingHome: SmartPick? {
+        guard facts.running == nil, let last = facts.sessions.last(where: { $0.end != nil }), let end = last.end,
+              last.activity == .work || last.activity == .education, facts.place(last.placeID)?.type != .domicile,
+              now >= end, now.timeIntervalSince(end) < 40 * 60,
+              !facts.shifts.contains(where: { $0.start > end && $0.start < end.addingTimeInterval(3600) }) else { return nil }
+        return SmartPick("going_home", key: last.id.uuidString, title: "Dis que tu rentres", reason: "Fini à \(clock(end))", score: 71)
     }
 
     /// Une longue journée finie se rejoue.
