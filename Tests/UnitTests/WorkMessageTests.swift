@@ -91,4 +91,33 @@ final class WorkMessageTests: XCTestCase {
         WorkMessageAsk.save("inconnu", defaults: defaults)
         XCTAssertNil(WorkMessageAsk.take(defaults: defaults))
     }
+
+    func testInternshipMessageNamesTheMinimum() {
+        var facts: WorkMessageFacts = known([], now: at(17, 9))
+        facts.internCents = 450
+        XCTAssertTrue(text(.internship, facts, formal: true, now: at(17, 9)).replacingOccurrences(of: "\u{00A0}", with: " ").contains("obligatoire, au moins 4,50 € de l'heure."))
+    }
+
+    /// Exemple de service-public F16734 : 147 h, 140 h et 154 h en 2026, 1 984,50 € en tout.
+    func testInternPayFollowsTheOfficialExample() {
+        var stage: ContractFact = ContractFact(kind: .stage, start: makeDate(cal, 2026, 1, 1, 0, 0), end: makeDate(cal, 2026, 3, 31, 0, 0), weeklyHours: 35)
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [stage]
+        for (month, days) in [(1, 21), (2, 20), (3, 22)] {
+            facts.sessions += (1...days).map { SessionFact(start: makeDate(cal, 2026, month, $0, 9, 0), end: makeDate(cal, 2026, month, $0, 16, 0)) }
+        }
+        let now: Date = makeDate(cal, 2026, 3, 31, 18, 0)
+        let pay: InternPay = InternPay.of(stage, facts: facts, now: now, calendar: cal)
+        XCTAssertEqual([pay.doneMinutes, pay.doneCents, pay.monthCents], [441 * 60, 198_450, 69_300])
+        XCTAssertTrue(pay.isDue)
+        // Deux mois pile : rien d'obligatoire. Un jour de plus : si.
+        facts.sessions = []
+        stage.end = makeDate(cal, 2026, 2, 28, 0, 0)
+        XCTAssertFalse(InternPay.of(stage, facts: facts, now: now, calendar: cal).isDue)
+        stage.end = makeDate(cal, 2026, 3, 1, 0, 0)
+        XCTAssertTrue(InternPay.of(stage, facts: facts, now: now, calendar: cal).isDue)
+        XCTAssertEqual([2025, 2026, 2027].map { InternPay.rateCents(on: makeDate(cal, $0, 6, 1, 0, 0), calendar: cal) }, [435, 450, 450])
+        facts.contracts = [ContractFact(kind: .apprentissage, start: makeDate(cal, 2026, 1, 1, 0, 0))]
+        XCTAssertNil(InternPay.current(facts, now: now, calendar: cal))
+    }
 }

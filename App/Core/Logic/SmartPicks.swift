@@ -493,6 +493,9 @@ struct SmartMoment {
         let month: DateInterval = FactPeriods.month(now, calendar: calendar)
         let towers: Int = Set(done.filter { $0.start >= month.start && $0.start < month.end }.map { calendar.startOfDay(for: $0.start) }).count
         if towers >= 5 { pool.append(SmartPick("heatmap", key: "neuf", title: "Ta ville du mois", reason: "\(towers) immeubles", score: 20)) }
+        if let stage = InternPay.current(facts, now: now, calendar: calendar), InternPay.of(stage, facts: facts, now: now, calendar: calendar).isDue {
+            pool = [SmartPick("internship_log", key: "neuf", title: "Ton stage doit être payé", reason: "Plus de deux mois", score: 30)]
+        }
         if weeks >= 4 { pool.append(SmartPick("regularity", key: "neuf", title: "Es-tu régulier ?", reason: "\(weeks) semaines comparées", score: 20)) }
         if weeks >= 6 { pool.append(SmartPick("pattern_detection", key: "neuf", title: "Tes habitudes de planning", reason: "Sur \(weeks) semaines", score: 20)) }
         if weeks >= 8 { pool.append(SmartPick("self_compare", key: "neuf", title: "Toi, avant et maintenant", reason: "Depuis \(DonneesText.months[calendar.component(.month, from: first.start) - 1])", score: 20)) }

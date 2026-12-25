@@ -216,7 +216,9 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(PensionQuarters.of(grossCents: 900_000, year: 2026), PensionQuarters(validated: 4, missingCents: nil, quarterCents: 180_300))
         XCTAssertEqual(PensionQuarters.of(grossCents: 0, year: 2025)?.quarterCents, 178_200)
         XCTAssertNil(PensionQuarters.of(grossCents: 500_000, year: 2030))
-        XCTAssertEqual(PensionQuarters.of(grossCents: 0, year: 2027)?.isProvisional, true)
+        XCTAssertEqual(PensionQuarters.of(grossCents: 0, year: 2027)?.quarterCents, 187_650)
+        XCTAssertEqual(PensionQuarters.of(grossCents: 0, year: 2027)?.isProvisional, false)
+        XCTAssertNil(PensionQuarters.of(grossCents: 0, year: 2028))
     }
 
     // MARK: prévision, primes, simulateur, direct

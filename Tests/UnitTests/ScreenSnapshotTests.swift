@@ -720,6 +720,22 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// Un stage long doit être payé, un court avance vers ses 308 heures.
+    func test84StagePaye() {
+        let long: InternPay = InternPay(doneMinutes: 12_600, totalMinutes: 27_000, doneCents: 94_500, monthCents: 63_000, rateCents: 450, isDue: true)
+        let short: InternPay = InternPay(doneMinutes: 6_300, totalMinutes: 12_600, doneCents: 47_250, monthCents: 47_250, rateCents: 450, isDue: false)
+        let page: [ShotResult] = shoot("84-stage-paye", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    InternPayCard(pay: long, contractID: UUID())
+                    InternPayCard(pay: short, contractID: UUID())
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     /// Dix minutes se voient autant qu'il faut, et une très longue rallonge laisse voir le créneau prévu.
     func testOverrunShareStaysReadable() {
         XCTAssertEqual(OverrunBar.share(planned: 480, extra: 10), 0.17, accuracy: 0.001)

@@ -7,6 +7,8 @@
 - Paie : une carte « On te doit » réunit les heures pas payées, les frais avancés et la part de l'abonnement. Chaque ligne ouvre de quoi la réclamer. Rien à réclamer, pas de carte.
 - « Coût du trajet » : avec un abonnement de transport, l'app calcule la part que ton employeur doit payer (la moitié, au prorata sous un mi-temps) et prépare le message pour la demander. Avant, elle proposait la moitié à tout le monde : c'était faux pour un petit contrat.
 - « Message au taf » : deux sujets de plus, « Transport » et « Un acompte », avec tes chiffres dedans.
+- « Stage ou alternance » : au-delà de deux mois ou 308 heures, ton stage doit être payé. L'app montre combien, et écrit le message pour le demander.
+- « Avant de signer » : une convention de stage n'est plus comparée au SMIC.
 - « Ta ville du mois » : « Rejouer » reconstruit le mois jour après jour, avec les heures qui s'additionnent.
 - Nouveau widget « Ta ville du mois », en trois tailles. Le ciel suit l'heure : bleu, coucher de soleil, étoiles.
 - « Assistant du jour » : un taf prévu sans rien de noté se règle sur place, « Fait », « Autres heures » ou « J'y étais pas ». Une réponse déjà donnée sur l'Accueil n'est plus redemandée.

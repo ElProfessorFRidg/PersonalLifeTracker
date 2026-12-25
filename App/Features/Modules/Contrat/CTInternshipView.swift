@@ -31,6 +31,7 @@ struct CTInternshipView: View {
     private func page(_ facts: AppFacts) -> some View {
         let week: DateInterval = FactPeriods.week(Date(), calendar: Calendar.current, offset: weekOffset)
         let minutes: [Date: Int] = minutesByDay(facts, week: week)
+        let contract: ContractFact? = InternPay.current(facts, now: Date(), calendar: Calendar.current)
         let inWeek: [CTInternDay] = days.filter { $0.date >= week.start && $0.date < week.end }
         return PLTHeroScreen(title: "Stage ou alternance") {
             ReponseHero(label: weekOffset == 0 ? "Cette semaine" : "Semaine dernière",
@@ -42,6 +43,9 @@ struct CTInternshipView: View {
             .pickerStyle(.segmented)
         } content: {
             InternNotebook(lines: lines(week: week, minutes: minutes), write: { open($0) }, stamp: { stamp($0) }, erase: { delete($0) })
+            if let stage = contract {
+                InternPayCard(pay: InternPay.of(stage, facts: facts, now: Date(), calendar: Calendar.current), contractID: stage.id)
+            }
             if !inWeek.isEmpty || !minutes.isEmpty {
                 ShareLink("Partager la fiche à signer",
                           item: ContratDocs.internSheet(days, minutesByDay: minutes, week: week, calendar: Calendar.current))

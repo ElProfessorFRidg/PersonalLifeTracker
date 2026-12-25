@@ -53,7 +53,7 @@ enum ModuleKeywords {
         "shopping_list": "liste course supermarche magasin acheter achat caddie panier manger nourriture bouffe frigo rayon",
         "big_day": "compte rebours attente concert festival permis anniversaire voyage evenement date combien jours avant noel",
         "job_duel": "comparer comparateur comparaison choisir offre proposition deux jobs boulot changer mieux paye salaire trajet",
-        "internship_log": "stage apprenti alternance",
+        "internship_log": "stage apprenti alternance gratification paye remuneration tuteur",
         "leave": "cp vacances repos conges maladie arret absence",
         "vacation_mode": "conges pause couper",
         "vacation_prep": "valise conges",

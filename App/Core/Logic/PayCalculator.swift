@@ -174,8 +174,9 @@ enum SmicReference {
     static let effectiveDay: Int = 1
     static let sourceName: String = "service-public.fr"
     static let sourceURL: String = "https://www.service-public.fr/particuliers/actualites/A17008"
-    /// Année de la dernière vérification sur source officielle.
-    static let checkedYear: Int? = 2026
+    /// Dernière année dont le SMIC du 1er janvier est vérifié. Inchangé à 12,51 € au 1er janvier 2027 :
+    /// https://www.info.gouv.fr/conseil-des-ministres/compte-rendu-du-conseil-des-ministres-du-17-12-2026 (lu le 2026-12-25).
+    static let checkedYear: Int? = 2027
 
     /// Valeurs successives (date d'effet en AAAAMMJJ, centimes), pour juger une fiche à sa date.
     /// Source : https://www.insee.fr/fr/statistiques/1375188 (France hors Mayotte, relu le 2026-12-23).

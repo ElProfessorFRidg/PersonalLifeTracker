@@ -12,6 +12,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
     case certificate
     case transport
     case advance
+    case internship
 
     var id: String { return rawValue }
 
@@ -27,6 +28,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .certificate: return "Attestation"
         case .transport: return "Transport"
         case .advance: return "Un acompte"
+        case .internship: return "Stage payé"
         }
     }
 
@@ -42,6 +44,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .certificate: return "doc.text.fill"
         case .transport: return "tram.fill"
         case .advance: return "eurosign.circle"
+        case .internship: return "graduationcap.fill"
         }
     }
 }
@@ -60,6 +63,8 @@ struct WorkMessageFacts: Equatable {
     /// Ton abonnement de transport, et la part que l'employeur doit payer.
     var passCents: Int = 0
     var refundCents: Int = 0
+    /// Le minimum de l'heure de stage, zéro sans stage en cours.
+    var internCents: Int = 0
     /// Prénom du responsable, et le tien pour signer.
     var boss: String = ""
     var me: String = ""
@@ -115,6 +120,7 @@ enum WorkMessage {
         case .certificate: return "J'ai besoin d'une attestation de travail. Tu peux me la faire ? Merci !"
         case .transport: return "J'ai un abonnement de transport\(price(facts)) pour venir au taf. Je te l'envoie comment pour la part employeur ?\(share(facts)) Merci !"
         case .advance: return "Est-ce que je pourrais avoir un acompte sur ma paie \(ofMonth(now, calendar: calendar)) ?\(done(facts)) Merci !"
+        case .internship: return "Vu la durée de mon stage, la gratification est obligatoire\(minimum(facts)). Tu sais quand elle est versée ? Merci !"
         }
     }
 
@@ -130,7 +136,13 @@ enum WorkMessage {
         case .certificate: return "J'aurais besoin d'une attestation de travail. Pourriez-vous me l'envoyer ? Merci d'avance."
         case .transport: return "J'ai un abonnement de transport\(price(facts)) pour venir travailler. Comment vous l'envoyer pour la prise en charge par l'employeur ?\(share(facts)) Merci d'avance."
         case .advance: return "Serait-il possible d'avoir un acompte sur ma paie \(ofMonth(now, calendar: calendar)) ?\(done(facts)) Merci d'avance."
+        case .internship: return "Vu la durée de mon stage, la gratification est obligatoire\(minimum(facts)). Pourriez-vous me dire quand elle est versée ? Merci d'avance."
         }
+    }
+
+    private static func minimum(_ facts: WorkMessageFacts) -> String {
+        if facts.internCents <= 0 { return "" }
+        return ", au moins \(facts.internCents / 100),\(String(format: "%02d", facts.internCents % 100))\u{00A0}€ de l'heure"
     }
 
     /// Déjà en retard : l'arrivée part de maintenant. Sinon : de l'heure du créneau.

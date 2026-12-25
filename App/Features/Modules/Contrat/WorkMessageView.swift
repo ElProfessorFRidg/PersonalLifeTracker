@@ -58,9 +58,11 @@ struct WorkMessageView: View {
             known.passCents = travel.passCents
             known.refundCents = TransitRefund.dueCents(passCents: travel.passCents, weeklyHours: hours)
         }
+        let intern: ContractFact? = InternPay.current(facts, now: now, calendar: calendar)
+        if intern != nil { known.internCents = InternPay.rateCents(on: now, calendar: calendar) }
         let written: String = WorkMessage.text(shown, facts: known, formal: isFormal, delay: delay, day: day, now: now, calendar: calendar)
         return PLTHeroScreen(title: "Message au taf") {
-            kinds(likely: likely, shown: shown)
+            kinds(likely: likely, shown: shown, isIntern: intern != nil)
         } content: {
             options(shown, facts: facts, known: known)
             bubble(written, kind: shown)
@@ -81,9 +83,9 @@ struct WorkMessageView: View {
     }
 
     /// Le plus probable en premier.
-    private func kinds(likely: WorkMessageKind, shown: WorkMessageKind) -> some View {
+    private func kinds(likely: WorkMessageKind, shown: WorkMessageKind, isIntern: Bool) -> some View {
         DOFlowLayout {
-            ForEach([likely] + WorkMessageKind.allCases.filter { $0 != likely }) { (one: WorkMessageKind) in
+            ForEach([likely] + WorkMessageKind.allCases.filter { $0 != likely && ($0 != .internship || isIntern) }) { (one: WorkMessageKind) in
                 DOPill(title: one.title, isOn: one == shown) {
                     typed = nil
                     kind = one
@@ -105,7 +107,7 @@ struct WorkMessageView: View {
             PLTCard { DatePicker("Quel jour ?", selection: $day, in: Date()..., displayedComponents: .date).frame(minHeight: 44) }
         case .sick:
             if let shift = known.shift { sickDay(shift, facts: facts) }
-        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance:
+        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance, .internship:
             EmptyView()
         }
     }

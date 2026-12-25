@@ -83,12 +83,25 @@ struct CTContractCheckView: View {
         PLTCard {
             ArgentField(label: "Taux horaire brut proposé", text: $rateText,
                         placeholder: ArgentParse.text(cents: Int((ContratLaw.smicHourlyGross * 100).rounded())))
-            if let below = ContratDocs.isBelowSmic(rate: rate) {
+            if reading?.kind == .stage {
+                internBanner
+            } else if reading?.kind != .apprentissage, let below = ContratDocs.isBelowSmic(rate: rate) {
                 PLTBanner(kind: below ? .warning : .info,
                           title: below ? "Sous le SMIC général" : "Au moins égal au SMIC",
                           message: "\(settings.formatMoney(ContratLaw.smicHourlyGross)) brut depuis le \(ContratLaw.smicSince). Autre minimum possible avant 18 ans, en alternance ou à Mayotte.")
             }
-            CTSourceLink(source: ContratLaw.smicSource)
+            CTSourceLink(source: reading?.kind == .stage ? InternPay.source : ContratLaw.smicSource)
+        }
+    }
+
+    /// Une convention de stage ne se compare pas au SMIC.
+    @ViewBuilder
+    private var internBanner: some View {
+        let minimum: Int = InternPay.rateCents(on: start, calendar: Calendar.current)
+        if let value = rate {
+            let isBelow: Bool = Int((value * 100).rounded()) < minimum
+            PLTBanner(kind: isBelow ? .warning : .info, title: isBelow ? "Sous le minimum d'un stage" : "Au moins le minimum d'un stage",
+                      message: "\(settings.formatMoney(Double(minimum) / 100)) de l'heure au-delà de deux mois. À vérifier")
         }
     }
 
