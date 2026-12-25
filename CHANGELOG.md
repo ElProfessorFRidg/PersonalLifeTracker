@@ -3,11 +3,14 @@
 ## Unreleased
 - « Pour toi » : l'app propose la bonne fonction au bon moment, avec la raison tirée de tes données. En retard sur ton taf, minutes faites en plus, semaine prochaine vide à scanner, dispos à envoyer, fiche de paie à vérifier, heures à envoyer en fin de mois, férié au taf, examen qui approche, contrat qui finit. Elle retient aussi ce que tu ouvres d'habitude tel jour à telle heure, sur ton téléphone seulement. En haut de l'Accueil et d'Outils, et dans Planning, Stats, Paie, Emploi, Congés et Emploi du temps, chacun avec ce qui le concerne. Appui long sur une carte pour la masquer. Remplace « À savoir » et la suggestion tout en bas de l'Accueil.
 - Les champs se complètent : tes réponses d'avant et ce que l'app sait déjà se posent d'un toucher. Collègues, matières et salles, motifs, tags, employeur, notes de créneau, montants par catégorie, épreuves.
-- Session passée : elle s'ouvre sur ton planning du jour ou tes horaires habituels à ce lieu, les autres se posent d'un toucher Rien aujourd'hui ? Elle remonte à ton dernier jour habituel resté sans session.
+- Session passée : elle s'ouvre sur ton planning du jour ou tes horaires habituels à ce lieu, les autres se posent d'un toucher. Rien aujourd'hui ? Elle remonte à ton dernier jour habituel resté sans session.
 - Taf fini : le net estimé du jour reste sur le cadran après l'arrêt.
 - Revenir en arrière : glisse vers la droite depuis n'importe où, même une ligne, l'écran suit ton doigt.
 - Demande de dernière minute et échanges : tes heures habituelles et tes prochains créneaux remplissent ce qui manque.
 - Temps annexes s'ouvre sur les minutes faites après l'heure prévue, et « J'arrive dans » sur ton trajet habituel.
+- Fériés de l'année : « Faire le pont » ouvre le congé, déjà rempli au bon jour.
+- Une ligne qui parle d'un jour ouvre ce jour. Une semaine sans planning ouvre l'import de cette semaine, un mois sans fiche ouvre sa saisie.
+- Tickets de paie : une ligne à zéro ne s'affiche plus.
 - Départ en vacances : la date vient de ton congé noté, avec le nombre de jours qui restent. Une vieille liste repart de zéro.
 - Plus d'écran vide sans rien à faire : échanger un de tes prochains créneaux, écrire sur tes dernières journées, bloquer le prochain week-end ou le réveillon, tes collègues déjà connus, des idées d'objectif et de mémo.
 - Planning sans rien de prévu : « Remplir la semaine prochaine » d'un toucher, avec tes horaires habituels.

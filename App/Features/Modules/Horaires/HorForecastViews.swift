@@ -66,12 +66,12 @@ struct HorEndView: View {
         let planned: String = "Prévu \(Formatting.clock(shift.end, calendar: calendar))"
         guard let p = HorEndRules.predict(close, minimum: minimum) else {
             let missing: String = showsMissing ? ", \(close.count) comparables sur \(minimum)" : ""
-            return PLTRow(title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: planned + missing, showsSeparator: !isLast)
+            return PlanningJourLien(day: shift.start, title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: planned + missing, showsSeparator: !isLast)
         }
         let end: Date = shift.end.addingTimeInterval(Double(p.deltaMinutes) * 60)
         let trust: String = p.isStable ? "écarts réguliers" : "écarts très variables"
-        return PLTRow(title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: "\(planned), \(trust)",
-                      value: "≈ \(Formatting.clock(end, calendar: calendar))", showsSeparator: !isLast)
+        return PlanningJourLien(day: shift.start, title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: "\(planned), \(trust)",
+                                value: "≈ \(Formatting.clock(end, calendar: calendar))", showsSeparator: !isLast)
     }
 }
 
@@ -135,9 +135,9 @@ struct HorLoadView: View {
         let busy: [Int] = dates.indices.filter { load.days[$0] > 0 }
         return PLTListGroup {
             ForEach(busy, id: \.self) { (i: Int) in
-                PLTRow(title: DonneesText.capitalized(HorText.day(dates[i])),
-                       subtitle: load.days[i] >= 600 ? "Journée de 10 h ou plus" : (load.busiest == i ? "La plus remplie" : nil),
-                       value: Formatting.duration(minutes: load.days[i]), showsSeparator: i != busy.last)
+                PlanningJourLien(day: dates[i], title: DonneesText.capitalized(HorText.day(dates[i])),
+                                 subtitle: load.days[i] >= 600 ? "Journée de 10 h ou plus" : (load.busiest == i ? "La plus remplie" : nil),
+                                 value: Formatting.duration(minutes: load.days[i]), showsSeparator: i != busy.last)
             }
         }
     }
@@ -179,8 +179,16 @@ struct HorLowView: View {
                 }
                 PLTListGroup {
                     ForEach(weeks) { week in
-                        PLTRow(title: HorText.week(week.monday), subtitle: detail(week, facts: facts), value: shortfall(week),
-                               showsSeparator: week.id != weeks.last?.id)
+                        if week.hasPlanning || week.contractEnded {
+                            PLTRow(title: HorText.week(week.monday), subtitle: detail(week, facts: facts), value: shortfall(week),
+                                   showsSeparator: week.id != weeks.last?.id)
+                        } else {
+                            NavigationLink { PlanningImportView(week: week.monday) } label: {
+                                PLTRow(title: HorText.week(week.monday), subtitle: detail(week, facts: facts), value: "Remplir", showsChevron: true,
+                                       showsSeparator: week.id != weeks.last?.id, isValuePlaceholder: true)
+                            }
+                            .buttonStyle(.pltRow)
+                        }
                     }
                 }
                 DOMention(text: "Estimation d'après ton planning saisi")

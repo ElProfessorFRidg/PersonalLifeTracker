@@ -115,8 +115,12 @@ private struct ArgentSimulatorBody: View {
     private func breakdown(_ e: ArgentEstimate) -> some View {
         PLTTicket(resultLabel: "Net estimé", result: money.about(e.netCents)) {
             PLTTicketLine(label: "Brut de base", value: money.about(e.baseGrossCents))
-            PLTTicketLine(label: "Majorations", value: money.about(e.majorationCents))
-            PLTTicketLine(label: "Primes par heure ou jour", value: money.about(e.premiumGrossCents + e.premiumNetCents))
+            if e.majorationCents != 0 {
+                PLTTicketLine(label: "Majorations", value: money.about(e.majorationCents))
+            }
+            if e.premiumGrossCents + e.premiumNetCents != 0 {
+                PLTTicketLine(label: "Primes par heure ou jour", value: money.about(e.premiumGrossCents + e.premiumNetCents))
+            }
         }
     }
 

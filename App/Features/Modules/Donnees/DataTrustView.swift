@@ -106,9 +106,9 @@ struct DataTrustView: View {
             PLTSectionHeader(title: "Jour par jour")
             PLTListGroup {
                 ForEach(days) { (item: DayScore) in
-                    PLTRow(title: DonneesText.capitalized(DonneesText.day(item.day, calendar: calendar)),
-                           subtitle: item.report.reasons.isEmpty ? item.report.level.title : item.report.reasons.map { $0.text }.joined(separator: ", "),
-                           value: "\(item.report.score) %", showsSeparator: item.id != days.last?.id)
+                    PlanningJourLien(day: item.day, title: DonneesText.capitalized(DonneesText.day(item.day, calendar: calendar)),
+                                     subtitle: item.report.reasons.isEmpty ? item.report.level.title : item.report.reasons.map { $0.text }.joined(separator: ", "),
+                                     value: "\(item.report.score) %", showsSeparator: item.id != days.last?.id)
                 }
             }
         }

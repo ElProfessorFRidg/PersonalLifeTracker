@@ -82,13 +82,15 @@ private struct ArgentForecastBody: View {
             if f.usualNetCents > 0 {
                 PLTTicketLine(label: "À faire, d'après tes jours habituels (net)", value: money.about(f.usualNetCents))
             }
-            if modules.isActive("expenses") {
+            if modules.isActive("expenses"), expenses != 0 {
                 PLTTicketLine(label: "Frais notés", value: money.text(-expenses))
             }
-            if modules.isActive("savings") {
+            if modules.isActive("savings"), savings != 0 {
                 PLTTicketLine(label: "Mis de côté", value: money.text(-savings))
             }
-            PLTTicketLine(label: "Dépenses prévues", value: money.text(-extraCents))
+            if extraCents != 0 {
+                PLTTicketLine(label: "Dépenses prévues", value: money.text(-extraCents))
+            }
         }
     }
 

@@ -3,6 +3,12 @@ import XCTest
 
 final class AskMomentTests: XCTestCase {
     /// Une étiquette ne finit pas par un point, sauf une abréviation ou deux phrases.
+    func testALabelStartingWithADayTakesACapital() {
+        XCTAssertEqual(DonneesText.label("jeudi 24 décembre, 18:31"), "Jeudi 24 décembre, 18:31")
+        XCTAssertEqual(DonneesText.label("lundi, fin."), "Lundi, fin")
+        XCTAssertEqual(DonneesText.label("à 18 m près"), "à 18 m près")
+    }
+
     func testALabelHasNoFinalStop() {
         XCTAssertEqual(DonneesText.label("Aucun conflit connu."), "Aucun conflit connu")
         XCTAssertEqual(DonneesText.label("Prévu au taf.\nPont : pose le 7 mai."), "Prévu au taf\nPont : pose le 7 mai")

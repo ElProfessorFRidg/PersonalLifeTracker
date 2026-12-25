@@ -48,8 +48,9 @@ struct BLReturnView: View {
         } else {
             PLTListGroup {
                 ForEach(next) { s in
-                    PLTRow(symbol: s.activity.symbolName, tone: s.activity.tone, title: DonneesText.capitalized(DonneesText.dayTitle(s.start, calendar: calendar)),
-                           value: Formatting.clock(s.start, calendar: calendar), showsSeparator: s.id != next.last?.id)
+                    PlanningJourLien(day: s.start, symbol: s.activity.symbolName, tone: s.activity.tone,
+                                     title: DonneesText.capitalized(DonneesText.dayTitle(s.start, calendar: calendar)),
+                                     value: Formatting.clock(s.start, calendar: calendar), showsSeparator: s.id != next.last?.id)
                 }
             }
         }

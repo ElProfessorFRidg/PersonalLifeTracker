@@ -1,12 +1,18 @@
 import SwiftUI
 
 struct BLHolidayView: View {
+    private struct Pont: Identifiable {
+        let id: Date
+    }
+
     @State private var showsPast: Bool = false
+    @State private var pont: Pont? = nil
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts)
                 .onAppear { schedule(facts) }
+                .sheet(item: $pont) { (p: Pont) in CongesEditSheet(entry: nil, defaultDay: p.id) }
         }
     }
 
@@ -49,10 +55,24 @@ struct BLHolidayView: View {
     private func group(_ list: [BLHoliday], _ facts: AppFacts) -> some View {
         PLTListGroup {
             ForEach(list) { h in
+                let bridge: Date? = openBridge(h, facts)
                 PLTRow(title: h.name, subtitle: detail(h, facts),
-                       value: DonneesText.ordinal(Formatting.formatter("EEE d MMM", calendar: Calendar.current).string(from: h.date)), showsSeparator: h.id != list.last?.id)
+                       value: DonneesText.ordinal(Formatting.formatter("EEE d MMM", calendar: Calendar.current).string(from: h.date)),
+                       showsSeparator: bridge == nil && h.id != list.last?.id)
+                if let day = bridge {
+                    PLTRow(symbol: "plus", title: "Faire le pont", subtitle: DonneesText.capitalized(DonneesText.dayTitle(day, calendar: Calendar.current)),
+                           showsSeparator: h.id != list.last?.id) { pont = Pont(id: day) }
+                }
             }
         }
+    }
+
+    /// Le jour à poser pour faire le pont, s'il est à venir et pas déjà posé.
+    private func openBridge(_ h: BLHoliday, _ facts: AppFacts) -> Date? {
+        let calendar: Calendar = Calendar.current
+        guard let day = BilansStats.bridge(for: h.date, calendar: calendar), day > Date(),
+              !facts.leaves.contains(where: { $0.startDay <= day && $0.endDay >= day }) else { return nil }
+        return day
     }
 
     private func detail(_ h: BLHoliday, _ facts: AppFacts) -> String? {
@@ -64,9 +84,6 @@ struct BLHolidayView: View {
             if minutes > 0 { parts.append("\(Formatting.duration(minutes: minutes)) de taf.") }
         } else {
             if let text = planned(h, facts) { parts.append(text) }
-            if let bridge = BilansStats.bridge(for: h.date, calendar: calendar) {
-                parts.append("Pont : pose le \(Formatting.dayTitle(bridge, calendar: calendar)).")
-            }
         }
         if let text = history(h, facts) { parts.append(text) }
         return parts.isEmpty ? nil : parts.joined(separator: "\n")

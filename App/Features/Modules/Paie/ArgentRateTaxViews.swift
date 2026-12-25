@@ -195,9 +195,13 @@ private struct ArgentTrueRateBody: View {
     private func ticket(_ r: ArgentTrueRate) -> some View {
         PLTTicket(resultLabel: "Par heure", result: money.about(r.trueRateCents)) {
             PLTTicketLine(label: "Net estimé", value: money.about(r.netCents))
-            PLTTicketLine(label: "Frais et trajets", value: money.text(r.costCents))
+            if r.costCents != 0 {
+                PLTTicketLine(label: "Frais et trajets", value: money.text(r.costCents))
+            }
             PLTTicketLine(label: "Heures travaillées", value: ArgentFormat.hours(r.workSeconds))
-            PLTTicketLine(label: isTripEstimated ? "Trajet estimé et préparation" : "Trajet et préparation", value: ArgentFormat.hours(r.extraSeconds))
+            if r.extraSeconds >= 60 {
+                PLTTicketLine(label: isTripEstimated ? "Trajet estimé et préparation" : "Trajet et préparation", value: ArgentFormat.hours(r.extraSeconds))
+            }
         }
     }
 }

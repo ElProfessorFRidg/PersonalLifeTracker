@@ -325,9 +325,14 @@ private struct ArgentReconciliationBody: View {
     private func months(_ recent: [ArgentReconciliationRow]) -> some View {
         if !recent.isEmpty {
             PLTListGroup {
-                ForEach(recent, id: \.key) { (row: ArgentReconciliationRow) in
-                    PLTRow(title: DonneesText.capitalized(row.title), subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) },
-                           showsSeparator: row.key != recent.last?.key)
+                ForEach(Array(recent.enumerated()), id: \.element.key) { (index: Int, row: ArgentReconciliationRow) in
+                    // Du plus récent au plus ancien : la première ligne est la période d'avant, -1.
+                    PLTRow(title: DonneesText.capitalized(row.title), subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) } ?? "Saisir",
+                           showsSeparator: row.key != recent.last?.key, isValuePlaceholder: row.gapMinutes == nil) {
+                        if offset != -(index + 1) { paidText = "" }
+                        offset = -(index + 1)
+                        isTyping = true
+                    }
                 }
             }
         }
@@ -367,7 +372,8 @@ private struct ArgentReconciliationBody: View {
         return CTAddForm("Saisir une fiche", isOpen: $isTyping) {
             PLTStepperRow("Mois", valueText: ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -6 ... -1)
             ArgentField(label: "Heures payées", text: $paidText,
-                        placeholder: done > 0 ? "≈ " + ArgentFormat.decimalHours(minutes: done) : nil)
+                        placeholder: data.slips[key(month)]?.paidMinutes.map { ArgentFormat.decimalHours(minutes: $0) }
+                            ?? (done > 0 ? "≈ " + ArgentFormat.decimalHours(minutes: done) : nil))
             Button("Enregistrer les heures") { savePaid(month) }
                 .buttonStyle(.pltPrimary)
                 .disabled(ArgentParse.minutes(paidText) == nil)
