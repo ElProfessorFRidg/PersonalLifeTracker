@@ -9,6 +9,8 @@
 - Accueil : garde le doigt sur l'anneau et tourne. L'heure, le lieu et ce qui est prévu ou libre s'affichent au centre, avec un cran à chaque heure.
 - Session : ta note et celles du jour sont au même endroit. Session passée : tes lieux d'abord, « Aucun lieu » en dernier.
 - Planning : plusieurs créneaux le même jour se regroupent, le jour ne s'écrit qu'une fois et aujourd'hui ressort.
+- Retards : touche « 15 min », ton heure d'arrivée et ton retard s'affichent. « Prévenir » ouvre le SMS prêt de ton responsable et note le retard.
+- Carte Maintenant et reprise : confirme chaque session sur place, la suivante remonte.
 - Recherche : les résultats se calculent bien plus vite à chaque lettre, même avec deux ans d'heures.
 - Planning du mois : garde le doigt sur un jour de taf à venir et pose-le sur un autre, aux mêmes heures. « Annuler » le remet.
 - Équilibre de la semaine : touche une barre, le détail du jour se lit au-dessus.

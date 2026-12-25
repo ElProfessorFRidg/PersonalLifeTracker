@@ -203,6 +203,15 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoDelayRules.usualMinutes(facts: facts, now: nov16(17, 50)), 25)
     }
 
+    func testDelayChoicesAndHowLate() {
+        XCTAssertEqual(QuoDelayRules.choices(usual: nil), [5, 10, 15, 20, 30, 45, 60])
+        XCTAssertEqual(QuoDelayRules.choices(usual: 25), [5, 10, 15, 20, 25, 30, 45, 60])
+        XCTAssertEqual(QuoDelayRules.choices(usual: 30), [5, 10, 15, 20, 30, 45, 60])
+        XCTAssertEqual(QuoDelayRules.lateText(arrival: nov16(18, 25), shiftStart: nov16(18, 0)), "25 min de retard")
+        XCTAssertEqual(QuoDelayRules.lateText(arrival: nov16(18, 0), shiftStart: nov16(18, 0)), "À l'heure")
+        XCTAssertNil(QuoDelayRules.lateText(arrival: nov16(18, 0), shiftStart: nil))
+    }
+
     func testDelayMessage() {
         XCTAssertEqual(QuoDelayRules.message(cause: "Trafic", arrival: nov16(8, 20), calendar: utc),
                        "Bonjour, je vais avoir du retard à cause du trafic. J'arrive vers 08:20.")

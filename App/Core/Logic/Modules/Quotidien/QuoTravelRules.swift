@@ -121,6 +121,18 @@ enum QuoDelayRules {
         return min(180, max(5, (route.median + 4) / 5 * 5))
     }
 
+    /// Durées à toucher, avec ton trajet habituel à sa place.
+    static func choices(usual: Int?) -> [Int] {
+        return Array(Set([5, 10, 15, 20, 30, 45, 60] + (usual.map { [$0] } ?? []))).sorted()
+    }
+
+    /// « 25 min de retard », « À l'heure » si tu arrives avant le début. nil sans créneau.
+    static func lateText(arrival: Date, shiftStart: Date?) -> String? {
+        guard let start = shiftStart else { return nil }
+        let minutes: Int = Int((arrival.timeIntervalSince(start) / 60).rounded())
+        return minutes <= 0 ? "À l'heure" : "\(Formatting.duration(minutes: minutes)) de retard"
+    }
+
     static func message(cause: String, arrival: Date?, calendar: Calendar) -> String {
         var text: String = "Bonjour, je vais avoir du retard"
         switch cause {

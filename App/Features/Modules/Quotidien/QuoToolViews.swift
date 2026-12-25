@@ -436,56 +436,94 @@ private struct DelayLogContent: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     let facts: AppFacts
     @Binding var delays: [QuoDelay]
+    @Environment(\.openURL) private var openURL
     @State private var cause: String = ""
-    @State private var knowsArrival: Bool = false
-    /// nil : ton trajet habituel vers ce lieu.
-    @State private var typedMinutes: Int? = nil
+    /// Rien touché : ton trajet habituel vers ce lieu, s'il est connu.
+    @State private var hasChosen: Bool = false
+    @State private var chosenMinutes: Int? = nil
     @State private var justSaved: Bool = false
+    /// Ton responsable, s'il est dans les contacts du taf avec un numéro.
+    @State private var manager: CTContact? = nil
 
-    private var arrivalMinutes: Int { return typedMinutes ?? QuoDelayRules.usualMinutes(facts: facts, now: Date()) ?? 15 }
+    private var arrivalMinutes: Int? { return hasChosen ? chosenMinutes : QuoDelayRules.usualMinutes(facts: facts, now: Date()) }
 
     private var arrival: Date? {
-        return knowsArrival ? Date().addingTimeInterval(Double(arrivalMinutes) * 60) : nil
+        return arrivalMinutes.map { Date().addingTimeInterval(Double($0) * 60) }
     }
 
+    private var message: String { return QuoDelayRules.message(cause: cause, arrival: arrival, calendar: Calendar.current) }
+
     var body: some View {
-        PLTHeroScreen(title: "Retards") {
-            ToolHeadline(headline)
+        // L'heure d'arrivée avance avec la montre.
+        TimelineView(.periodic(from: Date(), by: 30)) { _ in page }
+            .onChange(of: cause) { (_: String, _: String) in justSaved = false }
+            .onChange(of: chosenMinutes) { (_: Int?, _: Int?) in justSaved = false }
+            .onAppear { manager = ContratDocs.managerToWarn(CTContactsView.store.load(defaultValue: [])) }
+    }
+
+    private var page: some View {
+        let shift: ShiftFact? = QuoDelayRules.shift(facts: facts, now: Date())
+        return PLTHeroScreen(title: "Retards") {
+            if let arrival = arrival {
+                PLTHeroCaption(shift.map { headline($0) } ?? "Tu arrives vers")
+                PLTHeroFigure(Formatting.clock(arrival, calendar: Calendar.current), suffix: QuoDelayRules.lateText(arrival: arrival, shiftStart: shift?.start))
+            } else {
+                ToolHeadline(shift.map { headline($0) } ?? "En retard ?")
+            }
         } content: {
             formCard
             if !delays.isEmpty { historySection }
         } bar: {
-            Button(justSaved ? "Noté" : "Noter le retard") { save() }
-                .buttonStyle(.pltPrimary)
-                .disabled(justSaved)
-            ShareLink(item: QuoDelayRules.message(cause: cause, arrival: arrival, calendar: Calendar.current)) {
-                Label("Prévenir mon responsable", systemImage: "square.and.arrow.up")
+            if let manager = manager {
+                Button("Prévenir \(manager.name)") { warn(manager) }
+                    .buttonStyle(.pltPrimary)
+                noteButton
+                    .buttonStyle(.pltSecondary)
+            } else {
+                noteButton
+                    .buttonStyle(.pltPrimary)
+                ShareLink(item: message) {
+                    Label("Prévenir mon responsable", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.pltSecondary)
             }
-            .buttonStyle(.pltSecondary)
         }
-        .onChange(of: cause) { (_: String, _: String) in justSaved = false }
-        .onChange(of: knowsArrival) { (_: Bool, _: Bool) in justSaved = false }
-        .onChange(of: typedMinutes) { (_: Int?, _: Int?) in justSaved = false }
+    }
+
+    private var noteButton: some View {
+        Button(justSaved ? "Noté" : "Noter le retard") { save() }
+            .disabled(justSaved)
+    }
+
+    /// Messages s'ouvre avec le texte prêt, et le retard est noté.
+    private func warn(_ person: CTContact) {
+        guard let url = ContratDocs.messageURL(phone: person.phone, text: message) else { return }
+        if !justSaved { save() }
+        openURL(url)
     }
 
     private var formCard: some View {
         PLTCard {
-            PLTPickerRow("Cause", selection: $cause) {
-                Text("Aucune").tag("")
-                ForEach(QuoDelayRules.causes, id: \.self) { (c: String) in
-                    Text(c).tag(c)
+            Text("J'arrive dans").font(.headline)
+            DOFlowLayout {
+                ForEach(QuoDelayRules.choices(usual: QuoDelayRules.usualMinutes(facts: facts, now: Date())), id: \.self) { (minutes: Int) in
+                    DOPill(title: DonneesText.glued(Formatting.duration(minutes: minutes)), isOn: arrivalMinutes == minutes) {
+                        chosenMinutes = arrivalMinutes == minutes ? nil : minutes
+                        hasChosen = true
+                    }
                 }
             }
-            Toggle("Je sais quand j'arrive", isOn: $knowsArrival)
-                .frame(minHeight: 44)
-            if knowsArrival {
-                PLTStepperRow("J'arrive dans", valueText: Formatting.duration(minutes: arrivalMinutes), value: Binding<Int>(get: { return arrivalMinutes }, set: { typedMinutes = $0 }), in: 5...180, step: 5)
+            Text("Cause").font(.headline)
+                .padding(.top, Theme.Spacing.xs)
+            DOFlowLayout {
+                ForEach(QuoDelayRules.causes, id: \.self) { (c: String) in
+                    DOPill(title: c, isOn: cause == c) { cause = cause == c ? "" : c }
+                }
             }
         }
     }
 
-    private var headline: String {
-        guard let shift = QuoDelayRules.shift(facts: facts, now: Date()) else { return "En retard ?" }
+    private func headline(_ shift: ShiftFact) -> String {
         return "\(shift.activity.title) prévu à \(Formatting.clock(shift.start, calendar: Calendar.current))"
     }
 

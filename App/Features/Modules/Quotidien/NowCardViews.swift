@@ -67,8 +67,11 @@ private struct NowWhySheet: View {
     }
 }
 
-/// Toutes les sessions qui attendent une réponse, chacune ouvre son détail.
+/// Toutes les sessions qui attendent une réponse. On répond sur place, toucher le titre ouvre le détail.
 struct NowWaitingList: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var errorMessage: String? = nil
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
     static let visibleCount: Int = 30
 
@@ -84,25 +87,15 @@ struct NowWaitingList: View {
         if all.isEmpty {
             CTEmpty(symbol: "checkmark.circle", title: "Rien à confirmer")
         } else {
-            PLTListGroup {
+            VStack(spacing: Theme.Spacing.m) {
+                if let errorMessage = errorMessage { PLTBanner(kind: .error, title: errorMessage) }
                 ForEach(shown, id: \.uid) { session in
-                    row(session, isLast: session.uid == shown.last?.uid)
+                    SessionConfirmCard(session: session, base: settings.calculationBase, now: Date(), report: { errorMessage = $0 })
+                        .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.92).combined(with: .opacity)))
                 }
             }
+            .animation(reduceMotion ? nil : .snappy, value: shown.map { $0.uid })
         }
-    }
-
-    private func row(_ session: WorkSession, isLast: Bool) -> some View {
-        let day: String = DonneesText.capitalized(DonneesText.dayTitle(session.startDate, calendar: session.calendar))
-        let place: String = session.place.map { ", \($0.name)" } ?? ""
-        return NavigationLink {
-            SessionDetailView(session: session)
-        } label: {
-            PLTRow(symbol: session.activity.symbolName, tone: session.activity.tone,
-                   title: NowCardText.detectedTitle(session), subtitle: day + place,
-                   showsChevron: true, showsSeparator: !isLast)
-        }
-        .buttonStyle(.pltRow)
     }
 }
 

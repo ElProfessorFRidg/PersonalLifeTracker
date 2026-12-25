@@ -429,7 +429,7 @@ struct SessionsView: View {
 }
 
 /// Une session à confirmer : on touche le haut pour la corriger, une réponse pour la confirmer.
-private struct SessionConfirmCard: View {
+struct SessionConfirmCard: View {
     @Environment(\.palette) private var palette
     let session: WorkSession
     let base: CalculationBase
