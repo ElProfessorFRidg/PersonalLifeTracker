@@ -71,7 +71,7 @@ struct BreathView: View {
                 }
                 Text("\(moment.left)")
                     .font(.system(size: 52, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(palette.textPrimary)
+                    .foregroundStyle(palette.accentOn)
             }
             .scaleEffect(0.75 + 0.45 * fill)
             .frame(width: 320, height: 320)
