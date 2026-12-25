@@ -47,6 +47,7 @@ struct CalendrierScolaireView: View {
             DOPeriodNav(title: String(year), previousLabel: "Année précédente", nextLabel: "Année suivante") { (delta: Int) in
                 year += delta
             }
+            YearRibbonView(ribbon: ribbon(now: now))
             breaksSection(data: data)
             if !holidays.isEmpty { holidaysSection }
         }
@@ -89,6 +90,11 @@ struct CalendrierScolaireView: View {
             userBreaks = before
             store.saveUserBreaks(before)
         }
+    }
+
+    private func ribbon(now: Date) -> YearRibbon {
+        return YearRibbon.make(year: year, breaks: SchoolCalendarRules.breaks(allBreaks, zone: zone, calendar: calendar),
+                               holidays: SchoolCalendarRules.publicHolidays(year: year, calendar: calendar).map { $0.day }, now: now, calendar: calendar)
     }
 
     // MARK: Sections
