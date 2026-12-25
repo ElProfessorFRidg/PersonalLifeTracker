@@ -105,18 +105,52 @@ enum ModuleCatalog {
         return text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
     }
 
+    /// Les mots d'une fonction, prêts à comparer.
+    private struct Words {
+        let title: String
+        let summary: String
+        let foldedTitle: String
+        let keywords: [String]
+        let all: [String]
+
+        init(_ module: ModuleDefinition) {
+            title = module.title
+            summary = module.summary
+            foldedTitle = ModuleCatalog.normalize(module.title)
+            keywords = SearchWords.split(ModuleKeywords.words(for: module.id))
+            all = SearchWords.split("\(module.title) \(module.summary)") + keywords
+        }
+    }
+
+    /// Découpés une fois pour toutes, pas à chaque lettre tapée.
+    private static let knownWords: [String: Words] = Dictionary(ModuleRegistry.all.map { ($0.id, Words($0)) }, uniquingKeysWith: { (first: Words, _: Words) in first })
+
+    private static func words(_ module: ModuleDefinition) -> Words {
+        if let known = knownWords[module.id], known.title == module.title, known.summary == module.summary { return known }
+        return Words(module)
+    }
+
     /// Chaque mot de la recherche doit se trouver dans le titre, le résumé ou les mots associés. Recherche vide : tout passe.
     static func matches(_ module: ModuleDefinition, query: String, typo: Bool = false) -> Bool {
-        let words: [String] = normalize(query).split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map { String($0) }
+        return matches(module, typed: typed(query), typo: typo)
+    }
+
+    /// La recherche en mots, chacun découpé : repliée une fois, pas pour chaque fonction.
+    private static func typed(_ query: String) -> [[String]] {
+        return normalize(query).split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map { SearchWords.split(String($0)) }
+    }
+
+    private static func matches(_ module: ModuleDefinition, typed words: [[String]], typo: Bool) -> Bool {
         if words.isEmpty { return true }
-        let known: [String] = SearchWords.split("\(module.title) \(module.summary) \(ModuleKeywords.words(for: module.id))")
-        return words.allSatisfy { SearchWords.finds($0, in: known, typo: typo) }
+        let known: [String] = ModuleCatalog.words(module).all
+        return words.allSatisfy { SearchWords.finds(parts: $0, in: known, typo: typo) }
     }
 
     /// Une faute de frappe n'est cherchée que si la recherche exacte ne donne rien.
     private static func found(_ query: String, in modules: [ModuleDefinition]) -> [ModuleDefinition] {
-        let exact: [ModuleDefinition] = modules.filter { matches($0, query: query) }
-        return exact.isEmpty ? modules.filter { matches($0, query: query, typo: true) } : exact
+        let words: [[String]] = typed(query)
+        let exact: [ModuleDefinition] = modules.filter { matches($0, typed: words, typo: false) }
+        return exact.isEmpty ? modules.filter { matches($0, typed: words, typo: true) } : exact
     }
 
     /// Résultats du plus proche au moins proche : titre qui commence par la recherche, titre qui la contient, puis le reste.
@@ -124,18 +158,18 @@ enum ModuleCatalog {
         let wanted: String = normalize(query).trimmingCharacters(in: .whitespacesAndNewlines)
         if wanted.isEmpty { return [] }
         let found: [ModuleDefinition] = self.found(wanted, in: optionalModules(registry: registry))
+        let typed: [[String]] = self.typed(wanted)
         func rank(_ module: ModuleDefinition) -> Int {
-            let title: String = normalize(module.title)
+            let known: Words = words(module)
+            let title: String = known.foldedTitle
             if title.hasPrefix(wanted) { return 0 }
             if title.contains(wanted) { return 1 }
             // Un mot associé à la fonction dit mieux ce que tu cherches qu'un mot au milieu de son résumé.
-            let keywords: [String] = SearchWords.split(ModuleKeywords.words(for: module.id))
-            if wanted.split(separator: " ").allSatisfy({ SearchWords.finds(String($0), in: keywords) }) { return 2 }
+            if typed.allSatisfy({ SearchWords.finds(parts: $0, in: known.keywords) }) { return 2 }
             return 3
         }
-        var result: [ModuleDefinition] = []
-        for level in 0...3 { result.append(contentsOf: found.filter { rank($0) == level }) }
-        return result
+        let levels: [(level: Int, module: ModuleDefinition)] = found.map { (level: rank($0), module: $0) }
+        return (0...3).flatMap { (level: Int) -> [ModuleDefinition] in levels.filter { $0.level == level }.map { $0.module } }
     }
 
     /// Modules optionnels (le noyau est affiché à part).

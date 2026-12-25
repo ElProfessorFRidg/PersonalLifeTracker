@@ -19,7 +19,62 @@ struct BLSearchItem: Identifiable, Equatable {
     var extra: String = ""
 }
 
+/// Les mots de tes données, rangés une fois : deux ans d'heures n'ont que quelques centaines de mots différents.
+/// Une lettre tapée compare ces mots-là, plus les textes un par un.
+struct BLSearchIndex {
+    let items: [BLSearchItem]
+    private var words: [String] = []
+    /// Pour chaque élément, les numéros de ses mots.
+    private var wordsOfItem: [[Int]] = []
+
+    init(_ items: [BLSearchItem] = []) {
+        self.items = items
+        // Un mot tel qu'il est écrit, puis sans accent : « Décembre » n'est replié qu'une fois.
+        var written: [Substring: Int] = [:]
+        var folded: [String: Int] = [:]
+        wordsOfItem.reserveCapacity(items.count)
+        for item in items {
+            var numbers: [Int] = []
+            for text in [item.title, item.subtitle, item.extra] {
+                for word in text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
+                    if let known = written[word] {
+                        numbers.append(known)
+                        continue
+                    }
+                    let plain: String = BilansSearch.fold(String(word))
+                    let number: Int = folded[plain] ?? words.count
+                    if number == words.count {
+                        words.append(plain)
+                        folded[plain] = number
+                    }
+                    written[word] = number
+                    numbers.append(number)
+                }
+            }
+            wordsOfItem.append(numbers)
+        }
+    }
+
+    /// Même règle que `BilansSearch.matches`, dans l'ordre de la liste.
+    func search(_ query: String, limit: Int = 60) -> [BLSearchItem] {
+        let wanted: [String] = BilansSearch.words(query)
+        if wanted.isEmpty { return [] }
+        let hits: [[Bool]] = wanted.map { (q: String) -> [Bool] in words.map { BilansSearch.isHit(q, $0) } }
+        var result: [BLSearchItem] = []
+        for (index, numbers) in wordsOfItem.enumerated() where hits.allSatisfy({ (hit: [Bool]) -> Bool in numbers.contains(where: { hit[$0] }) }) {
+            result.append(items[index])
+            if result.count == limit { break }
+        }
+        return result
+    }
+}
+
 enum BilansSearch {
+    /// Un mot cherché dans un mot connu : début ou milieu, ou à une faute près dès 5 lettres.
+    static func isHit(_ query: String, _ word: String) -> Bool {
+        return word.contains(query) || (query.count >= 5 && isNear(query, word))
+    }
+
     static func fold(_ text: String) -> String {
         return text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
     }
@@ -55,16 +110,12 @@ enum BilansSearch {
         if wanted.isEmpty { return false }
         let found: [String] = words(text)
         return wanted.allSatisfy { (q: String) -> Bool in
-            return found.contains { (w: String) -> Bool in
-                if w.contains(q) { return true }
-                return q.count >= 5 && isNear(q, w)
-            }
+            return found.contains { isHit(q, $0) }
         }
     }
 
     static func search(query: String, items: [BLSearchItem], limit: Int = 60) -> [BLSearchItem] {
-        let found: [BLSearchItem] = items.filter { matches(query: query, text: "\($0.title) \($0.subtitle) \($0.extra)") }
-        return Array(found.prefix(limit))
+        return BLSearchIndex(items).search(query, limit: limit)
     }
 
     /// Éléments tirés des données : sessions récentes d'abord, puis lieux, planning à venir en premier, employeurs.

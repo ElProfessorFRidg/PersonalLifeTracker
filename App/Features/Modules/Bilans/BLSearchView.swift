@@ -6,6 +6,7 @@ struct BLSearchView: View {
     @Query private var sessions: [WorkSession]
     @Query private var places: [Place]
     @State private var query: String = ""
+    @State private var memo: Memo<AppFacts, BLSearchIndex> = Memo()
     @AppStorage("plt.search.recent") private var recentRaw: String = ""
 
     var body: some View {
@@ -93,8 +94,9 @@ struct BLSearchView: View {
 
     @ViewBuilder
     private func results(_ facts: AppFacts) -> some View {
-        let all: [BLSearchItem] = BilansSearch.items(facts: facts, now: Date(), calendar: Calendar.current) + modules()
-        let found: [BLSearchItem] = BilansSearch.search(query: query, items: all)
+        // Rangé une fois à la première lettre, pas à chacune.
+        let index: BLSearchIndex = memo(facts) { BLSearchIndex(BilansSearch.items(facts: facts, now: Date(), calendar: Calendar.current) + modules()) }
+        let found: [BLSearchItem] = index.search(query)
         if found.isEmpty {
             CTEmpty(symbol: "magnifyingglass", title: "Rien trouvé")
         } else {

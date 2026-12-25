@@ -8,7 +8,11 @@ enum SearchWords {
 
     /// `typo` : seulement quand rien n'a été trouvé sans, sinon « manger » ramène « manager ».
     static func finds(_ word: String, in known: [String], typo: Bool = false) -> Bool {
-        let parts: [String] = split(word)
+        return finds(parts: split(word), in: known, typo: typo)
+    }
+
+    /// Le même, avec le mot tapé déjà découpé.
+    static func finds(parts: [String], in known: [String], typo: Bool = false) -> Bool {
         if parts.isEmpty { return false }
         return parts.allSatisfy { (p: String) -> Bool in known.contains { isSame(p, $0, typo: typo) } }
     }

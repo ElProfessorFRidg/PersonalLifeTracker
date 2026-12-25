@@ -69,7 +69,7 @@ struct OutilsView: View {
             ToolSearchField(placeholder: typeSize.isAccessibilitySize ? "Chercher" : "Outil, session, horaire", query: $query, call: searchCall)
         } content: {
             if isSearching {
-                OutilsSearchResults(query: query, facts: facts, board: board, items: searchItems(facts), ask: { query = $0 })
+                OutilsSearchResults(query: query, facts: facts, board: board, index: searchIndex(facts), ask: { query = $0 })
             } else {
                 if !isEditing { SmartStrip(spot: .home) }
                 favorites(board, isNew: facts.sessions.isEmpty && facts.shifts.isEmpty)
@@ -94,8 +94,8 @@ struct OutilsView: View {
     }
 
     /// Une fonction coupée sort de la recherche, la recherche dans les données aussi.
-    private func searchItems(_ facts: AppFacts) -> [BLSearchItem] {
-        return modules.isActive("search") ? cache.items(facts: facts) : []
+    private func searchIndex(_ facts: AppFacts) -> BLSearchIndex {
+        return modules.isActive("search") ? cache.index(facts: facts) : BLSearchIndex()
     }
 
     // MARK: Favoris
@@ -388,7 +388,7 @@ private struct OutilsSearchResults: View {
     let query: String
     let facts: AppFacts
     let board: OutilsBoard
-    let items: [BLSearchItem]
+    let index: BLSearchIndex
     /// Remplace la recherche par une question, qui a sa réponse sur place.
     let ask: (String) -> Void
 
@@ -403,7 +403,7 @@ private struct OutilsSearchResults: View {
                                               now: Date(), calendar: Calendar.current)
         let reply: AskAnswer? = wish == nil ? answer : nil
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
-        let found: [BLSearchItem] = wantsData ? BilansSearch.search(query: query, items: items, limit: 20) : []
+        let found: [BLSearchItem] = wantsData ? index.search(query, limit: 20) : []
         let secret: SecretWords.Reply? = SecretWords.reply(to: query)
         if let secret = secret { secretCard(secret) }
         if let wish = wish { QuickWishCard(wish: wish, query: query, shifts: facts.shifts) }

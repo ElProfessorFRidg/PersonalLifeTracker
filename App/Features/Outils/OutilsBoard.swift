@@ -28,7 +28,7 @@ final class OutilsCache {
     private var key: Key? = nil
     private var stored: OutilsBoard = OutilsBoard()
     private var searchFacts: AppFacts? = nil
-    private var searchItems: [BLSearchItem] = []
+    private var searchIndex: BLSearchIndex = BLSearchIndex()
 
     func board(facts: AppFacts, modules: ModuleStore, visit: Int, money: (Double) -> String) -> OutilsBoard {
         let now: Date = Date()
@@ -40,11 +40,11 @@ final class OutilsCache {
     }
 
     /// Sessions, lieux, créneaux et employeurs cherchables, préparés à la première recherche.
-    func items(facts: AppFacts) -> [BLSearchItem] {
-        if let known = searchFacts, known == facts { return searchItems }
-        searchItems = BilansSearch.items(facts: facts, now: Date(), calendar: Calendar.current)
+    func index(facts: AppFacts) -> BLSearchIndex {
+        if let known = searchFacts, known == facts { return searchIndex }
+        searchIndex = BLSearchIndex(BilansSearch.items(facts: facts, now: Date(), calendar: Calendar.current))
         searchFacts = facts
-        return searchItems
+        return searchIndex
     }
 
     private func screens() -> Set<String> {

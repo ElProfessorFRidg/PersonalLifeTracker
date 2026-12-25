@@ -26,4 +26,21 @@ final class OutilsSearchTests: XCTestCase {
         XCTAssertEqual(next.first, "new")
         XCTAssertFalse(next.contains("m8"))
     }
+
+    /// L'index rend exactement ce que donne la comparaison texte par texte, dans le même ordre.
+    func testTheWordIndexFindsTheSameItems() {
+        let items: [BLSearchItem] = [
+            BLSearchItem(id: "1", kind: .employer, title: "Taf, mardi 12 décembre 2026", subtitle: "18:00 · Supérette du Canal", extra: "note"),
+            BLSearchItem(id: "2", kind: .employer, title: "Cours, mardi 5 janvier 2027", subtitle: "08:00 · Fac de lettres"),
+            BLSearchItem(id: "3", kind: .employer, title: "Supérette", subtitle: "12 quai de la Loire", extra: "lieu"),
+            BLSearchItem(id: "4", kind: .employer, title: "Prévu : Taf", subtitle: "10:30  Épicerie-du-Pont L'été", extra: "planning")
+        ]
+        let index: BLSearchIndex = BLSearchIndex(items)
+        for query in ["su", "SUPERETTE", "superrette", "mardi 12", "12", "decembre", "épicerie pont", "été", "erette", "rien du tout", "", "  ", "'", "quai fac"] {
+            let slow: [BLSearchItem] = items.filter { BilansSearch.matches(query: query, text: "\($0.title) \($0.subtitle) \($0.extra)") }
+            XCTAssertEqual(index.search(query), slow, "« \(query) »")
+        }
+        XCTAssertEqual(index.search("mardi 12").map { $0.id }, ["1"])
+        XCTAssertEqual(index.search("taf", limit: 1).map { $0.id }, ["1"], "la limite garde les premiers")
+    }
 }

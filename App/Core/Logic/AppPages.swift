@@ -61,7 +61,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         if words.isEmpty { return [] }
         func hits(_ page: AppPage, inTitle: Bool) -> Bool {
             let known: [String] = SearchWords.split(inTitle ? page.title : "\(page.title) \(page.keywords)")
-            return words.allSatisfy { SearchWords.finds($0, in: known) }
+            return SearchWords.finds(parts: words, in: known)
         }
         let named: [AppPage] = allCases.filter { hits($0, inTitle: true) }
         return named + allCases.filter { !named.contains($0) && hits($0, inTitle: false) }
