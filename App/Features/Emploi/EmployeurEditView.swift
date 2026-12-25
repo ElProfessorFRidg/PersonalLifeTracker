@@ -45,8 +45,9 @@ struct EmployeurEditView: View {
                     .buttonStyle(.pltPrimary)
                     .disabled(trimmedName.isEmpty)
                 if canDelete {
-                    Button("Supprimer cet employeur") { showDelete = true }
-                        .buttonStyle(.pltDestructive)
+                    Button("Supprimer cet employeur", role: .destructive) { showDelete = true }
+                        .buttonStyle(.pltText)
+                        .frame(maxWidth: .infinity)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)

@@ -292,8 +292,9 @@ struct DiagnosticView: View {
                 }
             }
             if !events.isEmpty {
-                Button("Vider le journal") { showPurgeConfirm = true }
-                    .buttonStyle(.pltDestructive)
+                Button("Vider le journal", role: .destructive) { showPurgeConfirm = true }
+                    .buttonStyle(.pltText)
+                    .frame(maxWidth: .infinity)
             }
         }
     }

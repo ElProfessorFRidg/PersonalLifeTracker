@@ -137,8 +137,9 @@ struct ContratEditView: View {
                     .buttonStyle(.pltPrimary)
                     .disabled(!canSave)
                 if contract != nil {
-                    Button("Supprimer ce contrat") { showDelete = true }
-                        .buttonStyle(.pltDestructive)
+                    Button("Supprimer ce contrat", role: .destructive) { showDelete = true }
+                        .buttonStyle(.pltText)
+                        .frame(maxWidth: .infinity)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)

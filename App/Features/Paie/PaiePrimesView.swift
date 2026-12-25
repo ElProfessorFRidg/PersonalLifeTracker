@@ -191,8 +191,9 @@ struct PaiePrimeFormView: View {
                 Button("Enregistrer la prime") { save() }
                     .buttonStyle(.pltPrimary)
                 if existing != nil {
-                    Button("Supprimer cette prime") { showDeleteDialog = true }
-                        .buttonStyle(.pltDestructive)
+                    Button("Supprimer cette prime", role: .destructive) { showDeleteDialog = true }
+                        .buttonStyle(.pltText)
+                        .frame(maxWidth: .infinity)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)

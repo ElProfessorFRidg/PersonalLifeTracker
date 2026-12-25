@@ -22,8 +22,10 @@ struct InstantanesView: View {
             if let message = errorMessage {
                 PLTBanner(kind: .error, title: "Ça n'a pas marché", message: message)
             }
-            Button("Créer un instantané") { createNow() }
-                .buttonStyle(.pltPrimary)
+            if !snapshots.isEmpty {
+                Button("Créer un instantané") { createNow() }
+                    .buttonStyle(.pltPrimary)
+            }
             listSection
         }
         .onAppear { reload() }
@@ -58,7 +60,7 @@ struct InstantanesView: View {
     private var listSection: some View {
         if snapshots.isEmpty {
             PLTEmptyState(symbol: "clock.arrow.circlepath",
-                          title: "Pas encore d'instantané")
+                          title: "Pas encore d'instantané", actionTitle: "Créer un instantané") { createNow() }
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: "Tes instantanés")

@@ -102,8 +102,9 @@ struct NoteEditSheet: View {
                     .disabled(!canSave)
 
                 if isEditing {
-                    Button("Supprimer cette note") { showDeleteDialog = true }
-                        .buttonStyle(.pltDestructive)
+                    Button("Supprimer cette note", role: .destructive) { showDeleteDialog = true }
+                        .buttonStyle(.pltText)
+                        .frame(maxWidth: .infinity)
                 }
             }
             .toolbar {
