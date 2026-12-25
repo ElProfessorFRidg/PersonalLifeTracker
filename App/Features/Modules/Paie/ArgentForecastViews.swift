@@ -53,11 +53,18 @@ private struct ArgentForecastBody: View {
             ReponseHero(label: "Reste estimé, " + ArgentPeriod.rangeText(period, calendar: ctx.calendar),
                         value: money.about(forecast.likelyCents), note: "Entre \(low) et \(high)")
         }, content: {
+            if let curve = EarningsCurve.make(forecast, job: ctx.job, config: ctx.config, base: ctx.base, interval: period, now: ctx.now, calendar: ctx.calendar) {
+                EarningsCurveView(curve: curve, labels: (shortDay(period.start), "Aujourd'hui", shortDay(period.end.addingTimeInterval(-3600))))
+            }
             details(forecast, expenses: expenses, savings: savings)
             received(period)
             extraCard
             ArgentNote("Estimation avant impôt.")
         })
+    }
+
+    private func shortDay(_ date: Date) -> String {
+        return DonneesText.ordinal(Formatting.formatter("d MMMM", calendar: ctx.calendar).string(from: date))
     }
 
     private var extraCard: some View {

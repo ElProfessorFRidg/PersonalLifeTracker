@@ -209,6 +209,31 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(f.highCents, 3500)
     }
 
+    func testTheCurveEndsOnTheForecast() {
+        var j = job([session(d(2026, 12, 10, 9, 0), d(2026, 12, 10, 11, 0))])
+        j.shifts = [ShiftFact(start: d(2026, 12, 28, 9, 0), end: d(2026, 12, 28, 12, 0))]
+        let month: DateInterval = interval(d(2026, 12, 1), d(2027, 1, 1))
+        func curve(_ j: ArgentJob, config: ArgentConfig? = nil) -> EarningsCurve? {
+            let c: ArgentConfig = config ?? plain
+            let f = ArgentForecast.compute(job: j, config: c, base: .exact, interval: month, deductionsCents: 500, now: d(2026, 12, 22), calendar: cal)
+            return EarningsCurve.make(f, job: j, config: c, base: .exact, interval: month, now: d(2026, 12, 22), calendar: cal)
+        }
+        let drawn: EarningsCurve? = curve(j)
+        XCTAssertEqual(drawn?.cents.count, 32)
+        XCTAssertEqual(drawn?.today, 22)
+        XCTAssertEqual(drawn?.cents[9], 0)
+        XCTAssertEqual(drawn?.cents[10] ?? 0, 1600, accuracy: 0.01)
+        XCTAssertEqual(drawn?.cents[27] ?? 0, 1600, accuracy: 0.01)
+        XCTAssertEqual(drawn?.total ?? 0, 4000, accuracy: 0.01)
+        XCTAssertNil(curve(job([])), "rien à dessiner")
+        // Sans planning : une marche le samedi 26, comme d'habitude.
+        let saturdays: [PaySessionInput] = [5, 12, 19].map { session(d(2026, 12, $0, 9, 0), d(2026, 12, $0, 14, 0)) }
+        let usual: EarningsCurve? = curve(job(saturdays))
+        XCTAssertEqual(usual?.cents[25] ?? 0, 12_000, accuracy: 0.01)
+        XCTAssertEqual(usual?.cents[26] ?? 0, 16_000, accuracy: 0.01)
+        XCTAssertNil(curve(j, config: monthlyPlain), "un salaire mensuel ne monte pas jour par jour")
+    }
+
     /// Sans planning, seuls tes jours habituels comptent : les samedis, pas un bout de chaque jour.
     func testForecastWithoutPlanningUsesYourUsualDays() {
         // Samedis 5, 12 et 19 décembre, 5 h (40 EUR nets). Mercredi 23 : reste le samedi 26. Une semaine vide avant ne compte pas.

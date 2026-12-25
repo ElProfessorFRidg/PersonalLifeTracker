@@ -386,7 +386,14 @@ enum ArgentUsualWeek {
                                                           interval: DateInterval(start: usual.from, end: usual.to), periodicPremiums: false,
                                                           now: now, calendar: calendar)
         if past.seconds == 0 { return 0 }
+        let total: Int = minutesToCome(usual: usual.days, job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
+            .reduce(0) { $0 + $1.minutes }
+        return total * 60 * past.netCents / past.seconds
+    }
 
+    /// Les minutes attendues, jour par jour, là où aucun planning n'est connu.
+    static func minutesToCome(usual: [Int], job: ArgentJob, config: ArgentConfig, base: CalculationBase, interval: DateInterval, now: Date,
+                              calendar: Calendar) -> [(day: Date, minutes: Int)] {
         let monday: Date = PayRules.weekStart(of: now, calendar: calendar)
         var day: Date = max(ArgentPeriod.addDays(1, to: calendar.startOfDay(for: now), calendar: calendar), interval.start)
         // Un planning donné couvre toute sa semaine : un jour vide y est un jour de repos.
@@ -401,19 +408,19 @@ enum ArgentUsualWeek {
         let done: Int = ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
                                                interval: DateInterval(start: monday, end: thisWeek), periodicPremiums: false,
                                                now: now, calendar: calendar).seconds / 60
-        var leftThisWeek: Int = max(0, usual.days.reduce(0, +) - done)
-        var total: Int = 0
+        var leftThisWeek: Int = max(0, usual.reduce(0, +) - done)
+        var result: [(day: Date, minutes: Int)] = []
         while day < end {
-            var expected: Int = usual.days[HorBlockedRules.weekdayIndex(day, calendar: calendar)]
+            var expected: Int = usual[HorBlockedRules.weekdayIndex(day, calendar: calendar)]
             if away.contains(where: { PlanningRules.leaveCovers(day: day, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }) { expected = 0 }
             if day < thisWeek {
                 expected = min(expected, leftThisWeek)
                 leftThisWeek -= expected
             }
-            total += expected
+            if expected > 0 { result.append((day, expected)) }
             day = ArgentPeriod.addDays(1, to: day, calendar: calendar)
         }
-        return total * 60 * past.netCents / past.seconds
+        return result
     }
 }
 

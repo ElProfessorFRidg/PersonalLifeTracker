@@ -455,6 +455,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test50CourbeDuMois() {
+        let days: [Double] = [0, 0, 0, 4200, 9100, 9100, 9100, 9100, 14_000, 14_000, 19_500, 24_000, 24_000, 24_000, 24_000, 28_900, 28_900, 33_000, 38_800, 38_800, 38_800,
+                              38_800, 43_000, 43_000, 47_700, 52_100, 52_100, 52_100, 52_100, 56_300, 56_300]
+        let page: [ShotResult] = shoot("50-courbe-du-mois", height: 460, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 16) {
+                EarningsCurveView(curve: EarningsCurve(cents: days, today: 18), labels: ("1er juin", "Aujourd'hui", "30 juin"))
+                EarningsCurveView(curve: EarningsCurve(cents: days, today: 29), labels: ("1er juin", "Aujourd'hui", "30 juin"))
+            }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test48CompteursAnnee() {
         let page: [ShotResult] = shoot("48-compteurs", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(CTYearGrid(lines: [

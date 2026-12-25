@@ -29,6 +29,7 @@
 - Carnet d'échanges : une balance qui penche du côté de celui qui doit des heures.
 - Assistant : « il me reste combien de congés ? » donne le chiffre, « je pose mes congés quand ? » donne la meilleure date.
 - Emploi du temps : « Tout ajouter » pose d'un coup les cours que tu as déjà suivis.
+- Fin de mois : ta paie en courbe, faite en plein et prévue en pointillés.
 - Vacances et fériés : toute l'année dessinée en un ruban.
 - Accueil : la meilleure date de congé proposée tant qu'il est temps de la demander.
 - Congés : trois bonnes dates pour poser, d'après tes vrais jours de taf, les fériés et les vacances scolaires. Touche-en une, le congé est déjà rempli.
