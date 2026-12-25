@@ -30,6 +30,8 @@ struct PlaceHere: Equatable {
     var clue: PlaceArrivalClue = .exact
     /// Sans heure d'arrivée : tu étais encore ailleurs à cette heure-là.
     var after: Date? = nil
+    /// Rien d'autre à dire : l'app t'a vu ici pour la première fois à cette heure-là.
+    var firstSeen: Date? = nil
 }
 
 extension PlaceHere {
@@ -50,6 +52,7 @@ extension PlaceHere {
                 return PlaceHere(latitude: latitude, longitude: longitude, accuracy: accuracy, since: stay.since, isSeenNow: isSeenNow, clue: clue)
             }
             limit = stay.before
+            if age >= 0 { result.firstSeen = stay.since }
         }
         result.after = PlaceHere.recent(limit, now: now)
         return result

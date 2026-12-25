@@ -37,7 +37,7 @@ final class PlaceStayTests: XCTestCase {
         let left: PlaceStayTrack = PlaceStayRules.leaving(at: at(14, 5), track: PlaceStayTrack())
         XCTAssertEqual(text(track([fix(at(17, 5))], from: left), now: at(17, 5)), "Tu y es, arrivée après 14:05")
         XCTAssertEqual(text(left, now: at(17, 5)), "Tu y es, arrivée après 14:05")
-        XCTAssertEqual(text(track([fix(at(17, 5))]), now: at(17, 5)), "Tu y es")
+        XCTAssertEqual(text(track([fix(at(17, 5))]), now: at(17, 5)), "Tu y es depuis au moins 17:05")
     }
 
     func testVisitFromTheSystemWinsUnlessYouMoved() {

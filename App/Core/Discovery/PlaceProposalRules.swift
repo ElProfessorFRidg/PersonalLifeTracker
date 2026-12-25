@@ -111,7 +111,8 @@ enum PlacePassageText {
     /// « Tu y es depuis 14:28 », ou « Arrivée à 14:28 » quand la position n'a pas été relue.
     static func presence(_ here: PlaceHere, now: Date, calendar: Calendar) -> String {
         guard let since = here.since else {
-            return here.after.map { "Tu y es, arrivée après \(when($0, now: now, calendar: calendar))" } ?? "Tu y es"
+            if let after = here.after { return "Tu y es, arrivée après \(when(after, now: now, calendar: calendar))" }
+            return here.firstSeen.map { "Tu y es depuis au moins \(when($0, now: now, calendar: calendar))" } ?? "Tu y es"
         }
         let clock: String = Formatting.clock(since, calendar: calendar)
         let isToday: Bool = calendar.isDate(since, inSameDayAs: now)
