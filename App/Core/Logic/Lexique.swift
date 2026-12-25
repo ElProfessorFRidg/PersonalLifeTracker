@@ -8,7 +8,7 @@ import Foundation
 enum LexiqueMoment: Equatable {
     /// Parle de ce jour de la semaine : passe devant, et change d'une semaine à l'autre.
     case week
-    /// Tombe bien maintenant : passe devant.
+    /// Tombe bien maintenant : passe juste après.
     case now
     /// Vrai n'importe quand.
     case any
@@ -35,7 +35,7 @@ struct LexiqueTheme {
 }
 
 enum Lexique {
-    /// Tout ce qui est vrai maintenant, ce qui tombe bien d'abord. Un thème ne revient qu'après tous les autres.
+    /// Tout ce qui est vrai maintenant, ce qui parle d'aujourd'hui d'abord. Un thème ne revient qu'après tous les autres.
     static func lines(facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
         guard let habits = Habitudes(facts: facts, now: now, calendar: calendar) else { return [] }
         return lines(habits)
@@ -47,8 +47,8 @@ enum Lexique {
             theme.fact(h).map { (theme.phrases, $0) }
         }
         var ordered: [(phrases: [String], fact: Fait)] = []
-        for moments in [[LexiqueMoment.week, .now], [.any], [.off]] {
-            let group: [(phrases: [String], fact: Fait)] = found.filter { moments.contains($0.fact.moment) }
+        for moment in [LexiqueMoment.week, .now, .any, .off] {
+            let group: [(phrases: [String], fact: Fait)] = found.filter { $0.fact.moment == moment }
             for i in group.indices { ordered.append(group[(i + day) % group.count]) }
         }
         var result: [String] = []
@@ -562,7 +562,7 @@ enum Lexique {
         },
         LexiqueTheme(id: "coursTot", phrases: [
             "{p} % de tes cours commencent avant 8 h 30. Vive les vacances.",
-            "Cours avant 8 h 30 {p} % du temps. La grasse mat attendra."
+            "Avant 8 h 30, t'es déjà en cours {p} % du temps. La grasse mat attendra."
         ]) { (h: Habitudes) -> Fait? in
             let list: [Int] = h.days.compactMap { $0.studyFrom }
             let part: Part = Part(count: list.filter { $0 < 8 * 60 + 30 }.count, total: list.count)

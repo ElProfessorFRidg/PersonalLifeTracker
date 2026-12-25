@@ -57,8 +57,14 @@ final class LexiqueTests: XCTestCase {
     func testSaturdayTalksAboutSaturday() {
         let lines: [String] = Lexique.lines(facts: weekender, now: at(5, 15), calendar: cal).map { plain($0) }
         XCTAssertTrue(lines.contains("54 % de tes samedis soir, t'as pas pu sortir."), lines.joined(separator: "\n"))
-        let first: String = lines.first ?? ""
-        XCTAssertTrue(first.lowercased().contains("samedi") || first.contains("week-end"), first)
+        for day in [5, 12, 19] {
+            var facts: AppFacts = weekender
+            facts.sessions += (0..<20).filter { $0 % 7 == 1 && $0 < day }.map { taf($0, 9, 12) }
+            for hour in [8.0, 15, 22] {
+                let first: String = Lexique.lines(facts: facts, now: at(day, hour), calendar: cal).first ?? ""
+                XCTAssertTrue(first.lowercased().contains("samedi") || first.lowercased().contains("week-end"), first)
+            }
+        }
     }
 
     /// Un congé et un jour prévu sans réponse ne sont ni du repos ni du taf.
