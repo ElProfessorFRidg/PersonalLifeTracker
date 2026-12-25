@@ -1302,6 +1302,9 @@ final class ScreenSnapshotTests: XCTestCase {
         // Le premier écran sort d'une app froide : ses cartes arrivent encore quand les suivants sont déjà posés.
         RunLoop.main.run(until: Date().addingTimeInterval(ScreenSnapshotTests.isCold ? 3 : 0.6))
         ScreenSnapshotTests.isCold = false
+        // Les couvertures des récaps se calculent à côté : on attend qu'elles soient posées.
+        let limit: Date = Date().addingTimeInterval(20)
+        while RetroCovers.shared.isBusy && Date() < limit { RunLoop.main.run(until: Date().addingTimeInterval(0.4)) }
         host.view.frame = frame
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()

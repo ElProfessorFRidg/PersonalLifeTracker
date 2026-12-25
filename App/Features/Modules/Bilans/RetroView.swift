@@ -754,7 +754,6 @@ struct RetroMonthCard: View {
 /// Le décor d'un univers et son récipient déjà rempli. Sans étiquette : le total se découvre dans le récap.
 private struct RetroVesselArt: View {
     static let size: CGSize = CGSize(width: 150, height: 164)
-    @MainActor private static var kept: [String: RetroStage] = [:]
 
     let theme: RetroTheme
     let activities: [ActivityType]
@@ -762,10 +761,25 @@ private struct RetroVesselArt: View {
     let isCentered: Bool
 
     var body: some View {
-        let stage: RetroStage = RetroVesselArt.stage(theme, activities)
+        let key: String = RetroCovers.key(theme, activities)
+        let stage: RetroStage? = RetroCovers.shared.stage(key)
+        ZStack {
+            Canvas { (context: inout GraphicsContext, room: CGSize) in
+                RetroScenery.draw(theme, theme.cover, width: Double(room.width), height: Double(room.height), time: 1, RetroScreenBrush(context: context, font: theme.font))
+            }
+            if let stage = stage { vessel(stage).transition(.opacity) }
+        }
+        .background(Color(hex: theme.cover.background))
+        .animation(.easeOut(duration: 0.3), value: stage != nil)
+        .task(id: key) {
+            await RetroCovers.shared.prepare(theme, activities, width: Double(RetroVesselArt.size.width), height: Double(RetroVesselArt.size.height))
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func vessel(_ stage: RetroStage) -> some View {
         let empty: RetroJar = RetroJar(value: "", caption: "", facts: [], stacks: [], theme: theme)
-        Canvas { (context: inout GraphicsContext, room: CGSize) in
-            RetroScenery.draw(theme, theme.cover, width: Double(room.width), height: Double(room.height), time: 1, RetroScreenBrush(context: context, font: theme.font))
+        return Canvas { (context: inout GraphicsContext, room: CGSize) in
             let zoom: CGFloat = isCentered ? min(0.78, room.width / RetroVesselArt.size.width) : 1
             var side: GraphicsContext = context
             side.translateBy(x: isCentered ? (room.width - RetroVesselArt.size.width * zoom) / 2 : room.width - RetroVesselArt.size.width,
@@ -773,19 +787,6 @@ private struct RetroVesselArt: View {
             side.scaleBy(x: zoom, y: zoom)
             RetroPaint.draw(stage, look: theme.cover, jar: empty, top: 0, size: nil, with: RetroScreenBrush(context: side, font: theme.font))
         }
-        .background(Color(hex: theme.cover.background))
-        .accessibilityHidden(true)
-    }
-
-    /// Le tas ne se calcule qu'une fois.
-    @MainActor
-    private static func stage(_ theme: RetroTheme, _ activities: [ActivityType]) -> RetroStage {
-        let key: String = "\(theme) \(activities)"
-        if let known = kept[key] { return known }
-        let scene: RetroScene = RetroPlan.cover(activities, theme: theme, width: Double(size.width), height: Double(size.height))
-        let new: RetroStage = RetroStage.settled(scene, theme: theme)
-        kept[key] = new
-        return new
     }
 }
 
