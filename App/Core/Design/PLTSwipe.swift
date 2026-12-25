@@ -144,6 +144,8 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     /// L'écran d'où part le doigt, quand le recul se décide au lever.
     private weak var leaving: UIViewController? = nil
     private var popsAtEnd: Bool = false
+    /// Ce que le doigt touchait en partant.
+    private weak var touched: UIView? = nil
     private var active: SwipeAreaView? = nil
 
     private static var key: UInt8 = 0
@@ -192,6 +194,7 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     @objc private func left(_ pan: UIPanGestureRecognizer) {
         guard let nav = nav else { return }
         SwipeTrace.add("recul \(pan.state.rawValue) x \(Int(pan.translation(in: nav.view).x)) v \(Int(pan.velocity(in: nav.view).x)) transition \(nav.transitionCoordinator != nil)")
+        if pan.state == .began { release(pan, in: nav.view) }
         guard pan.state == .ended, let screen = leaving, pan.velocity(in: nav.view).x > 0 else { return }
         leaving = nil
         // Un geste très court se termine avant que l'animation d'iOS ait commencé : elle est alors annulée.
@@ -203,6 +206,22 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         } else {
             DispatchQueue.main.async { [weak self] in self?.pop(screen) }
         }
+    }
+
+    /// Le bouton sous le doigt se relâche dès que l'écran bouge. Relâché plus tard, sa ligne se redessine pendant le recul et iOS l'annule.
+    private func release(_ pan: UIPanGestureRecognizer, in host: UIView) {
+        var view: UIView? = touched
+        while let current = view {
+            for other in current.gestureRecognizers ?? [] where other !== pan && other !== areaPan && other.isEnabled
+                && !(other is UIPanGestureRecognizer) && !(other is UILongPressGestureRecognizer) {
+                SwipeTrace.add("relâche \(type(of: other)) \(other.state.rawValue)")
+                other.isEnabled = false
+                other.isEnabled = true
+            }
+            if current === host { break }
+            view = current.superview
+        }
+        touched = nil
     }
 
     private func pop(_ screen: UIViewController) {
@@ -257,6 +276,7 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         }
         // Un curseur, une carte ou une liste qui défile de côté garde son geste.
         var view: UIView? = host.hitTest(point, with: nil)
+        touched = view
         while let current = view, current !== host {
             if current is UISlider || current is UISwitch || String(describing: type(of: current)).contains("MKMapView") { return false }
             if let scroll = current as? UIScrollView, scroll.contentSize.width > scroll.bounds.width + 1, scroll.contentOffset.x > 1 { return false }
