@@ -58,7 +58,8 @@ final class BilansModulesTests: XCTestCase {
         let now: Date = day(30, 20)
         f.sessions.append(work(day(30, 8), day(30, 9)))
         let c = BilansStats.weekComparison(facts: f, activity: .work, now: now, calendar: cal)
-        XCTAssertEqual(c, BLComparison(current: 360, average: 240, periods: 4, percent: 50, topWeekday: 6))
+        XCTAssertEqual(c, BLComparison(current: 360, average: 240, periods: 4, percent: 50, topWeekday: 6,
+                                       recentDays: [0, 0, 0, 0, 0, 360, 0], earlierDays: [0, 0, 0, 0, 0, 240, 0]))
         f.leaves = [LeaveFact(startDay: day(20, 0, month: 10), endDay: day(20, 0, month: 10))]
         XCTAssertNil(BilansStats.weekComparison(facts: f, activity: .work, now: now, calendar: cal))
     }

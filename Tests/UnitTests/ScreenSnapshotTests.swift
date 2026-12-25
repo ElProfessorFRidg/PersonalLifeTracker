@@ -455,6 +455,14 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test53SemaineType() {
+        let page: [ShotResult] = shoot("53-semaine-type", height: 280, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(BLWeekShapeView(now: [0, 180, 0, 240, 210, 480, 120], before: [120, 180, 0, 0, 240, 360, 0], tone: .work).padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test52WidgetPlanning() {
         let calendar: Calendar = Calendar.current
         let today: Date = calendar.startOfDay(for: Date())

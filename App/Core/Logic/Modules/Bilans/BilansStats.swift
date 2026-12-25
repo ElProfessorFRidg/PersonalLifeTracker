@@ -52,6 +52,9 @@ struct BLComparison: Equatable {
     let percent: Int
     /// Jour de semaine (1 lundi) qui explique le plus l'écart.
     let topWeekday: Int
+    /// Minutes de lundi à dimanche d'une semaine moyenne, maintenant puis avant.
+    let recentDays: [Int]
+    let earlierDays: [Int]
 }
 
 struct BLHoliday: Identifiable, Equatable {
@@ -232,7 +235,8 @@ enum BilansStats {
         let percent: Int = Int((Double(current - average) / Double(average) * 100).rounded())
         let sign: Int = current >= average ? 1 : -1
         let top: Int = (0..<7).max(by: { (mine[$0] - averages[$0]) * sign < (mine[$1] - averages[$1]) * sign }) ?? 0
-        return BLComparison(current: current, average: average, periods: earlier.count, percent: percent, topWeekday: top + 1)
+        return BLComparison(current: current, average: average, periods: earlier.count, percent: percent, topWeekday: top + 1,
+                            recentDays: mine, earlierDays: averages)
     }
 
     // MARK: Fin de semaine

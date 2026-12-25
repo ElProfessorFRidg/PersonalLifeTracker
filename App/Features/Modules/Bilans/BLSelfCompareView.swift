@@ -31,6 +31,7 @@ struct BLSelfCompareView: View {
     @ViewBuilder
     private func workDetail(_ comparison: BLComparison?, _ facts: AppFacts) -> some View {
         if let c = comparison {
+            BLWeekShapeView(now: c.recentDays, before: c.earlierDays, tone: .work)
             PLTListGroup {
                 if abs(c.percent) >= 10 {
                     PLTRow(symbol: "calendar", title: "Écart surtout le", value: BilansStats.weekdayNames[c.topWeekday - 1], showsSeparator: true)
@@ -51,6 +52,7 @@ struct BLSelfCompareView: View {
     @ViewBuilder
     private func card(_ comparison: BLComparison?) -> some View {
         if let c = comparison {
+            BLWeekShapeView(now: c.recentDays, before: c.earlierDays, tone: .study)
             PLTListGroup {
                 PLTRow(symbol: "book.fill", title: "Cours, tes 4 dernières semaines",
                        subtitle: "\(Formatting.duration(minutes: c.current)) par semaine, contre \(Formatting.duration(minutes: c.average)) avant",
