@@ -161,10 +161,10 @@ private struct PriceSliceRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.subheadline.weight(.medium))
+                Text(title).font(.subheadline.weight(.medium)).foregroundStyle(palette.textPrimary)
                 Text(time).font(.subheadline.monospacedDigit()).foregroundStyle(palette.textSecondary)
                 Spacer(minLength: Theme.Spacing.s)
-                Text(amount).font(.subheadline.weight(.semibold).monospacedDigit())
+                Text(amount).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(palette.textPrimary)
             }
             Capsule().fill(palette.fill)
                 .overlay(alignment: .leading) {
