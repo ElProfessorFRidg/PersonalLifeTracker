@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 25 décembre
+- « Demande-moi » et la recherche corrigent aussi : « j'ai fini à 21 h 30 hier », « ajoute 30 minutes ». Tu dis oui, c'est fait, avec « Annuler ». « Pourboire 14 » ou « maths ex 12 pour jeudi » se notent au même endroit, et chaque réponse propose l'écran qui va avec.
 - La carte « Pour toi » et la case du mois grandissent jusqu'à devenir la page (iOS 26).
 - Départ en vacances : une valise, un autocollant par étape faite. Tout collé, l'avion passe.
 - Pauses : une tasse qui se vide pendant que tu souffles. Touche-la pour démarrer ou finir.

@@ -1,0 +1,54 @@
+import Foundation
+
+/// Ce qu'une phrase veut : corriger une session, noter quelque chose, ou une réponse. Pur : rien n'est écrit ici.
+enum AskReading: Equatable {
+    case correction(VoiceResult)
+    case wish(QuickWish)
+    case question
+
+    static func read(_ text: String, facts: AppFacts, categories: [String], subjects: [String], now: Date, calendar: Calendar) -> AskReading {
+        if let found = correction(text, facts: facts, now: now, calendar: calendar) { return .correction(found) }
+        if let wish = QuickWish.read(text, categories: categories, subjects: subjects, isRunning: facts.running != nil, now: now, calendar: calendar) { return .wish(wish) }
+        return .question
+    }
+
+    /// Une phrase au passé dont la correction se lit entièrement. « J'ai fini » tout seul arrête la session, « samedi 14h 18h » va au planning.
+    static func correction(_ text: String, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult? {
+        guard isTold(text) else { return nil }
+        let result: VoiceResult = VoiceRules.parse(text, facts: facts, now: now, calendar: calendar)
+        if case .failure = result { return nil }
+        return result
+    }
+
+    private static let questions: Set<String> = ["combien", "quand", "quoi", "quel", "quelle", "quels", "quelles", "pourquoi", "comment"]
+    private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session"]
+    private static let edits: Set<String> = ["ajoute", "rajoute", "ajouter", "enleve", "enlever", "retire", "retirer", "supprime", "supprimer", "annule", "annuler", "decale", "decaler"]
+    private static let targets: Set<String> = ["minute", "minutes", "min", "mn", "session", "pause", "note", "hier", "matin", "heure", "demi"]
+
+    /// Raconté au passé, ou un ordre sur une session.
+    static func isTold(_ text: String) -> Bool {
+        if text.contains("?") { return false }
+        let words: [String] = DonneesText.words(text)
+        guard let first = words.first, words.count >= 2, !words.contains(where: { questions.contains($0) }) else { return false }
+        if first == "note" { return text.contains(":") }
+        if edits.contains(first) { return words.contains { targets.contains($0) } }
+        let folded: String = " " + words.joined(separator: " ")
+        if folded.contains(" c etait ") { return true }
+        let isPast: Bool = words.contains("hier") || [" j ai ", " j etais ", " je suis reste", " je suis arrive", " je suis parti", " je suis la depuis "].contains { folded.contains($0) }
+        return isPast && (DonneesText.hasStem(words, deeds) || words.contains("depuis") || words.contains("hier"))
+    }
+}
+
+/// L'écran qui va avec une question : la réponse y est, avec tout le reste.
+enum AskLinks {
+    private static let links: [(stems: [String], id: String)] = [
+        (["leve", "lever", "reveil"], "wake_alarm"), (["couche", "dorm", "sommeil"], "short_night"), (["conge", "vacance"], "leave"),
+        (["bac", "mention"], "bac_grade"), (["devoir"], "homework"), (["gagn", "salaire"], "month_forecast"), (["paie", "paye"], "pay_date"),
+        (["moyenne", "bosse", "travaille"], "weekly_balance"), (["libre"], "weekend_preview"), (["planning", "creneau"], "load_forecast")
+    ]
+
+    static func module(_ question: String, active: Set<String>) -> String? {
+        let words: [String] = DonneesText.words(question)
+        return links.first { (link: (stems: [String], id: String)) -> Bool in active.contains(link.id) && DonneesText.hasStem(words, link.stems) }?.id
+    }
+}

@@ -682,6 +682,18 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test70Correction() {
+        let change: VoiceChange = VoiceChange(sessionID: nil, action: .delete, summary: "La session du jeudi 24 décembre finit à 21:30 ?")
+        let page: [ShotResult] = shoot("70-correction", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 24) {
+                VoiceChangeCard(result: .change(change))
+                VoiceChangeCard(result: .choose("6 h ou 18 h ?", [change]))
+            }.padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test68Film() {
         let places: [PlaceFact] = [PlaceFact(name: "Fac de lettres", latitude: 48.80, longitude: 2.30), PlaceFact(name: "Marché du Canal", latitude: 48.846, longitude: 2.34),
                                    PlaceFact(name: "Supérette du Canal", latitude: 48.822, longitude: 2.40)]

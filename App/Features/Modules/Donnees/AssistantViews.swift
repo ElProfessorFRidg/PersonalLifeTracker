@@ -32,15 +32,18 @@ enum AskSource {
     }
 }
 
-/// Écran `ask_assistant` : une question, une réponse calculée sur tes données.
+/// Écran `ask_assistant` : une question, une réponse calculée sur tes données. Une correction ou un ajout se fait aussi d'ici.
 struct AskView: View {
     private struct Exchange: Identifiable {
         let id: UUID = UUID()
         let question: String
-        let answer: AskAnswer
+        let reading: AskReading
+        /// Seulement pour une question.
+        let answer: AskAnswer?
     }
 
     @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
     @State private var question: String = ""
     @State private var exchanges: [Exchange] = []
@@ -54,14 +57,23 @@ struct AskView: View {
     private func content(_ facts: AppFacts) -> some View {
         PLTHeroScreen(title: "Demande-moi") {
             if let last = exchanges.first {
-                answer(last)
+                reply(last, facts: facts).id(last.id)
             } else {
                 ToolHeadline("Quelle question ?")
             }
         } content: {
+            if let module = followUp {
+                PLTListGroup {
+                    NavigationLink { ModuleScreenHost(moduleID: module.id) } label: {
+                        PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), showsChevron: true, showsSeparator: false)
+                    }
+                    .buttonStyle(.pltRow)
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
             suggestions(facts)
-            ForEach(Array(exchanges.dropFirst())) { (item: Exchange) in
-                card(item)
+            ForEach(exchanges.dropFirst().filter { $0.answer != nil }) { (item: Exchange) in
+                if let answer = item.answer { card(item, answer: answer) }
             }
         } bar: {
             PLTTextField("Combien j'ai bossé en octobre ?", text: $question)
@@ -74,27 +86,43 @@ struct AskView: View {
         }
     }
 
-    /// La dernière réponse, en grand. Une question pas comprise reste en taille normale.
-    @ViewBuilder
-    private func answer(_ item: Exchange) -> some View {
-        PLTHeroCaption(item.question)
-        if item.answer.understood {
-            ToolHeadline(item.answer.text)
-        } else {
-            Text(item.answer.text).font(.body)
-        }
-        if let basis = item.answer.basis { PLTHeroCaption(basis) }
+    /// L'écran qui va avec la dernière réponse.
+    private var followUp: ModuleDefinition? {
+        guard let last = exchanges.first, last.answer?.understood == true else { return nil }
+        let id: String? = AskLinks.module(last.question, active: Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) }))
+        return ModuleRegistry.all.first { $0.id == id }
     }
 
-    private func card(_ item: Exchange) -> some View {
+    /// La dernière réponse, en grand. Une question pas comprise reste en taille normale.
+    @ViewBuilder
+    private func reply(_ item: Exchange, facts: AppFacts) -> some View {
+        PLTHeroCaption(item.question)
+        switch item.reading {
+        case .correction(let result):
+            VoiceChangeCard(result: result)
+        case .wish(let wish):
+            QuickWishCard(wish: wish, query: item.question, facts: facts)
+        case .question:
+            if let answer = item.answer {
+                if answer.understood {
+                    ToolHeadline(answer.text)
+                } else {
+                    Text(answer.text).font(.body)
+                }
+                if let basis = answer.basis { PLTHeroCaption(basis) }
+            }
+        }
+    }
+
+    private func card(_ item: Exchange, answer: AskAnswer) -> some View {
         PLTCard {
             Text(item.question)
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
-            Text(item.answer.text)
-                .font(item.answer.understood ? .title3.weight(.semibold) : .body)
+            Text(answer.text)
+                .font(answer.understood ? .title3.weight(.semibold) : .body)
                 .foregroundStyle(palette.textPrimary)
-            if let basis = item.answer.basis {
+            if let basis = answer.basis {
                 Text(basis)
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
@@ -112,10 +140,12 @@ struct AskView: View {
     private func ask(_ text: String, facts: AppFacts) {
         let clean: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if clean.isEmpty { return }
-        let answer: AskAnswer = AskSource.answer(clean, facts: facts, settings: settings)
-        exchanges.insert(Exchange(question: clean, answer: answer), at: 0)
+        let reading: AskReading = AskReading.read(clean, facts: facts, categories: ArgentExpensesData.load().categories,
+                                                  subjects: SchoolTimetableStore.shared.timetable.courses.map { $0.subject }.filter { !$0.isEmpty }, now: Date(), calendar: Calendar.current)
+        let answer: AskAnswer? = reading == .question ? AskSource.answer(clean, facts: facts, settings: settings) : nil
+        withAnimation(.snappy) { exchanges.insert(Exchange(question: clean, reading: reading, answer: answer), at: 0) }
         question = ""
-        UIAccessibility.post(notification: .announcement, argument: answer.text)
+        if let answer = answer { UIAccessibility.post(notification: .announcement, argument: answer.text) }
     }
 }
 
@@ -223,96 +253,10 @@ struct VoiceCorrectionsView: View {
     }
 
     private func apply(_ change: VoiceChange) {
-        let ctx: ModelContext = context
         result = nil
-        if case .create(let start, let end, let activity) = change.action {
-            let session: WorkSession = WorkSession(activity: activity, start: start, end: end, source: .manual)
-            ctx.insert(session)
-            // Un seul lieu de ce type : c'est forcément là.
-            let places: [Place] = ((try? ctx.fetch(FetchDescriptor<Place>())) ?? []).filter { $0.type.defaultActivity == activity }
-            if places.count == 1 { session.place = places.first }
-            let pause: BreakRecord? = addPause(change.pauseMinutes, to: session)
-            finish("Session ajoutée") {
-                if let pause = pause { BreakStore.shared.delete(id: pause.id) }
-                ctx.delete(session)
-                ctx.saveOrReport()
-            }
-            return
-        }
-        let all: [WorkSession] = (try? ctx.fetch(FetchDescriptor<WorkSession>())) ?? []
-        guard let session = all.first(where: { $0.uid == change.sessionID }) else {
-            failed = true
-            message = "Je ne retrouve plus cette session."
-            return
-        }
-        if change.action == .delete {
-            SessionControls.delete(session, context: ctx, undo: undoCenter)
-            failed = false
-            message = "Session supprimée"
-            phrase = ""
-            return
-        }
-        let before: ExportedSession = UndoSnapshots.exportedSession(session)
-        var pause: BreakRecord? = nil
-        switch change.action {
-        case .setStart(let date):
-            session.startDate = date
-            session.chosenStart = nil
-        case .setEnd(let date):
-            session.endDate = date
-            session.chosenEnd = nil
-        case .setRange(let start, let end):
-            session.startDate = start
-            session.endDate = end
-            session.chosenStart = nil
-            session.chosenEnd = nil
-            pause = addPause(change.pauseMinutes, to: session)
-        case .pause(let start, let end):
-            // Une pause déjà notée au même moment n'est pas comptée deux fois.
-            if BreakStore.shared.breaks(for: session.uid).contains(where: { $0.start < end && ($0.end ?? Date()) > start }) {
-                failed = true
-                message = "Une pause est déjà notée à ce moment-là."
-                return
-            }
-            pause = try? BreakStore.shared.addManual(sessionUID: session.uid, start: start, end: end)
-        case .note(let text):
-            session.note = session.note.isEmpty ? text : session.note + "\n" + text
-        case .activity(let kind):
-            session.activity = kind
-        case .create, .delete:
-            break
-        }
-        finish("Correction faite") {
-            if let pause = pause { BreakStore.shared.delete(id: pause.id) }
-            session.startDate = before.start
-            session.endDate = before.end
-            session.chosenStart = before.chosenStart
-            session.chosenEnd = before.chosenEnd
-            session.note = before.note
-            session.activityRaw = before.activity
-            ctx.saveOrReport()
-        }
-    }
-
-    /// La durée est dite, pas l'heure : la pause se met au milieu, modifiable dans la session. Une pause déjà notée reste seule.
-    private func addPause(_ minutes: Int?, to session: WorkSession) -> BreakRecord? {
-        guard let minutes = minutes, minutes > 0, let end = session.endDate, BreakStore.shared.breaks(for: session.uid).isEmpty else { return nil }
-        let middle: Date = session.startDate.addingTimeInterval(end.timeIntervalSince(session.startDate) / 2)
-        let half: TimeInterval = TimeInterval(minutes * 30)
-        return try? BreakStore.shared.addManual(sessionUID: session.uid, start: middle.addingTimeInterval(-half), end: middle.addingTimeInterval(half))
-    }
-
-    private func finish(_ text: String, undo: @escaping () -> Void) {
-        do {
-            try context.save()
-            failed = false
-            message = text
-            phrase = ""
-            undoCenter?.register(message: text, undo: undo)
-        } catch {
-            context.rollback()
-            failed = true
-            message = "L'enregistrement a échoué, rien n'a changé."
-        }
+        let outcome: VoiceApply.Outcome = VoiceApply.run(change, context: context, undo: undoCenter)
+        failed = outcome.failed
+        message = outcome.text
+        if !outcome.failed { phrase = "" }
     }
 }

@@ -410,13 +410,16 @@ private struct OutilsSearchResults: View {
         let tools: [ModuleDefinition] = ranked.filter { ids.contains($0.id) }
         let inactive: [ModuleDefinition] = Array(ranked.filter { off.contains($0.id) }.prefix(5))
         let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).prefix(3))
-        let wish: QuickWish? = QuickWish.read(query, categories: ArgentExpensesData.load().categories, subjects: board.subjects, isRunning: facts.running != nil,
+        // « J'ai fini à 21 h 30 hier » : la correction d'abord, elle attend un oui.
+        let told: VoiceResult? = AskReading.correction(query, facts: facts, now: Date(), calendar: Calendar.current)
+        let wish: QuickWish? = told != nil ? nil : QuickWish.read(query, categories: ArgentExpensesData.load().categories, subjects: board.subjects, isRunning: facts.running != nil,
                                               now: Date(), calendar: Calendar.current)
-        let reply: AskAnswer? = wish == nil ? answer : nil
+        let reply: AskAnswer? = wish == nil && told == nil ? answer : nil
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
         let found: [BLSearchItem] = wantsData ? index.search(query, limit: 20) : []
         let secret: SecretWords.Reply? = SecretWords.reply(to: query)
         if let secret = secret { secretCard(secret) }
+        if let told = told { VoiceChangeCard(result: told).id(query) }
         if let wish = wish { QuickWishCard(wish: wish, query: query, facts: facts) }
         if let reply = reply {
             replyCard(reply)
