@@ -155,20 +155,17 @@ struct AccueilDaysCard: View {
 struct AccueilFete: View {
     let now: Date
     let calendar: Calendar
-    /// Heures du contrat faites : des confettis, quel que soit le jour.
-    var burst: Date? = nil
 
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
     @State private var start: Date?
     @MainActor private static var hasPlayed: Bool = false
-    @MainActor private static var lastBurst: Date?
     private static let seconds: Double = 8
 
     var body: some View {
         ZStack {
-            if let start = start, let fete = kind {
+            if let start = start, let fete = Fete.of(now, calendar: calendar) {
                 TimelineView(.animation) { timeline in
                     drawing(fete, time: timeline.date.timeIntervalSince(start))
                 }
@@ -177,22 +174,14 @@ struct AccueilFete: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .task(id: burst) {
-            if reducesMotion || reducesAnimations || kind == nil { return }
-            if burst == nil {
-                if AccueilFete.hasPlayed { return }
-                AccueilFete.hasPlayed = true
-            } else {
-                if AccueilFete.lastBurst == burst { return }
-                AccueilFete.lastBurst = burst
-            }
+        .task {
+            if AccueilFete.hasPlayed || reducesMotion || reducesAnimations || Fete.of(now, calendar: calendar) == nil { return }
+            AccueilFete.hasPlayed = true
             start = Date()
             try? await Task.sleep(for: .seconds(AccueilFete.seconds))
             start = nil
         }
     }
-
-    private var kind: Fete? { return burst == nil ? Fete.of(now, calendar: calendar) : .confetti }
 
     private func drawing(_ fete: Fete, time: Double) -> some View {
         let colors: [Color] = fete == .snow ? [Color.white] : [palette.work, palette.study, palette.errand, palette.warning]

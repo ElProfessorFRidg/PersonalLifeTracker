@@ -46,14 +46,6 @@ enum AccueilRules {
     /// Après un arrêt, le total du jour reste affiché ce temps-là avant le prochain créneau.
     static let justStopped: TimeInterval = 1800
 
-    /// Les heures du contrat viennent d'être faites : la clé de cette semaine, pour ne le fêter qu'une fois. nil sinon.
-    static func contractReached(_ week: AccueilWeek, lastEnd: Date?, now: Date, calendar: Calendar) -> String? {
-        guard let quota = week.quotaMinutes, quota > 0, week.doneMinutes >= quota,
-              let end = lastEnd, now >= end, now.timeIntervalSince(end) < 6 * 3600 else { return nil }
-        let monday: DateComponents = calendar.dateComponents([.year, .month, .day], from: PlanningRules.weekStart(for: now, calendar: calendar))
-        return "\(monday.year ?? 0)-\(monday.month ?? 0)-\(monday.day ?? 0)"
-    }
-
     // MARK: Créneaux
 
     /// Créneaux du planning et cours, du plus ancien au plus récent. Les cours arrivent déjà fusionnés avec le planning.

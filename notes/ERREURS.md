@@ -60,3 +60,7 @@ Vu en relisant, avant toute bêta. La lecture sait maintenant que le texte est t
 
 Sur iOS 26, l'app laissait faire le geste du système, « déjà partout sur l'écran ». Il renonce quand le doigt part lentement d'une ligne ou d'un bouton, donc presque partout dans une app de listes. Annoncé dans les nouveautés avant d'avoir été essayé.
 Comparé par le robot à plusieurs endroits et vitesses (`testSwipeBackFromAnywhere`), avec iOS seul et avec nos deux réparations. Notre geste passe maintenant devant sur toutes les versions. À retenir : un geste s'essaie lentement, vite, et sur une ligne, pas seulement dans le vide.
+
+## 2026-12-25 : une fête des heures du contrat en double
+
+Des confettis ajoutés sur l'Accueil quand les heures du contrat sont faites, alors que `WeekGoal` le fêtait déjà depuis la carte « Cette semaine ». Vu avant toute bêta, retiré. À retenir : chercher dans le CHANGELOG avant d'ajouter une surprise ou une proposition.

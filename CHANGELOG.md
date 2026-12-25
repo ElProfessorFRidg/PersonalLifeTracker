@@ -5,7 +5,6 @@
 - Les champs se complètent : tes réponses d'avant et ce que l'app sait déjà se posent d'un toucher. Collègues, matières et salles, motifs, tags, employeur, notes de créneau, montants par catégorie, épreuves.
 - Session passée : elle s'ouvre sur ton planning du jour ou tes horaires habituels à ce lieu, les autres se posent d'un toucher Rien aujourd'hui ? Elle remonte à ton dernier jour habituel resté sans session.
 - Taf fini : le net estimé du jour reste sur le cadran après l'arrêt.
-- Heures du contrat faites : des confettis sur l'Accueil, une fois par semaine.
 - Revenir en arrière : glisse vers la droite depuis n'importe où, même une ligne, l'écran suit ton doigt.
 - Demande de dernière minute et échanges : tes heures habituelles et tes prochains créneaux remplissent ce qui manque.
 - Temps annexes s'ouvre sur les minutes faites après l'heure prévue, et « J'arrive dans » sur ton trajet habituel.

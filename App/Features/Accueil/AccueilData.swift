@@ -25,8 +25,6 @@ struct AccueilData {
     let liveNetCents: Int?
     /// Net estimé du taf d'aujourd'hui, nil sans taf fait ou sans taux.
     let todayNetCents: Int?
-    /// Semaine dont les heures du contrat viennent d'être faites.
-    let contractReached: String?
     /// Planning avec les journées de cours en un bloc, pour la fin prévue de la session en cours.
     let planned: [ShiftFact]
     let nextWork: AccueilSlot?
@@ -68,8 +66,6 @@ struct AccueilData {
         current.waitingMinutes = HoursWaiting.byWeek(facts: facts, from: monday, count: 1, now: now, calendar: calendar)[monday] ?? 0
         week = current
         nextWeek = AccueilRules.nextWeek(facts: facts, now: now, calendar: calendar)
-        contractReached = AccueilRules.contractReached(current, lastEnd: confirmed.last(where: { $0.activity == .work && $0.end != nil })?.end,
-                                                       now: now, calendar: calendar)
         monthSeconds = StatsAggregator.aggregate(period: .month, reference: now, inputs: confirmed, base: facts.base,
                                                  now: now, calendar: calendar).workSeconds
         nextWork = slots.first(where: { $0.activity == .work && $0.start > now })

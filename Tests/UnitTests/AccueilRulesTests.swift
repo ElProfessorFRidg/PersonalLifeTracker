@@ -235,18 +235,4 @@ final class AccueilRulesTests: XCTestCase {
         XCTAssertNil(reached(900, 780, day: 19, last: id))
         XCTAssertNotNil(reached(780, 780, day: 26, last: id))
     }
-
-    /// Fêté une fois les heures faites, dans les six heures qui suivent, et la clé ne change pas de la semaine.
-    func testContractReachedIsSaidOnceAWeek() {
-        let day: (Int, Int) -> Date = { (d: Int, h: Int) -> Date in makeDate(TestCalendar.utc, 2026, 11, d, h, 0) }
-        func key(_ done: Int, _ quota: Int?, end: Date?, now: Date) -> String? {
-            return AccueilRules.contractReached(AccueilWeek(doneMinutes: done, plannedMinutes: 0, quotaMinutes: quota), lastEnd: end, now: now, calendar: TestCalendar.utc)
-        }
-        XCTAssertEqual(key(780, 780, end: day(19, 21), now: day(19, 21)), "2026-11-16")
-        XCTAssertEqual(key(900, 780, end: day(21, 12), now: day(21, 13)), "2026-11-16")
-        XCTAssertNil(key(779, 780, end: day(19, 21), now: day(19, 21)))
-        XCTAssertNil(key(780, nil, end: day(19, 21), now: day(19, 21)))
-        XCTAssertNil(key(780, 780, end: day(19, 21), now: day(20, 9)))
-        XCTAssertNil(key(780, 780, end: nil, now: day(20, 9)))
-    }
 }

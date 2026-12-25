@@ -650,8 +650,8 @@ final class ParcoursUITests: XCTestCase {
         door.tap()
         Thread.sleep(forTimeInterval: 2)
         let folder: URL = ParcoursUITests.folder
-        for shot in 0..<6 {
-            DispatchQueue.global().asyncAfter(deadline: .now() + 0.8 + Double(shot) * 0.5) {
+        for shot in 0..<14 {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 1.6 + Double(shot) * 0.3) {
                 let png: Data = XCUIScreen.main.screenshot().pngRepresentation
                 try? png.write(to: folder.appendingPathComponent("suit-\(shot).png"))
             }

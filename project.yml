@@ -83,7 +83,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests/UITests
-        excludes: [PASSAGE]
+        excludes: [PASSAGE, PASSAGE_GESTES]
       - path: App/Core/Modules/ModuleRegistry.swift
       - path: App/Core/Modules/ModuleRegistryData.swift
     dependencies:

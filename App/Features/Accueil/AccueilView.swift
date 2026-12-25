@@ -16,7 +16,6 @@ struct AccueilView: View {
     @AppStorage(News.key) private var seenNews: String = ""
     @AppStorage(RetroSeen.openedKey) private var openedRetros: String = ""
     @AppStorage(RetroSeen.hiddenKey) private var hiddenRetros: String = ""
-    @AppStorage("plt.fete.contrat") private var celebratedWeek: String = ""
     let onReviewPlaces: () -> Void
 
     @State private var startRequest: DemarrerRequest?
@@ -31,8 +30,6 @@ struct AccueilView: View {
     @State private var whySession: WorkSession?
     @State private var correctedSession: WorkSession?
     @State private var isVisible: Bool = false
-    /// Les confettis des heures du contrat, une fois par semaine.
-    @State private var burst: Date?
     /// Ouvert : la ligne s'en va au retour, pas pendant (l'écran ouvert se refermerait).
     @State private var hasReadNews: Bool = false
     /// Rétro ouverte en plein écran.
@@ -94,7 +91,7 @@ struct AccueilView: View {
     /// Feuilles de la carte Maintenant, rappels du quotidien, et ouverture d'une session demandée par une notification.
     private func routed<Screen: View>(_ screen: Screen) -> some View {
         screen
-        .environment(\.pltBackdrop, AnyView(AccueilFete(now: Date(), calendar: calendar, burst: burst)))
+        .environment(\.pltBackdrop, AnyView(AccueilFete(now: Date(), calendar: calendar)))
         .background { QuotidienSync() }
         // Démarrer et arrêter se sentent sans regarder l'écran.
         .sensoryFeedback(trigger: running?.uid) { (_: UUID?, new: UUID?) -> SensoryFeedback? in
@@ -173,15 +170,6 @@ struct AccueilView: View {
         }
         // Du repos au cadran, puis au chrono : on voit ce qui change.
         .pltAnimation(.smooth(duration: 0.4), value: live?.uid)
-        .task(id: data.contractReached) {
-            guard let week = data.contractReached, week != celebratedWeek else { return }
-            // Le chrono laisse d'abord sa place au total.
-            try? await Task.sleep(for: .milliseconds(700))
-            if Task.isCancelled { return }
-            celebratedWeek = week
-            burst = Date()
-        }
-        .sensoryFeedback(.success, trigger: burst)
     }
 
     private var newsRow: some View {
