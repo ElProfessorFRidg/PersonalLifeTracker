@@ -21,6 +21,8 @@ private struct LeavingBody: View {
     @State private var checked: [String]
     @State private var grossText: String
     @State private var daysText: String
+    /// Tout le contrat recompté : gardé tant que tu ne changes que des cases ou du texte.
+    @State private var keptGross: Memo<GrossKey, (contract: Int, month: Int)> = Memo()
 
     init(ctx: ArgentContext, contract: ContractFact) {
         self.ctx = ctx
@@ -59,6 +61,13 @@ private struct LeavingBody: View {
         return LeavingJob.grossCents(known: known, unknownDays: missing, weeklyHours: contract.weeklyHours, hourlyGross: rate)
     }
 
+    private struct GrossKey: Equatable {
+        let facts: SlowKey
+        let config: ArgentConfig
+        let contract: ContractFact
+        let after: Date
+    }
+
     private struct Sums {
         let gross: Int
         let days: (acquired: Double, left: Double)
@@ -68,13 +77,14 @@ private struct LeavingBody: View {
     private var sums: Sums {
         let after: Date = ArgentPeriod.addDays(1, to: lastDay, calendar: ctx.calendar)
         let start: Date = ctx.calendar.startOfDay(for: contract.start)
-        let guessed: Int = gross(from: start, to: after)
         let month: Date = max(start, ArgentPeriod.monthStart(lastDay, calendar: ctx.calendar))
+        let key: GrossKey = GrossKey(facts: SlowKey(ctx.facts, now: ctx.now, every: 300, calendar: ctx.calendar), config: ctx.config, contract: contract, after: after)
+        let grosses: (contract: Int, month: Int) = keptGross(key) { (gross(from: start, to: after), gross(from: month, to: after)) }
         let days: (acquired: Double, left: Double) = contract.kind == .stage ? (0, 0)
             : LeavingJob.leaveDays(contract: contract, lastDay: lastDay, leaves: ctx.job.leaves, params: LeaveParameters.load(from: UserDefaults.standard), calendar: ctx.calendar)
-        let pay: LeavingPay = LeavingJob.pay(wageCents: gross(from: month, to: after), grossCents: choice.grossCents ?? guessed, bonusPercent: bonusPercent,
+        let pay: LeavingPay = LeavingJob.pay(wageCents: grosses.month, grossCents: choice.grossCents ?? grosses.contract, bonusPercent: bonusPercent,
                                              acquired: days.acquired, left: choice.daysLeft ?? days.left)
-        return Sums(gross: guessed, days: days, pay: pay)
+        return Sums(gross: grosses.contract, days: days, pay: pay)
     }
 
     private func net(_ cents: Int) -> String { return money.about(ctx.config.net(cents)) }

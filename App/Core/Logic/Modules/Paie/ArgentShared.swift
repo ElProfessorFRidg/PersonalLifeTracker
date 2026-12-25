@@ -78,7 +78,7 @@ struct ArgentJob {
 }
 
 /// Règles de convention (surcharges comprises), primes et ratio net : les mêmes que l'écran Paie.
-struct ArgentConfig {
+struct ArgentConfig: Equatable {
     var rules: ConventionRules = ConventionRules()
     var premiums: [PayPremium] = []
     var netRatio: Decimal = PayMath.decimal(PayPreferences.defaultNetRatio)
