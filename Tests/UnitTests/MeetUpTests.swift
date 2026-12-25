@@ -53,6 +53,8 @@ final class MeetUpTests: XCTestCase {
         XCTAssertEqual(slots.map { MeetUp.dayText($0.day, now: now, calendar: paris) }, ["Aujourd'hui"])
         XCTAssertEqual(MeetUp.slots([code("A", [], now: now)], day: MeetCode.dayNumber(now, calendar: paris), now: dec(14, 23), calendar: paris), [])
         XCTAssertEqual(MeetUp.people(["Léa", "", "Tom"]), "Léa, ton pote et Tom")
+        XCTAssertEqual(MeetUp.everyone(["Léa", "Tom"]), "Toi, Léa et Tom")
+        XCTAssertEqual(MeetUp.everyone(["Léa"]), "Toi et Léa")
     }
 
     func testANewCodeReplacesTheOldOne() {

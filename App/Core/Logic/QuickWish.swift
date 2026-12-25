@@ -12,6 +12,8 @@ enum QuickWish: Equatable {
     case price(cents: Int)
     /// « maths ex 12 pour jeudi ». Date nil : le prochain cours de la matière.
     case homework(subject: String, text: String, due: Date?)
+    /// « mitose = division d'une cellule ».
+    case flashcard(front: String, back: String)
     /// « concert le 12 mars ».
     case bigDay(name: String, date: Date)
     case theme(ThemeChoice)
@@ -29,11 +31,23 @@ enum QuickWish: Equatable {
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
+        if let wish = flashcard(query) { return wish }
         if !query.contains("?"), let wish = homework(query, subjects: subjects, now: now, calendar: calendar) { return wish }
         if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
         if let wish = expense(clean, categories: categories) { return wish }
         if !query.contains("?"), let big = BigDays.read(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
         return slots(query, now: now, calendar: calendar)
+    }
+
+    // MARK: Une fiche
+
+    /// Le « = » seul : « 14h : 18h » et « maths : ex 12 » parlent d'autre chose.
+    private static func flashcard(_ query: String) -> QuickWish? {
+        guard query.contains("=") else { return nil }
+        let text: String = query.replacingOccurrences(of: "^\\s*fiche\\s*:?\\s+", with: "", options: [.regularExpression, .caseInsensitive])
+        let reading: Flashcards.Reading = Flashcards.read(text)
+        guard reading.pairs.count == 1, reading.left.isEmpty, let pair = reading.pairs.first else { return nil }
+        return .flashcard(front: pair.front, back: pair.back)
     }
 
     // MARK: Un devoir

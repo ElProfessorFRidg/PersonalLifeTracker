@@ -41,7 +41,7 @@ private struct MeetUpBody: View {
                 ToolHeadline("Fais scanner ton code")
                 plate(mine)
             } else if let slot = slot {
-                PLTHeroCaption("Toi et \(MeetUp.people(friends.map { $0.name }))")
+                PLTHeroCaption(MeetUp.everyone(friends.map { $0.name }))
                 ToolHeadline("\(MeetUp.dayText(slot.day, now: now, calendar: calendar)), \(MeetUp.hoursText(slot))")
                     .contentTransition(.opacity)
                 MeetRails(people: people(mine, friends, day: slot.day), slot: slot)
@@ -55,7 +55,7 @@ private struct MeetUpBody: View {
                         .accessibilityLabel("Noter ce moment au planning")
                 }
             } else {
-                PLTHeroCaption("Toi et \(MeetUp.people(friends.map { $0.name }))")
+                PLTHeroCaption(MeetUp.everyone(friends.map { $0.name }))
                 ToolHeadline("Aucun moment en commun")
             }
         } content: {

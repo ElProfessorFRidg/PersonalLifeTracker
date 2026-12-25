@@ -25,6 +25,8 @@ final class AskReadingTests: XCTestCase {
         XCTAssertEqual(read("j'ai fini", running: true), .wish(.stop), "Sans heure, c'est maintenant")
         XCTAssertEqual(read("pourboire 14"), .wish(.tip(cents: 1400)))
         XCTAssertEqual(read("repas 8,50"), .wish(.expense(cents: 850, category: "Repas")))
+        XCTAssertEqual(read("mitose = division d'une cellule"), .wish(.flashcard(front: "mitose", back: "division d'une cellule")))
+        XCTAssertEqual(read("fiche : dog = chien"), .wish(.flashcard(front: "dog", back: "chien")))
         guard case .wish(.slots) = read("samedi 14h 18h") else { return XCTFail("Un créneau à venir va au planning") }
         guard case .wish(.homework) = read("maths ex 12 pour jeudi") else { return XCTFail("Un devoir") }
     }

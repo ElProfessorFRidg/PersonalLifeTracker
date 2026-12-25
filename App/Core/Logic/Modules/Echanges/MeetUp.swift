@@ -228,6 +228,11 @@ enum MeetUp {
         return shown.count == 1 ? last : shown.dropLast().joined(separator: ", ") + " et " + last
     }
 
+    /// « Toi, Léa et Tom ».
+    static func everyone(_ names: [String]) -> String {
+        return (names.count == 1 ? "Toi et " : "Toi, ") + people(names)
+    }
+
     static func proposal(_ slot: MeetSlot, now: Date, calendar: Calendar) -> String {
         return "On se voit \(dayText(slot.day, now: now, calendar: calendar).lowercased()) \(hoursText(slot)) ?"
     }

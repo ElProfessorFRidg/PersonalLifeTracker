@@ -98,14 +98,14 @@ private struct TipsBody: View {
             ForEach(recent) { (session: SessionFact) in Button(text(session)) { pickedID = session.id } }
         } label: {
             HStack(spacing: Theme.Spacing.xs) {
-                Text(chosen.map { text($0) } ?? "Aujourd'hui").lineLimit(1).minimumScaleFactor(0.8)
+                Text(chosen.map { text($0) } ?? "Aujourd'hui").lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.8)
                 if !recent.isEmpty { Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold)).accessibilityHidden(true) }
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(palette.textPrimary)
             .padding(.horizontal, Theme.Spacing.m)
             .frame(minHeight: 44)
-            .background(palette.fill, in: Capsule())
+            .background(palette.fill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.pltTap)
         .disabled(recent.isEmpty)

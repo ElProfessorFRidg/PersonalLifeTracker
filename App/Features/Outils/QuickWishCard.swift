@@ -52,6 +52,8 @@ struct QuickWishCard: View {
             noting("book.closed.fill", title: "\(subject), \(text)", detail: homeworkDetail(subject, due: due), done: "Noté dans tes devoirs") {
                 note(subject, text: text, due: due)
             }
+        case .flashcard(let front, let back):
+            noting("rectangle.on.rectangle.angled", title: front, detail: back, done: "Dans tes fiches") { card(front, back: back) }
         case .bigDay(let name, let date):
             noting(BigDays.guess(name), title: name, detail: bigDayDetail(date), done: "Le compte à rebours est lancé") { note(name, date: date) }
         case .theme(let choice):
@@ -133,6 +135,23 @@ struct QuickWishCard: View {
             current.save()
             noted = nil
             Task { await ModuleReminderSync.bigDay(facts: facts) }
+        }
+    }
+
+    /// Dans la matière de la dernière fiche : on en ajoute rarement une seule.
+    private func card(_ front: String, back: String) {
+        let calendar: Calendar = Calendar.current
+        var data: FlashcardData = FlashcardData.load()
+        let fresh: [Flashcard] = Flashcards.added([Flashcards.Pair(front: front, back: back)], subject: data.cards.last?.subject ?? "", to: data.cards, now: Date(), calendar: calendar)
+        data.cards += fresh
+        data.save()
+        turnOn("flashcards")
+        let ids: Set<String> = Set(fresh.map { $0.id })
+        undoCenter?.register(message: "Fiche ajoutée") {
+            var current: FlashcardData = FlashcardData.load()
+            current.cards.removeAll { ids.contains($0.id) }
+            current.save()
+            noted = nil
         }
     }
 
