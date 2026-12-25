@@ -10,6 +10,7 @@ struct PLTDeck: View {
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Ce qui reste à trier, la carte du dessus en premier.
     let cards: [Card]
     let total: Int
@@ -27,6 +28,8 @@ struct PLTDeck: View {
     private var isStill: Bool { return reducesMotion || reducesAnimations }
 
     var body: some View {
+        // En très grand texte, trois boutons ne tiennent pas côte à côte.
+        let answers: AnyLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.Spacing.s)) : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
         VStack(spacing: Theme.Spacing.m) {
             ZStack {
                 ForEach(Array(cards.prefix(3).enumerated()).reversed(), id: \.element.id) { (index: Int, card: Card) in
@@ -34,7 +37,7 @@ struct PLTDeck: View {
                 }
             }
             .padding(.bottom, 16)
-            HStack(spacing: Theme.Spacing.s) {
+            answers {
                 button(no, "xmark", color: palette.danger, choice: false)
                 Button(skip) { choose(nil) }
                     .font(.subheadline.weight(.semibold))
