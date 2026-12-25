@@ -87,3 +87,4 @@ Le même jour, les captures en grand texte passées à 3 800 points sont sorties
 Le module `trophees` a fait échouer `ModuleCatalogTests` : il compte les fonctions facultatives, 109 avant, 110 maintenant. À retenir : en ajoutant un module, chercher l'ancien total dans les tests (`grep -rn "\b109\b" Tests`), pas seulement la liste `extras`.
 
 - 2026-12-25 : nouveauté « Planning du mois » ajoutée sans `demo` ni `moduleID`, test NewsTests rouge sur Mac seulement. Le contrôle est maintenant dans `scripts/check_progress.py`. Même envoi : exemple de ticket commençant à 13:15, dans la zone de doute, donc jamais imprimé. Un exemple de session commence à l'heure pile ou à la demie.
+- 25/12 : `size_t` (ex. `pthread_get_stacksize_np`) arrive en `Int` dans Swift, pas en `UInt`. Un fichier de test non compilé ici a bloqué toute une bêta : relire les types des appels C avant d'envoyer.

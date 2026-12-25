@@ -22,7 +22,7 @@ final class MainThreadSampler {
     init() {
         target = pthread_mach_thread_np(pthread_self())
         stackTop = UInt(bitPattern: pthread_get_stackaddr_np(pthread_self()))
-        stackBottom = stackTop - pthread_get_stacksize_np(pthread_self())
+        stackBottom = stackTop - UInt(pthread_get_stacksize_np(pthread_self()))
         frames = UnsafeMutablePointer<UInt>.allocate(capacity: MainThreadSampler.depth * MainThreadSampler.maximum)
         frames.initialize(repeating: 0, count: MainThreadSampler.depth * MainThreadSampler.maximum)
     }
