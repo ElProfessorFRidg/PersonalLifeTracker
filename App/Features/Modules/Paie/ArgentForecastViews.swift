@@ -184,6 +184,8 @@ private struct ArgentPremiumBody: View {
 
     private func hoursText(_ d: ArgentSpecialDay) -> String {
         return d.planned.map { (s: PaySessionInput) -> String in
+            // Déjà commencé : seul le reste du créneau est à venir.
+            if s.start <= ctx.now { return "Encore jusqu'à " + Formatting.clock(s.end ?? s.start, calendar: ctx.calendar) }
             return Formatting.clock(s.start, calendar: ctx.calendar) + " à " + Formatting.clock(s.end ?? s.start, calendar: ctx.calendar)
         }.joined(separator: ", ")
     }
