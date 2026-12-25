@@ -72,7 +72,7 @@ enum ModuleKeywords {
         "school_timetable": "edt cours fac lycee pronote ade",
         "class_work_tradeoff": "conflit chevauchement fac",
         "travel_departure": "bus metro train tram voiture partir transport transports meteo retard",
-        "travel_cost": "bus metro train essence navigo argent transport transports abonnement voiture km kilometre ticket",
+        "travel_cost": "bus metro train essence navigo argent transport transports abonnement voiture km kilometre ticket rembourser remboursement employeur moitie",
         "travel_calibration": "bus metro duree",
         "wake_alarm": "reveil alarme matin lever sonner",
         "going_home": "sms parents message retour",

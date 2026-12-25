@@ -48,8 +48,40 @@ private struct ArgentTravelBody: View {
             .pickerStyle(.segmented)
         }, content: {
             AddHomeButton(places: ctx.facts.places)
+            refundCard(trip)
             form
         })
+    }
+
+    /// La loi, pas une faveur : beaucoup ne la demandent jamais.
+    @ViewBuilder
+    private func refundCard(_ trip: ArgentTravelData) -> some View {
+        let hours: Double = ctx.job.contract?.weeklyHours ?? 0
+        let missing: Int = TransitRefund.missingCents(trip, weeklyHours: hours)
+        if missing > 0 {
+            PLTCard {
+                Text(trip.refundCents > 0 ? "Il manque chaque mois" : "Ton employeur te doit chaque mois").font(.headline)
+                Text(money.text(missing))
+                    .font(.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit())
+                    .contentTransition(.numericText(value: Double(missing)))
+                    .pltAnimation(.snappy, value: missing)
+                CTNote(text: TransitRefund.isReduced(hours)
+                       ? "Estimation, au prorata de tes \(Formatting.duration(minutes: Int((hours * 60).rounded()))) par semaine. À vérifier"
+                       : "Estimation, la moitié de l'abonnement. À vérifier")
+                NavigationLink {
+                    WorkMessageView(kind: .transport, travel: trip)
+                } label: {
+                    Label("Le demander", systemImage: "paperplane.fill")
+                }
+                .buttonStyle(.pltPrimary)
+                Button("Je le touche déjà") {
+                    refundText = ArgentParse.text(cents: trip.refundCents + missing)
+                    save()
+                }
+                .buttonStyle(.pltText)
+                CTSourceLink(source: TransitRefund.source)
+            }
+        }
     }
 
     private func netNote(cost: Int, month: DateInterval) -> String? {
@@ -117,12 +149,6 @@ private struct ArgentTravelBody: View {
             fields
             // À pied, rien à rembourser. Un forfait vélo existe.
             if data.mode != .walk { ArgentField(label: "Remboursement employeur par mois", text: $refundText) }
-            if data.mode == .transit, let pass = ArgentParse.cents(passText), pass > 1, refundText.isEmpty {
-                DOPill(title: "La moitié, \(money.text(pass / 2))") {
-                    refundText = ArgentParse.text(cents: pass / 2)
-                    save()
-                }
-            }
             PLTSaveButton(isChanged: typed != data) { save() }
         }
         .onAppear { fill() }

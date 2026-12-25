@@ -879,6 +879,23 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// Un abonnement sans remboursement : la part de l'employeur, et le message pour la demander.
+    func test81Transport() {
+        let store: JSONFileStore<ArgentTravelData> = ArgentStore.file("travel_cost")
+        let before: ArgentTravelData = ArgentTravelData.load()
+        let trip: ArgentTravelData = ArgentTravelData(mode: .transit, passCents: 7300, refundCents: 0)
+        store.save(trip)
+        defer { store.save(before) }
+        let cost: [ShotResult] = shoot("81-transport", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ArgentTravelView())
+        }
+        let ask: [ShotResult] = shoot("81-transport-message", height: 852, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(WorkMessageView(kind: .transport, travel: trip))
+        }
+        XCTAssertEqual(cost.count + ask.count, 4)
+        assertRendered(cost + ask)
+    }
+
     /// La ville du mois, pleine : tours, arbres, parasol, prévu en pointillés, et la grue d'aujourd'hui.
     func test80Ville() {
         let cal: Calendar = Calendar.current

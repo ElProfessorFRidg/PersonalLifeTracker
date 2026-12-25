@@ -566,6 +566,22 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertNil(nudge(10))
     }
 
+    func testTransitRefundIsHalfAndSmallerBelowHalfTime() {
+        // L'exemple de service-public : 73 € et 15 h par semaine, 31,29 €.
+        XCTAssertEqual(TransitRefund.dueCents(passCents: 7300, weeklyHours: 15), 3129)
+        XCTAssertEqual(TransitRefund.dueCents(passCents: 7300, weeklyHours: 17.5), 3650)
+        XCTAssertEqual(TransitRefund.dueCents(passCents: 7300, weeklyHours: 35), 3650)
+        XCTAssertEqual(TransitRefund.dueCents(passCents: 7300, weeklyHours: 0), 3650)
+        XCTAssertEqual(TransitRefund.dueCents(passCents: 0, weeklyHours: 35), 0)
+        var data = ArgentTravelData(mode: .transit, passCents: 7300, refundCents: 0)
+        XCTAssertNotNil(ArgentNudges.transit(data: data, weeklyHours: 15))
+        data.refundCents = 3100
+        XCTAssertEqual(TransitRefund.missingCents(data, weeklyHours: 15), 0)
+        XCTAssertEqual(TransitRefund.missingCents(data, weeklyHours: 35), 550)
+        data.mode = .car
+        XCTAssertNil(ArgentNudges.transit(data: data, weeklyHours: 35))
+    }
+
     func testOwedMoneyIsRecalledAfterTwoWeeks() {
         var data = ArgentExpensesData()
         data.expenses = [ArgentExpense(date: d(2026, 12, 1), cents: 900, category: "Tenue", reimbursable: true)]

@@ -48,6 +48,14 @@ enum ArgentNudges {
                            title: "On te doit de l'argent", message: "\(DonneesText.plural(late.count, "frais avancé", "frais avancés")) depuis le \(since)")
     }
 
+    /// Un abonnement saisi, et la part de l'employeur pas touchée. Une seule fois : fermée, elle ne revient pas.
+    static func transit(data: ArgentTravelData, weeklyHours: Double) -> ModuleNudge? {
+        let missing: Int = TransitRefund.missingCents(data, weeklyHours: weeklyHours)
+        guard missing > 0 else { return nil }
+        return ModuleNudge(id: "travel_cost-refund", moduleID: "travel_cost", priority: 45, symbol: "tram.fill",
+                           title: "Transport : une part à réclamer", message: "Ton employeur paie jusqu'à la moitié")
+    }
+
     static func tax(year: Int, incomeCents: Int, thresholdCents: Int) -> ModuleNudge? {
         let level: Int = ArgentTaxThreshold.level(incomeCents: incomeCents, thresholdCents: thresholdCents)
         guard level > 0 else { return nil }

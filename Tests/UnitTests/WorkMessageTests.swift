@@ -26,6 +26,16 @@ final class WorkMessageTests: XCTestCase {
         XCTAssertEqual(known([shift], now: at(17, 13, 40)).likely(now: at(17, 13, 40), calendar: cal), .late)
     }
 
+    func testTransportSaysThePriceAndTheShare() {
+        var facts: WorkMessageFacts = known([], now: at(17, 9))
+        XCTAssertFalse(text(.transport, facts, now: at(17, 9)).contains("€"))
+        facts.passCents = 7300
+        facts.refundCents = 3129
+        let message: String = text(.transport, facts, formal: true, now: at(17, 9)).replacingOccurrences(of: "\u{00A0}", with: " ")
+        XCTAssertTrue(message.contains("à 73 € par mois") || message.contains("à 73,00 € par mois"), message)
+        XCTAssertTrue(message.contains("31,29 € par mois"), message)
+    }
+
     func testStartedShiftWithASessionIsNotLate() {
         let today: ShiftFact = ShiftFact(start: at(17, 14), end: at(17, 19)), next: ShiftFact = ShiftFact(start: at(18, 9), end: at(18, 12))
         let session: SessionFact = SessionFact(activity: .work, start: at(17, 13, 58), end: nil, placeID: nil)

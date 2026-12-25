@@ -38,6 +38,7 @@ enum News {
         NewsEdition(title: "25 décembre", items: [
             NewsItem(id: "groceries", title: "Courses : ta liste t'attend à l'entrée du magasin", symbol: "cart.fill", moduleID: "shopping_list"),
             NewsItem(id: "city", title: "Ta ville du mois : un immeuble par journée", symbol: "building.2.fill", moduleID: "heatmap"),
+            NewsItem(id: "transit", title: "Abonnement de transport : la part qu'on te doit", symbol: "tram.fill", moduleID: "travel_cost"),
             NewsItem(id: "lateanswer", title: "Notif « Tu y es ? » : réponds « En retard »", symbol: "bell.badge.fill", moduleID: "delay_log"),
             NewsItem(id: "sirilate", title: "Siri : « Je suis en retard avec Life Tracker »", symbol: "mic.fill", moduleID: "delay_log"),
             NewsItem(id: "workmessage", title: "Message au taf : retard, malade, paie, déjà écrit", symbol: "bubble.right.fill", moduleID: "work_messages"),

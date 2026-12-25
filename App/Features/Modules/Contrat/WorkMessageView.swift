@@ -7,7 +7,7 @@ struct WorkMessageView: View {
     @AppStorage("plt.work_messages.formal") private var isFormal: Bool = true
     @AppStorage(FirstName.key) private var firstName: String = ""
     @AppStorage(FirstName.planningKey) private var planningNames: String = ""
-    @State private var kind: WorkMessageKind? = nil
+    @State private var kind: WorkMessageKind?
     @State private var delay: Int = 10
     @AppStorage(WorkMessageAsk.key) private var asked: String = ""
     @State private var day: Date = Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
@@ -15,6 +15,16 @@ struct WorkMessageView: View {
     @State private var typed: String? = nil
     @State private var contacts: [CTContact] = []
     @State private var chosen: UUID? = nil
+    @State private var travel: ArgentTravelData
+    private let given: ArgentTravelData?
+
+    /// Nil : le sujet le plus probable maintenant.
+    /// `travel` : le trajet en cours de saisie, pas encore enregistré.
+    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil) {
+        _kind = State(initialValue: kind)
+        _travel = State(initialValue: travel ?? ArgentTravelData())
+        given = travel
+    }
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -26,7 +36,10 @@ struct WorkMessageView: View {
             typed = nil
             kind = wanted
         }
-        .onAppear { contacts = CTContactsView.store.load(defaultValue: []).filter { !ContratDocs.dialable($0.phone).isEmpty } }
+        .onAppear {
+            if given == nil { travel = ArgentTravelData.load() }
+            contacts = CTContactsView.store.load(defaultValue: []).filter { !ContratDocs.dialable($0.phone).isEmpty }
+        }
     }
 
     private var person: CTContact? {
@@ -36,10 +49,15 @@ struct WorkMessageView: View {
     private func page(_ facts: AppFacts, now: Date) -> some View {
         let calendar: Calendar = Calendar.current
         let me: String = FirstName.shown(typed: firstName, planning: planningNames) ?? ""
-        let known: WorkMessageFacts = WorkMessageFacts.make(facts: facts, boss: person?.name.split(separator: " ").first.map { String($0) } ?? "",
+        var known: WorkMessageFacts = WorkMessageFacts.make(facts: facts, boss: person?.name.split(separator: " ").first.map { String($0) } ?? "",
                                                             me: me, now: now, calendar: calendar)
         let likely: WorkMessageKind = known.likely(now: now, calendar: calendar)
         let shown: WorkMessageKind = kind ?? likely
+        if shown == .transport && travel.mode == .transit {
+            let hours: Double = ArgentJob.from(facts: facts, now: now, calendar: calendar).contract?.weeklyHours ?? 0
+            known.passCents = travel.passCents
+            known.refundCents = TransitRefund.dueCents(passCents: travel.passCents, weeklyHours: hours)
+        }
         let written: String = WorkMessage.text(shown, facts: known, formal: isFormal, delay: delay, day: day, now: now, calendar: calendar)
         return PLTHeroScreen(title: "Message au taf") {
             kinds(likely: likely, shown: shown)
@@ -87,7 +105,7 @@ struct WorkMessageView: View {
             PLTCard { DatePicker("Quel jour ?", selection: $day, in: Date()..., displayedComponents: .date).frame(minHeight: 44) }
         case .sick:
             if let shift = known.shift { sickDay(shift, facts: facts) }
-        case .schedule, .pay, .missingHours, .moreHours, .certificate:
+        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport:
             EmptyView()
         }
     }

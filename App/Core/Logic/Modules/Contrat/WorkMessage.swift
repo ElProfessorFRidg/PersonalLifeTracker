@@ -10,6 +10,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
     case missingHours
     case moreHours
     case certificate
+    case transport
 
     var id: String { return rawValue }
 
@@ -23,6 +24,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .missingHours: return "Heures manquantes"
         case .moreHours: return "Plus d'heures"
         case .certificate: return "Attestation"
+        case .transport: return "Transport"
         }
     }
 
@@ -36,6 +38,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .missingHours: return "clock.badge.questionmark"
         case .moreHours: return "plus.circle.fill"
         case .certificate: return "doc.text.fill"
+        case .transport: return "tram.fill"
         }
     }
 }
@@ -49,6 +52,9 @@ struct WorkMessageFacts: Equatable {
     /// Le mois de paie dont on parle, et les heures notées dedans.
     var month: Date
     var monthMinutes: Int = 0
+    /// Ton abonnement de transport, et la part que l'employeur doit payer.
+    var passCents: Int = 0
+    var refundCents: Int = 0
     /// Prénom du responsable, et le tien pour signer.
     var boss: String = ""
     var me: String = ""
@@ -101,6 +107,7 @@ enum WorkMessage {
         case .missingHours: return "Je crois qu'il manque des heures sur ma paie \(ofMonth(facts, calendar: calendar)).\(noted(facts)) On peut regarder ensemble ?"
         case .moreHours: return "Si tu as besoin de monde, je peux faire plus d'heures en ce moment. Dis-moi !"
         case .certificate: return "J'ai besoin d'une attestation de travail. Tu peux me la faire ? Merci !"
+        case .transport: return "J'ai un abonnement de transport\(price(facts)) pour venir au taf. Je te l'envoie comment pour la part employeur ?\(share(facts)) Merci !"
         }
     }
 
@@ -114,6 +121,7 @@ enum WorkMessage {
         case .missingHours: return "Je pense qu'il manque des heures sur ma paie \(ofMonth(facts, calendar: calendar)).\(noted(facts)) Pourrions-nous vérifier ensemble ?"
         case .moreHours: return "Je suis disponible pour faire plus d'heures en ce moment, si vous avez besoin. Bonne journée."
         case .certificate: return "J'aurais besoin d'une attestation de travail. Pourriez-vous me l'envoyer ? Merci d'avance."
+        case .transport: return "J'ai un abonnement de transport\(price(facts)) pour venir travailler. Comment vous l'envoyer pour la prise en charge par l'employeur ?\(share(facts)) Merci d'avance."
         }
     }
 
@@ -140,6 +148,14 @@ enum WorkMessage {
         guard let monday = facts.emptyWeek else { return "" }
         let c: DateComponents = calendar.dateComponents([.day, .month], from: monday)
         return " de la semaine du \(c.day == 1 ? "1er" : "\(c.day ?? 0)") \(DonneesText.months[max(0, (c.month ?? 1) - 1)])"
+    }
+
+    private static func price(_ facts: WorkMessageFacts) -> String {
+        return facts.passCents > 0 ? " à \(ArgentParse.text(cents: facts.passCents))\u{00A0}€ par mois" : ""
+    }
+
+    private static func share(_ facts: WorkMessageFacts) -> String {
+        return facts.refundCents > 0 ? " D'après mon calcul, ça fait \(ArgentParse.text(cents: facts.refundCents))\u{00A0}€ par mois." : ""
     }
 
     /// « de novembre », « d'octobre ».

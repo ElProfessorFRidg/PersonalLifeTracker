@@ -67,6 +67,9 @@ enum PaieModules: ModuleGroup {
         if active.contains("expenses"), let n = ArgentNudges.owed(data: ArgentExpensesData.load(), now: now, calendar: calendar) {
             out.append(n)
         }
+        if active.contains("travel_cost"), let n = ArgentNudges.transit(data: ArgentTravelData.load(), weeklyHours: job.contract?.weeklyHours ?? 0) {
+            out.append(n)
+        }
         if active.contains("tips"), let n = Tips.nudge(TipsData.load(), facts: facts, now: now) { out.append(n) }
         if active.contains("tax_threshold"), job.hasRate {
             let year: Int = calendar.component(.year, from: now)
