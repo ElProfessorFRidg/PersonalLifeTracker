@@ -317,7 +317,7 @@ struct CityPoster: View {
         .padding(.vertical, 34)
         .frame(width: CityPoster.size.width, height: CityPoster.size.height)
         .background { sky }
-        .environment(\.palette, Palette.dark)
+        .environment(\.palette, Theme.dark)
     }
 
     /// Sans le contour d'aujourd'hui : il ne parle qu'à toi.
