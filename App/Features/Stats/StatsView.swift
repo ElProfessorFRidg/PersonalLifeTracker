@@ -379,18 +379,18 @@ struct StatsView: View {
         if section == .week {
             Button { openMonth(d.month) } label: {
                 PLTCard {
-                    let layout: AnyLayout = typeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.s)) : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
-                    layout {
+                    HStack(spacing: Theme.Spacing.s) {
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             Text(PaieFormat.monthTitle(monthDate(d.month), calendar: calendar))
                                 .font(.system(.headline, design: .rounded))
                             Text("net estimé")
                                 .font(.subheadline)
                                 .foregroundStyle(palette.textSecondary)
+                            // En très grand texte, le montant passe dessous.
+                            if typeSize.isAccessibilitySize { GrandChiffre(money.about(mois.netCents), size: 30) }
                         }
-                        if !typeSize.isAccessibilitySize { Spacer(minLength: Theme.Spacing.s) }
-                        GrandChiffre(money.about(mois.netCents), size: 30)
+                        Spacer(minLength: Theme.Spacing.s)
+                        if !typeSize.isAccessibilitySize { GrandChiffre(money.about(mois.netCents), size: 30) }
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(palette.textTertiary)

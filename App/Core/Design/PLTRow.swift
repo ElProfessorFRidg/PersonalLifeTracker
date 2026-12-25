@@ -75,7 +75,7 @@ struct PLTRow: View {
     private var valueText: some View {
         if let value = value {
             // « 15 h 57 » ou « 12,00 € » ne se coupe pas en deux lignes.
-            Text(value.count <= 10 ? DonneesText.glued(value) : value)
+            Text(value.count <= 12 ? DonneesText.glued(value) : value)
                 .font(.body.weight(.semibold).monospacedDigit())
                 .contentTransition(.numericText())
                 .pltAnimation(value: value)

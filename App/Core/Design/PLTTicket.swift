@@ -53,13 +53,18 @@ struct PLTTicket<Lines: View>: View {
 /// Ligne d'un ticket : libellé, valeur, et une alerte courte sous le libellé si besoin.
 struct PLTTicketLine: View {
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     let label: String
     let value: String
     var warning: String? = nil
     var isStrong: Bool = false
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+        let isStacked: Bool = typeSize.isAccessibilitySize
+        let layout: AnyLayout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Spacing.s))
+        return layout {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(label)
                     .font(isStrong ? .headline : .body)
@@ -69,7 +74,7 @@ struct PLTTicketLine: View {
                         .foregroundStyle(palette.warning)
                 }
             }
-            Spacer(minLength: Theme.Spacing.s)
+            if !isStacked { Spacer(minLength: Theme.Spacing.s) }
             Text(value.replacingOccurrences(of: " ", with: "\u{00A0}"))
                 .font((isStrong ? Font.title3 : Font.body).weight(.semibold).monospacedDigit())
         }

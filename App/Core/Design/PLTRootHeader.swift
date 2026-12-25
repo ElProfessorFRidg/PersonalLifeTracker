@@ -56,6 +56,7 @@ struct PLTIconButton: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.body.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(palette.accent)
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(palette.surfaceRaised))

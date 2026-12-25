@@ -164,6 +164,7 @@ struct PLTHeroIcon: View {
     var body: some View {
         Image(systemName: systemName)
             .font(.body.weight(.semibold))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundStyle(palette.heroOn)
             .frame(width: 44, height: 44)
             .background(palette.surfaceRaised, in: Circle())
