@@ -363,17 +363,22 @@ extension View {
 /// Revient au premier écran de l'onglet, ou en haut s'il y est déjà.
 @MainActor
 enum TabTop {
-    static func go() {
+    /// Vrai si l'onglet était déjà en haut de son premier écran.
+    @discardableResult
+    static func go() -> Bool {
         let scenes: [UIWindowScene] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard let root = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController,
-              let tabs = find(UITabBarController.self, in: root), let shown = tabs.selectedViewController else { return }
+              let tabs = find(UITabBarController.self, in: root), let shown = tabs.selectedViewController else { return false }
         let nav: UINavigationController? = find(UINavigationController.self, in: shown)
         if let nav = nav, nav.viewControllers.count > 1 {
             nav.popToRootViewController(animated: true)
-            return
+            return false
         }
-        guard let scroll = scrollView(in: nav?.topViewController?.view ?? shown.view) else { return }
-        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: -scroll.adjustedContentInset.top), animated: true)
+        guard let scroll = scrollView(in: nav?.topViewController?.view ?? shown.view) else { return false }
+        let top: CGFloat = -scroll.adjustedContentInset.top
+        let wasAtTop: Bool = scroll.contentOffset.y <= top + 1
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: true)
+        return wasAtTop
     }
 
     private static func find<Kind: UIViewController>(_ kind: Kind.Type, in parent: UIViewController) -> Kind? {

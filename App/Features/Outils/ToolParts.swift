@@ -171,6 +171,9 @@ struct ToolSearchField: View {
     @Environment(\.palette) private var palette
     let placeholder: String
     @Binding var query: String
+    /// Change : le clavier s'ouvre.
+    var call: Int = 0
+    @FocusState private var isTyping: Bool
 
     var body: some View {
         HStack(spacing: Theme.Spacing.s) {
@@ -178,6 +181,8 @@ struct ToolSearchField: View {
                 .foregroundStyle(palette.textSecondary)
                 .accessibilityHidden(true)
             PLTTextField(placeholder, text: $query)
+                .focused($isTyping)
+                .onChange(of: call) { (_: Int, _: Int) in isTyping = true }
                 .foregroundStyle(palette.textPrimary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

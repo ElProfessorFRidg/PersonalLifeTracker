@@ -25,6 +25,8 @@ enum PinnedTools {
 
 /// Onglet Outils : recherche, la fonction la plus utile maintenant en grand, les favoris en tuiles, puis les thèmes repliés.
 struct OutilsView: View {
+    /// Change quand il faut ouvrir le clavier de la recherche.
+    var searchCall: Int = 0
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
@@ -59,7 +61,7 @@ struct OutilsView: View {
     private func screen(_ facts: AppFacts, board: OutilsBoard) -> some View {
         PLTHeroScreen(title: "Outils", isRoot: true, tone: board.running?.tone ?? .neutral) {
             titleLine
-            ToolSearchField(placeholder: "Chercher un outil, une session, un lieu", query: $query)
+            ToolSearchField(placeholder: "Chercher un outil, une session, un lieu", query: $query, call: searchCall)
         } content: {
             if isSearching {
                 OutilsSearchResults(query: query, facts: facts, board: board, items: searchItems(facts))

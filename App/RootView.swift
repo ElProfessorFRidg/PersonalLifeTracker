@@ -105,6 +105,7 @@ struct MainTabView: View {
     /// Change pour revenir à la racine de l'Accueil, sinon la session à corriger s'ouvrirait sous l'écran déjà poussé.
     @State private var accueilStack: UUID = UUID()
     @State private var entry: AppEntry = AppEntry.shared
+    @State private var searchCall: Int = 0
     @Environment(GeofenceService.self) private var geofence
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var settings
@@ -177,7 +178,12 @@ struct MainTabView: View {
     /// Toucher l'onglet déjà ouvert ramène au début.
     private var tabChoice: Binding<AppTab> {
         return Binding<AppTab>(get: { return selection }, set: { (tab: AppTab) in
-            if tab == selection { TabTop.go() } else { selection = tab }
+            if tab != selection {
+                selection = tab
+            } else if TabTop.go() && tab == .outils {
+                // Déjà en haut d'Outils : retoucher l'onglet ouvre la recherche.
+                searchCall += 1
+            }
         })
     }
 
@@ -196,7 +202,7 @@ struct MainTabView: View {
             NavigationStack { StatsView() }
                 .tabItem { Label("Statistiques", systemImage: "chart.bar") }
                 .tag(AppTab.stats)
-            NavigationStack { OutilsView() }
+            NavigationStack { OutilsView(searchCall: searchCall) }
                 .tabItem { Label("Outils", systemImage: "square.grid.2x2") }
                 .tag(AppTab.outils)
         }
