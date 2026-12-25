@@ -41,6 +41,9 @@ enum AskRules {
         let folded: String = words.joined(separator: " ")
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar)
 
+        if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) {
+            return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
+        }
         // nil : le module Équipe est coupé.
         if let team = team, let mates = AskTeam(words: words, team: team, facts: facts, now: now, calendar: calendar).answer() { return mates }
         if let trip = AskDeparture(words: words, settings: wake, facts: facts, now: now, calendar: calendar, travel: travel,

@@ -21,6 +21,15 @@ final class AskWeekTests: XCTestCase {
         XCTAssertEqual(ask("combien d'heures dans mon contrat"), "12 h par semaine dans ton contrat.")
     }
 
+    /// 13 € brut de l'heure. Prévu : 4 h ce soir, 4 h vendredi, 4 h le 25.
+    func testAPriceIsAnsweredInHoursAndWithThePlanning() {
+        XCTAssertEqual(ask("Je dois bosser combien pour 65 € ?"), "65.0, c'est 5 h de taf. Avec ton planning, c'est fait vendredi 20 novembre à 15:00.")
+        XCTAssertEqual(ask("faut combien d'heures pour 1 300 euros"), "1300.0, c'est 100 h de taf. Ton planning en couvre 12 h.")
+        XCTAssertEqual(AskPrice.cents(in: "combien d'heures pour 89,9 €"), 8_990)
+        XCTAssertNil(AskPrice.cents(in: "combien entre 10 € et 20 €"))
+        XCTAssertNil(AskPrice.cents(in: "combien d'heures le 25"))
+    }
+
     /// 4 h de congé jeudi, posées sur un créneau : 8 h attendues au lieu de 12. Une semaine entière de congé n'attend rien.
     func testLeaveIsNotLeftToDo() {
         func ask(_ from: Date, _ to: Date) -> String {
