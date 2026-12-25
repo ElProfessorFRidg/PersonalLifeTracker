@@ -42,6 +42,7 @@ final class BilansModulesTests: XCTestCase {
         let five = BilansStats.regularity(facts: f, activity: .work, weeks: 4, now: day(25, 0), calendar: cal)
         XCTAssertEqual(five.medianArrivalDelta, -3)
         XCTAssertEqual(five.meanDurationMinutes, 183)
+        XCTAssertEqual(five.arrivalDeltas, [-3, -3, -3, -3, -3])
     }
 
     func testHeatLevels() {

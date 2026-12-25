@@ -545,6 +545,34 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test54Route() {
+        let page: [ShotResult] = shoot("54-route", height: 520, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 32) {
+                PLTRoute(start: "17:30", end: "18:00", travelMinutes: 20, marginMinutes: 10, traveller: "figure.walk", destination: "briefcase.fill")
+                PLTRoute(start: "17:30", end: "18:00", travelMinutes: 20, marginMinutes: 10, progress: 0.45, traveller: "car.fill", destination: "book.fill")
+                PLTRoute(start: "17:30", end: "18:00", travelMinutes: 20, marginMinutes: 10, progress: 0.8, isLate: true, traveller: "tram.fill", destination: "briefcase.fill")
+                PLTRoute(start: "21:00", end: "22:25", travelMinutes: 85, traveller: "car.fill", destination: "house.fill")
+            }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
+    func test55Arrivees() {
+        let page: [ShotResult] = shoot("55-arrivees", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 24) {
+                BLArrivalDots(deltas: [-6, -5, -4, -4, -3, -3, -3, -2, -1, 0, 0, 2, 4, 9], tone: .work)
+                BLArrivalDots(deltas: [-12, -2, 0, 5, 45], tone: .study)
+            }.padding(16))
+        }
+        XCTAssertEqual(BLArrivalDots.reach([-3, 4]), 10)
+        XCTAssertEqual(BLArrivalDots.reach([-12, 45]), 30)
+        XCTAssertEqual(BLArrivalDots.dots([-4, -4, 50], reach: 10).map { $0.level }, [0, 1, 0])
+        XCTAssertEqual(BLArrivalDots.dots([50], reach: 30), [BLArrivalDots.Dot(at: 1, level: 0)])
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test46Trajets() {
         let page: [ShotResult] = shoot("46-trajets", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

@@ -285,6 +285,8 @@ private struct GoingHomeContent: View {
         return PLTHeroScreen(title: "Je rentre") {
             PLTHeroCaption(leaving.map { "Fin prévue \(Formatting.clock($0, calendar: Calendar.current)), arrivée estimée" } ?? "Arrivée estimée")
             PLTHeroFigure("≈ \(Formatting.clock(arrival, calendar: Calendar.current))")
+            PLTRoute(start: Formatting.clock(leaving ?? now, calendar: Calendar.current), end: Formatting.clock(arrival, calendar: Calendar.current),
+                     travelMinutes: minutes, traveller: mode.symbolName, destination: "house.fill")
             PLTHeroCaption(sourceText)
         } content: {
             if home == nil {

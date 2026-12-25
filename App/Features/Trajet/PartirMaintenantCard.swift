@@ -169,7 +169,10 @@ private struct PartirMaintenantContent: View {
             Text("\(noun) à \(Formatting.clock(shift.start, calendar: calendar)), \(placeName)")
                 .font(.headline.monospacedDigit())
                 .foregroundStyle(palette.heroOn)
-            PLTHeroCaption("\(TravelDepartureRules.minutesCeil(estimate.seconds)) min de trajet, \(margin) min de marge")
+            PLTRoute(start: Formatting.clock(departure, calendar: calendar), end: Formatting.clock(shift.start, calendar: calendar),
+                     travelMinutes: TravelDepartureRules.minutesCeil(estimate.seconds), marginMinutes: margin,
+                     progress: now.timeIntervalSince(departure) / max(60, shift.start.timeIntervalSince(departure)), isLate: late > 0,
+                     traveller: mode.symbolName, destination: shift.activity.symbolName)
             PLTHeroCaption("\(mode.title), \(estimate.source.title)")
             SessionButtonPair {
                 Button {

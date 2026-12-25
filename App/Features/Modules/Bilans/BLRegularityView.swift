@@ -18,9 +18,11 @@ struct BLRegularityView: View {
             ReponseHero(label: isReady ? "Arrivée, par rapport au prévu" : "Sessions confirmées",
                         value: isReady ? arrivalText(r) : "\(r.sample) sur \(BilansStats.minimumSample)",
                         note: isReady ? "Médiane sur \(DonneesText.plural(r.plannedSample, "créneau", "créneaux"))" : nil)
+            if !isReady { PLTSegmentBar(done: r.sample, total: BilansStats.minimumSample) }
             pickers
         }, content: {
             if isReady {
+                if r.medianArrivalDelta != nil { PLTCard { BLArrivalDots(deltas: r.arrivalDeltas, tone: activity.tone) } }
                 chart(r)
                 weekdays(r)
             } else {

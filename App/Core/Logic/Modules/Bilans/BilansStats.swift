@@ -24,6 +24,8 @@ struct BLRegularity: Equatable {
     /// Écart médian réel moins prévu, en minutes (négatif : en avance). nil sous le seuil.
     var medianArrivalDelta: Int? = nil
     var plannedSample: Int = 0
+    /// Les mêmes écarts, un par arrivée.
+    var arrivalDeltas: [Int] = []
     var weekdays: [BLWeekdayRow] = []
 }
 
@@ -150,6 +152,7 @@ enum BilansStats {
             if let shift = near { deltas.append(Int(s.start.timeIntervalSince(shift.start) / 60)) }
         }
         result.plannedSample = deltas.count
+        result.arrivalDeltas = deltas
         result.medianArrivalDelta = deltas.count >= minimumSample ? median(deltas) : nil
 
         for index in 1...7 {
