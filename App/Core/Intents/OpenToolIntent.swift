@@ -84,8 +84,20 @@ struct TellWorkIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        WorkMessageAsk.save(message.rawValue)
-        AppEntry.shared.openedModule = OpenedModule(id: "work_messages")
+        WorkMessageAsk.open(message == .sick ? .sick : .late)
         return .result()
+    }
+}
+
+extension WorkMessageAsk {
+    /// Ouvre l'écran sur ce message. « Retards » connaît ton trajet et note l'heure : le retard passe par lui.
+    @MainActor
+    static func open(_ kind: WorkMessageKind) {
+        if kind == .late {
+            AppEntry.shared.openedModule = OpenedModule(id: "delay_log")
+            return
+        }
+        save(kind.rawValue)
+        AppEntry.shared.openedModule = OpenedModule(id: "work_messages")
     }
 }

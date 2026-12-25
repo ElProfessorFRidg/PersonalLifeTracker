@@ -80,7 +80,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
             categories.insert(UNNotificationCategory(identifier: DetectionNotificationRules.doubtCategory(hour: hour),
                                                      actions: [before, after, correct], intentIdentifiers: [], options: []))
         }
-        categories.insert(MissedShiftReminder.notificationCategory)
+        for missed in MissedShiftReminder.notificationCategories { categories.insert(missed) }
         for late in LateEndReminder.notificationCategories { categories.insert(late) }
         center.setNotificationCategories(categories)
     }

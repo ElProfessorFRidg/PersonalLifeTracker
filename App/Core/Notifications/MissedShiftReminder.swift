@@ -6,8 +6,10 @@ import UserNotifications
 enum MissedShiftReminder {
     static let moduleID: String = "missing_hours"
     static let category: String = "plt.shift.missed"
+    static let workCategory: String = "plt.shift.missed.work"
     static let yesActionID: String = "plt.action.shift.yes"
     static let noActionID: String = "plt.action.shift.no"
+    static let lateActionID: String = "plt.action.shift.late"
 
     private static let uidKey: String = "shiftUID"
     private static let startKey: String = "shiftStart"
@@ -15,10 +17,13 @@ enum MissedShiftReminder {
     private static let activityKey: String = "shiftActivity"
     private static let placeKey: String = "shiftPlace"
 
-    static var notificationCategory: UNNotificationCategory {
+    /// Au taf, il y a quelqu'un à prévenir : la réponse ouvre le message déjà écrit.
+    static var notificationCategories: [UNNotificationCategory] {
         let yes = UNNotificationAction(identifier: yesActionID, title: "Oui, depuis le début", options: [])
         let no = UNNotificationAction(identifier: noActionID, title: "Non", options: [])
-        return UNNotificationCategory(identifier: category, actions: [yes, no], intentIdentifiers: [], options: [])
+        let late = UNNotificationAction(identifier: lateActionID, title: "En retard, prévenir", options: [.foreground])
+        return [UNNotificationCategory(identifier: category, actions: [yes, no], intentIdentifiers: [], options: []),
+                UNNotificationCategory(identifier: workCategory, actions: [yes, late, no], intentIdentifiers: [], options: [])]
     }
 
     // MARK: Programmer
@@ -40,7 +45,7 @@ enum MissedShiftReminder {
         if let place = shift.placeID { info[placeKey] = place.uuidString }
         return ModuleReminder(key: "\(shift.activity.rawValue)-\(Int(shift.start.timeIntervalSince1970))", date: missed.date,
                               title: MissedShiftRules.title(shift.activity), body: MissedShiftRules.body(shift, calendar: calendar),
-                              category: category, info: info)
+                              category: shift.activity == .work ? workCategory : category, info: info)
     }
 
     static func info(_ content: UNNotificationContent) -> [String: String]? {
@@ -95,6 +100,10 @@ enum MissedShiftReminder {
     static func answer(actionID: String, info: [String: String], context: ModelContext, now: Date = Date()) {
         guard let start = date(info, startKey), let end = date(info, endKey),
               let activity = info[activityKey].flatMap({ ActivityType(rawValue: $0) }) else { return }
+        if actionID == lateActionID {
+            WorkMessageAsk.open(.late)
+            return
+        }
         if actionID == noActionID {
             if let uid = info[uidKey].flatMap({ UUID(uuidString: $0) }) {
                 PlannedWorkDismissals.add(PlannedWorkDismissals.id(shift: uid, start: start, end: end), reason: "Non", now: now)
