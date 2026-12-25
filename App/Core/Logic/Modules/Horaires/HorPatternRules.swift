@@ -92,10 +92,21 @@ enum HorPatternRules {
         return "\(what) : correspondance \(p.matches) sur \(p.compared)."
     }
 
-    static func describe(_ slot: HorSlot) -> String {
-        let names: [String] = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
-        let name: String = names[min(max(slot.day, 0), 6)]
-        return "\(name) \(Formatting.clock(minutesFromMidnight: slot.startMinutes)) à \(Formatting.clock(minutesFromMidnight: slot.endMinutes % 1440))"
+    static func describe(_ slot: HorSlot) -> String { return describe([slot]) }
+
+    /// Une ligne par horaire, avec tous ses jours : « Mardi, mercredi et samedi 18:00 à 21:00 ».
+    static func describe(_ slots: [HorSlot], separator: String = "\n") -> String {
+        let names: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+        var lines: [(hours: String, days: [String])] = []
+        for slot in slots {
+            let hours: String = "\(Formatting.clock(minutesFromMidnight: slot.startMinutes)) à \(Formatting.clock(minutesFromMidnight: slot.endMinutes % 1440))"
+            let day: String = names[min(max(slot.day, 0), 6)]
+            if let i = lines.firstIndex(where: { $0.hours == hours }) { lines[i].days.append(day) } else { lines.append((hours, [day])) }
+        }
+        return lines.map { (line: (hours: String, days: [String])) -> String in
+            let days: String = line.days.count > 1 ? line.days.dropLast().joined(separator: ", ") + " et " + (line.days.last ?? "") : line.days[0]
+            return DonneesText.capitalized(days) + " " + line.hours
+        }.joined(separator: separator)
     }
 
     /// Dates d'un créneau type dans la semaine qui commence à `monday`.

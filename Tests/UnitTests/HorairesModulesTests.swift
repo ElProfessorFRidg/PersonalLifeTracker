@@ -257,4 +257,11 @@ final class HorairesModulesTests: XCTestCase {
         XCTAssertNil(r.order)
         XCTAssertEqual(r.sequence, [0, 1])
     }
+
+    func testSameHoursAreWrittenOnce() {
+        let evening: [HorSlot] = [1, 2, 5].map { HorSlot(day: $0, startMinutes: 1080, endMinutes: 1260) }
+        XCTAssertEqual(HorPatternRules.describe(evening + [HorSlot(day: 6, startMinutes: 1200, endMinutes: 1500)]),
+                       "Mardi, mercredi et samedi 18:00 à 21:00\nDimanche 20:00 à 01:00")
+        XCTAssertEqual(HorPatternRules.describe(HorSlot(day: 0, startMinutes: 540, endMinutes: 780)), "Lundi 09:00 à 13:00")
+    }
 }

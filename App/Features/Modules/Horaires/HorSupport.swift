@@ -137,7 +137,7 @@ struct HorMiniWeek: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(slots.isEmpty ? "Repos" : slots.map { HorPatternRules.describe($0) }.joined(separator: ", "))
+        .accessibilityLabel(slots.isEmpty ? "Repos" : HorPatternRules.describe(slots, separator: ". "))
     }
 
     private func column(_ day: Int, first: Int, span: CGFloat) -> some View {

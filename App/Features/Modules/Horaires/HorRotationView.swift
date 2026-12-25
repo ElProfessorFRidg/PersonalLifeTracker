@@ -169,7 +169,7 @@ struct HorRotationView: View {
                     .foregroundStyle(palette.textSecondary)
             }
             HorMiniWeek(slots: slots)
-            Text(slots.isEmpty ? "Repos" : slots.map { HorPatternRules.describe($0) }.joined(separator: "\n"))
+            Text(slots.isEmpty ? "Repos" : HorPatternRules.describe(slots))
                 .font(.subheadline.monospacedDigit())
         }
     }
