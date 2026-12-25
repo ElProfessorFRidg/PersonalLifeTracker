@@ -71,14 +71,17 @@ final class OutilsCache {
         // Sur tout l'emploi du temps : en vacances, les quinze prochains jours sont vides sans que rien ne manque.
         let hasClasses: Bool = !school.timetable.courses.isEmpty || facts.shifts.contains(where: { $0.activity == .education })
         board.nextClass = classes.first(where: { $0.start > now })?.start
+        let hasRate: Bool = ArgentJob.from(facts: facts, now: now, calendar: calendar).hasRate
         for id in ids {
             board.values[id] = OutilsCache.value(id, facts: facts, classes: classes, active: ids, now: now, calendar: calendar, money: money)
             guard board.values[id] == nil else { continue }
-            board.missing[id] = OutilsValues.missing(id, facts: facts, hasRate: ArgentJob.from(facts: facts, now: now, calendar: calendar).hasRate,
-                                                     hasClasses: hasClasses, now: now, calendar: calendar)
+            board.missing[id] = OutilsValues.missing(id, facts: facts, hasRate: hasRate, hasClasses: hasClasses,
+                                                     now: now, calendar: calendar)
         }
         return board
     }
+
+    private static let keptTrophees: Kept<SlowKey, [Trophee]> = Kept()
 
     static func value(_ id: String, facts: AppFacts, classes: [ClassSlot], active: Set<String>, now: Date, calendar: Calendar,
                       money: (Double) -> String) -> OutilsValue? {
@@ -115,6 +118,21 @@ final class OutilsCache {
             return OutilsValues.workedHoliday(facts: facts, now: now, calendar: calendar)
         case "exam_mode":
             return OutilsValues.exam(ExamModeStore().period()?.next(after: now), now: now, calendar: calendar)
+        case "rest_alert":
+            return OutilsValues.daysInARow(facts: facts, now: now, calendar: calendar)
+        case "wake_alarm":
+            let alarms: [WakeAlarm] = WakeAlarmService.alarms(facts: facts, settings: WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()))
+            return OutilsValues.wake(alarms.first(where: { $0.isOn })?.date, now: now, calendar: calendar)
+        case "savings":
+            return OutilsValues.savings(ArgentSavingsData.load().goals)
+        case "expenses":
+            return OutilsValues.expenses(ArgentExpensesData.load().expenses, now: now, calendar: calendar, money: money)
+        case "experience_log":
+            return OutilsValues.experience(facts: facts, now: now, calendar: calendar)
+        case "trophees":
+            return OutilsValues.trophees(keptTrophees(SlowKey(facts, now: now, every: 900, calendar: calendar)) {
+                Trophees.all(facts: facts, now: now, calendar: calendar)
+            })
         case "data_trust":
             return OutilsValues.trust(facts: facts, now: now, calendar: calendar)
         default:

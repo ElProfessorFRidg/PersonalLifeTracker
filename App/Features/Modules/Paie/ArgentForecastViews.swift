@@ -130,19 +130,16 @@ private struct ArgentPremiumBody: View {
     var body: some View {
         let days: [ArgentSpecialDay] = ArgentPremiumPlanner.days(from: ctx.now, count: 60, startHour: startHour, hours: hours,
                                                                  job: ctx.job, config: ctx.config, calendar: ctx.calendar)
-        let useful: [ArgentSpecialDay] = Array(days.filter { $0.extraGrossCents > 0 }.prefix(10))
-        let picked: [ArgentSpecialDay] = useful.filter { chosen.contains($0.day) }
-        let total: Int = picked.reduce(0) { $0 + $1.extraGrossCents }
+        let mine: [ArgentSpecialDay] = days.filter { !$0.planned.isEmpty }
+        let others: [ArgentSpecialDay] = Array(days.filter { $0.planned.isEmpty && $0.extraGrossCents > 0 }.prefix(8))
+        let isKnown: Bool = days.contains(where: { $0.extraGrossCents > 0 })
+        let total: Int = (mine + others.filter { chosen.contains($0.day) }).reduce(0) { $0 + $1.extraGrossCents }
         FonctionPage(title: "Primes à venir", hero: {
-            ReponseHero(label: "En plus de tes heures normales",
-                        value: useful.isEmpty ? "Aucune majoration connue" : money.about(ctx.config.net(total)),
-                        note: useful.isEmpty ? "Dimanches et jours fériés" : "Net, brut " + money.text(total))
+            hero(mine, total: total, isKnown: isKnown)
         }, content: {
-            if useful.isEmpty {
-                ArgentConventionLink(employerKey: ctx.job.employerKey)
-            } else {
-                dayList(useful)
-            }
+            if !mine.isEmpty { plannedList(mine, isKnown: isKnown) }
+            if !others.isEmpty { dayList(others, title: mine.isEmpty ? "Tu travailles quels jours ?" : "Et si tu travaillais aussi ?") }
+            if !isKnown { ArgentConventionLink(employerKey: ctx.job.employerKey) }
             ArgentNote("Estimation selon " + ConventionPackName.spoken(ctx.config.packName) + ", hors Alsace-Moselle. À vérifier.")
         }, settings: {
             PLTCard {
@@ -152,9 +149,45 @@ private struct ArgentPremiumBody: View {
         })
     }
 
-    private func dayList(_ useful: [ArgentSpecialDay]) -> some View {
+    @ViewBuilder
+    private func hero(_ mine: [ArgentSpecialDay], total: Int, isKnown: Bool) -> some View {
+        if isKnown {
+            ReponseHero(label: mine.isEmpty ? "En plus de tes heures normales" : "En plus, avec ton planning",
+                        value: money.about(ctx.config.net(total)), note: "Net, brut " + money.text(total))
+        } else if mine.isEmpty {
+            ReponseHero(label: "En plus de tes heures normales", value: "Aucune majoration connue", note: "Dimanches et jours fériés")
+        } else {
+            ReponseHero(label: "Dimanches et fériés à ton planning", value: mine.count == 1 ? "1 jour" : "\(mine.count) jours",
+                        note: "Majoration inconnue")
+        }
+    }
+
+    /// Les jours où tu travailles vraiment, comptés d'office.
+    private func plannedList(_ mine: [ArgentSpecialDay], isKnown: Bool) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Tu travailles quels jours ?")
+            PLTSectionHeader(title: "À ton planning")
+            PLTListGroup {
+                ForEach(mine, id: \.day) { (d: ArgentSpecialDay) in
+                    PLTRow(title: name(d), subtitle: hoursText(d), value: isKnown ? "+" + money.text(d.extraGrossCents) + " brut" : nil,
+                           showsSeparator: d.day != mine.last?.day)
+                }
+            }
+        }
+    }
+
+    private func hoursText(_ d: ArgentSpecialDay) -> String {
+        return d.planned.map { (s: PaySessionInput) -> String in
+            return Formatting.clock(s.start, calendar: ctx.calendar) + " à " + Formatting.clock(s.end ?? s.start, calendar: ctx.calendar)
+        }.joined(separator: ", ")
+    }
+
+    private func name(_ d: ArgentSpecialDay) -> String {
+        return (d.isHoliday ? "Férié" : "Dimanche") + " " + ArgentPeriod.dayText(d.day, calendar: ctx.calendar)
+    }
+
+    private func dayList(_ useful: [ArgentSpecialDay], title: String) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: title)
             PLTListGroup {
                 ForEach(useful, id: \.day) { (d: ArgentSpecialDay) in
                     row(d, isLast: d.day == useful.last?.day)
@@ -165,10 +198,9 @@ private struct ArgentPremiumBody: View {
 
     private func row(_ d: ArgentSpecialDay, isLast: Bool) -> some View {
         let on: Bool = chosen.contains(d.day)
-        let kind: String = d.isHoliday ? "Férié" : "Dimanche"
         let extra: String = "+" + money.text(d.extraGrossCents) + " brut"
         return PLTRow(symbol: on ? "checkmark.circle.fill" : "circle",
-                      title: kind + " " + ArgentPeriod.dayText(d.day, calendar: ctx.calendar),
+                      title: name(d),
                       value: extra,
                       showsSeparator: !isLast,
                       action: {

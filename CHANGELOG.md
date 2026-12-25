@@ -4,6 +4,13 @@
 
 ### 25 décembre
 - Trophées : 13 pin's émaillés gagnés avec tes vraies heures confirmées. Heures de taf, arrivées à l'heure, contrat rempli, fins après 21 h, dimanches, week-ends sans taf… Le bord change de métal à chaque palier, du bronze à l'opale. Touche-en un : il penche sous ton doigt et se retourne, la date est gravée au dos. Chacun se partage en image. Dans Outils, et en bas des stats du mois.
+- Sessions : choisis un mois, ou glisse en haut pour passer de l'un à l'autre. Ses heures s'affichent en grand, et un jour en deux fois donne son total.
+- Partager la semaine : trois affiches au choix, tableau de gare, frigo ou grille.
+- Primes à venir : les dimanches et fériés de ton planning comptent d'office, avec tes vraies heures.
+- Tes fonctions disent leur chiffre avant d'être ouvertes : jours d'affilée, réveil, épargne, frais, trophées.
+- Accueil : la même session n'est plus demandée à deux endroits.
+- Emploi : tes heures de la semaine, ton prochain congé et ta paie se lisent sans ouvrir. Stats : plus d'écart face à une semaine vide.
+- Un champ posé sur l'écran se voit enfin (la note d'une session était de la couleur du fond).
 - « Quoi de neuf » suit chaque bêta : les nouveautés par date, un point sur celles que tu n'as pas lues, et une ligne sur l'Accueil dès qu'il y en a une. AltStore n'affiche plus que ce qui vient de changer.
 - L'Accueil te parle de tes vrais horaires : 197 phrases, « 54 % de tes samedis soir, t'as pas pu sortir », « T'as eu 7 jours de repos ce mois-ci », « La grasse mat, c'est pas pour toi ». Celles du jour et de l'heure passent devant, et chacune ne sort que si tes sessions la rendent vraie. Touche la phrase pour la suivante.
 - Récap du mois et de l'année : une page pour tes samedis et tes dimanches au taf, avec tes jours de repos.
@@ -12,7 +19,7 @@
 - Notifications : le grand chiffre compte ce que tu as activé, même quand l'iPhone les bloque.
 - Plannings proposés : la date tient sur une ligne, avec les heures dessous et la durée à droite.
 - Une estimation sans convention dit « selon le Code du travail ».
-- Plus rapide quand tu as des mois d'heures : l'Accueil et le Planning se calculent environ quatre fois plus vite, et seulement quand quelque chose a changé. Tes données ne sont plus relues à chaque écran ouvert.
+- Plus rapide quand tu as des mois d'heures : l'Accueil et le Planning se calculent environ quatre fois plus vite, et seulement quand quelque chose a changé. L'Accueil ne relit plus tout ton historique toutes les 30 secondes. Tes données ne sont plus relues à chaque écran ouvert.
 - En très grand texte : plus de mot coupé en deux (Photo, Fichier, jours de « Mes dispos »), plus de complément tronqué, les pictogrammes larges ne touchent plus le titre, et le bouton pour ajouter un lieu devient un « + ».
 - « 7 h 35 » ou « 12 m » ne se coupent plus en fin de ligne.
 

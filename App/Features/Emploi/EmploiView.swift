@@ -12,6 +12,7 @@ struct ContratRoute: Identifiable {
 /// Tout est optionnel : sans ce module, le noyau suit les heures comme avant.
 struct EmploiView: View {
     @Environment(ModuleStore.self) private var modules
+    @Environment(AppSettings.self) private var settings
     @Query(sort: \Employer.createdAt) private var employers: [Employer]
 
     @State private var showNewEmployer: Bool = false
@@ -40,10 +41,10 @@ struct EmploiView: View {
                 ForEach(employers.filter { $0.uid != lead.uid }) { (employer: Employer) in
                     EmployerBlock(employer: employer, isLead: false)
                 }
-                Button("Ajouter un autre employeur") { showNewEmployer = true }
-                    .buttonStyle(.pltSecondary)
                 if hasLinks { linksGroup }
                 ToolGroup(spot: .contract)
+                Button("Ajouter un autre employeur") { showNewEmployer = true }
+                    .buttonStyle(.pltSecondary)
             })
         } else {
             PLTScreen(title: "Emploi") {
@@ -63,28 +64,33 @@ struct EmploiView: View {
     }
 
     private var linksGroup: some View {
+        FactsReader { (facts: AppFacts) in
+            links(ToolGroup.values(of: ["contract_hours", "leave", "pay"], facts: facts, modules: modules, settings: settings))
+        }
+    }
+
+    private func links(_ values: [String: String]) -> some View {
         PLTListGroup {
             if modules.isActive("contract_hours") {
-                link(symbol: "clock", title: "Heures du contrat", isLast: !modules.isActive("leave") && !modules.isActive("pay")) { ContratHeuresView() }
+                link(symbol: "clock", title: "Heures du contrat", value: values["contract_hours"], isLast: !modules.isActive("leave") && !modules.isActive("pay")) { ContratHeuresView() }
             }
             if modules.isActive("leave") {
-                link(symbol: "sun.max", title: "Congés", isLast: !modules.isActive("pay")) { CongesView() }
+                link(symbol: "sun.max", title: "Congés", value: values["leave"], isLast: !modules.isActive("pay")) { CongesView() }
             }
             if modules.isActive("pay") {
-                link(symbol: "eurosign.circle", title: "Paie", isLast: true) { PaieView() }
+                link(symbol: "eurosign.circle", title: "Paie", value: values["pay"], isLast: true) { PaieView() }
             }
         }
     }
 
-    private func link<Destination: View>(symbol: String, title: String, isLast: Bool,
+    private func link<Destination: View>(symbol: String, title: String, value: String?, isLast: Bool,
                                          @ViewBuilder destination: @escaping () -> Destination) -> some View {
         NavigationLink {
             destination()
         } label: {
-            PLTRow(symbol: symbol, title: title, showsChevron: true, showsSeparator: !isLast)
+            PLTRow(symbol: symbol, title: title, value: value, showsChevron: true, showsSeparator: !isLast)
         }
         .buttonStyle(.pltRow)
-        .accessibilityLabel(title)
     }
 
     // MARK: Module désactivé

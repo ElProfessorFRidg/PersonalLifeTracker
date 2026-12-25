@@ -296,10 +296,12 @@ struct AccueilView: View {
                                 onWhy: { whySession = shown })
         }
         let waiting: Int = DaySummary.waiting(candidates: all).filter { $0.id != asked }.count
+        // La revue pose les mêmes questions : une seule des deux portes à la fois.
+        let review: Date? = waiting == 0 && session == nil ? reviewWeek(now: data.now) : nil
         AccueilPendingList(setup: isFirstDay ? nil : setup,
                            waitingCount: waiting,
                            hasQuestion: session != nil,
-                           reviewWeek: reviewWeek(now: data.now),
+                           reviewWeek: review,
                            placeCount: modules.isActive("place_discovery") ? geofence.discovery.suggestions(excluding: places).count : 0,
                            onShowWaiting: { shownSessions = .toConfirm },
                            onReviewPlaces: onReviewPlaces)

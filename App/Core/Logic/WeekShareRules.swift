@@ -1,27 +1,7 @@
 import Foundation
 
-struct WeekShareDay: Equatable, Identifiable {
-    let day: Date
-    /// « 14:00 à 18:00 », dans l'ordre.
-    let spans: [String]
-    let activities: [ActivityType]
-
-    var id: Date { return day }
-}
-
-/// Ta semaine à envoyer : une image lisible, ou un fichier agenda. Jamais de montant ni de note. Pur.
+/// Ta semaine à envoyer : une affiche (WeekPoster), ou un fichier agenda. Jamais de montant ni de note. Pur.
 enum WeekShareRules {
-    static func days(_ shifts: [ShiftFact], weekStart: Date, calendar: Calendar) -> [WeekShareDay] {
-        return (0..<7).compactMap { (offset: Int) -> WeekShareDay? in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart),
-                  let next = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
-            let list: [ShiftFact] = shifts.filter { $0.start >= day && $0.start < next && $0.end > $0.start }.sorted { $0.start < $1.start }
-            return WeekShareDay(day: day,
-                                spans: list.map { "\(Formatting.clock($0.start, calendar: calendar)) à \(Formatting.clock($0.end, calendar: calendar))" },
-                                activities: list.map { $0.activity })
-        }
-    }
-
     static func workMinutes(_ shifts: [ShiftFact]) -> Int {
         return shifts.filter { $0.activity == .work }.reduce(0) { $0 + $1.minutes }
     }

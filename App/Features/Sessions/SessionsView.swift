@@ -45,6 +45,23 @@ struct SessionAddRequest: Identifiable {
     var copied: WorkSession? = nil
 }
 
+private struct SessionsKey: Equatable {
+    let ids: [PersistentIdentifier]
+    let filter: SessionFilter
+    let month: Date?
+    let revision: Int
+}
+
+/// Ce que montre l'écran, calculé une fois par changement.
+private struct SessionsPage {
+    let waiting: [WorkSession]
+    let count: Int
+    let groups: [SessionDayGroup]
+    let months: [SessionMonth]
+    /// Heures finies du mois choisi, hors courses.
+    let seconds: Int
+}
+
 /// Écran `sessions` : historique groupé par jour. Poussé dans une NavigationStack existante.
 struct SessionsView: View {
     /// Jours affichés d'abord : tout l'historique d'un coup ralentirait l'ouverture.
@@ -57,6 +74,9 @@ struct SessionsView: View {
     @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
 
     @State private var filter: SessionFilter
+    /// Nil : tous les mois.
+    @State private var month: Date? = nil
+    @State private var memo: Memo<SessionsKey, SessionsPage> = Memo()
     @State private var shownDays: Int = SessionsView.pageDays
     @State private var addRequest: SessionAddRequest? = nil
     @State private var pendingDelete: WorkSession? = nil
@@ -68,13 +88,31 @@ struct SessionsView: View {
         _filter = State(initialValue: filter)
     }
 
-    private var items: [SessionListItem] {
-        return sessions.map { (s: WorkSession) -> SessionListItem in s.listItem }
+    private var page: SessionsPage {
+        let key: SessionsKey = SessionsKey(ids: sessions.map { $0.persistentModelID }, filter: filter, month: month, revision: DataRevision.shared.current)
+        return memo(key) { makePage() }
     }
 
-    private var waiting: [WorkSession] {
-        return sessions.filter { (s: WorkSession) -> Bool in SessionRules.needsConfirmation(s.listItem) }
+    private func makePage() -> SessionsPage {
+        let calendar: Calendar = Calendar.current
+        let items: [SessionListItem] = sessions.map { (s: WorkSession) -> SessionListItem in s.listItem }
+        let waiting: Set<UUID> = Set(items.filter { SessionRules.needsConfirmation($0) }.map { $0.id })
+        let typed: [SessionListItem] = SessionRules.filter(items, by: filter)
+        let months: [SessionMonth] = SessionRules.months(typed, calendar: calendar)
+        let interval: DateInterval? = months.first(where: { $0.interval.start == month })?.interval
+        let visible: [SessionListItem] = month == nil ? typed : typed.filter { (i: SessionListItem) -> Bool in
+            interval.map { i.start >= $0.start && i.start < $0.end } ?? false
+        }
+        let shown: Set<UUID> = month == nil ? [] : Set(visible.map { $0.id })
+        let counted: [WorkSession] = sessions.filter { (s: WorkSession) -> Bool in
+            shown.contains(s.uid) && !s.isOngoing && (s.activity != .shopping || filter == .shopping)
+        }
+        return SessionsPage(waiting: sessions.filter { waiting.contains($0.uid) }, count: visible.count,
+                            groups: filter == .toConfirm ? [] : SessionRules.groupByDay(visible, calendar: calendar), months: months,
+                            seconds: counted.reduce(0) { (sum: Int, s: WorkSession) -> Int in sum + s.worked(base: settings.calculationBase, now: s.startDate).seconds })
     }
+
+    private var waiting: [WorkSession] { return page.waiting }
 
     var body: some View {
         Group {
@@ -84,9 +122,17 @@ struct SessionsView: View {
                                   actionTitle: "Ajouter une session", action: { addRequest = SessionAddRequest() })
                 }
             } else {
-                let toConfirm: [WorkSession] = waiting
+                let shown: SessionsPage = page
+                let toConfirm: [WorkSession] = shown.waiting
                 PLTHeroScreen(title: "Sessions", tone: heroTone) {
-                    PLTHeroFigure("\(visibleCount)", suffix: visibleCount > 1 ? "sessions" : "session")
+                    HStack(alignment: .center, spacing: Theme.Spacing.s) {
+                        figure(shown)
+                        Spacer(minLength: Theme.Spacing.s)
+                        if filter != .toConfirm && (shown.months.count > 1 || month != nil) { monthMenu(shown.months) }
+                    }
+                    .pltPeriodSwipe(canGoBack: step(-1, shown.months) != nil, canGoForward: step(1, shown.months) != nil) { (way: Int) in
+                        if let next = step(way, shown.months) { month = next }
+                    }
                     heroButtons(toConfirm)
                 } content: {
                     if let message = errorMessage {
@@ -96,7 +142,7 @@ struct SessionsView: View {
                         confirmList(toConfirm)
                     } else {
                         typeFilter
-                        listContent
+                        listContent(shown)
                     }
                 }
             }
@@ -213,8 +259,43 @@ struct SessionsView: View {
 
     private static let segmentFilters: [SessionFilter] = [.all, .work, .education, .shopping]
 
-    private var visibleCount: Int {
-        return SessionRules.filter(items, by: filter).count
+    /// Un mois se lit en heures, tout l'historique en sessions.
+    @ViewBuilder
+    private func figure(_ shown: SessionsPage) -> some View {
+        if let month = month {
+            PLTHeroFigure(Formatting.duration(seconds: shown.seconds), suffix: "en \(monthName(month))")
+        } else {
+            PLTHeroFigure("\(shown.count)", suffix: shown.count > 1 ? "sessions" : "session")
+        }
+    }
+
+    /// Sans mois choisi, glisser vers le passé commence par le plus récent.
+    private func step(_ way: Int, _ months: [SessionMonth]) -> Date? {
+        guard let month = month else { return way < 0 ? months.first?.interval.start : nil }
+        return SessionRules.month(way, from: month, in: months)
+    }
+
+    private func monthName(_ start: Date) -> String {
+        let calendar: Calendar = Calendar.current
+        let isThisYear: Bool = calendar.isDate(start, equalTo: Date(), toGranularity: .year)
+        return Formatting.formatter(isThisYear ? "LLLL" : "LLLL yyyy", calendar: calendar).string(from: start)
+    }
+
+    private func monthMenu(_ months: [SessionMonth]) -> some View {
+        Menu {
+            Picker("Mois", selection: $month) {
+                Text("Tous les mois").tag(Date?.none)
+                ForEach(months, id: \.interval.start) { (m: SessionMonth) in
+                    Text("\(DonneesText.capitalized(monthName(m.interval.start))), \(m.count)").tag(Date?.some(m.interval.start))
+                }
+            }
+        } label: {
+            PLTHeroIcon(systemName: "calendar")
+        }
+        .buttonStyle(.pltTap)
+        .accessibilityLabel("Choisir un mois")
+        .accessibilityValue(month.map { monthName($0) } ?? "Tous les mois")
+        .onChange(of: month) { shownDays = SessionsView.pageDays }
     }
 
     /// Le haut de l'écran prend la couleur du type filtré.
@@ -241,15 +322,16 @@ struct SessionsView: View {
     // MARK: Liste
 
     @ViewBuilder
-    private var listContent: some View {
-        let visible: [SessionListItem] = SessionRules.filter(items, by: filter)
-        if visible.isEmpty {
-            PLTEmptyState(symbol: "line.3.horizontal.decrease.circle", title: "Rien dans ce filtre",
-                          actionTitle: "Tout afficher", action: { filter = .all })
+    private func listContent(_ shown: SessionsPage) -> some View {
+        if shown.count == 0 {
+            PLTEmptyState(symbol: "line.3.horizontal.decrease.circle", title: "Rien dans ce filtre", actionTitle: "Tout afficher", action: {
+                filter = .all
+                month = nil
+            })
         } else {
             let calendar: Calendar = Calendar.current
             let now: Date = Date()
-            let groups: [SessionDayGroup] = SessionRules.groupByDay(visible, calendar: calendar)
+            let groups: [SessionDayGroup] = shown.groups
             let lookup: [UUID: WorkSession] = Dictionary(sessions.map { ($0.uid, $0) }, uniquingKeysWith: { (first: WorkSession, _: WorkSession) -> WorkSession in first })
             ForEach(Array(groups.prefix(shownDays)), id: \.day) { (group: SessionDayGroup) in
                 dayGroup(group, lookup: lookup, now: now, calendar: calendar)
@@ -263,7 +345,7 @@ struct SessionsView: View {
 
     private func dayGroup(_ group: SessionDayGroup, lookup: [UUID: WorkSession], now: Date, calendar: Calendar) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: SessionRules.dayLabel(day: group.day, now: now, calendar: calendar))
+            PLTSectionHeader(title: SessionRules.dayLabel(day: group.day, now: now, calendar: calendar), value: dayTotal(group, lookup: lookup, now: now))
             PLTListGroup {
                 ForEach(group.items, id: \.id) { (entry: SessionListItem) in
                     if let session = lookup[entry.id] {
@@ -280,6 +362,13 @@ struct SessionsView: View {
                 }
             }
         }
+    }
+
+    /// Coupure dans la journée : le total du jour. Rien si taf et cours se mélangent.
+    private func dayTotal(_ group: SessionDayGroup, lookup: [UUID: WorkSession], now: Date) -> String? {
+        let done: [WorkSession] = group.items.compactMap { lookup[$0.id] }.filter { !$0.isOngoing && $0.activity != .shopping }
+        guard done.count > 1, Set(done.map { $0.activity }).count == 1 else { return nil }
+        return Formatting.duration(seconds: done.reduce(0) { (sum: Int, s: WorkSession) -> Int in sum + s.worked(base: settings.calculationBase, now: now).seconds })
     }
 
     private func rowActions(_ session: WorkSession) -> [PLTSwipeAction] {

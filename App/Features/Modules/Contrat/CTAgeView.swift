@@ -74,7 +74,7 @@ struct CTAgeView: View {
     private func alerts(_ facts: AppFacts) -> some View {
         let now: Date = Date()
         let from: Date = FactPeriods.week(now, calendar: Calendar.current, offset: -1).start
-        let spans: [CTWorkSpan] = ContratWork.spans(facts: facts, now: now).filter { $0.start >= from }
+        let spans: [CTWorkSpan] = ContratWork.spans(facts: facts, now: now, calendar: Calendar.current).filter { $0.start >= from }
         let list: [String] = ContratWork.ageAlerts(spans, band: band, calendar: Calendar.current)
         PLTCard {
             Text("Depuis la semaine dernière").font(.headline)

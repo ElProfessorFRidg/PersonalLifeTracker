@@ -69,6 +69,11 @@ enum SessionBoundKind: Equatable {
     case end
 }
 
+struct SessionMonth: Equatable {
+    let interval: DateInterval
+    let count: Int
+}
+
 /// Une heure pleine proposée dans la zone de doute.
 struct DoubtOption: Equatable {
     let hour: Date
@@ -221,6 +226,29 @@ enum SessionRules {
 
     static func filter(_ items: [SessionListItem], by filter: SessionFilter) -> [SessionListItem] {
         return items.filter { matches($0, filter: filter) }
+    }
+
+    /// Les mois où il y a quelque chose, du plus récent au plus ancien, avec leur nombre de sessions.
+    static func months(_ items: [SessionListItem], calendar: Calendar) -> [SessionMonth] {
+        var counts: [Date: Int] = [:]
+        // Un seul calcul de calendrier par mois : les sessions qui tombent dans un mois connu le retrouvent par ses bornes.
+        var known: [DateInterval] = []
+        for item in items {
+            if let month = known.last(where: { item.start >= $0.start && item.start < $0.end }) {
+                counts[month.start, default: 0] += 1
+            } else if let month = calendar.dateInterval(of: .month, for: item.start) {
+                known.append(month)
+                counts[month.start] = 1
+            }
+        }
+        return known.map { SessionMonth(interval: $0, count: counts[$0.start] ?? 0) }.sorted { $0.interval.start > $1.interval.start }
+    }
+
+    /// Le mois d'à côté qui a des sessions : 1 vers le plus récent, -1 vers le passé. Nil au bout.
+    static func month(_ step: Int, from start: Date, in months: [SessionMonth]) -> Date? {
+        guard let index = months.firstIndex(where: { $0.interval.start == start }) else { return nil }
+        let next: Int = index - step
+        return months.indices.contains(next) ? months[next].interval.start : nil
     }
 
     /// Regroupe par jour de début (dans le calendrier donné), jours et sessions du plus récent au plus ancien.

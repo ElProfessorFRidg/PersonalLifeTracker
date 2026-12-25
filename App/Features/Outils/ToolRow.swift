@@ -86,13 +86,17 @@ struct ToolGroup: View {
 
     /// Ce que chaque fonction a à dire, quand l'écran parle de maintenant et pas d'un jour ou d'un lieu.
     private func values(_ facts: AppFacts) -> [String: String] {
-        if !spot.isAboutNow { return [:] }
+        return spot.isAboutNow ? ToolGroup.values(of: spot.toolIDs, facts: facts, modules: modules, settings: settings) : [:]
+    }
+
+    /// Les mêmes chiffres que dans Outils.
+    static func values(of ids: [String], facts: AppFacts, modules: ModuleStore, settings: AppSettings) -> [String: String] {
         let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
         let now: Date = Date()
         var result: [String: String] = [:]
-        for id in spot.toolIDs {
+        for id in ids {
             result[id] = OutilsCache.value(id, facts: facts, classes: [], active: active, now: now, calendar: Calendar.current,
-                                           money: { settings.privateMoney($0) })?.text
+                                           money: { settings.privateMoney($0) })?.rowText
         }
         return result
     }

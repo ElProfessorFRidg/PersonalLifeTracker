@@ -1,5 +1,12 @@
 import SwiftUI
 
+private struct RetroEntryKey: Equatable {
+    let facts: AppFacts
+    let kind: RetroKind
+    let interval: DateInterval
+    let revision: Int
+}
+
 /// Le récap d'une période, à revoir quand on veut : dans Stats et dans Bilans. Rien sans assez de sessions confirmées.
 struct RetroEntry: View {
     let kind: RetroKind
@@ -10,6 +17,7 @@ struct RetroEntry: View {
     @Environment(ModuleStore.self) private var modules
     @AppStorage(RetroSeen.openedKey) private var opened: String = ""
     @State private var shown: Retro?
+    @State private var memo: Memo<RetroEntryKey, Retro?> = Memo()
 
     var body: some View {
         if let retro = ready {
@@ -22,7 +30,8 @@ struct RetroEntry: View {
     }
 
     private var ready: Retro? {
-        return modules.isActive("recaps") ? RetroMoney.retro(kind, interval, facts: facts, settings: settings, modules: modules) : nil
+        let key: RetroEntryKey = RetroEntryKey(facts: facts, kind: kind, interval: interval, revision: DataRevision.shared.current)
+        return memo(key) { modules.isActive("recaps") ? RetroMoney.retro(kind, interval, facts: facts, settings: settings, modules: modules) : nil }
     }
 }
 

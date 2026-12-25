@@ -235,6 +235,23 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(days.map { $0.extraGrossCents }, [4000, 2000])
     }
 
+    /// Le planning répond tout seul : ses vraies heures comptent, sans rien cocher, et un congé n'en rapporte pas.
+    func testPremiumPlannerUsesThePlanning() {
+        var c = plain
+        c.rules.sunday = PackPercentRule(percent: 50, source: "test", sourceDate: nil)
+        c.rules.publicHoliday = PackHolidayRule(scope: "all", percent: 100, source: "test", sourceDate: nil)
+        var j = job([])
+        j.shifts = [ShiftFact(start: d(2026, 12, 25, 18, 0), end: d(2026, 12, 25, 21, 0)),
+                    ShiftFact(start: d(2026, 12, 27, 9, 0), end: d(2026, 12, 27, 11, 0))]
+        func days() -> [ArgentSpecialDay] {
+            return ArgentPremiumPlanner.days(from: d(2026, 12, 25, 12, 0), count: 5, startHour: 9, hours: 4, job: j, config: c, calendar: cal)
+        }
+        XCTAssertEqual(days().map { $0.extraGrossCents }, [3000, 1000])
+        XCTAssertEqual(days().map { $0.planned.count }, [1, 1])
+        j.leaves = [LeaveFact(startDay: d(2026, 12, 27), endDay: d(2026, 12, 27))]
+        XCTAssertEqual(days().map { $0.planned.count }, [1, 0])
+    }
+
     func testSimulatorAddsSlotsWithoutTouchingRealData() {
         // Semaine du 21 décembre : 2 h réelles + 3 h imaginées samedi.
         let j = job([session(d(2026, 12, 21, 9, 0), d(2026, 12, 21, 11, 0))])

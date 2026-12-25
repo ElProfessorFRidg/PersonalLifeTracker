@@ -169,4 +169,31 @@ final class OutilsValuesTests: XCTestCase {
         running["end_of_day_countdown"] = value
         XCTAssertEqual(OutilsValues.featured(pinned: pinned, values: running, isRunning: true, nextClass: nil, now: now), "end_of_day_countdown")
     }
+
+    func testDaysInARowLeaveHolidaysOut() {
+        var facts: AppFacts = workFacts()
+        XCTAssertEqual(OutilsValues.daysInARow(facts: facts, now: nov17(20, 0), calendar: cal)?.text, "3 jours")
+        facts.leaves = [LeaveFact(startDay: nov18(0), endDay: nov18(0))]
+        XCTAssertEqual(OutilsValues.daysInARow(facts: facts, now: nov17(20, 0), calendar: cal)?.text, "2 jours")
+        facts.sessions = []
+        XCTAssertNil(OutilsValues.daysInARow(facts: facts, now: nov17(20, 0), calendar: cal))
+    }
+
+    func testSavingsExpensesAndExperience() {
+        XCTAssertNil(OutilsValues.savings([]))
+        let goals: [ArgentGoal] = [ArgentGoal(name: "Permis", targetCents: 100_000, savedCents: 40_000),
+                                   ArgentGoal(name: "Vélo", targetCents: 20_000, savedCents: 25_000)]
+        XCTAssertEqual(OutilsValues.savings(goals)?.text, "50\u{00A0}%")
+        let spent: [ArgentExpense] = [ArgentExpense(date: nov16(12, 0), cents: 1200, category: "Repas", reimbursedCents: 200),
+                                      ArgentExpense(date: makeDate(cal, 2026, 10, 2, 12, 0), cents: 900, category: "Repas")]
+        XCTAssertEqual(OutilsValues.expenses(spent, now: nov17(20, 0), calendar: cal, money: { "\(Int($0)) €" })?.text, "10 €")
+        XCTAssertNil(OutilsValues.expenses([], now: nov17(20, 0), calendar: cal, money: { "\($0)" }))
+        XCTAssertEqual(OutilsValues.experience(facts: workFacts(), now: nov17(20, 0), calendar: cal)?.text, "3\u{00A0}h")
+    }
+
+    func testWakeSaysTheHourAndTheDay() {
+        XCTAssertNil(OutilsValues.wake(nil, now: nov17(20, 0), calendar: cal))
+        XCTAssertNil(OutilsValues.wake(nov17(7, 0), now: nov17(20, 0), calendar: cal))
+        XCTAssertEqual(OutilsValues.wake(nov18(7), now: nov17(20, 0), calendar: cal), OutilsValue(text: "07:00", caption: "demain"))
+    }
 }

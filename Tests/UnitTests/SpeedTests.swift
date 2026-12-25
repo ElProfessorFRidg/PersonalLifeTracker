@@ -105,4 +105,25 @@ final class SpeedTests: XCTestCase {
         let start: Date = paris.date(bySettingHour: 18, minute: 0, second: 0, of: day)!
         return ShiftFact(start: start, end: start.addingTimeInterval(3 * 3600), activity: .work)
     }
+
+    /// Gardé tant que la clé est la même, refait dès qu'une donnée ou le moment change.
+    func testKeptRunsAgainOnlyForAnotherKey() {
+        let kept: Kept<SlowKey, Int> = Kept()
+        var runs: Int = 0
+        var facts: AppFacts = AppFacts()
+        let calendar: Calendar = Calendar(identifier: .gregorian)
+        let start: Date = Date(timeIntervalSinceReferenceDate: 900 * 1000)
+        func ask(_ seconds: Double) -> Int {
+            return kept(SlowKey(facts, now: start.addingTimeInterval(seconds), every: 900, calendar: calendar)) {
+                runs += 1
+                return runs
+            }
+        }
+        XCTAssertEqual(ask(0), 1)
+        XCTAssertEqual(ask(899), 1)
+        XCTAssertEqual(ask(900), 2)
+        facts.sessions = [SessionFact(start: start, end: start.addingTimeInterval(3600))]
+        XCTAssertEqual(ask(901), 3)
+        XCTAssertEqual(ask(902), 3)
+    }
 }

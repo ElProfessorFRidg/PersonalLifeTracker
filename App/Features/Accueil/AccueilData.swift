@@ -41,6 +41,11 @@ struct AccueilData {
     let days: [UpcomingDay]
     let events: [UpcomingEvent]
 
+    // Trois lectures de tout l'historique : refaites quand une donnée change, pas toutes les 30 s.
+    private static let keptLines: Kept<SlowKey, [String]> = Kept()
+    private static let keptRetro: Kept<SlowKey, RetroOffer?> = Kept()
+    private static let keptChiffre: Kept<SlowKey, ChiffreDuJour?> = Kept()
+
     init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, openedRetros: Set<String> = [], hiddenRetros: Set<String> = [], now: Date,
          calendar: Calendar) {
         self.now = now
@@ -54,7 +59,9 @@ struct AccueilData {
         // Avec les cours de l'emploi du temps : « rien ce matin » doit être vrai.
         var known: AppFacts = facts
         known.shifts = planned
-        lexique = Lexique.lines(facts: known, now: now, calendar: calendar)
+        lexique = AccueilData.keptLines(SlowKey(known, now: now, every: 300, calendar: calendar)) {
+            Lexique.lines(facts: known, now: now, calendar: calendar)
+        }
         segments = AccueilRules.dial(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
         summary = AccueilRules.dialSummary(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
         // Le jour, la semaine et le mois : le reste de l'historique ne change aucun de ces totaux.
@@ -81,8 +88,12 @@ struct AccueilData {
         conflict = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
             .first(where: { !snapshot.decidedConflicts.contains($0.id) })
         let hasRecaps: Bool = active.contains("recaps")
-        retro = hasRecaps ? RetroRules.offer(facts: facts, opened: openedRetros, hidden: hiddenRetros, now: now, calendar: calendar) : nil
-        chiffre = hasRecaps ? ChiffreDuJourRules.today(facts: facts, now: now, calendar: calendar) : nil
+        retro = !hasRecaps ? nil : AccueilData.keptRetro(SlowKey(facts, now: now, every: 900, calendar: calendar, extra: [openedRetros, hiddenRetros])) {
+            RetroRules.offer(facts: facts, opened: openedRetros, hidden: hiddenRetros, now: now, calendar: calendar)
+        }
+        chiffre = !hasRecaps ? nil : AccueilData.keptChiffre(SlowKey(facts, now: now, every: 900, calendar: calendar)) {
+            ChiffreDuJourRules.today(facts: facts, now: now, calendar: calendar)
+        }
 
         let job: ArgentJob = active.contains("pay") ? ArgentJob.from(facts: facts, now: now, calendar: calendar) : ArgentJob()
         if job.hasRate {

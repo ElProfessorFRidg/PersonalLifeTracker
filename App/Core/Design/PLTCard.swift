@@ -20,6 +20,7 @@ struct PLTGroupBackground: ViewModifier {
         let shape: RoundedRectangle = RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous)
         let light: LinearGradient = LinearGradient(colors: [palette.edge, palette.edge.opacity(0.25)], startPoint: .top, endPoint: .bottom)
         return content
+            .environment(\.pltOnSurface, true)
             .background(LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
             .clipShape(shape)
             .overlay { shape.strokeBorder(light, lineWidth: 1).allowsHitTesting(false) }
@@ -93,11 +94,13 @@ struct PLTListGroup<Content: View>: View {
 struct PLTSectionHeader: View {
     @Environment(\.palette) private var palette
     private let title: String
+    private let value: String?
     private let actionTitle: String?
     private let action: (() -> Void)?
 
-    init(title: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+    init(title: String, value: String? = nil, actionTitle: String? = nil, action: (() -> Void)? = nil) {
         self.title = title
+        self.value = value
         self.actionTitle = actionTitle
         self.action = action
     }
@@ -109,6 +112,11 @@ struct PLTSectionHeader: View {
                 .foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Theme.Spacing.s)
+            if let value = value {
+                Text(DonneesText.glued(value))
+                    .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+            }
             if let actionTitle = actionTitle, let action = action {
                 Button(actionTitle, action: action)
                     .buttonStyle(PLTTextButtonStyle())

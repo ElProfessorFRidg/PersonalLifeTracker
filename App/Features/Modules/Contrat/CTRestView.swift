@@ -31,7 +31,7 @@ struct CTRestView: View {
     private func page(_ facts: AppFacts) -> some View {
         let now: Date = Date()
         let calendar: Calendar = Calendar.current
-        let spans: [CTWorkSpan] = ContratWork.spans(facts: facts, now: now)
+        let spans: [CTWorkSpan] = ContratWork.spans(facts: facts, now: now, calendar: calendar)
         let days: Set<Date> = ContratWork.workedDays(spans, calendar: calendar)
         let streak: Int = ContratWork.streak(around: now, days: days, calendar: calendar)
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)

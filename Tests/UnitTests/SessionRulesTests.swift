@@ -259,4 +259,25 @@ final class SessionRulesTests: XCTestCase {
         let work: NowCandidate = NowCandidate(id: UUID(), start: nov16(14, 0), end: nov16(18, 0), hasUnresolvedDoubt: true)
         XCTAssertEqual(DaySummary.waiting(candidates: [shopping, work]).map { $0.id }, [work.id, shopping.id])
     }
+
+    // MARK: Mois
+
+    func testMonthsListWhereThereIsSomething() {
+        var calendar: Calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        func at(_ year: Int, _ month: Int, _ day: Int) -> Date { return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 0, minute: 30))! }
+        func item(_ date: Date) -> SessionListItem {
+            return SessionListItem(id: UUID(), start: date, end: date.addingTimeInterval(3600), activity: .work, isConfirmed: true, hasUnresolvedDoubt: false)
+        }
+        let months: [SessionMonth] = SessionRules.months([item(at(2027, 1, 1)), item(at(2026, 12, 31)), item(at(2026, 12, 1)), item(at(2026, 10, 25))], calendar: calendar)
+        XCTAssertEqual(months.map { $0.count }, [1, 2, 1])
+        let starts: [Date] = months.map { $0.interval.start }
+        XCTAssertEqual(starts.map { calendar.component(.month, from: $0) }, [1, 12, 10])
+        // Novembre est vide : on saute à octobre.
+        XCTAssertEqual(SessionRules.month(-1, from: starts[1], in: months), starts[2])
+        XCTAssertEqual(SessionRules.month(1, from: starts[1], in: months), starts[0])
+        XCTAssertNil(SessionRules.month(1, from: starts[0], in: months))
+        XCTAssertNil(SessionRules.month(-1, from: starts[2], in: months))
+        XCTAssertEqual(SessionRules.months([], calendar: calendar), [])
+    }
 }

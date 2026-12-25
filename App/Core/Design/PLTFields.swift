@@ -31,13 +31,16 @@ extension ButtonStyle where Self == PLTTextButtonStyle {
 /// Champ de saisie de l'app : fond doux, 44 pt, coins arrondis.
 struct PLTFieldStyle: TextFieldStyle {
     @Environment(\.palette) private var palette
+    @Environment(\.pltOnSurface) private var isOnSurface
 
     func _body(configuration: TextField<Self._Label>) -> some View {
-        configuration
+        let shape: RoundedRectangle = RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+        return configuration
             .padding(.horizontal, Theme.Spacing.m)
             .padding(.vertical, Theme.Spacing.s)
             .frame(minHeight: 48)
-            .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+            .background(isOnSurface ? palette.fill : palette.surface, in: shape)
+            .overlay { shape.strokeBorder(isOnSurface ? palette.separator : palette.edge, lineWidth: 1).allowsHitTesting(false) }
     }
 }
 

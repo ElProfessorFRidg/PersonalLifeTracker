@@ -15,7 +15,17 @@ private struct ReduceAnimationsKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
 
+/// Vrai dans une carte : un champ s'y creuse. Posé sur l'écran nu, il se détache comme une carte.
+private struct OnSurfaceKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
 extension EnvironmentValues {
+    var pltOnSurface: Bool {
+        get { return self[OnSurfaceKey.self] }
+        set { self[OnSurfaceKey.self] = newValue }
+    }
+
     var palette: Palette {
         get { return self[PaletteKey.self] }
         set { self[PaletteKey.self] = newValue }

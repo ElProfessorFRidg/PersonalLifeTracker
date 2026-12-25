@@ -44,7 +44,8 @@ enum OutilsValues {
         let report: ContractHoursReport = ContractHoursBalance.report(
             contract: ContractHoursInputs.contract(contract),
             sessions: ContractHoursInputs.sessions(facts.sessions, base: facts.base, now: now, calendar: calendar),
-            planned: parts.planned, leave: parts.leave, today: now, rule: .unknown, calendar: calendar)
+            planned: parts.planned, leave: parts.leave, today: now, rule: .unknown,
+            trackedSince: FactPeriods.week(now, calendar: calendar).start, calendar: calendar)
         guard let week = report.current else { return nil }
         let waiting: String = week.pendingCount == 0 ? "" : ", \(week.pendingCount) à confirmer"
         let target: String = week.quotaMinutes > 0 ? "sur \(ContractHoursText.hours(week.quotaMinutes))" : "en congé"
@@ -173,6 +174,46 @@ enum OutilsValues {
     static func toConfirm(facts: AppFacts) -> OutilsValue? {
         let count: Int = QuoBriefRules.pendingCount(facts: facts)
         return count == 0 ? nil : OutilsValue(text: "\(count)", caption: "à confirmer")
+    }
+
+    /// Jours travaillés d'affilée, prévu compris. Nil sous deux jours : ça ne dit rien.
+    static func daysInARow(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
+        let days: Set<Date> = ContratWork.workedDays(ContratWork.spans(facts: facts, now: now, calendar: calendar), calendar: calendar)
+        let streak: Int = ContratWork.streak(around: now, days: days, calendar: calendar)
+        return streak < 2 ? nil : OutilsValue(text: "\(streak) jours", caption: "d'affilée", activity: .work)
+    }
+
+    /// Prochaine sonnerie : l'heure, puis le jour.
+    static func wake(_ date: Date?, now: Date, calendar: Calendar) -> OutilsValue? {
+        guard let date = date, date > now else { return nil }
+        return OutilsValue(text: Formatting.clock(date, calendar: calendar), caption: day(date, now: now, calendar: calendar))
+    }
+
+    /// Part déjà mise de côté, tous objectifs ensemble.
+    static func savings(_ goals: [ArgentGoal]) -> OutilsValue? {
+        let target: Int = goals.reduce(0) { $0 + $1.targetCents }
+        if target <= 0 { return nil }
+        let saved: Int = goals.reduce(0) { $0 + min($1.savedCents, $1.targetCents) }
+        return OutilsValue(text: "\(saved * 100 / target)\u{00A0}%", caption: "mis de côté", done: Double(saved), target: Double(target))
+    }
+
+    /// À ta charge ce mois-ci. Nil sans frais noté.
+    static func expenses(_ all: [ArgentExpense], now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
+        let own: Int = ArgentExpenses.ownCents(all, in: FactPeriods.month(now, calendar: calendar))
+        return own == 0 ? nil : OutilsValue(text: money(PayMath.units(fromCents: own)), caption: "de frais ce mois")
+    }
+
+    /// Tout le taf confirmé et fini, comme le Carnet d'expériences.
+    static func experience(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
+        let minutes: Int = ContratWork.workSessions(facts).filter { $0.isConfirmed && $0.end != nil }
+            .reduce(0) { $0 + $1.countedMinutes(base: facts.base, now: now, calendar: calendar) }
+        return minutes < 60 ? nil : OutilsValue(text: "\(minutes / 60)\u{00A0}h", caption: "de taf en tout", activity: .work)
+    }
+
+    /// Trophées gagnés sur tous ceux qui existent.
+    static func trophees(_ all: [Trophee]) -> OutilsValue? {
+        let won: Int = all.filter { $0.level > 0 }.count
+        return won == 0 ? nil : OutilsValue(text: "\(won) sur \(all.count)", caption: "gagnés", done: Double(won), target: Double(all.count))
     }
 
     /// Fiabilité de la semaine, en pourcentage.

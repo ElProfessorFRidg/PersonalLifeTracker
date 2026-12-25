@@ -24,6 +24,39 @@ final class DataRevision: @unchecked Sendable {
     }
 }
 
+/// Garde le dernier résultat d'un calcul pur, quel que soit l'écran qui le demande. Une autre clé le refait.
+final class Kept<Key: Equatable, Value>: @unchecked Sendable {
+    private let lock: NSLock = NSLock()
+    private var last: (key: Key, value: Value)? = nil
+
+    func callAsFunction(_ key: Key, _ build: () -> Value) -> Value {
+        lock.lock()
+        let known: (key: Key, value: Value)? = last
+        lock.unlock()
+        if let known = known, known.key == key { return known.value }
+        let fresh: Value = build()
+        lock.lock()
+        last = (key, fresh)
+        lock.unlock()
+        return fresh
+    }
+}
+
+/// Clé d'un calcul qui ne suit pas la seconde : tes données, et le moment arrondi.
+struct SlowKey: Equatable {
+    let facts: AppFacts
+    let calendar: Calendar
+    let slot: Int
+    var extra: [Set<String>] = []
+
+    init(_ facts: AppFacts, now: Date, every seconds: Double, calendar: Calendar, extra: [Set<String>] = []) {
+        self.facts = facts
+        self.calendar = calendar
+        self.extra = extra
+        slot = Int((now.timeIntervalSinceReferenceDate / seconds).rounded(.down))
+    }
+}
+
 @MainActor
 @Observable
 final class MemoPulse {

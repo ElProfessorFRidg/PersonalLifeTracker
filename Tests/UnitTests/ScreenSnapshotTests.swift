@@ -326,6 +326,44 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(card)
     }
 
+    /// Les trois affiches de la semaine, une semaine chargée, et au milieu du montage.
+    func test33Affiches() {
+        let calendar: Calendar = Calendar.current
+        let monday: Date = PlanningRules.weekStart(for: calendar.date(from: DateComponents(year: 2026, month: 12, day: 28)) ?? Date(), calendar: calendar)
+        func shift(_ day: Int, _ from: Double, _ hours: Double, _ activity: ActivityType) -> ShiftFact {
+            let start: Date = (calendar.date(byAdding: .day, value: day, to: monday) ?? monday).addingTimeInterval(from * 3600)
+            return ShiftFact(start: start, end: start.addingTimeInterval(hours * 3600), activity: activity)
+        }
+        let usual: [ShiftFact] = [shift(0, 18, 3, .work), shift(1, 8, 4, .education), shift(1, 18, 3, .work), shift(3, 8.5, 3.75, .education), shift(5, 9, 5, .work)]
+        let full: [ShiftFact] = (0..<7).flatMap { [shift($0, 8, 4, .education), shift($0, 13.5, 1, .shopping), shift($0, 18, 6.5, .work)] }
+        let results: [ShotResult] = shoot("33-affiches", height: 2500, themes: [ShotTheme.dark], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 12) {
+                ForEach(0..<3, id: \.self) { (index: Int) in
+                    let poster: WeekPoster = WeekPoster(shifts: index == 1 ? full : usual, weekStart: monday, calendar: calendar)
+                    HStack(spacing: 6) {
+                        ForEach(WeekPosterStyle.allCases) { (style: WeekPosterStyle) in
+                            WeekPosterView(poster: poster, style: style, progress: index == 2 ? 0.45 : 1)
+                                .scaleEffect(0.34, anchor: .topLeading)
+                                .frame(width: 122, height: 153, alignment: .topLeading)
+                        }
+                    }
+                }
+                ForEach(WeekPosterStyle.allCases) { (style: WeekPosterStyle) in
+                    WeekPosterView(poster: WeekPoster(shifts: usual, weekStart: monday, calendar: calendar), style: style)
+                }
+            }.padding(.top, 60))
+        }
+        XCTAssertEqual(results.count, 1)
+        assertRendered(results)
+        let sheet: [ShotResult] = shoot("33-partager", height: 844, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            var facts: AppFacts = AppFacts()
+            facts.shifts = usual
+            return AnyView(PlanningShareSheet(facts: facts, weekStart: monday))
+        }
+        XCTAssertEqual(sheet.count, 2)
+        assertRendered(sheet)
+    }
+
     /// Le widget « Pour toi » : petit, moyen, et sans rien à proposer.
     func test26WidgetPourToi() {
         let picks: [WidgetPick] = [

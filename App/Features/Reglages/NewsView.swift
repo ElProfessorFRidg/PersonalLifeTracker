@@ -36,6 +36,8 @@ private struct NewsRow: View {
             Group {
                 if item.demo == .pin {
                     TropheeSpinning(kind: .contract, level: 3, size: 56)
+                } else if item.demo == .poster {
+                    WeekPosterThumb(width: 58)
                 } else if let demo = item.demo {
                     NewsDemo(demo: demo)
                 } else {
@@ -124,7 +126,7 @@ private struct NewsDemo: View {
         case .picks: picks(&inside, phone: phone, time: time)
         case .fill: fill(&inside, phone: phone, time: time)
         case .speed: speed(&inside, phone: phone, time: time)
-        case .pin: break
+        case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
     }

@@ -21,9 +21,14 @@ enum HorEndRules {
     /// Un échantillon par créneau de taf passé qui a une session terminée et confirmée qui le recoupe.
     static func samples(shifts: [ShiftFact], sessions: [SessionFact], now: Date, calendar: Calendar) -> [HorEndSample] {
         var result: [HorEndSample] = []
+        let done: [SessionFact] = sessions.filter { $0.isConfirmed && $0.end != nil && $0.activity == .work }.sorted { $0.start < $1.start }
+        // Les deux listes avancent ensemble : un créneau ne regarde que les sessions de ses jours.
+        var from: Int = 0
         for shift in ShiftChain.merged(shifts) where shift.activity == .work && shift.end < now {
-            let match: SessionFact? = sessions
-                .filter { $0.isConfirmed && $0.end != nil && ShiftChain.covers($0, shift, now: now) }
+            while from < done.count && (done[from].end ?? done[from].start) <= shift.start.addingTimeInterval(-86_400) { from += 1 }
+            let match: SessionFact? = done[from...]
+                .prefix(while: { $0.start < shift.end })
+                .filter { ShiftChain.covers($0, shift, now: now) }
                 .max(by: { ($0.end ?? $0.start) < ($1.end ?? $1.start) })
             guard let session = match, let end = session.end else { continue }
             let delta: Int = Int(end.timeIntervalSince(shift.end)) / 60

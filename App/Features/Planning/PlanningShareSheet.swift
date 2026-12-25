@@ -1,16 +1,21 @@
 import SwiftUI
 
-/// La semaine en image, telle qu'elle sera envoyée, puis deux façons de la partager.
+/// La semaine en affiche, telle qu'elle sera envoyée : glisse pour changer de dessin, touche pour la remonter.
 struct PlanningShareSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
     let facts: AppFacts
     let weekStart: Date
 
+    @AppStorage("plt.planning.poster") private var savedStyle: String = WeekPosterStyle.station.rawValue
+    @State private var shownStyle: WeekPosterStyle? = nil
+    @State private var progress: Double = 0
     @State private var withClasses: Bool = true
     @State private var image: Image? = nil
     @State private var file: URL? = nil
 
+    private var reduceMotion: Bool { return systemReducesMotion || reducesAnimations }
     private var calendar: Calendar { return PlanningSupport.calendar }
 
     private var everything: [ShiftFact] {
@@ -22,12 +27,21 @@ struct PlanningShareSheet: View {
     private var hasClasses: Bool { return everything.contains(where: { $0.activity == .education }) }
     private var shown: [ShiftFact] { return withClasses ? everything : everything.filter { $0.activity != .education } }
 
+    private var poster: WeekPoster { return WeekPoster(shifts: shown, weekStart: weekStart, calendar: calendar) }
+    private var style: WeekPosterStyle { return shownStyle ?? WeekPosterStyle(rawValue: savedStyle) ?? .station }
+
     private var title: String { return DonneesText.weekTitle(weekStart, calendar: calendar) }
 
     var body: some View {
         NavigationStack {
             PLTScreen(title: "Partager la semaine") {
-                card
+                posters
+                Picker("Dessin", selection: Binding<WeekPosterStyle>(get: { style }, set: { (new: WeekPosterStyle) in
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { shownStyle = new }
+                })) {
+                    ForEach(WeekPosterStyle.allCases) { (s: WeekPosterStyle) in Text(s.title).tag(s) }
+                }
+                .pickerStyle(.segmented)
                 if hasClasses {
                     PLTCard { Toggle("Avec les cours", isOn: $withClasses).frame(minHeight: 44) }
                 }
@@ -51,67 +65,59 @@ struct PlanningShareSheet: View {
                 }
             }
         }
-        .task(id: withClasses) { prepare() }
+        .task(id: "\(style.rawValue)-\(withClasses)") {
+            savedStyle = style.rawValue
+            prepare()
+            await play()
+        }
     }
 
-    private var card: some View {
-        PlanningShareCard(title: title, days: WeekShareRules.days(shown, weekStart: weekStart, calendar: calendar),
-                          workMinutes: WeekShareRules.workMinutes(shown), palette: palette)
+    private var posters: some View {
+        let poster: WeekPoster = self.poster
+        return GeometryReader { (geo: GeometryProxy) in
+            let scale: CGFloat = geo.size.width / WeekPosterView.size.width
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: Theme.Spacing.m) {
+                    ForEach(WeekPosterStyle.allCases) { (s: WeekPosterStyle) in
+                        // Seule l'affiche regardée bouge, les voisines sont déjà montées.
+                        WeekPosterView(poster: poster, style: s, progress: s == style ? progress : 1)
+                            .scaleEffect(scale, anchor: .topLeading)
+                            .frame(width: geo.size.width, height: WeekPosterView.size.height * scale, alignment: .topLeading)
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .onTapGesture { Task { await play() } }
+                            .id(s)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: Binding<WeekPosterStyle?>(get: { style }, set: { (new: WeekPosterStyle?) in if let new = new { shownStyle = new } }))
+        }
+        .aspectRatio(WeekPosterView.size.width / WeekPosterView.size.height, contentMode: .fit)
+    }
+
+    @MainActor
+    private func play() async {
+        if reduceMotion {
+            progress = 1
+            return
+        }
+        var still: Transaction = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { progress = 0 }
+        try? await Task.sleep(nanoseconds: 60_000_000)
+        if Task.isCancelled { return }
+        withAnimation(.linear(duration: style == .station ? 1.8 : 1.2)) { progress = 1 }
     }
 
     @MainActor
     private func prepare() {
-        let renderer = ImageRenderer(content: card.frame(width: 380).padding(Theme.Spacing.m).background(palette.background))
+        let renderer = ImageRenderer(content: WeekPosterView(poster: poster, style: style))
         renderer.scale = 3
         image = renderer.uiImage.map { Image(uiImage: $0) }
         let facts: AppFacts = self.facts
         let text: String = WeekShareRules.ics(shown, placeName: { (id: UUID?) -> String? in facts.place(id)?.name }, now: Date())
         let url: URL = FileManager.default.temporaryDirectory.appendingPathComponent("Planning.ics")
         file = (try? Data(text.utf8).write(to: url, options: .atomic)) == nil ? nil : url
-    }
-}
-
-/// Sept lignes, un jour par ligne. Reçoit sa palette : le rendu en image n'a pas l'environnement de l'écran.
-private struct PlanningShareCard: View {
-    let title: String
-    let days: [WeekShareDay]
-    let workMinutes: Int
-    let palette: Palette
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.system(.title3, design: .rounded).weight(.bold))
-                Spacer(minLength: Theme.Spacing.s)
-                if workMinutes > 0 {
-                    Text(Formatting.duration(minutes: workMinutes)).font(.headline.monospacedDigit())
-                }
-            }
-            .foregroundStyle(palette.textPrimary)
-            .padding(.bottom, Theme.Spacing.s)
-            ForEach(days) { (day: WeekShareDay) in
-                HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                    Text(PlanningSupport.dayShort(day.day))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(day.spans.isEmpty ? palette.textSecondary : palette.textPrimary)
-                        .frame(width: 96, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 4) {
-                        if day.spans.isEmpty { Text("Repos").foregroundStyle(palette.textSecondary) }
-                        ForEach(Array(day.spans.enumerated()), id: \.offset) { (index: Int, span: String) in
-                            HStack(spacing: Theme.Spacing.s) {
-                                Circle().fill(day.activities[index].tone.color(palette)).frame(width: 8, height: 8)
-                                Text("\(day.activities[index].title) \(span)").foregroundStyle(palette.textPrimary)
-                            }
-                        }
-                    }
-                    .font(.subheadline.monospacedDigit())
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 10)
-                .overlay(alignment: .top) { Rectangle().fill(palette.separator).frame(height: 1) }
-            }
-        }
-        .padding(Theme.Spacing.m)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }

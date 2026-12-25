@@ -48,7 +48,7 @@ enum ContratModules: ModuleGroup {
                                       message: "Tu y bosses encore. Renouvelé, ou CDI ?"))
         }
         if active.contains("rest_alert") {
-            let days: Set<Date> = ContratWork.workedDays(ContratWork.spans(facts: facts, now: now), calendar: calendar)
+            let days: Set<Date> = ContratWork.workedDays(ContratWork.spans(facts: facts, now: now, calendar: calendar), calendar: calendar)
             let count: Int = days.filter { $0 >= week.start && $0 < week.end }.count
             if count > ContratLaw.maxWorkDaysPerCalendarWeek {
                 result.append(ModuleNudge(id: "rest_alert-\(weekKey)", moduleID: "rest_alert", priority: 70, symbol: "bed.double",

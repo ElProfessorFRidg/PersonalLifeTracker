@@ -392,30 +392,40 @@ struct ArgentSpecialDay: Equatable {
     let day: Date
     let isHoliday: Bool
     let isSunday: Bool
+    /// Les heures de ton planning ce jour-là. Vide : le créneau type.
+    var planned: [PaySessionInput] = []
     /// Supplément brut estimé pour le créneau type (majoration et primes liées au jour), sans heures supplémentaires.
     let extraGrossCents: Int
 }
 
 enum ArgentPremiumPlanner {
+    /// Dimanches et fériés à venir. Un jour où tu travailles compte tes vraies heures, les autres un créneau type.
     static func days(from now: Date, count: Int, startHour: Int, hours: Int, job: ArgentJob, config: ArgentConfig,
                      calendar: Calendar) -> [ArgentSpecialDay] {
         var out: [ArgentSpecialDay] = []
         var noOvertime: ArgentConfig = config
         noOvertime.rules.overtime = nil
         let today: Date = calendar.startOfDay(for: now)
-        for i in 1...max(1, count) {
+        let real: Set<UUID> = Set(job.shifts.filter { !PlanningWeekRules.isOnLeave($0, leaves: job.leaves, calendar: calendar) }.map { $0.id })
+        let planned: [Date: [PaySessionInput]] = Dictionary(grouping: job.plannedSessions(after: now).filter { real.contains($0.id) }) {
+            calendar.startOfDay(for: $0.start)
+        }
+        for i in 0...max(1, count) {
             let day: Date = ArgentPeriod.addDays(i, to: today, calendar: calendar)
             let c: DateComponents = calendar.dateComponents([.year, .month, .day, .weekday], from: day)
             let holiday: Bool = FrenchHolidays.isHoliday(year: c.year ?? 0, month: c.month ?? 0, day: c.day ?? 0,
                                                          scope: "", calendar: calendar)
             let sunday: Bool = c.weekday == 1
             if !holiday && !sunday { continue }
+            let known: [PaySessionInput] = planned[day] ?? []
+            // Aujourd'hui ne compte que s'il te reste du taf.
+            if i == 0 && known.isEmpty { continue }
             guard let start = calendar.date(bySettingHour: startHour, minute: 0, second: 0, of: day) else { continue }
-            let slot: PaySessionInput = PaySessionInput(start: start, end: start.addingTimeInterval(Double(hours) * 3600))
+            let slots: [PaySessionInput] = known.isEmpty ? [PaySessionInput(start: start, end: start.addingTimeInterval(Double(hours) * 3600))] : known
             let interval: DateInterval = DateInterval(start: day, end: ArgentPeriod.addDays(2, to: day, calendar: calendar))
-            let e: ArgentEstimate = ArgentEstimate.compute(sessions: [slot], rates: job.rates, config: noOvertime, base: .exact,
+            let e: ArgentEstimate = ArgentEstimate.compute(sessions: slots, rates: job.rates, config: noOvertime, base: .exact,
                                                            interval: interval, periodicPremiums: false, now: now, calendar: calendar)
-            out.append(ArgentSpecialDay(day: day, isHoliday: holiday, isSunday: sunday,
+            out.append(ArgentSpecialDay(day: day, isHoliday: holiday, isSunday: sunday, planned: known,
                                         extraGrossCents: e.majorationCents + e.premiumGrossCents))
         }
         return out
