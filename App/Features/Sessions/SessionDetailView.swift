@@ -139,9 +139,16 @@ struct SessionDetailView: View {
                 runningHero(facts: facts, now: now)
             } else {
                 PLTHeroFigure(Formatting.duration(seconds: session.worked(base: base, now: now).seconds), size: .timer)
+                if let trace = trace(facts) { SessionTraceView(trace: trace, tone: session.activity.tone) }
             }
             SessionReliabilityBadge(session: session, others: facts.sessions)
         }
+    }
+
+    private func trace(_ facts: AppFacts) -> SessionTrace? {
+        guard let end = session.endDate else { return nil }
+        let pauses: [BreakInterval] = facts.sessions.first(where: { $0.id == session.uid })?.unpaid ?? []
+        return SessionTrace.make(start: session.startDate, end: end, activity: session.activity, pauses: pauses, shifts: planned(facts))
     }
 
     @ViewBuilder

@@ -439,6 +439,18 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(open + full)
     }
 
+    func test45SessionTrace() {
+        let page: [ShotResult] = shoot("45-session-creneau", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            let traces: [SessionTrace] = [
+                SessionTrace(planned: 0.1...0.9, done: 0...1, pauses: [0.45...0.52], startText: "20 min en avance", endText: "20 min de plus"),
+                SessionTrace(planned: 0...1, done: 0.08...0.85, pauses: [], startText: "10 min de retard", endText: "30 min avant la fin")
+            ]
+            return AnyView(VStack(spacing: 24) { ForEach(traces, id: \.startText) { SessionTraceView(trace: $0, tone: .work) } }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test44Souffle() {
         let page: [ShotResult] = shoot("44-souffle", height: 852, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(BreathView())

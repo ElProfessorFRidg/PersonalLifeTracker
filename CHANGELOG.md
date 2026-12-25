@@ -22,6 +22,7 @@
 - Préparer un entretien : l'embauche, avec huit questions à trier en cartes et tes preuves tirées de tes vraies heures.
 - Journal du contrat : une frise avec aujourd'hui dessus, les jours qui restent et tes caps d'heures.
 - Alerte nuit courte : la nuit en dessin, et l'heure où te coucher pour dormir 8 h, trajet et préparation compris. L'assistant le dit aussi : « je me couche à quelle heure ? »
+- Session finie : ta présence dessinée par-dessus le créneau prévu, avec l'avance, le retard et les pauses.
 - Congés : trois bonnes dates pour poser, d'après tes vrais jours de taf, les fériés et les vacances scolaires. Touche-en une, le congé est déjà rempli.
 - Journée difficile : souffler une minute, une fleur qui s'ouvre et se ferme avec ta respiration.
 - Avant de partir : un sac qui se remplit objet par objet et se ferme quand tout y est, avec des idées différentes pour le taf et les cours.
