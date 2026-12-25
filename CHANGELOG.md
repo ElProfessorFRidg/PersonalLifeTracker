@@ -29,6 +29,7 @@
 - Carnet d'échanges : une balance qui penche du côté de celui qui doit des heures.
 - Assistant : « il me reste combien de congés ? » donne le chiffre, « je pose mes congés quand ? » donne la meilleure date.
 - Emploi du temps : « Tout ajouter » pose d'un coup les cours que tu as déjà suivis.
+- Réveil : glisse-le sur ta matinée, l'heure suit.
 - Pars maintenant et Je rentre : ta route dessinée, avec la marge et où tu devrais en être.
 - Régularité : un point par arrivée, en avance ou en retard.
 - Quoi de neuf : les six premières lignes, le reste se déplie.

@@ -16,10 +16,23 @@ private struct WakeAlarmContent: View {
     @State private var settings: WakeAlarmSettings = WakeAlarmService.store.load(defaultValue: WakeAlarmSettings())
     @State private var access: WakeAlarmAccess? = nil
     @State private var hasAsked: Bool = false
+    /// Le réveil sous le doigt : rien ne s'enregistre avant de le lâcher.
+    @State private var heldPrep: Int? = nil
 
     private let travel: TravelSettingsStore = TravelSettingsStore.shared
 
     private var calendar: Calendar { return Calendar.current }
+
+    private var shown: WakeAlarmSettings {
+        var result: WakeAlarmSettings = settings
+        if let prep = heldPrep { result.prepMinutes = prep }
+        return result
+    }
+
+    private func hold(_ prep: Int?) {
+        if prep == nil, let last = heldPrep { settings.prepMinutes = last }
+        heldPrep = prep
+    }
 
     private var marginBinding: Binding<Int> {
         return Binding<Int>(
@@ -31,11 +44,14 @@ private struct WakeAlarmContent: View {
     var body: some View {
         // Lu pour recalculer les heures quand Plans répond.
         let _: Int = HomeTravelService.shared.updates
-        let alarms: [WakeAlarm] = WakeAlarmService.alarms(facts: facts, settings: settings)
+        let alarms: [WakeAlarm] = WakeAlarmService.alarms(facts: facts, settings: shown)
         PLTHeroScreen(title: "Réveil") {
             if let next = alarms.first(where: { $0.isOn }) {
                 PLTHeroCaption(dayName(next.date))
                 PLTHeroFigure(Formatting.clock(next.date, calendar: calendar))
+                WakeMorningView(prep: shown.prepMinutes, travel: next.travelMinutes,
+                                traveller: (next.first.placeID.map { travel.settings.mode(for: $0) } ?? travel.settings.defaultMode).symbolName,
+                                destination: next.first.activity.symbolName, onMove: { hold($0) })
                 PLTHeroCaption(detail(next))
             } else {
                 ToolHeadline("Aucun réveil cette semaine")
@@ -91,7 +107,7 @@ private struct WakeAlarmContent: View {
 
     private var settingsCard: some View {
         PLTCard {
-            PLTStepperRow("Pour me préparer", valueText: Formatting.duration(minutes: settings.prepMinutes),
+            PLTStepperRow("Pour me préparer", valueText: Formatting.duration(minutes: shown.prepMinutes),
                           value: $settings.prepMinutes, in: 10...180, step: 5)
             PLTStepperRow("Marge", valueText: Formatting.duration(minutes: travel.settings.marginMinutes),
                           value: marginBinding, in: 0...TravelDepartureRules.maxMarginMinutes, step: 5)

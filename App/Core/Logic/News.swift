@@ -36,11 +36,14 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "25 décembre", items: [
+            NewsItem(id: "wakedrag", title: "Réveil : glisse-le sur ta matinée", symbol: "alarm.fill", moduleID: "wake_alarm"),
             NewsItem(id: "planwidget", title: "Nouveau widget : tes sept prochains jours", demo: .week, moduleID: "live_activity_widgets"),
             NewsItem(id: "leaveideas", title: "Congés : quand poser pour souffler plus longtemps", symbol: "sun.max.fill", moduleID: "leave"),
             NewsItem(id: "earningscurve", title: "Fin de mois : regarde ta paie monter", demo: .curve, moduleID: "month_forecast"),
             NewsItem(id: "bittencoin", title: "Ce que le trajet mange sur ton heure", demo: .coin, moduleID: "true_hourly_rate"),
             NewsItem(id: "weekshape", title: "Ta semaine type, avant et maintenant", symbol: "chart.bar.fill", moduleID: "self_compare"),
+            NewsItem(id: "route", title: "Pars maintenant : ta route et ta marge, dessinées", symbol: "figure.walk", moduleID: "travel_departure"),
+            NewsItem(id: "arrivals", title: "Régularité : chaque arrivée est un point", symbol: "circle.grid.3x3.fill", moduleID: "regularity"),
             NewsItem(id: "yearribbon", title: "Toutes tes vacances en un ruban", symbol: "calendar", moduleID: "school_calendar"),
             NewsItem(id: "trace", title: "Session : ton avance et ton retard, dessinés", demo: .fill),
             NewsItem(id: "tripdots", title: "Temps de trajet : tous tes trajets d'un coup d'œil", symbol: "car.fill", moduleID: "travel_calibration"),

@@ -558,6 +558,18 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test56Matinee() {
+        let page: [ShotResult] = shoot("56-matinee", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 24) {
+                WakeMorningView(prep: 60, travel: 30, traveller: "figure.walk", destination: "briefcase.fill", onMove: { (_: Int?) in })
+                WakeMorningView(prep: 120, travel: 55, traveller: "tram.fill", destination: "book.fill", onMove: { (_: Int?) in })
+                WakeMorningView(prep: 10, travel: 0, traveller: "car.fill", destination: "briefcase.fill", onMove: { (_: Int?) in })
+            }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test55Arrivees() {
         let page: [ShotResult] = shoot("55-arrivees", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

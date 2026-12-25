@@ -45,4 +45,22 @@ final class WakeAlarmRulesTests: XCTestCase {
         XCTAssertEqual(Set(rings.map { $0.id }).count, 2)
         XCTAssertEqual(rings, WakeAlarmRules.rings(list, ringsTwice: true, calendar: calendar))
     }
+
+    /// Glisser le réveil : cinq minutes par cinq minutes, sans sortir de la ligne.
+    func testDraggingTheAlarmAlongTheMorning() {
+        let axis: WakeAxis = WakeAxis(prep: 60, travel: 30)
+        XCTAssertEqual(axis.span, 150)
+        XCTAssertEqual(axis.position(minutesBefore: 0), 1)
+        XCTAssertEqual(axis.position(minutesBefore: 90), 0.4, accuracy: 0.001)
+        XCTAssertEqual(axis.position(minutesBefore: 400), 0)
+        XCTAssertEqual(axis.prep(from: 60, travel: 30, distance: 0, width: 300), 60)
+        // 30 points sur 300 valent 15 minutes.
+        XCTAssertEqual(axis.prep(from: 60, travel: 30, distance: -30, width: 300), 75)
+        XCTAssertEqual(axis.prep(from: 60, travel: 30, distance: 30, width: 300), 45)
+        XCTAssertEqual(axis.prep(from: 60, travel: 30, distance: 300, width: 300), 10)
+        XCTAssertEqual(axis.prep(from: 60, travel: 30, distance: -300, width: 300), 115)
+        XCTAssertEqual(axis.prep(from: 60, travel: 30, distance: 10, width: 0), 60)
+        // Une longue préparation garde sa place, et trois heures restent atteignables.
+        XCTAssertEqual(WakeAxis(prep: 95, travel: 0).prep(from: 95, travel: 0, distance: -300, width: 300), 180)
+    }
 }
