@@ -797,6 +797,8 @@ final class ScreenSnapshotTests: XCTestCase {
 
     /// Rendu par la vraie hiérarchie UIKit : UIHostingController dans une UIWindow, puis drawHierarchy.
     /// (ImageRenderer ne sait pas dessiner ScrollView, NavigationStack, List, Map : il montre un panneau jaune "interdit".)
+    private static var isCold: Bool = true
+
     private func render(screen: AnyView,
                         navigation: Bool,
                         height: CGFloat,
@@ -835,7 +837,9 @@ final class ScreenSnapshotTests: XCTestCase {
         host.view.frame = frame
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        // Le premier écran sort d'une app froide : ses cartes arrivent encore quand les suivants sont déjà posés.
+        RunLoop.main.run(until: Date().addingTimeInterval(ScreenSnapshotTests.isCold ? 3 : 0.6))
+        ScreenSnapshotTests.isCold = false
         host.view.frame = frame
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
