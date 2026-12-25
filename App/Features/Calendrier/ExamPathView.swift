@@ -16,6 +16,7 @@ struct ExamPathView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             ExamPathCanvas(days: days, columns: wide, shown: shown, palette: palette)
                 .aspectRatio(CGFloat(wide) / 7, contentMode: .fit)
+                .animation(reducesMotion || reducesAnimations ? nil : .easeOut(duration: 1.1).delay(0.15), value: shown)
             HStack(spacing: Theme.Spacing.m) {
                 key(.exam, "Épreuve")
                 if days.contains(.work) { key(.work, "Taf") }
@@ -26,11 +27,7 @@ struct ExamPathView: View {
         }
         .accessibilityHidden(true)
         .onAppear {
-            if reducesMotion || reducesAnimations {
-                shown = 1
-            } else {
-                withAnimation(.easeOut(duration: 1.1).delay(0.15)) { shown = 1 }
-            }
+            shown = 1
         }
     }
 

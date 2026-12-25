@@ -58,7 +58,7 @@ private struct ArgentPriceBody: View {
                 .onTapGesture { flip(to: !showsHours) }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(price(cents)), \(Formatting.duration(minutes: minutes)) de taf")
-            if let days = PriceInHours.inShifts(minutes: minutes, usual: usual) { PLTHeroCaption(days) }
+            if let days = PriceInHours.inShifts(minutes: minutes, usual: usual) { PLTHeroCaption(days).frame(maxWidth: .infinity, alignment: .center) }
         }, content: {
             PLTCard {
                 ArgentField(label: "Prix", text: $text, placeholder: ArgentParse.text(cents: lastCents))
@@ -158,6 +158,8 @@ private struct PriceSliceRow: View {
 
     @State private var filled: Double = 0
 
+    private var isStill: Bool { return reducesMotion || reducesAnimations }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(alignment: .firstTextBaseline) {
@@ -170,6 +172,7 @@ private struct PriceSliceRow: View {
                 .overlay(alignment: .leading) {
                     GeometryReader { (proxy: GeometryProxy) in
                         Capsule().fill(palette.work).frame(width: max(8, proxy.size.width * filled))
+                            .animation(isStill ? nil : .easeOut(duration: 0.45).delay(0.9 + Double(order) * 0.32), value: filled)
                     }
                 }
                 .clipShape(Capsule())
@@ -178,11 +181,7 @@ private struct PriceSliceRow: View {
         .padding(.vertical, Theme.Spacing.xs)
         .accessibilityElement(children: .combine)
         .onAppear {
-            if reducesMotion || reducesAnimations {
-                filled = part
-            } else {
-                withAnimation(.easeOut(duration: 0.45).delay(0.9 + Double(order) * 0.32)) { filled = part }
-            }
+            filled = part
         }
     }
 }

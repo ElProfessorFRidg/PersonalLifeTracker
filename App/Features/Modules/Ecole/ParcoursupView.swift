@@ -186,6 +186,9 @@ private struct ParcoursupPath: View {
         }
     }
 
+    /// Entre deux ronds, jamais dessus.
+    private func between(_ part: Double) -> Double { return 0.5 + (part - 0.5) * 0.3 }
+
     private func row(_ step: ParcoursupStep, part: Double, isLast: Bool) -> some View {
         let isPast: Bool = step.date <= now
         let isHere: Bool = part > 0 && part < 1
@@ -196,8 +199,8 @@ private struct ParcoursupPath: View {
                         let length: CGFloat = proxy.size.height
                         ZStack(alignment: .top) {
                             Capsule().fill(palette.fill).frame(width: 5, height: length)
-                            Capsule().fill(palette.study).frame(width: 5, height: length * part)
-                            if isHere { ParcoursupDot().offset(y: length * part - 9) }
+                            Capsule().fill(palette.study).frame(width: 5, height: length * (isHere ? between(part) : part))
+                            if isHere { ParcoursupDot().offset(y: length * between(part) - 9) }
                         }
                         .frame(width: 24)
                     }
@@ -241,11 +244,11 @@ private struct ParcoursupDot: View {
             .fill(palette.study)
             .overlay { Circle().strokeBorder(palette.surface, lineWidth: 3) }
             .frame(width: 18, height: 18)
-            .background { Circle().fill(palette.study.opacity(isWide ? 0 : 0.45)).scaleEffect(isWide ? 2.4 : 1) }
-            .onAppear {
-                if reducesMotion || reducesAnimations { return }
-                withAnimation(.easeOut(duration: 1.6).repeatCount(3, autoreverses: false)) { isWide = true }
+            .background {
+                Circle().fill(palette.study.opacity(isWide ? 0 : 0.45)).scaleEffect(isWide ? 2.4 : 1)
+                    .animation(.easeOut(duration: 1.6).repeatCount(3, autoreverses: false), value: isWide)
             }
+            .onAppear { isWide = !reducesMotion && !reducesAnimations }
             .accessibilityHidden(true)
     }
 }

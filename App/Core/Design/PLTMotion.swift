@@ -13,11 +13,10 @@ struct PLTGrow<Content: View>: View {
 
     var body: some View {
         let isStill: Bool = reducesMotion || reducesAnimations
+        // L'animation reste dans le dessin : lancée avec `withAnimation`, elle ferait aussi glisser la mise en page de l'écran qui s'ouvre.
         content(isStill || isGrown ? 1 : 0)
-            .onAppear {
-                if isGrown { return }
-                withAnimation(isStill ? nil : .smooth(duration: 0.6)) { isGrown = true }
-            }
+            .animation(isStill ? nil : .smooth(duration: 0.6), value: isGrown)
+            .onAppear { isGrown = true }
     }
 }
 

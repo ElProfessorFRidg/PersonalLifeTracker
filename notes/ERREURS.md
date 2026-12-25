@@ -88,3 +88,8 @@ Le module `trophees` a fait échouer `ModuleCatalogTests` : il compte les foncti
 
 - 2026-12-25 : nouveauté « Planning du mois » ajoutée sans `demo` ni `moduleID`, test NewsTests rouge sur Mac seulement. Le contrôle est maintenant dans `scripts/check_progress.py`. Même envoi : exemple de ticket commençant à 13:15, dans la zone de doute, donc jamais imprimé. Un exemple de session commence à l'heure pile ou à la demie.
 - 25/12 : `size_t` (ex. `pthread_get_stacksize_np`) arrive en `Int` dans Swift, pas en `UInt`. Un fichier de test non compilé ici a bloqué toute une bêta : relire les types des appels C avant d'envoyer.
+
+## Une animation lancée dans `.onAppear` déplaçait tout l'écran
+- Symptôme : sur Parcoursup, une bande vide sous le titre pendant plusieurs secondes.
+- Cause : `withAnimation(.repeatCount(3)) { … }` dans `.onAppear` anime aussi la mise en page qui se pose au même moment (zone sûre, fond).
+- Règle : à l'apparition, changer l'état sans `withAnimation` et poser `.animation(_:value:)` sur le seul dessin qui bouge.
