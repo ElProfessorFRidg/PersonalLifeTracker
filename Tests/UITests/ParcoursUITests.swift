@@ -565,6 +565,52 @@ final class ParcoursUITests: XCTestCase {
         note("GESTES|stats|\(before == fingerprint(app) ? "rien ne change" : "la période change")")
     }
 
+    /// Revenir en glissant, depuis plusieurs endroits et à plusieurs vitesses. Le journal dit lesquels marchent.
+    func testSwipeBackFromAnywhere() {
+        var worked: [String: Bool] = [:]
+        for plain in [false, true] {
+            let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"] + (plain ? ["-plt.swipe.off", "YES"] : []))
+            let bar: XCUIElement = app.tabBars.firstMatch
+            XCTAssertTrue(bar.waitForExistence(timeout: 30))
+            bar.buttons["Outils"].tap()
+            // Une liste sans curseur ni période à changer : seul le retour peut prendre le geste.
+            let door: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Activer ou couper")).firstMatch
+            func drag(_ from: CGVector, _ to: CGVector, _ speed: XCUIGestureVelocity) {
+                app.coordinate(withNormalizedOffset: from)
+                    .press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: to), withVelocity: speed, thenHoldForDuration: 0)
+            }
+            let ways: [(String, () -> Void)] = [
+                ("bord", { drag(CGVector(dx: 0.004, dy: 0.5), CGVector(dx: 0.85, dy: 0.5), .default) }),
+                ("milieu", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .default) }),
+                ("milieu-vite", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .fast) }),
+                ("titre", { drag(CGVector(dx: 0.2, dy: 0.17), CGVector(dx: 0.95, dy: 0.18), .default) }),
+                ("bas", { drag(CGVector(dx: 0.3, dy: 0.8), CGVector(dx: 0.95, dy: 0.8), .fast) }),
+                ("balayage", { app.swipeRight(velocity: .fast) })
+            ]
+            for (name, swipe) in ways {
+                XCTAssertTrue(door.waitForExistence(timeout: 10))
+                door.tap()
+                let back: XCUIElement = app.navigationBars.buttons.firstMatch
+                XCTAssertTrue(back.waitForExistence(timeout: 10))
+                Thread.sleep(forTimeInterval: 1.2)
+                if name == "milieu" { picture(app, "retour-\(plain)-avant") }
+                swipe()
+                Thread.sleep(forTimeInterval: 1.5)
+                let isHome: Bool = door.exists
+                worked["\(plain ? "ios" : "app") \(name)"] = isHome
+                note("GESTES|retour|\(plain ? "geste iOS seul" : "avec nos zones")|\(name)|\(isHome ? "revient" : "ne revient pas")")
+                if !isHome {
+                    picture(app, "retour-\(plain)-\(name)")
+                    back.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                }
+            }
+            app.terminate()
+        }
+        XCTAssertEqual(worked["app milieu"], true, "glisser au milieu ne revient pas")
+        XCTAssertEqual(worked["app bord"], true, "glisser depuis le bord ne revient pas")
+    }
+
     /// Aucune demande d'autorisation avant un toucher, au premier lancement comme à chaque étape.
     func testFirstLaunchAsksNothingByItself() {
         let app: XCUIApplication = launch(["-plt.uitest.onboarding"])

@@ -105,7 +105,7 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     private static var key: UInt8 = 0
 
     static func install(on nav: UINavigationController) {
-        if objc_getAssociatedObject(nav, &key) != nil { return }
+        if objc_getAssociatedObject(nav, &key) != nil || UserDefaults.standard.bool(forKey: "plt.swipe.off") { return }
         let director: SwipeDirector = SwipeDirector(nav)
         objc_setAssociatedObject(nav, &key, director, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }

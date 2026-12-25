@@ -418,7 +418,7 @@ struct PlanningImportView: View {
     private func messagePeriod(_ week: Date) -> String {
         let end: Date = PlanningRules.shiftWeek(week, by: 1, calendar: PlanningSupport.calendar)
         guard let first = model.drafts.map({ $0.day }).min(), let last = model.drafts.map({ $0.day }).max(), last >= end else {
-            return "Semaine du \(PlanningImportFormat.dayLabel(week))"
+            return "Semaine du \(PlanningImportFormat.shortDay(week))"
         }
         return "Du \(PlanningImportFormat.shortDay(first)) au \(PlanningImportFormat.shortDay(last))"
     }

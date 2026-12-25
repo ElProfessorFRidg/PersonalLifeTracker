@@ -108,6 +108,9 @@ struct PlanningDraftRow: View {
             PLTChip("Corrigé par toi", kind: .neutral)
         } else if draft.isResolved {
             PLTChip("Vérifié", kind: .neutral)
+        } else if draft.hasTimes && draft.confidence >= 1 {
+            // Écrit noir sur blanc : rien à noter.
+            EmptyView()
         } else if draft.hasTimes {
             VStack(alignment: .trailing, spacing: Theme.Spacing.xxs) {
                 ReliabilityBadge(level)
