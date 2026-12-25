@@ -161,9 +161,9 @@ struct CreneauxRevisionView: View {
         let shifts: [ShiftFact] = facts.shifts.filter { $0.end > today && $0.start < end }
         let reserved: [ShiftFact] = shifts.filter { $0.note == StudySlotsRules.reservedNote }
         let classes: [ClassSlot] = ClassDayReader.classes(facts: facts, from: now, days: days.count, calendar: calendar)
-        let busy: [StudyWeekMap.Busy] = shifts.filter { $0.note != StudySlotsRules.reservedNote && $0.activity != .education && $0.end > $0.start }
-            .map { StudyWeekMap.Busy(interval: DateInterval(start: $0.start, end: $0.end), tone: $0.activity.tone) }
-            + classes.map { StudyWeekMap.Busy(interval: DateInterval(start: $0.start, end: $0.end), tone: .study) }
+        let taken: [ShiftFact] = shifts.filter { $0.note != StudySlotsRules.reservedNote && $0.activity != .education && $0.end > $0.start }
+        var busy: [StudyWeekMap.Busy] = taken.map { StudyWeekMap.Busy(interval: DateInterval(start: $0.start, end: $0.end), tone: $0.activity.tone) }
+        busy += classes.map { StudyWeekMap.Busy(interval: DateInterval(start: $0.start, end: $0.end), tone: .study) }
         let plan: [StudySlot] = StudySlotsRules.spread(slots, taken: reserved.map { $0.start }, count: CreneauxRevisionView.perWeek, calendar: calendar)
         return VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             PLTCard {

@@ -410,7 +410,7 @@ private struct OutilsSearchResults: View {
         let tools: [ModuleDefinition] = ranked.filter { ids.contains($0.id) }
         let inactive: [ModuleDefinition] = Array(ranked.filter { off.contains($0.id) }.prefix(5))
         let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).prefix(3))
-        let wish: QuickWish? = QuickWish.read(query, categories: ArgentExpensesData.load().categories, isRunning: facts.running != nil,
+        let wish: QuickWish? = QuickWish.read(query, categories: ArgentExpensesData.load().categories, subjects: board.subjects, isRunning: facts.running != nil,
                                               now: Date(), calendar: Calendar.current)
         let reply: AskAnswer? = wish == nil ? answer : nil
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2

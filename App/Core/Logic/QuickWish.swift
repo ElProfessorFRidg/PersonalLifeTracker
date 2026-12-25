@@ -8,6 +8,10 @@ enum QuickWish: Equatable {
     case expense(cents: Int, category: String?)
     /// « 120 € » : combien d'heures de taf.
     case price(cents: Int)
+    /// « maths ex 12 pour jeudi ». Date nil : le prochain cours de la matière.
+    case homework(subject: String, text: String, due: Date?)
+    /// « concert le 12 mars ».
+    case bigDay(name: String, date: Date)
     case theme(ThemeChoice)
     case amounts
     case animations
@@ -15,14 +19,37 @@ enum QuickWish: Equatable {
     case stop
 
     /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
-    static func read(_ query: String, categories: [String], isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+    /// `subjects` : les matières de l'emploi du temps, en plus des plus courantes.
+    static func read(_ query: String, categories: [String], subjects: [String] = [], isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
         let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
+        if !query.contains("?"), let wish = homework(query, subjects: subjects, now: now, calendar: calendar) { return wish }
         if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
         if let wish = expense(clean, categories: categories) { return wish }
+        if !query.contains("?"), let big = BigDays.read(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
         return slots(query, now: now, calendar: calendar)
+    }
+
+    // MARK: Un devoir
+
+    static let usualSubjects: [String] = ["Maths", "Français", "Anglais", "Espagnol", "Allemand", "Italien", "Histoire", "Géographie", "Physique", "Chimie",
+                                                  "SVT", "SES", "Philo", "EPS", "Techno", "Musique", "Latin", "Droit", "Économie", "Gestion", "Informatique"]
+    private static let tasks: Set<String> = ["ex", "exo", "exos", "exercice", "exercices", "dm", "devoir", "lire", "apprendre", "reviser", "revoir", "rendre", "finir", "faire",
+                                             "fiche", "fiches", "chapitre", "chap", "page", "pages", "p", "lecon", "redaction", "expose", "vocabulaire", "vocab", "controle", "ds",
+                                             "interro", "tp", "td", "compte", "commentaire", "dissertation", "dissert"]
+
+    /// La ligne ouvre sur une matière ou une tâche, et dit quoi faire : « maths demain » seul parle du cours, pas d'un devoir.
+    private static func homework(_ query: String, subjects: [String], now: Date, calendar: Calendar) -> QuickWish? {
+        let known: [String] = subjects + usualSubjects
+        let words: [String] = ModuleCatalog.normalize(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { String($0) }
+        guard words.count >= 2, let first = words.first else { return nil }
+        let opens: Bool = tasks.contains(first) || Homeworks.subject(first, among: known) != nil
+        guard opens, words.contains(where: { tasks.contains($0) }) else { return nil }
+        let reading: Homeworks.Reading = Homeworks.read(query, subjects: known, now: now, calendar: calendar)
+        guard let subject = reading.subject, !reading.text.isEmpty else { return nil }
+        return .homework(subject: subject, text: reading.text, due: reading.due)
     }
 
     // MARK: Un mot, un réglage

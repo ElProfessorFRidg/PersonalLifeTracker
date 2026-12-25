@@ -28,6 +28,24 @@ final class QuickWishTests: XCTestCase {
         XCTAssertFalse(QuickWish.isPlanned([slot(21, 14, 17)], shifts: [saturday]))
     }
 
+    func testAHomeworkIsNotedFromTheSearch() {
+        let thursday: Date = makeDate(cal, 2026, 11, 19, 0, 0)
+        XCTAssertEqual(read("maths ex 12 pour jeudi"), .homework(subject: "Maths", text: "ex 12", due: thursday))
+        XCTAssertEqual(read("Anglais apprendre le vocabulaire"), .homework(subject: "Anglais", text: "apprendre le vocabulaire", due: nil))
+        XCTAssertEqual(read("lire le texte de philo pour demain"), .homework(subject: "Philo", text: "lire le texte de philo", due: thursday))
+        for other in ["maths", "maths demain", "j'ai quoi à rendre en maths ?", "devoirs", "révision", "samedi 14h 18h", "fiche de paie"] {
+            if case .homework = read(other) { XCTFail(other) }
+        }
+    }
+
+    func testABigDayIsNotedFromTheSearch() {
+        XCTAssertEqual(read("concert de Zoé le 12 mars"), .bigDay(name: "Concert de Zoé", date: makeDate(cal, 2027, 3, 12, 0, 0)))
+        XCTAssertEqual(read("permis 14/12"), .bigDay(name: "Permis", date: makeDate(cal, 2026, 12, 14, 0, 0)))
+        for other in ["12 mars", "concert 40/12", "concert", "le 30 février anniversaire", "concert 12 mars 20h", "réunion le 12 mars"] {
+            if case .bigDay = read(other) { XCTFail(other) }
+        }
+    }
+
     func testAnExpenseNeedsAnAmountAndItsWord() {
         XCTAssertEqual(read("frais 12"), .expense(cents: 1200, category: nil))
         XCTAssertEqual(read("Repas 8,50"), .expense(cents: 850, category: "Repas"))

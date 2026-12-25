@@ -282,7 +282,7 @@ enum MeetReader {
         let shifts: [ShiftFact] = facts.shifts(in: range).filter { !($0.activity == .work && isOff($0.start)) }
         let classes: [ClassSlot] = ClassDayReader.classes(facts: facts, from: week.start, days: 21, calendar: calendar)
         var busy: [DateInterval] = shifts.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
-            + classes.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
+        busy += classes.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
         for block in HorStores.activeBlocks(active.contains("blocked_periods")) where block.isHard {
             busy += HorBlockedRules.intervals(block, in: range, calendar: calendar).map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
         }
@@ -291,8 +291,8 @@ enum MeetReader {
             busy += EchCalendarRules.intervals(state, hard: true).map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
         }
         // Une semaine est connue dès qu'un créneau de taf ou un cours y est posé.
-        let weeks: Set<Date> = Set((shifts.filter { $0.activity != .personal }.map { $0.start } + classes.map { $0.start })
-            .map { FactPeriods.week($0, calendar: calendar).start })
+        let posed: [Date] = shifts.filter { $0.activity != .personal }.map { $0.start }
+        let weeks: Set<Date> = Set((posed + classes.map { $0.start }).map { FactPeriods.week($0, calendar: calendar).start })
         return MeetCode.make(name: name, busy: busy, now: now, calendar: calendar) { (day: Date) -> Bool in
             weeks.contains(FactPeriods.week(day, calendar: calendar).start) || isOff(day)
         }

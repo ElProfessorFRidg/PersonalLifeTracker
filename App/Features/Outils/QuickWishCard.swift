@@ -4,7 +4,10 @@ import SwiftUI
 struct QuickWishCard: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var settings
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesAmounts: Bool = false
+    /// Le vœu noté à l'instant : un deuxième toucher n'en note pas un autre.
+    @State private var noted: QuickWish? = nil
     let wish: QuickWish
     let query: String
     let facts: AppFacts
@@ -13,6 +16,7 @@ struct QuickWishCard: View {
         content
             .transition(.scale(scale: 0.96).combined(with: .opacity))
             .sensoryFeedback(.selection, trigger: settings.themeChoice)
+            .sensoryFeedback(.success, trigger: noted) { (_: QuickWish?, new: QuickWish?) in new != nil }
     }
 
     @ViewBuilder
@@ -42,6 +46,12 @@ struct QuickWishCard: View {
                 face("tag.fill", tone: .work, title: priceTitle(cents), detail: "Voir quand c'est payé", opens: true)
             }
             .buttonStyle(.pltTap)
+        case .homework(let subject, let text, let due):
+            noting("book.closed.fill", title: "\(subject), \(text)", detail: homeworkDetail(subject, due: due), done: "Noté dans tes devoirs") {
+                note(subject, text: text, due: due)
+            }
+        case .bigDay(let name, let date):
+            noting(BigDays.guess(name), title: name, detail: bigDayDetail(date), done: "Le compte à rebours est lancé") { note(name, date: date) }
         case .theme(let choice):
             button("circle.lefthalf.filled", title: "Thème \(choice.title.lowercased())", isDone: settings.themeChoice == choice) { settings.themeChoice = choice }
         case .amounts:
@@ -53,6 +63,76 @@ struct QuickWishCard: View {
         case .stop:
             button("stop.fill", title: "Arrêter la session", isDone: false) { AppEntry.shared.action = .stop }
         }
+    }
+
+    // MARK: Noter d'un toucher
+
+    private func noting(_ symbol: String, title: String, detail: String, done: String, action: @escaping () -> Void) -> some View {
+        let isDone: Bool = noted == wish
+        return Button {
+            if isDone { return }
+            withAnimation(.snappy) { noted = wish }
+            action()
+        } label: {
+            face(isDone ? "checkmark" : symbol, tone: .study, title: title, detail: isDone ? done : detail, opens: false)
+        }
+        .buttonStyle(.pltTap)
+        .accessibilityHint(isDone ? "" : "Noter")
+    }
+
+    private func due(_ subject: String, _ typed: Date?, now: Date) -> Date {
+        let calendar: Calendar = Calendar.current
+        if let typed = typed { return typed }
+        let classes: [ClassSlot] = ClassDayReader.classes(facts: facts, from: now, days: Homeworks.horizonDays, calendar: calendar)
+        return Homeworks.guessedDue(subject, classes: classes, now: now, calendar: calendar)
+    }
+
+    private func homeworkDetail(_ subject: String, due typed: Date?) -> String {
+        let now: Date = Date()
+        return "Devoir à noter : \(Homeworks.dueText(due(subject, typed, now: now), now: now, calendar: Calendar.current).lowercased())"
+    }
+
+    private func bigDayDetail(_ date: Date) -> String {
+        let left: Int = BigDays.daysLeft(BigDay(name: "", date: date), now: Date(), calendar: Calendar.current)
+        return left == 0 ? "C'est aujourd'hui" : (left == 1 ? "Compter le jour qui reste" : "Compter les \(left) jours")
+    }
+
+    private func note(_ subject: String, text: String, due typed: Date?) {
+        let item: Homework = Homework(subject: subject, text: text, due: due(subject, typed, now: Date()))
+        var data: HomeworkData = HomeworkData.load()
+        data.items.append(item)
+        data.save()
+        turnOn("homework")
+        Task { await ModuleReminderSync.homework(facts: facts) }
+        undoCenter?.register(message: "Devoir noté") {
+            var current: HomeworkData = HomeworkData.load()
+            current.items.removeAll { $0.id == item.id }
+            current.save()
+            noted = nil
+            Task { await ModuleReminderSync.homework(facts: facts) }
+        }
+    }
+
+    private func note(_ name: String, date: Date) {
+        let day: BigDay = BigDay(name: name, date: date)
+        var data: BigDaysData = BigDaysData.load()
+        data.days.append(day)
+        data.save()
+        turnOn("big_day")
+        Task { await ModuleReminderSync.bigDay(facts: facts) }
+        undoCenter?.register(message: "Jour J noté") {
+            var current: BigDaysData = BigDaysData.load()
+            current.days.removeAll { $0.id == day.id }
+            current.save()
+            noted = nil
+            Task { await ModuleReminderSync.bigDay(facts: facts) }
+        }
+    }
+
+    private func turnOn(_ id: String) {
+        if modules.isActive(id) { return }
+        modules.setEnabled(id, true)
+        ModulePermissions.ask(for: id)
     }
 
     /// « 120 €, 11 h 30 de taf », ou le prix seul tant que ton taux manque.

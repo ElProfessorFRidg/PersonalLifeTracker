@@ -46,6 +46,32 @@ enum BigDays {
         return words.first(where: { (group: (symbol: String, words: [String])) in !Set(group.words).isDisjoint(with: typed) })?.symbol ?? "star.fill"
     }
 
+    private static let monthNames: String = "janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre"
+    private static let monthKeys: [String] = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
+
+    /// « concert de Zoé le 12 mars », « permis 14/01 ». Seulement ce qui s'attend, avec un jour et un mois : le reste peut parler du planning.
+    static func read(_ line: String, now: Date, calendar: Calendar) -> (name: String, date: Date)? {
+        let pattern: String = "(^|\\s)(le\\s+)?((lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\s+)?\\d{1,2}(er)?(\\s+(\(monthNames))|\\s*/\\s*\\d{1,2})(?=$|[\\s,.])"
+        guard let range = line.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else { return nil }
+        let part: String = ModuleCatalog.normalize(String(line[range]))
+        let numbers: [Int] = part.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        let named: Int? = monthKeys.firstIndex { part.hasSuffix($0) }.map { $0 + 1 }
+        guard let day = numbers.first, let month = named ?? numbers.dropFirst().first else { return nil }
+        var name: String = line
+        name.removeSubrange(range)
+        name = name.split(separator: " ").joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " :,.-"))
+        // Un chiffre de plus : une heure ou un montant, ce n'est plus un jour J.
+        guard name.count >= 3, name.count <= 40, name.rangeOfCharacter(from: .decimalDigits) == nil, guess(name) != "star.fill" else { return nil }
+        let today: Date = calendar.startOfDay(for: now)
+        let year: Int = calendar.component(.year, from: today)
+        for next in year...(year + 1) {
+            guard let date = calendar.date(from: DateComponents(year: next, month: month, day: day)), calendar.component(.day, from: date) == day,
+                  calendar.component(.month, from: date) == month, date >= today else { continue }
+            return (DonneesText.capitalized(name), date)
+        }
+        return nil
+    }
+
     static func daysLeft(_ day: BigDay, now: Date, calendar: Calendar) -> Int {
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: day.date)).day ?? 0
     }

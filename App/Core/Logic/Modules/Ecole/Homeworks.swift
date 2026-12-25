@@ -142,6 +142,16 @@ enum Homeworks {
         return subject.flatMap { nextClasses($0, classes: classes, now: now, calendar: calendar).first } ?? calendar.date(byAdding: .day, value: 1, to: today) ?? today
     }
 
+    /// Une ligne entendue ou tapée devient un devoir complet : ce qu'elle ne dit pas, l'emploi du temps le devine.
+    static func make(_ line: String, classes: [ClassSlot], items: [Homework], extra: [String] = [], now: Date, calendar: Calendar) -> Homework? {
+        let reading: Reading = read(line, subjects: subjects(classes: classes, items: items) + extra, now: now, calendar: calendar)
+        let text: String = reading.text.isEmpty && reading.subject == nil ? line.trimmingCharacters(in: .whitespacesAndNewlines) : reading.text
+        let subject: String? = reading.subject ?? currentSubject(classes: classes, now: now)
+        if text.isEmpty && subject == nil { return nil }
+        return Homework(subject: subject ?? "", text: text,
+                        due: calendar.startOfDay(for: reading.due ?? guessedDue(subject, classes: classes, now: now, calendar: calendar)))
+    }
+
     // MARK: La pile
 
     /// À faire, le plus pressé d'abord. Un devoir oublié reste en tête.

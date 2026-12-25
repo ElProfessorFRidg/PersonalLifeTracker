@@ -32,6 +32,8 @@
 - Fériés de l'année : empilés par jour de la semaine, les ponts en jaune.
 - Devoirs : tape « maths ex 12 pour jeudi », ou rien que « ex 12 » en sortant de cours. La matière, le jour et un moment libre viennent de ton emploi du temps et de ton planning. Fini, la copie part en avion en papier. Rappel la veille quand tu as la place, réponse à « j'ai quoi à rendre demain ? ».
 - On se voit quand ? Montre ton code, un pote le scanne avec son appareil photo, et vos deux semaines se comparent. Seules les heures prises sont dans le code, rien ne passe par internet.
+- Recherche : tape « maths ex 12 pour jeudi » ou « concert le 12 mars », un toucher et c'est noté.
+- Siri : « Note un devoir dans Life Tracker », puis dis-le comme il vient.
 - Créneaux de révision : ta semaine en colonnes, un toucher sur un trou le réserve, un autre le rend. Ou l'app en place trois, un jour sur deux.
 - Brief du matin : il rappelle aussi ce que tu as à rendre et le jour J.
 - Charge à venir : taf et cours ont chacun leur couleur, et une semaine légère est dite légère.

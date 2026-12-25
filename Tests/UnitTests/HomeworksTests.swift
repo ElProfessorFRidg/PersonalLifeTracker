@@ -28,6 +28,17 @@ final class HomeworksTests: XCTestCase {
         XCTAssertEqual(read("anglais fiche pour après-demain").due, at(18))
     }
 
+    func testASpokenLineIsAWholeHomework() {
+        let classes: [ClassSlot] = [slot("Anglais", 16, 15, 16), slot("Mathématiques", 18, 8, 9), slot("Anglais", 20, 9, 10)]
+        func said(_ line: String) -> Homework? { return Homeworks.make(line, classes: classes, items: [], extra: ["Philo"], now: now, calendar: cal) }
+        XCTAssertEqual(said("maths exercice 12").map { [$0.title, "\($0.due == at(18))"] }, ["Mathématiques, exercice 12", "true"])
+        XCTAssertEqual(said("philo lire le texte pour demain").map { [$0.title, "\($0.due == at(17))"] }, ["Philo, lire le texte", "true"])
+        // Sans matière : le cours dont tu sors.
+        XCTAssertEqual(said("apprendre la page 12").map { [$0.title, "\($0.due == at(20))"] }, ["Anglais, apprendre la page 12", "true"])
+        XCTAssertNil(Homeworks.make("  ", classes: [], items: [], now: now, calendar: cal))
+        XCTAssertEqual(said("maths exercice 12").map { IntentDialogs.homeworkAdded($0, now: now, calendar: cal) }, "C'est noté : Mathématiques, exercice 12. \(Homeworks.dueText(at(18), now: now, calendar: cal)).")
+    }
+
     func testWhatIsNotADateNorASubjectStays() {
         XCTAssertEqual(read("ex 3/4 et 5"), Homeworks.Reading(subject: nil, due: nil, text: "ex 3/4 et 5"))
         XCTAssertNil(read("anglais résumé pour 3 pages").due)

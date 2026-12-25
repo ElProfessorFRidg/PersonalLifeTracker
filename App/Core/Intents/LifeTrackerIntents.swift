@@ -192,6 +192,26 @@ enum IntentActions {
         }
     }
 
+    static func addHomework(_ line: String) async -> String {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let facts: AppFacts
+        do {
+            facts = try FactsBuilder.load(context: try IntentStore.sharedContainer().mainContext, base: AppSettings().calculationBase)
+        } catch {
+            return IntentDialogs.storeUnavailable
+        }
+        var data: HomeworkData = HomeworkData.load()
+        let classes: [ClassSlot] = ClassDayReader.classes(facts: facts, from: calendar.startOfDay(for: now), days: Homeworks.horizonDays, calendar: calendar)
+        guard let item = Homeworks.make(line, classes: classes, items: data.items, extra: QuickWish.usualSubjects, now: now, calendar: calendar) else {
+            return IntentDialogs.noHomework
+        }
+        data.items.append(item)
+        data.save()
+        await ModuleReminderSync.homework(facts: facts)
+        return IntentDialogs.homeworkAdded(item, now: now, calendar: calendar)
+    }
+
     static func todayHours() -> String {
         let container: ModelContainer
         do {
@@ -278,6 +298,22 @@ struct AskIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let text: String = IntentActions.ask(question)
+        return .result(dialog: "\(text)")
+    }
+}
+
+/// « Note un devoir » : une phrase dite en sortant de cours, la matière et le jour se devinent.
+struct AddHomeworkIntent: AppIntent {
+    static var title: LocalizedStringResource = "Noter un devoir"
+    static var description: IntentDescription = IntentDescription("Une phrase suffit : « maths exercice 12 pour jeudi ».")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Devoir", requestValueDialog: IntentDialog("C'est quoi, et pour quand ?"))
+    var line: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text: String = await IntentActions.addHomework(line)
         return .result(dialog: "\(text)")
     }
 }
@@ -404,6 +440,11 @@ struct LifeTrackerShortcuts: AppShortcutsProvider {
                               "Montre \(\.$tool) dans \(.applicationName)"],
                     shortTitle: "Ouvrir une fonction",
                     systemImageName: "square.grid.2x2")
+        AppShortcut(intent: AddHomeworkIntent(),
+                    phrases: ["Note un devoir dans \(.applicationName)",
+                              "Ajoute un devoir dans \(.applicationName)"],
+                    shortTitle: "Noter un devoir",
+                    systemImageName: "book.closed")
         AppShortcut(intent: AskIntent(),
                     phrases: ["Demande à \(.applicationName)",
                               "Question pour \(.applicationName)"],

@@ -11,6 +11,8 @@ struct OutilsBoard {
     var missing: [String: String] = [:]
     var nextClass: Date? = nil
     var running: ActivityType? = nil
+    /// Les matières de l'emploi du temps, pour reconnaître un devoir tapé.
+    var subjects: [String] = []
 }
 
 /// Garde le dernier calcul tant que les données, les fonctions actives et la minute ne changent pas.
@@ -70,6 +72,7 @@ final class OutilsCache {
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: school, active: ids, from: now, days: 14, calendar: calendar)
         // Sur tout l'emploi du temps : en vacances, les quinze prochains jours sont vides sans que rien ne manque.
         let hasClasses: Bool = !school.timetable.courses.isEmpty || facts.shifts.contains(where: { $0.activity == .education })
+        board.subjects = school.timetable.courses.map { $0.subject }.reduce(into: []) { if !$1.isEmpty && !$0.contains($1) { $0.append($1) } }
         board.nextClass = classes.first(where: { $0.start > now })?.start
         let hasRate: Bool = ArgentJob.from(facts: facts, now: now, calendar: calendar).hasRate
         for id in ids {
