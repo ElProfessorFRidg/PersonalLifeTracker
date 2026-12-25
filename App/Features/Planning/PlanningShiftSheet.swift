@@ -7,7 +7,7 @@ struct PlanningShiftSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \PlannedShift.start) private var allShifts: [PlannedShift]
+    @Query private var allShifts: [PlannedShift]
     @Query private var places: [Place]
 
     let shift: PlannedShift
@@ -31,6 +31,8 @@ struct PlanningShiftSheet: View {
 
     init(shift: PlannedShift, seen: DateInterval?, isWaiting: Bool, clash: PlanningClash?, moves: [PlanningMove], prep: ShiftPrep = ShiftPrep(),
          apply: @escaping (PlanningMove) -> Void, open: @escaping (PlanningSheet) -> Void, swap: (() -> Void)?, refresh: @escaping () -> Void) {
+        // Le jour se change ici : la marge couvre un déplacement de plusieurs semaines.
+        _allShifts = Query(FetchDescriptor<PlannedShift>.since(shift.start.addingTimeInterval(-60 * 86_400)))
         self.shift = shift
         self.seen = seen
         self.isWaiting = isWaiting

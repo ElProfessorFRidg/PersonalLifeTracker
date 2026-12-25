@@ -2,7 +2,9 @@ import SwiftUI
 import SwiftData
 
 struct BLReplayView: View {
-    @Query(sort: \DetectionEvent.date) private var events: [DetectionEvent]
+    @Environment(\.modelContext) private var context
+    /// Ceux du jour affiché, relus quand il change et jamais pendant la lecture.
+    @State private var events: [DetectionEvent] = []
     @State private var day: Date = Date()
     @State private var cursor: Double = 24
     @State private var playing: Bool = false
@@ -39,6 +41,13 @@ struct BLReplayView: View {
             timeline(lines)
         })
         .task(id: playing) { await play() }
+        .task(id: calendar.startOfDay(for: day)) {
+            let span: DateInterval = FactPeriods.day(day, calendar: calendar)
+            let from: Date = span.start
+            let to: Date = span.end
+            events = (try? context.fetch(FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.date >= from && $0.date < to },
+                                                                         sortBy: [SortDescriptor(\.date)]))) ?? []
+        }
         .onAppear {
             if hasOpened { return }
             hasOpened = true

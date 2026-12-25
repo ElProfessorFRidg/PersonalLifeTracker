@@ -41,8 +41,6 @@ private struct PlanningScreen: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(AppSettings.self) private var settings
-    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
-
     let data: PlanningHorizonData
     let refresh: () -> Void
 
@@ -65,6 +63,11 @@ private struct PlanningScreen: View {
 
     private var calendar: Calendar { return PlanningSupport.calendar }
 
+    /// Lus au moment d'agir : ouvrir l'écran n'a pas besoin de deux ans de créneaux.
+    private var shifts: [PlannedShift] {
+        return (try? context.fetch(FetchDescriptor<PlannedShift>(sortBy: [SortDescriptor(\.start)]))) ?? []
+    }
+
     var body: some View {
         PLTHeroScreen(title: "Planning", isRoot: true) {
             header
@@ -75,7 +78,7 @@ private struct PlanningScreen: View {
                 comingContent
             }
         }
-        .modifier(PlanningSheetHost(route: $route, facts: data.facts, now: data.now, shifts: shifts, horizon: { data },
+        .modifier(PlanningSheetHost(route: $route, facts: data.facts, now: data.now, horizon: { data },
                                     moves: { (clash: PlanningClash) in data.moves(for: clash) },
                                     show: { (_: Date) in }, refresh: refresh))
         .navigationDestination(isPresented: $showsImport) { PlanningImportView(week: data.currentWeek) }

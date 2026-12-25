@@ -7,7 +7,7 @@ struct PlanningShiftEditView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \PlannedShift.start) private var allShifts: [PlannedShift]
+    @Query private var allShifts: [PlannedShift]
     @Query(sort: \Place.name) private var places: [Place]
     @Query private var contracts: [Contract]
 
@@ -31,6 +31,8 @@ struct PlanningShiftEditView: View {
 
     init(shift: PlannedShift?, defaultDay: Date, copying model: PlannedShift? = nil, hours chosen: DateInterval? = nil, place: UUID? = nil,
          onSaved: @escaping (Date) -> Void = { _ in }) {
+        // Six mois suffisent pour les habitudes, les notes déjà écrites et les chevauchements.
+        _allShifts = Query(FetchDescriptor<PlannedShift>.since((shift?.start ?? defaultDay).addingTimeInterval(-180 * 86_400)))
         self.shift = shift
         self.shiftID = shift?.uid
         self.isCopy = shift == nil && model != nil

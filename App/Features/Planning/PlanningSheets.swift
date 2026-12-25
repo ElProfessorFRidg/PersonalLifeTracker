@@ -82,7 +82,6 @@ struct PlanningSheetHost: ViewModifier {
     @Binding var route: PlanningRoute
     let facts: AppFacts
     let now: Date
-    let shifts: [PlannedShift]
     /// Calculé seulement quand une feuille en a besoin.
     let horizon: () -> PlanningHorizonData
     let moves: (PlanningClash) -> [PlanningMove]
@@ -177,11 +176,8 @@ struct PlanningSheetHost: ViewModifier {
     }
 
     private func openEdit(_ id: UUID) {
-        if let shift = shifts.first(where: { $0.uid == id }) {
-            route.sheet = .edit(shift)
-        } else {
-            route.sheet = nil
-        }
+        let wanted: FetchDescriptor<PlannedShift> = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.uid == id })
+        route.sheet = (try? context.fetch(wanted))?.first.map { PlanningSheet.edit($0) }
     }
 
     private func settleAction(_ clash: PlanningClash) -> (() -> Void)? {

@@ -8,7 +8,8 @@ struct SchoolTimetableView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query private var shifts: [PlannedShift]
+    /// Les cours s'ajoutent à partir de maintenant : seuls les créneaux à venir servent à éviter les doublons.
+    @Query(FetchDescriptor<PlannedShift>.since(Calendar.current.startOfDay(for: Date()))) private var shifts: [PlannedShift]
     @Query private var places: [Place]
 
     private let store: SchoolTimetableStore = SchoolTimetableStore.shared

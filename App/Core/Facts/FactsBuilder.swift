@@ -68,3 +68,10 @@ extension FetchDescriptor where T == WorkSession {
                                             sortBy: [SortDescriptor(\.startDate)])
     }
 }
+
+extension FetchDescriptor where T == PlannedShift {
+    /// Les créneaux à partir de cette date, dans l'ordre. Deux ans d'historique n'aident pas à régler une heure.
+    static func since(_ date: Date) -> FetchDescriptor<PlannedShift> {
+        return FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start > date }, sortBy: [SortDescriptor(\.start)])
+    }
+}

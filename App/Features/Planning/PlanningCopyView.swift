@@ -7,7 +7,7 @@ struct PlanningCopyView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \PlannedShift.start) private var allShifts: [PlannedShift]
+    @Query private var allShifts: [PlannedShift]
 
     private let sourceWeekStart: Date
     /// Semaine à montrer une fois la copie faite.
@@ -17,6 +17,7 @@ struct PlanningCopyView: View {
     @State private var isDone: Bool = false
 
     init(sourceWeekStart: Date, onCopied: @escaping (Date) -> Void = { _ in }) {
+        _allShifts = Query(FetchDescriptor<PlannedShift>.since(min(sourceWeekStart, PlanningSupport.calendar.startOfDay(for: Date())).addingTimeInterval(-60 * 86_400)))
         self.sourceWeekStart = sourceWeekStart
         self.onCopied = onCopied
         let next: Date = PlanningRules.shiftWeek(sourceWeekStart, by: 1, calendar: PlanningSupport.calendar)

@@ -57,7 +57,7 @@ struct ReliabilityCenterView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
-    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
+    @Environment(\.modelContext) private var context
     @AppStorage(FolderBackupService.lastSuccessKey) private var lastBackup: Double = 0
     @State private var capability: CapabilityService = CapabilityService()
     @State private var showsAddPlace: Bool = false
@@ -74,8 +74,16 @@ struct ReliabilityCenterView: View {
         }
     }
 
-    private var toReview: [WorkSession] {
-        return sessions.filter { $0.endDate != nil && (!$0.isConfirmed || $0.hasUnresolvedDoubt) }
+    /// Les plus récentes d'abord.
+    private func toReview(_ facts: AppFacts) -> [SessionFact] {
+        return facts.sessions.filter { $0.end != nil && (!$0.isConfirmed || $0.hasDoubt) }.sorted { $0.start > $1.start }
+    }
+
+    private func models(_ list: [SessionFact]) -> [WorkSession] {
+        let ids: [UUID] = list.map { $0.id }
+        let wanted: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { ids.contains($0.uid) },
+                                                                               sortBy: [SortDescriptor(\.startDate, order: .reverse)])
+        return ids.isEmpty ? [] : ((try? context.fetch(wanted)) ?? [])
     }
 
     private func input(_ facts: AppFacts) -> CenterInput {
@@ -86,7 +94,7 @@ struct ReliabilityCenterView: View {
         i.hasPreciseLocation = capability.hasPreciseLocation ?? true
         i.notificationsAllowed = capability.notifications == .allowed || capability.notifications == .provisional
         i.placeCount = facts.places.count
-        i.toReview = toReview.count
+        i.toReview = toReview(facts).count
         i.weekScore = DataTrustRules.period(FactPeriods.week(now, calendar: calendar), facts: facts, now: now, calendar: calendar)?.score
         i.backupActive = modules.isActive("folder_backup")
         i.sessionCount = facts.sessions.count
@@ -99,7 +107,7 @@ struct ReliabilityCenterView: View {
     private func content(_ facts: AppFacts) -> some View {
         let i: CenterInput = input(facts)
         let actions: [CenterAction] = ReliabilityCenterRules.actions(i)
-        let waiting: [WorkSession] = Array(toReview.prefix(3))
+        let waiting: [WorkSession] = models(Array(toReview(facts).prefix(3)))
         return PLTHeroScreen(title: "Centre de fiabilité") {
             ToolHeadline(ReliabilityCenterRules.status(i).title)
             if !actions.isEmpty { PLTHeroCaption(DonneesText.plural(actions.count, "chose à faire", "choses à faire")) }

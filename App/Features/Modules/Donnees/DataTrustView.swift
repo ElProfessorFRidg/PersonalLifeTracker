@@ -32,7 +32,7 @@ struct TrustReasonsList: View {
 
 /// Écran `data_trust` : est-ce que je peux me fier à mes chiffres ?
 struct DataTrustView: View {
-    @Query private var events: [DetectionEvent]
+    @Query(FetchDescriptor<DetectionEvent>.trust) private var events: [DetectionEvent]
     @State private var showsMonth: Bool = false
 
     var body: some View {
@@ -144,12 +144,7 @@ struct PlaceReliabilityBadge: View {
 
     init(place: Place) {
         self.place = place
-        let corrected: String = DetectionEventKind.userCorrected.rawValue
-        let refused: String = DetectionEventKind.entryRejected.rawValue
-        let arrived: String = DetectionEventKind.arrivalConfirmed.rawValue
-        _events = Query(filter: #Predicate<DetectionEvent> { e in
-            e.kindRaw == corrected || e.kindRaw == refused || e.kindRaw == arrived
-        })
+        _events = Query(FetchDescriptor<DetectionEvent>.trust)
     }
 
     private var report: TrustReport? {
@@ -198,5 +193,17 @@ struct SessionReliabilityBadge: View {
         if let report = report {
             ReliabilityBadge(report.level)
         }
+    }
+}
+
+extension FetchDescriptor where T == DetectionEvent {
+    /// Les seuls événements qui changent une note de fiabilité.
+    static var trust: FetchDescriptor<DetectionEvent> {
+        let corrected: String = DetectionEventKind.userCorrected.rawValue
+        let refused: String = DetectionEventKind.entryRejected.rawValue
+        let arrived: String = DetectionEventKind.arrivalConfirmed.rawValue
+        return FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { e in
+            e.kindRaw == corrected || e.kindRaw == refused || e.kindRaw == arrived
+        })
     }
 }

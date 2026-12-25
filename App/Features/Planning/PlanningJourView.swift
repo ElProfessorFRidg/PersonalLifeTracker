@@ -26,7 +26,7 @@ private struct PlanningDayScreen: View {
     @Environment(\.modelContext) private var context
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
+    @Query private var shifts: [PlannedShift]
     /// Celles du jour, et celle qui tourne encore.
     @Query private var sessions: [WorkSession]
 
@@ -45,6 +45,9 @@ private struct PlanningDayScreen: View {
         let bounds: DateInterval = FactPeriods.day(day.wrappedValue, calendar: PlanningSupport.calendar)
         let to: Date = bounds.end
         let from: Date = bounds.start.addingTimeInterval(-3 * 86_400)
+        let after: Date = bounds.end.addingTimeInterval(3 * 86_400)
+        // Le jour et ses voisins : le reste des créneaux ne s'affiche pas ici.
+        _shifts = Query(filter: #Predicate<PlannedShift> { $0.start > from && $0.start < after }, sort: \PlannedShift.start)
         _sessions = Query(filter: #Predicate<WorkSession> { $0.startDate < to && ($0.startDate > from || $0.endDate == nil) }, sort: \WorkSession.startDate)
     }
 
@@ -75,7 +78,7 @@ private struct PlanningDayScreen: View {
                 Button("Ajouter un créneau") { route.sheet = .add(day, isPicked: true) }.buttonStyle(.pltSecondary)
             }
         }
-        .modifier(PlanningSheetHost(route: $route, facts: facts, now: data.now, shifts: shifts,
+        .modifier(PlanningSheetHost(route: $route, facts: facts, now: data.now,
                                     horizon: { PlanningHorizonData(facts: facts, active: planningActiveIDs(modules), now: data.now, calendar: calendar) },
                                     moves: { (clash: PlanningClash) in data.moves(for: clash) }, show: { (saved: Date) in day = calendar.startOfDay(for: saved) },
                                     refresh: refresh))
