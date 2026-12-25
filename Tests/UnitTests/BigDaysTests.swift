@@ -93,6 +93,18 @@ final class BigDaysTests: XCTestCase {
         XCTAssertEqual(snapshot.bigDays(at: now, calendar: cal), [])
     }
 
+    func testAskingWhen() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: at(17, 14), end: at(17, 18)), ShiftFact(start: at(25, 18), end: at(25, 22))]
+        func ask(_ text: String) -> String {
+            return AskRules.answer(text, facts: facts, now: now, calendar: cal, bigDays: [big("Concert de Jul", 20), big("Concert de Zaho", 28), big("Permis", 25)], money: { "\($0)" }).text
+        }
+        XCTAssertEqual(ask("c'est quand le concert ?"), "Concert de Jul : vendredi 20 novembre, dans 4 jours. 4 h de taf d'ici là.")
+        XCTAssertTrue(ask("combien de jours avant le concert de zaho").hasPrefix("Concert de Zaho : samedi 28 novembre, dans 12 jours."))
+        XCTAssertEqual(ask("le permis c'est quand"), "Permis : mercredi 25 novembre, dans 9 jours. Tu bosses ce jour-là, 18:00 à 22:00.")
+        XCTAssertFalse(ask("je bosse quand ?").contains("Concert"))
+    }
+
     func testTheHomeShowsItTwoWeeksAhead() {
         let input: UpcomingInput = UpcomingInput(now: now, calendar: cal, bigDays: [big("Concert", 18), big("Loin", 30).moved(to: at(30).addingTimeInterval(86_400)), big("Vieux", 2)])
         let events: [UpcomingEvent] = UpcomingRules.events(input).filter { $0.kind == .bigDay }

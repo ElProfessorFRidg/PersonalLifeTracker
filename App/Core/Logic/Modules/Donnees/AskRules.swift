@@ -36,7 +36,7 @@ enum AskRules {
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
-                       leave: AskLeave? = nil,
+                       leave: AskLeave? = nil, bigDays: [BigDay] = [],
                        pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
@@ -46,6 +46,7 @@ enum AskRules {
         if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) {
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
+        if let big = AskBigDay(words: words, days: bigDays, facts: facts, now: now, calendar: calendar).answer() { return big }
         if let school = AskSchool(words: words, grades: grades, exam: exam, now: now, calendar: calendar).answer() { return school }
         // nil : le module Équipe est coupé.
         if let team = team, let mates = AskTeam(words: words, team: team, facts: facts, now: now, calendar: calendar).answer() { return mates }
