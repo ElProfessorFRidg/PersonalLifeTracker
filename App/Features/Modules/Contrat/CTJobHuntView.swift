@@ -1,9 +1,11 @@
 import SwiftUI
+import SwiftData
 
 /// Module job_hunt : où en sont tes candidatures, qui relancer, et l'entretien à ne pas rater.
 struct CTJobHuntView: View {
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(\.modelContext) private var context
     @State private var data: JobHuntData = JobHuntData.load()
     @State private var name: String = ""
     @State private var edited: JobHuntData.Application?
@@ -29,6 +31,7 @@ struct CTJobHuntView: View {
         }
         .onChange(of: data) { (_: JobHuntData, value: JobHuntData) in
             value.save()
+            plan(value)
             Task { await ModuleReminderSync.jobHunt() }
         }
         .sheet(item: $edited) { (one: JobHuntData.Application) in
@@ -151,6 +154,24 @@ struct CTJobHuntView: View {
     }
 
     // MARK: - Actions
+
+    /// Le planning suit : un entretien déplacé, refusé ou supprimé y change aussi.
+    private func plan(_ data: JobHuntData) {
+        let now: Date = Date()
+        let source: String = JobHunt.shiftSource
+        var wanted: Set<JobHunt.Slot> = JobHunt.slots(data, now: now)
+        let known: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.sourceRaw == source && $0.start > now }))) ?? []
+        var hasChanged: Bool = false
+        for shift in known where wanted.remove(JobHunt.Slot(start: shift.start, note: shift.note)) == nil {
+            context.delete(shift)
+            hasChanged = true
+        }
+        for slot in wanted {
+            context.insert(PlannedShift(start: slot.start, end: slot.start.addingTimeInterval(3600), activity: .personal, source: source, note: slot.note))
+            hasChanged = true
+        }
+        if hasChanged { context.saveOrReport() }
+    }
 
     private var trimmed: String { return name.trimmingCharacters(in: .whitespacesAndNewlines) }
 

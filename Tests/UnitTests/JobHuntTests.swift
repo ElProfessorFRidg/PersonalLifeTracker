@@ -60,6 +60,14 @@ final class JobHuntTests: XCTestCase {
         XCTAssertNil(JobHunt.nudge(JobHuntData(applications: [sent("B", at(1, 9))]), now: at(1, 10), calendar: cal))
     }
 
+    func testOnlyComingInterviewsGoToThePlanning() {
+        let data: JobHuntData = JobHuntData(applications: [
+            sent("Quai", at(1, 5), interview: at(1, 12, 14), state: .interview), sent("Passé", at(1, 5), interview: at(1, 8), state: .interview),
+            sent("Refus", at(1, 5), interview: at(1, 13), state: .no), sent("Sans date", at(1, 5), state: .interview)
+        ])
+        XCTAssertEqual(JobHunt.slots(data, now: at(1, 10)), [JobHunt.Slot(start: at(1, 12, 14), note: "Entretien, Quai")])
+    }
+
     func testAShiftDuringTheInterviewIsSaid() {
         var facts: AppFacts = AppFacts()
         facts.shifts = [ShiftFact(start: at(1, 12, 15), end: at(1, 12, 18), activity: .work)]

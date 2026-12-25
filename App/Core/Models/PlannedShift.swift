@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// Un créneau prévu (section 91) : daté, indépendant des autres semaines.
-/// `sourceRaw` : manual, photo, text, rotation, ics, timetable ou calendar. `activityRaw` : rawValue d'ActivityType.
+/// `sourceRaw` : manual, photo, text, rotation, ics, timetable, calendar ou job_hunt. `activityRaw` : rawValue d'ActivityType.
 @Model
 final class PlannedShift {
     var uid: UUID = UUID()

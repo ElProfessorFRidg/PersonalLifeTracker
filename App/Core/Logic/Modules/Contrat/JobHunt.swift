@@ -120,6 +120,24 @@ enum JobHunt {
         return "Bonjour,\n\nJe vous ai envoyé ma candidature le \(DonneesText.day(one.sent, calendar: calendar)). Le poste m'intéresse toujours et je reste disponible pour en parler.\n\nBonne journée"
     }
 
+    // MARK: Planning
+
+    /// Marque les créneaux posés par les entretiens : eux seuls sont déplacés ou retirés.
+    static let shiftSource: String = "job_hunt"
+
+    struct Slot: Hashable {
+        let start: Date
+        let note: String
+    }
+
+    /// Les entretiens à venir, une heure chacun. Un entretien passé reste où il est.
+    static func slots(_ data: JobHuntData, now: Date) -> Set<Slot> {
+        return Set(data.applications.compactMap { (one: JobHuntData.Application) -> Slot? in
+            guard one.state == .interview, let date = one.interview, date > now else { return nil }
+            return Slot(start: date, note: "Entretien, \(one.name)")
+        })
+    }
+
     // MARK: Rappels
 
     /// La relance à 11 h le septième jour. Un entretien : la veille à 18 h et deux heures avant.
