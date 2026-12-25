@@ -18,6 +18,7 @@
 - Frais : ce qu'on te doit en haut, soldé d'un toucher, et les catégories en boutons. L'app te le rappelle après deux semaines.
 - Jour de paie : « Pour toi » propose de remplir ton bocal.
 - Gains en direct : le même bocal se remplit pendant ton taf, plein à la fin du créneau.
+- Anciens plannings : seulement les semaines derrière toi, sans les ronds vides.
 - Date de paie et clôture : touche le jour sur une grille, plus de « + » vingt-cinq fois.
 - Recherche : les résultats se calculent bien plus vite à chaque lettre, même avec deux ans d'heures.
 - Planning du mois : garde le doigt sur un jour de taf à venir et pose-le sur un autre, aux mêmes heures. « Annuler » le remet.

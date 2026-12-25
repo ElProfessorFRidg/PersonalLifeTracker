@@ -34,7 +34,9 @@ struct HorArchiveView: View {
     private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let month: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: monthOffset)
-        let weeks: [Date] = mondays(month).filter { !isEmpty($0, facts: facts) }
+        // La semaine en cours se lit dans Planning : ici, ce qui est derrière toi.
+        let current: Date = PlanningRules.weekStart(for: Date(), calendar: calendar)
+        let weeks: [Date] = mondays(month).filter { $0 < current && !isEmpty($0, facts: facts) }
         let total: Int = facts.minutes(in: month, activity: .work, now: Date(), calendar: calendar)
         return PLTHeroScreen(title: "Anciens plannings") {
             DOPeriodNav(title: DonneesText.capitalized(monthTitle(month.start)), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
@@ -60,10 +62,10 @@ struct HorArchiveView: View {
     private func weekList(_ weeks: [Date], facts: AppFacts) -> some View {
         PLTListGroup {
             ForEach(weeks, id: \.self) { monday in
-                PLTRow(symbol: picked.contains(monday) ? "checkmark.circle.fill" : "circle",
+                PLTRow(symbol: picked.contains(monday) ? "checkmark" : "calendar",
                        title: HorText.week(monday), subtitle: summary(monday, facts: facts),
                        showsSeparator: monday != weeks.last,
-                       action: { toggle(monday) })
+                       action: { withAnimation(.snappy) { toggle(monday) } })
                     .accessibilityAddTraits(picked.contains(monday) ? [.isSelected] : [])
             }
         }
