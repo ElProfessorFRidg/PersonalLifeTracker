@@ -29,6 +29,7 @@
 - Carnet d'échanges : une balance qui penche du côté de celui qui doit des heures.
 - Assistant : « il me reste combien de congés ? » donne le chiffre, « je pose mes congés quand ? » donne la meilleure date.
 - Emploi du temps : « Tout ajouter » pose d'un coup les cours que tu as déjà suivis.
+- Centre de fiabilité : cinq voyants disent ce qui marche et ce qui manque.
 - Widget Planning : tes sept prochains jours sur l'écran d'accueil, taf et cours, en trois tailles et sur l'écran verrouillé.
 - Vrai taux horaire : une pièce qui montre la part mangée par le trajet et les frais.
 - Fin de mois : ta paie en courbe, faite en plein et prévue en pointillés.

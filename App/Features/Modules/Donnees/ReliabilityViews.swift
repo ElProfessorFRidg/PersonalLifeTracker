@@ -110,7 +110,8 @@ struct ReliabilityCenterView: View {
         let waiting: [WorkSession] = models(Array(toReview(facts).prefix(3)))
         return PLTHeroScreen(title: "Centre de fiabilité") {
             ToolHeadline(ReliabilityCenterRules.status(i).title)
-            if !actions.isEmpty { PLTHeroCaption(DonneesText.plural(actions.count, "chose à faire", "choses à faire")) }
+            CenterLightsView(lights: ReliabilityCenterRules.lights(i))
+                .padding(.top, Theme.Spacing.s)
         } content: {
             if !actions.isEmpty {
                 PLTListGroup {

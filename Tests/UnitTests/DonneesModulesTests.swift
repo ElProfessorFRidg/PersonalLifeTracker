@@ -112,6 +112,10 @@ final class DonneesModulesTests: XCTestCase {
         i.sessionCount = 3
         i.notificationsAllowed = false
         XCTAssertEqual(ReliabilityCenterRules.actions(i).count, 3)
+        XCTAssertEqual(ReliabilityCenterRules.lights(i).map { $0.state }, [.broken, .watch, .broken, .watch, .watch])
+        i.backupActive = false
+        XCTAssertEqual(ReliabilityCenterRules.lights(i).last?.state, .off)
+        XCTAssertEqual(ReliabilityCenterRules.lights(CenterInput()).map { $0.state }, [.good, .good, .good, .good, .off], "rien à sauvegarder")
     }
 
     // MARK: Dossier, verrou, signaux

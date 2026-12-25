@@ -45,6 +45,30 @@ enum CenterStatus: Equatable {
     }
 }
 
+/// Un voyant de la rangée du haut.
+struct CenterLight: Equatable {
+    enum State: Equatable {
+        case good
+        case watch
+        case broken
+        /// Fonction coupée, ou rien à protéger.
+        case off
+
+        var spoken: String {
+            switch self {
+            case .good: return "bon"
+            case .watch: return "à voir"
+            case .broken: return "à régler"
+            case .off: return "coupé"
+            }
+        }
+    }
+
+    let name: String
+    let symbol: String
+    let state: State
+}
+
 enum ReliabilityCenterRules {
     static let maxActions: Int = 3
     static let oldBackupDays: Int = 7
@@ -71,6 +95,17 @@ enum ReliabilityCenterRules {
             list.append(CenterAction(target: .settings, title: "Autorise les notifications", detail: "Pour confirmer une arrivée sans ouvrir l'app.", isBlocking: false))
         }
         return list
+    }
+
+    static func lights(_ i: CenterInput) -> [CenterLight] {
+        let backup: CenterLight.State = !i.backupActive || i.sessionCount == 0 ? .off : ((i.backupAgeDays ?? Int.max) > oldBackupDays ? .watch : .good)
+        return [
+            CenterLight(name: "Position", symbol: "location.fill", state: !i.hasAlwaysLocation ? .broken : (i.hasPreciseLocation ? .good : .watch)),
+            CenterLight(name: "Alertes", symbol: "bell.fill", state: i.notificationsAllowed ? .good : .watch),
+            CenterLight(name: "Lieux", symbol: "mappin", state: i.placeCount == 0 ? .broken : .good),
+            CenterLight(name: "Sessions", symbol: "checkmark", state: i.toReview > 0 ? .watch : .good),
+            CenterLight(name: "Copie", symbol: "externaldrive.fill", state: backup)
+        ]
     }
 
     static func actions(_ i: CenterInput) -> [CenterAction] {
