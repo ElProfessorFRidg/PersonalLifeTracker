@@ -154,6 +154,19 @@ enum PayPreferences {
         return clampedRatio(defaults.double(forKey: Key.netRatio))
     }
 
+    private static let internKey: String = "plt.pay.netRatio.intern"
+
+    /// Une gratification au minimum n'a aucune cotisation : le net est le brut. Seulement si tu n'as jamais réglé ton ratio, et annulé à la fin du stage.
+    static func followInternship(_ isIntern: Bool, defaults: UserDefaults) {
+        if isIntern && defaults.object(forKey: Key.netRatio) == nil {
+            defaults.set(1.0, forKey: Key.netRatio)
+            defaults.set(true, forKey: internKey)
+        } else if !isIntern && defaults.bool(forKey: internKey) {
+            if defaults.double(forKey: Key.netRatio) == 1 { defaults.removeObject(forKey: Key.netRatio) }
+            defaults.removeObject(forKey: internKey)
+        }
+    }
+
     static func smicOverride(defaults: UserDefaults) -> Double? {
         let v: Double = defaults.double(forKey: Key.smicOverride)
         return v > 0 ? v : nil

@@ -120,4 +120,19 @@ final class WorkMessageTests: XCTestCase {
         facts.contracts = [ContractFact(kind: .apprentissage, start: makeDate(cal, 2026, 1, 1, 0, 0))]
         XCTAssertNil(InternPay.current(facts, now: now, calendar: cal))
     }
+
+    func testInternshipKeepsTheWholeGross() throws {
+        let name: String = "intern-ratio-tests"
+        let defaults: UserDefaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        PayPreferences.followInternship(true, defaults: defaults)
+        XCTAssertEqual(PayPreferences.netRatio(defaults: defaults), 1)
+        PayPreferences.followInternship(false, defaults: defaults)
+        XCTAssertEqual(PayPreferences.netRatio(defaults: defaults), PayPreferences.defaultNetRatio)
+        // Un ratio réglé à la main ne bouge jamais.
+        defaults.set(0.82, forKey: PayPreferences.Key.netRatio)
+        PayPreferences.followInternship(true, defaults: defaults)
+        PayPreferences.followInternship(false, defaults: defaults)
+        XCTAssertEqual(PayPreferences.netRatio(defaults: defaults), 0.82)
+    }
 }

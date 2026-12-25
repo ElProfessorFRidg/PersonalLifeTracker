@@ -49,6 +49,7 @@ struct RootView: View {
                 CalendarPlanningSync.run(context: modelContext)
                 SchoolZoneSync.run(context: modelContext)
                 PaieTauxActions.followSmic(context: modelContext)
+                PaieTauxActions.followInternship(context: modelContext)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in

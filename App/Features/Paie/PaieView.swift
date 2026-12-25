@@ -151,7 +151,10 @@ struct PaiePage<Top: View>: View {
 
     var body: some View {
         page
-            .onAppear { basis = ArgentPayBasisData.load() }
+            .onAppear {
+                basis = ArgentPayBasisData.load()
+                PaieTauxActions.followInternship(context: context)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     // Dans Stats, l'œil est à côté du titre.

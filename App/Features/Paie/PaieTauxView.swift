@@ -70,6 +70,21 @@ enum PaieTauxActions {
                                hourlyGross: PayMath.double(line.entry.hourlyGross), note: line.note))
     }
 
+    /// Un stage payé au minimum : rien n'est retiré du brut.
+    static func followInternship(context: ModelContext, defaults: UserDefaults = UserDefaults.standard) {
+        guard let contracts = try? context.fetch(FetchDescriptor<Contract>()), let rates = try? context.fetch(FetchDescriptor<PayRate>()) else { return }
+        let calendar: Calendar = Calendar.current
+        let now: Date = Date()
+        let spans: [ContractSpan] = contracts.map { ContractSpan(id: $0.uid, start: $0.startDate, end: $0.endDate) }
+        let current: Contract? = ContractRules.followedIndex(in: spans, at: now, calendar: calendar).map { contracts[$0] }
+        let isIntern: Bool = current.map { (c: Contract) -> Bool in
+            let dated: PayRate? = rates.filter { $0.contractUID == c.uid && $0.effectiveDate <= now }.max { $0.effectiveDate < $1.effectiveDate }
+            let hourly: Double = dated?.hourlyGross ?? c.hourlyGrossRate ?? 0
+            return c.kind == .stage && Int((hourly * 100).rounded()) <= InternPay.rateCents(on: now, calendar: calendar)
+        } ?? false
+        PayPreferences.followInternship(isIntern, defaults: defaults)
+    }
+
     /// Nouveau SMIC dans l'app : les contrats dont le dernier taux est noté « SMIC » le suivent. Une seule fois par valeur,
     /// pour ne pas remettre un taux que tu as supprimé.
     static func followSmic(context: ModelContext, defaults: UserDefaults = UserDefaults.standard) {
