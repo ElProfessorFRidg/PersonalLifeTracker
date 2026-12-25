@@ -438,13 +438,32 @@ enum ArgentPremiumPlanner {
 }
 
 enum ArgentSimulator {
+    /// Tes horaires habituels pour ce jour (0 = lundi), prêts à être ajoutés d'un toucher.
+    static func usual(weekday: Int, weekStart: Date, shifts: [ShiftFact], now: Date, calendar: Calendar) -> [ArgentSimSlot] {
+        let day: Date = ArgentPeriod.addDays(weekday, to: weekStart, calendar: calendar)
+        return PlanningHabits.hours(for: day, shifts: shifts, now: now, limit: 4, calendar: calendar).map { (one: PlanningHabitHours) -> ArgentSimSlot in
+            ArgentSimSlot(weekday: weekday, startHour: one.startMinutes / 60, hours: one.lengthMinutes / 60,
+                          startExtra: one.startMinutes % 60, lengthExtra: one.lengthMinutes % 60)
+        }
+    }
+
+    /// Jours de la semaine (0 = lundi) déjà travaillés ou prévus.
+    static func busyDays(job: ArgentJob, weekStart: Date, now: Date, calendar: Calendar) -> Set<Int> {
+        let end: Date = ArgentPeriod.addDays(7, to: weekStart, calendar: calendar)
+        var out: Set<Int> = []
+        for one in job.paid + job.plannedSessions(after: now) where one.start >= weekStart && one.start < end {
+            if let day = calendar.dateComponents([.day], from: weekStart, to: calendar.startOfDay(for: one.start)).day { out.insert(day) }
+        }
+        return out
+    }
+
     /// Créneaux imaginés de la semaine commençant le lundi `weekStart`.
     static func sessions(_ slots: [ArgentSimSlot], weekStart: Date, calendar: Calendar) -> [PaySessionInput] {
         var out: [PaySessionInput] = []
         for slot in slots {
             let day: Date = ArgentPeriod.addDays(slot.weekday, to: weekStart, calendar: calendar)
-            guard let start = calendar.date(bySettingHour: slot.startHour, minute: 0, second: 0, of: day) else { continue }
-            out.append(PaySessionInput(start: start, end: start.addingTimeInterval(Double(slot.hours) * 3600)))
+            guard let start = calendar.date(bySettingHour: slot.startHour, minute: slot.startExtra ?? 0, second: 0, of: day) else { continue }
+            out.append(PaySessionInput(start: start, end: start.addingTimeInterval(Double(slot.lengthMinutes) * 60)))
         }
         return out
     }

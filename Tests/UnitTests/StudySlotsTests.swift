@@ -49,7 +49,7 @@ final class StudySlotsTests: XCTestCase {
 
     func testNothingBeforeNow() {
         let slots: [StudySlot] = StudySlotsRules.slots(now: nov(16, 15, 10), busy: [], exams: [], config: oneDay(), calendar: paris)
-        XCTAssertEqual(spans(slots), ["15:10-17:10", "17:25-19:25", "19:40-21:00"])
+        XCTAssertEqual(spans(slots), ["15:15-17:15", "17:30-19:30", "19:45-21:00"])
     }
 
     func testNoSlotOutsideQuietHoursOverAWeek() {

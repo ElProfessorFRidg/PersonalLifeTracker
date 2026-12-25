@@ -25,6 +25,8 @@ private struct ArgentSimulatorBody: View {
     @State private var rateText: String = ""
     @State private var name: String = ""
     @State private var weekOffset: Int = 0
+    /// « Autre » : l'horaire se règle à la main.
+    @State private var isCustom: Bool = false
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
     private var simulatedRate: Double? {
@@ -56,21 +58,13 @@ private struct ArgentSimulatorBody: View {
             .pickerStyle(.segmented)
         }, content: {
             slotList
-            addCard
+            addCard(result.simulated)
             if result.simulated.seconds > 0 { breakdown(result.simulated) }
             if isChanged || !data.scenarios.isEmpty { scenarios }
             ArgentNote("Estimation avant impôt, sans les primes mensuelles.")
         })
-        .onAppear { useHabit() }
-        .onChange(of: weekday) { (_: Int, _: Int) in useHabit() }
-    }
-
-    /// Ton horaire le plus fréquent ce jour-là, à l'heure ronde.
-    private func useHabit() {
-        guard slots.isEmpty, let day = ctx.calendar.date(byAdding: .day, value: weekday, to: weekStart),
-              let habit = PlanningHabits.hours(for: day, shifts: ctx.facts.shifts, now: ctx.now, limit: 1, calendar: ctx.calendar).first else { return }
-        startHour = min(23, habit.startMinutes / 60)
-        hours = min(12, max(1, Int((Double(habit.lengthMinutes) / 60).rounded())))
+        .onAppear { startToday() }
+        .onChange(of: weekOffset) { (_: Int, _: Int) in startToday() }
     }
 
     @ViewBuilder
@@ -80,9 +74,9 @@ private struct ArgentSimulatorBody: View {
                 ForEach(slots) { (slot: ArgentSimSlot) in
                     HStack(spacing: 0) {
                         PLTRow(title: ArgentSimulatorBody.dayNames[slot.weekday],
-                               value: "\(slot.startHour) h à \((slot.startHour + slot.hours) % 24) h", showsSeparator: slot.id != slots.last?.id)
+                               value: slot.label, showsSeparator: slot.id != slots.last?.id)
                         Button {
-                            slots.removeAll { $0.id == slot.id }
+                            withAnimation(.snappy) { slots.removeAll { $0.id == slot.id } }
                         } label: {
                             Image(systemName: "xmark").frame(width: 44, height: 44)
                         }
@@ -93,22 +87,49 @@ private struct ArgentSimulatorBody: View {
         }
     }
 
-    private var addCard: some View {
-        PLTCard {
-            PLTPickerRow("Jour", selection: $weekday) {
-                ForEach(0..<7, id: \.self) { (i: Int) in
-                    Text(ArgentSimulatorBody.dayNames[i]).tag(i)
+    /// Le premier jour encore à venir, une seule fois par semaine affichée.
+    private func startToday() {
+        let days: Int = ctx.calendar.dateComponents([.day], from: weekStart, to: ctx.calendar.startOfDay(for: ctx.now)).day ?? 0
+        weekday = min(6, max(0, days))
+        isCustom = false
+    }
+
+    /// Un jour, puis un horaire : chaque horaire dit ce qu'il rapporte.
+    private func addCard(_ now: ArgentEstimate) -> some View {
+        let usual: [ArgentSimSlot] = ArgentSimulator.usual(weekday: weekday, weekStart: weekStart, shifts: ctx.facts.shifts, now: ctx.now, calendar: ctx.calendar)
+        let custom: ArgentSimSlot = ArgentSimSlot(weekday: weekday, startHour: startHour, hours: hours)
+        return PLTCard {
+            PLTWeekStrip(start: weekStart, calendar: ctx.calendar, busy: ArgentSimulator.busyDays(job: ctx.job, weekStart: weekStart, now: ctx.now, calendar: ctx.calendar)
+                            .union(slots.map { $0.weekday }), day: $weekday)
+            DOFlowLayout {
+                ForEach(usual.filter { (one: ArgentSimSlot) in !slots.contains { $0.isSameTime(as: one) } }, id: \.label) { (one: ArgentSimSlot) in
+                    DOPill(title: "\(one.label), \(gain(one, over: now))") { add(one) }
                 }
+                if !usual.isEmpty { DOPill(title: "Autre", isOn: isCustom) { withAnimation(.snappy) { isCustom.toggle() } } }
             }
-            PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23, wraps: true)
-            PLTStepperRow("Durée", valueText: "\(hours) h", value: $hours, in: 1...12)
-            Button("Ajouter ce créneau") {
-                slots.append(ArgentSimSlot(weekday: weekday, startHour: startHour, hours: hours))
+            if isCustom || usual.isEmpty {
+                PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23, wraps: true)
+                PLTStepperRow("Durée", valueText: "\(hours) h", value: $hours, in: 1...12)
+                Button("Ajouter, \(gain(custom, over: now))") { add(custom) }
+                    .buttonStyle(.pltSecondary)
+                    .disabled(slots.contains { $0.isSameTime(as: custom) })
             }
-            .buttonStyle(.pltPrimary)
-            .disabled(slots.contains { $0.weekday == weekday && $0.startHour == startHour && $0.hours == hours })
             ArgentField(label: "Taux horaire brut", text: $rateText,
                         placeholder: ArgentFormat.rate(ctx.job.rate(on: weekStart, calendar: ctx.calendar)))
+        }
+    }
+
+    private func gain(_ slot: ArgentSimSlot, over now: ArgentEstimate) -> String {
+        let with: ArgentEstimate = ArgentSimulator.week(job: ctx.job, config: ctx.config, slots: slots + [slot], rate: simulatedRate, base: ctx.base,
+                                                        weekStart: weekStart, now: ctx.now, calendar: ctx.calendar).simulated
+        return "+" + money.text(with.netCents - now.netCents)
+    }
+
+    private func add(_ slot: ArgentSimSlot) {
+        withAnimation(.snappy) {
+            slots.append(slot)
+            slots.sort { ($0.weekday, $0.startMinutes) < ($1.weekday, $1.startMinutes) }
+            isCustom = false
         }
     }
 

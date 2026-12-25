@@ -181,6 +181,22 @@ struct ArgentSimSlot: Codable, Equatable, Identifiable {
     var weekday: Int
     var startHour: Int
     var hours: Int
+    /// Minutes en plus de l'heure ronde. Absents dans les scénarios d'avant.
+    var startExtra: Int? = nil
+    var lengthExtra: Int? = nil
+
+    var startMinutes: Int { return startHour * 60 + (startExtra ?? 0) }
+    var lengthMinutes: Int { return hours * 60 + (lengthExtra ?? 0) }
+
+    /// « 18:00 à 21:30 ».
+    var label: String {
+        let end: Int = (startMinutes + lengthMinutes) % (24 * 60)
+        return String(format: "%02d:%02d à %02d:%02d", startMinutes / 60, startMinutes % 60, end / 60, end % 60)
+    }
+
+    func isSameTime(as other: ArgentSimSlot) -> Bool {
+        return weekday == other.weekday && startMinutes == other.startMinutes && lengthMinutes == other.lengthMinutes
+    }
 }
 
 struct ArgentScenario: Codable, Equatable, Identifiable {

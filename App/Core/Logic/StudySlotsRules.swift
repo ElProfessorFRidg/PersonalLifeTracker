@@ -134,7 +134,9 @@ enum StudySlotsRules {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
             guard let open = wallClock(day: day, minutes: config.dayStartMinutes, calendar: calendar),
                   let close = wallClock(day: day, minutes: config.dayEndMinutes, calendar: calendar) else { continue }
-            let from: Date = max(open, now)
+            // On révise à 15:30, pas à 15:29.
+            let quarter: Date = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 900).rounded(.up) * 900)
+            let from: Date = max(open, quarter)
             for gap in freeIntervals(from: from, to: close, busy: allBusy, marginMinutes: config.marginMinutes) {
                 for block in blocks(in: gap, config: config) {
                     var title: String? = nil
