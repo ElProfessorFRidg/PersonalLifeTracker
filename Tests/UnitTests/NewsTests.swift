@@ -9,6 +9,7 @@ final class NewsTests: XCTestCase {
         for item in News.items {
             XCTAssertTrue(item.moduleID != nil || item.demo != nil, item.id)
             XCTAssertFalse(item.id.contains(","), item.id)
+            XCTAssertLessThanOrEqual(item.title.count, 52, item.title)
             if let id = item.moduleID { XCTAssertTrue(ModuleScreens.hasScreen(id), id) }
         }
     }

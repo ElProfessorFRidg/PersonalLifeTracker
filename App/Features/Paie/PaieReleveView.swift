@@ -80,7 +80,7 @@ struct PaieReleveView: View {
     private func flags(_ st: HoursStatement) -> some View {
         if st.doubtSessionCount > 0 {
             PLTBanner(kind: .warning,
-                      title: PaieFormat.plural(st.doubtSessionCount, "session est dans la zone de doute", "sessions sont dans la zone de doute"),
+                      title: PaieFormat.plural(st.doubtSessionCount, "heure à choisir", "heures à choisir"),
                       message: "Heure exacte comptée en attendant ton choix.",
                       actionTitle: "Choisir", action: { openReview() })
         }

@@ -51,6 +51,9 @@ if log and news and log.group(1).strip() != news.group(1):
 for line in (root/"App/Core/Logic/News.swift").read_text(encoding="utf-8").splitlines():
     if "NewsItem(id:" in line and "demo:" not in line and "moduleID:" not in line:
         errs.append("nouveauté sans animation ni fonction : " + line.strip()[:80])
+    title = re.search(r'NewsItem\(id: "[^"]+", title: "([^"]+)"', line)
+    if title and len(title.group(1)) > 52:
+        errs.append(f"nouveauté trop longue ({len(title.group(1))} signes, 52 au plus) : {title.group(1)}")
 for w in warns: print("avertissement:", w)
 for e in errs: print("ERREUR:", e)
 print("statuts:", counts)
