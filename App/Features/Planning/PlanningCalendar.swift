@@ -120,6 +120,8 @@ struct PlanningMonthView: View {
     let step: (Int) -> Void
     /// Pose le taf du premier jour sur le second. Faux : rien n'a bougé.
     var move: (Date, Date) -> Bool = { (_: Date, _: Date) in false }
+    /// L'espace où la case touchée grandit jusqu'à devenir le jour.
+    let zoom: Namespace.ID
     /// Jour survolé en portant un créneau, puis jour où il vient de se poser.
     @State private var hovered: Date? = nil
     @State private var landed: Int = 0
@@ -134,6 +136,7 @@ struct PlanningMonthView: View {
                     ForEach(row.element) { (cell: PlanningDayCell) in
                         Button(action: { open(cell.day) }) { PlanningCellView(cell: cell) }
                             .buttonStyle(.pltTap)
+                            .pltZoomSource(PlanningMonthView.zoomID(cell.day), in: zoom)
                             .background {
                                 if hovered == cell.day {
                                     RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.workSoft)
@@ -157,6 +160,10 @@ struct PlanningMonthView: View {
         .pltPeriodSwipe(move: step)
         .sensoryFeedback(.selection, trigger: hovered) { (_: Date?, new: Date?) in new != nil }
         .sensoryFeedback(.success, trigger: landed)
+    }
+
+    static func zoomID(_ day: Date) -> String {
+        return "jour-\(Int(PlanningSupport.calendar.startOfDay(for: day).timeIntervalSince1970))"
     }
 
     /// Ce qui voyage avec le doigt : le jour et ses heures, lisible aussi dans une autre app.

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 25 décembre
+- La carte « Pour toi » et la case du mois grandissent jusqu'à devenir la page (iOS 26).
 - Départ en vacances : une valise, un autocollant par étape faite. Tout collé, l'avion passe.
 - Pauses : une tasse qui se vide pendant que tu souffles. Touche-la pour démarrer ou finir.
 - Plus rapide : l'Accueil, les onglets et le mois du planning ne refont plus un calcul déjà fait.

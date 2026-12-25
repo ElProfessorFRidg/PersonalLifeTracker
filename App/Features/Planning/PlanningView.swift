@@ -50,6 +50,7 @@ private struct PlanningScreen: View {
     @State private var showsImport: Bool = false
     @State private var showsAllWaiting: Bool = false
     @State private var openedDay: Date? = nil
+    @Namespace private var zoom
     @State private var reviewedWeek: Date? = nil
     @State private var openedTool: String? = nil
     /// Réveil et départ du prochain créneau, quand il est dans la journée qui vient.
@@ -82,7 +83,10 @@ private struct PlanningScreen: View {
                                     moves: { (clash: PlanningClash) in data.moves(for: clash) },
                                     show: { (_: Date) in }, refresh: refresh))
         .navigationDestination(isPresented: $showsImport) { PlanningImportView(week: data.currentWeek) }
-        .navigationDestination(item: $openedDay) { (day: Date) in PlanningJourView(day: day) }
+        .navigationDestination(item: $openedDay) { (day: Date) in
+            // Depuis le mois, la case touchée grandit. Une ligne de liste ouvre l'écran comme d'habitude.
+            if month == nil { PlanningJourView(day: day) } else { PlanningJourView(day: day).pltZoomTarget(PlanningMonthView.zoomID(day), in: zoom) }
+        }
         .navigationDestination(item: $openedTool) { (id: String) in ModuleScreenHost(moduleID: id).modifier(ToolOpening(id: id)) }
         .navigationDestination(isPresented: Binding<Bool>(
             get: { return reviewedWeek != nil },
@@ -271,7 +275,7 @@ private struct PlanningScreen: View {
                               let isMoved: Bool = PlanningActions.moveDay(from, to: to, shifts: shifts, context: context, undo: undoCenter)
                               if isMoved { refresh() }
                               return isMoved
-                          })
+                          }, zoom: zoom)
         if waiting.count > 1 { tickAllButton(waiting) }
         ForEach(list.filter { !data.rows($0).isEmpty }) { (summary: PlanningWeekSummary) in
             weekCard(summary, hidesWaiting: false)

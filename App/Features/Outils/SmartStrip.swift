@@ -76,6 +76,7 @@ struct SmartStrip: View {
     @Environment(ModuleStore.self) private var modules
     /// Cartes lues : retirées au retour, pas pendant l'ouverture (l'écran ouvert se refermerait).
     @State private var opened: [String] = []
+    @Namespace private var zoom
     /// Fonction allumée pendant cette visite : sa carte ouvre son écran.
     @State private var activated: FeatureSuggestion?
 
@@ -181,11 +182,12 @@ struct SmartStrip: View {
 
     private func link<Face: View>(_ pick: SmartPick, @ViewBuilder face: () -> Face) -> some View {
         NavigationLink {
-            ModuleScreenHost(moduleID: pick.moduleID).modifier(ToolOpening(id: pick.moduleID))
+            ModuleScreenHost(moduleID: pick.moduleID).modifier(ToolOpening(id: pick.moduleID)).pltZoomTarget(pick.id, in: zoom)
         } label: {
             face()
         }
         .buttonStyle(PLTPressStyle())
+        .pltZoomSource(pick.id, in: zoom)
         .simultaneousGesture(TapGesture().onEnded {
             if pick.isInformative { opened.append(pick.id) }
         })
