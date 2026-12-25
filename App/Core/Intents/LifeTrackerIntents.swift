@@ -571,6 +571,11 @@ struct LifeTrackerShortcuts: AppShortcutsProvider {
                               "Note un créneau dans \(.applicationName)"],
                     shortTitle: "Ajouter un créneau",
                     systemImageName: "calendar.badge.plus")
+        AppShortcut(intent: TellWorkIntent(),
+                    phrases: ["Je suis \(\.$message) avec \(.applicationName)",
+                              "Préviens mon taf avec \(.applicationName)"],
+                    shortTitle: "Prévenir le taf",
+                    systemImageName: "bubble.right")
         AppShortcut(intent: AskIntent(),
                     phrases: ["Demande à \(.applicationName)",
                               "Question pour \(.applicationName)"],

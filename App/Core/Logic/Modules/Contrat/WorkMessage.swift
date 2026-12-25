@@ -152,3 +152,18 @@ enum WorkMessage {
         return facts.monthMinutes > 0 ? " J'ai noté \(Formatting.duration(minutes: facts.monthMinutes))." : ""
     }
 }
+
+/// Le sujet demandé depuis Siri, lu une seule fois par l'écran.
+enum WorkMessageAsk {
+    static let key: String = "plt.work_messages.asked"
+
+    static func save(_ kind: String, defaults: UserDefaults = UserDefaults.standard) {
+        defaults.set(kind, forKey: key)
+    }
+
+    static func take(defaults: UserDefaults = UserDefaults.standard) -> WorkMessageKind? {
+        let asked: WorkMessageKind? = defaults.string(forKey: key).flatMap { WorkMessageKind(rawValue: $0) }
+        defaults.removeObject(forKey: key)
+        return asked
+    }
+}

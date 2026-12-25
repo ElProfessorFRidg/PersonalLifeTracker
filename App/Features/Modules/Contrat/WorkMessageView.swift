@@ -9,6 +9,7 @@ struct WorkMessageView: View {
     @AppStorage(FirstName.planningKey) private var planningNames: String = ""
     @State private var kind: WorkMessageKind? = nil
     @State private var delay: Int = 10
+    @AppStorage(WorkMessageAsk.key) private var asked: String = ""
     @State private var day: Date = Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
     /// Ce que tu as changé toi-même. Nil : le texte suit les choix.
     @State private var typed: String? = nil
@@ -18,6 +19,12 @@ struct WorkMessageView: View {
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts, now: Date())
+        }
+        // Siri peut demander un sujet, écran déjà ouvert ou non.
+        .onChange(of: asked, initial: true) {
+            guard let wanted = WorkMessageAsk.take() else { return }
+            typed = nil
+            kind = wanted
         }
         .onAppear { contacts = CTContactsView.store.load(defaultValue: []).filter { !ContratDocs.dialable($0.phone).isEmpty } }
     }

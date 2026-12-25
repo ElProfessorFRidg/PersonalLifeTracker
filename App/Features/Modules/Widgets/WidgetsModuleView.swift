@@ -125,6 +125,7 @@ struct WidgetsModuleView: View {
         ("calendar", "Mon prochain créneau avec Life Tracker"),
         ("eurosign.circle", "Ma paie du mois avec Life Tracker"),
         ("square.grid.2x2", "Ouvre mes frais dans Life Tracker"),
+        ("bubble.right", "Je suis en retard avec Life Tracker"),
         ("text.bubble", "Demande à Life Tracker")
     ]
 

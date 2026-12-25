@@ -64,4 +64,14 @@ final class WorkMessageTests: XCTestCase {
             }
         }
     }
+
+    func testSiriAsksOnce() throws {
+        let defaults: UserDefaults = try XCTUnwrap(UserDefaults(suiteName: "WorkMessageTests"))
+        defer { defaults.removePersistentDomain(forName: "WorkMessageTests") }
+        WorkMessageAsk.save("sick", defaults: defaults)
+        XCTAssertEqual(WorkMessageAsk.take(defaults: defaults), .sick)
+        XCTAssertNil(WorkMessageAsk.take(defaults: defaults))
+        WorkMessageAsk.save("inconnu", defaults: defaults)
+        XCTAssertNil(WorkMessageAsk.take(defaults: defaults))
+    }
 }
