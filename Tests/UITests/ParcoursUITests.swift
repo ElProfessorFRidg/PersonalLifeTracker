@@ -566,57 +566,104 @@ final class ParcoursUITests: XCTestCase {
         note("GESTES|stats|\(before == fingerprint(app) ? "rien ne change" : "la période change")")
     }
 
-    /// Revenir en glissant, depuis plusieurs endroits et à plusieurs vitesses. Le journal dit lesquels marchent.
+    /// Revenir en glissant, depuis plusieurs endroits et à plusieurs vitesses.
     func testSwipeBackFromAnywhere() {
-        var worked: [String: Bool] = [:]
-        for mode in ["fin", "bord", "ios"] {
-            let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"] + ["-plt.swipe.mode", mode])
-            let bar: XCUIElement = app.tabBars.firstMatch
-            XCTAssertTrue(bar.waitForExistence(timeout: 30))
-            bar.buttons["Outils"].tap()
-            // Une liste sans curseur ni période à changer : seul le retour peut prendre le geste.
-            let door: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Activer ou couper")).firstMatch
-            func drag(_ from: CGVector, _ to: CGVector, _ speed: XCUIGestureVelocity) {
-                app.coordinate(withNormalizedOffset: from)
-                    .press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: to), withVelocity: speed, thenHoldForDuration: 0)
-            }
-            let ways: [(String, () -> Void)] = [
-                ("bord", { drag(CGVector(dx: 0.004, dy: 0.5), CGVector(dx: 0.85, dy: 0.5), .default) }),
-                ("milieu", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .default) }),
-                ("milieu-vite", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .fast) }),
-                ("lent", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .slow) }),
-                ("titre", { drag(CGVector(dx: 0.2, dy: 0.17), CGVector(dx: 0.95, dy: 0.18), .default) }),
-                ("bas", { drag(CGVector(dx: 0.3, dy: 0.8), CGVector(dx: 0.95, dy: 0.8), .fast) }),
-                ("balayage", { app.swipeRight(velocity: .fast) })
-            ]
-            for (name, swipe) in ways {
-                XCTAssertTrue(door.waitForExistence(timeout: 10))
-                door.tap()
-                let back: XCUIElement = app.navigationBars.buttons.firstMatch
-                XCTAssertTrue(back.waitForExistence(timeout: 10))
-                Thread.sleep(forTimeInterval: 1.2)
-                if name == "milieu" { picture(app, "retour-\(mode)-avant") }
-                swipe()
-                Thread.sleep(forTimeInterval: 1.5)
-                let isHome: Bool = door.exists
-                worked["\(mode) \(name)"] = isHome
-                note("GESTES|retour|\(mode)|\(name)|\(isHome ? "revient" : "ne revient pas")")
-                if !isHome {
-                    picture(app, "retour-\(mode)-\(name)")
-                    back.tap()
-                    Thread.sleep(forTimeInterval: 1)
-                }
-            }
-            // Descendre puis aller un peu de côté reste un défilement.
+        let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"])
+        let bar: XCUIElement = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 30))
+        bar.buttons["Outils"].tap()
+        // Une liste sans curseur ni période à changer : seul le retour peut prendre le geste.
+        let door: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Activer ou couper")).firstMatch
+        func drag(_ from: CGVector, _ to: CGVector, _ speed: XCUIGestureVelocity) {
+            app.coordinate(withNormalizedOffset: from)
+                .press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: to), withVelocity: speed, thenHoldForDuration: 0)
+        }
+        func open() {
+            XCTAssertTrue(door.waitForExistence(timeout: 10))
             door.tap()
+            XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 10))
             Thread.sleep(forTimeInterval: 1.2)
-            drag(CGVector(dx: 0.4, dy: 0.7), CGVector(dx: 0.55, dy: 0.3), .default)
+        }
+        let ways: [(String, () -> Void)] = [
+            ("bord", { drag(CGVector(dx: 0.004, dy: 0.5), CGVector(dx: 0.85, dy: 0.5), .default) }),
+            ("ligne", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .default) }),
+            ("ligne-vite", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .fast) }),
+            ("ligne-lent", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .slow) }),
+            ("titre", { drag(CGVector(dx: 0.2, dy: 0.17), CGVector(dx: 0.95, dy: 0.18), .default) }),
+            ("bas", { drag(CGVector(dx: 0.3, dy: 0.8), CGVector(dx: 0.95, dy: 0.8), .fast) }),
+            ("balayage", { app.swipeRight(velocity: .fast) })
+        ]
+        for (name, swipe) in ways {
+            open()
+            swipe()
+            Thread.sleep(forTimeInterval: 1.5)
+            let isHome: Bool = door.exists
+            note("GESTES|retour|\(name)|\(isHome ? "revient" : "ne revient pas")")
+            XCTAssertTrue(isHome, "glisser (\(name)) ne revient pas")
+            if !isHome {
+                app.navigationBars.buttons.firstMatch.tap()
+                Thread.sleep(forTimeInterval: 1)
+            }
+        }
+        // Un petit glissement, puis le doigt s'arrête : l'écran revient à sa place.
+        open()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45))
+            .press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.6)
+        Thread.sleep(forTimeInterval: 1.2)
+        XCTAssertFalse(door.exists, "un petit glissement recule à tort")
+        // Descendre puis aller un peu de côté reste un défilement.
+        drag(CGVector(dx: 0.4, dy: 0.7), CGVector(dx: 0.55, dy: 0.3), .default)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(door.exists, "défiler recule à tort")
+        app.terminate()
+    }
+
+    /// Glisser une ligne vers la gauche découvre ses boutons, à toute vitesse, et le bouton agit.
+    func testRowSwipeShowsItsActions() {
+        for (name, speed) in [("lent", XCUIGestureVelocity.slow), ("vite", XCUIGestureVelocity.fast)] {
+            let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.screen", "sessions"])
+            let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Démo")).element(boundBy: 2)
+            XCTAssertTrue(row.waitForExistence(timeout: 15))
+            let label: String = row.label
+            let count: Int = app.buttons.matching(NSPredicate(format: "label == %@", label)).count
+            let middle: CGFloat = row.frame.midY / app.frame.height
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                .press(forDuration: 0.03, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)), withVelocity: speed, thenHoldForDuration: 0)
             Thread.sleep(forTimeInterval: 1)
-            note("GESTES|retour|\(mode)|défilement|\(door.exists ? "recule à tort" : "reste")")
+            picture(app, "ligne-\(name)")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: middle)).tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            picture(app, "ligne-\(name)-supprimer")
+            let left: Int = app.buttons.matching(NSPredicate(format: "label == %@", label)).count
+            let asks: Bool = app.buttons["Supprimer"].exists || app.buttons["Supprimer la session"].exists
+            note("GESTES|ligne|\(name)|\(left < count ? "supprimée" : (asks ? "demande" : "rien"))")
+            XCTAssertTrue(left < count || asks, "le bouton découvert (\(name)) ne fait rien")
             app.terminate()
         }
-        XCTAssertEqual(worked["fin milieu"], true, "glisser au milieu ne revient pas")
-        XCTAssertEqual(worked["fin bord"], true, "glisser depuis le bord ne revient pas")
+    }
+
+    /// L'écran suit le doigt : photographié depuis un autre fil pendant que le doigt est posé.
+    func testScreenFollowsTheFinger() {
+        let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"])
+        let bar: XCUIElement = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 30))
+        bar.buttons["Outils"].tap()
+        let door: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Activer ou couper")).firstMatch
+        XCTAssertTrue(door.waitForExistence(timeout: 10))
+        door.tap()
+        Thread.sleep(forTimeInterval: 2)
+        let folder: URL = ParcoursUITests.folder
+        for shot in 0..<6 {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.8 + Double(shot) * 0.5) {
+                let png: Data = XCUIScreen.main.screenshot().pngRepresentation
+                try? png.write(to: folder.appendingPathComponent("suit-\(shot).png"))
+            }
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.45))
+            .press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 2)
+        Thread.sleep(forTimeInterval: 1.5)
+        picture(app, "suit-fin")
+        XCTAssertTrue(door.exists, "l'écran ne revient pas après avoir suivi le doigt")
     }
 
     /// Aucune demande d'autorisation avant un toucher, au premier lancement comme à chaque étape.

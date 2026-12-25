@@ -55,3 +55,8 @@ Le test porte maintenant `@MainActor`. À retenir : un test qui touche `ModuleSc
 
 La recherche d'Outils réutilise la lecture d'un message. Or un message de deux créneaux dans la même semaine vaut planning complet : les autres créneaux importés étaient proposés à la suppression.
 Vu en relisant, avant toute bêta. La lecture sait maintenant que le texte est tapé (`isTyped`) et ne fait qu'ajouter. À retenir : réutiliser un écran, c'est aussi reprendre ce qu'il efface.
+
+## 2026-12-25 : revenir en glissant ne marchait pas depuis une ligne
+
+Sur iOS 26, l'app laissait faire le geste du système, « déjà partout sur l'écran ». Il renonce quand le doigt part lentement d'une ligne ou d'un bouton, donc presque partout dans une app de listes. Annoncé dans les nouveautés avant d'avoir été essayé.
+Comparé par le robot à plusieurs endroits et vitesses (`testSwipeBackFromAnywhere`), avec iOS seul et avec nos deux réparations. Notre geste passe maintenant devant sur toutes les versions. À retenir : un geste s'essaie lentement, vite, et sur une ligne, pas seulement dans le vide.

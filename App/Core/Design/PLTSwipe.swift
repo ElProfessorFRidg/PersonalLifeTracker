@@ -129,25 +129,18 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         addBack(nav)
     }
 
-    /// Le même recul que depuis le bord de l'écran, animé par iOS, mais commencé n'importe où. iOS 26 le fait déjà.
+    /// Le même recul que depuis le bord de l'écran, animé par iOS et qui suit le doigt, mais commencé n'importe où.
+    /// iOS 26 en a un, qui renonce quand le doigt part lentement d'une ligne ou d'un bouton : le nôtre passe devant.
+    /// Si iOS ne prête plus son animation, l'écran recule au lever du doigt.
     private func addBack(_ nav: UINavigationController) {
-        // À retirer : compare les deux réparations.
-        let mode: String = UserDefaults.standard.string(forKey: "plt.swipe.mode") ?? "fin"
-        if mode == "ios" { return }
-        if mode == "fin", nav.responds(to: NSSelectorFromString("interactiveContentPopGestureRecognizer")) {
-            // iOS recule de n'importe où, sauf si le doigt part lentement d'une ligne ou d'un bouton : il garde le geste pour lui.
-            let pan: UIPanGestureRecognizer = UIPanGestureRecognizer(target: self, action: #selector(left(_:)))
-            pan.maximumNumberOfTouches = 1
-            pan.delegate = self
-            popsAtEnd = true
-            nav.view.addGestureRecognizer(pan)
-            backPan = pan
-            return
-        }
-        guard class_getInstanceVariable(UIGestureRecognizer.self, "_targets") != nil,
-              let edge = nav.interactivePopGestureRecognizer, let targets = edge.value(forKey: "targets") else { return }
         let pan: UIPanGestureRecognizer = UIPanGestureRecognizer()
-        pan.setValue(targets, forKey: "targets")
+        if class_getInstanceVariable(UIGestureRecognizer.self, "_targets") != nil,
+           let targets = nav.interactivePopGestureRecognizer?.value(forKey: "targets") {
+            pan.setValue(targets, forKey: "targets")
+        } else {
+            pan.addTarget(self, action: #selector(left(_:)))
+            popsAtEnd = true
+        }
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
         nav.view.addGestureRecognizer(pan)
