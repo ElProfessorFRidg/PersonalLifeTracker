@@ -65,6 +65,6 @@ Comparé par le robot à plusieurs endroits et vitesses (`testSwipeBackFromAnywh
 
 Des confettis ajoutés sur l'Accueil quand les heures du contrat sont faites, alors que `WeekGoal` le fêtait déjà depuis la carte « Cette semaine ». Vu avant toute bêta, retiré. À retenir : chercher dans le CHANGELOG avant d'ajouter une surprise ou une proposition.
 
-## 2026-12-25 : un second bouton sans nom sous chaque menu « … » du Planning
+## 2026-12-25 : un « bouton sans nom » qui n'en était pas un
 
-Le robot trouvait un bouton sans nom par semaine, à la place exacte du « … ». Classé trop vite « corrigé » avec les actions vides d'une ligne, il est revenu au passage suivant. Un `Menu` sans `buttonStyle` semble en être la cause sur iOS 26 : tous nos menus passent en `.pltTap`, et `testEveryButtonHasAName` ouvre chaque écran pour le vérifier.
+Le robot signalait un bouton sans nom à la place exacte de chaque « … » du Planning. Expliqué deux fois de travers (actions vides d'une ligne, puis `Menu` sans `buttonStyle`) avant de lire l'arbre de l'écran : iOS 26 pose un bouton sans nom à l'intérieur du bouton nommé de chaque menu, VoiceOver lit celui du dessus. À retenir : lire l'arbre (`app.debugDescription`) avant d'expliquer. `testEveryButtonHasAName` vérifie chaque écran et ne laisse passer que ce cas.

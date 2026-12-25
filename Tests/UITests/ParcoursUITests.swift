@@ -171,6 +171,8 @@ final class ParcoursUITests: XCTestCase {
             if !element.exists { continue }
             let label: String = element.label
             if label == "Retour" || label == "Back" { continue }
+            // Le bouton intérieur d'un menu : celui du dessus, nommé, est touché à son tour.
+            if label.isEmpty, let root = try? app.snapshot(), orphans(root).isEmpty { continue }
             if !element.isEnabled {
                 note("DESACTIVE|\(screen)|\(label)")
                 continue
@@ -292,15 +294,21 @@ final class ParcoursUITests: XCTestCase {
         return dead
     }
 
+    /// Les cadres des boutons sans nom d'un écran, sauf ceux posés dans un bouton nommé : iOS 26 range ainsi le bouton de ses menus,
+    /// et VoiceOver lit le nom de celui du dessus.
+    private func orphans(_ node: XCUIElementSnapshot, isNamed: Bool = false) -> [CGRect] {
+        let isButton: Bool = node.elementType == .button
+        var found: [CGRect] = isButton && node.label.isEmpty && !isNamed ? [node.frame] : []
+        for child in node.children { found += orphans(child, isNamed: isNamed || (isButton && !node.label.isEmpty)) }
+        return found
+    }
+
     /// Les boutons sans nom d'un écran : VoiceOver dirait juste « bouton ».
     private func nameless(_ screen: String, _ arguments: [String]) -> [String] {
         let app: XCUIApplication = launch(arguments + ["-plt.uitest.screen", screen])
         Thread.sleep(forTimeInterval: 1)
         guard let root = try? app.snapshot() else { return ["\(screen) : écran illisible"] }
-        var found: [String] = []
-        walk(root) { (node: XCUIElementSnapshot) in
-            if node.elementType == .button && node.label.isEmpty { found.append("\(screen) : \(node.frame)") }
-        }
+        let found: [String] = orphans(root).map { "\(screen) : \($0)" }
         if !found.isEmpty {
             for line in found { note("SANS NOM|\(line)") }
             print(app.debugDescription)
