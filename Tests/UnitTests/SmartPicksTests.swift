@@ -226,4 +226,18 @@ final class SmartPicksTests: XCTestCase {
         let busy: AppFacts = facts(sessions: [worked(18, 14, 18)], shifts: [ShiftFact(start: at(18, 18, 30), end: at(18, 21), placeID: market.id)])
         XCTAssertNil(pick("going_home", picks(busy, at: at(18, 18, 10))), "un autre créneau suit")
     }
+
+    func testAGoodLeaveDateIsOfferedWhileItCanStillBeAsked() {
+        func idea(in days: Int, cost: Int, rest: Int) -> LeaveIdea {
+            let start: Date = cal.date(byAdding: .day, value: days, to: at(14, 0)) ?? at(14, 0)
+            return LeaveIdea(start: start, end: start, restStart: start, restDays: rest, cost: cost, days: [])
+        }
+        func offered(_ ideas: [LeaveIdea]) -> SmartPick? {
+            return pick("leave", SmartPicks.list(spot: .home, facts: facts(), nudges: [], context: SmartContext(active: ["leave"], leaveIdeas: ideas), now: at(14, 10), calendar: cal))
+        }
+        XCTAssertEqual(offered([idea(in: 20, cost: 6, rest: 12), idea(in: 25, cost: 2, rest: 6)])?.title, "Pose 2 jours, 6 de repos")
+        XCTAssertNil(offered([idea(in: 25, cost: 5, rest: 9)]), "pas assez de repos")
+        XCTAssertNil(offered([idea(in: 80, cost: 2, rest: 6)]), "trop loin")
+        XCTAssertNil(offered([]))
+    }
 }

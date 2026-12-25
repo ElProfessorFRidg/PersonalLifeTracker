@@ -30,6 +30,7 @@
 - Assistant : « il me reste combien de congés ? » donne le chiffre, « je pose mes congés quand ? » donne la meilleure date.
 - Emploi du temps : « Tout ajouter » pose d'un coup les cours que tu as déjà suivis.
 - Vacances et fériés : toute l'année dessinée en un ruban.
+- Accueil : la meilleure date de congé proposée tant qu'il est temps de la demander.
 - Congés : trois bonnes dates pour poser, d'après tes vrais jours de taf, les fériés et les vacances scolaires. Touche-en une, le congé est déjà rempli.
 - Journée difficile : souffler une minute, une fleur qui s'ouvre et se ferme avec ta respiration.
 - Avant de partir : un sac qui se remplit objet par objet et se ferme quand tout y est, avec des idées différentes pour le taf et les cours.

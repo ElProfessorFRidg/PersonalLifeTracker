@@ -107,6 +107,8 @@ struct SmartContext {
     var hidden: Set<String> = []
     /// Le coucher de ce soir, lu le soir seulement.
     var night: NightPlan? = nil
+    /// Les bonnes dates de congé, calculées par l'écran Congés.
+    var leaveIdeas: [LeaveIdea] = []
 }
 
 /// Choisit quoi proposer, quand et pourquoi. Pur : les mêmes données donnent toujours la même liste.
@@ -119,6 +121,7 @@ enum SmartPicks {
         var all: [SmartPick] = nudges.map { SmartPick($0) }
         all += moment.picks(exam: context.exam)
         if let night = context.night, let sleep = moment.bedtime(night) { all.append(sleep) }
+        if let leave = moment.leave(context.leaveIdeas) { all.append(leave) }
         if context.needsCourses, let classes = moment.classes { all.append(classes) }
         if spot == .home {
             if let first = moment.firstPlanning { all.append(first) }
@@ -200,6 +203,18 @@ struct SmartMoment {
         return SmartPick("short_night", key: dayKey(night.wake), title: "Au lit à \(clock(night.bed))", reason: "8 h avant de te lever à \(clock(night.wake))",
                          score: 47, symbol: "moon.zzz.fill")
             .showing(.time(night.bed))
+    }
+
+    static let leaveWithinDays: Int = 35
+
+    /// Une bonne date qu'il faut demander bientôt, seulement si le repos vaut au moins le double des jours posés.
+    func leave(_ ideas: [LeaveIdea]) -> SmartPick? {
+        let limit: Date = calendar.date(byAdding: .day, value: SmartMoment.leaveWithinDays, to: now) ?? now
+        let good: [LeaveIdea] = ideas.filter { $0.start > now && $0.start <= limit && $0.cost > 0 && $0.restDays >= $0.cost * 2 }
+        guard let best = good.max(by: { $0.restDays * $1.cost < $1.restDays * $0.cost }) else { return nil }
+        return SmartPick("leave", key: dayKey(best.start), title: "Pose \(DonneesText.plural(best.cost, "jour", "jours")), \(best.restDays) de repos",
+                         reason: "Dès le \(DonneesText.day(best.restStart, calendar: calendar))", score: 44, tone: .work)
+            .showing(.day(best.restStart))
     }
 
     /// Une session finie depuis peu, bien après l'heure prévue.

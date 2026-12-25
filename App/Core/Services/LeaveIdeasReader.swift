@@ -34,6 +34,23 @@ enum LeaveIdeasReader {
                                isSchoolBreak: school.map { SchoolCalendarRules.breakTest(in: $0.breaks, zone: $0.zone, calendar: calendar) }, now: now, calendar: calendar)
     }
 
+    private struct Known {
+        let facts: AppFacts
+        let hour: Date
+        let ideas: [LeaveIdea]
+    }
+
+    private static var known: Known?
+
+    /// Pour l'Accueil : recalculé quand tes données changent, sinon une fois par heure.
+    static func upcoming(facts: AppFacts, now: Date, calendar: Calendar) -> [LeaveIdea] {
+        let hour: Date = calendar.dateInterval(of: .hour, for: now)?.start ?? now
+        if let known = known, known.hour == hour, known.facts == facts { return known.ideas }
+        let ideas: [LeaveIdea] = ask(facts: facts, now: now, calendar: calendar)?.ideas() ?? []
+        known = Known(facts: facts, hour: hour, ideas: ideas)
+        return ideas
+    }
+
     /// Nil quand l'outil Congés est coupé.
     static func ask(facts: AppFacts, now: Date, calendar: Calendar) -> AskLeave? {
         let defaults: UserDefaults = UserDefaults.standard
