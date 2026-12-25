@@ -293,3 +293,74 @@ private struct CityCrane: View {
         }
     }
 }
+
+/// L'image envoyée : la ville à la tombée de la nuit, le mois et ses heures.
+struct CityPoster: View {
+    static let size: CGSize = CGSize(width: 360, height: 450)
+    private static let city: Double = 312
+    /// Des étoiles toujours au même endroit.
+    private static let stars: [(x: Double, y: Double)] = [(0.1, 0.09), (0.24, 0.3), (0.42, 0.06), (0.57, 0.33), (0.71, 0.11), (0.84, 0.27), (0.93, 0.07), (0.05, 0.36)]
+
+    let title: String
+    let blocks: [CityBlock]
+
+    var body: some View {
+        let map: CityMap = CityMap(width: CityPoster.city, blocks: blocks)
+        VStack(spacing: 4) {
+            Text(title).font(.system(size: 32, weight: .heavy, design: .rounded))
+            Text(hours).font(.system(size: 17, weight: .semibold, design: .rounded)).opacity(0.85)
+            Spacer(minLength: 0)
+            CityDrawing(growth: 1, blocks: calm, map: map, selected: nil)
+                .frame(width: CGFloat(map.width), height: CGFloat(map.width * CityMap.aspect))
+        }
+        .foregroundStyle(Color(hex: 0xFFF6E3))
+        .padding(.vertical, 34)
+        .frame(width: CityPoster.size.width, height: CityPoster.size.height)
+        .background { sky }
+        .environment(\.palette, Palette.dark)
+    }
+
+    /// Sans le contour d'aujourd'hui : il ne parle qu'à toi.
+    private var calm: [CityBlock] {
+        return blocks.map { (block: CityBlock) -> CityBlock in
+            var one: CityBlock = block
+            one.isToday = false
+            return one
+        }
+    }
+
+    private var hours: String {
+        let work: Int = blocks.reduce(0) { $0 + $1.work }
+        let study: Int = blocks.reduce(0) { $0 + $1.study }
+        let parts: [String?] = [work > 0 ? "\(Formatting.duration(minutes: work)) de taf" : nil, study > 0 ? "\(Formatting.duration(minutes: study)) de cours" : nil]
+        return parts.compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private var sky: some View {
+        LinearGradient(colors: [Color(hex: 0x241B4B), Color(hex: 0x5B3A78), Color(hex: 0xC46A6E)], startPoint: .top, endPoint: .bottom)
+            .overlay {
+                Canvas { (context: inout GraphicsContext, size: CGSize) in
+                    for star in CityPoster.stars {
+                        let spot: CGRect = CGRect(x: Double(size.width) * star.x, y: Double(size.height) * star.y, width: 2.5, height: 2.5)
+                        context.fill(Path(ellipseIn: spot), with: .color(Color.white.opacity(0.8)))
+                    }
+                }
+            }
+    }
+
+    /// Le fichier à partager, nil si l'image ne se fait pas.
+    @MainActor
+    static func file(title: String, blocks: [CityBlock]) -> URL? {
+        let renderer: ImageRenderer<CityPoster> = ImageRenderer(content: CityPoster(title: title, blocks: blocks))
+        renderer.scale = 3
+        guard let data = renderer.uiImage?.pngData() else { return nil }
+        let url: URL = FileManager.default.temporaryDirectory.appendingPathComponent("Ma ville, \(title).png")
+        return (try? data.write(to: url, options: .atomic)) == nil ? nil : url
+    }
+}
+
+/// L'image prête, pour ouvrir la feuille de partage.
+struct CityShot: Identifiable {
+    let url: URL
+    var id: String { return url.path }
+}

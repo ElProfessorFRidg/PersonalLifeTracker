@@ -9,6 +9,7 @@ struct BLHeatmapView: View {
     @State private var selected: Date? = Calendar.current.startOfDay(for: Date())
     /// Le mois de la ville, compté depuis celui-ci.
     @State private var month: Int = 0
+    @State private var shot: CityShot? = nil
 
     private let cell: CGFloat = 14
     private let gap: CGFloat = 3
@@ -61,6 +62,9 @@ struct BLHeatmapView: View {
             cityCard(facts)
             mapCard(cells, leaves: facts.leaves)
         })
+        .sheet(item: $shot) { (one: CityShot) in
+            PLTShareSheet(url: one.url).presentationDetents([.medium, .large])
+        }
     }
 
     // MARK: La ville du mois
@@ -69,13 +73,22 @@ struct BLHeatmapView: View {
         let calendar: Calendar = Calendar.current
         let shown: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: month)
         let blocks: [CityBlock] = CityMonth.blocks(facts: filtered(facts), month: shown, now: Date(), calendar: calendar)
+        let title: String = ArgentPeriod.monthTitle(shown.start, calendar: calendar)
         return PLTCard {
-            DOPeriodNav(title: ArgentPeriod.monthTitle(shown.start, calendar: calendar),
+            DOPeriodNav(title: title,
                         previousLabel: "Mois d'avant", nextLabel: "Mois d'après", canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
             CityView(blocks: blocks, selected: $selected)
                 .id(month)
                 .pltPeriodSwipe(canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
             if let day = selected, day >= shown.start, day < shown.end { detail(day, facts: facts) }
+            if blocks.contains(where: { $0.built > 0 }) {
+                Button {
+                    shot = CityPoster.file(title: title, blocks: blocks).map { CityShot(url: $0) }
+                } label: {
+                    Label("Envoyer ma ville", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.pltSecondary)
+            }
         }
     }
 

@@ -900,10 +900,11 @@ final class ScreenSnapshotTests: XCTestCase {
                 return one
             }
         }
-        let page: [ShotResult] = shoot("80-ville", height: 760, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let page: [ShotResult] = shoot("80-ville", height: 1240, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView {
                 VStack(spacing: 24) {
                     PLTCard { CityView(blocks: city(12, today: 22), selected: .constant(nil)) }
+                    CityPoster(title: "Novembre 2026", blocks: city(11, today: 31))
                     PLTCard { CityView(blocks: city(5, today: 29), selected: .constant(cal.date(from: DateComponents(year: 2026, month: 5, day: 12)))) }
                 }
                 .padding(16)
