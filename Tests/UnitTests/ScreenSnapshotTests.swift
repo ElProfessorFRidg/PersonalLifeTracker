@@ -441,11 +441,11 @@ final class ScreenSnapshotTests: XCTestCase {
 
     func test49Balance() {
         let page: [ShotResult] = shoot("49-balance", height: 720, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 32) {
+            return AnyView(ScrollView { VStack(spacing: 32) {
                 EchScaleView(balance: EchBalance(owedToMe: 240, iOwe: 720))
                 EchScaleView(balance: EchBalance(owedToMe: 360, iOwe: 0))
                 EchScaleView(balance: EchBalance(owedToMe: 180, iOwe: 180))
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(EchScaleView.blocks(0), 0)
         XCTAssertEqual(EchScaleView.blocks(120), 1)
@@ -494,13 +494,13 @@ final class ScreenSnapshotTests: XCTestCase {
 
     func test51PieceRognee() {
         let page: [ShotResult] = shoot("51-piece", height: 380, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 16) {
+            return AnyView(ScrollView { VStack(spacing: 16) {
                 ForEach([1000, 0], id: \.self) { (cost: Int) in
                     if let rate = ArgentTrueRate.compute(netCents: 9480, costCents: cost, workSeconds: 36_000, sessionCount: 3, workDays: 3, oneWayMinutes: 25, prepMinutes: 0) {
                         BittenCoinView(rate: rate, money: { MoneyFormat.format(amount: Double($0) / 100, symbol: "€", fractionDigits: 2) })
                     }
                 }
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
@@ -510,10 +510,10 @@ final class ScreenSnapshotTests: XCTestCase {
         let days: [Double] = [0, 0, 0, 4200, 9100, 9100, 9100, 9100, 14_000, 14_000, 19_500, 24_000, 24_000, 24_000, 24_000, 28_900, 28_900, 33_000, 38_800, 38_800, 38_800,
                               38_800, 43_000, 43_000, 47_700, 52_100, 52_100, 52_100, 52_100, 56_300, 56_300]
         let page: [ShotResult] = shoot("50-courbe-du-mois", height: 460, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 16) {
+            return AnyView(ScrollView { VStack(spacing: 16) {
                 EarningsCurveView(curve: EarningsCurve(cents: days, today: 18), labels: ("1er juin", "Aujourd'hui", "30 juin"))
                 EarningsCurveView(curve: EarningsCurve(cents: days, today: 29), labels: ("1er juin", "Aujourd'hui", "30 juin"))
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
@@ -547,12 +547,12 @@ final class ScreenSnapshotTests: XCTestCase {
 
     func test54Route() {
         let page: [ShotResult] = shoot("54-route", height: 520, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 32) {
+            return AnyView(ScrollView { VStack(spacing: 32) {
                 PLTRoute(start: "17:30", end: "18:00", travelMinutes: 20, marginMinutes: 10, traveller: "figure.walk", destination: "briefcase.fill")
                 PLTRoute(start: "17:30", end: "18:00", travelMinutes: 20, marginMinutes: 10, progress: 0.45, traveller: "car.fill", destination: "book.fill")
                 PLTRoute(start: "17:30", end: "18:00", travelMinutes: 20, marginMinutes: 10, progress: 0.8, isLate: true, traveller: "tram.fill", destination: "briefcase.fill")
                 PLTRoute(start: "21:00", end: "22:25", travelMinutes: 85, traveller: "car.fill", destination: "house.fill")
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
@@ -560,11 +560,11 @@ final class ScreenSnapshotTests: XCTestCase {
 
     func test56Matinee() {
         let page: [ShotResult] = shoot("56-matinee", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 24) {
+            return AnyView(ScrollView { VStack(spacing: 24) {
                 WakeMorningView(prep: 60, travel: 30, traveller: "figure.walk", destination: "briefcase.fill", onMove: { (_: Int?) in })
                 WakeMorningView(prep: 120, travel: 55, traveller: "tram.fill", destination: "book.fill", onMove: { (_: Int?) in })
                 WakeMorningView(prep: 10, travel: 0, traveller: "car.fill", destination: "briefcase.fill", onMove: { (_: Int?) in })
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
@@ -591,7 +591,7 @@ final class ScreenSnapshotTests: XCTestCase {
         XCTAssertEqual(days.map { $0.count }, [3, 0, 1, 2, 1, 3, 1])
         XCTAssertEqual(HolidayWeekView.spoken(days), "7 fériés en semaine, 2 ponts possibles")
         let page: [ShotResult] = shoot("58-feries", height: 220, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(PLTCard { HolidayWeekView(days: days) }.padding(16))
+            return AnyView(ScrollView { PLTCard { HolidayWeekView(days: days) }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
@@ -607,10 +607,10 @@ final class ScreenSnapshotTests: XCTestCase {
             facts.shifts.append(ShiftFact(start: day.addingTimeInterval(14 * 3600), end: day.addingTimeInterval(18 * 3600), activity: offset == 4 ? .education : .work))
         }
         let page: [ShotResult] = shoot("61-jour-j", height: 560, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 16) {
+            return AnyView(ScrollView { VStack(spacing: 16) {
                 BigDayBlock(name: target.name, symbol: BigDays.symbol(target), left: 12, pages: [12])
                 PLTCard { BigDayGrid(days: BigDays.grid(target, now: now, calendar: calendar), target: target, facts: facts, now: now, calendar: calendar) }
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
@@ -667,9 +667,9 @@ final class ScreenSnapshotTests: XCTestCase {
         let offer: JobOffer = JobOffer(name: "Cinéma Lumière", rateCents: 1_340, weeklyMinutes: 900, days: 3, tripMinutes: 40, weeklyCostCents: 900)
         let rounds: [JobDuel.Round] = JobDuel.rounds(mine: JobDuel.score(mine, netRatio: 0.79), offer: JobDuel.score(offer, netRatio: 0.79))
         let page: [ShotResult] = shoot("59-duel", height: 320, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(PLTCard {
+            return AnyView(ScrollView { PLTCard {
                 JobDuelBars(names: (mine: "Supérette du Canal", offer: "Cinéma Lumière"), rounds: rounds, money: { "\($0 / 100) €" })
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
@@ -677,10 +677,10 @@ final class ScreenSnapshotTests: XCTestCase {
 
     func test55Arrivees() {
         let page: [ShotResult] = shoot("55-arrivees", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 24) {
+            return AnyView(ScrollView { VStack(spacing: 24) {
                 BLArrivalDots(deltas: [-6, -5, -4, -4, -3, -3, -3, -2, -1, 0, 0, 2, 4, 9], tone: .work)
                 BLArrivalDots(deltas: [-12, -2, 0, 5, 45], tone: .study)
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(BLArrivalDots.reach([-3, 4]), 10)
         XCTAssertEqual(BLArrivalDots.reach([-12, 45]), 30)
@@ -692,10 +692,10 @@ final class ScreenSnapshotTests: XCTestCase {
 
     func test46Trajets() {
         let page: [ShotResult] = shoot("46-trajets", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 24) {
+            return AnyView(ScrollView { VStack(spacing: 24) {
                 TripDotsView(minutes: [16, 17, 17, 18, 18, 18, 19, 21, 26], median: 18, estimate: 14)
                 TripDotsView(minutes: [22, 25], median: 24, estimate: nil)
-            }.padding(16))
+            }.padding(16) })
         }
         XCTAssertEqual(TripDotsView.stacked([18, 18, 18, 18, 17]).map { $0.level }, [0, 0, 1, 2])
         XCTAssertEqual(page.count, 2)
@@ -708,7 +708,7 @@ final class ScreenSnapshotTests: XCTestCase {
                 SessionTrace(planned: 0.1...0.9, done: 0...1, pauses: [0.45...0.52], startText: "20 min en avance", endText: "20 min de plus"),
                 SessionTrace(planned: 0...1, done: 0.08...0.85, pauses: [], startText: "10 min de retard", endText: "30 min avant la fin")
             ]
-            return AnyView(VStack(spacing: 24) { ForEach(traces, id: \.startText) { SessionTraceView(trace: $0, tone: .work) } }.padding(16))
+            return AnyView(ScrollView { VStack(spacing: 24) { ForEach(traces, id: \.startText) { SessionTraceView(trace: $0, tone: .work) } }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
@@ -1143,14 +1143,14 @@ final class ScreenSnapshotTests: XCTestCase {
             }
         }
         let all: [ShotResult] = shoot("25-retro-galerie", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(VStack(spacing: 8) {
+            return AnyView(ScrollView { VStack(spacing: 8) {
                 RetroCover(retro: retro, action: {})
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     ForEach(1..<13, id: \.self) { (month: Int) in
                         RetroMonthCard(theme: RetroTheme(rawValue: month) ?? .bocal, title: "", action: {})
                     }
                 }
-            }.padding(16))
+            }.padding(16) })
         }
         assertRendered(all)
         let list: Int = try XCTUnwrap(retro.pages.firstIndex(where: { $0.id == "lieu" }))
