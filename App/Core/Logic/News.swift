@@ -2,36 +2,74 @@ import Foundation
 
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
-    /// Petit dessin animé d'un geste.
-    enum Demo: Equatable { case back, row, shake, tab, type }
+    /// Petit dessin animé d'un geste ou d'une nouveauté.
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill }
 
     let id: String
     let title: String
     var symbol: String = "sparkles"
     var demo: Demo? = nil
-    /// Nil : rien à ouvrir, le geste se fait partout.
+    /// Nil : rien à ouvrir, ça se passe partout.
     var moduleID: String? = nil
 }
 
-/// « Quoi de neuf » : annoncé une fois sur l'Accueil, puis rangé dans Réglages.
+/// Les nouveautés d'une même date. Le titre est aussi celui de la section du CHANGELOG.
+struct NewsEdition: Identifiable, Equatable {
+    var id: String { return title }
+    let title: String
+    let items: [NewsItem]
+}
+
+/// « Quoi de neuf » : annoncé sur l'Accueil tant qu'une nouveauté n'a pas été lue, puis rangé dans Réglages.
 enum News {
     static let key: String = "plt.news.seen"
-    /// Change à chaque nouvelle liste.
-    static let edition: String = "2026-12"
+    /// Ce que l'ancienne app notait une fois la liste ouverte.
+    private static let oldMark: String = "2026-12"
+    private static let oldItems: Set<String> = ["back", "row", "shake", "tab", "type", "recaps", "ask", "widget"]
 
-    static let items: [NewsItem] = [
-        NewsItem(id: "back", title: "Glisse vers la droite pour revenir", demo: .back),
-        NewsItem(id: "row", title: "Glisse une ligne pour la valider ou la supprimer", demo: .row),
-        NewsItem(id: "shake", title: "Secoue pour annuler", demo: .shake),
-        NewsItem(id: "tab", title: "Retouche l'onglet Outils pour chercher", demo: .tab),
-        NewsItem(id: "type", title: "Tape « samedi 14h 18h » ou « frais 12 » : c'est prêt", demo: .type),
-        NewsItem(id: "recaps", title: "Un récap différent chaque mois", symbol: "gift.fill", moduleID: "recaps"),
-        NewsItem(id: "ask", title: "Demande-moi connaît tes questions du moment", symbol: "text.bubble.fill", moduleID: "ask_assistant"),
-        NewsItem(id: "widget", title: "Widget « Pour toi » et Siri", symbol: "square.grid.2x2.fill", moduleID: "live_activity_widgets")
+    /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
+    static let editions: [NewsEdition] = [
+        NewsEdition(title: "25 décembre", items: [
+            NewsItem(id: "lexicon", title: "L'Accueil parle de tes vrais horaires. Touche la phrase, une autre arrive", demo: .phrase),
+            NewsItem(id: "weekend", title: "Tes samedis et tes dimanches, dans le récap", demo: .weekend, moduleID: "recaps"),
+            NewsItem(id: "picks", title: "« Pour toi » : la bonne fonction au bon moment", demo: .picks),
+            NewsItem(id: "fill", title: "Les champs se remplissent d'un toucher", demo: .fill),
+            NewsItem(id: "speed", title: "Accueil plus rapide, même avec deux ans d'heures", symbol: "bolt.fill")
+        ]),
+        NewsEdition(title: "24 décembre", items: [
+            NewsItem(id: "back", title: "Glisse vers la droite pour revenir", demo: .back),
+            NewsItem(id: "row", title: "Glisse une ligne pour la valider ou la supprimer", demo: .row),
+            NewsItem(id: "shake", title: "Secoue pour annuler", demo: .shake),
+            NewsItem(id: "tab", title: "Retouche l'onglet Outils pour chercher", demo: .tab),
+            NewsItem(id: "type", title: "Tape « samedi 14h 18h » ou « frais 12 » : c'est prêt", demo: .type),
+            NewsItem(id: "recaps", title: "Un récap différent chaque mois", symbol: "gift.fill", moduleID: "recaps"),
+            NewsItem(id: "ask", title: "Demande-moi connaît tes questions du moment", symbol: "text.bubble.fill", moduleID: "ask_assistant"),
+            NewsItem(id: "widget", title: "Widget « Pour toi » et Siri", symbol: "square.grid.2x2.fill", moduleID: "live_activity_widgets")
+        ])
     ]
 
-    /// Annoncé à qui connaît déjà l'app, une seule fois par liste.
-    static func isWaiting(seen: String, sessions: Int) -> Bool {
-        return seen != edition && sessions > 0
+    static var items: [NewsItem] { return editions.flatMap { $0.items } }
+
+    static func seen(_ stored: String) -> Set<String> {
+        return stored == oldMark ? oldItems : Set(stored.split(separator: ",").map(String.init))
+    }
+
+    /// Ce qui n'a jamais été lu, la nouveauté la plus récente en tête.
+    static func fresh(stored: String) -> [NewsItem] {
+        let known: Set<String> = seen(stored)
+        return items.filter { !known.contains($0.id) }
+    }
+
+    /// Annoncé à qui connaît déjà l'app : le premier jour, tout est nouveau.
+    static func waiting(stored: String, sessions: Int) -> [NewsItem] {
+        return sessions > 0 ? fresh(stored: stored) : []
+    }
+
+    static func stored(in defaults: UserDefaults = .standard) -> String {
+        return defaults.string(forKey: key) ?? ""
+    }
+
+    static func markRead(in defaults: UserDefaults = .standard) {
+        defaults.set(items.map { $0.id }.joined(separator: ","), forKey: key)
     }
 }

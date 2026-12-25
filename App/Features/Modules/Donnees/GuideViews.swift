@@ -126,7 +126,7 @@ struct SignalsGuideView: View {
     }
 
     private var steps: [GuideStep] {
-        let first: String = "Ouvre Raccourcis, onglet « Automatisation », puis touche +."
+        let first: String = "Dans Raccourcis, ouvre « Automatisation » et touche +."
         let run: String = "Choisis « Exécuter immédiatement » pour ne rien avoir à confirmer."
         let texts: [String]
         if isNFC {

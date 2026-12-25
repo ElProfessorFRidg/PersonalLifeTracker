@@ -2,6 +2,7 @@ import SwiftUI
 import Charts
 
 struct BLBalanceView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.palette) private var palette
     @AppStorage("plt.weekly_balance.sleepFrom") private var sleepFrom: Int = 23
     @AppStorage("plt.weekly_balance.sleepTo") private var sleepTo: Int = 7
@@ -94,6 +95,12 @@ struct BLBalanceView: View {
             .chartXScale(domain: names)
             .chartYScale(domain: 0...24)
             .chartForegroundStyleScale(domain: kinds, range: colors)
+            .chartXAxis {
+                AxisMarks { value in
+                    // « Lun » ne tient pas sous sa barre en très grand texte.
+                    AxisValueLabel { Text(String((value.as(String.self) ?? "").prefix(typeSize.isAccessibilitySize ? 1 : 3))) }
+                }
+            }
             .chartYAxis {
                 AxisMarks(values: [0, 6, 12, 18, 24]) { value in
                     AxisGridLine()

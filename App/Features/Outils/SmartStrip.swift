@@ -21,6 +21,18 @@ enum SmartPicksReader {
     }
 }
 
+/// Tout ce dont dépendent les propositions.
+private struct StripKey: Equatable {
+    let facts: AppFacts
+    let active: Set<String>
+    let said: Set<String>
+    let dismissed: String
+    let answered: String
+    let answeredAt: Double
+    let revision: Int
+    let minute: Int
+}
+
 /// « Pour toi » : les fonctions qui servent maintenant, avec le fait qui le dit. Une carte se touche, se garde ou se masque.
 /// Rien à proposer : rien à l'écran.
 struct SmartStrip: View {
@@ -41,6 +53,9 @@ struct SmartStrip: View {
     /// Fonction allumée pendant cette visite : sa carte ouvre son écran.
     @State private var activated: FeatureSuggestion?
 
+    @State private var pickMemo: Memo<StripKey, [SmartPick]> = Memo()
+    @State private var offerMemo: Memo<StripKey, FeatureSuggestion?> = Memo()
+
     /// Au-delà, les plus anciens identifiants masqués sont oubliés.
     static let memory: Int = 200
 
@@ -60,19 +75,29 @@ struct SmartStrip: View {
         return dismissedRaw.split(separator: "\n").map { String($0) }
     }
 
+    private func key(_ facts: AppFacts, now: Date) -> StripKey {
+        return StripKey(facts: facts, active: Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) }), said: saidModules,
+                        dismissed: dismissedRaw, answered: answeredRaw, answeredAt: answeredAt, revision: DataRevision.shared.current,
+                        minute: Int(now.timeIntervalSinceReferenceDate / 60))
+    }
+
     private func picks(_ facts: AppFacts, now: Date) -> [SmartPick] {
-        let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
-        return SmartPicksReader.picks(spot: spot, facts: facts, active: active, said: saidModules, now: now, calendar: Calendar.current)
+        let wanted: StripKey = key(facts, now: now)
+        return pickMemo(wanted) {
+            SmartPicksReader.picks(spot: spot, facts: facts, active: wanted.active, said: saidModules, now: now, calendar: Calendar.current)
+        }
     }
 
     private func offer(_ facts: AppFacts, now: Date) -> FeatureSuggestion? {
         if !offers { return nil }
         if let done = activated { return done }
         let calendar: Calendar = Calendar.current
-        return FeatureSuggestionRules.next(facts: facts.withClassDays(from: now, days: 7, calendar: calendar),
-                                           active: Set(ModuleRegistry.all.filter { modules.isActive($0.id) || !$0.isAvailable }.map { $0.id }),
-                                           answered: Set(answeredRaw.split(separator: "\n").map { String($0) }),
-                                           lastAnswer: answeredAt > 0 ? Date(timeIntervalSince1970: answeredAt) : nil, now: now, calendar: calendar)
+        return offerMemo(key(facts, now: now)) {
+            FeatureSuggestionRules.next(facts: facts.withClassDays(from: now, days: 7, calendar: calendar),
+                                        active: Set(ModuleRegistry.all.filter { modules.isActive($0.id) || !$0.isAvailable }.map { $0.id }),
+                                        answered: Set(answeredRaw.split(separator: "\n").map { String($0) }),
+                                        lastAnswer: answeredAt > 0 ? Date(timeIntervalSince1970: answeredAt) : nil, now: now, calendar: calendar)
+        }
     }
 
     @ViewBuilder

@@ -32,6 +32,7 @@ struct JSONFileStore<Value: Codable> {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
             let data: Data = try JSONEncoder().encode(value)
             try data.write(to: url, options: [.atomic])
+            DataRevision.shared.bump()
             return true
         } catch {
             return false

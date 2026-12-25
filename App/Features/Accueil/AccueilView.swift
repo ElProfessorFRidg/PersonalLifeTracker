@@ -1,6 +1,16 @@
 import SwiftUI
 import SwiftData
 
+/// Tout ce dont dépend `AccueilData`. Une demi-minute au plus entre deux calculs.
+private struct AccueilKey: Equatable {
+    let facts: AppFacts
+    let active: Set<String>
+    let openedRetros: String
+    let hiddenRetros: String
+    let revision: Int
+    let slot: Int
+}
+
 /// Onglet Accueil : la journée sur un cadran, l'action du moment dessous, puis ce qui demande une réponse.
 struct AccueilView: View {
     @Environment(AppSettings.self) private var settings
@@ -13,7 +23,6 @@ struct AccueilView: View {
     @Query private var places: [Place]
     @AppStorage(RoughDayStore.lastDayKey) private var roughDay: Double = 0
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
-    @AppStorage(News.key) private var seenNews: String = ""
     @AppStorage(RetroSeen.openedKey) private var openedRetros: String = ""
     @AppStorage(RetroSeen.hiddenKey) private var hiddenRetros: String = ""
     let onReviewPlaces: () -> Void
@@ -31,11 +40,14 @@ struct AccueilView: View {
     @State private var correctedSession: WorkSession?
     @State private var isVisible: Bool = false
     /// Ouvert : la ligne s'en va au retour, pas pendant (l'écran ouvert se refermerait).
-    @State private var hasReadNews: Bool = false
+    @State private var freshNews: [NewsItem] = News.fresh(stored: News.stored())
     /// Rétro ouverte en plein écran.
     @State private var shownRetro: Retro?
     /// Change après « Pas maintenant » pour relire les reports.
     @State private var postponeVersion: Int = 0
+
+    /// La journée calculée, gardée tant que rien ne bouge : ouvrir une feuille ne relit pas deux ans d'heures.
+    @State private var memo: Memo<AccueilKey, AccueilData> = Memo()
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -79,10 +91,13 @@ struct AccueilView: View {
                 TimelineView(.periodic(from: Date(), by: 30)) { timeline in
                     // Un passage peut dater d'avant le dernier tap : jamais une session dans le futur.
                     let now: Date = max(timeline.date, Date())
-                    page(data: AccueilData(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active,
-                                           openedRetros: RetroSeen.set(openedRetros), hiddenRetros: RetroSeen.set(hiddenRetros),
-                                           now: now, calendar: calendar),
-                         setup: setup)
+                    let key: AccueilKey = AccueilKey(facts: facts, active: active, openedRetros: openedRetros, hiddenRetros: hiddenRetros,
+                                                     revision: DataRevision.shared.current,
+                                                     slot: Int(now.timeIntervalSinceReferenceDate / 30))
+                    page(data: memo(key) {
+                        AccueilData(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active, openedRetros: RetroSeen.set(openedRetros),
+                                    hiddenRetros: RetroSeen.set(hiddenRetros), now: now, calendar: calendar)
+                    }, setup: setup)
                 }
             }
         }
@@ -104,7 +119,7 @@ struct AccueilView: View {
         }
         .onAppear {
             isVisible = true
-            if hasReadNews { seenNews = News.edition }
+            freshNews = News.fresh(stored: News.stored())
             openPendingCorrection()
         }
         .onDisappear { isVisible = false }
@@ -148,7 +163,7 @@ struct AccueilView: View {
                 // Un récap qui attend se voit ; déjà ouvert, il se range plus bas.
                 if let offer = data.retro, !offer.isOpened { invite(offer, facts: data.facts) }
                 if !isFirstDay { SmartStrip(spot: .home, saidModules: data.saidModules, offers: true) }
-                if !isFirstDay && News.isWaiting(seen: seenNews, sessions: sessions.count) { newsRow }
+                if !isFirstDay, !sessions.isEmpty, let first = freshNews.first { newsRow(first) }
             }
             PlannedWorkReviewSection()
             if !isFirstDay && data.hasUpcoming {
@@ -172,14 +187,13 @@ struct AccueilView: View {
         .pltAnimation(.smooth(duration: 0.4), value: live?.uid)
     }
 
-    private var newsRow: some View {
+    private func newsRow(_ first: NewsItem) -> some View {
         NavigationLink { NewsView() } label: {
-            PLTListGroup { PLTRow(symbol: "sparkles", title: "Quoi de neuf", showsChevron: true, showsSeparator: false) }
+            PLTListGroup { PLTRow(symbol: "sparkles", title: "Quoi de neuf", subtitle: first.title, showsChevron: true, showsSeparator: false) }
         }
         .buttonStyle(.pltTap)
-        .simultaneousGesture(TapGesture().onEnded { hasReadNews = true })
         .contextMenu {
-            Button { seenNews = News.edition } label: { Label("Masquer", systemImage: "eye.slash") }
+            Button { News.markRead(); freshNews = [] } label: { Label("Masquer", systemImage: "eye.slash") }
         }
     }
 

@@ -80,7 +80,7 @@ struct EchPasteBar: View {
     let onText: (String?) -> Void
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.s) {
+        PLTPair {
             PasteButton(payloadType: String.self) { strings in
                 onText(strings.first ?? "")
             }

@@ -293,7 +293,7 @@ final class ScreenSnapshotTests: XCTestCase {
     }
 
     func test27QuoiDeNeuf() {
-        let results: [ShotResult] = shoot("27-quoi-de-neuf", height: 1040, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let results: [ShotResult] = shoot("27-quoi-de-neuf", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(NewsView())
         }
         XCTAssertEqual(results.count, 2)
@@ -637,9 +637,10 @@ final class ScreenSnapshotTests: XCTestCase {
     }
 
     /// Texte très agrandi dans les réglages d'iOS : rien ne doit se couper ni se chevaucher.
+    /// 2 700 points au plus : au-delà de 8 192 pixels de haut, l'image sort vide.
     func test30GrandTexte() {
         for name in ScreenSnapshotTests.tightScreens {
-            let results: [ShotResult] = shoot("30-grand-texte-\(name)", height: 3800, themes: [ShotTheme.light], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            let results: [ShotResult] = shoot("30-grand-texte-\(name)", height: 2700, themes: [ShotTheme.light], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
                 return AnyView(self.tightScreen(name).environment(\.dynamicTypeSize, .accessibility2))
             }
             XCTAssertEqual(results.count, 1)
@@ -715,6 +716,7 @@ final class ScreenSnapshotTests: XCTestCase {
     private func assertRendered(_ results: [ShotResult]) {
         for r in results {
             XCTAssertTrue(r.rendered, "\(r.fileName) : ImageRenderer n'a rendu aucune image")
+            XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide")
             XCTAssertEqual(r.pixelWidth, r.expectedWidth, "\(r.fileName) : largeur en pixels")
             XCTAssertEqual(r.pixelHeight, r.expectedHeight, "\(r.fileName) : hauteur en pixels")
             XCTAssertLessThan(r.yellowShare, 0.2, "\(r.fileName) : plus de 20 % de pixels jaunes (panneau interdit d'ImageRenderer)")

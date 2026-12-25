@@ -11,6 +11,7 @@ enum CalendrierFormat {
 
 /// Écran du calendrier scolaire (section 30) : jours fériés calculés, vacances par zone, pauses perso.
 struct CalendrierScolaireView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(\.modelContext) private var context
@@ -189,13 +190,13 @@ struct CalendrierScolaireView: View {
         let found: [[String]] = DonneesText.matches("https://[^\\s,)]+", in: data.source)
         let urls: [URL] = found.compactMap { (m: [String]) -> URL? in return URL(string: m[0]) }
         return HStack(spacing: Theme.Spacing.m) {
-            ForEach(urls, id: \.absoluteString) { (url: URL) in
+            PLTPair(spacing: typeSize.isAccessibilitySize ? 0 : Theme.Spacing.m) { ForEach(urls, id: \.absoluteString) { (url: URL) in
                 Link((url.host ?? "").replacingOccurrences(of: "www.", with: ""), destination: url)
                     .font(.footnote)
                     .lineLimit(1)
                     .accessibilityLabel("Source : \(url.host ?? "")")
                     .frame(minHeight: 44)
-            }
+            } }
             Spacer(minLength: 0)
             DOInfoButton(title: "Dates des vacances", message: data.verificationNote)
         }

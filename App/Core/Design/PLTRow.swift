@@ -34,7 +34,7 @@ struct PLTRow: View {
         self.appIcon = appIcon
         self.tone = tone
         self.title = title
-        self.subtitle = subtitle.map { DonneesText.label($0) }
+        self.subtitle = subtitle.map { DonneesText.kept(DonneesText.label($0)) }
         self.value = value
         self.showsChevron = showsChevron
         self.showsSeparator = showsSeparator
@@ -65,6 +65,8 @@ struct PLTRow: View {
     private func rowSymbol(_ name: String, ink: Color, fill: Color) -> some View {
         Image(systemName: name)
             .font(.subheadline.weight(.semibold))
+            // La pastille ne grandit pas : au-delà, un dessin large touche le titre.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .foregroundStyle(ink)
             .frame(width: 36, height: 36)
             .background(fill, in: Circle())

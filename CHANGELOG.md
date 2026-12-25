@@ -1,16 +1,26 @@
 # Changelog
 
 ## Unreleased
+
+### 25 décembre
+- « Quoi de neuf » suit chaque bêta : les nouveautés par date, un point sur celles que tu n'as pas lues, et une ligne sur l'Accueil dès qu'il y en a une. AltStore n'affiche plus que ce qui vient de changer.
 - L'Accueil te parle de tes vrais horaires : 197 phrases, « 54 % de tes samedis soir, t'as pas pu sortir », « T'as eu 7 jours de repos ce mois-ci », « La grasse mat, c'est pas pour toi ». Celles du jour et de l'heure passent devant, et chacune ne sort que si tes sessions la rendent vraie. Touche la phrase pour la suivante.
 - Récap du mois et de l'année : une page pour tes samedis et tes dimanches au taf, avec tes jours de repos.
 - « Pour toi » : l'app propose la bonne fonction au bon moment, avec la raison tirée de tes données. En retard sur ton taf, minutes faites en plus, semaine prochaine vide à scanner, dispos à envoyer, fiche de paie à vérifier, heures à envoyer en fin de mois, férié au taf, examen qui approche, contrat qui finit. Elle retient aussi ce que tu ouvres d'habitude tel jour à telle heure, sur ton téléphone seulement. En haut de l'Accueil et d'Outils, et dans Planning, Stats, Paie, Emploi, Congés et Emploi du temps, chacun avec ce qui le concerne. Appui long sur une carte pour la masquer. Remplace « À savoir » et la suggestion tout en bas de l'Accueil.
 - Les champs se complètent : tes réponses d'avant et ce que l'app sait déjà se posent d'un toucher. Collègues, matières et salles, motifs, tags, employeur, notes de créneau, montants par catégorie, épreuves.
+- Notifications : le grand chiffre compte ce que tu as activé, même quand l'iPhone les bloque.
+- Plannings proposés : la date tient sur une ligne, avec les heures dessous et la durée à droite.
+- Une estimation sans convention dit « selon le Code du travail ».
+- Accueil plus rapide quand tu as des mois d'heures : la journée se calcule environ trois fois plus vite, et seulement quand quelque chose a changé. Ouvrir une feuille ou revenir d'un écran ne refait plus rien.
+- En très grand texte : plus de mot coupé en deux (Photo, Fichier, jours de « Mes dispos »), plus de complément tronqué, les pictogrammes larges ne touchent plus le titre, et le bouton pour ajouter un lieu devient un « + ».
+- « 7 h 35 » ou « 12 m » ne se coupent plus en fin de ligne.
+
+### 24 décembre
 - Session passée : elle s'ouvre sur ton planning du jour ou tes horaires habituels à ce lieu, les autres se posent d'un toucher. Rien aujourd'hui ? Elle remonte à ton dernier jour habituel resté sans session.
 - Taf fini : le net estimé du jour reste sur le cadran après l'arrêt.
 - Revenir en arrière : glisse vers la droite depuis n'importe où, même une ligne, l'écran suit ton doigt.
 - Demande de dernière minute et échanges : tes heures habituelles et tes prochains créneaux remplissent ce qui manque.
 - Temps annexes s'ouvre sur les minutes faites après l'heure prévue, et « J'arrive dans » sur ton trajet habituel.
-- Notifications : le grand chiffre compte ce que tu as activé, même quand l'iPhone les bloque. Plannings proposés : la date tient sur une ligne, avec les heures dessous et la durée à droite. Une estimation sans convention dit « selon le Code du travail ». En très grand texte, un titre de ligne ne se coupe plus en deux, et le bouton pour ajouter un lieu devient un « + ».
 - Widgets : une ligne touchée dans l'aperçu ouvre sa fonction.
 - Dans les listes, un titre comme « Vendredi 25 décembre » tient sur une ligne.
 - Fériés de l'année : « Faire le pont » ouvre le congé, déjà rempli au bon jour.

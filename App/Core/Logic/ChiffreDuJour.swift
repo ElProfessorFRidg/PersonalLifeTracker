@@ -23,14 +23,18 @@ enum ChiffreDuJourRules {
 
     /// Un cap franchi hier ou aujourd'hui passe devant. Sinon ils se suivent, un par jour.
     static func today(facts: AppFacts, now: Date, calendar: Calendar) -> ChiffreDuJour? {
-        if let cap = milestone(facts: facts, now: now, calendar: calendar) { return cap }
-        let list: [ChiffreDuJour] = all(facts: facts, now: now, calendar: calendar)
+        let work: [Day] = days(facts, .work, now: now, calendar: calendar)
+        if let cap = milestone(work, now: now, calendar: calendar) { return cap }
+        let list: [ChiffreDuJour] = all(facts: facts, work: work, now: now, calendar: calendar)
         if list.isEmpty { return nil }
         return list[AccueilMots.dayNumber(now, calendar: calendar) % list.count]
     }
 
     static func milestone(facts: AppFacts, now: Date, calendar: Calendar) -> ChiffreDuJour? {
-        let work: [Day] = days(facts, .work, now: now, calendar: calendar)
+        return milestone(days(facts, .work, now: now, calendar: calendar), now: now, calendar: calendar)
+    }
+
+    private static func milestone(_ work: [Day], now: Date, calendar: Calendar) -> ChiffreDuJour? {
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) else { return nil }
         let total: Int = sum(work)
         let before: Int = sum(work.filter { $0.session.start < yesterday })
@@ -39,7 +43,10 @@ enum ChiffreDuJourRules {
     }
 
     static func all(facts: AppFacts, now: Date, calendar: Calendar) -> [ChiffreDuJour] {
-        let work: [Day] = days(facts, .work, now: now, calendar: calendar)
+        return all(facts: facts, work: days(facts, .work, now: now, calendar: calendar), now: now, calendar: calendar)
+    }
+
+    private static func all(facts: AppFacts, work: [Day], now: Date, calendar: Calendar) -> [ChiffreDuJour] {
         let study: [Day] = days(facts, .education, now: now, calendar: calendar)
         if work.count + study.count < minimumSessions { return [] }
         let recentStart: Date = FactPeriods.week(now, calendar: calendar, offset: -recentWeeks).start

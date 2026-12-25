@@ -57,7 +57,9 @@ struct AccueilData {
         lexique = Lexique.lines(facts: known, now: now, calendar: calendar)
         segments = AccueilRules.dial(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
         summary = AccueilRules.dialSummary(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
-        let confirmed: [DaySessionInput] = facts.sessions.filter { $0.isConfirmed }.map { (s: SessionFact) -> DaySessionInput in
+        // Le jour, la semaine et le mois : le reste de l'historique ne change aucun de ces totaux.
+        let oldest: Date = min(FactPeriods.month(now, calendar: calendar).start, FactPeriods.week(now, calendar: calendar).start)
+        let confirmed: [DaySessionInput] = facts.sessions.filter { $0.isConfirmed && ($0.end ?? now) > oldest }.map { (s: SessionFact) -> DaySessionInput in
             return DaySessionInput(id: s.id, start: s.start, end: s.end, activity: s.activity, chosenStart: s.chosenStart,
                                    chosenEnd: s.chosenEnd, unpaid: s.unpaid)
         }

@@ -9,4 +9,9 @@ body = m.group(1).strip() if m else ""
 if not body:
     m = re.search(r"^## \[?Unreleased\]?.*?$(.*?)(?=^## |\Z)", txt, re.M | re.S)
     body = (m.group(1).strip() if m else "") or "Pas de notes."
+if ver == "Unreleased":
+    # Une bêta ne montre que la dernière section datée : ce qui vient de changer, pas tout le journal.
+    parts = re.split(r"^### .*$\n?", body, flags=re.M)
+    if len(parts) > 1:
+        body = parts[1].strip()
 print(body)

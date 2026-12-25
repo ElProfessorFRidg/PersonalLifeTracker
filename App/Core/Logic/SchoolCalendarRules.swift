@@ -83,6 +83,23 @@ enum SchoolCalendarRules {
     /// 1 novembre, 11 novembre, 25 décembre) et 3 liés à Pâques (lundi de Pâques +1 jour, Ascension +39 jours,
     /// lundi de Pentecôte +50 jours). Le dimanche de Pâques n'est pas dans la liste légale. Source : Code du travail, article L3133-1.
     static func publicHolidays(year: Int, calendar: Calendar) -> [PublicHoliday] {
+        let key: String = "\(year) \(calendar.identifier) \(calendar.timeZone.identifier)"
+        holidayLock.lock()
+        let known: [PublicHoliday]? = holidayCache[key]
+        holidayLock.unlock()
+        if let known = known { return known }
+        let made: [PublicHoliday] = makeHolidays(year: year, calendar: calendar)
+        holidayLock.lock()
+        holidayCache[key] = made
+        holidayLock.unlock()
+        return made
+    }
+
+    /// Demandé pour chaque jour de chaque écran : la liste d'une année ne se fabrique qu'une fois.
+    private static let holidayLock: NSLock = NSLock()
+    private static var holidayCache: [String: [PublicHoliday]] = [:]
+
+    private static func makeHolidays(year: Int, calendar: Calendar) -> [PublicHoliday] {
         var result: [PublicHoliday] = []
         let fixed: [(Int, Int, String)] = [
             (1, 1, "Jour de l'an"),

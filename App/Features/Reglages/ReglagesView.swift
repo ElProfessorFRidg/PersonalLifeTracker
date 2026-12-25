@@ -378,6 +378,7 @@ struct ReglagesView: View {
     // MARK: À propos
 
     @State private var versionTaps: Int = 0
+    @State private var freshNews: Int = 0
 
     private var versionText: String {
         let info: [String: Any] = Bundle.main.infoDictionary ?? [:]
@@ -399,7 +400,7 @@ struct ReglagesView: View {
                         if versionTaps % 7 == 0 { NotificationCenter.default.post(name: .pltRain, object: nil) }
                     }
                 NavigationLink { NewsView() } label: {
-                    PLTRow(symbol: "sparkles", title: "Quoi de neuf", showsChevron: true)
+                    PLTRow(symbol: "sparkles", title: "Quoi de neuf", value: freshNews > 0 ? "\(freshNews)" : nil, showsChevron: true)
                 }
                 .buttonStyle(.pltRow)
                 PLTRow(symbol: "lock.shield.fill",
@@ -407,6 +408,7 @@ struct ReglagesView: View {
                        showsSeparator: false)
             }
         }
+        .onAppear { freshNews = News.fresh(stored: News.stored()).count }
     }
 }
 

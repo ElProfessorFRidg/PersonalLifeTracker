@@ -2,25 +2,34 @@ import SwiftUI
 
 /// « Quoi de neuf » : chaque ligne montre le geste ou ouvre la fonction.
 struct NewsView: View {
+    /// Pas encore lues à l'ouverture : elles gardent leur point tant que l'écran est là.
+    @State private var fresh: Set<String> = Set(News.fresh(stored: News.stored()).map { $0.id })
+
     var body: some View {
         PLTScreen(title: "Quoi de neuf") {
-            VStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
-                ForEach(News.items) { (item: NewsItem) in
-                    if let id = item.moduleID {
-                        NavigationLink { ModuleScreenHost(moduleID: id) } label: { NewsRow(item: item) }
-                            .buttonStyle(.pltTap)
-                    } else {
-                        NewsRow(item: item)
+            ForEach(News.editions) { (edition: NewsEdition) in
+                PLTSectionHeader(title: edition.title)
+                LazyVStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
+                    ForEach(edition.items) { (item: NewsItem) in
+                        let isFresh: Bool = fresh.contains(item.id)
+                        if let id = item.moduleID {
+                            NavigationLink { ModuleScreenHost(moduleID: id) } label: { NewsRow(item: item, isFresh: isFresh) }
+                                .buttonStyle(.pltTap)
+                        } else {
+                            NewsRow(item: item, isFresh: isFresh)
+                        }
                     }
                 }
             }
         }
+        .onAppear { News.markRead() }
     }
 }
 
 private struct NewsRow: View {
     @Environment(\.palette) private var palette
     let item: NewsItem
+    let isFresh: Bool
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
@@ -43,6 +52,12 @@ private struct NewsRow: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            if isFresh {
+                Circle()
+                    .fill(palette.study)
+                    .frame(width: 9, height: 9)
+                    .accessibilityLabel("Nouveau")
+            }
             if item.moduleID != nil {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
@@ -102,6 +117,10 @@ private struct NewsDemo: View {
         case .shake: undo(&inside, phone: phone, time: time)
         case .tab: tab(&inside, phone: phone, time: time)
         case .type: type(&inside, phone: phone, time: time)
+        case .phrase: phrase(&inside, phone: phone, time: time)
+        case .weekend: weekend(&inside, phone: phone, time: time)
+        case .picks: picks(&inside, phone: phone, time: time)
+        case .fill: fill(&inside, phone: phone, time: time)
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
     }
@@ -159,6 +178,64 @@ private struct NewsDemo: View {
         bar(&card, CGRect(x: phone.minX + 5, y: phone.minY + 34 - 7 * shown, width: 30, height: 24), palette.work, radius: 6)
         bar(&card, CGRect(x: phone.minX + 10, y: phone.minY + 41 - 7 * shown, width: 20, height: 4), palette.workSoft, radius: 1.5)
         bar(&card, CGRect(x: phone.minX + 10, y: phone.minY + 48 - 7 * shown, width: 13, height: 4), palette.workSoft, radius: 1.5)
+    }
+
+    /// La phrase sous « Bonjour » change sous le doigt.
+    private func phrase(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        bar(&context, CGRect(x: phone.minX + 6, y: phone.minY + 10, width: 20, height: 6), palette.accent)
+        let swap: CGFloat = ease(time, 0.35, 0.5) - ease(time, 0.88, 1)
+        for (isNext, widths, color) in [(false, [28, 19] as [CGFloat], palette.accentSoft), (true, [23, 28] as [CGFloat], palette.work)] {
+            var lines: GraphicsContext = context
+            lines.opacity = Double(isNext ? swap : 1 - swap)
+            let shift: CGFloat = isNext ? (1 - swap) * 8 : -swap * 8
+            for (i, width) in widths.enumerated() {
+                bar(&lines, CGRect(x: phone.minX + 6, y: phone.minY + 23 + CGFloat(i) * 8 + shift, width: width, height: 5), color)
+            }
+        }
+        context.stroke(Path(ellipseIn: CGRect(x: phone.midX - 10, y: phone.maxY - 27, width: 20, height: 20)), with: .color(palette.accentSoft), lineWidth: 4)
+        finger(&context, CGPoint(x: phone.midX + 5, y: phone.minY + 30), alpha: ease(time, 0.15, 0.28) - ease(time, 0.34, 0.44))
+    }
+
+    /// Une semaine en barres : samedi et dimanche montent en dernier, plus haut.
+    private func weekend(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let base: CGFloat = phone.maxY - 14
+        for i in 0..<7 {
+            let isLast: Bool = i > 4
+            let from: Double = isLast ? 0.4 + Double(i - 5) * 0.08 : 0.08 + Double(i) * 0.04
+            let grown: CGFloat = ease(time, from, from + 0.2) * (1 - ease(time, 0.94, 1))
+            let height: CGFloat = (isLast ? 40 : [12, 18, 9, 15, 20][i]) * grown
+            bar(&context, CGRect(x: phone.minX + 5 + CGFloat(i) * 4.4, y: base - height, width: 3.4, height: height), isLast ? palette.work : palette.workSoft, radius: 1.7)
+        }
+        bar(&context, CGRect(x: phone.minX + 5, y: base + 3, width: 30, height: 2.5), palette.accentSoft, radius: 1.2)
+    }
+
+    /// Trois cartes défilent, celle du moment se pose au milieu et grandit.
+    private func picks(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let slide: CGFloat = (ease(time, 0.15, 0.4) + ease(time, 0.5, 0.75)) * 24
+        let out: CGFloat = 1 - ease(time, 0.94, 1)
+        let colors: [Color] = [palette.study, palette.errand, palette.work]
+        for (i, color) in colors.enumerated() {
+            let x: CGFloat = phone.midX + CGFloat(i) * 24 - slide
+            let near: CGFloat = max(0, 1 - abs(x - phone.midX) / 24)
+            let side: CGFloat = 16 + 8 * near
+            var card: GraphicsContext = context
+            card.opacity = Double(out)
+            bar(&card, CGRect(x: x - side / 2, y: phone.midY - side * 0.6, width: side, height: side * 1.2), color, radius: 5)
+        }
+    }
+
+    /// Une bulle touchée part remplir le champ.
+    private func fill(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let move: CGFloat = ease(time, 0.32, 0.55) * (1 - ease(time, 0.94, 1))
+        let field: CGRect = CGRect(x: phone.minX + 5, y: phone.minY + 12, width: 30, height: 13)
+        bar(&context, field, palette.accentSoft, radius: 5)
+        for i in 0..<2 {
+            bar(&context, CGRect(x: phone.minX + 5 + CGFloat(i) * 16, y: phone.minY + 40, width: 14, height: 9), palette.accentSoft, radius: 4.5)
+        }
+        let start: CGPoint = CGPoint(x: phone.minX + 5, y: phone.minY + 40)
+        let end: CGPoint = CGPoint(x: field.minX + 3, y: field.minY + 2)
+        bar(&context, CGRect(x: start.x + (end.x - start.x) * move, y: start.y + (end.y - start.y) * move, width: 14 + 6 * move, height: 9), palette.work, radius: 4.5)
+        finger(&context, CGPoint(x: phone.minX + 13, y: phone.minY + 47), alpha: ease(time, 0.12, 0.25) - ease(time, 0.32, 0.42))
     }
 
     private func tab(_ context: inout GraphicsContext, phone: CGRect, time: Double) {

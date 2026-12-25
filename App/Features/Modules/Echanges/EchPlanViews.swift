@@ -181,6 +181,7 @@ struct EchProposalView: View {
 
 /// Une semaine de disponibilités à envoyer. Toucher une case change la réponse.
 struct EchAvailabilityView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
     @State private var offset: Int = 1
@@ -263,7 +264,7 @@ struct EchAvailabilityView: View {
     private func table(_ days: [Date], statuses: [[EchAvailability]]) -> some View {
         VStack(spacing: Theme.Spacing.s) {
             HStack(spacing: Theme.Spacing.s) {
-                Color.clear.frame(width: 44, height: 1)
+                if !typeSize.isAccessibilitySize { Color.clear.frame(width: 44, height: 1) }
                 ForEach(EchAvailabilityRules.bands.indices, id: \.self) { band in
                     Text(DonneesText.capitalized(EchAvailabilityRules.bands[band].name))
                         .font(.footnote.weight(.semibold))
@@ -281,18 +282,25 @@ struct EchAvailabilityView: View {
     }
 
     private func dayRow(_ day: Date, row: [EchAvailability]) -> some View {
-        HStack(spacing: Theme.Spacing.s) {
-            VStack(spacing: 0) {
+        // En très grand texte, la date passe au-dessus : dans sa colonne, elle se couperait en deux.
+        let layout: AnyLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
+        let date: AnyLayout = typeSize.isAccessibilitySize ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs))
+            : AnyLayout(VStackLayout(spacing: 0))
+        return layout {
+            date {
                 Text(String(DonneesText.dayTitle(day, calendar: Calendar.current).prefix(3)).uppercased())
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(palette.textSecondary)
                 Text("\(Calendar.current.component(.day, from: day))")
                     .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
             }
-            .frame(width: 44)
+            .frame(width: typeSize.isAccessibilitySize ? nil : 44)
             .accessibilityHidden(true)
-            ForEach(row.indices, id: \.self) { band in
-                cell(day, band: band, status: row[band])
+            HStack(spacing: Theme.Spacing.s) {
+                ForEach(row.indices, id: \.self) { band in
+                    cell(day, band: band, status: row[band])
+                }
             }
         }
     }

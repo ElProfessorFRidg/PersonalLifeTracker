@@ -42,6 +42,11 @@ for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
         errs.append(f"ligne {n} {ident}: VÉRIFIÉ SUR APPAREIL ne peut pas être prouvé par une URL de CI")
     if status == "BLOQUÉ" and not c[5]:
         warns.append(f"ligne {n} {ident}: BLOQUÉ sans raison dans Note")
+# « Quoi de neuf » suit le journal : la dernière date du CHANGELOG existe aussi dans l'app.
+log = re.search(r"^## Unreleased$.*?^### (.+?)$", (root/"CHANGELOG.md").read_text(encoding="utf-8"), re.M | re.S)
+news = re.search(r'NewsEdition\(title: "([^"]+)"', (root/"App/Core/Logic/News.swift").read_text(encoding="utf-8"))
+if log and news and log.group(1).strip() != news.group(1):
+    errs.append(f"« Quoi de neuf » en retard : CHANGELOG « {log.group(1).strip()} », app « {news.group(1)} » (App/Core/Logic/News.swift)")
 for w in warns: print("avertissement:", w)
 for e in errs: print("ERREUR:", e)
 print("statuts:", counts)

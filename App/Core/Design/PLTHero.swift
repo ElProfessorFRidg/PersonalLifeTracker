@@ -64,7 +64,7 @@ struct PLTHeroCaption: View {
     @Environment(\.pltHeroTone) private var tone
     private let text: String
 
-    init(_ text: String) { self.text = DonneesText.label(text) }
+    init(_ text: String) { self.text = DonneesText.kept(DonneesText.label(text)) }
 
     var body: some View {
         Text(text)
@@ -82,6 +82,7 @@ struct PLTHeroFigure: View {
 
     @Environment(\.palette) private var palette
     @Environment(\.pltHeroTone) private var tone
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 72
     @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 54
     private let value: String
@@ -98,7 +99,11 @@ struct PLTHeroFigure: View {
         // Une réponse en mots se lit comme un titre ; seuls les chiffres prennent la grande taille.
         let isWords: Bool = value.rangeOfCharacter(from: .decimalDigits) == nil
         let points: CGFloat = isWords ? min(figureSize * 0.63, 60) : min(size == .timer ? timerSize : figureSize, 96)
-        return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+        // Un complément long passe dessous en très grand texte, sinon il se coupe (« étapes dans Ra… »).
+        let isStacked: Bool = typeSize.isAccessibilitySize && (suffix?.count ?? 0) > 10
+        let layout: AnyLayout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Spacing.s))
+        return layout {
             Text(isWords ? Self.spaced(value, by: points * 0.1) : AttributedString(value.replacingOccurrences(of: " ", with: "\u{00A0}")))
                 .font(isWords ? .system(size: points, weight: .bold, design: .rounded)
                               : .system(size: points, weight: .bold, design: .rounded).monospacedDigit())
@@ -108,10 +113,10 @@ struct PLTHeroFigure: View {
                 .lineLimit(isWords ? 2 : 1)
                 .minimumScaleFactor(0.5)
             if let suffix = suffix {
-                Text(suffix.replacingOccurrences(of: " ", with: "\u{00A0}"))
+                Text(isStacked ? suffix : suffix.replacingOccurrences(of: " ", with: "\u{00A0}"))
                     .font(.system(.title3, design: .rounded).weight(.semibold))
                     .foregroundStyle(tone.map { PLTHeroColors(tone: $0, palette: palette).secondary } ?? palette.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(isStacked ? 2 : 1)
             }
         }
         .accessibilityElement(children: .combine)

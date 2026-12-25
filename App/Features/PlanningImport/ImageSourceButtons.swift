@@ -17,7 +17,7 @@ struct ImageSourceButtons: View {
     }
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.s) {
+        PLTPair {
             if canScan {
                 Button { showsScanner = true } label: { Label("Scanner", systemImage: "doc.viewfinder") }
             }

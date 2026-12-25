@@ -4,16 +4,38 @@ import XCTest
 final class NewsTests: XCTestCase {
     @MainActor func testEveryLineLeadsSomewhereReal() {
         XCTAssertEqual(Set(News.items.map { $0.id }).count, News.items.count)
+        XCTAssertEqual(Set(News.editions.map { $0.id }).count, News.editions.count)
+        for edition in News.editions { XCTAssertFalse(edition.items.isEmpty, edition.title) }
         for item in News.items {
             XCTAssertTrue(item.moduleID != nil || item.demo != nil, item.id)
+            XCTAssertFalse(item.id.contains(","), item.id)
             if let id = item.moduleID { XCTAssertTrue(ModuleScreens.hasScreen(id), id) }
         }
     }
 
     func testAnnouncedOnceToThoseWhoKnowTheApp() {
-        XCTAssertTrue(News.isWaiting(seen: "", sessions: 3))
-        XCTAssertTrue(News.isWaiting(seen: "2026-11", sessions: 3))
-        XCTAssertFalse(News.isWaiting(seen: News.edition, sessions: 3))
-        XCTAssertFalse(News.isWaiting(seen: "", sessions: 0))
+        let all: Int = News.items.count
+        XCTAssertEqual(News.waiting(stored: "", sessions: 3).count, all)
+        XCTAssertEqual(News.waiting(stored: "", sessions: 0).count, 0)
+        let read: String = News.items.map { $0.id }.joined(separator: ",")
+        XCTAssertEqual(News.waiting(stored: read, sessions: 3), [])
+    }
+
+    /// Le défaut d'avant : une liste ouverte une fois n'annonçait plus jamais rien.
+    func testANewLineComesBackEvenAfterReading() {
+        let read: String = News.items.dropFirst().map { $0.id }.joined(separator: ",")
+        XCTAssertEqual(News.fresh(stored: read).map { $0.id }, [News.items[0].id])
+        let old: [String] = News.fresh(stored: "2026-12").map { $0.id }
+        XCTAssertTrue(old.contains("lexicon"))
+        XCTAssertFalse(old.contains("back"))
+    }
+
+    func testReadingMarksEverything() throws {
+        let suite: String = "PLTNews.\(UUID().uuidString)"
+        let defaults: UserDefaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertFalse(News.fresh(stored: News.stored(in: defaults)).isEmpty)
+        News.markRead(in: defaults)
+        XCTAssertTrue(News.fresh(stored: News.stored(in: defaults)).isEmpty)
     }
 }

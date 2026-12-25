@@ -70,6 +70,22 @@ enum DonneesText {
         return text.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
+    private static let units: Set<String> = ["h", "min", "m", "km", "€", "%"]
+
+    /// Un nombre et son unité restent ensemble dans une phrase : « 7 h 35 », « 12 m ».
+    static func kept(_ text: String) -> String {
+        if !text.contains(" ") { return text }
+        let words: [Substring] = text.split(separator: " ", omittingEmptySubsequences: false)
+        var result: String = String(words[0])
+        for i in 1..<words.count {
+            let isAfterNumber: Bool = words[i - 1].last?.isNumber ?? false
+            let isUnit: Bool = isAfterNumber && units.contains(words[i].trimmingCharacters(in: .punctuationCharacters.subtracting(CharacterSet(charactersIn: "%"))))
+            let isMinutes: Bool = i > 1 && words[i - 1] == "h" && (words[i - 2].last?.isNumber ?? false) && (words[i].first?.isNumber ?? false)
+            result += (isUnit || isMinutes ? "\u{00A0}" : " ") + words[i]
+        }
+        return result
+    }
+
     private static let shortWords: Set<String> = [
         "janv", "févr", "avr", "juil", "sept", "oct", "nov", "déc", "lun", "mar", "mer", "jeu", "ven", "sam", "dim", "etc", "env"
     ]

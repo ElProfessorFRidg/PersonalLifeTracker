@@ -62,9 +62,19 @@ enum UpcomingRules {
     static let examDays: Int = 14
     static let contractDays: Int = 30
 
+    /// Le planning des jours qui viennent seulement : relire deux ans de créneaux pour chaque jour prend du temps.
+    private static func near(_ input: UpcomingInput) -> UpcomingInput {
+        var i: UpcomingInput = input
+        let from: Date = i.now.addingTimeInterval(-2 * 86_400)
+        let to: Date = i.now.addingTimeInterval(Double(soonDays + 3) * 86_400)
+        i.planned = input.planned.filter { $0.start >= from && $0.start < to }
+        return i
+    }
+
     // MARK: Bande
 
-    static func days(_ i: UpcomingInput) -> [UpcomingDay] {
+    static func days(_ all: UpcomingInput) -> [UpcomingDay] {
+        let i: UpcomingInput = near(all)
         let today: Date = i.calendar.startOfDay(for: i.now)
         return (0..<stripDays).compactMap { (offset: Int) -> UpcomingDay? in
             guard let day = i.calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
@@ -90,7 +100,8 @@ enum UpcomingRules {
 
     // MARK: Dates à ne pas rater
 
-    static func events(_ i: UpcomingInput) -> [UpcomingEvent] {
+    static func events(_ whole: UpcomingInput) -> [UpcomingEvent] {
+        let i: UpcomingInput = near(whole)
         let all: [UpcomingEvent] = holidays(i) + leaves(i) + schoolBreaks(i) + single(i)
         return all.sorted { (a: UpcomingEvent, b: UpcomingEvent) -> Bool in
             return a.day == b.day ? a.kind.rawValue < b.kind.rawValue : a.day < b.day

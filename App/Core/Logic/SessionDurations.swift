@@ -31,17 +31,20 @@ enum SessionDurations {
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
     }
 
-    private static func minuteStart(_ date: Date, calendar: Calendar) -> Date {
-        return calendar.dateInterval(of: .minute, for: date)?.start ?? date
+    /// Minute du jour et début de cette minute, en une seule lecture du calendrier : fait des milliers de fois par écran.
+    static func minute(of date: Date, calendar: Calendar) -> (ofDay: Int, start: Date) {
+        let c = calendar.dateComponents([.hour, .minute, .second], from: date)
+        let second: TimeInterval = date.timeIntervalSinceReferenceDate.rounded(.down) - Double(c.second ?? 0)
+        return ((c.hour ?? 0) * 60 + (c.minute ?? 0), Date(timeIntervalSinceReferenceDate: second))
     }
 
     /// Applique FullHourRounding à un instant. Le résultat arrondi est un instant réel (à la minute pile).
     static func normalizedBound(_ date: Date, calendar: Calendar) -> Bound {
-        let m = minuteOfDay(date, calendar: calendar)
+        let (m, start) = minute(of: date, calendar: calendar)
         switch FullHourRounding.normalize(minutesFromMidnight: m) {
         case .rounded(let target):
             let delta = Double((target - m) * 60)
-            return .rounded(minuteStart(date, calendar: calendar).addingTimeInterval(delta))
+            return .rounded(start.addingTimeInterval(delta))
         case .doubt:
             return .doubt
         }
@@ -49,9 +52,9 @@ enum SessionDurations {
 
     /// Les deux heures pleines à proposer si l'instant est en zone de doute, sinon nil.
     static func doubtChoices(for date: Date, calendar: Calendar) -> DoubtChoices? {
-        let m = minuteOfDay(date, calendar: calendar)
+        let (m, start) = minute(of: date, calendar: calendar)
         guard case .doubt = FullHourRounding.normalize(minutesFromMidnight: m) else { return nil }
-        let floorDate = minuteStart(date, calendar: calendar).addingTimeInterval(Double(-(m % 60) * 60))
+        let floorDate = start.addingTimeInterval(Double(-(m % 60) * 60))
         return DoubtChoices(floor: floorDate, ceil: floorDate.addingTimeInterval(3600))
     }
 

@@ -72,3 +72,8 @@ Le robot signalait un bouton sans nom à la place exacte de chaque « … » du 
 ## 2026-12-25 : bêta construite mais pas publiée (403)
 
 Un envoi `[skip ci]` a changé un fichier de `.github/workflows` pendant que la bêta du commit précédent se construisait. GitHub a refusé ensuite de poser l'étiquette sur l'ancien commit (« Resource not accessible by integration »), sans doute parce que son fichier d'automatisation n'était plus celui de la branche. À retenir : ne pas toucher aux workflows entre un envoi et la sortie de sa bêta.
+
+## 2026-12-25 : « Quoi de neuf » figé, et des captures vides restées vertes
+
+L'écran « Quoi de neuf » n'avait qu'une liste fixe : ouvert une fois, il ne revenait plus jamais. Signalé par Aubin. Il suit maintenant le CHANGELOG par date, et `check_progress.py` refuse un CHANGELOG daté sans l'écran qui va avec.
+Le même jour, les captures en grand texte passées à 3 800 points sont sorties unies : au-delà de 8 192 pixels de haut l'image est vide, et le test ne le disait que dans son rapport. `assertRendered` échoue maintenant sur toute image vide. À retenir : ouvrir les captures après avoir changé leur taille, un test vert ne dit pas qu'il y a quelque chose dessus.

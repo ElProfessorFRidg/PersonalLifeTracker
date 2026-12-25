@@ -42,7 +42,7 @@ struct HorRotationView: View {
                 ToolHeadline(past.count < cycle ? "\(DonneesText.plural(past.count, "semaine", "semaines")) de planning sur \(cycle)" : "\(cycle) semaines qui tournent")
             } content: {
                 ForEach(used.indices, id: \.self) { index in
-                    weekCard(title: "Semaine \(HorRotationRules.letter(index))", detail: HorText.week(used[index].monday), slots: used[index].slots)
+                    weekCard(title: "Semaine\u{00A0}\(HorRotationRules.letter(index))", detail: HorText.week(used[index].monday), slots: used[index].slots)
                 }
                 if past.count < cycle { HorImportButton() }
             } bar: {
