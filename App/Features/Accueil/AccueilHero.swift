@@ -93,6 +93,9 @@ struct AccueilDial: View {
             idleTitle("\(activity.title) aujourd'hui", activity: activity)
             PLTHeroFigure(Formatting.duration(seconds: seconds))
             PLTHeroCaption(isRough ? AccueilDial.rest : lastRange(activity))
+            if !isRough, !hidesMoney, activity == .work, let cents = data.todayNetCents, cents > 0 {
+                PLTHeroCaption("≈ \(settings.formatMoney(PayMath.units(fromCents: cents))) net")
+            }
         case .nothing:
             idleTitle("Aujourd'hui", activity: nil)
             PLTHeroFigure("0 h")

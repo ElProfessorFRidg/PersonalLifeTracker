@@ -23,6 +23,10 @@ struct AccueilData {
     let monthNetCents: Int?
     /// Net estimé de la session en cours, nil si rien ne tourne ou si elle n'est pas confirmée.
     let liveNetCents: Int?
+    /// Net estimé du taf d'aujourd'hui, nil sans taf fait ou sans taux.
+    let todayNetCents: Int?
+    /// Semaine dont les heures du contrat viennent d'être faites.
+    let contractReached: String?
     /// Planning avec les journées de cours en un bloc, pour la fin prévue de la session en cours.
     let planned: [ShiftFact]
     let nextWork: AccueilSlot?
@@ -64,6 +68,8 @@ struct AccueilData {
         current.waitingMinutes = HoursWaiting.byWeek(facts: facts, from: monday, count: 1, now: now, calendar: calendar)[monday] ?? 0
         week = current
         nextWeek = AccueilRules.nextWeek(facts: facts, now: now, calendar: calendar)
+        contractReached = AccueilRules.contractReached(current, lastEnd: confirmed.last(where: { $0.activity == .work && $0.end != nil })?.end,
+                                                       now: now, calendar: calendar)
         monthSeconds = StatsAggregator.aggregate(period: .month, reference: now, inputs: confirmed, base: facts.base,
                                                  now: now, calendar: calendar).workSeconds
         nextWork = slots.first(where: { $0.activity == .work && $0.start > now })
@@ -80,9 +86,14 @@ struct AccueilData {
             monthNetCents = ArgentMonthlyPay.estimate(job: job, config: config, base: facts.base, interval: FactPeriods.month(now, calendar: calendar),
                                                       now: now, calendar: calendar).netCents
             liveNetCents = ArgentLive.gain(job: job, config: config, base: facts.base, now: now, calendar: calendar)?.netCents
+            todayNetCents = work.seconds == 0 ? nil
+                : ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: facts.base,
+                                         interval: FactPeriods.day(now, calendar: calendar), periodicPremiums: false,
+                                         now: now, calendar: calendar).netCents
         } else {
             monthNetCents = nil
             liveNetCents = nil
+            todayNetCents = nil
         }
 
         let hasClasses: Bool = !classes.isEmpty || facts.places.contains(where: { $0.type == .cours })
