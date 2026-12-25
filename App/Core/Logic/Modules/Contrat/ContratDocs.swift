@@ -271,8 +271,13 @@ enum ContratDocs {
         for offset in -4 ... -1 {
             weekly.append(facts.minutes(in: FactPeriods.week(now, calendar: calendar, offset: offset), activity: .work, now: now, calendar: calendar))
         }
-        let average: Int = weekly.reduce(0, +) / 4
-        if average > 0 { lines.append("Sur les 4 dernières semaines : \(DonneesText.glued(Formatting.duration(minutes: average))) par semaine en moyenne.") }
+        // Une semaine vide (avant l'app, congé) n'est pas une semaine à 0 h.
+        weekly = weekly.filter { $0 > 0 }
+        if !weekly.isEmpty {
+            let average: String = DonneesText.glued(Formatting.duration(minutes: weekly.reduce(0, +) / weekly.count))
+            let span: String = weekly.count == 1 ? "\(average) la dernière semaine notée." : "Sur les \(weekly.count) dernières semaines notées : \(average) par semaine en moyenne."
+            lines.append(span)
+        }
         switch model {
         case .hire: break
         case .raise:
@@ -280,9 +285,9 @@ enum ContratDocs {
                 lines.append("Taux actuel : \(decimal(rate))\u{00A0}€ brut de l'heure, \(smicText(rate)) (\(decimal(ContratLaw.smicHourlyGross))\u{00A0}€).")
             }
         case .hours:
-            if let c = contract, c.weeklyHours > 0 {
+            if let c = contract, c.weeklyHours > 0, !weekly.isEmpty {
                 let over: Int = weekly.filter { Double($0) > c.weeklyHours * 60 }.count
-                lines.append("Quota du contrat : \(Formatting.duration(minutes: Int(c.weeklyHours * 60))). Dépassé \(DonneesText.plural(over, "semaine", "semaines")) sur 4.")
+                lines.append("Quota du contrat : \(Formatting.duration(minutes: Int(c.weeklyHours * 60))). Dépassé \(DonneesText.plural(over, "semaine", "semaines")) sur \(weekly.count).")
             }
             lines.append("Un changement d'heures passe par un accord des deux côtés, à vérifier dans ton contrat.")
         case .trial:

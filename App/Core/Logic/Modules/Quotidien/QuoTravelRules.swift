@@ -114,6 +114,13 @@ enum QuoDelayRules {
         })
     }
 
+    /// Tu y es déjà : la session en cours du créneau. Plus rien à prévoir, l'heure d'arrivée est connue.
+    static func arrived(facts: AppFacts, now: Date) -> Date? {
+        guard let running = facts.running, let shift = shift(facts: facts, now: now),
+              running.activity == shift.activity, running.start > shift.start.addingTimeInterval(-2 * 3600) else { return nil }
+        return running.start
+    }
+
     /// Ton trajet habituel vers le lieu du créneau, arrondi aux cinq minutes du dessus. nil si l'app ne t'y a jamais vu aller.
     static func usualMinutes(facts: AppFacts, now: Date) -> Int? {
         guard let place = shift(facts: facts, now: now)?.placeID,

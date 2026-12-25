@@ -229,6 +229,17 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoDelayRules.usualMinutes(facts: facts, now: nov16(17, 50)), 25)
     }
 
+    /// Déjà sur place : l'heure d'arrivée est connue, plus rien à prévoir.
+    func testDelayKnowsYouAreAlreadyThere() {
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(18, 0), end: nov16(21, 0), placeID: taf.id)]
+        XCTAssertNil(QuoDelayRules.arrived(facts: facts, now: nov16(18, 30)))
+        facts.sessions = [SessionFact(activity: .work, start: nov16(18, 12), end: nil, placeID: taf.id)]
+        XCTAssertEqual(QuoDelayRules.arrived(facts: facts, now: nov16(18, 30)), nov16(18, 12))
+        facts.sessions = [SessionFact(activity: .education, start: nov16(16, 30), end: nil)]
+        XCTAssertNil(QuoDelayRules.arrived(facts: facts, now: nov16(17, 30)), "En cours, pas encore au taf")
+    }
+
     func testDelayChoicesAndHowLate() {
         XCTAssertEqual(QuoDelayRules.choices(usual: nil), [5, 10, 15, 20, 30, 45, 60])
         XCTAssertEqual(QuoDelayRules.choices(usual: 25), [5, 10, 15, 20, 25, 30, 45, 60])

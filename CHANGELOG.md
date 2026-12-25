@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 25 décembre
+- Retards : déjà arrivé, l'app affiche ton heure d'arrivée au lieu de demander dans combien de temps tu arrives.
+- Entretien : la moyenne par semaine ne compte plus les semaines d'avant l'app.
 - Rejouer ma journée : un vrai film. Tes lieux sur un plan, un point qui refait ton trajet, le jour qui tombe, et le jour d'avant d'un glissement.
 - Trophées : 13 pin's émaillés gagnés avec tes vraies heures confirmées. Heures de taf, arrivées à l'heure, contrat rempli, fins après 21 h, dimanches, week-ends sans taf… Le bord change de métal à chaque palier, du bronze à l'opale. Touche-en un : il penche sous ton doigt et se retourne, la date est gravée au dos. Chacun se partage en image. Dans Outils, et en bas des stats du mois.
 - Épargne : chaque objectif a son bocal. Touche « + 20 € » et les pièces tombent dedans, le couvercle se pose quand tu y es, « Annuler » reprend le dernier montant. Tape le verre pour voir.

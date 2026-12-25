@@ -360,7 +360,16 @@ private struct DelayLogContent: View {
 
     private var arrivalMinutes: Int? { return hasChosen ? chosenMinutes : QuoDelayRules.usualMinutes(facts: facts, now: Date()) }
 
+    private var arrived: Date? { return QuoDelayRules.arrived(facts: facts, now: Date()) }
+
+    /// Arrivé à temps : rien à noter, personne à prévenir.
+    private var isOnTime: Bool {
+        guard let here = arrived, let start = QuoDelayRules.shift(facts: facts, now: Date())?.start else { return false }
+        return here.timeIntervalSince(start) < 60
+    }
+
     private var arrival: Date? {
+        if let here = arrived { return here }
         return arrivalMinutes.map { Date().addingTimeInterval(Double($0) * 60) }
     }
 
@@ -384,10 +393,15 @@ private struct DelayLogContent: View {
                 ToolHeadline(shift.map { headline($0) } ?? "En retard ?")
             }
         } content: {
-            formCard
+            if !isOnTime { formCard }
             if !delays.isEmpty { historySection }
         } bar: {
-            if let manager = manager {
+            if isOnTime {
+                EmptyView()
+            } else if arrived != nil {
+                noteButton
+                    .buttonStyle(.pltPrimary)
+            } else if let manager = manager {
                 Button("Prévenir \(manager.name)") { warn(manager) }
                     .buttonStyle(.pltPrimary)
                 noteButton
@@ -417,12 +431,14 @@ private struct DelayLogContent: View {
 
     private var formCard: some View {
         PLTCard {
-            Text("J'arrive dans").font(.headline)
-            DOFlowLayout {
-                ForEach(QuoDelayRules.choices(usual: QuoDelayRules.usualMinutes(facts: facts, now: Date())), id: \.self) { (minutes: Int) in
-                    DOPill(title: DonneesText.glued(Formatting.duration(minutes: minutes)), isOn: arrivalMinutes == minutes) {
-                        chosenMinutes = arrivalMinutes == minutes ? nil : minutes
-                        hasChosen = true
+            if arrived == nil {
+                Text("J'arrive dans").font(.headline)
+                DOFlowLayout {
+                    ForEach(QuoDelayRules.choices(usual: QuoDelayRules.usualMinutes(facts: facts, now: Date())), id: \.self) { (minutes: Int) in
+                        DOPill(title: DonneesText.glued(Formatting.duration(minutes: minutes)), isOn: arrivalMinutes == minutes) {
+                            chosenMinutes = arrivalMinutes == minutes ? nil : minutes
+                            hasChosen = true
+                        }
                     }
                 }
             }
@@ -476,7 +492,7 @@ private struct DelayLogContent: View {
         let cal: Calendar = Calendar.current
         var parts: [String] = [delay.cause.isEmpty ? "Cause non précisée" : delay.cause]
         if let s = delay.shiftStart { parts.append("prévu à \(Formatting.clock(s, calendar: cal))") }
-        if let a = delay.expectedArrival { parts.append("arrivée estimée \(Formatting.clock(a, calendar: cal))") }
+        if let a = delay.expectedArrival { parts.append("arrivée \(Formatting.clock(a, calendar: cal))") }
         return parts.joined(separator: ", ")
     }
 

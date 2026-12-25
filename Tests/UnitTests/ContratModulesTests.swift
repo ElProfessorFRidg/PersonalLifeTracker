@@ -180,6 +180,24 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(Set(ContratDocs.hireQuestions.map { $0.id }).count, ContratDocs.hireQuestions.count)
     }
 
+    /// Une semaine d'avant l'app ne fait pas baisser la moyenne.
+    func testInterviewAverageSkipsEmptyWeeks() {
+        var facts: AppFacts = AppFacts()
+        let now: Date = makeDate(TestCalendar.utc, 2026, 11, 20, 12, 0)
+        func week(_ back: Int, hours: Double) -> SessionFact {
+            let start: Date = makeDate(TestCalendar.utc, 2026, 11, 18, 8, 0).addingTimeInterval(Double(-back) * 7 * 86_400)
+            return SessionFact(start: start, end: start.addingTimeInterval(hours * 3600))
+        }
+        func line() -> String? {
+            return ContratDocs.interviewFacts(model: .raise, facts: facts, now: now, calendar: TestCalendar.utc).first?.replacingOccurrences(of: "\u{00A0}", with: " ")
+        }
+        XCTAssertNil(line())
+        facts.sessions = [week(1, hours: 6)]
+        XCTAssertEqual(line(), "6 h la dernière semaine notée.")
+        facts.sessions = [week(2, hours: 4), week(1, hours: 6)]
+        XCTAssertEqual(line(), "Sur les 2 dernières semaines notées : 5 h par semaine en moyenne.")
+    }
+
     func testInterviewSaysWhenTheRateIsUnderTheMinimum() {
         func line(_ rate: Double) -> String {
             var facts: AppFacts = AppFacts()
