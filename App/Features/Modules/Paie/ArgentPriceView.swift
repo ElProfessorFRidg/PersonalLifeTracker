@@ -150,6 +150,7 @@ private struct PriceSliceRow: View {
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
+    @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let time: String
     let amount: String
@@ -161,11 +162,13 @@ private struct PriceSliceRow: View {
     private var isStill: Bool { return reducesMotion || reducesAnimations }
 
     var body: some View {
+        let isLarge: Bool = typeSize.isAccessibilitySize
+        let line: AnyLayout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
+            line {
                 Text(title).font(.subheadline.weight(.medium)).foregroundStyle(palette.textPrimary)
                 Text(time).font(.subheadline.monospacedDigit()).foregroundStyle(palette.textSecondary)
-                Spacer(minLength: Theme.Spacing.s)
+                if !isLarge { Spacer(minLength: Theme.Spacing.s) }
                 Text(amount).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(palette.textPrimary)
             }
             Capsule().fill(palette.fill)
