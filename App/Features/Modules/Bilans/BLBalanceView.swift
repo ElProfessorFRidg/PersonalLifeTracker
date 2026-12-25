@@ -25,8 +25,8 @@ struct BLBalanceView: View {
 
     private var options: some View {
         PLTCard {
-            PLTStepperRow("Coucher", valueText: "\(sleepFrom) h", value: $sleepFrom, in: 0...23)
-            PLTStepperRow("Lever", valueText: "\(sleepTo) h", value: $sleepTo, in: 0...23)
+            PLTStepperRow("Coucher", valueText: "\(sleepFrom) h", value: $sleepFrom, in: 0...23, wraps: true)
+            PLTStepperRow("Lever", valueText: "\(sleepTo) h", value: $sleepTo, in: 0...23, wraps: true)
         }
     }
 

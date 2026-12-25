@@ -176,6 +176,65 @@ struct PLTDateRow: View {
     }
 }
 
+/// Un jour du mois en un toucher, comme sur un calendrier. 0 : le dernier jour, quel que soit le mois.
+struct PLTMonthDayGrid: View {
+    @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var spot
+    let title: String
+    @Binding var day: Int
+
+    init(_ title: String, day: Binding<Int>) {
+        self.title = title
+        _day = day
+    }
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.xs) {
+            ForEach(0..<4, id: \.self) { (row: Int) in
+                HStack(spacing: Theme.Spacing.xs) {
+                    ForEach(1...7, id: \.self) { (column: Int) in cell(row * 7 + column, "\(row * 7 + column)") }
+                }
+            }
+            // 29, 30, 31, puis la place de quatre jours pour le dernier.
+            GeometryReader { (box: GeometryProxy) in
+                let width: CGFloat = (box.size.width - 6 * Theme.Spacing.xs) / 7
+                HStack(spacing: Theme.Spacing.xs) {
+                    ForEach(29...31, id: \.self) { (value: Int) in cell(value, "\(value)").frame(width: max(0, width)) }
+                    cell(0, "Dernier jour")
+                }
+            }
+            .frame(height: 44)
+        }
+        .sensoryFeedback(.selection, trigger: day)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+
+    private func cell(_ value: Int, _ text: String) -> some View {
+        let isOn: Bool = day == value
+        return Button {
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { day = value }
+        } label: {
+            Text(text)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(isOn ? palette.accentOn : palette.textPrimary)
+                .padding(.horizontal, 2)
+                .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+                .background {
+                    let shape: RoundedRectangle = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    shape.fill(palette.fill)
+                    if isOn { shape.fill(palette.accent).matchedGeometryEffect(id: "spot", in: spot) }
+                }
+        }
+        .buttonStyle(.pltTap)
+        .accessibilityLabel(value == 0 ? text : "Le \(value)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// Enregistrer un formulaire qui reste à l'écran : grisé tant que rien n'a changé, puis « Enregistré ».
 struct PLTSaveButton: View {
     let isChanged: Bool

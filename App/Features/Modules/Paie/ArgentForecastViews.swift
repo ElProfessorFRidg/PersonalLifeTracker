@@ -143,7 +143,7 @@ private struct ArgentPremiumBody: View {
             ArgentNote("Estimation selon " + ConventionPackName.spoken(ctx.config.packName) + ", hors Alsace-Moselle. À vérifier.")
         }, settings: {
             PLTCard {
-                PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23)
+                PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23, wraps: true)
                 PLTStepperRow("Durée", valueText: "\(hours) h", value: $hours, in: 1...12)
             }
         })

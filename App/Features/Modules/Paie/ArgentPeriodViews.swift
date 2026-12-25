@@ -53,14 +53,6 @@ private struct ArgentPayPeriodBody: View {
         }
     }
 
-    private var lastDayBinding: Binding<Bool> {
-        return Binding<Bool>(get: { closingDay == 0 }, set: { (on: Bool) in setClosingDay(on ? 0 : 25) })
-    }
-
-    private var dayBinding: Binding<Int> {
-        return Binding<Int>(get: { closingDay == 0 ? 25 : closingDay }, set: { (day: Int) in setClosingDay(day) })
-    }
-
     private var reminderBinding: Binding<Bool> {
         return Binding<Bool>(get: { data.reminder }, set: { (on: Bool) in
             data.reminder = on
@@ -70,11 +62,8 @@ private struct ArgentPayPeriodBody: View {
 
     private var settingsCard: some View {
         PLTCard {
-            Toggle("Clôture le dernier jour du mois", isOn: lastDayBinding)
-                .frame(minHeight: 44)
-            if closingDay != 0 {
-                PLTStepperRow("Jour de clôture", valueText: "Le \(closingDay) du mois", value: dayBinding, in: 1...31)
-            }
+            Text("Jour de clôture").font(.subheadline)
+            PLTMonthDayGrid("Jour de clôture", day: Binding<Int>(get: { closingDay }, set: { (day: Int) in setClosingDay(day) }))
             ReminderToggle("Me rappeler 3 jours avant", isOn: reminderBinding, onGranted: { save() })
         }
     }
@@ -137,8 +126,7 @@ private struct ArgentPayDateBody: View {
                 ReponseHero(label: "Quel jour es-tu payé ?", value: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)")
             }, content: {
                 PLTCard {
-                    PLTStepperRow("Jour du virement", valueText: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)",
-                                  value: $draft.day, in: 0...31, wraps: true)
+                    PLTMonthDayGrid("Jour du virement", day: $draft.day)
                     Picker("Mois du virement", selection: $draft.monthOffset) {
                         Text("Le mois travaillé").tag(0)
                         Text("Le mois suivant").tag(1)
@@ -226,8 +214,8 @@ private struct ArgentPayDateBody: View {
 
     private func settingsCard(_ rule: ArgentPayDayRule) -> some View {
         PLTCard {
-            PLTStepperRow("Jour du virement", valueText: rule.day == 0 ? "Dernier du mois" : "Le \(rule.day)",
-                          value: binding(\.day, rule), in: 0...31, wraps: true)
+            Text("Jour du virement").font(.subheadline)
+            PLTMonthDayGrid("Jour du virement", day: binding(\.day, rule))
             Picker("Mois du virement", selection: binding(\.monthOffset, rule)) {
                 Text("Le mois travaillé").tag(0)
                 Text("Le mois suivant").tag(1)

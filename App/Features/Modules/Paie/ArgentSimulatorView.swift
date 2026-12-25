@@ -100,7 +100,7 @@ private struct ArgentSimulatorBody: View {
                     Text(ArgentSimulatorBody.dayNames[i]).tag(i)
                 }
             }
-            PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23)
+            PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23, wraps: true)
             PLTStepperRow("Durée", valueText: "\(hours) h", value: $hours, in: 1...12)
             Button("Ajouter ce créneau") {
                 slots.append(ArgentSimSlot(weekday: weekday, startHour: startHour, hours: hours))

@@ -11,10 +11,7 @@ struct BLSearchView: View {
 
     var body: some View {
         PLTScreen(title: "Recherche") {
-            PLTTextField("Lieu, jour, note, employeur, outil", text: $query)
-                .textFieldStyle(.plt)
-                .autocorrectionDisabled()
-                .frame(minHeight: 44)
+            ToolSearchField(placeholder: "Lieu, jour, note, employeur, outil", query: $query)
                 .onSubmit { remember() }
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 recents
