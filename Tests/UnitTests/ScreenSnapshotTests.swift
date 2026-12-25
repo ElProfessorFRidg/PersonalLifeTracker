@@ -589,6 +589,35 @@ final class ScreenSnapshotTests: XCTestCase {
         for r in large { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
     }
 
+    /// Le haut de l'Accueil avec des phrases tirées des horaires : un samedi, un dimanche, la plus longue, puis en très grand texte.
+    func test29Lexique() throws {
+        let calendar: Calendar = TestCalendar.utc
+        let facts: AppFacts = RetroSample.facts(calendar)
+        func input(_ month: Int, _ day: Int, _ hour: Int) -> MotsInput {
+            let now: Date = makeDate(calendar, 2026, month, day, hour, 0)
+            var known: AppFacts = facts
+            known.sessions = facts.sessions.filter { ($0.end ?? $0.start) <= now }
+            return MotsInput(now: now, calendar: calendar, lexique: Lexique.lines(facts: known, now: now, calendar: calendar))
+        }
+        // Un samedi et un dimanche dont le numéro n'est pas un multiple de 3 : l'habitude ouvre.
+        let days: [MotsInput] = [input(10, 24, 10), input(10, 25, 9)]
+        for i in days { XCTAssertEqual(AccueilMots.phrase(i), i.lexique.first) }
+        var long: MotsInput = days[0]
+        long.lexique = [Lexique.filled("Avant 8 h 30, t'es déjà en cours {p} % du temps. La grasse mat attendra.", ["p": "100"])]
+        let shots: [ShotResult] = shoot("29-lexique", height: 620, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(alignment: .leading, spacing: 40) {
+                AccueilBonjour(input: days[0]) { EmptyView() }
+                AccueilBonjour(input: days[1]) { EmptyView() }
+                AccueilBonjour(input: long) { EmptyView() }
+            }.padding())
+        }
+        assertRendered(shots)
+        let large: [ShotResult] = shoot("29-lexique-grand-texte", height: 844, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(AccueilBonjour(input: long) { EmptyView() }.padding().environment(\.dynamicTypeSize, .accessibility3))
+        }
+        assertRendered(large)
+    }
+
     private static let tightScreens: [String] = ["accueil", "planning", "lieux", "stats", "outils", "recherche", "paie", "contrat", "emploi", "sessions", "reglages"]
 
     private func tightScreen(_ name: String) -> AnyView {
