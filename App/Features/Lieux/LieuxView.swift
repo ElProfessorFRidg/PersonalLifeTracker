@@ -8,6 +8,7 @@ struct LieuxView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -195,18 +196,24 @@ struct LieuxView: View {
         }
     }
 
+    /// En très grand texte, le mot se couperait à côté du titre : le même « + » rond que les autres onglets.
+    @ViewBuilder
     private var addButton: some View {
-        Button(action: { showsAdd = true }) {
-            Label("Ajouter", systemImage: "plus")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(palette.accent)
-                .lineLimit(1)
-                .padding(.horizontal, Theme.Spacing.m)
-                .frame(minHeight: 44)
-                .background(palette.accentSoft, in: Capsule())
+        if typeSize.isAccessibilitySize {
+            PLTIconButton(systemName: "plus", label: "Ajouter un lieu") { showsAdd = true }
+        } else {
+            Button(action: { showsAdd = true }) {
+                Label("Ajouter", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.accent)
+                    .lineLimit(1)
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .frame(minHeight: 44)
+                    .background(palette.accentSoft, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ajouter un lieu")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Ajouter un lieu")
     }
 
     @ViewBuilder

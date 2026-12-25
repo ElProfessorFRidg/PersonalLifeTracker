@@ -639,7 +639,7 @@ final class ScreenSnapshotTests: XCTestCase {
     /// Texte très agrandi dans les réglages d'iOS : rien ne doit se couper ni se chevaucher.
     func test30GrandTexte() {
         for name in ScreenSnapshotTests.tightScreens {
-            let results: [ShotResult] = shoot("30-grand-texte-\(name)", height: 1900, themes: [ShotTheme.light], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            let results: [ShotResult] = shoot("30-grand-texte-\(name)", height: 3800, themes: [ShotTheme.light], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
                 return AnyView(self.tightScreen(name).environment(\.dynamicTypeSize, .accessibility2))
             }
             XCTAssertEqual(results.count, 1)
@@ -658,7 +658,7 @@ final class ScreenSnapshotTests: XCTestCase {
         }
     }
 
-    /// Un écran par fonction livrée : chacun doit se construire et montrer quelque chose.
+    /// Un écran par fonction livrée : chacun doit se construire et montrer quelque chose. Puis le même en très grand texte (`mg-`).
     func test22ChaqueFonction() {
         for group in ModuleScreens.groups {
             for id in group.ids {
@@ -668,6 +668,10 @@ final class ScreenSnapshotTests: XCTestCase {
                 }
                 assertRendered(results)
                 for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+                let large: [ShotResult] = shoot("mg-\(id)", height: 2400, themes: [ShotTheme.light], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                    return AnyView(ModuleScreenHost(moduleID: id).environment(\.dynamicTypeSize, .accessibility2))
+                }
+                assertRendered(large)
             }
         }
     }

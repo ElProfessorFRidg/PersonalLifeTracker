@@ -10,7 +10,7 @@
 - Revenir en arrière : glisse vers la droite depuis n'importe où, même une ligne, l'écran suit ton doigt.
 - Demande de dernière minute et échanges : tes heures habituelles et tes prochains créneaux remplissent ce qui manque.
 - Temps annexes s'ouvre sur les minutes faites après l'heure prévue, et « J'arrive dans » sur ton trajet habituel.
-- Notifications : le grand chiffre compte ce que tu as activé, même quand l'iPhone les bloque. Plannings proposés : la date tient sur une ligne, avec les heures dessous et la durée à droite. Une estimation sans convention dit « selon le Code du travail ». En très grand texte, un titre de ligne ne se coupe plus en deux.
+- Notifications : le grand chiffre compte ce que tu as activé, même quand l'iPhone les bloque. Plannings proposés : la date tient sur une ligne, avec les heures dessous et la durée à droite. Une estimation sans convention dit « selon le Code du travail ». En très grand texte, un titre de ligne ne se coupe plus en deux, et le bouton pour ajouter un lieu devient un « + ».
 - Widgets : une ligne touchée dans l'aperçu ouvre sa fonction.
 - Dans les listes, un titre comme « Vendredi 25 décembre » tient sur une ligne.
 - Fériés de l'année : « Faire le pont » ouvre le congé, déjà rempli au bon jour.
