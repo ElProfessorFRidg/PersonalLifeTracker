@@ -13,7 +13,7 @@ struct WidgetExamFace: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(palette.textSecondary)
                 .lineLimit(1)
-            Text(title)
+            Text(WidgetExamFace.title(WidgetSnapshot.Exam.left(days) ?? 0))
                 .font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
@@ -33,8 +33,7 @@ struct WidgetExamFace: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var title: String {
-        guard let left = WidgetSnapshot.Exam.left(days) else { return "" }
+    static func title(_ left: Int) -> String {
         if left == 0 { return "Aujourd'hui" }
         return left == 1 ? "Demain" : "\(left)\u{00A0}jours"
     }

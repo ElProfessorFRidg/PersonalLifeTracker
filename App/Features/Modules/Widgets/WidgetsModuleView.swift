@@ -8,6 +8,7 @@ struct WidgetsModuleView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(ModuleStore.self) private var modules
+    @Environment(AppSettings.self) private var settings
     @AppStorage(LiveActivitySettings.enabledKey) private var liveActivityOn: Bool = true
     @AppStorage(LiveActivitySettings.showPlaceKey) private var showPlace: Bool = true
     @State private var isAuthorized: Bool = false
@@ -153,7 +154,7 @@ struct WidgetsModuleView: View {
                 .map { WidgetSnapshotBuilder.pick($0, symbol: ModuleIcons.symbol(for: $0.moduleID)) }
             let slot: WidgetSnapshot.Slot? = WidgetSnapshotBuilder.upcoming(facts.shifts, now: now).first
             VStack(alignment: .leading, spacing: 12) {
-                PLTSectionHeader(title: "Widget « Pour toi »")
+                PLTSectionHeader(title: "Aperçu")
                 WidgetPicksFace(picks: picks, quiet: WidgetTexts.next(slot, now: now, calendar: calendar), size: .medium)
                     .padding(Theme.Spacing.m)
                     .frame(maxWidth: 364)
@@ -168,8 +169,53 @@ struct WidgetsModuleView: View {
                         return .handled
                     })
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                HStack(spacing: Theme.Spacing.m) {
+                    tile("savings", tone: .work, empty: "Bocal d'épargne", face: jar.map { WidgetJarFace(jar: $0) })
+                    tile("exam_mode", tone: .study, empty: "Examens", face: exam(facts, now: now, calendar: calendar).map {
+                        WidgetExamFace(name: $0.name, days: $0.days(at: now, calendar: calendar))
+                    })
+                }
+                .frame(maxWidth: 364)
+                .frame(maxWidth: .infinity)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }
+    }
+
+    private var jar: WidgetSnapshot.Jar? {
+        return modules.isActive("savings") ? WidgetSnapshotBuilder.jar(ArgentSavingsData.load().goals, symbol: settings.currency.symbol) : nil
+    }
+
+    private func exam(_ facts: AppFacts, now: Date, calendar: Calendar) -> WidgetSnapshot.Exam? {
+        if !modules.isActive("exam_mode") { return nil }
+        return WidgetSnapshotBuilder.exam(ExamModeStore().period(), facts: facts, school: EcoleSnapshotLoader.load(), now: now, calendar: calendar)
+    }
+
+    /// Un petit widget. Sans rien à montrer, son nom et un plus : un toucher ouvre la fonction qui le remplit.
+    private func tile<Face: View>(_ moduleID: String, tone: PLTTone, empty: String, face: Face?) -> some View {
+        Button { openedTool = moduleID } label: {
+            Group {
+                if let face = face {
+                    face
+                } else {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(Theme.dark.textSecondary)
+                        Text(empty)
+                            .font(.system(.headline, design: .rounded))
+                            .foregroundStyle(Theme.dark.textPrimary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
+            }
+            .padding(Theme.Spacing.m)
+            .frame(maxWidth: .infinity)
+            .frame(height: 158)
+            .background(LinearGradient(colors: [top(tone), Theme.dark.background], startPoint: .top, endPoint: .bottom),
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
+        }
+        .buttonStyle(.pltTap)
     }
 
     private func top(_ tone: PLTTone) -> Color {
