@@ -82,7 +82,7 @@ enum ModuleKeywords {
         "ask_assistant": "question combien chat",
         "glossary": "definition smic brut net lexique",
         "share_summary": "envoyer export message excel mail email partager patron",
-        "recaps": "mois annee statistiques graphique stats bilan record moyenne",
+        "recaps": "mois annee semaine statistiques graphique stats bilan record moyenne recap wrapped retro bocal",
         "heatmap": "annee graphique statistiques stats record"
     ]
 
