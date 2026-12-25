@@ -479,7 +479,7 @@ struct StatusRow: View {
     var body: some View {
         if let action {
             Button(action: action) { line.contentShape(Rectangle()) }
-                .buttonStyle(.pltTap)
+                .buttonStyle(.pltRow)
                 .accessibilityHint("Réparer")
         } else {
             line
@@ -487,30 +487,35 @@ struct StatusRow: View {
     }
 
     private var line: some View {
-        HStack(spacing: Theme.Spacing.m) {
+        HStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(palette.textSecondary)
-                .frame(width: 32, height: 32)
-                .background(palette.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                .frame(width: 36, height: 36)
+                .background(palette.fill, in: Circle())
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.textPrimary)
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                HStack(spacing: Theme.Spacing.s) {
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer(minLength: Theme.Spacing.xs)
+                    if !typeSize.isAccessibilitySize {
+                        StatusPill(symbol: statusSymbol, text: statusText, level: level)
+                            .layoutPriority(1)
+                    }
+                }
+                // Sous le titre et la pastille, sur toute la largeur : à côté, elle tenait en trois mots par ligne.
                 if let subtitle = subtitle {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.subheadline)
+                        .multilineTextAlignment(.leading)
                         .foregroundStyle(palette.textSecondary)
                 }
                 // En très grand texte, la pastille passe sous le titre.
                 if typeSize.isAccessibilitySize {
                     StatusPill(symbol: statusSymbol, text: statusText, level: level)
                 }
-            }
-            Spacer(minLength: Theme.Spacing.xs)
-            if !typeSize.isAccessibilitySize {
-                StatusPill(symbol: statusSymbol, text: statusText, level: level)
             }
             if action != nil {
                 Image(systemName: "chevron.right")
@@ -521,7 +526,7 @@ struct StatusRow: View {
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.s)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .overlay(alignment: .bottom) {
             if showsSeparator {
                 Rectangle()

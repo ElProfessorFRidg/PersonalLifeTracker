@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Une surprise, par-dessus toute l'app : les heures de ta semaine tombent, s'empilent en bas, puis filent sous l'écran.
+/// Une surprise, par-dessus toute l'app : les heures de ta semaine tombent en objets du mois, s'empilent en bas, puis filent sous l'écran.
 /// Rien n'est lu ni dessiné tant qu'elle ne tombe pas.
 struct AccueilPluie: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -28,7 +28,6 @@ private struct PluieView: View {
     let facts: AppFacts
     let onEnd: () -> Void
 
-    @Environment(\.palette) private var palette
     @State private var show: PluieShow?
 
     var body: some View {
@@ -37,7 +36,10 @@ private struct PluieView: View {
                 TimelineView(.animation) { timeline in
                     Canvas { (context: inout GraphicsContext, size: CGSize) in
                         show.advance(to: timeline.date, size: size)
-                        for (i, body) in show.bodies.enumerated() { draw(body, show.activities[i], context) }
+                        let brush: RetroScreenBrush = RetroScreenBrush(context: context, font: .rounded)
+                        for (i, body) in show.bodies.enumerated() {
+                            RetroPaint.loose(RetroPiece.loose(body, activity: show.activities[i], rank: i), show.stage, with: brush)
+                        }
                     }
                 }
             }
@@ -49,33 +51,9 @@ private struct PluieView: View {
             let minutes: [(ActivityType, Int)] = [ActivityType.work, .education, .shopping].map { (a: ActivityType) -> (ActivityType, Int) in
                 (a, facts.minutes(in: week, activity: a, now: now, calendar: calendar))
             }
-            show = PluieShow(activities: PluieRules.pieces(minutes))
+            show = PluieShow(activities: PluieRules.pieces(minutes), theme: RetroTheme.of(.month, FactPeriods.month(now, calendar: calendar), calendar: calendar))
             try? await Task.sleep(for: .seconds(PluieShow.seconds))
             onEnd()
-        }
-    }
-
-    private func draw(_ body: RetroBody, _ activity: ActivityType, _ context: GraphicsContext) {
-        var piece: GraphicsContext = context
-        piece.translateBy(x: body.position.x, y: body.position.y)
-        piece.rotate(by: .radians(body.angle))
-        let r: Double = body.size
-        let shape: Path
-        switch body.shape {
-        case .disc: shape = Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2))
-        case .square: shape = Path(roundedRect: CGRect(x: -r, y: -r, width: r * 2, height: r * 2), cornerRadius: r * 0.3)
-        case .triangle:
-            shape = Path { (p: inout Path) in
-                p.addLines(body.shape.corners.map { CGPoint(x: $0.x * r, y: $0.y * r) })
-                p.closeSubpath()
-            }
-        }
-        let color: Color = activity.tone.chart(palette)
-        piece.fill(shape, with: .color(color))
-        // Arrondit les pointes du triangle.
-        piece.stroke(shape, with: .color(color), style: StrokeStyle(lineWidth: r * 0.2, lineJoin: .round))
-        for side in [-1.0, 1.0] {
-            piece.fill(Path(ellipseIn: CGRect(x: side * r * 0.3 - r * 0.13, y: -r * 0.12, width: r * 0.26, height: r * 0.34)), with: .color(palette.background))
         }
     }
 }
@@ -103,11 +81,16 @@ final class PluieShow {
     private static let floorOpens: Double = 5
 
     let activities: [ActivityType]
+    /// L'univers du mois : ce qui tombe en décembre n'est pas ce qui tombe en août.
+    let stage: RetroStage
     private var world: RetroWorld?
     private var start: Date?
     private var last: Date?
 
-    init(activities: [ActivityType]) { self.activities = activities }
+    init(activities: [ActivityType], theme: RetroTheme) {
+        self.activities = activities
+        stage = RetroStage(theme: theme)
+    }
 
     var bodies: [RetroBody] { return world?.bodies ?? [] }
 

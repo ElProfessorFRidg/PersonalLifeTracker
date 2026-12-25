@@ -9,6 +9,8 @@
 - Appui long sur l'icône : en plus de Démarrer et Importer, les deux fonctions les plus utiles sur le moment.
 - L'iPhone peut proposer une fonction aux heures où tu l'ouvres d'habitude.
 - Chaque écran porte le même nom que la ligne qui l'ouvre, et le même haut d'écran partout.
+- La pluie surprise prend les objets du mois : cadeaux et boules en décembre, citrouilles en octobre, glaces en juillet.
+- Diagnostic : l'explication d'un problème prend toute la largeur, sous son titre.
 - « Demande-moi » propose les questions du moment : la fin quand tu bosses, demain le soir, la paie en fin de mois, samedi le jeudi.
 - Chaque ligne et chaque carte réagit sous le doigt, les chiffres roulent quand ils changent. Heures du contrat atteintes : une petite fête, une fois par semaine.
 - Emploi du temps en vacances : le jour de la reprise. Barres des 7 prochains jours sans vide au-dessus. Les Favoris ne laissent plus de trou.

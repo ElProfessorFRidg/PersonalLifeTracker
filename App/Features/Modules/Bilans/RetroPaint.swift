@@ -139,6 +139,11 @@ enum RetroPaint {
         }
     }
 
+    /// Un objet du mois tout seul, hors d'une page.
+    static func loose<Brush: RetroBrush>(_ piece: RetroPiece, _ stage: RetroStage, with brush: Brush) {
+        dressed(piece, stage, stage.theme, r: piece.r, id: Double(piece.rank) + 0.5, alpha: 1, ink: 0, brush)
+    }
+
     /// L'objet du mois, posé à l'endroit.
     private static func dressed<Brush: RetroBrush>(_ p: RetroPiece, _ stage: RetroStage, _ theme: RetroTheme, r: Double, id: Double, alpha: Double, ink: UInt32, _ brush: Brush) {
         // Un poisson nage sur place, un ballon flotte.

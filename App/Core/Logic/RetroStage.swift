@@ -43,6 +43,11 @@ struct RetroPiece {
         goal = pose
         mood = pose.mood
     }
+
+    /// Une pièce hors de toute page : celles qui tombent en pluie par-dessus l'app.
+    static func loose(_ body: RetroBody, activity: ActivityType, rank: Int) -> RetroPiece {
+        return RetroPiece(RetroPose(activity: activity, x: body.position.x, y: body.position.y, r: body.size, angle: body.angle, mood: .happy), rank: rank)
+    }
 }
 
 /// Le spectacle : les pièces passent d'une page à l'autre, se rangent sur des ressorts ou tombent en tas. Pur, avancé image par image.
