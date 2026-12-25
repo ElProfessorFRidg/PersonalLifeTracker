@@ -146,7 +146,9 @@ private struct DayFilmDrawing: View, Animatable {
     private func star(_ context: inout GraphicsContext, size: CGSize, ink: FilmInk) {
         let isDay: Bool = hour >= 6.5 && hour < 20
         let share: Double = isDay ? (hour - 6.5) / 13.5 : (hour + 4).truncatingRemainder(dividingBy: 24) / 10.5
-        let center: CGPoint = CGPoint(x: size.width * (0.06 + 0.88 * min(1, share)), y: 22 - 8 * sin(.pi * min(1, share)))
+        let way: Double = min(1, share)
+        let lift: Double = 8 * sin(Double.pi * way)
+        let center: CGPoint = CGPoint(x: Double(size.width) * (0.06 + 0.88 * way), y: 22 - lift)
         context.fill(disc(center, 8), with: .color(Color(hex: isDay ? 0xFFDC5E : 0xE9EDFF)))
         if !isDay { context.fill(disc(CGPoint(x: center.x + 4, y: center.y - 3), 7), with: .color(ink.ground)) }
     }
