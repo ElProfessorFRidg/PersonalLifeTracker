@@ -178,6 +178,9 @@ struct AccueilFete: View {
         .accessibilityHidden(true)
         .task {
             if AccueilFete.hasPlayed || reducesMotion || reducesAnimations || Fete.of(now, calendar: calendar) == nil { return }
+            // L'écran d'abord, la fête ensuite : elle ne ralentit pas l'ouverture.
+            try? await Task.sleep(for: .seconds(1))
+            if Task.isCancelled || AccueilFete.hasPlayed { return }
             AccueilFete.hasPlayed = true
             start = Date()
             try? await Task.sleep(for: .seconds(AccueilFete.seconds))
