@@ -26,6 +26,11 @@ struct ExamPeriod: Equatable, Codable {
         self.endDay = endDay
         self.exams = exams
     }
+
+    /// La prochaine épreuve, ou le début de la période quand aucune n'est notée.
+    func next(after now: Date) -> Date? {
+        return exams.isEmpty ? startDay : exams.map { $0.start }.filter { $0 > now }.min()
+    }
 }
 
 /// Où en est-on par rapport à la période.

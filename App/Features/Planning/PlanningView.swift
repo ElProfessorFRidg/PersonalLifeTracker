@@ -192,8 +192,7 @@ private struct PlanningScreen: View {
 
     @ViewBuilder
     private var comingContent: some View {
-        PlanningNextCard(data: data, open: { (line: PlanningWeekLine) in open(line) },
-                         add: { route.sheet = .add(data.now, isPicked: false) })
+        nextCard
         ShiftPrepGroup(prep: prep, calendar: calendar)
         waitingCard(data.waiting, limit: 3)
         ForEach(comingWeeks) { (summary: PlanningWeekSummary) in
@@ -204,6 +203,18 @@ private struct PlanningScreen: View {
             }
         }
     }
+
+    private var nextCard: PlanningNextCard {
+        let ready: [PlanningCycleItem] = readyItems
+        return PlanningNextCard(data: data, open: { (line: PlanningWeekLine) in open(line) },
+                                add: { route.sheet = .add(data.now, isPicked: false) },
+                                ready: ready, fill: { PlanningActions.fill(ready, context: context, undo: undoCenter) })
+    }
+
+    private var nextWeek: Date { return PlanningRules.shiftWeek(data.currentWeek, by: 1, calendar: calendar) }
+
+    /// La semaine prochaine d'après le rythme habituel, quand plus rien n'est prévu.
+    private var readyItems: [PlanningCycleItem] { return data.headline == nil ? data.fill([nextWeek]) : [] }
 
     /// En plus ou en moins au total, sur les dernières semaines finies.
     @ViewBuilder
@@ -361,9 +372,13 @@ private struct PlanningScreen: View {
         let letter: String? = data.cycle?.letter(week, calendar: calendar)
         let weeks: [Date] = PlanningCycle.emptyWeeks(from: week, shifts: data.facts.shifts, now: data.now, calendar: calendar)
         let all: [PlanningCycleItem] = weeks.count > 1 ? data.fill(weeks) : []
-        PLTRow(symbol: "calendar.badge.plus", title: letter.map { "Remplir en semaine \($0)" } ?? "Remplir comme d'habitude",
-               value: PlanningText.hours(minutes(items)), showsSeparator: all.count > items.count) {
-            PlanningActions.fill(items, context: context, undo: undoCenter)
+        // Déjà proposé en grand en haut de l'écran.
+        let isOnTop: Bool = month == nil && week == nextWeek && data.headline == nil
+        if !isOnTop {
+            PLTRow(symbol: "calendar.badge.plus", title: letter.map { "Remplir en semaine \($0)" } ?? "Remplir comme d'habitude",
+                   value: PlanningText.hours(minutes(items)), showsSeparator: all.count > items.count) {
+                PlanningActions.fill(items, context: context, undo: undoCenter)
+            }
         }
         if all.count > items.count {
             PLTRow(symbol: "calendar", title: "Remplir \(weeks.count) semaines", value: PlanningText.hours(minutes(all)), showsSeparator: false) {

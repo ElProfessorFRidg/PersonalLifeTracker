@@ -24,7 +24,7 @@ final class PlanningWeekRulesTests: XCTestCase {
 
     func testShortTitle() {
         XCTAssertEqual(PlanningWeekRules.shortTitle(weekStart: makeDate(utc, 2027, 1, 4, 0, 0), calendar: utc), "4 au 10 janvier")
-        XCTAssertEqual(PlanningWeekRules.shortTitle(weekStart: makeDate(utc, 2026, 12, 28, 0, 0), calendar: utc), "28 décembre au 3 janvier")
+        XCTAssertEqual(PlanningWeekRules.shortTitle(weekStart: makeDate(utc, 2026, 12, 28, 0, 0), calendar: utc), "28 déc. au 3 janvier")
         XCTAssertEqual(PlanningWeekRules.shortTitle(weekStart: makeDate(utc, 2027, 3, 1, 0, 0), calendar: utc), "1er au 7 mars")
     }
 

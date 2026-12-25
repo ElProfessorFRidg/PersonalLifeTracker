@@ -32,30 +32,41 @@ struct PlanningCardHeader: View {
     }
 }
 
+extension PlanningHorizonData {
+    /// Le taf en cours, sinon le prochain, sinon le prochain cours.
+    var headline: PlanningWeekLine? {
+        let lines: [PlanningWeekLine] = weeks.flatMap { $0.lines }
+        return lines.first(where: { $0.state == .running && $0.activity == .work })
+            ?? PlanningHorizon.next(in: weeks, now: now)
+            ?? lines.first(where: { $0.activity == .education && $0.state == .plain && $0.start > now })
+    }
+}
+
 /// Le prochain taf, en très grand. En service : jusqu'à quand. Sans taf à venir : le prochain cours.
 struct PlanningNextCard: View {
     let data: PlanningHorizonData
     let open: (PlanningWeekLine) -> Void
     let add: () -> Void
+    /// Ce que la semaine prochaine peut recevoir d'un toucher.
+    var ready: [PlanningCycleItem] = []
+    var fill: () -> Void = {}
 
     private var calendar: Calendar { return PlanningSupport.calendar }
 
-    private var running: PlanningWeekLine? {
-        return data.weeks.lazy.flatMap { $0.lines }.first(where: { $0.state == .running && $0.activity == .work })
-    }
-
-    private var nextClass: PlanningWeekLine? {
-        return data.weeks.lazy.flatMap { $0.lines }.first(where: { $0.activity == .education && $0.state == .plain && $0.start > data.now })
-    }
-
     var body: some View {
-        if let line = running ?? PlanningHorizon.next(in: data.weeks, now: data.now) ?? nextClass {
+        if let line = data.headline {
             Button(action: { open(line) }) { headline(line) }
             .buttonStyle(.plain)
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 PLTHeroFigure("Rien de prévu")
-                Button("Ajouter un créneau", action: add).buttonStyle(.pltPrimary)
+                if ready.isEmpty {
+                    Button("Ajouter un créneau", action: add).buttonStyle(.pltPrimary)
+                } else {
+                    let minutes: Int = ready.reduce(0) { $0 + Int($1.end.timeIntervalSince($1.start)) / 60 }
+                    Button("Remplir la semaine prochaine, \(PlanningText.hours(minutes))", action: fill).buttonStyle(.pltPrimary)
+                    Button("Ajouter un créneau", action: add).buttonStyle(.pltSecondary)
+                }
             }
         }
     }

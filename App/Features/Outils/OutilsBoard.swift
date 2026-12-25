@@ -104,7 +104,7 @@ final class OutilsCache {
         case "premium_planner":
             return OutilsValues.workedHoliday(facts: facts, now: now, calendar: calendar)
         case "exam_mode":
-            return OutilsValues.exam(ExamModeStore().period()?.start, now: now, calendar: calendar)
+            return OutilsValues.exam(ExamModeStore().period()?.next(after: now), now: now, calendar: calendar)
         case "data_trust":
             return OutilsValues.trust(facts: facts, now: now, calendar: calendar)
         default:

@@ -39,7 +39,7 @@ struct SmartStrip: View {
         let calendar: Calendar = Calendar.current
         let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
         let known: ExamPeriod? = ExamModeStore().period()
-        let context: SmartContext = SmartContext(active: active, exam: known?.start,
+        let context: SmartContext = SmartContext(active: active, exam: known?.next(after: now),
                                                  habits: ToolHabits.decode(UserDefaults.standard.string(forKey: ToolHabits.key) ?? ""),
                                                  hidden: Set(dismissed))
         let nudges: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active.subtracting(saidModules), now: now, calendar: calendar)

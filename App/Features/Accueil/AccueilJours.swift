@@ -90,7 +90,13 @@ struct AccueilDaysCard: View {
                 Capsule().fill(palette.fill).frame(height: 6)
             }
         }
-        .frame(height: CGFloat(Self.barHeight) + 18)
+        .frame(height: areaHeight)
+    }
+
+    /// Des petites journées ne laissent pas de vide au-dessus : la place suit la plus longue.
+    private var areaHeight: CGFloat {
+        let longest: Int = data.days.map { $0.workMinutes + $0.studyMinutes }.max() ?? 0
+        return CGFloat(max(36, Self.barHeight * min(1, Double(longest) / Self.fullDay) + 18))
     }
 
     private func bar(_ color: Color, height: Double) -> some View {

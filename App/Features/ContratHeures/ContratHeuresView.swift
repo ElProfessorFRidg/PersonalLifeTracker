@@ -444,7 +444,8 @@ private struct ContractHoursBody: View {
                         .foregroundStyle(palette.textSecondary)
                 }
             } else {
-                if finished.contains(where: { (w: WeekBalance) -> Bool in !w.isUntracked }) {
+                // Une seule semaine : la ligne dessous dit déjà tout.
+                if finished.filter({ (w: WeekBalance) -> Bool in !w.isUntracked }).count > 1 {
                     historyChart(finished, distribution: rep.distribution)
                 }
                 PLTListGroup {

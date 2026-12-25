@@ -166,6 +166,8 @@ struct PLTBarChart: View {
                     Capsule().fill(palette.fill).frame(height: 6)
                 }
             }
+            // Une ou deux barres ne deviennent pas des blocs.
+            .frame(maxWidth: 72)
             .frame(height: height)
             .opacity(isDimmed ? 0.45 : 1)
             if !item.label.isEmpty {

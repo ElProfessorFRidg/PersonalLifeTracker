@@ -444,9 +444,10 @@ struct StatsView: View {
                        subtitle: average(total: r.studySeconds, exact: r.studyExactSeconds, days: r.studyDayCount),
                        value: Formatting.duration(seconds: r.studySeconds), showsSeparator: period == .week || hasPace)
                 if period == .week {
-                    PLTRow(title: "Taf, face à la semaine d'avant", subtitle: offset == 0 ? "Au même moment" : nil,
+                    let gapNote: String = offset == 0 ? "Semaine d'avant, au même moment" : "Semaine d'avant"
+                    PLTRow(title: "Écart de taf", subtitle: gapNote,
                            value: StatsAggregator.signedDuration(seconds: r.workSeconds - before.workSeconds))
-                    PLTRow(title: "Cours, face à la semaine d'avant", subtitle: offset == 0 ? "Au même moment" : nil,
+                    PLTRow(title: "Écart de cours", subtitle: gapNote,
                            value: StatsAggregator.signedDuration(seconds: r.studySeconds - before.studySeconds), showsSeparator: false)
                 } else if hasPace {
                     paceRows(months[0], before: months[1], month: Formatting.formatter("LLLL", calendar: calendar).string(from: earlier))

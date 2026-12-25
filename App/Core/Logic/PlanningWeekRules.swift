@@ -94,7 +94,7 @@ enum PlanningWeekRules {
 
     // MARK: Titre
 
-    /// « 4 au 10 janvier », « 28 décembre au 3 janvier », « 1er au 7 mars ».
+    /// « 4 au 10 janvier », « 28 déc. au 3 janvier », « 1er au 7 mars ».
     static func shortTitle(weekStart: Date, calendar: Calendar) -> String {
         let last: Date = calendar.date(byAdding: .day, value: 6, to: weekStart) ?? weekStart
         let from: String = dayNumber(weekStart, calendar: calendar)
@@ -102,7 +102,8 @@ enum PlanningWeekRules {
         if calendar.component(.month, from: weekStart) == calendar.component(.month, from: last) {
             return "\(from) au \(to)"
         }
-        return "\(from) \(monthName(weekStart, calendar: calendar)) au \(to)"
+        // À cheval sur deux mois, le premier s'abrège : le titre tient sur la ligne.
+        return "\(from) \(Formatting.formatter("MMM", calendar: calendar).string(from: weekStart)) au \(to)"
     }
 
     private static func dayNumber(_ date: Date, calendar: Calendar) -> String {
