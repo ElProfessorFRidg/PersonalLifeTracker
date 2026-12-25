@@ -5,6 +5,7 @@ import SwiftData
 private struct CongesRoute: Identifiable {
     let id: UUID = UUID()
     let entry: LeaveEntry?
+    var idea: LeaveIdea? = nil
     let employerUID: UUID?
 }
 
@@ -38,7 +39,7 @@ struct CongesView: View {
             }
         }
         .sheet(item: $route) { (r: CongesRoute) in
-            CongesEditSheet(entry: r.entry, defaultDay: Date(), employerUID: r.employerUID)
+            CongesEditSheet(entry: r.entry, defaultDay: r.idea?.start ?? Date(), defaultEnd: r.idea?.end, employerUID: r.employerUID)
         }
         .sheet(isPresented: $showContract) {
             PremierContratSheet(employer: currentEmployer)
@@ -117,6 +118,9 @@ struct CongesView: View {
                           message: "Report possible ou non selon ton entreprise, à vérifier.")
             }
             tiles(balance)
+            LeaveIdeasSection(remaining: balance.remaining, unit: params.unit) { (idea: LeaveIdea) in
+                route = CongesRoute(entry: nil, idea: idea, employerUID: employer.uid)
+            }
             SmartStrip(spot: .leave)
             listSection(list: list)
             settingsGroup

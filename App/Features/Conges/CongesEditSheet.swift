@@ -20,12 +20,12 @@ struct CongesEditSheet: View {
     @State private var showDelete: Bool = false
     @State private var isClosed: Bool = false
 
-    init(entry: LeaveEntry?, defaultDay: Date, employerUID: UUID? = nil) {
+    init(entry: LeaveEntry?, defaultDay: Date, defaultEnd: Date? = nil, employerUID: UUID? = nil) {
         self.entryID = entry?.uid
         self.params = LeaveParameters.load(from: UserDefaults.standard)
         let day: Date = Calendar.current.startOfDay(for: defaultDay)
         _startDay = State(initialValue: entry?.startDay ?? day)
-        _endDay = State(initialValue: entry?.endDay ?? day)
+        _endDay = State(initialValue: entry?.endDay ?? defaultEnd.map { Calendar.current.startOfDay(for: $0) } ?? day)
         _kind = State(initialValue: LeaveKindChoice.from(raw: entry?.kindRaw ?? "paid"))
         _note = State(initialValue: entry?.note ?? "")
         _employerUID = State(initialValue: entry?.employerUID ?? employerUID)
