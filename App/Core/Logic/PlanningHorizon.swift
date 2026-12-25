@@ -80,7 +80,16 @@ enum PlanningHorizon {
                       skipped: Set<String>, ignoredConflicts: Set<String>, now: Date, calendar: Calendar) -> [PlanningWeekSummary] {
         let workPlaces: [PlaceFact] = facts.places.filter { $0.type == .taf }
         let onlyWorkPlace: UUID? = workPlaces.count == 1 ? workPlaces[0].id : nil
-        return (0..<max(0, count)).map { (index: Int) -> PlanningWeekSummary in
+        let total: Int = max(0, count)
+        // Un an et demi de planning : chaque semaine ne relit que ce qui la touche, pas toute la base.
+        let shifts: [[ShiftFact]] = shared(facts.shifts, from: first, count: total) { ($0.start, $0.end) }
+        let done: [[SessionFact]] = shared(facts.sessions, from: first, count: total) { ($0.start, $0.end ?? max(now, $0.start)) }
+        let courses: [[ClassSlot]] = shared(classes, from: first, count: total) { ($0.start, $0.end) }
+        return (0..<total).map { (index: Int) -> PlanningWeekSummary in
+            var facts: AppFacts = facts
+            facts.shifts = shifts[index]
+            facts.sessions = done[index]
+            let classes: [ClassSlot] = courses[index]
             let start: Date = PlanningRules.shiftWeek(first, by: index, calendar: calendar)
             let week: DateInterval = DateInterval(start: start, end: PlanningRules.shiftWeek(start, by: 1, calendar: calendar))
             // Un créneau de la veille peut finir dans la semaine.
@@ -107,6 +116,19 @@ enum PlanningHorizon {
                 contractMinutes: target?.minutes, isLackExcused: target?.isLackExcused ?? false,
                 studyMinutes: PlanningWeekRules.plannedMinutes(.education, busy: busy, week: week), isFinished: week.end <= now)
         }
+    }
+
+    /// Les éléments rangés par semaine, dans leur ordre. Large d'un jour de chaque côté : la semaine trie elle-même ce qui la touche.
+    private static func shared<T>(_ items: [T], from first: Date, count: Int, span: (T) -> (start: Date, end: Date)) -> [[T]] {
+        var buckets: [[T]] = Array(repeating: [], count: count)
+        let week: Double = 7 * 86_400
+        for item in items {
+            let range: (start: Date, end: Date) = span(item)
+            let from: Int = max(0, Int(((range.start.timeIntervalSince(first) - 86_400) / week).rounded(.down)))
+            let to: Int = min(count - 1, Int(((max(range.start, range.end).timeIntervalSince(first) + 86_400) / week).rounded(.down)))
+            if from <= to { for index in from...to { buckets[index].append(item) } }
+        }
+        return buckets
     }
 
     /// Le mois de `date` : fait comme dans Stats, le reste selon le jour où le créneau commence.

@@ -78,8 +78,14 @@ enum PlanningWeekLines {
             }
         }
         lines += classDays(lessons, calendar: calendar)
-        return PlanningRules.days(ofWeekStarting: week.start, calendar: calendar).map { (day: Date) -> PlanningWeekDay in
-            let mine: [PlanningWeekLine] = lines.filter { calendar.isDate(max($0.start, week.start), inSameDayAs: day) }
+        let days: [Date] = PlanningRules.days(ofWeekStarting: week.start, calendar: calendar)
+        return days.indices.map { (index: Int) -> PlanningWeekDay in
+            let day: Date = days[index]
+            let next: Date = index + 1 < days.count ? days[index + 1] : week.end
+            let mine: [PlanningWeekLine] = lines.filter { (l: PlanningWeekLine) -> Bool in
+                let start: Date = max(l.start, week.start)
+                return start >= day && start < next
+            }
             return PlanningWeekDay(day: day, lines: mine.sorted { $0.start < $1.start })
         }
     }

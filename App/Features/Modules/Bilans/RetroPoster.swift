@@ -55,10 +55,20 @@ enum RetroType {
         return (text as NSString).size(withAttributes: [.font: font]).width
     }
 
+    /// Largeurs déjà mesurées : une liste de couvertures redemande les mêmes titres à chaque rendu.
+    private static let widths: NSCache<NSString, NSNumber> = NSCache<NSString, NSNumber>()
+
     /// La plus grande taille qui tient dans la largeur : la ligne entière, ou seulement le mot le plus long pour un titre.
     static func fitted(_ text: String, width: CGFloat, maximum: CGFloat, font: RetroFont, byWord: Bool = false) -> CGFloat {
         let parts: [String] = byWord ? text.split(separator: " ").map { String($0) } : [text]
-        let widest: CGFloat = parts.map { measure($0, RetroType.font(maximum, .black, font)) }.max() ?? 0
+        let key: NSString = "\(font)|\(maximum)|\(byWord)|\(text)" as NSString
+        let widest: CGFloat
+        if let known = widths.object(forKey: key) {
+            widest = CGFloat(known.doubleValue)
+        } else {
+            widest = parts.map { measure($0, RetroType.font(maximum, .black, font)) }.max() ?? 0
+            widths.setObject(NSNumber(value: Double(widest)), forKey: key)
+        }
         return widest > width && widest > 0 ? maximum * width / widest : maximum
     }
 }
