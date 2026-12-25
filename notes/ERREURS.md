@@ -80,4 +80,4 @@ Le même jour, les captures en grand texte passées à 3 800 points sont sorties
 
 ## 2026-12-25 : un nom supprimé, encore appelé ailleurs
 
-`News.edition` retiré, mais `RootView` l'appelait : dix minutes de Mac perdues. L'analyse de syntaxe sous Linux ne voit pas les noms manquants. À retenir : `grep` de chaque nom retiré ou renommé, dans tout le dépôt, avant d'envoyer.
+`News.edition` retiré, mais `RootView` l'appelait : dix minutes de Mac perdues. L'analyse de syntaxe sous Linux ne voit pas les noms manquants. À retenir : `grep` de chaque nom retiré ou renommé, dans tout le dépôt, avant d'envoyer. Refait le même jour avec `inputs`, passé de valeur à fonction dans `StatsView` et encore lu par le bouton Partager : une deuxième construction perdue. Le `grep` vaut aussi pour un nom gardé qui change de forme.

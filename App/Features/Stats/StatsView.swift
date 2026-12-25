@@ -59,7 +59,7 @@ struct StatsView: View {
 
     var body: some View {
         if section == .pay {
-            PaiePage(isRoot: true, tone: tone) { header }
+            PaiePage(isRoot: true, tone: tone) { header([]) }
         } else {
             // Une session en cours fait avancer les heures : la page suit, minute par minute.
             TimelineView(.periodic(from: Date(), by: 60)) { timeline in
@@ -180,7 +180,7 @@ struct StatsView: View {
         let mois: PaieMois? = payMemo(StatsPayKey(facts: facts, month: monthStart, netRatio: netRatio, revision: DataRevision.shared.current,
                                                   minute: Int(now.timeIntervalSinceReferenceDate / 60))) { pay(monthStart, now: now) }
         return PLTHeroScreen(title: "Statistiques", isRoot: true, tone: tone, hero: {
-            header
+            header(confirmed)
             periodNav
             Group {
                 if section == .week {
@@ -197,7 +197,7 @@ struct StatsView: View {
             } else {
                 chart(r, work: work, study: study, now: now)
             }
-            if modules.isActive("recaps") && !r.isEmpty { recap }
+            if modules.isActive("recaps") && !r.isEmpty { recap(facts) }
             if offset == 0 { SmartStrip(spot: .stats) }
             if let mois = mois, mois.hasPay { payCard(mois) }
             if !r.isEmpty { details(r, before: before, now: now, inputs: confirmed) }
@@ -208,11 +208,9 @@ struct StatsView: View {
     }
 
     /// Le récap plein écran de la période affichée.
-    private var recap: some View {
+    private func recap(_ facts: AppFacts) -> some View {
         let interval: DateInterval = period == .week ? FactPeriods.week(reference, calendar: calendar) : FactPeriods.month(reference, calendar: calendar)
-        return FactsReader { (facts: AppFacts) in
-            RetroEntry(kind: period == .week ? .week : .month, interval: interval, facts: facts)
-        }
+        return RetroEntry(kind: period == .week ? .week : .month, interval: interval, facts: facts)
     }
 
     private var emptyPeriod: some View {
@@ -222,10 +220,10 @@ struct StatsView: View {
 
     // MARK: Tête
 
-    private var header: some View {
+    private func header(_ inputs: [DaySessionInput]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             PLTRootHeader(title: "Statistiques") {
-                headerIcons
+                headerIcons(inputs)
             }
             Picker("Page", selection: sectionBinding) {
                 ForEach(StatsSection.allCases.filter { $0 != .pay || modules.isActive("pay") }) { (s: StatsSection) in
@@ -237,7 +235,7 @@ struct StatsView: View {
     }
 
     @ViewBuilder
-    private var headerIcons: some View {
+    private func headerIcons(_ inputs: [DaySessionInput]) -> some View {
         if modules.isActive("pay") && section != .week {
             Button {
                 hideAmounts.toggle()
@@ -249,7 +247,7 @@ struct StatsView: View {
             .accessibilityLabel(hideAmounts ? "Afficher les montants" : "Masquer les montants")
         }
         if modules.isActive("share_summary") && section != .pay {
-            ShareLink(item: shareText) {
+            ShareLink(item: shareText(inputs)) {
                 PLTHeroIcon(systemName: "square.and.arrow.up")
             }
             .buttonStyle(.pltTap)
@@ -530,7 +528,7 @@ struct StatsView: View {
     }
 
     /// Texte partageable de la période affichée (module share_summary).
-    private var shareText: String {
+    private func shareText(_ inputs: [DaySessionInput]) -> String {
         return HoursSummaryText.build(period: period, reference: reference, inputs: inputs,
                                       base: settings.calculationBase, now: Date(), calendar: calendar)
     }
