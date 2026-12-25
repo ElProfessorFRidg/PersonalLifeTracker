@@ -491,6 +491,80 @@ final class ParcoursUITests: XCTestCase {
         }
     }
 
+    /// Glisse vers la droite, bien au milieu de l'écran : le bord d'iOS n'y est pour rien.
+    private func swipeBack(_ app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.46)))
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    private func search(_ app: XCUIApplication, _ text: String) {
+        let clear: XCUIElement = app.buttons["Effacer la recherche"]
+        if clear.exists { clear.tap() }
+        let field: XCUIElement = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "pas de recherche")
+        field.tap()
+        field.typeText(text)
+    }
+
+    /// Les gestes d'une vraie personne, dans l'app avec ses onglets : retoucher Outils, écrire un créneau et un frais, revenir en glissant.
+    func testGesturesLikeAPerson() {
+        let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"])
+        let bar: XCUIElement = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 30))
+        bar.buttons["Outils"].tap()
+        let field: XCUIElement = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "Outils sans recherche")
+        Thread.sleep(forTimeInterval: 1.5)
+        picture(app, "gestes-outils")
+        bar.buttons["Outils"].tap()
+        let focused: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+        XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 8), .completed, "retoucher Outils n'ouvre pas la recherche")
+        picture(app, "gestes-recherche")
+
+        search(app, "samedi 14h 18h")
+        let slot: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Ajouter au planning")).firstMatch
+        XCTAssertTrue(slot.waitForExistence(timeout: 10), "le créneau écrit n'est pas proposé")
+        picture(app, "gestes-creneau")
+        slot.tap()
+        let save: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label == %@", "Enregistrer 1", "Continuer")).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 15), "le créneau écrit n'arrive pas à la relecture")
+        picture(app, "gestes-creneau-relu")
+        swipeBack(app)
+        picture(app, "gestes-retour")
+        XCTAssertTrue(slot.waitForExistence(timeout: 10), "glisser au milieu de l'écran ne revient pas")
+
+        search(app, "repas 8,50")
+        let expense: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Noter ce frais")).firstMatch
+        XCTAssertTrue(expense.waitForExistence(timeout: 10), "le frais écrit n'est pas proposé")
+        expense.tap()
+        let keep: XCUIElement = app.buttons["Enregistrer"].firstMatch
+        XCTAssertTrue(keep.waitForExistence(timeout: 15), "le frais ne s'ouvre pas rempli")
+        picture(app, "gestes-frais")
+        XCTAssertTrue(keep.isEnabled, "le montant écrit n'est pas dans le formulaire")
+        swipeBack(app)
+
+        search(app, "sombre")
+        let theme: XCUIElement = app.buttons["Thème sombre"]
+        XCTAssertTrue(theme.waitForExistence(timeout: 10), "le thème n'est pas proposé")
+        theme.tap()
+        Thread.sleep(forTimeInterval: 1)
+        picture(app, "gestes-sombre")
+        // Le clavier cache les onglets.
+        field.typeText("\n")
+
+        // Glisser sur les barres change de semaine : les deux photos se comparent.
+        bar.buttons["Statistiques"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        let before: String = fingerprint(app)
+        picture(app, "gestes-stats-avant")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.42))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.42)))
+        Thread.sleep(forTimeInterval: 1.5)
+        picture(app, "gestes-stats-apres")
+        note("GESTES|stats|\(before == fingerprint(app) ? "rien ne change" : "la période change")")
+    }
+
     /// Aucune demande d'autorisation avant un toucher, au premier lancement comme à chaque étape.
     func testFirstLaunchAsksNothingByItself() {
         let app: XCUIApplication = launch(["-plt.uitest.onboarding"])

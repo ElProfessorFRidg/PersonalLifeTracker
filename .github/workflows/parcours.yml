@@ -28,6 +28,7 @@ jobs:
       matrix:
         include:
           - { part: recap, tests: "testRecapPlaysToTheJar testRecapCanBeSeenAgain" }
+          - { part: gestes, tests: "testGesturesLikeAPerson" }
           - { part: ecrans, tests: "testFirstLaunchAsksNothingByItself testEveryFeatureTurnsOnFromItsRow testScreenAccueil testScreenPlanning testScreenLieux testScreenStats testScreenOutils testScreenReglages testScreenSessions testScreenSessionAjout testEmptyAccueil testEmptyPlanning testEmptyLieux testEmptyStats testEmptyOutils" }
           - { part: modules-a, tests: "testModulesA1 testModulesA2 testModulesA3 testModulesA4 testModulesA5" }
           - { part: modules-b, tests: "testModulesB1 testModulesB2 testModulesB3 testModulesB4 testModulesB5" }
