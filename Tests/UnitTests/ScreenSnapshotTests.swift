@@ -455,6 +455,20 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test51PieceRognee() {
+        let page: [ShotResult] = shoot("51-piece", height: 380, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 16) {
+                ForEach([1000, 0], id: \.self) { (cost: Int) in
+                    if let rate = ArgentTrueRate.compute(netCents: 9480, costCents: cost, workSeconds: 36_000, sessionCount: 3, workDays: 3, oneWayMinutes: 25, prepMinutes: 0) {
+                        BittenCoinView(rate: rate, money: { MoneyFormat.format(amount: Double($0) / 100, symbol: "€", fractionDigits: 2) })
+                    }
+                }
+            }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test50CourbeDuMois() {
         let days: [Double] = [0, 0, 0, 4200, 9100, 9100, 9100, 9100, 14_000, 14_000, 19_500, 24_000, 24_000, 24_000, 24_000, 28_900, 28_900, 33_000, 38_800, 38_800, 38_800,
                               38_800, 43_000, 43_000, 47_700, 52_100, 52_100, 52_100, 52_100, 56_300, 56_300]

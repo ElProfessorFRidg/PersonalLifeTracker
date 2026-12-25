@@ -177,6 +177,16 @@ struct ArgentTrueRate: Equatable {
     let contractRateCents: Int
     let trueRateCents: Int
 
+    /// Ce que les frais retirent à une heure payée, puis ce que le trajet et la préparation retirent au reste.
+    var costsPerHourCents: Int { return max(0, contractRateCents - trueRateCents - tripPerHourCents) }
+    var tripPerHourCents: Int {
+        guard workSeconds > 0, extraSeconds > 0 else { return 0 }
+        let left: Double = Double(netCents - costCents) * 3600 / Double(workSeconds)
+        return max(0, Int(left.rounded()) - trueRateCents)
+    }
+    /// Une pièce entière, ou rognée jusqu'au bout, ne dit rien de plus que le chiffre.
+    var isBitten: Bool { return trueRateCents > 0 && trueRateCents < contractRateCents }
+
     /// (net - frais) / (travail + trajet et préparation). nil sans heure travaillée.
     static func compute(netCents: Int, costCents: Int, workSeconds: Int, sessionCount: Int, workDays: Int,
                         oneWayMinutes: Int, prepMinutes: Int) -> ArgentTrueRate? {

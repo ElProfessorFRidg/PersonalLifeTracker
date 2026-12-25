@@ -153,6 +153,10 @@ final class PaieModulesTests: XCTestCase {
                                        oneWayMinutes: 30, prepMinutes: 0)
         XCTAssertEqual(r?.contractRateCents, 800)
         XCTAssertEqual(r?.trueRateCents, 583)
+        // 8 € : 1 € de frais, 1,17 € de trajet, 5,83 € qui restent.
+        XCTAssertEqual(r?.costsPerHourCents, 100)
+        XCTAssertEqual(r?.tripPerHourCents, 117)
+        XCTAssertEqual(r?.isBitten, true)
         XCTAssertNil(ArgentTrueRate.compute(netCents: 0, costCents: 0, workSeconds: 0, sessionCount: 0, workDays: 0,
                                             oneWayMinutes: 0, prepMinutes: 0))
     }

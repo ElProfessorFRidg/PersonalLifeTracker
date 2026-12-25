@@ -218,6 +218,7 @@ private struct ArgentTrueRateBody: View {
             }
             .pickerStyle(.segmented)
         }, content: {
+            if let r = r, r.isBitten { BittenCoinView(rate: r, money: { (cents: Int) -> String in money.about(cents) }) }
             if let r = r { ticket(r) }
             AddHomeButton(places: ctx.facts.places)
             if modules.isActive("travel_cost") && modules.isActive("expenses") {
