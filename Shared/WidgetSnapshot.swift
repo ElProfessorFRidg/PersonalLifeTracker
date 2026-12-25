@@ -61,6 +61,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var bigDays: [BigDay]? = nil
     /// Planning d'aujourd'hui aux deux semaines qui viennent, cours compris. Nil : écrit par une version d'avant.
     var plan: [Slot]? = nil
+    /// Nil : fonction coupée, ou écrit par une version d'avant.
+    var city: City? = nil
 
     // MARK: Calculs à l'heure de l'affichage
 

@@ -7,6 +7,7 @@
 - Paie : une carte « On te doit » réunit les heures pas payées, les frais avancés et la part de l'abonnement. Chaque ligne ouvre de quoi la réclamer. Rien à réclamer, pas de carte.
 - « Coût du trajet » : avec un abonnement de transport, l'app calcule la part que ton employeur doit payer (la moitié, au prorata sous un mi-temps) et prépare le message pour la demander. Avant, elle proposait la moitié à tout le monde : c'était faux pour un petit contrat.
 - « Message au taf » : deux sujets de plus, « Transport » et « Un acompte », avec tes chiffres dedans.
+- Nouveau widget « Ta ville du mois », en trois tailles. Le ciel suit l'heure : bleu, coucher de soleil, étoiles.
 - « Assistant du jour » : un taf prévu sans rien de noté se règle sur place, « Fait », « Autres heures » ou « J'y étais pas ». Une réponse déjà donnée sur l'Accueil n'est plus redemandée.
 - « Carte de l'année » a sa ville du mois : un immeuble par journée, plus haut si tu as fait plus d'heures, vert pour le taf, rose pour les cours, fenêtres allumées si tu as fini tard. Les repos sont des arbres, le prévu est en pointillés, une grue tourne sur aujourd'hui pendant ta session. Touche un immeuble pour lire la journée, glisse pour changer de mois, envoie-la en image.
 - Siri : « Je suis en retard avec Life Tracker » ou « Je suis malade avec Life Tracker » ouvre le message prêt. Rien ne part sans toi.

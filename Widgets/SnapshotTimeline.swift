@@ -83,6 +83,23 @@ struct SnapshotProvider: TimelineProvider {
                     let day: Date = calendar.date(byAdding: .day, value: item.0, to: today) ?? today
                     return WidgetSnapshot.Slot(start: day.addingTimeInterval(Double(item.1) * 3600), end: day.addingTimeInterval(Double(item.2) * 3600),
                                                activityRaw: item.3.rawValue)
-                })
+                },
+            city: sampleCity(today: today, calendar: calendar))
+    }
+
+    /// Un mois d'exemple bien rempli.
+    private static func sampleCity(today: Date, calendar: Calendar) -> WidgetSnapshot.City {
+        let month: Date = calendar.dateInterval(of: .month, for: today)?.start ?? today
+        let count: Int = calendar.range(of: .day, in: .month, for: today)?.count ?? 30
+        let blocks: [CityBlock] = (0..<count).map { (index: Int) -> CityBlock in
+            var one: CityBlock = CityBlock(day: calendar.date(byAdding: .day, value: index, to: month) ?? month, number: index + 1, column: 0, row: 0)
+            let isPast: Bool = one.day < today
+            if isPast && index % 3 != 1 { one.work = 120 + index * 47 % 300 }
+            if isPast && index % 4 == 0 { one.study = 180 }
+            if !isPast && index % 2 == 0 { one.planned = 240 }
+            one.isLate = index % 2 == 0
+            return one
+        }
+        return WidgetSnapshot.City(month: month, blocks: blocks)
     }
 }

@@ -899,33 +899,58 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(cost + ask + pay)
     }
 
+    private func cityExample(_ month: Int, today: Int) -> [CityBlock] {
+        let cal: Calendar = Calendar.current
+        let first: Date = cal.date(from: DateComponents(year: 2026, month: month, day: 1)) ?? Date()
+        let leading: Int = BilansStats.weekdayIndex(first, calendar: cal) - 1
+        return (0..<30).map { (index: Int) -> CityBlock in
+            let slot: Int = leading + index
+            var one: CityBlock = CityBlock(day: cal.date(byAdding: .day, value: index, to: first) ?? first, number: index + 1, column: slot % 7, row: slot / 7)
+            one.isToday = index == today
+            one.isRunning = one.isToday
+            one.ground = index < today ? .tree : (index == 26 || index == 27 ? .leave : .empty)
+            if index < today && index % 3 != 1 { one.work = 120 + (index * 47) % 300 }
+            if index < today && index % 4 == 0 { one.study = 180 }
+            one.isLate = index % 2 == 0
+            one.isDoubtful = index == 6
+            if one.isToday { (one.work, one.planned) = (75, 165) }
+            if index > today && index % 2 == 0 && one.ground == .empty { one.planned = 240 }
+            return one
+        }
+    }
+
+    /// Le widget de la ville, aux trois tailles et aux trois ciels.
+    func test82WidgetVille() {
+        func tile(_ size: WidgetCityFace.Size, _ width: CGFloat, _ height: CGFloat, hour: Int) -> some View {
+            WidgetCityFace(title: "Décembre", blocks: cityExample(12, today: 22), size: size)
+                .padding(16)
+                .frame(width: width, height: height)
+                .background { CitySky(hour: hour) }
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        let page: [ShotResult] = shoot("82-widget-ville", height: 860, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 22) {
+                HStack(spacing: 22) {
+                    tile(.small, 158, 158, hour: 12)
+                    tile(.small, 158, 158, hour: 23)
+                }
+                tile(.medium, 338, 158, hour: 20)
+                tile(.large, 338, 354, hour: 23)
+            }.padding(.vertical, 30))
+        }
+        XCTAssertEqual(page.count, 1)
+        assertRendered(page)
+    }
+
     /// La ville du mois, pleine : tours, arbres, parasol, prévu en pointillés, et la grue d'aujourd'hui.
     func test80Ville() {
         let cal: Calendar = Calendar.current
-        func city(_ month: Int, today: Int) -> [CityBlock] {
-            let first: Date = cal.date(from: DateComponents(year: 2026, month: month, day: 1)) ?? Date()
-            let leading: Int = BilansStats.weekdayIndex(first, calendar: cal) - 1
-            return (0..<30).map { (index: Int) -> CityBlock in
-                let slot: Int = leading + index
-                var one: CityBlock = CityBlock(day: cal.date(byAdding: .day, value: index, to: first) ?? first, number: index + 1, column: slot % 7, row: slot / 7)
-                one.isToday = index == today
-                one.isRunning = one.isToday
-                one.ground = index < today ? .tree : (index == 26 || index == 27 ? .leave : .empty)
-                if index < today && index % 3 != 1 { one.work = 120 + (index * 47) % 300 }
-                if index < today && index % 4 == 0 { one.study = 180 }
-                one.isLate = index % 2 == 0
-                one.isDoubtful = index == 6
-                if one.isToday { (one.work, one.planned) = (75, 165) }
-                if index > today && index % 2 == 0 && one.ground == .empty { one.planned = 240 }
-                return one
-            }
-        }
         let page: [ShotResult] = shoot("80-ville", height: 1240, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView {
                 VStack(spacing: 24) {
-                    PLTCard { CityView(blocks: city(12, today: 22), selected: .constant(nil)) }
-                    CityPoster(title: "Novembre 2026", blocks: city(11, today: 31))
-                    PLTCard { CityView(blocks: city(5, today: 29), selected: .constant(cal.date(from: DateComponents(year: 2026, month: 5, day: 12)))) }
+                    PLTCard { CityView(blocks: cityExample(12, today: 22), selected: .constant(nil)) }
+                    CityPoster(title: "Novembre 2026", blocks: cityExample(11, today: 31))
+                    PLTCard { CityView(blocks: cityExample(5, today: 29), selected: .constant(cal.date(from: DateComponents(year: 2026, month: 5, day: 12)))) }
                 }
                 .padding(16)
             })

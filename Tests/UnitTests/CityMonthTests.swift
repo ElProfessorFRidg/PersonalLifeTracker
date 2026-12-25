@@ -62,4 +62,30 @@ final class CityMonthTests: XCTestCase {
         XCTAssertEqual(map.height(minutes: 0), 0)
         XCTAssertEqual(CityMap.ordered(all).last.map { $0.column + $0.row }, all.map { $0.column + $0.row }.max())
     }
+
+    func testTheWidgetCityFollowsTheClock() {
+        let month: Date = makeDate(cal, 2026, 12, 1, 0, 0), written: Date = makeDate(cal, 2026, 12, 10, 14, 0)
+        let blocks: [CityBlock] = (0..<31).map { (i: Int) -> CityBlock in
+            var one: CityBlock = CityBlock(day: cal.date(byAdding: .day, value: i, to: month)!, number: i + 1, column: (i + 1) % 7, row: (i + 1) / 7)
+            if i == 9 { (one.work, one.planned) = (30, 121) }
+            if i == 11 { one.ground = .leave }
+            return one
+        }
+        var snapshot: WidgetSnapshot = WidgetSnapshot(generatedAt: written, moduleEnabled: true, running: nil, weekStart: month, weekEnd: month, days: [], upcoming: [])
+        XCTAssertEqual(snapshot.cityBlocks(at: written, calendar: cal), [])
+        snapshot.city = WidgetSnapshot.City(month: month, blocks: blocks)
+        snapshot.running = WidgetSnapshot.Running(id: UUID(), activityRaw: ActivityType.work.rawValue, placeName: nil, start: makeDate(cal, 2026, 12, 10, 13, 30), plannedEnd: nil)
+        // Une heure après l'écriture : 1 h 30 de session, une heure de moins à faire.
+        let today: CityBlock = snapshot.cityBlocks(at: makeDate(cal, 2026, 12, 10, 15, 0), calendar: cal)[9]
+        XCTAssertEqual([today.work, today.planned], [120, 75])
+        XCTAssertTrue(today.isToday && today.isRunning)
+        XCTAssertEqual([today.column, today.row], [blocks[9].column, blocks[9].row])
+        snapshot.running = nil
+        // Le lendemain, sans rouvrir l'app : le prévu d'hier n'attend plus.
+        let next: [CityBlock] = snapshot.cityBlocks(at: makeDate(cal, 2026, 12, 11, 9, 0), calendar: cal)
+        XCTAssertEqual([next[9].planned, next[9].work], [0, 30])
+        XCTAssertTrue(next[10].isToday)
+        XCTAssertEqual([next[8].ground, next[11].ground, next[12].ground], [.tree, .leave, .empty])
+        XCTAssertEqual(snapshot.cityBlocks(at: makeDate(cal, 2027, 1, 1, 0, 0), calendar: cal), [])
+    }
 }

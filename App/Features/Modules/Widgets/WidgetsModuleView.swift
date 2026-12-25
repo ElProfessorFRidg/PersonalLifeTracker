@@ -180,6 +180,7 @@ struct WidgetsModuleView: View {
                         return .handled
                     })
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                city(facts, now: now, calendar: calendar)
                 HStack(spacing: Theme.Spacing.m) {
                     tile("savings", tone: .work, empty: "Bocal d'épargne", face: jar.map { WidgetJarFace(jar: $0) })
                     tile("exam_mode", tone: .study, empty: "Examens", face: exam(facts, now: now, calendar: calendar).map {
@@ -195,6 +196,24 @@ struct WidgetsModuleView: View {
                 .frame(maxWidth: .infinity)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func city(_ facts: AppFacts, now: Date, calendar: Calendar) -> some View {
+        if modules.isActive("heatmap") {
+            let blocks: [CityBlock] = CityMonth.blocks(facts: facts, month: FactPeriods.month(now, calendar: calendar), now: now, calendar: calendar)
+            Button { openedTool = "heatmap" } label: {
+                WidgetCityFace(title: WidgetCityFace.title(now, calendar: calendar), blocks: blocks, size: .medium)
+                    .padding(Theme.Spacing.m)
+                    .frame(maxWidth: 364)
+                    .frame(height: 158)
+                    .background { CitySky(hour: calendar.component(.hour, from: now)) }
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.pltTap)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
     }
 

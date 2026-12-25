@@ -9,7 +9,7 @@ enum WidgetSnapshotBuilder {
     static let earlyArrival: TimeInterval = 90 * 60
 
     static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [], jar: WidgetSnapshot.Jar? = nil,
-                      exam: WidgetSnapshot.Exam? = nil, bigDays: [WidgetSnapshot.BigDay]? = nil, classes: [ClassSlot] = [],
+                      exam: WidgetSnapshot.Exam? = nil, bigDays: [WidgetSnapshot.BigDay]? = nil, city: WidgetSnapshot.City? = nil, classes: [ClassSlot] = [],
                       now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
@@ -34,7 +34,16 @@ enum WidgetSnapshotBuilder {
         }
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
                               weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
-                              picks: picks, jar: jar, exam: exam, bigDays: bigDays, plan: plan(facts, classes: classes, now: now, calendar: calendar))
+                              picks: picks, jar: jar, exam: exam, bigDays: bigDays, plan: plan(facts, classes: classes, now: now, calendar: calendar),
+                              city: city)
+    }
+
+    /// Sans la session en cours : le widget l'ajoute lui-même, à la minute de l'affichage.
+    static func city(_ facts: AppFacts, now: Date, calendar: Calendar) -> WidgetSnapshot.City {
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+        var done: AppFacts = facts
+        done.sessions = facts.sessions.filter { !$0.isRunning }
+        return WidgetSnapshot.City(month: month.start, blocks: CityMonth.blocks(facts: done, month: month, now: now, calendar: calendar))
     }
 
     static let planDays: Int = 14
