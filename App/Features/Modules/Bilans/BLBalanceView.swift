@@ -7,6 +7,8 @@ struct BLBalanceView: View {
     @AppStorage("plt.weekly_balance.sleepFrom") private var sleepFrom: Int = 23
     @AppStorage("plt.weekly_balance.sleepTo") private var sleepTo: Int = 7
     @State private var offset: Int = 0
+    /// Jour touché sur le graphique, nil sinon.
+    @State private var touched: String? = nil
 
     private struct Bar: Identifiable {
         let id: String
@@ -70,10 +72,21 @@ struct BLBalanceView: View {
         return String(BilansStats.weekdayNames[index - 1].prefix(3)).capitalized
     }
 
+    private func name(of day: BilansStats.DayBalance) -> String {
+        return dayName(BilansStats.weekdayIndex(day.day, calendar: Calendar.current))
+    }
+
+    /// « Mardi : taf 3 h, cours 4 h, libre 9 h ».
+    private func detail(_ d: BilansStats.DayBalance) -> String {
+        let all: [(String, Int)] = [("taf", d.work), ("cours", d.study), ("courses", d.shopping), ("trajets", d.travel), ("libre", d.free)]
+        let parts: [String] = all.filter { $0.1 > 0 }.map { "\($0.0) \(DonneesText.glued(Formatting.duration(minutes: $0.1)))" }
+        return "\(BilansStats.weekdayNames[BilansStats.weekdayIndex(d.day, calendar: Calendar.current) - 1].capitalized) : \(parts.joined(separator: ", "))"
+    }
+
     private func bars(_ list: [BilansStats.DayBalance]) -> [Bar] {
         var result: [Bar] = []
         for d in list {
-            let name: String = dayName(BilansStats.weekdayIndex(d.day, calendar: Calendar.current))
+            let name: String = self.name(of: d)
             let values: [(String, Int)] = [("Taf", d.work), ("Cours", d.study), ("Courses", d.shopping), ("Trajets", d.travel), ("Libre", d.free)]
             for (kind, minutes) in values {
                 result.append(Bar(id: "\(name)-\(kind)", day: name, kind: kind, hours: Double(minutes) / 60))
@@ -86,13 +99,23 @@ struct BLBalanceView: View {
         let names: [String] = (1...7).map { dayName($0) }
         let kinds: [String] = ["Taf", "Cours", "Courses", "Trajets", "Libre"]
         let colors: [Color] = [palette.chartWork, palette.chartStudy, palette.chartErrand, palette.textTertiary, palette.fill]
+        let shown: BilansStats.DayBalance? = list.first(where: { name(of: $0) == touched })
         return PLTCard {
+            // La place reste prise : le graphique ne bouge pas quand on le touche.
+            Text(shown.map { detail($0) } ?? " ")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(palette.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(shown == nil)
             Chart(bars(list)) { bar in
                 BarMark(x: .value("Jour", bar.day), y: .value("Heures", bar.hours), width: .fixed(22))
                     .foregroundStyle(by: .value("Type", bar.kind))
                     .cornerRadius(6)
+                    .opacity(shown == nil || bar.day == touched ? 1 : 0.35)
             }
             .chartXScale(domain: names)
+            .chartXSelection(value: $touched)
+            .sensoryFeedback(.selection, trigger: shown?.day) { (_: Date?, new: Date?) in new != nil }
             .chartYScale(domain: 0...24)
             .chartForegroundStyleScale(domain: kinds, range: colors)
             .chartXAxis {

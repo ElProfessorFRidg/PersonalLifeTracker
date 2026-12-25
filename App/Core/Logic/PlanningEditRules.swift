@@ -28,6 +28,24 @@ enum PlanningEditRules {
     static let defaultStartHour: Int = 9
     static let defaultMinutes: Int = 240
 
+    // MARK: Déplacer un jour
+
+    /// Le taf à venir de `day` posé sur `target`, aux mêmes heures. Nil si rien ne bouge, si le jour visé est passé ou si ça se marche dessus.
+    static func moved(_ slots: [PlanSlot], from day: Date, to target: Date, now: Date, calendar: Calendar) -> [PlanSlot]? {
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: day), to: calendar.startOfDay(for: target)).day ?? 0
+        if days == 0 { return nil }
+        let chosen: [PlanSlot] = slots.filter { $0.activity == .work && $0.start > now && calendar.isDate($0.start, inSameDayAs: day) }
+        let ids: Set<UUID> = Set(chosen.map { $0.id })
+        let others: [PlanSlot] = slots.filter { $0.activity == .work && !ids.contains($0.id) }
+        var result: [PlanSlot] = []
+        for slot in chosen {
+            guard let start = calendar.date(byAdding: .day, value: days, to: slot.start), let end = calendar.date(byAdding: .day, value: days, to: slot.end),
+                  start > now, end > start, PlanningRules.overlapping(start: start, end: end, in: others, excluding: nil).isEmpty else { return nil }
+            result.append(PlanSlot(id: slot.id, start: start, end: end, activity: slot.activity))
+        }
+        return result.isEmpty ? nil : result
+    }
+
     // MARK: Heures
 
     /// Fin à l'heure choisie : le jour du début, ou le lendemain si cette heure est déjà passée au début.

@@ -112,12 +112,17 @@ struct PlanningWeekdayHeader: View {
     }
 }
 
-/// Le mois entier. Toucher un jour l'ouvre, glisser change de mois comme les flèches.
+/// Le mois entier. Toucher un jour l'ouvre, glisser change de mois comme les flèches, un appui long attrape un jour prévu pour le poser ailleurs.
 struct PlanningMonthView: View {
     @Environment(\.palette) private var palette
     let weeks: [[PlanningDayCell]]
     let open: (Date) -> Void
     let step: (Int) -> Void
+    /// Pose le taf du premier jour sur le second. Faux : rien n'a bougé.
+    var move: (Date, Date) -> Bool = { (_: Date, _: Date) in false }
+    /// Jour survolé en portant un créneau, puis jour où il vient de se poser.
+    @State private var hovered: Date? = nil
+    @State private var landed: Int = 0
 
     var body: some View {
         let cells: [PlanningDayCell] = weeks.flatMap { $0 }
@@ -128,6 +133,20 @@ struct PlanningMonthView: View {
                     ForEach(row.element) { (cell: PlanningDayCell) in
                         Button(action: { open(cell.day) }) { PlanningCellView(cell: cell) }
                             .buttonStyle(.pltTap)
+                            .background {
+                                if hovered == cell.day {
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.workSoft)
+                                }
+                            }
+                            .modifier(PlanningCarry(cell: cell, text: name(cell)))
+                            .dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in
+                                hovered = nil
+                                guard let from = cells.first(where: { items.first == name($0) && $0.isCarried }), move(from.day, cell.day) else { return false }
+                                landed += 1
+                                return true
+                            } isTargeted: { (isOver: Bool) in
+                                if isOver { hovered = cell.day } else if hovered == cell.day { hovered = nil }
+                            }
                             .accessibilityLabel(PlanningRows.spoken(cell, calendar: PlanningSupport.calendar))
                     }
                 }
@@ -135,6 +154,13 @@ struct PlanningMonthView: View {
             legend(hasClass: cells.contains(where: { $0.hasClass && !$0.isOutside }), hasBreak: cells.contains(where: { $0.isBreak }))
         }
         .pltPeriodSwipe(move: step)
+        .sensoryFeedback(.selection, trigger: hovered) { (_: Date?, new: Date?) in new != nil }
+        .sensoryFeedback(.success, trigger: landed)
+    }
+
+    /// Ce qui voyage avec le doigt : le jour et ses heures, lisible aussi dans une autre app.
+    private func name(_ cell: PlanningDayCell) -> String {
+        return PlanningRows.spoken(cell, calendar: PlanningSupport.calendar)
     }
 
     @ViewBuilder
@@ -157,6 +183,25 @@ struct PlanningMonthView: View {
             .font(.caption)
             .foregroundStyle(palette.textSecondary)
             .accessibilityHidden(true)
+        }
+    }
+}
+
+extension PlanningDayCell {
+    /// Un jour de taf à venir se déplace ; ce qui est fait ou en attente reste à sa place.
+    var isCarried: Bool { return state == .planned && !isPast }
+}
+
+private struct PlanningCarry: ViewModifier {
+    let cell: PlanningDayCell
+    let text: String
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if cell.isCarried {
+            content.draggable(text) { PlanningCellView(cell: cell).frame(width: 56, height: 62) }
+        } else {
+            content
         }
     }
 }

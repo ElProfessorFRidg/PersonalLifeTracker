@@ -160,12 +160,12 @@ struct AccueilView: View {
             if isFirstDay {
                 SetupChecklistCard(setup: setup)
             }
-            if live == nil, let ticket = data.ticket, ticket.id.uuidString != tornTicket {
-                ShiftTicketCard(ticket: ticket, money: ticketMoney(ticket), session: sessions.first(where: { $0.uid == ticket.id }),
-                                onTear: { tornTicket = ticket.id.uuidString })
-                    .id(ticket.id)
-            }
             Group {
+                if live == nil, let ticket = data.ticket, ticket.id.uuidString != tornTicket {
+                    ShiftTicketCard(ticket: ticket, money: ticketMoney(ticket), session: sessions.first(where: { $0.uid == ticket.id }),
+                                    onTear: { tornTicket = ticket.id.uuidString })
+                        .id(ticket.id)
+                }
                 questions(data: data, setup: setup, isFirstDay: isFirstDay)
                 // Un récap qui attend se voit ; déjà ouvert, il se range plus bas.
                 if let offer = data.retro, !offer.isOpened { invite(offer, facts: data.facts) }

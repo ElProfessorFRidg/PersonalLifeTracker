@@ -158,6 +158,31 @@ enum PlanningActions {
         }
     }
 
+    /// Pose tout le taf d'un jour sur un autre. Un seul « Annuler ». Faux si rien n'a bougé.
+    static func moveDay(_ day: Date, to target: Date, shifts: [PlannedShift], context: ModelContext, undo: UndoCenter?) -> Bool {
+        let calendar: Calendar = PlanningSupport.calendar
+        guard let moved = PlanningEditRules.moved(shifts.map { $0.planSlot }, from: day, to: target, now: Date(), calendar: calendar) else { return false }
+        var old: [(id: UUID, start: Date, end: Date)] = []
+        for slot in moved {
+            guard let item = shift(slot.id, context: context) else { continue }
+            old.append((id: slot.id, start: item.start, end: item.end))
+            item.start = slot.start
+            item.end = slot.end
+        }
+        context.saveOrReport()
+        PastPlanning.sync(in: context)
+        undo?.register(message: "Taf déplacé au \(DonneesText.dayTitle(target, calendar: calendar))") {
+            for before in old {
+                guard let back = shift(before.id, context: context) else { continue }
+                back.start = before.start
+                back.end = before.end
+            }
+            context.saveOrReport()
+            PastPlanning.sync(in: context)
+        }
+        return true
+    }
+
     /// Pose le créneau sur l'horaire proposé.
     static func apply(_ move: PlanningMove, to clash: PlanningClash, context: ModelContext, undo: UndoCenter?) {
         let hours: String = PlanningSupport.range(start: move.start, end: move.end)

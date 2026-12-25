@@ -19,6 +19,40 @@ final class PlanningEditRulesTests: XCTestCase {
         return PlanningBusy(shiftID: UUID(), start: start, end: end, activity: activity, title: activity.title)
     }
 
+    // MARK: Déplacer un jour
+
+    /// Mardi 17, 9:00 à 12:00 et 18:00 à 2:00, posés jeudi 19 : mêmes heures, la nuit finit le lendemain. Le cours reste mardi.
+    func testADayMovesWithItsHours() {
+        let morning: PlanSlot = slot(day(17, 9), day(17, 12))
+        let night: PlanSlot = slot(day(17, 18), day(18, 2))
+        let lesson: PlanSlot = slot(day(17, 14), day(17, 16), .education)
+        let moved: [PlanSlot]? = PlanningEditRules.moved([morning, night, lesson], from: day(17), to: day(19), now: day(16, 12), calendar: utc)
+        XCTAssertEqual(moved, [PlanSlot(id: morning.id, start: day(19, 9), end: day(19, 12), activity: .work),
+                               PlanSlot(id: night.id, start: day(19, 18), end: day(20, 2), activity: .work)])
+    }
+
+    func testADayStaysWhenItCannotMove() {
+        let morning: PlanSlot = slot(day(17, 9), day(17, 12))
+        let taken: PlanSlot = slot(day(19, 11), day(19, 15))
+        func moved(_ target: Date, now: Date) -> [PlanSlot]? {
+            return PlanningEditRules.moved([morning, taken], from: day(17), to: target, now: now, calendar: utc)
+        }
+        XCTAssertNil(moved(day(19), now: day(16)), "le jeudi est déjà pris à 11 h")
+        XCTAssertNil(moved(day(17, 20), now: day(16)), "même jour")
+        XCTAssertNil(moved(day(15), now: day(16)), "jour passé")
+        XCTAssertNil(moved(day(20), now: day(17, 10)), "déjà commencé")
+        XCTAssertEqual(moved(day(20), now: day(16))?.first?.start, day(20, 9))
+    }
+
+    /// Le 25 octobre 2026, l'heure change à Paris : 9 h reste 9 h.
+    func testAMoveKeepsTheClockAcrossTheTimeChange() {
+        let morning: PlanSlot = slot(makeDate(paris, 2026, 10, 24, 9, 0), makeDate(paris, 2026, 10, 24, 13, 0))
+        let moved: PlanSlot? = PlanningEditRules.moved([morning], from: morning.start, to: makeDate(paris, 2026, 10, 26, 0, 0),
+                                                       now: makeDate(paris, 2026, 10, 20, 0, 0), calendar: paris)?.first
+        XCTAssertEqual(moved?.start, makeDate(paris, 2026, 10, 26, 9, 0))
+        XCTAssertEqual(moved?.end, makeDate(paris, 2026, 10, 26, 13, 0))
+    }
+
     // MARK: Heures
 
     func testEndStaysOnTheSameDayWhenLater() {

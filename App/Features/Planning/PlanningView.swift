@@ -264,7 +264,12 @@ private struct PlanningScreen: View {
     private func monthContent(_ month: Date) -> some View {
         let list: [PlanningWeekSummary] = PlanningRows.monthWeeks(of: month, calendar: calendar).compactMap { data.week($0) }
         let waiting: [PlanningWeekLine] = list.flatMap { $0.waiting }.filter { calendar.isDate($0.start, equalTo: month, toGranularity: .month) }
-        PlanningMonthView(weeks: list.map { data.cells($0, month: month) }, open: { (day: Date) in openedDay = day }, step: { (delta: Int) in step(delta) })
+        PlanningMonthView(weeks: list.map { data.cells($0, month: month) }, open: { (day: Date) in openedDay = day }, step: { (delta: Int) in step(delta) },
+                          move: { (from: Date, to: Date) -> Bool in
+                              let isMoved: Bool = PlanningActions.moveDay(from, to: to, shifts: shifts, context: context, undo: undoCenter)
+                              if isMoved { refresh() }
+                              return isMoved
+                          })
         if waiting.count > 1 { tickAllButton(waiting) }
         ForEach(list.filter { !data.rows($0).isEmpty }) { (summary: PlanningWeekSummary) in
             weekCard(summary, hidesWaiting: false)

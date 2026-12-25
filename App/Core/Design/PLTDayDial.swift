@@ -152,6 +152,7 @@ private struct DialTouch: UIViewRepresentable {
         }
     }
 
+    @MainActor
     final class Coordinator: NSObject {
         var move: (Double?) -> Void
 

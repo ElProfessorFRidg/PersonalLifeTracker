@@ -31,6 +31,7 @@ enum News {
     static let editions: [NewsEdition] = [
         NewsEdition(title: "25 décembre", items: [
             NewsItem(id: "trophees", title: "Tes trophées : des pin's à gagner avec tes vraies heures", demo: .pin, moduleID: "trophees"),
+            NewsItem(id: "carry", title: "Planning du mois : garde le doigt sur un jour, pose-le ailleurs", symbol: "hand.draw.fill"),
             NewsItem(id: "poster", title: "Envoie ta semaine en affiche : gare, frigo ou grille", demo: .poster),
             NewsItem(id: "ticket", title: "Taf fini ? Ton ticket s'imprime : heures, net, semaine et prochain créneau", demo: .ticket),
             NewsItem(id: "dial", title: "Accueil : garde le doigt sur l'anneau et tourne, ta journée se lit heure par heure", demo: .dial),
