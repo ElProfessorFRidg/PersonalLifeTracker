@@ -3,7 +3,7 @@ import Foundation
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
     /// Petit dessin animé d'un geste ou d'une nouveauté.
-    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand }
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry }
 
     let id: String
     let title: String
@@ -33,7 +33,7 @@ enum News {
             NewsItem(id: "trophees", title: "Tes trophées : des pin's à gagner avec tes vraies heures", demo: .pin, moduleID: "trophees"),
             NewsItem(id: "jar", title: "Épargne : chaque objectif a son bocal, touche un montant et les pièces tombent", demo: .jar, moduleID: "savings"),
             NewsItem(id: "sand", title: "Fin de journée : un sablier coule jusqu'à la fin de ton taf. Retourne-le", demo: .sand, moduleID: "end_of_day_countdown"),
-            NewsItem(id: "carry", title: "Planning du mois : garde le doigt sur un jour, pose-le ailleurs", symbol: "hand.draw.fill"),
+            NewsItem(id: "carry", title: "Planning du mois : garde le doigt sur un jour, pose-le ailleurs", demo: .carry),
             NewsItem(id: "poster", title: "Envoie ta semaine en affiche : gare, frigo ou grille", demo: .poster),
             NewsItem(id: "ticket", title: "Taf fini ? Ton ticket s'imprime : heures, net, semaine et prochain créneau", demo: .ticket),
             NewsItem(id: "dial", title: "Accueil : garde le doigt sur l'anneau et tourne, ta journée se lit heure par heure", demo: .dial),

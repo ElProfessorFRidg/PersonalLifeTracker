@@ -401,7 +401,7 @@ final class ScreenSnapshotTests: XCTestCase {
             return SessionFact(start: start, end: start.addingTimeInterval(hours * 3600), placeName: "Supérette du Canal", unpaid: rest)
         }
         let usual: SessionFact = session(22, 18, 3, pause: 10)
-        let feast: SessionFact = session(25, 13.25, 4.75)
+        let feast: SessionFact = session(25, 13, 5)
         var facts: AppFacts = AppFacts()
         facts.sessions = [session(14, 9, 6), session(15, 9, 3), usual, feast]
         let tickets: [ShiftTicket] = [usual, feast].compactMap { (s: SessionFact) -> ShiftTicket? in

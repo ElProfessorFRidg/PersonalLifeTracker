@@ -47,6 +47,10 @@ log = re.search(r"^## Unreleased$.*?^### (.+?)$", (root/"CHANGELOG.md").read_tex
 news = re.search(r'NewsEdition\(title: "([^"]+)"', (root/"App/Core/Logic/News.swift").read_text(encoding="utf-8"))
 if log and news and log.group(1).strip() != news.group(1):
     errs.append(f"« Quoi de neuf » en retard : CHANGELOG « {log.group(1).strip()} », app « {news.group(1)} » (App/Core/Logic/News.swift)")
+# Une nouveauté se montre : une petite animation, ou la fonction qu'elle ouvre (NewsTests le vérifie sur Mac, ici on le voit avant d'envoyer).
+for line in (root/"App/Core/Logic/News.swift").read_text(encoding="utf-8").splitlines():
+    if "NewsItem(id:" in line and "demo:" not in line and "moduleID:" not in line:
+        errs.append("nouveauté sans animation ni fonction : " + line.strip()[:80])
 for w in warns: print("avertissement:", w)
 for e in errs: print("ERREUR:", e)
 print("statuts:", counts)

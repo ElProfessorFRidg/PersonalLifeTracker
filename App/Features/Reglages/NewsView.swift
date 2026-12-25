@@ -130,6 +130,7 @@ private struct NewsDemo: View {
         case .ticket: ticket(&inside, phone: phone, time: time)
         case .jar: jar(&inside, phone: phone, time: time)
         case .sand: sand(&inside, phone: phone, time: time)
+        case .carry: carry(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -257,6 +258,27 @@ private struct NewsDemo: View {
         mark.stroke(Path(ellipseIn: CGRect(x: phone.midX + 1 - 5 * (1 - fall), y: y + 16 - 5 * (1 - fall), width: 10 + 10 * (1 - fall), height: 10 + 10 * (1 - fall))),
                     with: .color(ShiftTicketPaper.red), lineWidth: 2)
         bar(&context, CGRect(x: phone.minX + 5, y: top - 3, width: 30, height: 4), palette.accentSoft, radius: 2)
+    }
+
+    /// Un jour du mois se soulève et se pose deux lignes plus bas.
+    private func carry(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        func center(_ column: Int, _ row: Int) -> CGPoint {
+            return CGPoint(x: phone.minX + 7 + CGFloat(column) * 6.5, y: phone.minY + 18 + CGFloat(row) * 10)
+        }
+        for row in 0..<5 {
+            for column in 0..<5 {
+                let dot: CGPoint = center(column, row)
+                bar(&context, CGRect(x: dot.x - 2.5, y: dot.y - 3, width: 5, height: 6), palette.accentSoft, radius: 1.5)
+            }
+        }
+        let from: CGPoint = center(1, 1)
+        let to: CGPoint = center(3, 3)
+        let travel: CGFloat = ease(time, 0.32, 0.66)
+        let lift: CGFloat = ease(time, 0.18, 0.3) * (1 - ease(time, 0.68, 0.78))
+        let side: CGFloat = 5 + 3 * lift
+        let place: CGPoint = CGPoint(x: from.x + (to.x - from.x) * travel, y: from.y + (to.y - from.y) * travel)
+        bar(&context, CGRect(x: place.x - side / 2, y: place.y - side / 2 - 0.5, width: side, height: side + 1), palette.work, radius: 2)
+        finger(&context, CGPoint(x: place.x, y: place.y + 3), alpha: ease(time, 0.08, 0.18) * (1 - ease(time, 0.74, 0.86)))
     }
 
     /// Le sable coule, puis le sablier se retourne.
