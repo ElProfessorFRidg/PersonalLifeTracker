@@ -3,7 +3,7 @@ import Foundation
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
     /// Petit dessin animé d'un geste ou d'une nouveauté.
-    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path, tag, grade, plane, bag, night, breath, week, curve, coin }
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path, tag, grade, plane, bag, night, breath, week, curve, coin, stretch, tear, duel }
 
     let id: String
     let title: String
@@ -36,9 +36,10 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "25 décembre", items: [
-            NewsItem(id: "bigday", title: "Le jour J : une page par jour, et son widget", symbol: "calendar.badge.clock", moduleID: "big_day"),
-            NewsItem(id: "duel", title: "Deux jobs, lequel ? Compare avec une offre", symbol: "arrow.triangle.branch", moduleID: "job_duel"),
+            NewsItem(id: "bigday", title: "Le jour J : une page par jour, et son widget", demo: .tear, moduleID: "big_day"),
+            NewsItem(id: "duel", title: "Deux jobs, lequel ? Compare avec une offre", demo: .duel, moduleID: "job_duel"),
             NewsItem(id: "sorting", title: "Outils, Modifier : tes favoris choisis en glissant", symbol: "rectangle.stack.fill", demo: .cards),
+            NewsItem(id: "ruler", title: "Session oubliée : étire-la sur ta journée", demo: .stretch),
             NewsItem(id: "wakedrag", title: "Réveil : glisse-le sur ta matinée", symbol: "alarm.fill", moduleID: "wake_alarm"),
             NewsItem(id: "sky", title: "Ta fin de semaine : vois ton temps libre", symbol: "sun.horizon.fill", moduleID: "weekend_preview"),
             NewsItem(id: "planwidget", title: "Nouveau widget : tes sept prochains jours", demo: .week, moduleID: "live_activity_widgets"),

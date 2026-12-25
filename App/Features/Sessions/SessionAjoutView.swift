@@ -150,6 +150,20 @@ private struct SessionAjoutForm: View {
         }
     }
 
+    /// Les autres sessions de ce jour, à leur place sur la règle.
+    private var dayOthers: [PLTDayRuler.Other] {
+        let span: DateInterval = DateInterval(start: calendar.startOfDay(for: day), duration: 30 * 3600)
+        return facts.sessions(in: span, now: Date()).compactMap { (s: SessionFact) -> PLTDayRuler.Other? in
+            let end: Date = s.end ?? Date()
+            return end > s.start ? PLTDayRuler.Other(interval: DateInterval(start: s.start, end: end), tone: s.activity.tone) : nil
+        }
+    }
+
+    /// Le prévu attire aussi : un doigt qui passe à côté s'y cale.
+    private var dayMarks: [Date] {
+        return facts.shifts.filter { $0.activity == activity && calendar.isDate($0.start, inSameDayAs: day) }.flatMap { [$0.start, $0.end] }
+    }
+
     private func show(start: Date, end: Date) {
         day = calendar.startOfDay(for: start)
         startTime = start
@@ -267,6 +281,11 @@ private struct SessionAjoutForm: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Quand")
             PLTCard {
+                if !isSaved && endDate > startDate {
+                    PLTDayRuler(day: day, block: DateInterval(start: startDate, end: endDate), tone: activity.tone, others: dayOthers, marks: dayMarks,
+                                latest: Date(), calendar: calendar) { (next: DateInterval) in show(start: next.start, end: next.end) }
+                        .padding(.bottom, Theme.Spacing.xs)
+                }
                 DatePicker("Date", selection: $day, in: ...Date(), displayedComponents: [.date])
                     .frame(minHeight: 44)
                 DatePicker("Début", selection: $startTime, displayedComponents: [.hourAndMinute])

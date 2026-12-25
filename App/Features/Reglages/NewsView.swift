@@ -156,6 +156,9 @@ private struct NewsDemo: View {
         case .week: week(&inside, phone: phone, time: time)
         case .curve: curve(&inside, phone: phone, time: time)
         case .coin: coin(&inside, phone: phone, time: time)
+        case .stretch: stretch(&inside, phone: phone, time: time)
+        case .tear: tear(&inside, phone: phone, time: time)
+        case .duel: duel(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -405,6 +408,46 @@ private struct NewsDemo: View {
                 path.closeSubpath()
             }
             context.fill(slice, with: .color(part.color))
+        }
+    }
+
+    /// Le doigt tire la fin du créneau jusqu'au suivant.
+    private func stretch(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let pull: CGFloat = ease(time, 0.25, 0.6) * (1 - ease(time, 0.88, 0.98))
+        let y: CGFloat = phone.midY - 9
+        bar(&context, CGRect(x: phone.minX + 4, y: y - 3, width: phone.width - 8, height: 24), palette.fill, radius: 7)
+        bar(&context, CGRect(x: phone.maxX - 13, y: y + 2, width: 7, height: 14), palette.studySoft, radius: 3)
+        let width: CGFloat = 9 + 9 * pull
+        bar(&context, CGRect(x: phone.minX + 7, y: y, width: width, height: 18), palette.work, radius: 5)
+        finger(&context, CGPoint(x: phone.minX + 7 + width, y: y + 20), alpha: ease(time, 0.1, 0.2) * (1 - ease(time, 0.66, 0.78)))
+    }
+
+    /// Une page se détache, la suivante est dessous.
+    private func tear(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let fall: CGFloat = ease(time, 0.35, 0.65)
+        let page: CGRect = CGRect(x: phone.midX - 13, y: phone.midY - 16, width: 26, height: 30)
+        func sheet(_ context: inout GraphicsContext, lines: Int) {
+            bar(&context, page, palette.surfaceRaised, radius: 5)
+            bar(&context, CGRect(x: page.minX, y: page.minY, width: page.width, height: 9), palette.accent, radius: 3)
+            for index in 0..<lines { bar(&context, CGRect(x: page.midX - CGFloat(lines) * 3.5 + CGFloat(index) * 7 + 1, y: page.minY + 14, width: 5, height: 11), palette.work, radius: 2) }
+        }
+        sheet(&context, lines: time > 0.93 ? 3 : 2)
+        var falling: GraphicsContext = context
+        falling.opacity = Double(1 - fall) * (time > 0.93 ? 0 : 1)
+        falling.translateBy(x: page.maxX, y: page.minY)
+        falling.rotate(by: .degrees(Double(fall) * -30))
+        falling.translateBy(x: -page.maxX, y: -page.minY + fall * 34)
+        sheet(&falling, lines: 3)
+    }
+
+    /// Deux barres partent du milieu, la plus longue gagne.
+    private func duel(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let grow: CGFloat = ease(time, 0.12, 0.5) * (1 - ease(time, 0.9, 0.98))
+        let shares: [(mine: CGFloat, offer: CGFloat)] = [(11, 15), (15, 9), (8, 14)]
+        for (index, share) in shares.enumerated() {
+            let y: CGFloat = phone.minY + 16 + CGFloat(index) * 14
+            bar(&context, CGRect(x: phone.midX - 1 - share.mine * grow, y: y, width: share.mine * grow, height: 7), share.mine > share.offer ? palette.work : palette.workSoft, radius: 3)
+            bar(&context, CGRect(x: phone.midX + 1, y: y, width: share.offer * grow, height: 7), share.offer > share.mine ? palette.study : palette.studySoft, radius: 3)
         }
     }
 
