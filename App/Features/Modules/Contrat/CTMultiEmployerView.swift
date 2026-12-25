@@ -135,23 +135,39 @@ private struct CTEmployerSplit: View {
     @Environment(\.palette) private var palette
     let rows: [CTEmployerTotal]
 
+    private static let gap: CGFloat = 4
+
     var body: some View {
         let shown: [CTEmployerTotal] = rows.filter { $0.minutes > 0 }
-        let total: Double = Double(max(1, shown.reduce(0) { $0 + $1.minutes }))
-        let gap: CGFloat = 4
-        PLTGrow { (growth: Double) in
-            GeometryReader { (proxy: GeometryProxy) in
-                let room: Double = Double(proxy.size.width) - Double(gap) * Double(shown.count - 1)
-                HStack(spacing: gap) {
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { (index: Int, row: CTEmployerTotal) in
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(palette.chartWork.opacity(max(0.35, 1 - Double(index) * 0.3)))
-                            .frame(width: max(12, room * Double(row.minutes) / total * growth))
-                    }
-                }
-            }
+        return PLTGrow { (growth: Double) in
+            GeometryReader { (proxy: GeometryProxy) in bands(shown, width: proxy.size.width, growth: growth) }
         }
         .frame(height: 44)
         .accessibilityHidden(true)
+    }
+
+    private func bands(_ shown: [CTEmployerTotal], width: CGFloat, growth: Double) -> some View {
+        let widths: [CGFloat] = CTEmployerSplit.widths(shown.map { $0.minutes }, in: width, growth: growth)
+        return HStack(spacing: CTEmployerSplit.gap) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { (index: Int, _: CTEmployerTotal) in
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(shade(index))
+                    .frame(width: widths[index])
+            }
+        }
+    }
+
+    private func shade(_ index: Int) -> Color {
+        let strength: Double = max(0.35, 1 - Double(index) * 0.3)
+        return palette.chartWork.opacity(strength)
+    }
+
+    private static func widths(_ minutes: [Int], in width: CGFloat, growth: Double) -> [CGFloat] {
+        let total: CGFloat = CGFloat(max(1, minutes.reduce(0, +)))
+        let room: CGFloat = width - gap * CGFloat(max(0, minutes.count - 1))
+        return minutes.map { (one: Int) -> CGFloat in
+            let part: CGFloat = room * CGFloat(one) / total
+            return max(12, part * CGFloat(growth))
+        }
     }
 }
