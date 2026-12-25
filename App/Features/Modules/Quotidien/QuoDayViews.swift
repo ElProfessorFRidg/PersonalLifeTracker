@@ -243,6 +243,8 @@ private struct EndOfDayCountdownContent: View {
     @Binding var enabled: Set<Int>
     @State private var isTurned: Bool = false
     @State private var flip: PhoneFlip = PhoneFlip()
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     var body: some View {
         PLTHeroScreen(title: "Fin de journée", tone: facts.running?.activity.tone ?? .neutral) {
@@ -250,13 +252,12 @@ private struct EndOfDayCountdownContent: View {
                 remaining(now: timeline.date)
             }
         } content: {
-            if isEndUnknown {
-                NavigationLink {
-                    PlanningImportView(week: Date())
-                } label: {
-                    Text("Ajouter ce créneau au planning")
+            if isEndUnknown, let session = facts.running {
+                DOFlowLayout {
+                    ForEach(QuoCountdownRules.endChoices(start: session.start, now: Date(), calendar: Calendar.current), id: \.self) { (end: Date) in
+                        DOPill(title: Formatting.clock(end, calendar: Calendar.current)) { plan(session, until: end) }
+                    }
                 }
-                .buttonStyle(.pltPrimary)
             }
             if !enabled.isEmpty {
                 NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("end_of_day_countdown", facts: facts) } })
@@ -281,6 +282,16 @@ private struct EndOfDayCountdownContent: View {
                              set: { (isOn: Bool) in if isOn { enabled.insert(minutes) } else { enabled.remove(minutes) } })
     }
 
+    /// L'heure touchée devient un créneau du planning : compte à rebours, retard et bilan s'en servent.
+    private func plan(_ session: SessionFact, until end: Date) {
+        let start: Date = min(QuoCountdownRules.shiftStart(arrival: session.start, calendar: Calendar.current), end.addingTimeInterval(-900))
+        let contracts: [Contract] = (try? context.fetch(FetchDescriptor<Contract>())) ?? []
+        let shift: PlannedShift = PlannedShift(start: start, end: end, activity: session.activity, placeUID: session.placeID,
+                                               employerUID: session.activity == .work
+                                                ? PlanningActions.employerUID(place: session.placeID, start: start, end: end, contracts: contracts) : nil)
+        PlanningActions.add([shift], message: "Fin prévue à \(Formatting.clock(end, calendar: Calendar.current))", context: context, undo: undoCenter)
+    }
+
     private var isEndUnknown: Bool {
         guard let session = facts.running else { return false }
         return QuoCountdownRules.expectedEnd(for: session, facts: facts.withClassDays(calendar: Calendar.current), calendar: Calendar.current, now: Date()) == nil
@@ -292,7 +303,7 @@ private struct EndOfDayCountdownContent: View {
             if let end = QuoCountdownRules.expectedEnd(for: session, facts: facts.withClassDays(calendar: Calendar.current), calendar: Calendar.current, now: Date()) {
                 gauge(session, end: end, now: now)
             } else {
-                ToolHeadline("Fin inconnue")
+                ToolHeadline("Tu finis à quelle heure ?")
             }
         } else {
             ToolHeadline("Aucune session en cours")

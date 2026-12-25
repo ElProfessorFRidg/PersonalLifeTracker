@@ -34,6 +34,13 @@ final class SmartPicksTests: XCTestCase {
 
     private func pick(_ id: String, _ list: [SmartPick]) -> SmartPick? { return list.first(where: { $0.moduleID == id }) }
 
+    func testAnUnknownEndIsAskedOnlyWithoutPlanning() {
+        let running: SessionFact = SessionFact(start: at(18, 14), placeID: shop.id)
+        XCTAssertEqual(pick("end_of_day_countdown", picks(facts(sessions: [running]), at: at(18, 15)))?.reason, "Au taf depuis 14:00")
+        XCTAssertNil(pick("end_of_day_countdown", picks(facts(sessions: [running], shifts: [planned(18, 14, 18)]), at: at(18, 15))))
+        XCTAssertNil(pick("end_of_day_countdown", picks(facts(), at: at(18, 15))))
+    }
+
     func testNothingToSayWithoutData() {
         // Au premier jour, une seule porte d'entrée : la photo du planning. Et rien ailleurs.
         XCTAssertEqual(picks(AppFacts(), at: at(18, 15)).map { $0.moduleID }, ["planning_ocr"])

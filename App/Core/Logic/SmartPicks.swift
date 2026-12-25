@@ -139,7 +139,7 @@ struct SmartMoment {
     }
 
     func picks(exam: Date?) -> [SmartPick] {
-        let found: [SmartPick?] = [late, overrun, goingHome, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, holiday, revision(exam),
+        let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, holiday, revision(exam),
                                    busyDay, replay, balance, twoPlaces]
         return found.compactMap { $0 }
     }
@@ -152,6 +152,14 @@ struct SmartMoment {
               let shift = work.first(where: { $0.start <= now.addingTimeInterval(-180) && $0.start > now.addingTimeInterval(-5400) && $0.end > now }),
               !facts.sessions.contains(where: { $0.end ?? now > shift.start }) else { return nil }
         return SmartPick("delay_log", key: key(shift.start), title: "En retard ?", reason: "Taf à \(clock(shift.start))", score: 95, tone: .work)
+    }
+
+    /// Au taf sans heure de fin connue : la dire lance le compte à rebours.
+    private var unknownEnd: SmartPick? {
+        guard let session = facts.running, session.activity == .work, now.timeIntervalSince(session.start) < 10 * 3600,
+              QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: calendar, now: now) == nil else { return nil }
+        return SmartPick("end_of_day_countdown", key: session.id.uuidString, title: "Tu finis quand ?", reason: "Au taf depuis \(clock(session.start))",
+                         score: 73, tone: .work)
     }
 
     /// Une session finie depuis peu, bien après l'heure prévue.

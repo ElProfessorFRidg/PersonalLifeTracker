@@ -10,6 +10,18 @@ final class QuotidienModulesTests: XCTestCase {
         return SessionFact(activity: .work, start: start, end: end, source: .gps, placeID: taf.id, placeName: taf.name)
     }
 
+    func testEndChoicesAreRoundAndNeverTooLate() {
+        let choices: [Date] = QuoCountdownRules.endChoices(start: nov16(18, 4), now: nov16(18, 25), calendar: utc)
+        XCTAssertEqual(choices.first, nov16(19, 0))
+        XCTAssertEqual(Array(choices.prefix(5)), [nov16(19, 0), nov16(19, 30), nov16(20, 0), nov16(20, 30), nov16(21, 0)])
+        XCTAssertEqual(choices.count, 10)
+        XCTAssertEqual(Set(choices).count, 10)
+        XCTAssertTrue(choices.allSatisfy { $0.timeIntervalSince(nov16(18, 4)) <= 36_000 })
+        XCTAssertEqual(QuoCountdownRules.endChoices(start: nov16(8, 0), now: nov16(16, 40), calendar: utc), [nov16(17, 0), nov16(17, 30), nov16(18, 0)])
+        XCTAssertEqual(QuoCountdownRules.shiftStart(arrival: nov16(18, 4), calendar: utc), nov16(18, 0))
+        XCTAssertEqual(QuoCountdownRules.shiftStart(arrival: nov16(17, 55), calendar: utc), nov16(18, 0))
+    }
+
     private func study(_ start: Date, _ end: Date?) -> SessionFact {
         return SessionFact(activity: .education, start: start, end: end, source: .gps, placeID: fac.id, placeName: fac.name)
     }

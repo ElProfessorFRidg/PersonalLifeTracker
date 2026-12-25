@@ -298,6 +298,26 @@ enum QuoCountdownRules {
         return QuoExpectedEnd(date: s.start.addingTimeInterval(Double(usual) * 60), isPlanned: false)
     }
 
+    /// Fins à toucher quand l'app ne la connaît pas : chaque demi-heure pendant deux heures, puis chaque heure, jusqu'à dix heures de présence.
+    static func endChoices(start: Date, now: Date, calendar: Calendar) -> [Date] {
+        let day: Date = calendar.startOfDay(for: now)
+        let first: Int = QuoText.minutesOfDay(now.addingTimeInterval(600), calendar: calendar) / 30 + 1
+        var result: [Date] = []
+        for half in first..<(first + 24) {
+            guard let date = calendar.date(byAdding: .minute, value: half * 30, to: day) else { continue }
+            if date.timeIntervalSince(start) > 10 * 3600 || result.count == 10 { break }
+            if result.count < 4 || half % 2 == 0 { result.append(date) }
+        }
+        return result
+    }
+
+    /// Le créneau posé quand on dit à quelle heure on finit : il part du quart d'heure le plus proche de l'arrivée.
+    static func shiftStart(arrival: Date, calendar: Calendar) -> Date {
+        let day: Date = calendar.startOfDay(for: arrival)
+        let quarters: Int = Int((arrival.timeIntervalSince(day) / 900).rounded())
+        return calendar.date(byAdding: .minute, value: quarters * 15, to: day) ?? arrival
+    }
+
     static func text(threshold: Int) -> String {
         switch threshold {
         case 60: return "Plus qu'une heure, tu tiens le bon bout."
