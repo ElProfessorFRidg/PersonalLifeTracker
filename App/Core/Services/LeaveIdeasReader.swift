@@ -39,11 +39,11 @@ enum LeaveIdeasReader {
         let defaults: UserDefaults = UserDefaults.standard
         guard ModuleStore.isActive("leave", in: defaults) else { return nil }
         let params: LeaveParameters = LeaveParameters.load(from: defaults)
-        guard let balance = balance(facts: facts, params: params, now: now, calendar: calendar) else { return nil }
+        guard let known = balance(facts: facts, params: params, now: now, calendar: calendar) else { return nil }
         let found: () -> [LeaveIdea] = {
-            ideas(facts: facts, remaining: balance.remaining, unit: params.unit, followsSchool: ModuleStore.isActive("school_calendar", in: defaults),
+            ideas(facts: facts, remaining: known.remaining, unit: params.unit, followsSchool: ModuleStore.isActive("school_calendar", in: defaults),
                   now: now, calendar: calendar)
         }
-        return AskLeave(remaining: CongesFormat.days(max(0, balance.remaining)), ideas: found)
+        return AskLeave(remaining: CongesFormat.days(max(0, known.remaining)), ideas: found)
     }
 }

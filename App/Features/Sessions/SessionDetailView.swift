@@ -139,7 +139,7 @@ struct SessionDetailView: View {
                 runningHero(facts: facts, now: now)
             } else {
                 PLTHeroFigure(Formatting.duration(seconds: session.worked(base: base, now: now).seconds), size: .timer)
-                if let trace = trace(facts) { SessionTraceView(trace: trace, tone: session.activity.tone) }
+                if let drawn = trace(facts) { SessionTraceView(trace: drawn, tone: session.activity.tone) }
             }
             SessionReliabilityBadge(session: session, others: facts.sessions)
         }
