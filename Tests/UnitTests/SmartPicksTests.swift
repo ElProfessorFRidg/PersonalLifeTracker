@@ -227,6 +227,16 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertNil(pick("going_home", picks(busy, at: at(18, 18, 10))), "un autre créneau suit")
     }
 
+    func testTheWidgetIsOfferedOnlyWithoutOne() {
+        let data: AppFacts = facts(sessions: [worked(11, 14, 18)], shifts: [15, 16, 17].map { ShiftFact(start: at($0, 18), end: at($0, 21), placeID: market.id) })
+        func offered(_ hasWidget: Bool) -> SmartPick? {
+            let context: SmartContext = SmartContext(active: ["live_activity_widgets"], hasWidget: hasWidget)
+            return pick("live_activity_widgets", SmartPicks.list(spot: .home, facts: data, nudges: [], context: context, now: at(14, 10), calendar: cal))
+        }
+        XCTAssertEqual(offered(false)?.reason, "3 créneaux à venir")
+        XCTAssertNil(offered(true))
+    }
+
     func testAGoodLeaveDateIsOfferedWhileItCanStillBeAsked() {
         func idea(in days: Int, cost: Int, rest: Int) -> LeaveIdea {
             let start: Date = cal.date(byAdding: .day, value: days, to: at(14, 0)) ?? at(14, 0)

@@ -109,6 +109,8 @@ struct SmartContext {
     var night: NightPlan? = nil
     /// Les bonnes dates de congé, calculées par l'écran Congés.
     var leaveIdeas: [LeaveIdea] = []
+    /// Un widget a déjà lu les données.
+    var hasWidget: Bool = true
 }
 
 /// Choisit quoi proposer, quand et pourquoi. Pur : les mêmes données donnent toujours la même liste.
@@ -128,7 +130,7 @@ enum SmartPicks {
             all += ToolHabits.usual(context.habits, active: context.active, now: now, calendar: calendar)
         }
         if spot == .home || spot == .stats {
-            all += moment.discoveries(seen: Set(context.habits.map { $0.id }), hidden: context.hidden)
+            all += moment.discoveries(seen: Set(context.habits.map { $0.id }), hidden: context.hidden, hasWidget: context.hasWidget)
         }
         let allowed: Set<String>? = spot.moduleIDs
         var said: Set<String> = []
@@ -439,12 +441,16 @@ struct SmartMoment {
     // MARK: À découvrir
 
     /// Une fonction jamais ouverte par jour, seulement quand il y a de quoi la remplir.
-    func discoveries(seen: Set<String>, hidden: Set<String>) -> [SmartPick] {
+    func discoveries(seen: Set<String>, hidden: Set<String>, hasWidget: Bool) -> [SmartPick] {
         let done: [SessionFact] = facts.sessions.filter { $0.isConfirmed && $0.end != nil && ($0.activity == .work || $0.activity == .education) }
         guard let first = done.first else { return [] }
         let weeks: Int = Int(now.timeIntervalSince(first.start) / 604_800)
         let count: String = DonneesText.plural(done.count, "session", "sessions")
         var pool: [SmartPick] = []
+        let coming: Int = work.filter { $0.start > now }.count
+        if !hasWidget && coming >= 3 {
+            pool.append(SmartPick("live_activity_widgets", key: "neuf", title: "Ton planning en widget", reason: "\(coming) créneaux à venir", score: 20))
+        }
         if done.count >= 5 { pool.append(SmartPick("day_replay", key: "neuf", title: "Rejoue une journée", reason: "\(count) en mémoire", score: 20)) }
         if done.count >= 8, worksForMoney { pool.append(SmartPick("true_hourly_rate", key: "neuf", title: "Ton vrai taux horaire", reason: "Trajets compris", score: 20)) }
         if done.count >= 10 { pool.append(SmartPick("trophees", key: "neuf", title: "Tes trophées", reason: "\(count) déjà comptées", score: 20)) }
