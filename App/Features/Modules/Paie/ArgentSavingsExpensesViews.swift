@@ -216,6 +216,7 @@ private struct ArgentExpensesBody: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     let ctx: ArgentContext
     @State private var data: ArgentExpensesData = ArgentExpensesData.load()
     @State private var amountText: String = ""
@@ -254,10 +255,49 @@ private struct ArgentExpensesBody: View {
                     isAdding = true
                 }
             }
+            owedCard
             categories(list)
             if !data.expenses.isEmpty { entries }
             export
         })
+    }
+
+    /// Ce qu'on te doit, avec le plus ancien, soldé d'un toucher.
+    @ViewBuilder
+    private var owedCard: some View {
+        let owed: [ArgentExpense] = ArgentExpenses.owed(data.expenses)
+        if let first = owed.first {
+            PLTCard {
+                PLTPair {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                        Text("On te doit").font(.subheadline)
+                        ToolFigure(money.text(owed.reduce(0) { $0 + $1.ownCents }))
+                        ArgentNote(owed.count == 1 ? "\(first.category), \(ArgentFormat.date(first.date, calendar: ctx.calendar))"
+                                                   : "\(owed.count) frais depuis le \(ArgentFormat.date(first.date, calendar: ctx.calendar))")
+                    }
+                    Spacer(minLength: 0)
+                    DOPill(title: "Remboursé") { settle(owed) }
+                }
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        }
+    }
+
+    private func settle(_ owed: [ArgentExpense]) {
+        let ids: Set<String> = Set(owed.map { $0.id })
+        withAnimation(.snappy) {
+            for i in data.expenses.indices where ids.contains(data.expenses[i].id) { data.expenses[i].reimbursedCents = data.expenses[i].cents }
+        }
+        save()
+        undoCenter?.register(message: owed.count == 1 ? "\(owed[0].category) remboursé" : "\(owed.count) frais remboursés") {
+            // Chacun retrouve ce qui était déjà revenu avant.
+            var fresh: ArgentExpensesData = ArgentExpensesData.load()
+            for old in owed {
+                if let i = fresh.expenses.firstIndex(where: { $0.id == old.id }) { fresh.expenses[i].reimbursedCents = old.reimbursedCents }
+            }
+            data = fresh
+            save(fresh)
+        }
     }
 
     private func netNote(_ own: Int) -> String? {
@@ -270,10 +310,11 @@ private struct ArgentExpensesBody: View {
     private var addCard: some View {
         CTAddForm(editing == nil ? "Noter un frais" : "Modifier le frais", isOpen: $isAdding) {
             ArgentField(label: "Montant", text: $amountText)
-            PLTPickerRow("Catégorie", selection: $category) {
+            DOFlowLayout {
                 ForEach(data.categories, id: \.self) { (c: String) in
-                    Text(c).tag(c)
+                    DOPill(title: c, isOn: category == c) { category = c }
                 }
+                DOPill(title: "Nouvelle", isOn: addsCategory) { addsCategory.toggle() }
             }
             newCategoryField
             if editing == nil {
@@ -316,8 +357,6 @@ private struct ArgentExpensesBody: View {
                 save()
             }
             .disabled(newCategory.isEmpty)
-        } else {
-            Button("Nouvelle catégorie") { addsCategory = true }
         }
     }
 
@@ -399,8 +438,8 @@ private struct ArgentExpensesBody: View {
         save()
     }
 
-    private func save() {
+    private func save(_ value: ArgentExpensesData? = nil) {
         let store: JSONFileStore<ArgentExpensesData> = ArgentStore.file("expenses")
-        store.save(data)
+        store.save(value ?? data)
     }
 }

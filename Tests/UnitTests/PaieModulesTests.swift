@@ -117,6 +117,16 @@ final class PaieModulesTests: XCTestCase {
                        [ArgentCategoryTotal(category: "Tenue", cents: 3000), ArgentCategoryTotal(category: "Repas", cents: 900)])
     }
 
+    func testOwedKeepsOnlyWhatHasNotComeBackOldestFirst() {
+        let list = [ArgentExpense(date: d(2026, 12, 3), cents: 900, category: "Repas"),
+                    ArgentExpense(date: d(2026, 12, 4), cents: 3000, category: "Tenue", reimbursable: true, reimbursedCents: 3000),
+                    ArgentExpense(date: d(2026, 12, 2), cents: 2000, category: "Transport", reimbursable: true),
+                    ArgentExpense(date: d(2026, 11, 30), cents: 500, category: "Parking", reimbursable: true, reimbursedCents: 200)]
+        let owed = ArgentExpenses.owed(list)
+        XCTAssertEqual(owed.map { $0.category }, ["Parking", "Transport"])
+        XCTAssertEqual(owed.reduce(0) { $0 + $1.ownCents }, 2300)
+    }
+
     func testTravelCost() {
         // 12 km aller, 0,20 EUR le km : 4,80 EUR l'aller-retour, 10 jours = 48 EUR, moins 20 EUR remboursés.
         var data = ArgentTravelData(mode: .car, oneWayKm: 12, costPerKm: 0.2, refundCents: 2000)
@@ -455,6 +465,30 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(ArgentParse.minutes("151,67"), 9100)
         XCTAssertNil(ArgentParse.minutes("-1"))
         XCTAssertEqual(ArgentParse.text(cents: 1205), "12,05")
+    }
+
+    func testSavingIsProposedJustAfterPayDay() {
+        var savings = ArgentSavingsData()
+        savings.goals = [ArgentGoal(name: "Vélo", targetCents: 100, savedCents: 100), ArgentGoal(name: "Permis", targetCents: 100_000)]
+        let pay = ArgentPayDateData(rules: ["none": ArgentPayDayRule(day: 10, monthOffset: 1, shift: .none)])
+        func nudge(_ day: Int) -> ModuleNudge? {
+            return ArgentNudges.saveNow(data: savings, pay: pay, employerKey: "none", now: d(2026, 12, day, 9), calendar: cal)
+        }
+        XCTAssertNil(nudge(9))
+        XCTAssertEqual(nudge(10)?.id, "savings-pay-2026-11")
+        XCTAssertEqual(nudge(13)?.message, "Jour de paie, Permis")
+        XCTAssertNil(nudge(14))
+        savings.goals.removeLast()
+        XCTAssertNil(nudge(10))
+    }
+
+    func testOwedMoneyIsRecalledAfterTwoWeeks() {
+        var data = ArgentExpensesData()
+        data.expenses = [ArgentExpense(date: d(2026, 12, 1), cents: 900, category: "Tenue", reimbursable: true)]
+        XCTAssertNil(ArgentNudges.owed(data: data, now: d(2026, 12, 14), calendar: cal))
+        XCTAssertEqual(ArgentNudges.owed(data: data, now: d(2026, 12, 15), calendar: cal)?.id, "expenses-owed-2026-12")
+        data.expenses[0].reimbursedCents = 900
+        XCTAssertNil(ArgentNudges.owed(data: data, now: d(2026, 12, 20), calendar: cal))
     }
 
     func testClosingNudgeOnlyInTheLastThreeDays() {

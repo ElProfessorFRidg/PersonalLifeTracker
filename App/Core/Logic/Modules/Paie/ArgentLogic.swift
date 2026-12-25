@@ -46,6 +46,11 @@ enum ArgentExpenses {
         return list(all, in: interval).reduce(0) { $0 + $1.ownCents }
     }
 
+    /// Remboursables pas encore revenus en entier, le plus ancien d'abord.
+    static func owed(_ all: [ArgentExpense]) -> [ArgentExpense] {
+        return all.filter { $0.reimbursable && $0.reimbursedCents < $0.cents }.sorted { $0.date < $1.date }
+    }
+
     /// Totaux par catégorie, du plus gros au plus petit.
     static func byCategory(_ list: [ArgentExpense]) -> [ArgentCategoryTotal] {
         var totals: [String: Int] = [:]

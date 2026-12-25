@@ -29,6 +29,25 @@ enum ArgentNudges {
                            title: "Objectif atteint", message: g.name)
     }
 
+    /// La paie vient de tomber, aujourd'hui ou dans les trois jours d'avant : c'est le moment de remplir un bocal.
+    static func saveNow(data: ArgentSavingsData, pay: ArgentPayDateData, employerKey: String, now: Date, calendar: Calendar) -> ModuleNudge? {
+        guard let goal = data.goals.first(where: { !$0.isReached }), let rule = pay.rules[employerKey] else { return nil }
+        let last = ArgentPayDay.next(after: ArgentPeriod.addDays(-3, to: now, calendar: calendar), rule: rule, calendar: calendar)
+        guard last.date <= calendar.startOfDay(for: now) else { return nil }
+        return ModuleNudge(id: "savings-pay-" + ArgentPeriod.key(last.closingMonth, calendar: calendar), moduleID: "savings", priority: 50, symbol: "eurosign.circle.fill",
+                           title: "Remplis ton bocal", message: "Jour de paie, \(goal.name)")
+    }
+
+    /// Des frais remboursables avancés depuis deux semaines ou plus. Une fois par mois.
+    static func owed(data: ArgentExpensesData, now: Date, calendar: Calendar) -> ModuleNudge? {
+        let late: [ArgentExpense] = ArgentExpenses.owed(data.expenses).filter { $0.date <= ArgentPeriod.addDays(-14, to: now, calendar: calendar) }
+        guard let first = late.first else { return nil }
+        let day: DateComponents = calendar.dateComponents([.day, .month], from: first.date)
+        let since: String = DonneesText.ordinal("\(day.day ?? 1) \(DonneesText.months[max(0, min(11, (day.month ?? 1) - 1))])")
+        return ModuleNudge(id: "expenses-owed-" + ArgentPeriod.key(now, calendar: calendar), moduleID: "expenses", priority: 45, symbol: "arrow.uturn.left.circle.fill",
+                           title: "On te doit de l'argent", message: "\(DonneesText.plural(late.count, "frais avancé", "frais avancés")) depuis le \(since)")
+    }
+
     static func tax(year: Int, incomeCents: Int, thresholdCents: Int) -> ModuleNudge? {
         let level: Int = ArgentTaxThreshold.level(incomeCents: incomeCents, thresholdCents: thresholdCents)
         guard level > 0 else { return nil }

@@ -50,7 +50,15 @@ enum PaieModules: ModuleGroup {
            let n = ArgentNudges.payDay(data: ArgentPayDateData.load(), employerKey: job.employerKey, now: now, calendar: calendar) {
             out.append(n)
         }
-        if active.contains("savings"), let n = ArgentNudges.goal(data: ArgentSavingsData.load()) {
+        if active.contains("savings") {
+            let data: ArgentSavingsData = ArgentSavingsData.load()
+            if let n = ArgentNudges.goal(data: data) { out.append(n) }
+            if active.contains("pay_date"),
+               let n = ArgentNudges.saveNow(data: data, pay: ArgentPayDateData.load(), employerKey: job.employerKey, now: now, calendar: calendar) {
+                out.append(n)
+            }
+        }
+        if active.contains("expenses"), let n = ArgentNudges.owed(data: ArgentExpensesData.load(), now: now, calendar: calendar) {
             out.append(n)
         }
         if active.contains("tax_threshold"), job.hasRate {
