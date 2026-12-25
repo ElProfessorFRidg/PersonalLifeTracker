@@ -826,10 +826,19 @@ final class ScreenSnapshotTests: XCTestCase {
 
     func test76CV() {
         let sheet: CVSheet = sampleCV
-        let page: [ShotResult] = shoot("76-cv", height: 1180, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        // La feuille la plus chargée possible : rien ne doit sortir du papier.
+        var full: CVSheet = sampleCV
+        full.jobs = (0..<CVSheet.maxJobs).map { (index: Int) -> CVEntry in
+            CVEntry(id: "\(index)", role: "Équipier polyvalent en restauration rapide", place: "Restaurant du Port", period: "Juin à septembre 202\(index)",
+                    missions: "Accueil et prise de commande, caisse, préparation en cuisine, réception des livraisons, nettoyage et fermeture du restaurant.", isMeasured: false)
+        }
+        full.schools = (0..<CVSheet.maxSchools).map { CVSchool(id: "\($0)", title: "Bac STI2D, mention bien", place: "Lycée du Canal", period: "2027") }
+        full.hobbies = ["Handball", "Guitare", "Photo"]
+        let page: [ShotResult] = shoot("76-cv", height: 1720, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView {
                 VStack(spacing: 24) {
                     CVPreview(sheet: sheet) { _ in }
+                    CVPreview(sheet: full) { _ in }
                     CVPreview(sheet: CVSheet(data: CVData(), jobs: [], guessedName: nil, guessedSchool: nil)) { _ in }
                 }
                 .padding(16)

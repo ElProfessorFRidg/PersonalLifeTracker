@@ -81,6 +81,19 @@ struct CVSheet: Equatable {
         tint = max(0, min(CVSheet.tints - 1, data.tint))
     }
 
+    /// Peu de lignes : le texte grandit pour remplir la feuille. Beaucoup : il rétrécit un peu, tout tient.
+    var textScale: Double {
+        // Hauteurs mesurées au pire : un titre et un lieu peuvent passer sur deux lignes.
+        let job: Double = jobs.reduce(0) { (sum: Double, one: CVEntry) -> Double in
+            let lines: Int = min(3, (one.missions.count + 39) / 40)
+            return sum + 60 + 15 * Double(lines)
+        }
+        let main: Double = 100 + job + 58 * Double(schools.count)
+        let blocks: [[String]] = [contacts, languages, assets, hobbies]
+        let side: Double = blocks.reduce(0) { $0 + 48 + 24 * Double(min(8, max(1, $1.count))) }
+        return min(1.4, max(0.85, 640 / max(main, side)))
+    }
+
     /// Ce qui empêche encore de l'envoyer, le plus gênant d'abord. Nil : il est prêt.
     var missing: String? {
         if name.isEmpty { return "ton nom" }

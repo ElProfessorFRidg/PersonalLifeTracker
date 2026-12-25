@@ -51,6 +51,16 @@ final class CVSheetTests: XCTestCase {
         XCTAssertEqual(CVSheet(data: data, jobs: [], guessedName: nil, guessedSchool: CVSchool(title: "Bac général")).missing, "une expérience ou une formation")
     }
 
+    func testTextGrowsOnAnEmptyPageAndShrinksOnAFullOne() {
+        func sheet(jobs: Int, missions: String) -> CVSheet {
+            let all: [CVEntry] = (0..<jobs).map { CVEntry(id: "\($0)", role: "Vente", place: "Magasin", period: "2026", missions: missions, isMeasured: false) }
+            return CVSheet(data: CVData(), jobs: all, guessedName: nil, guessedSchool: CVSchool(title: "Bac"))
+        }
+        XCTAssertEqual(sheet(jobs: 1, missions: "").textScale, 1.4)
+        XCTAssertEqual(sheet(jobs: 5, missions: String(repeating: "a", count: 200)).textScale, 0.94, accuracy: 0.01)
+        XCTAssertGreaterThan(sheet(jobs: 2, missions: "Caisse").textScale, sheet(jobs: 5, missions: "Caisse").textScale)
+    }
+
     func testListsAndSchool() {
         XCTAssertEqual(CVSheet.items("anglais B2, espagnol\n , permis B"), ["Anglais B2", "Espagnol", "Permis B"])
         let period: ExamPeriod = ExamPeriod(title: "Bac général", startDay: day(2027, 6, 14), endDay: day(2027, 6, 30))

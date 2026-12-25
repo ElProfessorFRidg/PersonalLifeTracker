@@ -71,7 +71,7 @@ private struct OfferReply: View {
             ShareLink(item: reply.text) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Label(reply.title, systemImage: reply.symbol).font(.footnote.weight(.bold))
-                    Text(reply.text).font(.body).multilineTextAlignment(.leading)
+                    Text(reply.text).font(.body).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(palette.accentOn)
                 .padding(.vertical, 12)

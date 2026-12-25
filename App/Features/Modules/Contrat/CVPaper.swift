@@ -38,6 +38,7 @@ struct CVPaper: View {
     private static let ghost: Color = Color(hex: 0x9AA3B0)
     private var ink: Color { return Color(hex: CVPaper.inks[sheet.tint % CVPaper.inks.count]) }
     private var isDraft: Bool { return onTap != nil }
+    private var zoom: CGFloat { return CGFloat(sheet.textScale) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -106,11 +107,11 @@ struct CVPaper: View {
         VStack(alignment: .leading, spacing: 6) {
             heading(title)
             if lines.isEmpty {
-                Text(empty).font(.system(size: 11)).foregroundStyle(CVPaper.ghost)
+                Text(empty).font(.system(size: 11 * zoom)).foregroundStyle(CVPaper.ghost)
             } else {
                 ForEach(Array(lines.prefix(8).enumerated()), id: \.offset) { (_: Int, line: String) in
                     Text(line)
-                        .font(.system(size: 11))
+                        .font(.system(size: 11 * zoom))
                         .foregroundStyle(CVPaper.text)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
@@ -123,7 +124,7 @@ struct CVPaper: View {
 
     private func heading(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 15, weight: .heavy, design: .rounded))
+            .font(.system(size: 15 * zoom, weight: .heavy, design: .rounded))
             .foregroundStyle(ink)
     }
 
@@ -160,27 +161,27 @@ struct CVPaper: View {
 
     private func ghostLine(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: 13 * zoom, weight: .semibold))
             .foregroundStyle(CVPaper.ghost)
             .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
     }
 
     private func entry(title: String, ghost: String, place: String, period: String, text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Circle().fill(ink).frame(width: 9, height: 9).padding(.top, 5)
+            Circle().fill(ink).frame(width: 9, height: 9).padding(.top, 5 * zoom)
             VStack(alignment: .leading, spacing: 3) {
                 if !title.isEmpty || isDraft {
                     Text(title.isEmpty ? ghost : title)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 14 * zoom, weight: .bold))
                         .foregroundStyle(title.isEmpty ? CVPaper.ghost : CVPaper.text)
                         .lineLimit(2)
                 }
                 let line: String = [place, period].filter { !$0.isEmpty }.joined(separator: ", ")
                 if !line.isEmpty {
-                    Text(line).font(.system(size: 11.5, weight: .medium)).foregroundStyle(CVPaper.soft).lineLimit(2)
+                    Text(line).font(.system(size: 11.5 * zoom, weight: .medium)).foregroundStyle(CVPaper.soft).lineLimit(2)
                 }
                 if !text.isEmpty {
-                    Text(text).font(.system(size: 11.5)).foregroundStyle(CVPaper.text).lineLimit(3)
+                    Text(text).font(.system(size: 11.5 * zoom)).foregroundStyle(CVPaper.text).lineLimit(3)
                 }
             }
             Spacer(minLength: 0)
