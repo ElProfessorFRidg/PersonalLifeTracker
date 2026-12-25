@@ -46,6 +46,11 @@ enum ArgentExpenses {
         return list(all, in: interval).reduce(0) { $0 + $1.ownCents }
     }
 
+    /// Le coût du trajet est déjà compté à part : les frais de transport ne s'ajoutent pas une deuxième fois.
+    static func besidesTravel(_ all: [ArgentExpense], travelCents: Int?) -> [ArgentExpense] {
+        return (travelCents ?? 0) > 0 ? all.filter { $0.category != "Transport" } : all
+    }
+
     /// Remboursables pas encore revenus en entier, le plus ancien d'abord.
     static func owed(_ all: [ArgentExpense]) -> [ArgentExpense] {
         return all.filter { $0.reimbursable && $0.reimbursedCents < $0.cents }.sorted { $0.date < $1.date }

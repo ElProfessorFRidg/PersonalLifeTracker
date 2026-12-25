@@ -185,7 +185,8 @@ private struct ArgentTrueRateBody: View {
         let useTravel: Bool = modules.isActive("travel_cost")
         // Rien de saisi : le trajet estimé entre Maison et le Taf compte quand même.
         let oneWay: Int = useTravel && travel.oneWayMinutes > 0 ? travel.oneWayMinutes : (ArgentTravel.estimate(facts: ctx.facts, mode: travel.mode)?.minutes ?? 0)
-        let expenses: [ArgentExpense] = modules.isActive("expenses") ? ArgentExpensesData.load().expenses : []
+        let expenses: [ArgentExpense] = modules.isActive("expenses")
+            ? ArgentExpenses.besidesTravel(ArgentExpensesData.load().expenses, travelCents: useTravel ? ArgentTravel.monthlyCents(travel, days: 1) : nil) : []
         var total: ArgentEstimate = ArgentEstimate()
         var cost: Int = 0
         var days: Int = 0
@@ -221,9 +222,6 @@ private struct ArgentTrueRateBody: View {
             if let r = r, r.isBitten { BittenCoinView(rate: r, money: { (cents: Int) -> String in money.about(cents) }) }
             if let r = r { ticket(r) }
             AddHomeButton(places: ctx.facts.places)
-            if modules.isActive("travel_cost") && modules.isActive("expenses") {
-                ArgentNote("Un trajet noté aussi dans tes frais compte deux fois.")
-            }
         }, settings: {
             PLTCard {
                 PLTStepperRow("Préparation ou attente par session", valueText: Formatting.duration(minutes: prepMinutes),

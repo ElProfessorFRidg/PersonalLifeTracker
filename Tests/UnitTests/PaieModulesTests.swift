@@ -107,6 +107,14 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertNil(ArgentSavings.hoursNeeded(remainingCents: 100, netHourlyCents: 0))
     }
 
+    func testTransportIsNotCountedTwice() {
+        let day: Date = Date(timeIntervalSince1970: 0)
+        let list: [ArgentExpense] = [ArgentExpense(date: day, cents: 200, category: "Transport"), ArgentExpense(date: day, cents: 500, category: "Repas")]
+        XCTAssertEqual(ArgentExpenses.besidesTravel(list, travelCents: 300).map { $0.cents }, [500])
+        XCTAssertEqual(ArgentExpenses.besidesTravel(list, travelCents: nil).count, 2)
+        XCTAssertEqual(ArgentExpenses.besidesTravel(list, travelCents: 0).count, 2)
+    }
+
     func testExpensesSubtractReimbursements() {
         let list = [ArgentExpense(date: d(2026, 12, 3), cents: 900, category: "Repas"),
                     ArgentExpense(date: d(2026, 12, 4), cents: 3000, category: "Tenue", reimbursable: true, reimbursedCents: 3000),
