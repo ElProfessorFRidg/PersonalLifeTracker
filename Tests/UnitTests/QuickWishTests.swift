@@ -21,6 +21,13 @@ final class QuickWishTests: XCTestCase {
         XCTAssertEqual(QuickWish.title([slot(21, 14, 18), slot(22, 9, 12)], calendar: cal), "2 créneaux, 7 h")
     }
 
+    func testASlotAlreadyPlannedIsRecognised() {
+        let saturday: ShiftFact = ShiftFact(start: slot(21, 14, 18).start, end: slot(21, 14, 18).end)
+        XCTAssertTrue(QuickWish.isPlanned([slot(21, 14, 18)], shifts: [saturday]))
+        XCTAssertFalse(QuickWish.isPlanned([slot(21, 14, 18), slot(22, 9, 12)], shifts: [saturday]))
+        XCTAssertFalse(QuickWish.isPlanned([slot(21, 14, 17)], shifts: [saturday]))
+    }
+
     func testAnExpenseNeedsAnAmountAndItsWord() {
         XCTAssertEqual(read("frais 12"), .expense(cents: 1200, category: nil))
         XCTAssertEqual(read("Repas 8,50"), .expense(cents: 850, category: "Repas"))

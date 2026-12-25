@@ -7,6 +7,7 @@ struct QuickWishCard: View {
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesAmounts: Bool = false
     let wish: QuickWish
     let query: String
+    let shifts: [ShiftFact]
 
     var body: some View {
         content
@@ -19,7 +20,9 @@ struct QuickWishCard: View {
         switch wish {
         case .slots(let slots):
             NavigationLink { PlanningImportView(message: query) } label: {
-                face("calendar.badge.plus", tone: .work, title: QuickWish.title(slots, calendar: Calendar.current), detail: "Ajouter au planning", opens: true)
+                let isPlanned: Bool = QuickWish.isPlanned(slots, shifts: shifts)
+                face(isPlanned ? "checkmark" : "calendar.badge.plus", tone: .work, title: QuickWish.title(slots, calendar: Calendar.current),
+                     detail: isPlanned ? "Déjà au planning" : "Ajouter au planning", opens: true)
             }
             .buttonStyle(.pltTap)
         case .expense(let cents, let category):

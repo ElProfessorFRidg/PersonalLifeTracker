@@ -87,6 +87,11 @@ enum QuickWish: Equatable {
         return .slots(found.sorted { $0.start < $1.start })
     }
 
+    /// Tous déjà notés en taf, à la même heure.
+    static func isPlanned(_ slots: [DateInterval], shifts: [ShiftFact]) -> Bool {
+        return slots.allSatisfy { (slot: DateInterval) -> Bool in shifts.contains { $0.activity == .work && $0.start == slot.start && $0.end == slot.end } }
+    }
+
     // MARK: Textes
 
     static func title(_ slots: [DateInterval], calendar: Calendar) -> String {

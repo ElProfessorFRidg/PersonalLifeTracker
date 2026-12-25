@@ -403,7 +403,7 @@ private struct OutilsSearchResults: View {
         let found: [BLSearchItem] = wantsData ? BilansSearch.search(query: query, items: items, limit: 20) : []
         let secret: SecretWords.Reply? = SecretWords.reply(to: query)
         if let secret = secret { secretCard(secret) }
-        if let wish = wish { QuickWishCard(wish: wish, query: query) }
+        if let wish = wish { QuickWishCard(wish: wish, query: query, shifts: facts.shifts) }
         if let reply = reply {
             replyCard(reply)
         }

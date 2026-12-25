@@ -210,7 +210,7 @@ struct PlanningImportView: View {
         case .saved:
             PLTActionBar {
                 if queue.isEmpty {
-                    Button("Retour au planning") { dismiss() }
+                    Button("Terminé") { dismiss() }
                         .buttonStyle(.pltPrimary)
                 } else {
                     nextPhotoButton.buttonStyle(.pltPrimary)
