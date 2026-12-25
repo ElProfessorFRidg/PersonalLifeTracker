@@ -56,6 +56,13 @@ enum ArgentNudges {
                            title: "Transport : une part à réclamer", message: "Ton employeur paie jusqu'à la moitié")
     }
 
+    /// Ton taux est passé sous le SMIC. Une fois par montant du SMIC.
+    static func smic(_ gap: SmicGap?) -> ModuleNudge? {
+        guard let gap = gap else { return nil }
+        return ModuleNudge(id: "work_messages-smic-\(gap.smicCents)", moduleID: "work_messages", priority: 75, symbol: "arrow.up.right.circle.fill",
+                           title: "Ton taux est sous le SMIC", message: "\(WorkMessage.euros(gap.rateCents)) au lieu de \(WorkMessage.euros(gap.smicCents))")
+    }
+
     static func tax(year: Int, incomeCents: Int, thresholdCents: Int) -> ModuleNudge? {
         let level: Int = ArgentTaxThreshold.level(incomeCents: incomeCents, thresholdCents: thresholdCents)
         guard level > 0 else { return nil }

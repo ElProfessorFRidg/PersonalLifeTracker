@@ -92,6 +92,17 @@ final class WorkMessageTests: XCTestCase {
         XCTAssertNil(WorkMessageAsk.take(defaults: defaults))
     }
 
+    func testMinimumWageMessageNamesTheGap() {
+        var facts: WorkMessageFacts = known([], now: at(16, 9))
+        (facts.rateCents, facts.smicCents, facts.gapCents) = (1200, 1251, 820)
+        XCTAssertEqual(facts.likely(now: at(16, 9), calendar: cal), .minimum)
+        let polite: String = text(.minimum, facts, formal: true, now: at(16, 9))
+        XCTAssertTrue(polite.contains("12,00\u{00A0}€ brut de l'heure, alors que le SMIC est à 12,51\u{00A0}€"), polite)
+        XCTAssertTrue(polite.contains("il manque 8,20\u{00A0}€ brut"), polite)
+        facts.gapCents = 0
+        XCTAssertFalse(text(.minimum, facts, formal: false, now: at(16, 9)).contains("il manque"))
+    }
+
     func testInternshipMessageNamesTheMinimum() {
         var facts: WorkMessageFacts = known([], now: at(17, 9))
         facts.internCents = 450

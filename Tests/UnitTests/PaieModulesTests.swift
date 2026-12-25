@@ -607,6 +607,8 @@ final class PaieModulesTests: XCTestCase {
                         PaySessionInput(start: d(2026, 12, 11, 9, 0), end: d(2026, 12, 11, 19, 0), isConfirmed: false)]
         let now: Date = d(2026, 12, 20)
         XCTAssertEqual(SmicGap.of(job, base: .exact, birth: nil, now: now, calendar: cal), SmicGap(grossCents: 310 + 510, rateCents: 1200, smicCents: 1251))
+        XCTAssertEqual(ArgentNudges.smic(SmicGap.of(job, base: .exact, birth: nil, now: now, calendar: cal))?.message, "12,00\u{00A0}€ au lieu de 12,51\u{00A0}€")
+        XCTAssertNil(ArgentNudges.smic(nil))
         // Dix-huit ans le 1er décembre : novembre avait un autre minimum.
         XCTAssertEqual(SmicGap.of(job, base: .exact, birth: d(2008, 12, 1), now: now, calendar: cal)?.grossCents, 510)
         XCTAssertNil(SmicGap.of(job, base: .exact, birth: d(2009, 12, 1), now: now, calendar: cal))

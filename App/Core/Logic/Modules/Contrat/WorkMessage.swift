@@ -101,7 +101,7 @@ struct WorkMessageFacts: Equatable {
         if let shift = shift, shift.start.timeIntervalSince(now) < 8 * 3_600 { return .sick }
         let weekday: Int = calendar.component(.weekday, from: now)
         if emptyWeek != nil && (weekday >= 5 || weekday == 1) { return .schedule }
-        return .dayOff
+        return smicCents > 0 ? .minimum : .dayOff
     }
 }
 
@@ -158,7 +158,7 @@ enum WorkMessage {
         return facts.gapCents > 0 ? " D'après mes heures, il manque \(euros(facts.gapCents)) brut." : ""
     }
 
-    private static func euros(_ cents: Int) -> String {
+    static func euros(_ cents: Int) -> String {
         return "\(cents / 100),\(String(format: "%02d", cents % 100))\u{00A0}€"
     }
 

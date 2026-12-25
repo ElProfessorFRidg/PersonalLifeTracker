@@ -53,6 +53,9 @@ struct WorkMessageView: View {
         let me: String = FirstName.shown(typed: firstName, planning: planningNames) ?? ""
         var known: WorkMessageFacts = WorkMessageFacts.make(facts: facts, boss: person?.name.split(separator: " ").first.map { String($0) } ?? "",
                                                             me: me, now: now, calendar: calendar)
+        let short: SmicGap? = SmicGap.of(ArgentJob.from(facts: facts, now: now, calendar: calendar), base: facts.base,
+                                         birth: birthStamp == 0 ? nil : Date(timeIntervalSince1970: birthStamp), override: smicOverride, now: now, calendar: calendar)
+        if let gap = short { (known.rateCents, known.smicCents, known.gapCents) = (gap.rateCents, gap.smicCents, gap.grossCents) }
         let likely: WorkMessageKind = known.likely(now: now, calendar: calendar)
         let shown: WorkMessageKind = kind ?? likely
         if shown == .transport && travel.mode == .transit {
@@ -62,9 +65,6 @@ struct WorkMessageView: View {
         }
         let intern: ContractFact? = InternPay.current(facts, now: now, calendar: calendar)
         if intern != nil { known.internCents = InternPay.rateCents(on: now, calendar: calendar) }
-        let short: SmicGap? = SmicGap.of(ArgentJob.from(facts: facts, now: now, calendar: calendar), base: facts.base,
-                                         birth: birthStamp == 0 ? nil : Date(timeIntervalSince1970: birthStamp), override: smicOverride, now: now, calendar: calendar)
-        if let gap = short { (known.rateCents, known.smicCents, known.gapCents) = (gap.rateCents, gap.smicCents, gap.grossCents) }
         var special: Set<WorkMessageKind> = []
         if intern != nil { special.insert(.internship) }
         if short != nil { special.insert(.minimum) }
@@ -92,8 +92,13 @@ struct WorkMessageView: View {
 
     /// Le plus probable en premier.
     private func kinds(likely: WorkMessageKind, shown: WorkMessageKind, special: Set<WorkMessageKind>) -> some View {
-        DOFlowLayout {
-            ForEach([likely] + WorkMessageKind.allCases.filter { $0 != likely && ($0 != .internship && $0 != .minimum || special.contains($0)) }) { (one: WorkMessageKind) in
+        // Stage et SMIC seulement s'ils te concernent, et alors en tête.
+        let rare: [WorkMessageKind] = [.internship, .minimum]
+        var list: [WorkMessageKind] = [likely]
+        list += rare.filter { $0 != likely && special.contains($0) }
+        list += WorkMessageKind.allCases.filter { $0 != likely && !rare.contains($0) }
+        return DOFlowLayout {
+            ForEach(list) { (one: WorkMessageKind) in
                 DOPill(title: one.title, isOn: one == shown) {
                     typed = nil
                     kind = one

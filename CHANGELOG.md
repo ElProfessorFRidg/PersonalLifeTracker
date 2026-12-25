@@ -8,7 +8,7 @@
 - « Coût du trajet » : avec un abonnement de transport, l'app calcule la part que ton employeur doit payer (la moitié, au prorata sous un mi-temps) et prépare le message pour la demander. Avant, elle proposait la moitié à tout le monde : c'était faux pour un petit contrat.
 - « Message au taf » : deux sujets de plus, « Transport » et « Un acompte », avec tes chiffres dedans.
 - « Stage ou alternance » : au-delà de deux mois ou 308 heures, ton stage doit être payé. L'app montre combien, et écrit le message pour le demander.
-- « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer.
+- « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive.
 - « Paie » : un stage payé au minimum garde tout son brut, sans les 21 % de cotisations d'un salaire.
 - « Avant de signer » : une convention de stage n'est plus comparée au SMIC.
 - « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image.

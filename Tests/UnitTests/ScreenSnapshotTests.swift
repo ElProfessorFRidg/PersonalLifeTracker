@@ -911,8 +911,11 @@ final class ScreenSnapshotTests: XCTestCase {
         let pay: [ShotResult] = shoot("81-paie-on-te-doit", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(PaieView())
         }
-        XCTAssertEqual(cost.count + ask.count + pay.count, 6)
-        assertRendered(cost + ask + pay)
+        let smic: [ShotResult] = shoot("81-smic-message", height: 852, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(WorkMessageView(kind: .minimum))
+        }
+        XCTAssertEqual(cost.count + ask.count + pay.count + smic.count, 8)
+        assertRendered(cost + ask + pay + smic)
     }
 
     private func cityExample(_ month: Int, today: Int) -> [CityBlock] {
