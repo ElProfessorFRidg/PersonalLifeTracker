@@ -160,7 +160,7 @@ struct RoughDayView: View {
             PLTChip(isOn ? "✓ \(tag)" : tag, kind: isOn ? .work : .neutral)
                 .frame(minHeight: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel(tag)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
@@ -286,7 +286,7 @@ private struct BadgeReminderContent: View {
                                 .foregroundStyle(palette.textSecondary)
                                 .frame(width: 44, height: 44)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pltTap)
                         .accessibilityLabel("Supprimer ce pointage")
                     }
                 }
@@ -505,7 +505,7 @@ private struct DelayLogContent: View {
                                 .foregroundStyle(palette.textSecondary)
                                 .frame(width: 44, height: 44)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pltTap)
                         .accessibilityLabel("Supprimer ce retard")
                     }
                 }

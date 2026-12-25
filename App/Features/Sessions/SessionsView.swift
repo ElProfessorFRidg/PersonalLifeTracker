@@ -273,7 +273,7 @@ struct SessionsView: View {
                             SessionRowView(session: session, base: settings.calculationBase, now: now,
                                            showsSeparator: entry.id != group.items.last?.id)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pltTap)
                         .contextMenu { rowMenu(session) }
                         .pltSwipeActions(rowActions(session))
                     }
@@ -354,7 +354,7 @@ private struct SessionConfirmCard: View {
             } label: {
                 heading
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityHint("Corriger la session")
             SessionAnswerButtons(session: session, base: base, report: report)
         }

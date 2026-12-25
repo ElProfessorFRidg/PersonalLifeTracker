@@ -441,7 +441,7 @@ struct DepannageEntryRow: View {
                        showsChevron: true,
                        showsSeparator: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
             .accessibilityLabel("Pourquoi j'ai raté ça ?")
             .accessibilityHint("Ouvre l'assistant de dépannage")
         }

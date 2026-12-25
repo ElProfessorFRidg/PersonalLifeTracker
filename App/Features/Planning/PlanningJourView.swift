@@ -118,7 +118,7 @@ private struct PlanningDayScreen: View {
         Button(action: { day = calendar.date(byAdding: .day, value: delta, to: day) ?? day }) {
             PLTHeroIcon(systemName: symbol)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel(label)
     }
 

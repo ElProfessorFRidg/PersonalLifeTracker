@@ -59,7 +59,7 @@ struct PLTIconButton: View {
                 .background(Circle().fill(palette.surfaceRaised))
                 .overlay { Circle().strokeBorder(palette.edge, lineWidth: 1) }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel(label)
     }
 }

@@ -167,7 +167,7 @@ struct PlanningAddView: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel(label)
     }
 
@@ -181,7 +181,7 @@ struct PlanningAddView: View {
             PlanningCellView(cell: cell, ghost: PlanningRows.cellLines(ghost, calendar: calendar),
                              picked: mine.isEmpty ? nil : PlanningRows.cellLines(shown, calendar: calendar))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel(mine.isEmpty && habit != nil ? "\(spoken), d'habitude \(PlanningSupport.range(start: ghost[0].start, end: ghost[0].end))" : spoken)
         .accessibilityAddTraits(mine.isEmpty ? [] : [.isSelected])
     }
@@ -256,7 +256,7 @@ struct PlanningAddView: View {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityHint("Montre les autres horaires")
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 DatePicker("Début", selection: times.startBinding, displayedComponents: [.hourAndMinute]).labelsHidden()
@@ -268,7 +268,7 @@ struct PlanningAddView: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityLabel("Retirer \(DonneesText.dayTitle(draft.start, calendar: calendar))")
             }
             note(draft)

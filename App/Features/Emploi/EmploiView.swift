@@ -83,7 +83,7 @@ struct EmploiView: View {
         } label: {
             PLTRow(symbol: symbol, title: title, showsChevron: true, showsSeparator: !isLast)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
         .accessibilityLabel(title)
     }
 
@@ -314,7 +314,7 @@ private struct EmployerBlock: View {
             } label: {
                 PLTRow(title: "Taux horaire brut", value: PaieFormat.rateText(rate, settings: settings), showsChevron: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         } else {
             PLTRow(title: "Taux horaire brut", value: "À renseigner",
                    action: { rateRequest = PaieRateFormRequest(contractUID: c.uid, contractStart: c.startDate, isSmic: false) })

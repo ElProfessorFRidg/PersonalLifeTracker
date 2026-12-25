@@ -35,6 +35,6 @@ struct ChiffreDuJourCard: View {
             }
             .accessibilityElement(children: .combine)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
     }
 }

@@ -183,11 +183,11 @@ struct ModuleRow: View {
                 } label: {
                     label
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityHint(module.summary)
             } else {
                 Button(action: flip) { label }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltTap)
                     .accessibilityHidden(true)
             }
             Button(action: flip) {
@@ -195,7 +195,7 @@ struct ModuleRow: View {
                     .frame(minWidth: 64, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .sensoryFeedback(.selection, trigger: isOn.wrappedValue)
             .accessibilityRepresentation {
                 Toggle(module.title, isOn: isOn).toggleStyle(SwitchToggleStyle(tint: palette.toggleOn))

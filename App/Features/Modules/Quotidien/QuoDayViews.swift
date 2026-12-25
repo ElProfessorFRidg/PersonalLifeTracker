@@ -215,7 +215,7 @@ private struct QuoDayRowView: View {
             } label: {
                 line(showsChevron: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
         } else {
             line(showsChevron: false)
         }
@@ -397,14 +397,14 @@ private struct DepartureChecklistContent: View {
             Button { list.toggle(item, day: day) } label: {
                 QuoCheckLabel(title: item, isOn: isOn)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityAddTraits(isOn ? .isSelected : [])
             Button { remove(item) } label: {
                 Image(systemName: "minus.circle")
                     .foregroundStyle(palette.textSecondary)
                     .frame(width: 44, height: 44)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Retirer \(item)")
         }
     }
@@ -428,7 +428,7 @@ private struct DepartureChecklistContent: View {
                                 PLTChip("+ \(item)")
                                     .frame(minHeight: 44)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pltTap)
                             .accessibilityLabel("Ajouter \(item)")
                         }
                     }

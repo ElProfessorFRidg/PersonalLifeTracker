@@ -59,7 +59,7 @@ struct PaieConventionView: View {
                            showsChevron: true,
                            showsSeparator: false)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
             }
         }
     }
@@ -105,7 +105,7 @@ struct PaieConventionView: View {
                    showsChevron: true,
                    showsSeparator: showsSeparator)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
     }
 
     private var unknownSection: some View {
@@ -127,7 +127,7 @@ struct PaieConventionView: View {
             } label: {
                 PLTRow(title: title, showsChevron: true, showsSeparator: !last)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         }
     }
 }
@@ -355,7 +355,7 @@ struct PaieConventionRulesView: View {
                 PLTRow(title: title, subtitle: note, value: value ?? "À choisir", showsChevron: true, showsSeparator: !last,
                        isValuePlaceholder: value == nil)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         }
     }
 

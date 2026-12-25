@@ -126,7 +126,7 @@ struct PaieReleveView: View {
                    showsChevron: true,
                    showsSeparator: showsSeparator)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
     }
 
     private func totalsSection(_ st: HoursStatement) -> some View {
@@ -157,12 +157,12 @@ struct PaieReleveView: View {
                 ShareLink(item: text) {
                     PLTRow(title: "Partager en texte")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
                 if let url = csvURL {
                     ShareLink(item: url) {
                         PLTRow(title: "Partager en CSV", showsSeparator: false)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 } else {
                     PLTRow(title: "Partager en CSV", subtitle: "Pas encore prêt", showsSeparator: false)
                 }

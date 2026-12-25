@@ -106,7 +106,7 @@ private struct PlanningScreen: View {
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityHint(month == nil ? "Ouvre le mois" : "Ferme le mois")
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
@@ -141,7 +141,7 @@ private struct PlanningScreen: View {
 
     private func icon(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { PLTHeroIcon(systemName: symbol) }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel(label)
     }
 
@@ -199,7 +199,8 @@ private struct PlanningScreen: View {
             weekCard(summary, hidesWaiting: true)
             if summary.week.start == data.currentWeek {
                 tallyRow
-                SmartStrip(spot: .planning)
+                // Les fériés sont déjà dans les semaines juste au-dessus.
+                SmartStrip(spot: .planning, saidModules: ["holiday_outlook"])
             }
         }
     }
@@ -225,7 +226,7 @@ private struct PlanningScreen: View {
             PLTListGroup {
                 if opens {
                     NavigationLink { ContratHeuresView() } label: { label }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pltRow)
                 } else {
                     label
                 }

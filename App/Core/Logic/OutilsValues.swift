@@ -53,6 +53,14 @@ enum OutilsValues {
                            caption: "\(day(next.start, now: now, calendar: calendar)), \(next.title)", activity: .education)
     }
 
+    /// Aucun cours en vue parce que ce sont les vacances : le jour de la reprise. Nil hors vacances.
+    static func backToSchool(_ all: [SchoolBreak], zone: SchoolZone?, now: Date, calendar: Calendar) -> OutilsValue? {
+        guard let current = SchoolCalendarRules.breakCovering(now, in: all, zone: zone, calendar: calendar),
+              let last = SchoolCalendarRules.parseDay(current.endDay, calendar: calendar),
+              let back = calendar.date(byAdding: .day, value: 1, to: last) else { return nil }
+        return OutilsValue(text: Formatting.formatter("d MMM", calendar: calendar).string(from: back), caption: "fin des vacances", activity: .education)
+    }
+
     /// Fin de la session en cours, d'après le planning (exacte) ou l'habitude (≈). Nil si elle est déjà passée.
     static func endOfDay(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         guard let session = facts.running,
@@ -119,7 +127,7 @@ enum OutilsValues {
             s.activity == .work && s.start > now && s.start < month.end && !PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar)
         }.reduce(0) { $0 + $1.minutes }
         if left == 0 { return nil }
-        return OutilsValue(text: "encore \(Formatting.duration(minutes: left))", caption: "prévues ce mois", activity: .work)
+        return OutilsValue(text: "encore \(ContractHoursText.hours(left))", caption: "prévues ce mois", activity: .work)
     }
 
     /// Prochain férié où tu travailles, dans le mois qui vient.

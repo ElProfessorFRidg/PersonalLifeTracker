@@ -14,7 +14,7 @@ struct MessagePeoplePicker: View {
                     Button { onPick(name) } label: {
                         PLTRow(symbol: "person", title: name, showsChevron: true, showsSeparator: name != people.last)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         }

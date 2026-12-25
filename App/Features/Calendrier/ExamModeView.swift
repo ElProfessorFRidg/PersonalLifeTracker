@@ -221,7 +221,7 @@ struct ExamPeriodSheet: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .padding(.trailing, Theme.Spacing.s)
             .accessibilityLabel("Retirer l'épreuve \(exam.title)")
         }

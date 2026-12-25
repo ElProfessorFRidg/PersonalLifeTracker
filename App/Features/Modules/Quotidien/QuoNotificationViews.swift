@@ -131,7 +131,7 @@ struct VacationModeView: View {
                     } label: {
                         PLTRow(symbol: "calendar", title: "Poser des congés sur ces dates", showsChevron: true, showsSeparator: false)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         } bar: {
@@ -276,7 +276,7 @@ struct VacationPrepView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .padding(.leading, Theme.Spacing.s)
             .accessibilityLabel("\(step.title), \(isDone ? "fait" : "à faire")")
             .accessibilityHint(isDone ? "Décocher" : "Cocher")
@@ -290,14 +290,14 @@ struct VacationPrepView: View {
             ShareLink(item: QuoPrepRules.employerMessage(departure: data.departure, calendar: Calendar.current)) {
                 PLTRow(title: step.title, showsChevron: true, showsSeparator: !isLast)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         } else {
             NavigationLink {
                 stepDestination(step)
             } label: {
                 PLTRow(title: step.title, showsChevron: true, showsSeparator: !isLast)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         }
     }
 

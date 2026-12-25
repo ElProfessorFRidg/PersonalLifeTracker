@@ -14,7 +14,7 @@ struct PlanningTick: View {
             content.accessibilityElement(children: .ignore).accessibilityLabel("Fait")
         } else {
             Button(action: action) { content }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityLabel("Marquer fait\(label.isEmpty ? "" : ", \(label)")")
         }
     }
@@ -22,6 +22,7 @@ struct PlanningTick: View {
     private var content: some View {
         HStack(spacing: Theme.Spacing.xs) {
             Image(systemName: isDone ? "checkmark.circle.fill" : "circle").font(.body.weight(.semibold))
+                .contentTransition(.symbolEffect(.replace))
             Text("Fait").font(.subheadline.weight(.semibold))
         }
         .foregroundStyle(isDone ? palette.textSecondary : palette.accent)

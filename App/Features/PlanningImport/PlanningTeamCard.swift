@@ -38,7 +38,7 @@ struct PlanningTeamCard: View {
                         PLTRow(symbol: "person.3.fill", tone: .neutral, title: "Mon équipe",
                                value: DonneesText.plural(mates.count, "personne", "personnes"), showsChevron: true, showsSeparator: false)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             } else if !mates.isEmpty && choice.isEmpty {
                 PLTCard {

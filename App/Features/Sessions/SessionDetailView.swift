@@ -249,7 +249,7 @@ struct SessionDetailView: View {
                 tile("Arrivée", value: retained(exact: session.startDate, chosen: session.chosenStart),
                      origin: "\(originText) \(Formatting.clock(session.startDate, calendar: calendar))")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityHint("Corriger l'arrivée")
             Button {
                 editedBound = .end
@@ -261,7 +261,7 @@ struct SessionDetailView: View {
                     tile("Départ", value: "En cours", origin: plannedEndText(facts: facts))
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityHint(session.endDate == nil ? "Arrêter à une autre heure" : "Corriger le départ")
         }
     }

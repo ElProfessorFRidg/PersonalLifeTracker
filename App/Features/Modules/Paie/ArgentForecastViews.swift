@@ -238,7 +238,7 @@ private struct ArgentLiveBody: View {
                         value: cents > 0 ? money.about(cents) : money.text(rate),
                         note: cents > 0 ? since : "Brut par heure. " + since)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityHint(masked ? "Afficher le montant" : "")
     }
 }

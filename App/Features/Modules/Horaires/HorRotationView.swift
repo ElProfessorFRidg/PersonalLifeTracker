@@ -254,7 +254,7 @@ struct WeekCycleEditor: View {
             .frame(minWidth: 44, minHeight: 44)
             .background(isNow ? palette.accent : palette.accentSoft, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel("Semaine \(position + 1) sur \(order.count) : \(name)\(isNow ? ", en cours" : "")")
         .accessibilityHint("Change la lettre")
     }
@@ -267,7 +267,7 @@ struct WeekCycleEditor: View {
                 .frame(width: 44, height: 44)
                 .background(palette.fill, in: Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.4)
         .accessibilityLabel(label)

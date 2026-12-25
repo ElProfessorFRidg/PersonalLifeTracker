@@ -56,7 +56,7 @@ struct PlanningNextCard: View {
     var body: some View {
         if let line = data.headline {
             Button(action: { open(line) }) { headline(line) }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 PLTHeroFigure("Rien de prévu")
@@ -124,10 +124,10 @@ struct PlanningRowView: View {
     private var opening: some View {
         if case .line(let line) = row, let session = sessions.first(where: { $0.uid == line.sessionID }) {
             NavigationLink { SessionDetailView(session: session) } label: { label }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
         } else {
             Button(action: open) { label }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
         }
     }
 

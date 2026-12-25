@@ -364,7 +364,7 @@ private struct ContractHoursBody: View {
                                value: DonneesText.plural(count, "semaine non comptée", "semaines non comptées"),
                                showsChevron: true, showsSeparator: false)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         }
@@ -424,7 +424,7 @@ private struct ContractHoursBody: View {
             } label: {
                 PLTRow(title: title, subtitle: historyDetail(w), value: "Ajouter", showsChevron: true, showsSeparator: !isLast)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         } else if !isWaiting && (w.isUntracked || w.isLackExcused) {
             PLTRow(title: title, subtitle: historyDetail(w), showsSeparator: !isLast)
         } else {

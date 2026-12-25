@@ -82,7 +82,7 @@ struct SchoolTimetableView: View {
             NavigationLink { CalendarPlanningView() } label: {
                 PLTRow(symbol: "calendar", title: "Calendrier de l'iPhone", showsChevron: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
             PLTRow(symbol: "folder", title: "Fichier .ics", showsChevron: true, showsSeparator: false) { showFiles = true }
         }
     }

@@ -46,7 +46,7 @@ struct PLTRow: View {
             Button(action: action) {
                 rowContent
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         } else {
             rowContent
         }
@@ -94,6 +94,8 @@ struct PLTRow: View {
             if let value = value {
                 Text(value)
                     .font(.body.weight(.semibold).monospacedDigit())
+                    .contentTransition(.numericText())
+                    .pltAnimation(value: value)
                     .foregroundStyle(isValuePlaceholder ? palette.textSecondary : palette.textPrimary)
             }
             if showsChevron {

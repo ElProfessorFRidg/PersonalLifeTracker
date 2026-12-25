@@ -283,7 +283,7 @@ struct PlanningImportView: View {
             NavigationLink { CalendarPlanningView() } label: {
                 PLTRow(symbol: "calendar", title: "Calendrier de l'iPhone", showsChevron: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
             pasteImageRow
             PLTRow(symbol: "folder", title: "Choisir dans Fichiers", showsChevron: true, showsSeparator: false) { showsFiles = true }
         }
@@ -473,7 +473,7 @@ struct PlanningImportView: View {
                 } label: {
                     PLTRow(symbol: "person", title: names[index], showsChevron: true, showsSeparator: index != names.count - 1)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
             }
         }
     }

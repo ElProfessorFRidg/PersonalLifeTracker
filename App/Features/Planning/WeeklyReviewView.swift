@@ -56,7 +56,7 @@ struct WeeklyReviewView: View {
                                    subtitle: subtitle(for: session), showsChevron: true,
                                    showsSeparator: session.uid != pending.last?.uid)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pltRow)
                     }
                 }
             }
@@ -67,7 +67,7 @@ struct WeeklyReviewView: View {
         Button(action: { week = PlanningRules.shiftWeek(week, by: delta, calendar: PlanningSupport.calendar) }) {
             PLTHeroIcon(systemName: symbol)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel(label)
     }
 

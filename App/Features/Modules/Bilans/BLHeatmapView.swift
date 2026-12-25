@@ -223,7 +223,7 @@ struct BLHeatmapView: View {
             } label: {
                 PLTRow(title: line, showsChevron: true, showsSeparator: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         } else {
             Text(line)
         }

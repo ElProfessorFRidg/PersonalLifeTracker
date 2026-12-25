@@ -25,7 +25,7 @@ struct AccueilDaysCard: View {
                             } label: {
                                 column(item, growth: growth)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pltTap)
                         }
                     }
                 }

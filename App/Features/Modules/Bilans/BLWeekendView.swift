@@ -103,7 +103,7 @@ struct BLWeekendView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel(BilansStats.weekdayNames[index - 1].capitalized)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }

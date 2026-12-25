@@ -357,7 +357,7 @@ struct PaiePage<Top: View>: View {
                 Button { showCalc = true } label: {
                     PaieTicketLien(label: "Net sur brut", value: "x " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityHint("Modifier")
             }
             ticketNotes(d, mois.context)
@@ -371,13 +371,13 @@ struct PaiePage<Top: View>: View {
         Button { showCalc = true } label: {
             PaieTicketLien(label: "Salaire", value: basisText(mois))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityHint("Modifier")
         if mois.monthly == nil {
             Button { showCalc = true } label: {
                 PaieTicketLien(label: r.base == .fullHours ? "Heures comptées" : "Heures exactes", value: Formatting.duration(seconds: r.retainedSeconds))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityHint("Modifier la base")
         } else {
             PaieMoisLignes(mois: mois)
@@ -402,7 +402,7 @@ struct PaiePage<Top: View>: View {
         } label: {
             PaieTicketLien(label: label, value: "x " + PaieFormat.rateText(rate, settings: settings), warning: smicWarning(rate))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityHint("Modifier le taux de ce mois")
     }
 
@@ -502,7 +502,7 @@ struct PaiePage<Top: View>: View {
                                subtitle: ctx.pack.name + (ctx.pack.isUnverified ? ", à vérifier" : ""),
                                showsChevron: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                     NavigationLink {
                         PaiePrimesView(employer: employer)
                     } label: {
@@ -510,21 +510,21 @@ struct PaiePage<Top: View>: View {
                                value: ctx.premiums.isEmpty ? "Aucune" : "\(ctx.premiums.count)",
                                showsChevron: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
                 NavigationLink {
                     PaieTauxView(contractUID: contract.uid, contractStart: contract.startDate)
                 } label: {
                     PLTRow(symbol: "chart.line.uptrend.xyaxis", tone: .accent, title: "Historique des taux", showsChevron: true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
                 NavigationLink {
                     PaieReleveView(contract: contract)
                 } label: {
                     PLTRow(symbol: "doc.text", tone: .accent, title: "Relevé d'heures",
                            showsChevron: true, showsSeparator: false)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
             }
         }
     }
@@ -542,7 +542,7 @@ struct PaiePage<Top: View>: View {
                     ShareLink(item: url) {
                         PLTRow(symbol: "tablecells", tone: .accent, title: "Exporter en CSV")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 } else {
                     PLTRow(symbol: "tablecells", tone: .neutral, title: "Exporter en CSV", subtitle: "Pas encore prêt")
                 }
@@ -550,7 +550,7 @@ struct PaiePage<Top: View>: View {
                     ShareLink(item: url) {
                         PLTRow(symbol: "curlybraces", tone: .accent, title: "Exporter en JSON", showsSeparator: false)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 } else {
                     PLTRow(symbol: "curlybraces", tone: .neutral, title: "Exporter en JSON", subtitle: "Pas encore prêt", showsSeparator: false)
                 }

@@ -29,7 +29,7 @@ struct ToolRow<Screen: View>: View {
             } label: {
                 PLTRow(symbol: ModuleIcons.symbol(for: id), title: title, value: value, showsChevron: true, showsSeparator: !isLast)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         } else {
             Button(action: turnOn) {
                 HStack(spacing: 0) {
@@ -39,7 +39,7 @@ struct ToolRow<Screen: View>: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
             .accessibilityRepresentation {
                 Toggle(title, isOn: Binding<Bool>(get: { return false }, set: { (_: Bool) in turnOn() }))
             }

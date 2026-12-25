@@ -181,7 +181,7 @@ struct BLReplayView: View {
             } label: {
                 row(line, isLast: isLast)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
         } else {
             row(line, isLast: isLast)
         }

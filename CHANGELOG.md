@@ -2,6 +2,12 @@
 
 ## Unreleased
 - « Pour toi » : l'app propose la bonne fonction au bon moment, avec la raison tirée de tes données. En retard sur ton taf, minutes faites en plus, semaine prochaine vide à scanner, dispos à envoyer, fiche de paie à vérifier, heures à envoyer en fin de mois, férié au taf, examen qui approche, contrat qui finit. Elle retient aussi ce que tu ouvres d'habitude tel jour à telle heure, sur ton téléphone seulement. En haut de l'Accueil et d'Outils, et dans Planning, Stats, Paie, Emploi, Congés et Emploi du temps, chacun avec ce qui le concerne. Appui long sur une carte pour la masquer. Remplace « À savoir » et la suggestion tout en bas de l'Accueil.
+- Les champs se complètent : tes réponses d'avant et ce que l'app sait déjà se posent d'un toucher. Collègues, matières et salles, motifs, tags, employeur, notes de créneau, montants par catégorie, épreuves.
+- Plus d'écran vide sans rien à faire : échanger un de tes prochains créneaux, écrire sur tes dernières journées, bloquer le prochain week-end ou le réveillon, tes collègues déjà connus, des idées d'objectif et de mémo.
+- Planning sans rien de prévu : « Remplir la semaine prochaine » d'un toucher, avec tes horaires habituels.
+- « Demande-moi » propose les questions du moment : la fin quand tu bosses, demain le soir, la paie en fin de mois, samedi le jeudi.
+- Chaque ligne et chaque carte réagit sous le doigt, les chiffres roulent quand ils changent. Heures du contrat atteintes : une petite fête, une fois par semaine.
+- Emploi du temps en vacances : le jour de la reprise. Barres des 7 prochains jours sans vide au-dessus. Les Favoris ne laissent plus de trou.
 - « Et aussi » : en bas de chaque fonction, les deux ou trois qui vont avec, et leur valeur quand elles en ont une. Plus de cul-de-sac.
 - Petites surprises : touche la phrase de l'Accueil pour en lire une autre, et quelques clins d'œil à trouver.
 - Outils : chaque thème fermé dit ce qu'il contient, et les fonctions posées dans Paie, Emploi et Emploi du temps montrent leur valeur (jour de paie, heures encore prévues, férié au taf, jours avant l'examen).

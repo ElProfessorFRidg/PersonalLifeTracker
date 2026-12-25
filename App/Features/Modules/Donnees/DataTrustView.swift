@@ -29,7 +29,7 @@ struct TrustReasonsList: View {
             } label: {
                 PLTRow(symbol: symbol, title: reason.text, showsChevron: true, showsSeparator: !isLast)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         } else {
             PLTRow(symbol: symbol, tone: reason.isProblem ? .accent : .work, title: reason.text, showsSeparator: !isLast)
         }
@@ -181,7 +181,7 @@ struct PlaceReliabilityBadge: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
         }
     }
 }

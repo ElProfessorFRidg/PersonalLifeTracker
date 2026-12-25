@@ -80,7 +80,7 @@ struct OutilsView: View {
             } label: {
                 PLTHeroIcon(systemName: "slider.horizontal.3")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Réglages")
         }
     }
@@ -119,9 +119,16 @@ struct OutilsView: View {
                            showsSeparator: false, action: isEditing ? nil : { withAnimation(motion) { isEditing = true } })
                 }
             } else {
-                LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(pinned) { (module: ModuleDefinition) in
-                        tile(module, value: board.values[module.id])
+                // Un nombre impair ne laisse pas de trou : la dernière tuile prend toute la largeur.
+                let perRow: Int = typeSize.isAccessibilitySize ? 1 : 2
+                VStack(spacing: 12) {
+                    ForEach(Array(stride(from: 0, to: pinned.count, by: perRow)), id: \.self) { (first: Int) in
+                        HStack(spacing: 12) {
+                            ForEach(pinned[first..<min(first + perRow, pinned.count)]) { (module: ModuleDefinition) in
+                                tile(module, value: board.values[module.id])
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -150,11 +157,6 @@ struct OutilsView: View {
         }
     }
 
-    private var columns: [GridItem] {
-        let one: GridItem = GridItem(.flexible(), spacing: 12)
-        return typeSize.isAccessibilitySize ? [one] : [one, one]
-    }
-
     /// La tuile large : le chiffre en grand, dessiné quand il y a un avancement.
     private func featured(_ module: ModuleDefinition, value: OutilsValue) -> some View {
         NavigationLink {
@@ -177,7 +179,7 @@ struct OutilsView: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .contextMenu { pinButton(module) }
     }
 
@@ -189,7 +191,7 @@ struct OutilsView: View {
             } label: {
                 tileContent(module, value: nil)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Retirer \(ModuleIcons.shortTitle(for: module)) des favoris")
         } else {
             NavigationLink {
@@ -197,7 +199,7 @@ struct OutilsView: View {
             } label: {
                 tileContent(module, value: value)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .contextMenu { pinButton(module) }
         }
     }
@@ -311,7 +313,7 @@ struct OutilsView: View {
             .frame(maxWidth: .infinity, minHeight: 56)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .overlay(alignment: .bottom) { if !isLast { DODivider() } }
         .accessibilityAddTraits(.isHeader)
         .accessibilityValue(open ? "Ouvert" : "Fermé")
@@ -329,7 +331,7 @@ struct OutilsView: View {
                 }
                 .overlay(alignment: .bottom) { if !isLast { DODivider() } }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
             .accessibilityValue(isPinned(module.id) ? "Favori" : "Pas en favori")
         } else {
             NavigationLink {
@@ -338,7 +340,7 @@ struct OutilsView: View {
                 PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), value: value?.text,
                        showsChevron: true, showsSeparator: !isLast)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
             .contextMenu { pinButton(module) }
             .accessibilityHint(module.summary)
         }
@@ -355,7 +357,7 @@ struct OutilsView: View {
                        showsChevron: true, showsSeparator: false)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
     }
 }
 
@@ -457,7 +459,7 @@ private struct OutilsSearchResults: View {
                     } label: {
                         PLTRow(symbol: page.symbol, title: page.title, showsChevron: true, showsSeparator: page != pages.last)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         }
@@ -515,7 +517,7 @@ private struct OutilsSearchResults: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityHint(module.summary)
     }
 
@@ -530,7 +532,7 @@ private struct OutilsSearchResults: View {
                         PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module),
                                value: board.values[module.id]?.text, showsChevron: true, showsSeparator: module.id != tools.last?.id)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         }
@@ -547,7 +549,7 @@ private struct OutilsSearchResults: View {
                         PLTRow(symbol: symbol(item.kind), title: item.title, subtitle: item.subtitle, showsChevron: true,
                                showsSeparator: item.id != found.last?.id)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         }

@@ -19,7 +19,7 @@ struct AccueilQuestionCard: View {
                 } label: {
                     heading
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityHint("Corriger la session")
                 menu
             }
@@ -69,7 +69,7 @@ struct AccueilQuestionCard: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel("Plus d'options")
     }
 }
@@ -82,8 +82,21 @@ struct AccueilWeekCard: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(WeekGoal.key) private var lastGoal: String = ""
 
     var body: some View {
+        card.task(id: data.week.doneMinutes) {
+            // La jauge finit de se remplir, puis les heures tombent.
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, !DemoMode.shared.isOn,
+                  let id = WeekGoal.reached(data.week, now: data.now, last: lastGoal, calendar: data.calendar) else { return }
+            lastGoal = id
+            NotificationCenter.default.post(name: .pltRain, object: nil)
+        }
+    }
+
+    @ViewBuilder
+    private var card: some View {
         let week: AccueilWeek = data.week
         PLTCard {
             Text("Cette semaine")
@@ -216,7 +229,7 @@ struct AccueilNextSection: View {
                    subtitle: day.label.isEmpty ? data.name(day) : "\(day.label) en premier",
                    showsChevron: true, showsSeparator: showsSeparator)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
     }
 
     @ViewBuilder
@@ -229,7 +242,7 @@ struct AccueilNextSection: View {
                    subtitle: workSubtitle(slot),
                    showsChevron: true, showsSeparator: data.conflict != nil || showsSeparator)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
         if let conflict = data.conflict {
             NavigationLink {
                 conflictScreen(conflict)
@@ -239,7 +252,7 @@ struct AccueilNextSection: View {
                        subtitle: "\(Formatting.duration(minutes: conflict.missedMinutes)) de cours sur ton taf",
                        showsChevron: true, showsSeparator: showsSeparator)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         }
     }
 
@@ -304,7 +317,7 @@ struct AccueilTodaySection: View {
                                    showsChevron: true,
                                    showsSeparator: session.uid != sessions.last?.uid)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pltRow)
                         .pltSwipeActions(actions(session))
                     }
                 }

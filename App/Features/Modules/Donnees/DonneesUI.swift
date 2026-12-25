@@ -64,7 +64,7 @@ struct DOPill: View {
             .frame(minHeight: 44)
             .background(isOn ? palette.accent : palette.accentSoft, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityAddTraits(isOn ? [.isSelected] : [])
     }
 }
@@ -135,7 +135,7 @@ struct DOMenuRow<Actions: View>: View {
         } label: {
             row
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityHint("Actions")
     }
 
@@ -200,7 +200,7 @@ struct DOInfoButton: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel("Infos : \(title)")
         .alert(title, isPresented: $isShown) {
             Button("Fermer", role: .cancel) { }

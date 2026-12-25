@@ -292,7 +292,7 @@ struct ICloudView: View {
                     PLTRow(symbol: "folder.fill", title: folderName.isEmpty ? "Choisir un dossier iCloud Drive" : "Gérer la sauvegarde",
                            value: folderName.isEmpty ? nil : folderName, showsChevron: true, showsSeparator: false)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
             }
             if !modules.isActive("folder_backup") {
                 PLTBanner(kind: .warning, title: "La copie automatique est coupée",

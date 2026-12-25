@@ -188,14 +188,14 @@ struct AccueilView: View {
             } label: {
                 PLTHeroIcon(systemName: "plus")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Ajouter")
             NavigationLink {
                 ReglagesView()
             } label: {
                 PLTHeroIcon(systemName: "slider.horizontal.3")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Réglages")
         }
     }
@@ -237,7 +237,7 @@ struct AccueilView: View {
             } label: {
                 AccueilWeekCard(data: data, hidesMoney: hidesMoney)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
         } else {
             AccueilWeekCard(data: data, hidesMoney: hidesMoney)
         }
@@ -410,7 +410,7 @@ private struct AccueilPendingList: View {
                         PLTRow(symbol: "checklist", tone: .neutral, title: "Revoir tes sessions", showsChevron: true,
                                showsSeparator: placeCount > 0)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
                 if placeCount > 0 {
                     PLTRow(symbol: "mappin.and.ellipse", tone: .neutral,

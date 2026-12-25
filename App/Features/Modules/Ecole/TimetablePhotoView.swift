@@ -150,7 +150,7 @@ struct TimetablePhotoView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Garder \(c.subject), \(hours)")
             .accessibilityAddTraits(isOn ? .isSelected : [])
             PLTRow(title: c.subject, subtitle: item.isSure ? hours : hours + ", à vérifier", showsChevron: true,

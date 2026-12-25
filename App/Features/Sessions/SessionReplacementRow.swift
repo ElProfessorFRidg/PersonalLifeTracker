@@ -20,7 +20,7 @@ struct SessionReplacementRow: View {
                         PLTRow(symbol: "person.2.fill", title: "Remplacement", value: Formatting.duration(minutes: item.minutes),
                                showsChevron: true, showsSeparator: false)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             } else if isOffPlan && !declined.contains(session.uid.uuidString) {
                 PLTCard {

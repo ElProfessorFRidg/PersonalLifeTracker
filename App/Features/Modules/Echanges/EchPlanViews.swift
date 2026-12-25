@@ -309,7 +309,7 @@ struct EchAvailabilityView: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(fill(status), in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel("\(DonneesText.dayTitle(day, calendar: Calendar.current)), \(EchAvailabilityRules.bands[band].name)")
         .accessibilityValue(status.title)
         .accessibilityHint("Change la réponse")

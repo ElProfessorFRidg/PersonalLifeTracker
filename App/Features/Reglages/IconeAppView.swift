@@ -52,7 +52,7 @@ struct IconeAppView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel(choice.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

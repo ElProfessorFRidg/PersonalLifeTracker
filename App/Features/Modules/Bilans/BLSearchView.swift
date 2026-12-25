@@ -62,7 +62,7 @@ struct BLSearchView: View {
                         PLTRow(symbol: place.type.symbolName, tone: place.type.tone, title: place.name,
                                showsChevron: true, showsSeparator: place.uid != known.last?.uid)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         }
@@ -79,7 +79,7 @@ struct BLSearchView: View {
                                value: Formatting.clock(session.startDate, calendar: session.calendar),
                                showsChevron: true, showsSeparator: session.uid != latest.last?.uid)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         }
@@ -114,7 +114,7 @@ struct BLSearchView: View {
         } label: {
             PLTRow(symbol: symbol(item.kind), title: item.title, subtitle: item.subtitle, showsChevron: true, showsSeparator: !isLast)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
     }
 
     private func symbol(_ kind: BLSearchItem.Kind) -> String {

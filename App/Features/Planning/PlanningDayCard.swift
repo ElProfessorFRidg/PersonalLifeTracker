@@ -170,7 +170,7 @@ struct PlanningDayCard: View {
             } label: {
                 headerLabel(title, showsChevron: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityHint("Ouvre le détail du jour")
         } else {
             headerLabel("Créneaux", showsChevron: false)
@@ -221,7 +221,7 @@ struct PlanningDayCard: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityHint("Corriger la session")
                 if let shift = planned {
                     Menu {
@@ -262,7 +262,7 @@ struct PlanningDayCard: View {
                 line(item, tag: isMissed ? "rien de noté" : "prévu", isDone: false,
                      detail: isMissed ? data.seen(shift.uid).map { seenText($0) } : company(shift)).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityHint("Modifier les heures")
             Menu {
                 if !isMissed && shift.activity == .work && shift.end <= data.now {
@@ -382,7 +382,7 @@ struct PlanningDayCard: View {
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityHint("Modifier le congé")
             Menu {
                 Button("Modifier") { actions.editLeave(leave) }

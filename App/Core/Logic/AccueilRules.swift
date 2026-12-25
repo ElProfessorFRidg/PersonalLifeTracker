@@ -245,3 +245,16 @@ enum AccueilRules {
         return String(text.prefix(1)).uppercased() + String(text.dropFirst())
     }
 }
+
+/// Les heures du contrat atteintes : une petite fête, une fois par semaine. Pur.
+enum WeekGoal {
+    static let key: String = "plt.goal.week"
+
+    /// La semaine à retenir quand il y a de quoi fêter, nil sinon.
+    static func reached(_ week: AccueilWeek, now: Date, last: String, calendar: Calendar) -> String? {
+        guard let quota = week.quotaMinutes, quota > 0, week.doneMinutes >= quota else { return nil }
+        let c: DateComponents = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
+        let id: String = "\(c.yearForWeekOfYear ?? 0)-\(c.weekOfYear ?? 0)"
+        return id == last ? nil : id
+    }
+}

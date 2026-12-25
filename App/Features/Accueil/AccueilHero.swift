@@ -47,7 +47,7 @@ struct AccueilDial: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityHint("Corriger la session")
         if let current = pause {
             SessionChrono(label: "Durée de la pause", size: 56) { (date: Date) -> Int in
@@ -112,7 +112,7 @@ struct AccueilDial: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityHint("Voir la journée")
     }
 
@@ -151,7 +151,7 @@ struct AccueilRestHero: View {
                                      note: PlanningRows.countdown(to: shown.start, now: data.now, calendar: data.calendar),
                                      start: shown.start, end: shown.end, activity: shown.activity, detail: detail(shown), calendar: data.calendar)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityHint("Voir la journée")
             } else {
                 PLTHeroFigure("Rien de prévu")

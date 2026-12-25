@@ -127,7 +127,7 @@ struct PlanningMonthView: View {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(row.element) { (cell: PlanningDayCell) in
                         Button(action: { open(cell.day) }) { PlanningCellView(cell: cell) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pltTap)
                             .accessibilityLabel(PlanningRows.spoken(cell, calendar: PlanningSupport.calendar))
                     }
                 }

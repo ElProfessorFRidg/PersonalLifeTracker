@@ -3,6 +3,9 @@ import SwiftUI
 /// État vide : icône, une ligne, bouton optionnel. `message` seulement si le titre ne suffit pas.
 struct PLTEmptyState: View {
     @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
+    @State private var hops: Int = 0
     private let symbol: String
     private let title: String
     private let message: String
@@ -24,6 +27,8 @@ struct PLTEmptyState: View {
                 .foregroundStyle(palette.accent)
                 .frame(width: 64, height: 64)
                 .background(palette.accentSoft, in: Circle())
+                .symbolEffect(.bounce, value: hops)
+                .onAppear { if !reducesMotion && !reducesAnimations { hops += 1 } }
                 .accessibilityHidden(true)
             VStack(spacing: Theme.Spacing.xs) {
                 Text(title)

@@ -69,7 +69,7 @@ struct BLRecapsView: View {
                 PLTRow(title: "Pas comptées", value: "\(count) à confirmer", showsChevron: true, showsSeparator: false)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
     }
 
     @ViewBuilder

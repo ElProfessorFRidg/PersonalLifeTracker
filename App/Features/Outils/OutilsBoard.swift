@@ -81,7 +81,9 @@ final class OutilsCache {
             let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
             return OutilsValues.pay(facts: facts, config: ArgentConfig.load(facts: facts, job: job), job: job, now: now, calendar: calendar, money: money)
         case "school_timetable":
+            let school: SchoolCalendarStore = SchoolCalendarStore()
             return OutilsValues.nextClass(classes, now: now, calendar: calendar)
+                ?? OutilsValues.backToSchool(school.allBreaks(), zone: school.zone, now: now, calendar: calendar)
         case "availability_planner":
             return OutilsValues.freeSlots(EchAvailabilityReader.statuses(facts: facts, offset: 1, active: active, now: now, calendar: calendar))
         case "end_of_day_countdown":

@@ -46,6 +46,43 @@ struct PLTDestructiveButtonStyle: ButtonStyle {
     }
 }
 
+/// Une ligne de liste : elle s'assombrit sous le doigt.
+struct PLTRowButtonStyle: ButtonStyle {
+    @Environment(\.palette) private var palette
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(isEnabled ? 1 : 0.5)
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(palette.textPrimary.opacity(configuration.isPressed ? 0.08 : 0))
+                    .padding(Theme.Spacing.xs)
+            }
+            .pltAnimation(.smooth(duration: configuration.isPressed ? 0.05 : 0.3), value: configuration.isPressed)
+    }
+}
+
+/// Tout le reste : une carte, une pastille ou une icône qui s'enfonce un peu.
+struct PLTTapButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .pltAnimation(.snappy(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == PLTRowButtonStyle {
+    static var pltRow: PLTRowButtonStyle { return PLTRowButtonStyle() }
+}
+
+extension ButtonStyle where Self == PLTTapButtonStyle {
+    static var pltTap: PLTTapButtonStyle { return PLTTapButtonStyle() }
+}
+
 extension ButtonStyle where Self == PLTPrimaryButtonStyle {
     static var pltPrimary: PLTPrimaryButtonStyle { return PLTPrimaryButtonStyle() }
 }

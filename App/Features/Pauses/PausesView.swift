@@ -100,7 +100,7 @@ struct PausesView: View {
                 } label: {
                     PLTRow(title: shown == nil ? "Sessions" : "Une autre session", showsChevron: true, showsSeparator: false)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
             }
         }
         .modifier(NotificationRefusal(isRefused: $notificationsRefused))

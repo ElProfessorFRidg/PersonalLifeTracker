@@ -220,4 +220,19 @@ final class AccueilRulesTests: XCTestCase {
         XCTAssertNil(AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: nov16(8, 5)))
         XCTAssertNil(AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: nov16(8, 0).addingTimeInterval(-5 * 86_400)))
     }
+
+    // MARK: Heures du contrat atteintes
+
+    func testTheWeekGoalIsCelebratedOncePerWeek() {
+        func reached(_ done: Int, _ quota: Int?, day: Int = 18, last: String = "") -> String? {
+            return WeekGoal.reached(AccueilWeek(doneMinutes: done, plannedMinutes: 0, quotaMinutes: quota), now: makeDate(cal, 2026, 11, day, 12, 0),
+                                    last: last, calendar: cal)
+        }
+        XCTAssertNil(reached(779, 780))
+        XCTAssertNil(reached(900, nil))
+        XCTAssertNil(reached(0, 0))
+        guard let id = reached(780, 780) else { return XCTFail("rien à fêter") }
+        XCTAssertNil(reached(900, 780, day: 19, last: id))
+        XCTAssertNotNil(reached(780, 780, day: 26, last: id))
+    }
 }

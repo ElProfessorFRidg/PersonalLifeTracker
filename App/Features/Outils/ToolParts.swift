@@ -190,7 +190,7 @@ struct ToolSearchField: View {
                         .foregroundStyle(palette.textSecondary)
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityLabel("Effacer la recherche")
             }
         }

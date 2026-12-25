@@ -93,7 +93,7 @@ struct IndemniteInfoSheet: View {
             Link(destination: url) {
                 PLTRow(symbol: "link", title: title, value: "Ouvrir")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         }
     }
 }

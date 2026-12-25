@@ -99,7 +99,7 @@ struct EmployeurEditView: View {
                                 }
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltTap)
                     .accessibilityLabel(choice.title)
                     .accessibilityAddTraits(colorKey == choice.key ? .isSelected : [])
                 }

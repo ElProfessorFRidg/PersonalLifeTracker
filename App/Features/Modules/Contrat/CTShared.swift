@@ -100,31 +100,13 @@ struct CTRowMenu<Content: View>: View {
 
 /// État vide en une ligne, avec au plus un bouton.
 struct CTEmpty: View {
-    @Environment(\.palette) private var palette
     let symbol: String
     let title: String
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
 
     var body: some View {
-        VStack(spacing: Theme.Spacing.m) {
-            Image(systemName: symbol)
-                .font(.title)
-                .foregroundStyle(palette.accent)
-                .frame(width: 64, height: 64)
-                .background(palette.accentSoft, in: Circle())
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(palette.textPrimary)
-                .multilineTextAlignment(.center)
-            if let actionTitle = actionTitle, let action = action {
-                Button(actionTitle, action: action)
-                    .buttonStyle(.pltPrimary)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(Theme.Spacing.l)
+        PLTEmptyState(symbol: symbol, title: title, actionTitle: actionTitle, action: action)
     }
 }
 

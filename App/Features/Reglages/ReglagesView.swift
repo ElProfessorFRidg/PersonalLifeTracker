@@ -152,7 +152,7 @@ struct ReglagesView: View {
                        value: "\(counts.active) sur \(counts.total)",
                        showsChevron: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
             .accessibilityLabel("Fonctions, \(counts.active) actives sur \(counts.total)")
             toolLink(symbol: "wand.and.stars", title: "Assistant de configuration") { SetupAssistantView() }
             if modules.isActive("employment") {
@@ -170,7 +170,7 @@ struct ReglagesView: View {
         } label: {
             PLTRow(symbol: symbol, title: title, showsChevron: true, showsSeparator: !isLast)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
         .accessibilityLabel(title)
     }
 
@@ -235,7 +235,7 @@ struct ReglagesView: View {
                         PLTRow(appIcon: appIcon.previewName, title: "Icône de l'app", value: appIcon.title,
                                showsChevron: true, showsSeparator: false)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 }
             }
         }
@@ -312,7 +312,7 @@ struct ReglagesView: View {
                                title: "Exporter en JSON",
                                subtitle: exportSummary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pltRow)
                 } else {
                     PLTRow(symbol: "square.and.arrow.up",
                            tone: .neutral,
@@ -324,7 +324,7 @@ struct ReglagesView: View {
                 } label: {
                     PLTRow(symbol: "square.and.arrow.down", title: "Sauvegarde et import", showsChevron: true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltRow)
                 PLTRow(symbol: "arrow.counterclockwise",
                        title: "Réinitialiser les réglages",
                        showsChevron: true,
@@ -479,7 +479,7 @@ struct StatusRow: View {
     var body: some View {
         if let action {
             Button(action: action) { line.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
+                .buttonStyle(.pltTap)
                 .accessibilityHint("Réparer")
         } else {
             line

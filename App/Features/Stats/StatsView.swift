@@ -233,14 +233,14 @@ struct StatsView: View {
             } label: {
                 PLTHeroIcon(systemName: hideAmounts ? "eye.slash.fill" : "eye.fill")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel(hideAmounts ? "Afficher les montants" : "Masquer les montants")
         }
         if modules.isActive("share_summary") && section != .pay {
             ShareLink(item: shareText) {
                 PLTHeroIcon(systemName: "square.and.arrow.up")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Partager mes heures")
         }
         NavigationLink {
@@ -248,7 +248,7 @@ struct StatsView: View {
         } label: {
             PLTHeroIcon(systemName: "gearshape")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
         .accessibilityLabel("Réglages")
     }
 
@@ -395,7 +395,7 @@ struct StatsView: View {
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityHint("Ouvre le mois")
         } else {
             PLTTicket(resultLabel: "Net estimé", result: money.about(mois.netCents)) {
@@ -444,7 +444,7 @@ struct StatsView: View {
                        subtitle: average(total: r.studySeconds, exact: r.studyExactSeconds, days: r.studyDayCount),
                        value: Formatting.duration(seconds: r.studySeconds), showsSeparator: period == .week || hasPace)
                 if period == .week {
-                    let gapNote: String = offset == 0 ? "Semaine d'avant, au même moment" : "Semaine d'avant"
+                    let gapNote: String = offset == 0 ? "Avant, à ce stade" : "Semaine d'avant"
                     PLTRow(title: "Écart de taf", subtitle: gapNote,
                            value: StatsAggregator.signedDuration(seconds: r.workSeconds - before.workSeconds))
                     PLTRow(title: "Écart de cours", subtitle: gapNote,
@@ -494,7 +494,7 @@ struct StatsView: View {
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
         }
         if r.hasLive {
             DOMention(text: "Session en cours comprise.")

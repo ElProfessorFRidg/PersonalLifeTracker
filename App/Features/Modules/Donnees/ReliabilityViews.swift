@@ -24,7 +24,7 @@ struct TrustReviewList: View {
                 PLTRow(title: session.place?.name ?? session.activity.title, subtitle: subtitle(session),
                        showsChevron: session.isConfirmed, showsSeparator: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltRow)
             if !session.isConfirmed {
                 DOPill(title: "C'est bon") { confirm(session) }
                     .padding(.trailing, Theme.Spacing.m)
@@ -146,7 +146,7 @@ struct ReliabilityCenterView: View {
         } label: {
             PLTRow(symbol: symbol, tone: tone, title: title, subtitle: detail, showsChevron: true, showsSeparator: !isLast)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
     }
 
     private func links(_ i: CenterInput) -> some View {

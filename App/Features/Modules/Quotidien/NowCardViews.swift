@@ -102,7 +102,7 @@ struct NowWaitingList: View {
                    title: NowCardText.detectedTitle(session), subtitle: day + place,
                    showsChevron: true, showsSeparator: !isLast)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltRow)
     }
 }
 

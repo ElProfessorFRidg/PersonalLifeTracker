@@ -73,7 +73,7 @@ struct AccueilBonjour<Buttons: View>: View {
                 .background(PLTHeroColors(tone: .neutral, palette: palette).well, in: Capsule())
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pltTap)
     }
 
     /// Toucher la phrase en donne une autre. Toutes lues : les pièces tombent.

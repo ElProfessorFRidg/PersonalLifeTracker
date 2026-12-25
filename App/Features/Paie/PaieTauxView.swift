@@ -268,7 +268,7 @@ struct PaieTauxView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Supprimer le taux du \(date)")
         }
     }

@@ -109,6 +109,13 @@ final class OutilsValuesTests: XCTestCase {
         XCTAssertEqual(OutilsValues.contractEnd(facts: facts, now: now, calendar: cal), OutilsValue(text: "13 jours", caption: "fin de contrat", activity: .work))
     }
 
+    func testTheTimetableSaysWhenHolidaysEnd() {
+        let all: [SchoolBreak] = [SchoolBreak(id: "noel", name: "Noël", zone: "", startDay: "2026-12-19", endDay: "2027-01-03", isCustom: true)]
+        XCTAssertEqual(OutilsValues.backToSchool(all, zone: nil, now: makeDate(cal, 2026, 12, 25, 9, 0), calendar: cal),
+                       OutilsValue(text: "4 janv.", caption: "fin des vacances", activity: .education))
+        XCTAssertNil(OutilsValues.backToSchool(all, zone: nil, now: makeDate(cal, 2027, 1, 4, 9, 0), calendar: cal))
+    }
+
     func testMonthEndHolidayAndExam() {
         let now: Date = nov17(20, 0)
         var facts: AppFacts = workFacts()
