@@ -12,6 +12,8 @@ struct AccueilBonjour<Buttons: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isAsking: Bool = false
     @State private var draft: String = ""
+    /// Phrases touchées depuis l'ouverture.
+    @State private var turn: Int = 0
 
     init(input: MotsInput, @ViewBuilder buttons: () -> Buttons) {
         self.input = input
@@ -39,10 +41,14 @@ struct AccueilBonjour<Buttons: View>: View {
                 Spacer(minLength: Theme.Spacing.s)
                 buttons
             }
-            Text(AccueilMots.phrase(input))
+            Text(AccueilMots.phrase(input, turn: turn))
                 .font(.system(.title3, design: .rounded))
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
+                .pltAnimation(.smooth(duration: 0.25), value: turn)
+                .contentShape(Rectangle())
+                .onTapGesture { nextPhrase() }
+                .sensoryFeedback(.selection, trigger: turn)
             if name == nil && !hasAnswered && !DemoMode.shared.isOn { ask }
         }
         .alert("Ton prénom ?", isPresented: $isAsking) {
@@ -68,6 +74,12 @@ struct AccueilBonjour<Buttons: View>: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+    }
+
+    /// Toucher la phrase en donne une autre. Toutes lues : les pièces tombent.
+    private func nextPhrase() {
+        turn += 1
+        if turn % max(2, AccueilMots.count(input)) == 0 { NotificationCenter.default.post(name: .pltRain, object: nil) }
     }
 
     /// Champ laissé vide : le prénom grisé est le bon.

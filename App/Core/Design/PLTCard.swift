@@ -153,6 +153,7 @@ struct PLTScreen<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 content
+                PLTRelated()
             }
             .padding(.horizontal, Theme.Spacing.m)
             .padding(.vertical, Theme.Spacing.s)

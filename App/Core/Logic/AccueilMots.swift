@@ -69,11 +69,33 @@ enum AccueilMots {
 
     // MARK: Phrase
 
-    static func phrase(_ input: MotsInput) -> String {
+    /// `turn` : combien de fois la phrase a été touchée. Chaque toucher donne la suivante.
+    static func phrase(_ input: MotsInput, turn: Int = 0) -> String {
         let now: MotsMoment = moment(input)
+        if turn == 0, let text = surprise(now, at: input.now, calendar: input.calendar) { return text }
         let list: [String] = variants(now, now: input.now, calendar: input.calendar)
         // Une phrase par jour et par moment : elle ne bouge pas d'un passage à l'autre, et ne revient qu'après toutes les autres.
-        return list[(dayNumber(input.now, calendar: input.calendar) + rank(now)) % list.count]
+        return list[(dayNumber(input.now, calendar: input.calendar) + rank(now) + turn) % list.count]
+    }
+
+    /// Combien de phrases existent pour ce moment : après la dernière, on a tout vu.
+    static func count(_ input: MotsInput) -> Int {
+        return variants(moment(input), now: input.now, calendar: input.calendar).count
+    }
+
+    /// Clins d'œil, seulement quand la phrase n'a rien de pressé à dire.
+    static func surprise(_ moment: MotsMoment, at now: Date, calendar: Calendar) -> String? {
+        switch moment {
+        case .nothing, .free, .tomorrow, .holiday, .done, .running: break
+        default: return nil
+        }
+        let c: DateComponents = calendar.dateComponents([.month, .day, .weekday, .hour, .minute], from: now)
+        if let h = c.hour, h == c.minute, h == 11 || h == 22 { return "\(h):\(h). Fais un vœu." }
+        if c.hour == 12, c.minute == 34 { return "12:34. Joli timing." }
+        if c.month == 4, c.day == 1 { return "Vérifie ton dos, on est le 1er avril." }
+        if c.day == 13, c.weekday == 6 { return "Vendredi 13. Moi, je croise les doigts." }
+        if c.month == 2, c.day == 29 { return "29 février. Rendez-vous dans quatre ans." }
+        return nil
     }
 
     static func moment(_ i: MotsInput) -> MotsMoment {

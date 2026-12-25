@@ -163,7 +163,6 @@ struct AccueilView: View {
                 if let chiffre = data.chiffre { ChiffreDuJourCard(chiffre: chiffre) }
             }
         }
-        .overlay { AccueilPluie(facts: data.facts, isVisible: isVisible) }
         // Du repos au cadran, puis au chrono : on voit ce qui change.
         .pltAnimation(.smooth(duration: 0.4), value: live?.uid)
     }

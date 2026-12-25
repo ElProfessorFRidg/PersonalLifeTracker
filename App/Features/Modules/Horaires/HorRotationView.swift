@@ -39,7 +39,7 @@ struct HorRotationView: View {
             let used: [HorWeek] = Array(past.suffix(cycle))
             PLTHeroScreen(title: "Rotation de planning") {
                 cyclePicker
-                ToolHeadline(past.count < cycle ? "\(past.count) semaines de planning sur \(cycle)" : "\(cycle) semaines qui tournent")
+                ToolHeadline(past.count < cycle ? "\(DonneesText.plural(past.count, "semaine", "semaines")) de planning sur \(cycle)" : "\(cycle) semaines qui tournent")
             } content: {
                 ForEach(used.indices, id: \.self) { index in
                     weekCard(title: "Semaine \(HorRotationRules.letter(index))", detail: HorText.week(used[index].monday), slots: used[index].slots)

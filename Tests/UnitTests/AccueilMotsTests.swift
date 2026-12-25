@@ -208,6 +208,22 @@ final class AccueilMotsTests: XCTestCase {
         }
     }
 
+    func testSurprisesOnlyWhenNothingPresses() {
+        XCTAssertEqual(AccueilMots.surprise(.nothing, at: nov16(11, 11), calendar: cal), "11:11. Fais un vœu.")
+        XCTAssertNil(AccueilMots.surprise(.soon(minutes: 5), at: nov16(11, 11), calendar: cal))
+        XCTAssertNil(AccueilMots.surprise(.nothing, at: nov16(11, 12), calendar: cal))
+        XCTAssertEqual(AccueilMots.surprise(.nothing, at: makeDate(cal, 2026, 11, 13, 9, 0), calendar: cal), "Vendredi 13. Moi, je croise les doigts.")
+        XCTAssertNotNil(AccueilMots.surprise(.nothing, at: makeDate(cal, 2027, 4, 1, 9, 0), calendar: cal))
+    }
+
+    /// Toucher la phrase les montre toutes, puis revient à la première.
+    func testTappingGoesThroughEveryPhrase() {
+        let input: MotsInput = MotsInput(now: nov16(10, 0), calendar: cal)
+        let count: Int = AccueilMots.count(input)
+        XCTAssertEqual(Set((0..<count).map { AccueilMots.phrase(input, turn: $0) }).count, count)
+        XCTAssertEqual(AccueilMots.phrase(input, turn: count), AccueilMots.phrase(input))
+    }
+
     func testThereAreManyPhrases() {
         let all: Set<String> = Set(everyMoment.flatMap { AccueilMots.variants($0, now: nov16(10, 0), calendar: cal) })
         XCTAssertGreaterThanOrEqual(all.count, 90)

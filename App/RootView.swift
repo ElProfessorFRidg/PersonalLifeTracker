@@ -29,6 +29,7 @@ struct RootView: View {
                 .padding(.bottom, 64 + undoCenter.barHeight)
         }
         .environment(undoCenter)
+        .overlay { if settings.hasCompletedOnboarding { AccueilPluie() } }
         .onReceive(NotificationCenter.default.publisher(for: .pltShake)) { _ in shaken() }
         .onOpenURL { (url: URL) in AppEntry.shared.open(url) }
         .modifier(SaveFailureAlert())
@@ -74,7 +75,7 @@ struct RootView: View {
         }
     }
 
-    /// Secouer annule la dernière action, même son message parti. Sinon, une surprise sur l'Accueil.
+    /// Secouer annule la dernière action, même son message parti. Sinon, une surprise.
     private func shaken() {
         if undoCenter.undoLatest(within: 60) {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -85,7 +86,7 @@ struct RootView: View {
 }
 
 extension Notification.Name {
-    /// Secoué sans rien à annuler.
+    /// Fait tomber les heures de la semaine.
     static let pltRain: Notification.Name = Notification.Name("plt.rain")
 }
 

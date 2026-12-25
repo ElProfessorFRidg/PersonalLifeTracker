@@ -377,6 +377,8 @@ struct ReglagesView: View {
 
     // MARK: À propos
 
+    @State private var versionTaps: Int = 0
+
     private var versionText: String {
         let info: [String: Any] = Bundle.main.infoDictionary ?? [:]
         let short: String = (info["CFBundleShortVersionString"] as? String) ?? "?"
@@ -392,6 +394,10 @@ struct ReglagesView: View {
                        tone: .neutral,
                        title: "Version",
                        value: versionText)
+                    .onTapGesture {
+                        versionTaps += 1
+                        if versionTaps % 7 == 0 { NotificationCenter.default.post(name: .pltRain, object: nil) }
+                    }
                 PLTRow(symbol: "lock.shield.fill",
                        title: "Sans compte ni serveur",
                        showsSeparator: false)

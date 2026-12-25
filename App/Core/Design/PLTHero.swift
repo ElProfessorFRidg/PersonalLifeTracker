@@ -206,6 +206,7 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
                 if hasBar && inlineBar { PLTActionBar { bar } }
                 VStack(alignment: .leading, spacing: 20) {
                     content
+                    PLTRelated()
                 }
                 .padding(.horizontal, Theme.Spacing.m)
                 .padding(.bottom, Theme.Spacing.l)

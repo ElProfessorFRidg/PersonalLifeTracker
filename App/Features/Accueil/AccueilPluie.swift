@@ -1,13 +1,34 @@
 import SwiftUI
 
-/// Téléphone secoué sur l'Accueil : les heures de ta semaine tombent, s'empilent en bas, puis filent sous l'écran.
+/// Une surprise, par-dessus toute l'app : les heures de ta semaine tombent, s'empilent en bas, puis filent sous l'écran.
+/// Rien n'est lu ni dessiné tant qu'elle ne tombe pas.
 struct AccueilPluie: View {
-    let facts: AppFacts
-    let isVisible: Bool
-
-    @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
+    @State private var isFalling: Bool = false
+
+    var body: some View {
+        ZStack {
+            if isFalling {
+                FactsReader { (facts: AppFacts) in PluieView(facts: facts, onEnd: { isFalling = false }) }
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onReceive(NotificationCenter.default.publisher(for: .pltRain)) { _ in
+            if reducesMotion || reducesAnimations || isFalling { return }
+            isFalling = true
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        }
+    }
+}
+
+private struct PluieView: View {
+    let facts: AppFacts
+    let onEnd: () -> Void
+
+    @Environment(\.palette) private var palette
     @State private var show: PluieShow?
 
     var body: some View {
@@ -19,29 +40,19 @@ struct AccueilPluie: View {
                         for (i, body) in show.bodies.enumerated() { draw(body, show.activities[i], context) }
                     }
                 }
-                .transition(.opacity)
             }
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .onReceive(NotificationCenter.default.publisher(for: .pltRain)) { _ in pour() }
-        .task(id: show?.id) {
-            guard let current = show else { return }
+        .task {
+            let calendar: Calendar = Calendar.current
+            let now: Date = Date()
+            let week: DateInterval = FactPeriods.week(now, calendar: calendar)
+            let minutes: [(ActivityType, Int)] = [ActivityType.work, .education, .shopping].map { (a: ActivityType) -> (ActivityType, Int) in
+                (a, facts.minutes(in: week, activity: a, now: now, calendar: calendar))
+            }
+            show = PluieShow(activities: PluieRules.pieces(minutes))
             try? await Task.sleep(for: .seconds(PluieShow.seconds))
-            if show?.id == current.id { show = nil }
+            onEnd()
         }
-    }
-
-    private func pour() {
-        if !isVisible || reducesMotion || reducesAnimations || show != nil { return }
-        let calendar: Calendar = Calendar.current
-        let now: Date = Date()
-        let week: DateInterval = FactPeriods.week(now, calendar: calendar)
-        show = PluieShow(activities: PluieRules.pieces([ActivityType.work, .education, .shopping].map { (a: ActivityType) -> (ActivityType, Int) in
-            (a, facts.minutes(in: week, activity: a, now: now, calendar: calendar))
-        }))
-        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
     }
 
     private func draw(_ body: RetroBody, _ activity: ActivityType, _ context: GraphicsContext) {
@@ -86,12 +97,11 @@ enum PluieRules {
     }
 }
 
-@MainActor
+/// La chute en cours, avancée image par image.
 final class PluieShow {
     static let seconds: Double = 6.5
     private static let floorOpens: Double = 5
 
-    let id: UUID = UUID()
     let activities: [ActivityType]
     private var world: RetroWorld?
     private var start: Date?

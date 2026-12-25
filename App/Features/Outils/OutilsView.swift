@@ -568,6 +568,12 @@ private struct OutilsSearchResults: View {
 /// Affiche l'écran d'un module, ou un état clair s'il n'existe pas.
 struct ModuleScreenHost: View {
     let moduleID: String
+    @State private var related: RelatedClaim
+
+    init(moduleID: String) {
+        self.moduleID = moduleID
+        _related = State(initialValue: RelatedClaim(moduleID))
+    }
 
     var body: some View {
         Group {
@@ -577,6 +583,7 @@ struct ModuleScreenHost: View {
                 ModuleDetailView(moduleID: moduleID)
             }
         }
+        .environment(\.pltRelated, related)
         .onAppear { RecentTools.record(moduleID) }
     }
 }
