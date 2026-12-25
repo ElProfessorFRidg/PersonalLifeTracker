@@ -169,6 +169,9 @@ enum BacRules {
         return note <= maximum ? note : nil
     }
 
+    /// Terminale générale ou techno, pas le bac pro ni les épreuves de première.
+    static func isBac(_ period: ExamPeriod?) -> Bool { return filled(BacGrades(), from: period).track != nil }
+
     /// L'examen choisi dit déjà la voie, et les spécialités du bac techno.
     static func filled(_ grades: BacGrades, from period: ExamPeriod?) -> BacGrades {
         guard let title = period?.title, let techno = OfficialExams.all.first(where: { $0.id == "techno" }) else { return grades }

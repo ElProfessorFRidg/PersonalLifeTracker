@@ -18,6 +18,7 @@ enum AskSource {
                                team: ModuleStore.isActive("team_swaps", in: UserDefaults.standard) ? EchStores.team.load(defaultValue: []) : nil,
                                wake: WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()), travel: { WakeAlarmService.minutes(to: $0, facts: facts) },
                                marginMinutes: TravelSettingsStore.shared.settings.marginMinutes,
+                               grades: BacRules.filled(BacGrades.load(), from: ExamModeStore().period()), exam: ExamModeStore().period(),
                                pay: { (interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    if !job.hasRate { return nil }
                                    return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,

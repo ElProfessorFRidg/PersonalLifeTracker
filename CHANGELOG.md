@@ -18,7 +18,7 @@
 - « Parcoursup » : toutes les dates 2027 sur une frise, tes vœux et leur état, des rappels avant chaque date limite. Rien n'est envoyé.
 - « Ma note au bac » : tape tes notes, chaque case vide affiche celle qu'il te faut pour la mention visée (coefficients 2027, voies générale et techno).
 - Jours d'affilée et repos : trois semaines dessinées en chaîne, un repos la casse. Le repos le plus court est affiché.
-- L'assistant raconte une journée : « j'ai fait quoi hier ? ».
+- L'assistant raconte une journée (« j'ai fait quoi hier ? »), donne les dates du bac et de Parcoursup, et la note à viser.
 - Termes expliqués : une liste de mots, un toucher ouvre l'explication. Assistant du jour : le haut ne dit que ce qui mérite un regard.
 - Widget « Examens » : les jours avant ta prochaine épreuve, une case par jour, avec ton taf et les vacances. Il avance tout seul chaque nuit, et va aussi sur l'écran verrouillé.
 - Avant de signer : une carte par point du contrat. À droite si c'est écrit, à gauche si ça manque, et les questions à poser se rédigent.

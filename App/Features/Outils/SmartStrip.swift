@@ -12,7 +12,8 @@ enum SmartPicksReader {
     static func picks(spot: SmartSpot, facts: AppFacts, active: Set<String>, said: Set<String> = [], now: Date, calendar: Calendar,
                       defaults: UserDefaults = UserDefaults.standard) -> [SmartPick] {
         let hidden: [String] = (defaults.string(forKey: dismissedKey) ?? "").split(separator: "\n").map { String($0) }
-        let context: SmartContext = SmartContext(active: active, exam: ExamModeStore().period()?.next(after: now),
+        let period: ExamPeriod? = ExamModeStore().period()
+        let context: SmartContext = SmartContext(active: active, exam: period?.next(after: now), isBac: BacRules.isBac(period),
                                                  habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""),
                                                  needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden))
         let nudges: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)

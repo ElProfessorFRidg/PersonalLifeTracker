@@ -75,6 +75,8 @@ struct SmartContext {
     var active: Set<String>
     /// Premier examen à venir.
     var exam: Date? = nil
+    /// Terminale : l'examen choisi est un bac général ou techno.
+    var isBac: Bool = false
     var habits: [ToolVisit] = []
     /// Emploi du temps encore vide.
     var needsCourses: Bool = false
@@ -91,6 +93,7 @@ enum SmartPicks {
         let moment: SmartMoment = SmartMoment(facts: facts, now: now, calendar: calendar)
         var all: [SmartPick] = nudges.map { SmartPick($0) }
         all += moment.picks(exam: context.exam)
+        if context.isBac && !context.active.contains("parcoursup"), let choice = moment.parcoursup { all.append(choice) }
         if context.needsCourses, let classes = moment.classes { all.append(classes) }
         if spot == .home {
             if let first = moment.firstPlanning { all.append(first) }
@@ -330,6 +333,15 @@ struct SmartMoment {
               let block = facts.shifts.first(where: { $0.activity == .personal && $0.note == StudySlotsRules.reservedNote && $0.start <= now.addingTimeInterval(300)
                                                       && $0.end > now.addingTimeInterval(600) }) else { return nil }
         return SmartPick("focus", key: key(block.start), title: "C'est l'heure de réviser", reason: "Jusqu'à \(clock(block.end))", score: 84, tone: .study)
+    }
+
+    /// Les vœux ne pardonnent pas l'oubli : proposé un mois avant l'ouverture, jusqu'à la confirmation.
+    var parcoursup: SmartPick? {
+        guard let step = Parcoursup.next(now: now, calendar: calendar), ["open", "wishes", "confirm"].contains(step.id) else { return nil }
+        let days: Int = Parcoursup.days(to: step, now: now, calendar: calendar)
+        if days > 30 && step.id == "open" { return nil }
+        return SmartPick("parcoursup", key: step.id, title: step.title, reason: days == 0 ? "Aujourd'hui" : (days == 1 ? "Demain" : "Dans \(days) jours"),
+                         score: days <= 7 ? 86 : 58, tone: .study)
     }
 
     private func revision(_ exam: Date?) -> SmartPick? {
