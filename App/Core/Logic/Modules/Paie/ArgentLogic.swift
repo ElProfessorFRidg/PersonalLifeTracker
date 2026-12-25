@@ -552,9 +552,15 @@ struct ArgentSlipLine: Equatable {
     let expected: String
     let status: ArgentSlipStatus
     let detail: String
+    /// Payé divisé par attendu, pour le dessin. Nil sans rien d'attendu.
+    var ratio: Double? = nil
 }
 
 enum ArgentPayslipCheck {
+    private static func ratio(_ paid: Int, _ expected: Int) -> Double? {
+        return expected > 0 && paid >= 0 ? Double(paid) / Double(expected) : nil
+    }
+
     /// Compare chaque ligne saisie à l'estimation. Une ligne non saisie n'apparaît pas.
     static func lines(slip: ArgentPayslip, expected e: ArgentEstimate, expectedRate: Decimal?, smic: Decimal?,
                       rules: ConventionRules, money: (Int) -> String) -> [ArgentSlipLine] {
@@ -566,7 +572,7 @@ enum ArgentPayslipCheck {
             out.append(ArgentSlipLine(label: "Heures payées", paid: Formatting.duration(minutes: paid),
                                       expected: Formatting.duration(minutes: mine), status: status,
                                       detail: gap > 15 ? "La fiche paie moins d'heures que l'estimation."
-                                          : (gap < -15 ? "La fiche paie plus d'heures que l'estimation." : "")))
+                                          : (gap < -15 ? "La fiche paie plus d'heures que l'estimation." : ""), ratio: ratio(paid, mine)))
         }
         if let rate = slip.rate {
             let paid: Decimal = PayMath.decimal(rate)
@@ -586,7 +592,8 @@ enum ArgentPayslipCheck {
             }
             out.append(ArgentSlipLine(label: "Taux horaire", paid: money(PayMath.roundedCents(paid)),
                                       expected: expectedRate.map { money(PayMath.roundedCents($0)) } ?? "Inconnu",
-                                      status: status, detail: detail))
+                                      status: status, detail: detail,
+                                      ratio: expectedRate.flatMap { ratio(PayMath.roundedCents(paid), PayMath.roundedCents($0)) }))
         }
         append(&out, "Salaire de base", slip.baseCents, e.baseGrossCents, approximate: false, money: money)
         append(&out, "Majorations", slip.majorationCents, e.majorationCents, approximate: false, money: money)
@@ -612,7 +619,7 @@ enum ArgentPayslipCheck {
         var detail: String = ""
         if s != .match { detail = p < expected ? "La fiche est en dessous de l'estimation." : "La fiche est au-dessus de l'estimation." }
         if s != .match && approximate { detail += " Le net dépend de tes cotisations." }
-        out.append(ArgentSlipLine(label: label, paid: money(p), expected: money(expected), status: s, detail: detail))
+        out.append(ArgentSlipLine(label: label, paid: money(p), expected: money(expected), status: s, detail: detail, ratio: ratio(p, expected)))
     }
 
     static func message(month: String, lines: [ArgentSlipLine]) -> String? {

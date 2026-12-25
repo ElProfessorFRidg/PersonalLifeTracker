@@ -326,6 +326,8 @@ final class PaieModulesTests: XCTestCase {
                                              smic: Decimal(string: "12.51"), rules: ConventionRules(),
                                              money: { (c: Int) -> String in "\(c)" })
         XCTAssertEqual(lines.map { $0.status }, [.possible, .likely, .match, .likely])
+        XCTAssertEqual(lines.first?.ratio ?? 0, 0.9, accuracy: 0.0001)
+        XCTAssertEqual(lines[2].ratio, 1)
         XCTAssertNotNil(ArgentPayslipCheck.message(month: "décembre 2026", lines: lines))
         XCTAssertNil(ArgentPayslipCheck.message(month: "décembre 2026", lines: []))
     }

@@ -58,7 +58,7 @@ private struct ArgentPayslipBody: View {
                 offset = min(0, max(-24, offset + delta))
             }
         }, content: {
-            results(lines)
+            if !lines.isEmpty { SlipLinesView(lines: lines) }
             form
             draft
             ArgentNote("Estimation, pas un conseil juridique. Ton entreprise peut avoir ses propres règles.")
@@ -73,25 +73,6 @@ private struct ArgentPayslipBody: View {
             slip: slip, expected: ctx.pay(interval, slips: data), expectedRate: ctx.job.rate(on: day, calendar: ctx.calendar),
             smic: SmicReference.hourlyGross(on: interval.start, calendar: ctx.calendar), rules: ctx.config.rules,
             money: { (cents: Int) -> String in money.text(cents) })
-    }
-
-    private func slipText(_ line: ArgentSlipLine) -> String {
-        let head: String = "Fiche \(line.paid), estimé \(line.expected)"
-        return line.detail.isEmpty ? head : "\(head). \(line.detail)"
-    }
-
-    @ViewBuilder
-    private func results(_ lines: [ArgentSlipLine]) -> some View {
-        if !lines.isEmpty {
-            PLTListGroup {
-                ForEach(lines, id: \.label) { (line: ArgentSlipLine) in
-                    PLTRow(symbol: line.status == .match ? "checkmark.circle" : "exclamationmark.triangle",
-                           tone: line.status == .likely ? .danger : .accent,
-                           title: line.label + " : " + line.status.title,
-                           subtitle: slipText(line), showsSeparator: line.label != lines.last?.label)
-                }
-            }
-        }
     }
 
     private var form: some View {

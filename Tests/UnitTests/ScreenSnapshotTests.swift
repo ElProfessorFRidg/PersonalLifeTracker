@@ -439,6 +439,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(open + full)
     }
 
+    func test47FicheComparee() {
+        let page: [ShotResult] = shoot("47-fiche-comparee", height: 620, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            let drawn: [ArgentSlipLine] = [
+                ArgentSlipLine(label: "Heures payées", paid: "50 h", expected: "56 h", status: .likely, detail: "La fiche paie moins d'heures que l'estimation.", ratio: 50.0 / 56),
+                ArgentSlipLine(label: "Brut total", paid: "660 €", expected: "658 €", status: .match, detail: "", ratio: 660.0 / 658),
+                ArgentSlipLine(label: "Primes", paid: "60 €", expected: "40 €", status: .check, detail: "La fiche est au-dessus de l'estimation.", ratio: 1.5)
+            ]
+            return AnyView(SlipLinesView(lines: drawn).padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test46Trajets() {
         let page: [ShotResult] = shoot("46-trajets", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {
