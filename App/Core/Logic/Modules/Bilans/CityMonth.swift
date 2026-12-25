@@ -40,4 +40,22 @@ enum CityMonth {
         }
         return result
     }
+
+    /// Les douze quartiers d'une année.
+    static func districts(facts: AppFacts, year: DateInterval, now: Date, calendar: Calendar) -> [CityDistrict] {
+        return (0..<12).map { (index: Int) -> CityDistrict in
+            let month: DateInterval = FactPeriods.month(year.start, calendar: calendar, offset: index)
+            return CityDistrict(month: month.start, blocks: blocks(facts: facts, month: month, now: now, calendar: calendar))
+        }
+    }
+}
+
+/// Un mois dans la ville de l'année.
+struct CityDistrict: Equatable, Identifiable {
+    let month: Date
+    let blocks: [CityBlock]
+
+    var id: Date { return month }
+    var work: Int { return blocks.reduce(0) { $0 + $1.work } }
+    var study: Int { return blocks.reduce(0) { $0 + $1.study } }
 }

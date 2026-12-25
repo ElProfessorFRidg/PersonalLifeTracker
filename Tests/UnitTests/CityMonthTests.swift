@@ -63,6 +63,18 @@ final class CityMonthTests: XCTestCase {
         XCTAssertEqual(CityMap.ordered(all).last.map { $0.column + $0.row }, all.map { $0.column + $0.row }.max())
     }
 
+    func testTheYearHasTwelveDistricts() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2026, 2, 3, 9, 0), end: makeDate(cal, 2026, 2, 3, 12, 0)),
+                          SessionFact(activity: .education, start: makeDate(cal, 2026, 12, 31, 9, 0), end: makeDate(cal, 2026, 12, 31, 11, 0)),
+                          SessionFact(activity: .work, start: makeDate(cal, 2025, 12, 31, 9, 0), end: makeDate(cal, 2025, 12, 31, 11, 0))]
+        let now: Date = makeDate(cal, 2026, 12, 31, 20, 0)
+        let year: [CityDistrict] = CityMonth.districts(facts: facts, year: FactPeriods.year(now, calendar: cal), now: now, calendar: cal)
+        XCTAssertEqual(year.map { $0.blocks.count }, [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+        XCTAssertEqual(year.map { $0.work }, [0, 180, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        XCTAssertEqual(year.map { $0.study }.last, 120)
+    }
+
     func testReplayBuildsTheMonthDayByDay() {
         let blocks: [CityBlock] = (0..<30).map { (i: Int) -> CityBlock in
             var one: CityBlock = CityBlock(day: makeDate(cal, 2026, 11, i + 1, 0, 0), number: i + 1, column: i % 7, row: i / 7)

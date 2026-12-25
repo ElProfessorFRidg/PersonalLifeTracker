@@ -958,6 +958,24 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// La ville de l'année, à l'écran et sur l'image envoyée.
+    func test85VilleAnnee() {
+        let cal: Calendar = Calendar.current
+        let districts: [CityDistrict] = (1...12).map { (month: Int) -> CityDistrict in
+            CityDistrict(month: cal.date(from: DateComponents(year: 2026, month: month, day: 1)) ?? Date(), blocks: cityExample(month, today: month == 12 ? 22 : 31))
+        }
+        let page: [ShotResult] = shoot("85-ville-annee", height: 1200, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 24) {
+                    PLTCard { CityYearView(districts: districts, open: { _ in }) }
+                    CityYearPoster(title: "2026", districts: districts)
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     /// Le mois rejoué, au tiers, aux deux tiers et à la fin.
     func test83VilleRejouee() {
         let blocks: [CityBlock] = cityExample(11, today: 31)

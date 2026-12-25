@@ -111,7 +111,7 @@ struct CityPoster: View {
         let map: CityMap = CityMap(width: CityPoster.city, blocks: blocks)
         VStack(spacing: 4) {
             Text(title).font(.system(size: 32, weight: .heavy, design: .rounded))
-            Text(hours).font(.system(size: 17, weight: .semibold, design: .rounded)).opacity(0.85)
+            Text(CityPoster.hours(work: blocks.reduce(0) { $0 + $1.work }, study: blocks.reduce(0) { $0 + $1.study })).font(.system(size: 17, weight: .semibold, design: .rounded)).opacity(0.85)
             Spacer(minLength: 0)
             CityDrawing(palette: Theme.dark, growth: 1, blocks: calm, map: map, selected: nil)
                 .frame(width: CGFloat(map.width), height: CGFloat(map.width * CityMap.aspect))
@@ -131,17 +131,18 @@ struct CityPoster: View {
         }
     }
 
-    private var hours: String {
-        let work: Int = blocks.reduce(0) { $0 + $1.work }
-        let study: Int = blocks.reduce(0) { $0 + $1.study }
+    static func hours(work: Int, study: Int) -> String {
         let parts: [String?] = [work > 0 ? "\(Formatting.duration(minutes: work)) de taf" : nil, study > 0 ? "\(Formatting.duration(minutes: study)) de cours" : nil]
         return parts.compactMap { $0 }.joined(separator: ", ")
     }
 
+    @MainActor
+    static func file(title: String, blocks: [CityBlock]) -> URL? { return file(CityPoster(title: title, blocks: blocks), title: title) }
+
     /// Le fichier à partager, nil si l'image ne se fait pas.
     @MainActor
-    static func file(title: String, blocks: [CityBlock]) -> URL? {
-        let renderer: ImageRenderer<CityPoster> = ImageRenderer(content: CityPoster(title: title, blocks: blocks))
+    static func file<Poster: View>(_ poster: Poster, title: String) -> URL? {
+        let renderer: ImageRenderer<Poster> = ImageRenderer(content: poster)
         renderer.scale = 3
         guard let data = renderer.uiImage?.pngData() else { return nil }
         let url: URL = FileManager.default.temporaryDirectory.appendingPathComponent("Ma ville, \(title).png")

@@ -11,6 +11,10 @@ struct BLHeatmapView: View {
     @State private var month: Int = 0
     @State private var shot: CityShot? = nil
     @State private var replay: Date? = nil
+    /// Vrai : les douze quartiers de l'année.
+    @State private var isYear: Bool = false
+    @State private var year: Int = 0
+    @State private var keptYear: Memo<YearKey, [CityDistrict]> = Memo()
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
 
@@ -62,7 +66,14 @@ struct BLHeatmapView: View {
             activityPicker
         }, content: {
             if total == 0 { BLAddSessionButton() }
-            cityCard(facts)
+            PLTCard {
+                Picker("Ta ville", selection: $isYear) {
+                    Text("Mois").tag(false)
+                    Text("Année").tag(true)
+                }
+                .pickerStyle(.segmented)
+                if isYear { yearCity(facts) } else { monthCity(facts) }
+            }
             mapCard(cells, leaves: facts.leaves)
         })
         .sheet(item: $shot) { (one: CityShot) in
@@ -70,27 +81,58 @@ struct BLHeatmapView: View {
         }
     }
 
+    // MARK: La ville de l'année
+
+    private struct YearKey: Equatable {
+        let facts: SlowKey
+        let mode: Int
+        let year: Int
+    }
+
+    @ViewBuilder
+    private func yearCity(_ facts: AppFacts) -> some View {
+        let calendar: Calendar = Calendar.current
+        let now: Date = Date()
+        let shown: DateInterval = FactPeriods.year(now, calendar: calendar, offset: year)
+        let title: String = String(calendar.component(.year, from: shown.start))
+        let districts: [CityDistrict] = keptYear(YearKey(facts: SlowKey(facts, now: now, every: 60, calendar: calendar), mode: mode, year: year)) {
+            CityMonth.districts(facts: filtered(facts), year: shown, now: now, calendar: calendar)
+        }
+        DOPeriodNav(title: title, previousLabel: "Année d'avant", nextLabel: "Année d'après", canGoForward: year < 0) { (delta: Int) in year = min(0, year + delta) }
+        CityYearView(districts: districts) { (month: Date) in
+            show(month)
+        }
+        .id(year)
+        .pltPeriodSwipe(canGoForward: year < 0) { (delta: Int) in year = min(0, year + delta) }
+        if districts.contains(where: { $0.work + $0.study > 0 }) {
+            Button { shot = CityPoster.file(CityYearPoster(title: title, districts: districts), title: title).map { CityShot(url: $0) } } label: {
+                Label("Envoyer", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.pltSecondary)
+            .accessibilityLabel("Envoyer ma ville de l'année")
+        }
+    }
+
     // MARK: La ville du mois
 
-    private func cityCard(_ facts: AppFacts) -> some View {
+    @ViewBuilder
+    private func monthCity(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let shown: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: month)
         let blocks: [CityBlock] = CityMonth.blocks(facts: filtered(facts), month: shown, now: Date(), calendar: calendar)
         let title: String = DonneesText.capitalized(ArgentPeriod.monthTitle(shown.start, calendar: calendar))
-        return PLTCard {
-            DOPeriodNav(title: title,
-                        previousLabel: "Mois d'avant", nextLabel: "Mois d'après", canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
-            CityView(blocks: blocks, selected: $selected, replay: $replay)
-                .id(month)
-                .pltPeriodSwipe(canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
-            if let day = selected, day >= shown.start, day < shown.end { detail(day, facts: facts) }
-            if blocks.contains(where: { $0.built > 0 }) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Theme.Spacing.s) { cityButtons(title, blocks: blocks) }
-                    VStack(spacing: Theme.Spacing.s) { cityButtons(title, blocks: blocks) }
-                }
-                .buttonStyle(.pltSecondary)
+        DOPeriodNav(title: title,
+                    previousLabel: "Mois d'avant", nextLabel: "Mois d'après", canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
+        CityView(blocks: blocks, selected: $selected, replay: $replay)
+            .id(month)
+            .pltPeriodSwipe(canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
+        if let day = selected, day >= shown.start, day < shown.end { detail(day, facts: facts) }
+        if blocks.contains(where: { $0.built > 0 }) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Spacing.s) { cityButtons(title, blocks: blocks) }
+                VStack(spacing: Theme.Spacing.s) { cityButtons(title, blocks: blocks) }
             }
+            .buttonStyle(.pltSecondary)
         }
     }
 
@@ -130,6 +172,7 @@ struct BLHeatmapView: View {
         let to: DateComponents = calendar.dateComponents([.year, .month], from: day)
         let delta: Int = ((to.year ?? 0) - (from.year ?? 0)) * 12 + (to.month ?? 0) - (from.month ?? 0)
         if delta <= 1 { month = delta }
+        isYear = false
         replay = nil
         selected = day
     }

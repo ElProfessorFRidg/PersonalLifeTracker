@@ -11,6 +11,7 @@
 - « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer.
 - « Paie » : un stage payé au minimum garde tout son brut, sans les 21 % de cotisations d'un salaire.
 - « Avant de signer » : une convention de stage n'est plus comparée au SMIC.
+- « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image.
 - « Ta ville du mois » : « Rejouer » reconstruit le mois jour après jour, avec les heures qui s'additionnent.
 - Nouveau widget « Ta ville du mois », en trois tailles. Le ciel suit l'heure : bleu, coucher de soleil, étoiles.
 - « Assistant du jour » : un taf prévu sans rien de noté se règle sur place, « Fait », « Autres heures » ou « J'y étais pas ». Une réponse déjà donnée sur l'Accueil n'est plus redemandée.
