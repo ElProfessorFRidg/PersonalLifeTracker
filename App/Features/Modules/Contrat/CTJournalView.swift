@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct CTJournalView: View {
+    @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var entries: [CTJournalEntry] = []
     @State private var isAdding: Bool = false
     @State private var title: String = ""
@@ -14,38 +16,81 @@ struct CTJournalView: View {
     private let kinds: [String] = ["Entretien", "Signature", "Avenant", "Taux ou horaires", "Échange", "Formation", "Incident", "Note"]
 
     var body: some View {
-        PLTScreen(title: "Journal du contrat") {
-            FactsReader { facts in
-                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    timeline(facts)
-                    form(facts)
-                }
+        FactsReader { (facts: AppFacts) in page(facts) }
+            .scrollDismissesKeyboard(.interactively)
+            .onAppear { entries = CTJournalView.store.load(defaultValue: []) }
+    }
+
+    private func page(_ facts: AppFacts) -> some View {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let all: [CTJournalEntry] = (entries + ContratDocs.contractEntries(facts: facts) + ContratDocs.milestones(facts: facts, now: now, calendar: calendar))
+            .sorted { $0.date != $1.date ? $0.date > $1.date : $0.id.uuidString < $1.id.uuidString }
+        return PLTHeroScreen(title: "Journal du contrat") {
+            hero(ContratDocs.span(facts: facts, now: now, calendar: calendar))
+        } content: {
+            form(facts)
+            if !all.isEmpty {
+                PLTCard { timeline(all, facts: facts, now: now) }
+                ShareLink("Exporter en texte", item: ContratDocs.journalText(all, calendar: calendar))
+                    .buttonStyle(.pltText)
             }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .onAppear { entries = CTJournalView.store.load(defaultValue: []) }
     }
 
     @ViewBuilder
-    private func timeline(_ facts: AppFacts) -> some View {
-        let all: [CTJournalEntry] = (entries + ContratDocs.contractEntries(facts: facts)).sorted { $0.date > $1.date }
-        let ownIDs: Set<UUID> = Set(entries.map { $0.id })
-        if all.isEmpty {
-            CTEmpty(symbol: "book.closed", title: "Journal vide")
-        } else {
-            PLTListGroup {
-                ForEach(all) { e in
-                    HStack(spacing: 0) {
-                        PLTRow(title: e.title, subtitle: detail(e, facts), showsSeparator: e.id != all.last?.id,
-                               action: ownIDs.contains(e.id) ? { edit(e) } : nil)
-                        if ownIDs.contains(e.id) {
-                            CTDeleteButton(what: "cette entrée") { remove(e.id) }
-                        }
+    private func hero(_ span: CTStanding?) -> some View {
+        if let span = span {
+            let unit: String = span.days > 1 ? "jours" : "jour"
+            if let share = span.share {
+                PLTArcGauge(done: share, target: 1, tone: .work, summary: "\(span.days) \(unit) \(span.caption)") {
+                    VStack(spacing: Theme.Spacing.xs) {
+                        PLTHeroFigure("\(span.days)", suffix: unit)
+                        PLTHeroCaption(span.caption)
                     }
                 }
+            } else {
+                PLTHeroFigure("\(span.days)", suffix: unit)
+                PLTHeroCaption(span.caption)
             }
-            ShareLink("Exporter en texte", item: ContratDocs.journalText(all, calendar: Calendar.current))
-                .buttonStyle(.pltText)
+        } else {
+            ToolHeadline("Aucun contrat en cours")
+        }
+    }
+
+    // MARK: - La frise
+
+    /// Le plus récent en haut. Ce qui vient est en pointillés, au-dessus d'aujourd'hui.
+    private func timeline(_ all: [CTJournalEntry], facts: AppFacts, now: Date) -> some View {
+        let ownIDs: Set<UUID> = Set(entries.map { $0.id })
+        let coming: [CTJournalEntry] = all.filter { $0.date > now }
+        let past: [CTJournalEntry] = all.filter { $0.date <= now }
+        return VStack(spacing: 0) {
+            ForEach(coming) { (e: CTJournalEntry) in line(e, facts: facts, isComing: true, isOwn: ownIDs.contains(e.id), isLast: false) }
+            CTRail(style: .today, isLast: past.isEmpty) {
+                Text("Aujourd'hui").font(.subheadline.weight(.semibold)).foregroundStyle(palette.work)
+            }
+            ForEach(past) { (e: CTJournalEntry) in line(e, facts: facts, isComing: false, isOwn: ownIDs.contains(e.id), isLast: e.id == past.last?.id) }
+        }
+    }
+
+    @ViewBuilder
+    private func line(_ e: CTJournalEntry, facts: AppFacts, isComing: Bool, isOwn: Bool, isLast: Bool) -> some View {
+        let style: CTRailStyle = isComing ? .coming : (isOwn ? .own : .past)
+        let row = CTRail(style: style, isLast: isLast) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(e.title).font(.body.weight(.medium)).foregroundStyle(palette.textPrimary)
+                Text(detail(e, facts)).font(.footnote).foregroundStyle(palette.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        if isOwn {
+            Button { edit(e) } label: { row }
+                .buttonStyle(.plain)
+                .contextMenu { Button("Supprimer", role: .destructive) { remove(e) } }
+                .pltSwipeActions([PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) { remove(e) }])
+        } else {
+            row
         }
     }
 
@@ -120,12 +165,73 @@ struct CTJournalView: View {
         isAdding = false
     }
 
-    private func remove(_ id: UUID) {
-        if editedID == id {
+    private func remove(_ entry: CTJournalEntry) {
+        if editedID == entry.id {
             clear()
             isAdding = false
         }
-        entries.removeAll { $0.id == id }
+        withAnimation(.snappy) { entries.removeAll { $0.id == entry.id } }
         CTJournalView.store.save(entries)
+        undoCenter?.register(message: "Entrée supprimée") {
+            withAnimation(.snappy) { entries.append(entry) }
+            CTJournalView.store.save(entries)
+        }
+    }
+}
+
+private enum CTRailStyle { case coming, today, own, past }
+
+/// Une ligne de frise : son point, le trait jusqu'à la suivante, et son texte.
+private struct CTRail<Content: View>: View {
+    @Environment(\.palette) private var palette
+    let style: CTRailStyle
+    let isLast: Bool
+    let content: Content
+
+    init(style: CTRailStyle, isLast: Bool, @ViewBuilder content: () -> Content) {
+        self.style = style
+        self.isLast = isLast
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Theme.Spacing.m) {
+            dot.frame(width: 22, height: 22)
+            content
+                .padding(.bottom, isLast ? 0 : Theme.Spacing.l)
+                .frame(maxWidth: .infinity, minHeight: 22, alignment: .topLeading)
+        }
+        // Le trait passe derrière, du bas de ce point au haut du suivant.
+        .background(alignment: .topLeading) {
+            if !isLast {
+                CTRailLine()
+                    .stroke(style == .coming ? palette.textTertiary : palette.work.opacity(0.5),
+                            style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: style == .coming ? [1, 8] : []))
+                    .frame(width: 22)
+                    .padding(.top, 28)
+                    .padding(.bottom, 6)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var dot: some View {
+        switch style {
+        case .coming: Circle().strokeBorder(palette.textTertiary, lineWidth: 3).padding(3)
+        case .today: Circle().fill(palette.work).overlay { Circle().fill(palette.surface).padding(7) }
+        case .own: Circle().fill(palette.work).overlay { Image(systemName: "pencil").font(.system(size: 11, weight: .heavy)).foregroundStyle(palette.background) }
+        case .past: Circle().fill(palette.work).padding(4)
+        }
+    }
+}
+
+private struct CTRailLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        return Path { (path: inout Path) in
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        }
     }
 }

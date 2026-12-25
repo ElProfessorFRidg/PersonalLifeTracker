@@ -9,6 +9,23 @@ struct CTJournalEntry: Identifiable, Codable, Equatable {
     var kind: String = "Note"
     var title: String
     var note: String = ""
+
+    /// Une ligne tirée du contrat garde le même numéro d'un affichage à l'autre : la frise ne se redessine pas.
+    func numbered(_ contract: UUID, _ rank: UInt8) -> CTJournalEntry {
+        var copy: CTJournalEntry = self
+        var bytes: uuid_t = contract.uuid
+        bytes.15 ^= rank
+        copy.id = UUID(uuid: bytes)
+        return copy
+    }
+}
+
+/// Où en est le contrat en cours : ce qui est passé, et ce qui reste s'il a une fin.
+struct CTStanding: Equatable {
+    let days: Int
+    let caption: String
+    /// Nil pour un CDI : rien à remplir.
+    let share: Double?
 }
 
 struct CTContact: Identifiable, Codable, Equatable {
@@ -44,15 +61,37 @@ enum ContratDocs {
         var result: [CTJournalEntry] = []
         for c in facts.contracts {
             let name: String = c.employerName ?? c.kind.title
-            result.append(CTJournalEntry(date: c.start, employerID: c.employerID, kind: "Contrat", title: "Début : \(name)"))
+            result.append(CTJournalEntry(date: c.start, employerID: c.employerID, kind: "Contrat", title: "Début : \(name)").numbered(c.id, 1))
             if let t = c.trialEnd {
-                result.append(CTJournalEntry(date: t, employerID: c.employerID, kind: "Contrat", title: "Fin de période d'essai : \(name)"))
+                result.append(CTJournalEntry(date: t, employerID: c.employerID, kind: "Contrat", title: "Fin de période d'essai : \(name)").numbered(c.id, 2))
             }
             if let e = c.end {
-                result.append(CTJournalEntry(date: e, employerID: c.employerID, kind: "Contrat", title: "Fin de contrat : \(name)"))
+                result.append(CTJournalEntry(date: e, employerID: c.employerID, kind: "Contrat", title: "Fin de contrat : \(name)").numbered(c.id, 3))
             }
         }
         return result
+    }
+
+    /// Heures de taf atteintes, le jour où elles l'ont été.
+    static func milestones(facts: AppFacts, now: Date, calendar: Calendar) -> [CTJournalEntry] {
+        guard let hours = Trophees.all(facts: facts, now: now, calendar: calendar).first(where: { $0.kind == .hours }) else { return [] }
+        return zip(TropheeKind.hours.levels, hours.dates).filter { $0.0 >= 100 }.map { (level: Int, day: Date) -> CTJournalEntry in
+            let mark: UUID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, UInt8(truncatingIfNeeded: level >> 8), UInt8(truncatingIfNeeded: level)))
+            return CTJournalEntry(id: mark, date: day, kind: "Contrat", title: "\(level) h de taf")
+        }
+    }
+
+    static func span(facts: AppFacts, now: Date, calendar: Calendar) -> CTStanding? {
+        guard let contract = facts.contract(on: now, calendar: calendar) else { return nil }
+        let today: Date = calendar.startOfDay(for: now)
+        func days(_ from: Date, _ to: Date) -> Int {
+            return max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day ?? 0)
+        }
+        let name: String = contract.employerName ?? contract.kind.title
+        guard let end = contract.end else { return CTStanding(days: days(contract.start, today), caption: "chez \(name)", share: nil) }
+        let left: Int = days(today, end)
+        let whole: Int = max(1, days(contract.start, end))
+        return CTStanding(days: left, caption: "avant la fin, \(name)", share: min(1, max(0, 1 - Double(left) / Double(whole))))
     }
 
     static func journalText(_ entries: [CTJournalEntry], calendar: Calendar) -> String {

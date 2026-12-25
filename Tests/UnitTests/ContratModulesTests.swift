@@ -130,6 +130,35 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(ContratDocs.cddTrialMaxDays(start: makeDate(cal, 2026, 1, 1, 0, 0), end: makeDate(cal, 2026, 12, 31, 0, 0), calendar: cal), 31)
     }
 
+    func testTheJournalKnowsWhereTheContractStands() {
+        let cal: Calendar = TestCalendar.utc
+        var facts: AppFacts = AppFacts()
+        let now: Date = makeDate(cal, 2026, 11, 11, 15, 0)
+        XCTAssertNil(ContratDocs.span(facts: facts, now: now, calendar: cal))
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 11, 1, 0, 0), end: makeDate(cal, 2026, 11, 21, 0, 0), employerName: "Épicerie")]
+        XCTAssertEqual(ContratDocs.span(facts: facts, now: now, calendar: cal), CTStanding(days: 10, caption: "avant la fin, Épicerie", share: 0.5))
+        facts.contracts[0].end = nil
+        XCTAssertEqual(ContratDocs.span(facts: facts, now: now, calendar: cal), CTStanding(days: 10, caption: "chez Épicerie", share: nil))
+        // Les mêmes lignes gardent leur numéro, et aucune ne partage celui d'une autre.
+        facts.contracts[0].end = makeDate(cal, 2026, 11, 21, 0, 0)
+        let first: [UUID] = ContratDocs.contractEntries(facts: facts).map { $0.id }
+        XCTAssertEqual(first, ContratDocs.contractEntries(facts: facts).map { $0.id })
+        XCTAssertEqual(Set(first).count, 2)
+    }
+
+    func testTheJournalMarksTheHundredthHour() {
+        let cal: Calendar = TestCalendar.utc
+        var facts: AppFacts = AppFacts()
+        let base: Date = makeDate(cal, 2026, 11, 2, 8, 0)
+        facts.sessions = (0..<13).map { (day: Int) -> SessionFact in
+            let start: Date = base.addingTimeInterval(Double(day) * 86_400)
+            return SessionFact(start: start, end: start.addingTimeInterval(8 * 3600))
+        }
+        let list: [CTJournalEntry] = ContratDocs.milestones(facts: facts, now: makeDate(cal, 2026, 12, 1, 0, 0), calendar: cal)
+        XCTAssertEqual(list.first?.title, "100 h de taf")
+        XCTAssertEqual(list.first.map { cal.component(.day, from: $0.date) }, 14)
+    }
+
     /// Les preuves d'une embauche viennent des sessions confirmées, et rien d'autre.
     func testHireFactsComeFromRealHours() {
         var facts: AppFacts = AppFacts()
