@@ -3,7 +3,7 @@ import Foundation
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
     /// Petit dessin animé d'un geste ou d'une nouveauté.
-    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path, tag, grade, plane, bag, night, breath, week, curve, coin, stretch, tear, duel, plane }
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path, tag, grade, plane, bag, night, breath, week, curve, coin, stretch, tear, duel, homework }
 
     let id: String
     let title: String
@@ -36,7 +36,7 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "25 décembre", items: [
-            NewsItem(id: "homework", title: "Devoirs : tape une ligne, l'app devine le jour", demo: .plane, moduleID: "homework"),
+            NewsItem(id: "homework", title: "Devoirs : tape une ligne, l'app devine le jour", demo: .homework, moduleID: "homework"),
             NewsItem(id: "bigday", title: "Le jour J : une page par jour, et son widget", demo: .tear, moduleID: "big_day"),
             NewsItem(id: "duel", title: "Deux jobs, lequel ? Compare avec une offre", demo: .duel, moduleID: "job_duel"),
             NewsItem(id: "sorting", title: "Outils, Modifier : tes favoris choisis en glissant", symbol: "rectangle.stack.fill", demo: .cards),

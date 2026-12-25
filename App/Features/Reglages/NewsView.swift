@@ -159,7 +159,7 @@ private struct NewsDemo: View {
         case .stretch: stretch(&inside, phone: phone, time: time)
         case .tear: tear(&inside, phone: phone, time: time)
         case .duel: duel(&inside, phone: phone, time: time)
-        case .plane: plane(&inside, phone: phone, time: time)
+        case .homework: homework(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -442,7 +442,7 @@ private struct NewsDemo: View {
     }
 
     /// La copie se plie et part en avion.
-    private func plane(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+    private func homework(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
         let fold: CGFloat = ease(time, 0.3, 0.42)
         let fly: CGFloat = ease(time, 0.42, 0.8)
         let back: CGFloat = ease(time, 0.86, 0.98)

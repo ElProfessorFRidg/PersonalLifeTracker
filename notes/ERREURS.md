@@ -98,3 +98,8 @@ Le module `trophees` a fait échouer `ModuleCatalogTests` : il compte les foncti
 - Symptôme : build refusé en une minute par `check_tests_integrity.py` (test sans `XCTAssert`).
 - Cause : sortie lue avec `| tail -1`, l'erreur était la ligne d'avant et le code de sortie était perdu.
 - Règle : lire le code de sortie des contrôles, jamais seulement leur dernière ligne.
+
+## Un nom d'animation en double, envoyé sans compiler
+- Symptôme : la version envoyée ne compile pas (`NewsItem.Demo` avait deux cas `plane`).
+- Cause : commit fait dans la même commande que la compilation locale, sans attendre son résultat. La vérification de syntaxe ne voit pas les doublons.
+- Règle : compiler le banc local, lire le résultat, puis seulement faire le commit.
