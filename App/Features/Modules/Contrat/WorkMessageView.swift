@@ -153,7 +153,7 @@ private struct BubblePop: ViewModifier {
         if reducesMotion || reducesAnimations {
             content
         } else {
-            content.keyframeAnimator(initialValue: 1.0, trigger: trigger) { view, scale in
+            content.keyframeAnimator(initialValue: CGFloat(1), trigger: trigger) { view, scale in
                 view.scaleEffect(scale, anchor: .bottomTrailing)
             } keyframes: { _ in
                 CubicKeyframe(0.9, duration: 0.09)
