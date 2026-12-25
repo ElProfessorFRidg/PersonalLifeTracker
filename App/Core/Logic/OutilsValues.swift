@@ -187,6 +187,11 @@ enum OutilsValues {
         return waiting == 0 ? nil : OutilsValue(text: Flashcards.count(waiting), caption: "à revoir, \(Flashcards.minutes(waiting)) min", activity: .education)
     }
 
+    static func groceries(_ data: GroceryData) -> OutilsValue? {
+        let left: Int = Groceries.left(data).count
+        return left == 0 ? nil : OutilsValue(text: Groceries.count(left), caption: "à prendre", activity: .shopping)
+    }
+
     static func bigDay(_ data: BigDaysData, now: Date, calendar: Calendar) -> OutilsValue? {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }

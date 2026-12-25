@@ -91,6 +91,7 @@ enum ToolLinks {
         "vacation_prep": ["vacation_mode", "big_day", "return_recap"],
         "travel_calibration": ["travel_departure", "travel_cost", "going_home"],
         "travel_departure": ["wake_alarm", "travel_calibration", "departure_checklist"],
+        "shopping_list": ["place_memos", "expenses", "going_home"],
         "big_day": ["shift_swaps", "savings", "vacation_prep"],
         "wake_alarm": ["travel_departure", "short_night", "morning_brief"],
         "short_night": ["wake_alarm", "rest_alert", "weekly_balance"],

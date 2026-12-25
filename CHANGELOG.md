@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 25 décembre
+- « Courses » : tape « lait, 2 baguettes, pâtes », la liste se range par rayon. Coche, ça tombe dans le caddie. Quand tu entres au magasin, la notification d'arrivée te la donne, et à force d'acheter, l'app devine ce qui va manquer. « acheter du lait » marche aussi dans la recherche, et avec Siri.
 - « Fiches », pour apprendre : une ligne fait une fiche (« mitose = division d'une cellule »), ou colle toute une liste. Touche la carte, elle se retourne ; pousse-la à droite si tu sais, à gauche si c'est à revoir. Elle change de pile et revient au bon moment, jamais après ton épreuve. Dans la recherche, « dog = chien » suffit.
 - « Avant de partir » : quand ta liste est vide, le sac propose quoi prendre, en pointillé autour. Touche un objet, ou prends les 5 d'un coup.
 - « Coût du trajet » : une petite route avec ta voiture, ton tram, ton vélo ou toi à pied. Le prix bouge pendant que tu tapes, et à vélo, à pied ou en transports, tu vois ce que tu économises par rapport à la voiture.

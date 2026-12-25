@@ -5,6 +5,12 @@ import Foundation
 enum IntentDialogs {
     static let storeUnavailable: String = "Je n'arrive pas à ouvrir tes données. Ouvre l'app puis réessaie."
     static let failure: String = "Ça n'a pas marché. Ouvre l'app puis réessaie."
+    static let noGroceries: String = "Je n'ai rien compris. Dis par exemple : du lait, deux baguettes et des pâtes."
+
+    static func groceriesAdded(_ items: [GroceryItem], left: Int) -> String {
+        return "\(Groceries.summary(items)), c'est dans ta liste. \(Groceries.count(left)) à prendre."
+    }
+
     static let noHomework: String = "Je n'ai rien compris. Dis par exemple : maths, exercice 12, pour jeudi."
 
     /// « C'est noté : Maths, ex 12. Pour jeudi 19 novembre. »

@@ -74,6 +74,7 @@ enum ModuleIcons {
         "internship_log": ("text.book.closed.fill", "Stage, alternance"),
         "interview_prep": ("person.wave.2.fill", "Entretien"),
         "job_hunt": ("paperplane.fill", "Candidatures"),
+        "shopping_list": ("cart.fill", "Courses"),
         "big_day": ("calendar.badge.clock", "Le jour J"),
         "job_duel": ("arrow.triangle.branch", "Deux jobs"),
         "experience_log": ("rosette", "Expériences"),

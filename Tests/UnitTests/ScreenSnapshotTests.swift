@@ -705,6 +705,22 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + faces)
     }
 
+    func test73Courses() {
+        var items: [GroceryItem] = Groceries.read("tomates, 6 bananes, 2 baguettes, lait, yaourts, 500 g de pâtes, eau, éponges, glace vanille, steaks, riz, dentifrice")
+        for index in [0, 1, 2, 3, 5, 6, 7, 9] { items[index].isTaken = true }
+        GroceryData(items: items).save()
+        defer { GroceryData().save() }
+        let page: [ShotResult] = shoot("73-courses", height: 1900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(GroceriesView())
+        }
+        GroceryData().save()
+        let empty: [ShotResult] = shoot("73-courses-vide", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(GroceriesView())
+        }
+        XCTAssertEqual(page.count + empty.count, 4)
+        assertRendered(page + empty)
+    }
+
     func test71RouteEtSac() {
         let page: [ShotResult] = shoot("71-route-sac", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView { VStack(spacing: 24) {

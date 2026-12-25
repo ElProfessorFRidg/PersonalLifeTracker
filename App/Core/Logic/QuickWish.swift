@@ -14,6 +14,8 @@ enum QuickWish: Equatable {
     case homework(subject: String, text: String, due: Date?)
     /// « mitose = division d'une cellule ».
     case flashcard(front: String, back: String)
+    /// « acheter du lait et du pain ».
+    case groceries([GroceryItem])
     /// « concert le 12 mars ».
     case bigDay(name: String, date: Date)
     case theme(ThemeChoice)
@@ -32,6 +34,7 @@ enum QuickWish: Equatable {
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
         if let wish = flashcard(query) { return wish }
+        if let items = Groceries.typed(query) { return .groceries(items) }
         if !query.contains("?"), let wish = homework(query, subjects: subjects, now: now, calendar: calendar) { return wish }
         if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
         if let wish = expense(clean, categories: categories) { return wish }

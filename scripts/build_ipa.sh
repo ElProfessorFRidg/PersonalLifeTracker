@@ -14,7 +14,13 @@ xcodebuild archive -project PersonalLifeTracker.xcodeproj -scheme "$SCHEME" \
   -archivePath build/app.xcarchive \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
-  GCC_GENERATE_DEBUGGING_SYMBOLS=NO COMPILER_INDEX_STORE_ENABLE=NO | tee build/archive.log | tail -40
+  GCC_GENERATE_DEBUGGING_SYMBOLS=NO COMPILER_INDEX_STORE_ENABLE=NO > build/archive.log 2>&1 || {
+  # Le compilateur optimisé peut planter sans « error: » : la pile dit sur quelle fonction.
+  grep -nE "error:|Stack dump|^[0-9]+\.|While |Assertion|SIL verification|terminated|signal" build/archive.log | cut -c1-600 | head -60
+  tail -40 build/archive.log
+  exit 65
+}
+tail -5 build/archive.log
 echo "Durée de l'archive : $((SECONDS - DEBUT)) s"
 APP=$(ls -d build/app.xcarchive/Products/Applications/*.app | head -1)
 [ -d "$APP" ] || { echo "ERREUR: .app introuvable dans l'archive"; exit 1; }

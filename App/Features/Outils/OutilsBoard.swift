@@ -129,6 +129,8 @@ final class OutilsCache {
             return OutilsValues.parcoursup(now: now, calendar: calendar)
         case "job_hunt":
             return OutilsValues.jobHunt(JobHuntData.load())
+        case "shopping_list":
+            return OutilsValues.groceries(GroceryData.load())
         case "big_day":
             return OutilsValues.bigDay(BigDaysData.load(), now: now, calendar: calendar)
         case "bac_grade":

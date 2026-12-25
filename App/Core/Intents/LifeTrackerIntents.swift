@@ -230,6 +230,15 @@ enum IntentActions {
         }
     }
 
+    static func addGroceries(_ line: String) -> String {
+        let items: [GroceryItem] = Groceries.read(line)
+        if items.isEmpty { return IntentDialogs.noGroceries }
+        var data: GroceryData = GroceryData.load()
+        data.items = Groceries.added(items, to: data.items)
+        data.save()
+        return IntentDialogs.groceriesAdded(items, left: Groceries.left(data).count)
+    }
+
     static func addHomework(_ line: String) async -> String {
         let now: Date = Date()
         let calendar: Calendar = Calendar.current
@@ -352,6 +361,22 @@ struct AddHomeworkIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let text: String = await IntentActions.addHomework(line)
+        return .result(dialog: "\(text)")
+    }
+}
+
+/// « Ajoute aux courses » : le frigo ouvert, les mains prises.
+struct AddGroceriesIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ajouter aux courses"
+    static var description: IntentDescription = IntentDescription("Une phrase suffit : « du lait et deux baguettes ».")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Articles", requestValueDialog: IntentDialog("Il manque quoi ?"))
+    var line: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text: String = IntentActions.addGroceries(line)
         return .result(dialog: "\(text)")
     }
 }
@@ -536,6 +561,11 @@ struct LifeTrackerShortcuts: AppShortcutsProvider {
                               "Ajoute un devoir dans \(.applicationName)"],
                     shortTitle: "Noter un devoir",
                     systemImageName: "book.closed")
+        AppShortcut(intent: AddGroceriesIntent(),
+                    phrases: ["Ajoute aux courses dans \(.applicationName)",
+                              "Il manque un truc dans \(.applicationName)"],
+                    shortTitle: "Ajouter aux courses",
+                    systemImageName: "cart")
         AppShortcut(intent: AddShiftIntent(),
                     phrases: ["Ajoute un créneau dans \(.applicationName)",
                               "Note un créneau dans \(.applicationName)"],

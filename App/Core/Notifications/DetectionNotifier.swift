@@ -126,6 +126,10 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let content = UNMutableNotificationContent()
         content.title = text.title
         content.body = text.body
+        // Tu entres au magasin : ta liste vient avec. Elle peut venir de Siri, sans que l'écran ait été ouvert : seule la liste compte.
+        if kind == .arrival && placeType == .courses {
+            content.body += Groceries.arrival(GroceryData.load())
+        }
         if verdict == .quietHours {
             content.interruptionLevel = .passive
         } else {

@@ -54,6 +54,8 @@ struct QuickWishCard: View {
             }
         case .flashcard(let front, let back):
             noting("rectangle.on.rectangle.angled", title: front, detail: back, done: "Dans tes fiches") { card(front, back: back) }
+        case .groceries(let items):
+            noting("cart.fill", title: Groceries.summary(items), detail: "Ajouter aux courses", done: "Dans ta liste") { shop(items) }
         case .bigDay(let name, let date):
             noting(BigDays.guess(name), title: name, detail: bigDayDetail(date), done: "Le compte à rebours est lancé") { note(name, date: date) }
         case .theme(let choice):
@@ -151,6 +153,18 @@ struct QuickWishCard: View {
             var current: FlashcardData = FlashcardData.load()
             current.cards.removeAll { ids.contains($0.id) }
             current.save()
+            noted = nil
+        }
+    }
+
+    private func shop(_ items: [GroceryItem]) {
+        let before: GroceryData = GroceryData.load()
+        var data: GroceryData = before
+        data.items = Groceries.added(items, to: before.items)
+        data.save()
+        turnOn("shopping_list")
+        undoCenter?.register(message: "Dans ta liste") {
+            before.save()
             noted = nil
         }
     }
