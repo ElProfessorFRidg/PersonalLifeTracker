@@ -438,8 +438,11 @@ private struct DelayLogContent: View {
     @Binding var delays: [QuoDelay]
     @State private var cause: String = ""
     @State private var knowsArrival: Bool = false
-    @State private var arrivalMinutes: Int = 15
+    /// nil : ton trajet habituel vers ce lieu.
+    @State private var typedMinutes: Int? = nil
     @State private var justSaved: Bool = false
+
+    private var arrivalMinutes: Int { return typedMinutes ?? QuoDelayRules.usualMinutes(facts: facts, now: Date()) ?? 15 }
 
     private var arrival: Date? {
         return knowsArrival ? Date().addingTimeInterval(Double(arrivalMinutes) * 60) : nil
@@ -462,7 +465,7 @@ private struct DelayLogContent: View {
         }
         .onChange(of: cause) { (_: String, _: String) in justSaved = false }
         .onChange(of: knowsArrival) { (_: Bool, _: Bool) in justSaved = false }
-        .onChange(of: arrivalMinutes) { (_: Int, _: Int) in justSaved = false }
+        .onChange(of: typedMinutes) { (_: Int?, _: Int?) in justSaved = false }
     }
 
     private var formCard: some View {
@@ -476,7 +479,7 @@ private struct DelayLogContent: View {
             Toggle("Je sais quand j'arrive", isOn: $knowsArrival)
                 .frame(minHeight: 44)
             if knowsArrival {
-                PLTStepperRow("J'arrive dans", valueText: Formatting.duration(minutes: arrivalMinutes), value: $arrivalMinutes, in: 5...180, step: 5)
+                PLTStepperRow("J'arrive dans", valueText: Formatting.duration(minutes: arrivalMinutes), value: Binding<Int>(get: { return arrivalMinutes }, set: { typedMinutes = $0 }), in: 5...180, step: 5)
             }
         }
     }

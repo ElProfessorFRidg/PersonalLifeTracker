@@ -3,7 +3,8 @@ import SwiftUI
 struct CTExtraTimeView: View {
     @State private var entries: [CTExtraEntry] = []
     @State private var label: String = "Briefing"
-    @State private var minutes: Int = 10
+    /// nil : ce qui dépasse l'heure prévue, sinon la durée de la dernière fois.
+    @State private var minutes: Int? = nil
     /// nil : le jour de la dernière session, tant qu'il n'est pas changé.
     @State private var day: Date? = nil
 
@@ -40,16 +41,24 @@ struct CTExtraTimeView: View {
         let sessions: [SessionFact] = ContratWork.workSessions(facts)
         let chosen: Date = day ?? sessions.last?.start ?? Date()
         let session: SessionFact? = sessions.last { Calendar.current.isDate($0.start, inSameDayAs: chosen) }
+        let length: Int = minutes ?? proposed(session, facts)
         return PLTCard {
             PLTPickerRow("Type", selection: $label) {
                 ForEach(labels, id: \.self) { Text($0).tag($0) }
             }
-            PLTStepperRow("Durée", valueText: Formatting.duration(minutes: minutes), value: $minutes, in: 5...480, step: 5)
+            PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length),
+                          value: Binding<Int>(get: { length }, set: { minutes = $0 }), in: 5...480, step: 5)
             DatePicker("Jour", selection: Binding<Date>(get: { chosen }, set: { day = $0 }), in: ...Date(), displayedComponents: .date)
                 .frame(minHeight: 44)
-            Button("Ajouter au \(Formatting.dayTitle(chosen, calendar: Calendar.current))") { add(session, on: chosen) }
+            Button("Ajouter au \(Formatting.dayTitle(chosen, calendar: Calendar.current))") { add(session, on: chosen, minutes: length) }
                 .buttonStyle(.pltPrimary)
         }
+    }
+
+    private func proposed(_ session: SessionFact?, _ facts: AppFacts) -> Int {
+        if let session = session, !entries.contains(where: { $0.sessionID == session.id }),
+           let extra = ContratWork.overrunMinutes(session, shifts: facts.shifts) { return extra }
+        return entries.last(where: { $0.label == label })?.minutes ?? 10
     }
 
     private var shown: [CTExtraEntry] {
@@ -89,10 +98,11 @@ struct CTExtraTimeView: View {
         }
     }
 
-    private func add(_ session: SessionFact?, on date: Date) {
+    private func add(_ session: SessionFact?, on date: Date, minutes length: Int) {
         // « Payé ou non » se reprend de la dernière fois pour ce type de temps.
         let paid: String = entries.last(where: { $0.label == label })?.paid ?? "unknown"
-        entries.append(CTExtraEntry(sessionID: session?.id, date: session?.start ?? date, label: label, minutes: minutes, paid: paid))
+        entries.append(CTExtraEntry(sessionID: session?.id, date: session?.start ?? date, label: label, minutes: length, paid: paid))
+        minutes = nil
         CTExtraTimeView.store.save(entries)
     }
 

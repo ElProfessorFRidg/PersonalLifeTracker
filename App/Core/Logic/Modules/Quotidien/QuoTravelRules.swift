@@ -114,6 +114,13 @@ enum QuoDelayRules {
         })
     }
 
+    /// Ton trajet habituel vers le lieu du créneau, arrondi aux cinq minutes du dessus. nil si l'app ne t'y a jamais vu aller.
+    static func usualMinutes(facts: AppFacts, now: Date) -> Int? {
+        guard let place = shift(facts: facts, now: now)?.placeID,
+              let route = QuoTravelRules.routes(facts: facts).first(where: { $0.toID == place }) else { return nil }
+        return min(180, max(5, (route.median + 4) / 5 * 5))
+    }
+
     static func message(cause: String, arrival: Date?, calendar: Calendar) -> String {
         var text: String = "Bonjour, je vais avoir du retard"
         switch cause {

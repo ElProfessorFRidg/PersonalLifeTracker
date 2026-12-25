@@ -193,6 +193,16 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoTravelRules.homeMessage(minutes: 15, now: nov16(23, 50), calendar: utc), "J'ai fini, j'arrive vers 00:05 (environ 15 min).")
     }
 
+    /// « J'arrive dans » part du trajet que tu fais d'habitude vers ce lieu.
+    func testDelayStartsFromTheUsualTrip() {
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(18, 0), end: nov16(21, 0), placeID: taf.id)]
+        XCTAssertNil(QuoDelayRules.usualMinutes(facts: facts, now: nov16(17, 50)))
+        facts.sessions = [study(nov(12, 8, 0), nov(12, 12, 0)), work(nov(12, 12, 22), nov(12, 18, 0)),
+                          study(nov(13, 8, 0), nov(13, 12, 0)), work(nov(13, 12, 22), nov(13, 18, 0))]
+        XCTAssertEqual(QuoDelayRules.usualMinutes(facts: facts, now: nov16(17, 50)), 25)
+    }
+
     func testDelayMessage() {
         XCTAssertEqual(QuoDelayRules.message(cause: "Trafic", arrival: nov16(8, 20), calendar: utc),
                        "Bonjour, je vais avoir du retard à cause du trafic. J'arrive vers 08:20.")

@@ -8,6 +8,7 @@
 - Heures du contrat faites : des confettis sur l'Accueil, une fois par semaine.
 - Revenir en arrière : glisse vers la droite depuis n'importe où, même une ligne, l'écran suit ton doigt.
 - Demande de dernière minute et échanges : tes heures habituelles et tes prochains créneaux remplissent ce qui manque.
+- Temps annexes s'ouvre sur les minutes faites après l'heure prévue, et « J'arrive dans » sur ton trajet habituel.
 - Départ en vacances : la date vient de ton congé noté, avec le nombre de jours qui restent. Une vieille liste repart de zéro.
 - Plus d'écran vide sans rien à faire : échanger un de tes prochains créneaux, écrire sur tes dernières journées, bloquer le prochain week-end ou le réveillon, tes collègues déjà connus, des idées d'objectif et de mémo.
 - Planning sans rien de prévu : « Remplir la semaine prochaine » d'un toucher, avec tes horaires habituels.

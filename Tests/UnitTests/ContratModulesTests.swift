@@ -12,6 +12,14 @@ final class ContratModulesTests: XCTestCase {
         return SessionFact(start: start, end: end, placeID: place)
     }
 
+    /// « Temps annexes » s'ouvre sur ce qui dépasse l'heure prévue.
+    func testOverrunComesFromThePlannedEnd() {
+        let shift: ShiftFact = ShiftFact(start: day(16, 14), end: day(16, 18))
+        XCTAssertEqual(ContratWork.overrunMinutes(work(day(16, 14), day(16, 18, 23)), shifts: [shift]), 25)
+        XCTAssertNil(ContratWork.overrunMinutes(work(day(16, 14), day(16, 18, 9)), shifts: [shift]))
+        XCTAssertNil(ContratWork.overrunMinutes(work(day(17, 14), day(17, 19)), shifts: [shift]))
+    }
+
     func testAgeBandsAndBirthdayChange() {
         let birth: Date = makeDate(cal, 2010, 3, 15, 0, 0)
         XCTAssertEqual(ContratAge.age(birth: birth, on: makeDate(cal, 2026, 3, 14, 12, 0), calendar: cal), 15)

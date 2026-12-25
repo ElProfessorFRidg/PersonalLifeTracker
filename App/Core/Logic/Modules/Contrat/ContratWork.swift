@@ -28,6 +28,14 @@ enum ContratWork {
         return facts.sessions.filter { $0.activity == .work }
     }
 
+    /// Le temps fait après l'heure prévue, à cinq minutes près. nil sous dix minutes ou sans créneau.
+    static func overrunMinutes(_ s: SessionFact, shifts: [ShiftFact]) -> Int? {
+        guard s.activity == .work, let end = s.end,
+              let shift = shifts.last(where: { $0.activity == .work && $0.start < end && $0.end > s.start }) else { return nil }
+        let minutes: Int = Int(end.timeIntervalSince(shift.end)) / 60
+        return minutes < 10 ? nil : min(480, (minutes + 2) / 5 * 5)
+    }
+
     // MARK: Plusieurs employeurs
 
     /// Employeur d'une session : choix mémorisé pour le lieu, contrat rattaché au lieu, créneau prévu, sinon le seul employeur.
