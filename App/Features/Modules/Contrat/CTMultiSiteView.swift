@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CTMultiSiteView: View {
+    @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
     @AppStorage("plt.multi_site.counted") private var counted: String = "unknown"
     @AppStorage("plt.multi_site.rate") private var rateText: String = ""
@@ -21,6 +22,7 @@ struct CTMultiSiteView: View {
             ReponseHero(label: "Trajets ce mois-ci", value: trips.isEmpty ? "Aucun trajet" : Formatting.duration(minutes: total),
                         note: trips.isEmpty ? nil : DonneesText.plural(trips.count, "trajet", "trajets") + ", " + note(km, minutes: total))
         }, content: {
+            roads(trips, facts: facts)
             list(trips, facts: facts)
             if facts.places.filter({ $0.type == .taf }).count < 2 {
                 NavigationLink("Ajouter mes deux lieux de taf") { LieuxView() }
@@ -29,6 +31,24 @@ struct CTMultiSiteView: View {
         }, settings: {
             options
         })
+    }
+
+    /// Une route par paire de lieux, dans les deux sens confondus. Les trois plus prises.
+    @ViewBuilder
+    private func roads(_ trips: [ContratWork.Transfer], facts: AppFacts) -> some View {
+        ForEach(ContratWork.roads(trips).prefix(3)) { (road: ContratWork.Road) in
+            PLTCard {
+                TripRoad(mode: .car, km: road.kilometers, minutes: road.averageMinutes, start: "briefcase.fill")
+                HStack(alignment: .firstTextBaseline) {
+                    Text(facts.place(road.from)?.name ?? "?").lineLimit(2)
+                    Spacer(minLength: Theme.Spacing.s)
+                    Text(DonneesText.plural(road.count, "fois", "fois")).font(.footnote.monospacedDigit()).foregroundStyle(palette.textSecondary)
+                    Spacer(minLength: Theme.Spacing.s)
+                    Text(facts.place(road.to)?.name ?? "?").lineLimit(2).multilineTextAlignment(.trailing)
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+        }
     }
 
     @ViewBuilder

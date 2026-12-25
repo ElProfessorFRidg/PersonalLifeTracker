@@ -20,6 +20,28 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertNil(ContratWork.overrunMinutes(work(day(17, 14), day(17, 19)), shifts: [shift]))
     }
 
+    func testLateEndsAreProposedOnce() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: day(16, 14), end: day(16, 18)), ShiftFact(start: day(17, 14), end: day(17, 18))]
+        facts.sessions = [work(day(16, 14), day(16, 18, 23)), work(day(17, 14), day(17, 18, 40))]
+        let found: [CTOverrun] = CTOverrun.find(facts: facts, entries: [], now: day(18, 9), calendar: cal)
+        XCTAssertEqual(found.map { $0.minutes }, [40, 25])
+        let noted: CTExtraEntry = CTExtraEntry(sessionID: found[0].id, date: day(17, 14), label: "Rangement", minutes: 40)
+        XCTAssertEqual(CTOverrun.find(facts: facts, entries: [noted], now: day(18, 9), calendar: cal).map { $0.minutes }, [25])
+        XCTAssertEqual(CTOverrun.find(facts: facts, entries: [], now: day(18, 9).addingTimeInterval(20 * 86_400), calendar: cal), [])
+    }
+
+    func testRoadsJoinBothDirections() {
+        let north: UUID = UUID(), south: UUID = UUID(), far: UUID = UUID()
+        func trip(_ id: String, _ from: UUID, _ to: UUID, _ minutes: Int) -> ContratWork.Transfer {
+            return ContratWork.Transfer(id: id, day: day(16, 0), fromPlace: from, toPlace: to, minutes: minutes, kilometers: 3)
+        }
+        let roads: [ContratWork.Road] = ContratWork.roads([trip("a", north, south, 20), trip("b", south, north, 30), trip("c", north, far, 50)])
+        XCTAssertEqual(roads.map { $0.count }, [2, 1])
+        XCTAssertEqual(roads.first?.averageMinutes, 25)
+        XCTAssertEqual(ContratWork.roads([]), [])
+    }
+
     func testAgeBandsAndBirthdayChange() {
         let birth: Date = makeDate(cal, 2010, 3, 15, 0, 0)
         XCTAssertEqual(ContratAge.age(birth: birth, on: makeDate(cal, 2026, 3, 14, 12, 0), calendar: cal), 15)

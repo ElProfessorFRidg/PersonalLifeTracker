@@ -202,4 +202,13 @@ final class EchangesModulesTests: XCTestCase {
         let nextWeek: ShiftFact = ShiftFact(start: at(27, 18), end: at(27, 22))
         XCTAssertFalse(EchSwapRules.isOffPlan(start: at(17, 18), end: at(17, 22), shifts: [nextWeek], calendar: cal))
     }
+
+    func testRescuesAddUpByPerson() {
+        let start: Date = Date(timeIntervalSince1970: 1_790_000_000)
+        func item(_ day: Int, _ minutes: Int, _ who: String) -> EchReplacement {
+            return EchReplacement(date: start.addingTimeInterval(Double(day) * 86_400), minutes: minutes, forWhom: who)
+        }
+        let rescues: [EchSwapRules.Rescue] = EchSwapRules.rescues([item(3, 120, "Karim "), item(1, 240, "karim"), item(2, 300, "Zoé"), item(4, 500, " ")])
+        XCTAssertEqual(rescues, [EchSwapRules.Rescue(name: "Karim", count: 2, minutes: 360), EchSwapRules.Rescue(name: "Zoé", count: 1, minutes: 300)])
+    }
 }

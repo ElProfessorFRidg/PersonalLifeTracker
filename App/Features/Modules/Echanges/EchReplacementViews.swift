@@ -36,6 +36,7 @@ struct EchReplacementView: View {
             }
         } content: {
             if let note = note { ToolNote(note) }
+            RescueWall(rescues: EchSwapRules.rescues(items))
             history
             recent(facts)
         } bar: {

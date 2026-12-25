@@ -322,6 +322,26 @@ enum ContratWork {
         return result
     }
 
+    /// Les trajets d'une même paire de lieux, aller et retour ensemble.
+    struct Road: Identifiable, Equatable {
+        let from: UUID
+        let to: UUID
+        let count: Int
+        let averageMinutes: Int
+        let kilometers: Double
+        var id: String { return from.uuidString + to.uuidString }
+    }
+
+    static func roads(_ trips: [Transfer]) -> [Road] {
+        let groups: [Set<UUID>: [Transfer]] = Dictionary(grouping: trips) { Set([$0.fromPlace, $0.toPlace]) }
+        let all: [Road] = groups.values.compactMap { (list: [Transfer]) -> Road? in
+            guard let first = list.first else { return nil }
+            let total: Int = list.reduce(0) { $0 + $1.minutes }
+            return Road(from: first.fromPlace, to: first.toPlace, count: list.count, averageMinutes: total / list.count, kilometers: first.kilometers)
+        }
+        return all.sorted { $0.count == $1.count ? $0.id < $1.id : $0.count > $1.count }
+    }
+
     static func distanceKm(_ lat1: Double, _ lon1: Double, _ lat2: Double, _ lon2: Double) -> Double {
         let rad: Double = Double.pi / 180
         let dLat: Double = (lat2 - lat1) * rad
@@ -341,6 +361,24 @@ struct CTExtraEntry: Identifiable, Codable, Equatable {
     var minutes: Int
     /// "yes", "no" ou "unknown" (à renseigner).
     var paid: String = "unknown"
+}
+
+/// Une fin plus tard que prévu, pas encore notée.
+struct CTOverrun: Identifiable, Equatable {
+    let session: SessionFact
+    let minutes: Int
+    var id: UUID { return session.id }
+
+    /// Les plus récentes d'abord. Au-delà de deux semaines, plus personne ne s'en souvient.
+    static func find(facts: AppFacts, entries: [CTExtraEntry], now: Date, days: Int = 14, limit: Int = 4, calendar: Calendar) -> [CTOverrun] {
+        let from: Date = calendar.date(byAdding: .day, value: -days, to: calendar.startOfDay(for: now)) ?? now
+        let noted: Set<UUID> = Set(entries.compactMap { $0.sessionID })
+        let recent: [SessionFact] = ContratWork.workSessions(facts).filter { $0.start >= from && $0.end != nil && !noted.contains($0.id) }
+        let found: [CTOverrun] = recent.sorted { $0.start > $1.start }.compactMap { (s: SessionFact) -> CTOverrun? in
+            return ContratWork.overrunMinutes(s, shifts: facts.shifts).map { CTOverrun(session: s, minutes: $0) }
+        }
+        return Array(found.prefix(limit))
+    }
 }
 
 struct CTExtraSummary: Equatable {

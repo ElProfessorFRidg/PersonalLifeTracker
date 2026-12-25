@@ -132,6 +132,25 @@ enum EchSwapRules {
         }
     }
 
+    /// Une personne dépannée, et combien de temps en tout.
+    struct Rescue: Identifiable, Equatable {
+        let name: String
+        let count: Int
+        let minutes: Int
+        var id: String { return name.lowercased() }
+    }
+
+    /// Les plus dépannées d'abord. « Karim » et « karim » sont la même personne, sous son nom le plus récent.
+    static func rescues(_ list: [EchReplacement], limit: Int = 5) -> [Rescue] {
+        let named: [EchReplacement] = list.sorted { $0.date < $1.date }.filter { !$0.forWhom.trimmingCharacters(in: .whitespaces).isEmpty }
+        let groups: [String: [EchReplacement]] = Dictionary(grouping: named) { $0.forWhom.trimmingCharacters(in: .whitespaces).lowercased() }
+        let all: [Rescue] = groups.values.map { (items: [EchReplacement]) -> Rescue in
+            let name: String = (items.last?.forWhom ?? "").trimmingCharacters(in: .whitespaces)
+            return Rescue(name: name, count: items.count, minutes: items.reduce(0) { $0 + $1.minutes })
+        }
+        return Array(all.sorted { $0.minutes == $1.minutes ? $0.id < $1.id : $0.minutes > $1.minutes }.prefix(limit))
+    }
+
     static func replacementMinutes(_ list: [EchReplacement], in interval: DateInterval) -> Int {
         return list.filter { $0.date >= interval.start && $0.date < interval.end }.reduce(0) { $0 + $1.minutes }
     }

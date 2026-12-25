@@ -720,6 +720,32 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// Dix minutes se voient autant qu'il faut, et une très longue rallonge laisse voir le créneau prévu.
+    func testOverrunShareStaysReadable() {
+        XCTAssertEqual(OverrunBar.share(planned: 480, extra: 10), 0.17, accuracy: 0.001)
+        XCTAssertEqual(OverrunBar.share(planned: 60, extra: 60), 0.5, accuracy: 0.001)
+        XCTAssertEqual(OverrunBar.share(planned: 60, extra: 480), 0.6, accuracy: 0.001)
+    }
+
+    func test78Depannages() {
+        let rescues: [EchSwapRules.Rescue] = [
+            EchSwapRules.Rescue(name: "Karim", count: 3, minutes: 780), EchSwapRules.Rescue(name: "Zoé", count: 2, minutes: 480),
+            EchSwapRules.Rescue(name: "Inès", count: 1, minutes: 180)
+        ]
+        let page: [ShotResult] = shoot("78-depannages", height: 520, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    RescueWall(rescues: rescues)
+                    OverrunBar(planned: 240, extra: 25)
+                    TripRoad(mode: .car, km: 4.2, minutes: 25, start: "briefcase.fill")
+                }
+                .padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     private var sampleCV: CVSheet {
         var data: CVData = CVData()
         data.name = "Léa Martin"

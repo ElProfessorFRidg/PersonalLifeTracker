@@ -6,6 +6,8 @@ struct TripRoad: View {
     let mode: ArgentTravelMode
     let km: Double
     let minutes: Int
+    /// D'où part la route : chez toi, ou un autre lieu de taf.
+    var start: String = "house.fill"
 
     private static let height: CGFloat = 96
 
@@ -41,7 +43,7 @@ struct TripRoad: View {
 
     private var ends: some View {
         HStack {
-            place("house.fill", color: palette.textSecondary)
+            place(start, color: palette.textSecondary)
             Spacer(minLength: 0)
             place("briefcase.fill", color: palette.work)
         }
