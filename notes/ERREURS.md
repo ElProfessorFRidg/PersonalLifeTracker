@@ -50,3 +50,8 @@ Le tas attend maintenant le couvercle, et rétrécit un peu s'il est trop serré
 
 `NewsTests` appelait `ModuleScreens.hasScreen`, isolé au fil principal, depuis un test ordinaire : aucun test ne s'est compilé, sur les deux lots. L'analyse de syntaxe sous Linux ne le voit pas.
 Le test porte maintenant `@MainActor`. À retenir : un test qui touche `ModuleScreens`, `AppEntry` ou une vue le porte toujours.
+
+## 2026-12-25 : deux créneaux tapés auraient proposé de vider la semaine
+
+La recherche d'Outils réutilise la lecture d'un message. Or un message de deux créneaux dans la même semaine vaut planning complet : les autres créneaux importés étaient proposés à la suppression.
+Vu en relisant, avant toute bêta. La lecture sait maintenant que le texte est tapé (`isTyped`) et ne fait qu'ajouter. À retenir : réutiliser un écran, c'est aussi reprendre ce qu'il efface.

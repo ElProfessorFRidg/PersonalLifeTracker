@@ -44,4 +44,23 @@ final class PlanningImportSheetTests: XCTestCase {
         guard case .failed(let title, _) = model.phase else { return XCTFail("échec attendu") }
         XCTAssertEqual(title, "Aucun planning dans cette feuille")
     }
+
+    /// Deux créneaux tapés dans la recherche s'ajoutent. Le même texte collé comme planning remplace la semaine.
+    func testTypedSlotsNeverRemoveTheRestOfTheWeek() throws {
+        let calendar: Calendar = PlanningSupport.calendar
+        let monday: Date = PlanningRules.weekStart(for: Date().addingTimeInterval(14 * 86_400), calendar: calendar)
+        let days: [Date] = (0..<5).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+        let text: String = [days[0], days[1]].map { (day: Date) -> String in
+            let c: DateComponents = calendar.dateComponents([.day, .month, .year], from: day)
+            return "\(c.day ?? 1)/\(c.month ?? 1)/\(c.year ?? 2027) 14h-18h"
+        }.joined(separator: "\n")
+        let friday: Date = days[4].addingTimeInterval(9 * 3600)
+        let already = PlannedShift(start: friday, end: friday.addingTimeInterval(4 * 3600), activity: .work, source: "photo")
+        let model = PlanningImportModel()
+        model.readMessage(text, week: monday, guessesWeek: true, names: [], isTyped: true)
+        XCTAssertEqual(model.drafts.count, 2)
+        XCTAssertTrue(model.replacements([already]).isEmpty)
+        model.readMessage(text, week: monday, guessesWeek: true, names: [])
+        XCTAssertEqual(model.replacements([already]).map { $0.old.id }, [already.uid])
+    }
 }

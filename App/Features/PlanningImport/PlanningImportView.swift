@@ -91,7 +91,7 @@ struct PlanningImportView: View {
                 received = []
             } else if readsMessage {
                 readsMessage = false
-                readMessage()
+                readMessage(isTyped: true)
             }
         }
         .onChange(of: startText) { (_: String, _: String) in recheckEdit() }
@@ -223,11 +223,11 @@ struct PlanningImportView: View {
         return !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private func readMessage() {
+    private func readMessage(isTyped: Bool = false) {
         acceptedSkippedLines = false
         model.readMessage(String(message.prefix(12_000)), week: messageWeek, guessesWeek: !hasPickedWeek,
                           names: PlanningImportModel.parseNames(profileNames),
-                          known: knownShifts.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
+                          known: knownShifts.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }, isTyped: isTyped)
     }
 
     private func keep() {

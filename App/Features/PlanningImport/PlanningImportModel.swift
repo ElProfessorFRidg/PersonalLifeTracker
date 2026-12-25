@@ -197,19 +197,20 @@ final class PlanningImportModel {
     }
 
     /// `known` : créneaux déjà au planning, pour « mêmes horaires que la semaine dernière ».
-    func readMessage(_ text: String, week: Date, guessesWeek: Bool, names: [String], person: String? = nil, known: [DateInterval] = []) {
+    /// `isTyped` : quelques créneaux écrits à la main, ils ne disent rien du reste de la semaine.
+    func readMessage(_ text: String, week: Date, guessesWeek: Bool, names: [String], person: String? = nil, known: [DateInterval] = [], isTyped: Bool = false) {
         reset()
         let calendar = PlanningSupport.calendar
         let mine: [String] = names + [person].compactMap { $0 }
         let result = PlanningMessageParser.read(text, week: week, calendar: calendar, guessesWeek: guessesWeek, names: mine, known: known)
         messageWeek = result.week ?? PlanningRules.weekStart(for: result.entries.first?.day ?? week, calendar: calendar)
         skippedMessageLines = result.skippedLines
-        addsOnly = result.isRepeated
+        addsOnly = result.isRepeated || isTyped
         messagePeople = result.people
         cancelledDays = result.cancelled
         pickedPerson = person == nil ? nil : mine.joined(separator: ", ")
         rereadMessage = { [weak self] (name: String) in
-            self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name, known: known)
+            self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name, known: known, isTyped: isTyped)
         }
         let doubt: String = result.isOpenEnded ? "Pas de date de fin écrite : \(PlanningEvery.defaultWeeks) semaines proposées." : "« Prochain » peut dire deux semaines. Vérifie la date."
         drafts = result.entries.flatMap { entry in
