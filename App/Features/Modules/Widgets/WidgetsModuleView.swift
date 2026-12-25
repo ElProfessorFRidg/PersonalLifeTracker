@@ -159,6 +159,9 @@ struct WidgetsModuleView: View {
                                 in: RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
                     .frame(maxWidth: .infinity)
                     .allowsHitTesting(false)
+                    // Un dessin : VoiceOver n'y annonce pas de boutons.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(picks.isEmpty ? "Aperçu" : "Aperçu : " + picks.map { $0.title }.joined(separator: ", "))
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }
