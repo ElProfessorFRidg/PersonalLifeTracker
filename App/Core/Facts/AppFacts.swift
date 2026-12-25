@@ -110,6 +110,13 @@ struct AppFacts: Equatable {
 
     var running: SessionFact? { return sessions.last(where: { $0.isRunning }) }
 
+    /// Les mêmes données, avec les seules sessions confirmées et finies.
+    var confirmed: AppFacts {
+        var kept: AppFacts = self
+        kept.sessions = sessions.filter { $0.isConfirmed && $0.end != nil }
+        return kept
+    }
+
     func place(_ id: UUID?) -> PlaceFact? {
         guard let id = id else { return nil }
         return places.first(where: { $0.id == id })

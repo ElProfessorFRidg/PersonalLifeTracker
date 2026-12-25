@@ -464,6 +464,33 @@ final class ParcoursUITests: XCTestCase {
         picture(app, "recap-ferme")
     }
 
+    /// Ouvert une fois, un récap reste à portée : sur l'Accueil tant que sa période est là, dans Stats tout le temps.
+    func testRecapCanBeSeenAgain() {
+        let isOffered: NSPredicate = NSPredicate(format: "label ENDSWITH %@", "voir en plein écran")
+        for screen in ["accueil", "stats"] {
+            let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all", "-plt.uitest.screen", screen])
+            if screen == "stats" { app.buttons["Mois"].firstMatch.tap() }
+            let cover: XCUIElement = app.buttons.matching(isOffered).firstMatch
+            // L'Accueil n'en propose qu'à certaines dates, et le mois en cours peut être vide.
+            if !cover.waitForExistence(timeout: 15) {
+                note("RECAP|\(screen)|rien à proposer aujourd'hui")
+                picture(app, "revoir-\(screen)-rien")
+                continue
+            }
+            XCTAssertTrue(reveal(cover, in: app), "\(screen) : l'entrée ne se touche pas")
+            picture(app, "revoir-\(screen)-avant")
+            cover.tap()
+            XCTAssertGreaterThan(recapPage(app), 0, "\(screen) : le récap ne s'ouvre pas")
+            app.buttons["Fermer"].firstMatch.tap()
+            let again: XCUIElement = screen == "stats" ? cover : app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Revoir t")).firstMatch
+            XCTAssertTrue(again.waitForExistence(timeout: 10), "\(screen) : plus moyen de le revoir")
+            XCTAssertTrue(reveal(again, in: app), "\(screen) : l'entrée pour le revoir ne se touche pas")
+            picture(app, "revoir-\(screen)-apres")
+            again.tap()
+            XCTAssertGreaterThan(recapPage(app), 0, "\(screen) : le récap ne se rouvre pas")
+        }
+    }
+
     /// Aucune demande d'autorisation avant un toucher, au premier lancement comme à chaque étape.
     func testFirstLaunchAsksNothingByItself() {
         let app: XCUIApplication = launch(["-plt.uitest.onboarding"])

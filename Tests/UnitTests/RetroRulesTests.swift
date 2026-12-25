@@ -50,11 +50,46 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertEqual(kinds(makeDate(cal, 2027, 1, 11, 9, 0)), [.week])
     }
 
-    func testOneAlreadySeenDoesNotComeBack() {
+    private func offer(_ f: AppFacts, opened: Set<String> = [], hidden: Set<String> = [], now: Date? = nil) -> RetroOffer? {
+        return RetroRules.offer(facts: f, opened: opened, hidden: hidden, now: now ?? nov16(9, 0), calendar: cal)
+    }
+
+    /// Ouvert, il reste sur l'Accueil pour être revu. Masqué, il s'en va.
+    func testOneAlreadyOpenedStaysToBeSeenAgain() {
         let f: AppFacts = facts([taf(11, 10, hours: 4), taf(11, 12, hours: 5)])
-        let first: Retro? = RetroRules.waiting(facts: f, seen: [], now: nov16(9, 0), calendar: cal)
-        XCTAssertEqual(first?.title, "Ta semaine")
-        XCTAssertNil(RetroRules.waiting(facts: f, seen: [first?.id ?? ""], now: nov16(9, 0), calendar: cal))
+        let first: RetroOffer? = offer(f)
+        XCTAssertEqual(first?.retro.title, "Ta semaine")
+        XCTAssertEqual(first?.isOpened, false)
+        let id: String = first?.retro.id ?? ""
+        XCTAssertEqual(offer(f, opened: [id])?.isOpened, true)
+        XCTAssertEqual(offer(f, opened: [id])?.retro, first?.retro)
+        XCTAssertEqual(first?.retro.againTitle, "Revoir ta semaine")
+        XCTAssertNil(offer(f, hidden: [id]))
+        XCTAssertNil(offer(f, opened: [id], hidden: [id]))
+        XCTAssertNil(offer(f, opened: [id], now: day(11, 18, 8)))
+    }
+
+    /// Dimanche 27 décembre au soir : l'année d'abord, la semaine quand l'année est déjà ouverte, puis l'année à revoir.
+    func testANewOneComesBeforeOneToSeeAgain() {
+        let f: AppFacts = facts([taf(12, 21, hours: 4), taf(12, 22, hours: 4), taf(12, 23, hours: 5)])
+        let evening: Date = day(12, 27, 19)
+        let year: RetroOffer? = offer(f, now: evening)
+        XCTAssertEqual(year?.retro.kind, .year)
+        let week: RetroOffer? = offer(f, opened: [year?.retro.id ?? ""], now: evening)
+        XCTAssertEqual(week?.retro.kind, .week)
+        XCTAssertEqual(week?.isOpened, false)
+        let again: RetroOffer? = offer(f, opened: [year?.retro.id ?? "", week?.retro.id ?? ""], now: evening)
+        XCTAssertEqual(again?.retro.againTitle, "Revoir ton année 2026")
+        XCTAssertEqual(again?.isOpened, true)
+    }
+
+    /// Trois sessions suffisent, comme pour le bilan affiché au-dessus.
+    func testAShortYearHasItsRetro() {
+        XCTAssertNil(year([taf(12, 21, hours: 4), taf(12, 22, hours: 4)]))
+        XCTAssertNil(year([taf(12, 21, hours: 4), taf(12, 22, hours: 4), taf(12, 23, hours: 5, confirmed: false)]))
+        let short: Retro? = year([taf(12, 21, hours: 4), taf(12, 22, hours: 4), taf(12, 23, hours: 5)])
+        XCTAssertEqual(short?.pages.map { $0.id }, ["debut", "total", "devine", "jour", "lieu", "heure", "record", "bocal"])
+        XCTAssertEqual(big(short, "total"), "13 h")
     }
 
     // MARK: Semaine
@@ -64,7 +99,7 @@ final class RetroRulesTests: XCTestCase {
         let contract: ContractFact = ContractFact(start: day(9, 1), weeklyHours: 7)
         let next: ShiftFact = ShiftFact(start: nov17(18, 0), end: nov17(21, 0))
         let f: AppFacts = facts([taf(10, 20, hours: 3), taf(11, 4, hours: 6), taf(11, 10, hours: 4), taf(11, 12, hours: 5)], shifts: [next], contracts: [contract])
-        let retro: Retro? = RetroRules.waiting(facts: f, seen: [], now: nov16(9, 0), calendar: cal)
+        let retro: Retro? = offer(f)?.retro
         XCTAssertEqual(retro?.pages.map { $0.id }, ["debut", "total", "contrat", "jours", "suite", "bocal"])
         XCTAssertEqual(big(retro, "debut"), "Semaine 46")
         XCTAssertEqual(text(retro, "debut"), "2 sessions.\nOn remplit ton bocal.")
@@ -90,14 +125,14 @@ final class RetroRulesTests: XCTestCase {
     func testWaitingSessionIsLeftOutAndSaid() {
         let contract: ContractFact = ContractFact(start: day(9, 1), weeklyHours: 7)
         let f: AppFacts = facts([taf(11, 10, hours: 4), taf(11, 11, hours: 3), taf(11, 12, hours: 5, confirmed: false)], contracts: [contract])
-        let retro: Retro? = RetroRules.waiting(facts: f, seen: [], now: nov16(9, 0), calendar: cal)
+        let retro: Retro? = offer(f)?.retro
         XCTAssertEqual(big(retro, "total"), "7 h")
         XCTAssertEqual(text(retro, "total"), "En **2 jours**. 1 session à confirmer n'est pas comptée.")
         XCTAssertNil(page(retro, "contrat"))
     }
 
     func testAnEmptyWeekHasNoRetro() {
-        XCTAssertNil(RetroRules.waiting(facts: facts([taf(11, 10, hours: 4)]), seen: [], now: nov16(9, 0), calendar: cal))
+        XCTAssertNil(offer(facts([taf(11, 10, hours: 4)])))
     }
 
     // MARK: Année
@@ -106,7 +141,6 @@ final class RetroRulesTests: XCTestCase {
     func testYearStillRunning() {
         let retro: Retro? = year((1...8).map { taf(10, $0, hours: 4) } + [taf(11, 10, hours: 5), taf(11, 12, hours: 5)])
         XCTAssertEqual(retro?.title, "Ton année 2026")
-        XCTAssertEqual(retro?.headline, "Ton année 2026 en chiffres")
         XCTAssertEqual(big(retro, "debut"), "2026")
         XCTAssertEqual(big(retro, "total"), "42 h")
         XCTAssertEqual(page(retro, "total")?.minutes, 42 * 60)

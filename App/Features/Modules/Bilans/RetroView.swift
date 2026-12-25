@@ -699,9 +699,7 @@ struct RetroCover: View {
 enum RetroMoney {
     static func gross(_ facts: AppFacts, interval: DateInterval, settings: AppSettings, isPayActive: Bool, now: Date, calendar: Calendar) -> String? {
         if !isPayActive || UserDefaults.standard.bool(forKey: PayPreferences.Key.hideAmounts) { return nil }
-        var kept: AppFacts = facts
-        kept.sessions = facts.sessions.filter { $0.isConfirmed && $0.end != nil }
-        guard let amount = kept.grossEstimate(in: interval, now: now, calendar: calendar), amount > 0 else { return nil }
+        guard let amount = facts.confirmed.grossEstimate(in: interval, now: now, calendar: calendar), amount > 0 else { return nil }
         return "≈\u{00A0}" + settings.roughMoney(amount)
     }
 }

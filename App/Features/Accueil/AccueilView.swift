@@ -13,7 +13,8 @@ struct AccueilView: View {
     @Query private var places: [Place]
     @AppStorage(RoughDayStore.lastDayKey) private var roughDay: Double = 0
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
-    @AppStorage(RetroSeen.key) private var retroSeen: String = ""
+    @AppStorage(RetroSeen.openedKey) private var openedRetros: String = ""
+    @AppStorage(RetroSeen.hiddenKey) private var hiddenRetros: String = ""
     let onReviewPlaces: () -> Void
 
     @State private var startRequest: DemarrerRequest?
@@ -76,7 +77,8 @@ struct AccueilView: View {
                     // Un passage peut dater d'avant le dernier tap : jamais une session dans le futur.
                     let now: Date = max(timeline.date, Date())
                     page(data: AccueilData(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active,
-                                           retroSeen: RetroSeen.set(retroSeen), now: now, calendar: calendar),
+                                           openedRetros: RetroSeen.set(openedRetros), hiddenRetros: RetroSeen.set(hiddenRetros),
+                                           now: now, calendar: calendar),
                          setup: setup)
                 }
             }
@@ -137,16 +139,17 @@ struct AccueilView: View {
             if isFirstDay {
                 SetupChecklistCard(setup: setup)
             }
-            questions(data: data, setup: setup, isFirstDay: isFirstDay)
+            Group {
+                questions(data: data, setup: setup, isFirstDay: isFirstDay)
+                // Un récap qui attend se voit ; déjà ouvert, il se range plus bas.
+                if let offer = data.retro, !offer.isOpened { invite(offer, facts: data.facts) }
+            }
             PlannedWorkReviewSection()
             if !isFirstDay && data.hasUpcoming {
                 AccueilDaysCard(data: data)
             }
             Group {
-                if let retro = data.retro {
-                    RetroInviteCard(retro: retro, onOpen: { open(retro, facts: data.facts) },
-                                    onHide: { retroSeen = RetroSeen.adding(retro.id, to: retroSeen) })
-                }
+                if let offer = data.retro, offer.isOpened { invite(offer, facts: data.facts) }
                 if data.week.quotaMinutes != nil || data.monthSeconds > 0 || data.nextWeek != nil {
                     weekCard(data)
                 }
@@ -165,13 +168,18 @@ struct AccueilView: View {
         .pltAnimation(.smooth(duration: 0.4), value: live?.uid)
     }
 
-    /// La même, avec le brut quand la Paie est active. Vue une fois, l'Accueil ne la repropose plus.
+    private func invite(_ offer: RetroOffer, facts: AppFacts) -> some View {
+        return RetroInviteCard(offer: offer, onOpen: { open(offer.retro, facts: facts) },
+                               onHide: { hiddenRetros = RetroSeen.adding(offer.retro.id, to: hiddenRetros) })
+    }
+
+    /// La même, avec le brut quand la Paie est active.
     private func open(_ retro: Retro, facts: AppFacts) {
         let now: Date = Date()
         let gross: String? = RetroMoney.gross(facts, interval: retro.interval, settings: settings, isPayActive: modules.isActive("pay"),
                                               now: now, calendar: calendar)
         shownRetro = RetroRules.make(retro.kind, interval: retro.interval, facts: facts, gross: gross, now: now, calendar: calendar) ?? retro
-        retroSeen = RetroSeen.adding(retro.id, to: retroSeen)
+        openedRetros = RetroSeen.adding(retro.id, to: openedRetros)
     }
 
     private var headerButtons: some View {

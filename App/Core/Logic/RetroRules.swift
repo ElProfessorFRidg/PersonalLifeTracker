@@ -22,11 +22,20 @@ struct Retro: Identifiable, Equatable {
         return []
     }
 
-    /// « Ta semaine en chiffres »
-    var headline: String { return "\(title) en chiffres" }
+    /// « Revoir ta semaine », « Revoir ton année 2026 »
+    var againTitle: String { return "Revoir " + title.prefix(1).lowercased() + title.dropFirst() }
 
-    /// Garde la trace de celles déjà vues.
-    var id: String { return "\(kind.rawValue)-\(Int(interval.start.timeIntervalSince1970))" }
+    var id: String { return Retro.id(kind, interval) }
+
+    /// Garde la trace de celles déjà ouvertes ou masquées.
+    static func id(_ kind: RetroKind, _ interval: DateInterval) -> String { return "\(kind.rawValue)-\(Int(interval.start.timeIntervalSince1970))" }
+}
+
+/// Le récap que l'Accueil montre en ce moment.
+struct RetroOffer: Equatable {
+    let retro: Retro
+    /// Déjà ouvert : l'Accueil le garde en plus petit, pour le revoir.
+    let isOpened: Bool
 }
 
 struct RetroLine: Identifiable, Equatable {
@@ -35,9 +44,10 @@ struct RetroLine: Identifiable, Equatable {
     var id: String { return title }
 }
 
-/// Rétros déjà regardées ou masquées : l'Accueil ne les repropose pas, elles restent dans Bilans.
+/// Rétros déjà ouvertes, et rétros masquées de l'Accueil. Les deux restent dans Stats et dans Bilans.
 enum RetroSeen {
-    static let key: String = "plt.recaps.seen"
+    static let openedKey: String = "plt.recaps.opened"
+    static let hiddenKey: String = "plt.recaps.hidden"
 
     static func set(_ raw: String) -> Set<String> {
         return Set(raw.split(separator: "\n").map { String($0) })
@@ -55,7 +65,8 @@ enum RetroRules {
     static let readyHour: Int = 18
     static let weekMinimum: Int = 2
     static let monthMinimum: Int = 3
-    static let yearMinimum: Int = 10
+    /// Comme le mois : un bilan affiché a toujours son récap.
+    static let yearMinimum: Int = 3
     /// Sans session depuis deux semaines, l'app ne promet plus rien pour la période suivante.
     static let recentUse: TimeInterval = 14 * 86_400
 
@@ -79,12 +90,15 @@ enum RetroRules {
         return result
     }
 
-    /// La première pas encore vue qui a de quoi raconter.
-    static func waiting(facts: AppFacts, seen: Set<String>, now: Date, calendar: Calendar) -> Retro? {
-        for item in offered(now: now, calendar: calendar) {
-            guard let retro = make(item.kind, interval: item.interval, facts: facts, gross: nil, now: now, calendar: calendar),
-                  !seen.contains(retro.id) else { continue }
-            return retro
+    /// La première pas encore ouverte qui a de quoi raconter. Toutes ouvertes : la plus rare reste là, à revoir.
+    static func offer(facts: AppFacts, opened: Set<String>, hidden: Set<String>, now: Date, calendar: Calendar) -> RetroOffer? {
+        let shown: [(kind: RetroKind, interval: DateInterval)] = offered(now: now, calendar: calendar).filter { !hidden.contains(Retro.id($0.kind, $0.interval)) }
+        for isOpened in [false, true] {
+            for item in shown where opened.contains(Retro.id(item.kind, item.interval)) == isOpened {
+                if let retro = make(item.kind, interval: item.interval, facts: facts, gross: nil, now: now, calendar: calendar) {
+                    return RetroOffer(retro: retro, isOpened: isOpened)
+                }
+            }
         }
         return nil
     }
@@ -133,8 +147,7 @@ enum RetroRules {
 
     /// Nil quand il n'y a pas assez de sessions. `gross` : brut estimé déjà écrit, nil si la Paie est coupée ou les montants masqués.
     static func make(_ kind: RetroKind, interval: DateInterval, facts all: AppFacts, gross: String?, now: Date, calendar: Calendar) -> Retro? {
-        var facts: AppFacts = all
-        facts.sessions = all.sessions.filter { $0.isConfirmed && $0.end != nil }
+        let facts: AppFacts = all.confirmed
         let r: BLRecap = BilansStats.recap(facts: facts, in: interval, now: now, calendar: calendar)
         let minimum: Int = kind == .week ? weekMinimum : kind == .month ? monthMinimum : yearMinimum
         if r.sessionCount < minimum { return nil }

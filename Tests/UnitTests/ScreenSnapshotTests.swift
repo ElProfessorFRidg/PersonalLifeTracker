@@ -507,6 +507,14 @@ final class ScreenSnapshotTests: XCTestCase {
         }
         assertRendered(kept)
         for r in kept { XCTAssertFalse(r.looksBlank, "\(r.fileName) : image vide") }
+        // L'entrée de l'Accueil, avant et après l'avoir ouvert.
+        let entry: [ShotResult] = shoot("25-retro-entree", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 24) {
+                RetroInviteCard(offer: RetroOffer(retro: retro, isOpened: false), onOpen: {}, onHide: {})
+                RetroInviteCard(offer: RetroOffer(retro: retro, isOpened: true), onOpen: {}, onHide: {})
+            }.padding())
+        }
+        assertRendered(entry)
         let list: Int = try XCTUnwrap(retro.pages.firstIndex(where: { $0.id == "lieu" }))
         let large: [ShotResult] = shoot("25-retro-grand-texte", height: 844, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(RetroView(retro: retro, page: list, isStill: true).environment(\.dynamicTypeSize, .accessibility3))

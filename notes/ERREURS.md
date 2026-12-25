@@ -35,3 +35,8 @@ Le test existant ne couvrait qu'une première semaine sous les heures du contrat
 L'utilisateur ne veut plus de maximum de notifications par jour (sections 45 et 123) ni du mode économie d'énergie dans l'app (« ça sert à rien »). La question « Tu ne réagis plus à ces rappels, je les coupe ? » (section 123) part aussi : il ne la reconnaît pas, et iOS propose déjà de couper une app qu'on n'ouvre pas.
 Tests retirés avec le code qu'ils couvraient : `testVerdictDailyLimit`, `testDailyLimitCountsOnlyTheSameDay`, `testDayBoundaryUsesCalendarTimeZone`, `testFiveUnansweredRemindersLeadToAProposal`, `testProposalWaitsAMonthAfterAnAnswer`, `testLowPowerModeIsWarningNotBlocking`. Ajouté : `testOldDailyMaximumIsIgnored`. Aucun test retiré pour faire passer un contrôle.
 L'alerte d'horloge et les autres rappels restent : l'utilisateur les trouve pratiques.
+
+## 2026-12-25 : récap impossible à revoir
+
+`RetroSeen` servait à la fois pour « ouvert » et « masqué » : un récap regardé une fois disparaissait de l'Accueil, et celui de la semaine n'avait aucune autre entrée. La refonte du dessin n'a donc jamais été proposée à qui avait ouvert l'ancienne version.
+Deux clés maintenant (`plt.recaps.opened`, `plt.recaps.hidden`). À retenir : tout ce qui se montre une fois doit avoir une entrée fixe, et un robot qui ferme puis rouvre (`testRecapCanBeSeenAgain`).

@@ -181,12 +181,21 @@ struct StatsView: View {
             } else {
                 chart(r, work: work, study: study, now: now)
             }
+            if modules.isActive("recaps") && !r.isEmpty { recap }
             if let mois = mois, mois.hasPay { payCard(mois) }
             if !r.isEmpty { details(r, before: before, now: now, inputs: confirmed) }
             notes(r)
             basePicker
             if !r.isEmpty { ToolGroup(spot: section == .week ? .weekStats : .monthStats) }
         })
+    }
+
+    /// Le récap plein écran de la période affichée.
+    private var recap: some View {
+        let interval: DateInterval = period == .week ? FactPeriods.week(reference, calendar: calendar) : FactPeriods.month(reference, calendar: calendar)
+        return FactsReader { (facts: AppFacts) in
+            RetroEntry(kind: period == .week ? .week : .month, interval: interval, facts: facts)
+        }
     }
 
     private var emptyPeriod: some View {

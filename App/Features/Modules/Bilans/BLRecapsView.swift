@@ -6,7 +6,6 @@ struct BLRecapsView: View {
     @State private var yearly: Bool = false
     @State private var offset: Int = 0
     @State private var hideSensitive: Bool = false
-    @State private var shownRetro: Retro?
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -14,7 +13,6 @@ struct BLRecapsView: View {
                 .onAppear { schedule(facts) }
         }
         .onChange(of: yearly) { _, _ in offset = 0 }
-        .fullScreenCover(item: $shownRetro) { (retro: Retro) in RetroView(retro: retro) }
     }
 
     @ViewBuilder
@@ -40,7 +38,10 @@ struct BLRecapsView: View {
     }
 
     @ViewBuilder
-    private func page(_ facts: AppFacts) -> some View {
+    private func page(_ all: AppFacts) -> some View {
+        // Les mêmes sessions que le récap : confirmées et finies.
+        let facts: AppFacts = all.confirmed
+        let waiting: Int = BilansStats.tracked(all, in: interval).filter { !$0.isConfirmed }.count
         let r: BLRecap = BilansStats.recap(facts: facts, in: interval, now: Date(), calendar: Calendar.current)
         let isReady: Bool = r.sessionCount >= 3
         FonctionPage(title: "Bilans", hero: {
@@ -48,16 +49,26 @@ struct BLRecapsView: View {
                         note: isReady ? DonneesText.plural(r.workedDays, "jour travaillé", "jours travaillés") : nil)
             periodPicker
         }, content: {
-            NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", onGranted: { schedule(facts) })
+            NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", onGranted: { schedule(all) })
+            if waiting > 0 { toConfirm(waiting) }
             if isReady {
-                if let ready = retro(facts) {
-                    RetroCover(retro: ready) { shownRetro = ready }
-                }
+                RetroEntry(kind: yearly ? .year : .month, interval: interval, facts: all)
                 report(lines(r, facts: facts))
-            } else if offset == 0 {
+            } else if offset == 0 && waiting == 0 {
                 BLAddSessionButton()
             }
         })
+    }
+
+    private func toConfirm(_ count: Int) -> some View {
+        NavigationLink {
+            SessionsView(filter: .toConfirm)
+        } label: {
+            PLTListGroup {
+                PLTRow(title: "Pas comptées", value: "\(count) à confirmer", showsChevron: true, showsSeparator: false)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -105,14 +116,6 @@ struct BLRecapsView: View {
         let hidden: Set<String> = hideSensitive ? ["Lieu principal", "Brut estimé, sans majoration"] : []
         let body: [String] = cards.filter { !hidden.contains($0.0) }.map { "\($0.0) : \($0.1)" }
         return (["Mon bilan, \(title)"] + body).joined(separator: "\n")
-    }
-
-    private func retro(_ facts: AppFacts) -> Retro? {
-        let now: Date = Date()
-        let calendar: Calendar = Calendar.current
-        let gross: String? = RetroMoney.gross(facts, interval: interval, settings: settings, isPayActive: modules.isActive("pay"),
-                                              now: now, calendar: calendar)
-        return RetroRules.make(yearly ? .year : .month, interval: interval, facts: facts, gross: gross, now: now, calendar: calendar)
     }
 
     /// Le dimanche et le dernier jour du mois, à 18 h.

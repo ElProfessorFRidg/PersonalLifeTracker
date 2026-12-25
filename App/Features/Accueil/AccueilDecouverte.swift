@@ -38,20 +38,3 @@ struct ChiffreDuJourCard: View {
         .buttonStyle(.plain)
     }
 }
-
-/// « Ta semaine en chiffres » : la rétro du moment, à regarder ou à laisser.
-struct RetroInviteCard: View {
-    let retro: Retro
-    let onOpen: () -> Void
-    let onHide: () -> Void
-
-    var body: some View {
-        PLTListGroup {
-            PLTRow(symbol: "chart.bar.fill", tone: .neutral, title: retro.headline, showsChevron: true, showsSeparator: false, action: onOpen)
-        }
-        .contextMenu {
-            Button(action: onHide) { Label("Masquer", systemImage: "eye.slash") }
-        }
-        .accessibilityAction(named: "Masquer", onHide)
-    }
-}
