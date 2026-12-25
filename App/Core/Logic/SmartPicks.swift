@@ -490,7 +490,9 @@ struct SmartMoment {
         if done.count >= 5 { pool.append(SmartPick("day_replay", key: "neuf", title: "Rejoue une journée", reason: "\(count) en mémoire", score: 20)) }
         if done.count >= 8, worksForMoney { pool.append(SmartPick("true_hourly_rate", key: "neuf", title: "Ton vrai taux horaire", reason: "Trajets compris", score: 20)) }
         if done.count >= 10 { pool.append(SmartPick("trophees", key: "neuf", title: "Tes trophées", reason: "\(count) déjà comptées", score: 20)) }
-        if weeks >= 4 { pool.append(SmartPick("heatmap", key: "neuf", title: "Ton année en carrés", reason: "\(weeks) semaines à voir", score: 20)) }
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+        let towers: Int = Set(done.filter { $0.start >= month.start && $0.start < month.end }.map { calendar.startOfDay(for: $0.start) }).count
+        if towers >= 5 { pool.append(SmartPick("heatmap", key: "neuf", title: "Ta ville du mois", reason: "\(towers) immeubles", score: 20)) }
         if weeks >= 4 { pool.append(SmartPick("regularity", key: "neuf", title: "Es-tu régulier ?", reason: "\(weeks) semaines comparées", score: 20)) }
         if weeks >= 6 { pool.append(SmartPick("pattern_detection", key: "neuf", title: "Tes habitudes de planning", reason: "Sur \(weeks) semaines", score: 20)) }
         if weeks >= 8 { pool.append(SmartPick("self_compare", key: "neuf", title: "Toi, avant et maintenant", reason: "Depuis \(DonneesText.months[calendar.component(.month, from: first.start) - 1])", score: 20)) }
