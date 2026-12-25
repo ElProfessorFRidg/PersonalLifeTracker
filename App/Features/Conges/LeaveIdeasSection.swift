@@ -94,7 +94,7 @@ private struct LeaveIdeaStrip: View {
             HStack(spacing: hasLetters ? 4 : 2) {
                 ForEach(Array(days.enumerated()), id: \.offset) { (index: Int, day: LeaveIdea.Day) in
                     cell(day, letter: hasLetters ? LeaveIdeaStrip.letters[(firstWeekday + index) % 7] : nil)
-                        .scaleEffect(y: day == .leave ? 0.35 + 0.65 * growth : 1, anchor: .bottom)
+                        .scaleEffect(y: day.isCounted ? 0.35 + 0.65 * growth : 1, anchor: .bottom)
                         .animation(.spring(duration: 0.45, bounce: 0.3).delay(Double(index) * 0.03), value: growth)
                 }
             }
@@ -107,8 +107,13 @@ private struct LeaveIdeaStrip: View {
         return RoundedRectangle(cornerRadius: letter == nil ? 3 : 7, style: .continuous)
             .fill(color(day))
             .overlay {
-                if day == .holiday {
-                    Image(systemName: "flag.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(palette.warning)
+                if day == .spared {
+                    RoundedRectangle(cornerRadius: letter == nil ? 3 : 7, style: .continuous).strokeBorder(palette.work, lineWidth: 1.5)
+                }
+            }
+            .overlay {
+                if case .holiday(let isCounted) = day {
+                    Image(systemName: "flag.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(isCounted ? palette.background : palette.warning)
                 } else if let letter = letter {
                     Text(letter)
                         .font(.system(size: 12, weight: .bold, design: .rounded))
@@ -122,8 +127,9 @@ private struct LeaveIdeaStrip: View {
         switch day {
         case .work: return palette.workSoft
         case .off: return palette.fill
+        case .spared: return palette.work.opacity(0.12)
         case .leave: return palette.work
-        case .holiday: return palette.warningSoft
+        case .holiday(let isCounted): return isCounted ? palette.work : palette.warningSoft
         }
     }
 }

@@ -40,6 +40,13 @@ final class LeaveIdeasTests: XCTestCase {
         XCTAssertEqual(cal.date(byAdding: .day, value: idea.restDays, to: idea.restStart), cal.date(byAdding: .day, value: 1, to: idea.end))
     }
 
+    /// Autant de cases pleines que de jours annoncés.
+    func testTheDrawingCountsLikeTheNumber() {
+        let ideas: [LeaveIdea] = best(facts)
+        for idea in ideas { XCTAssertEqual(idea.days.filter { $0.isCounted }.count, idea.cost) }
+        XCTAssertTrue(ideas.contains { $0.days.contains(.spared) }, "Le dimanche sauté ne coûte rien")
+    }
+
     func testThreeIdeasNeverOverlap() {
         let ideas: [LeaveIdea] = best(facts)
         XCTAssertEqual(ideas.count, 3)

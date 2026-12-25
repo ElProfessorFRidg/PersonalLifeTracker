@@ -2,7 +2,16 @@ import Foundation
 
 /// Le bon moment pour poser : peu de jours comptés, beaucoup de jours sans taf. Pur.
 struct LeaveIdea: Equatable, Identifiable {
-    enum Day: Equatable { case work, off, leave, holiday }
+    enum Day: Equatable {
+        case work, off
+        /// Retiré du solde. Il y en a autant que `cost`, fériés comptés compris.
+        case leave
+        /// Un jour de taf sauté qui ne coûte rien : un dimanche, par exemple.
+        case spared
+        case holiday(isCounted: Bool)
+
+        var isCounted: Bool { return self == .leave || self == .holiday(isCounted: true) }
+    }
 
     /// Premier jour posé, et veille du retour au taf.
     let start: Date
@@ -74,8 +83,10 @@ enum LeaveIdeas {
                 if rest < cost + 2 || rest < 4 { continue }
                 let days: [LeaveIdea.Day] = (before...after).map { (index: Int) -> LeaveIdea.Day in
                     if index == before || index == after { return .work }
-                    if isWork[index] { return .leave }
-                    return holidays[index] ? .holiday : .off
+                    let isCounted: Bool = index >= start && LeaveRules.isCounted(list[index], unit: unit, calendar: calendar)
+                    if holidays[index] && !isWork[index] { return .holiday(isCounted: isCounted) }
+                    if isCounted { return .leave }
+                    return isWork[index] ? .spared : .off
                 }
                 let freed: Int = isSchoolBreak.map { (test: (Date) -> Bool) -> Int in list[(before + 1)..<after].filter { test($0) }.count } ?? 0
                 let score: Double = Double(rest) / Double(cost) * (1 + 0.5 * Double(freed) / Double(rest))
