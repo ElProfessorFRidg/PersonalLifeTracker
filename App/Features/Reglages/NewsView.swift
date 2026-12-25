@@ -163,6 +163,7 @@ private struct NewsDemo: View {
         case .glass: glass(&inside, phone: phone, time: time)
         case .box: box(&inside, phone: phone, time: time)
         case .peaks: peaks(&inside, phone: phone, time: time)
+        case .film: film(&inside, phone: phone, time: time)
         case .homework: homework(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
@@ -550,6 +551,31 @@ private struct NewsDemo: View {
             context.fill(peak, with: .color(one.tone))
         }
         bar(&context, CGRect(x: phone.minX, y: base, width: phone.width, height: 14), palette.textSecondary.opacity(0.5), radius: 0)
+    }
+
+    /// Un point va d'un lieu à l'autre pendant que la nuit tombe.
+    private func film(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let gone: Double = Double(1 - ease(time, 0.93, 0.98))
+        let dusk: Double = Double(ease(time, 0.45, 0.8)) * gone
+        context.fill(Path(phone), with: .color(Color(hex: 0xCFE3C0)))
+        context.fill(Path(phone), with: .color(Color(hex: 0x1B2342).opacity(dusk)))
+        let stops: [CGPoint] = [CGPoint(x: phone.minX + 13, y: phone.maxY - 16), CGPoint(x: phone.midX + 2, y: phone.minY + 18), CGPoint(x: phone.maxX - 12, y: phone.midY + 8)]
+        let tones: [Color] = [palette.chartStudy, palette.chartErrand, palette.chartWork]
+        var road: Path = Path()
+        road.addLines(stops)
+        context.stroke(road, with: .color(.white.opacity(0.8)), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 4]))
+        for (index, stop) in stops.enumerated() {
+            context.fill(Path(ellipseIn: CGRect(x: stop.x - 6, y: stop.y - 6, width: 12, height: 12)), with: .color(.white))
+            context.fill(Path(ellipseIn: CGRect(x: stop.x - 4, y: stop.y - 4, width: 8, height: 8)), with: .color(tones[index]))
+        }
+        let first: CGFloat = ease(time, 0.12, 0.38)
+        let second: CGFloat = ease(time, 0.5, 0.76)
+        let from: CGPoint = second > 0 ? stops[1] : stops[0]
+        let to: CGPoint = second > 0 ? stops[2] : stops[1]
+        let share: CGFloat = second > 0 ? second : first
+        let dot: CGPoint = CGPoint(x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share)
+        context.fill(Path(ellipseIn: CGRect(x: dot.x - 5, y: dot.y - 5, width: 10, height: 10)), with: .color(.white.opacity(gone)))
+        context.fill(Path(ellipseIn: CGRect(x: dot.x - 3.5, y: dot.y - 3.5, width: 7, height: 7)), with: .color(Color(hex: 0xFF5A4E).opacity(gone)))
     }
 
     /// Les papiers tombent dans le carton, il se ferme.

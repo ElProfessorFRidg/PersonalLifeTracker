@@ -29,18 +29,33 @@ struct BLReplayView: View {
 
     private func page(_ facts: AppFacts) -> some View {
         let lines: [Line] = story(facts)
+        let film: DayFilm? = DayFilm.make(day: day, sessions: facts.sessions(in: FactPeriods.day(day, calendar: calendar), now: Date()),
+                                          places: facts.places, now: Date(), calendar: calendar)
+        let starts: [Date] = facts.sessions.map { $0.start }
         return FonctionPage(title: "Rejouer ma journée", hero: {
-            ReponseHero(label: DonneesText.capitalized(Formatting.dayTitle(day, calendar: calendar)), value: Formatting.clock(hour: cursor))
+            DOPeriodNav(title: DonneesText.capitalized(Formatting.dayTitle(day, calendar: calendar)), previousLabel: "Jour précédent", nextLabel: "Jour suivant",
+                        canGoBack: neighbour(-1, starts: starts) != nil, canGoForward: neighbour(1, starts: starts) != nil) { (step: Int) in
+                if let next = neighbour(step, starts: starts) { day = next }
+            }
+            ReponseHero(label: film?.caption(at: cursor) ?? "Il est", value: Formatting.clock(hour: cursor))
+            if let film = film {
+                DayFilmView(film: film, hour: cursor)
+                    .animation(.linear(duration: BLReplayView.tick), value: cursor)
+            }
             ribbon(facts)
-            controls(lines)
+            controls(lines, film: film)
         }, content: {
+            timeline(lines)
             PLTCard {
-                DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
+                DatePicker("Aller au", selection: $day, in: ...Date(), displayedComponents: .date)
                     .frame(minHeight: 44)
             }
-            timeline(lines)
         })
-        .task(id: playing) { await play() }
+        // Un léger coup quand le point arrive quelque part.
+        .sensoryFeedback(trigger: playing ? place(film) : nil) { (_: Int?, new: Int?) -> SensoryFeedback? in
+            return new == nil ? nil : .impact(weight: .light)
+        }
+        .task(id: playing) { await play(film) }
         .task(id: calendar.startOfDay(for: day)) {
             let span: DateInterval = FactPeriods.day(day, calendar: calendar)
             let from: Date = span.start
@@ -63,6 +78,18 @@ struct BLReplayView: View {
 
     private var calendar: Calendar { return Calendar.current }
 
+    /// Durée d'un pas de lecture, en secondes.
+    private static let tick: Double = 0.1
+
+    private func neighbour(_ step: Int, starts: [Date]) -> Date? {
+        return ReplayRules.neighbour(of: day, step: step, starts: starts, now: Date(), calendar: calendar)
+    }
+
+    private func place(_ film: DayFilm?) -> Int? {
+        guard let film = film, case .at(let spot) = film.moment(at: cursor) else { return nil }
+        return spot
+    }
+
     /// Maintenant pour aujourd'hui, minuit pour un jour passé.
     private var lastHour: Double {
         return calendar.isDateInToday(day) ? hour(Date()) : 24
@@ -77,7 +104,7 @@ struct BLReplayView: View {
                           summary: DayTimeline.summary(segments: segments))
     }
 
-    private func controls(_ lines: [Line]) -> some View {
+    private func controls(_ lines: [Line], film: DayFilm?) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Slider(value: $cursor, in: 0...24)
                 .pltKeepsSwipe()
@@ -85,7 +112,7 @@ struct BLReplayView: View {
                 .accessibilityValue(Formatting.clock(hour: cursor))
             HStack(spacing: Theme.Spacing.s) {
                 Button(playing ? "Pause" : "Lecture") {
-                    if !playing && cursor >= lastHour { cursor = 0 }
+                    if !playing && cursor >= lastHour { cursor = min(film?.opening ?? 0, lastHour) }
                     playing.toggle()
                 }
                 .buttonStyle(.pltSecondary)
@@ -97,11 +124,11 @@ struct BLReplayView: View {
         }
     }
 
-    private func play() async {
+    private func play(_ film: DayFilm?) async {
         while playing && cursor < lastHour {
-            try? await Task.sleep(nanoseconds: 100_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(BLReplayView.tick * 1_000_000_000))
             if Task.isCancelled { return }
-            cursor = min(lastHour, cursor + 0.25)
+            cursor = min(lastHour, cursor + (film?.speed(at: cursor) ?? 2.5) * BLReplayView.tick)
         }
         playing = false
     }

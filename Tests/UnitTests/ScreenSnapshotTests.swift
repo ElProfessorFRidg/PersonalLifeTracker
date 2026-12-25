@@ -667,6 +667,27 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(boxes)
     }
 
+    func test68Film() {
+        let places: [PlaceFact] = [PlaceFact(name: "Fac de lettres", latitude: 48.80, longitude: 2.30), PlaceFact(name: "Marché du Canal", latitude: 48.846, longitude: 2.34),
+                                   PlaceFact(name: "Supérette du Canal", latitude: 48.822, longitude: 2.40)]
+        let day: Date = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_798_000_000))
+        func session(_ place: Int, _ from: Double, _ to: Double, _ activity: ActivityType) -> SessionFact {
+            return SessionFact(activity: activity, start: day.addingTimeInterval(from * 3600), end: day.addingTimeInterval(to * 3600), placeID: places[place].id)
+        }
+        let sessions: [SessionFact] = [session(0, 7.5, 11.5, .education), session(1, 11.75, 12.2, .shopping), session(2, 17.4, 22, .work)]
+        let film: DayFilm? = DayFilm.make(day: day, sessions: sessions, places: places, now: day.addingTimeInterval(86_400), calendar: Calendar.current)
+        XCTAssertNotNil(film)
+        let page: [ShotResult] = shoot("68-film", height: 1160, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 16) {
+                ForEach([7.8, 11.62, 15, 19, 23], id: \.self) { (hour: Double) in
+                    if let film = film { DayFilmView(film: film, hour: hour) }
+                }
+            }.padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test67FondsDEcran() {
         let calendar: Calendar = Calendar.current
         let monday: Date = PlanningRules.weekStart(for: calendar.date(from: DateComponents(year: 2026, month: 12, day: 28)) ?? Date(), calendar: calendar)

@@ -17,4 +17,13 @@ enum ReplayRules {
         if cursor < lastHour - 0.001 { return lastHour }
         return events.first ?? lastHour
     }
+
+    /// Le jour d'avant ou d'après où il s'est passé quelque chose. Aujourd'hui compte toujours.
+    static func neighbour(of day: Date, step: Int, starts: [Date], now: Date, calendar: Calendar) -> Date? {
+        let here: Date = calendar.startOfDay(for: day)
+        let today: Date = calendar.startOfDay(for: now)
+        var days: Set<Date> = Set(starts.filter { $0 <= now }.map { calendar.startOfDay(for: $0) })
+        days.insert(today)
+        return step < 0 ? days.filter { $0 < here }.max() : days.filter { $0 > here }.min()
+    }
 }
