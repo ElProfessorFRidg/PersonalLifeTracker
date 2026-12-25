@@ -110,8 +110,10 @@ private struct NuitTrait: Shape {
 
     func path(in rect: CGRect) -> Path {
         let base: Double = -.pi / 2 - half
+        let first: Double = base + 2 * half * from
+        let last: Double = base + 2 * half * max(from + 0.0001, to)
         return Path { (path: inout Path) in
-            path.addArc(center: center, radius: radius, startAngle: .radians(base + 2 * half * from), endAngle: .radians(base + 2 * half * max(from + 0.0001, to)), clockwise: false)
+            path.addArc(center: center, radius: radius, startAngle: .radians(first), endAngle: .radians(last), clockwise: false)
         }
     }
 }

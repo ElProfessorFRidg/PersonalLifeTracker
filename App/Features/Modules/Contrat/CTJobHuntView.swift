@@ -351,23 +351,30 @@ private struct JobArc: Shape {
 
     static func point(_ t: Double, in size: CGSize) -> CGPoint {
         let e: (start: CGPoint, bend: CGPoint, end: CGPoint) = ends(size)
-        let u: Double = 1 - t
-        return CGPoint(x: u * u * e.start.x + 2 * u * t * e.bend.x + t * t * e.end.x, y: u * u * e.start.y + 2 * u * t * e.bend.y + t * t * e.end.y)
+        let first: CGFloat = CGFloat((1 - t) * (1 - t))
+        let second: CGFloat = CGFloat(2 * (1 - t) * t)
+        let third: CGFloat = CGFloat(t * t)
+        let x: CGFloat = first * e.start.x + second * e.bend.x + third * e.end.x
+        let y: CGFloat = first * e.start.y + second * e.bend.y + third * e.end.y
+        return CGPoint(x: x, y: y)
     }
 
     static func angle(_ t: Double, in size: CGSize) -> Double {
         let e: (start: CGPoint, bend: CGPoint, end: CGPoint) = ends(size)
-        let dx: Double = 2 * (1 - t) * (e.bend.x - e.start.x) + 2 * t * (e.end.x - e.bend.x)
-        let dy: Double = 2 * (1 - t) * (e.bend.y - e.start.y) + 2 * t * (e.end.y - e.bend.y)
-        return atan2(dy, dx)
+        let first: CGFloat = CGFloat(1 - t)
+        let second: CGFloat = CGFloat(t)
+        let dx: CGFloat = first * (e.bend.x - e.start.x) + second * (e.end.x - e.bend.x)
+        let dy: CGFloat = first * (e.bend.y - e.start.y) + second * (e.end.y - e.bend.y)
+        return atan2(Double(dy), Double(dx))
     }
 
     func path(in rect: CGRect) -> Path {
         let e: (start: CGPoint, bend: CGPoint, end: CGPoint) = JobArc.ends(rect.size)
         return Path { (path: inout Path) in
             path.move(to: e.start)
-            path.addQuadCurve(to: JobArc.point(flown, in: rect.size),
-                              control: CGPoint(x: e.start.x + (e.bend.x - e.start.x) * flown, y: e.start.y + (e.bend.y - e.start.y) * flown))
+            let part: CGFloat = CGFloat(flown)
+            let control: CGPoint = CGPoint(x: e.start.x + (e.bend.x - e.start.x) * part, y: e.start.y + (e.bend.y - e.start.y) * part)
+            path.addQuadCurve(to: JobArc.point(flown, in: rect.size), control: control)
         }
     }
 }
