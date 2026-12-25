@@ -589,6 +589,46 @@ final class ScreenSnapshotTests: XCTestCase {
         for r in large { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
     }
 
+    private static let tightScreens: [String] = ["accueil", "planning", "lieux", "stats", "outils", "recherche", "paie", "contrat", "emploi", "sessions", "reglages"]
+
+    private func tightScreen(_ name: String) -> AnyView {
+        switch name {
+        case "accueil": return AnyView(AccueilView(onReviewPlaces: {}))
+        case "planning": return AnyView(PlanningView())
+        case "lieux": return AnyView(LieuxView())
+        case "stats": return AnyView(StatsView())
+        case "outils": return AnyView(OutilsView())
+        case "recherche": return AnyView(OutilsView(query: "lundi 14h 18h"))
+        case "paie": return AnyView(PaieView())
+        case "contrat": return AnyView(ContratHeuresView())
+        case "emploi": return AnyView(EmploiView())
+        case "sessions": return AnyView(SessionsView())
+        default: return AnyView(ReglagesView())
+        }
+    }
+
+    /// Texte très agrandi dans les réglages d'iOS : rien ne doit se couper ni se chevaucher.
+    func test30GrandTexte() {
+        for name in ScreenSnapshotTests.tightScreens {
+            let results: [ShotResult] = shoot("30-grand-texte-\(name)", height: 1900, themes: [ShotTheme.light], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                return AnyView(self.tightScreen(name).environment(\.dynamicTypeSize, .accessibility2))
+            }
+            XCTAssertEqual(results.count, 1)
+            assertRendered(results)
+        }
+    }
+
+    /// Le plus petit écran possible : iPhone SE, affichage agrandi, 320 points de large.
+    func test31PetitEcran() {
+        for name in ScreenSnapshotTests.tightScreens {
+            let results: [ShotResult] = shoot("31-petit-\(name)", height: 1300, themes: [ShotTheme.light], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                return AnyView(self.tightScreen(name).frame(width: 320))
+            }
+            XCTAssertEqual(results.count, 1)
+            assertRendered(results)
+        }
+    }
+
     /// Un écran par fonction livrée : chacun doit se construire et montrer quelque chose.
     func test22ChaqueFonction() {
         for group in ModuleScreens.groups {
