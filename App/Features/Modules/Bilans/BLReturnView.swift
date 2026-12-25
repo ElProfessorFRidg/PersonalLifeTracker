@@ -4,7 +4,6 @@ import SwiftData
 struct BLReturnView: View {
     @AppStorage("plt.return_recap.days") private var minimumDays: Int = 7
     @AppStorage("plt.return_recap.read") private var readStamp: Double = 0
-    @Query private var allSessions: [WorkSession]
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -17,7 +16,7 @@ struct BLReturnView: View {
         let calendar: Calendar = Calendar.current
         let now: Date = Date()
         let absence: DateInterval? = BilansStats.absence(facts: facts, minimumDays: minimumDays, now: now, calendar: calendar)
-        let toConfirm: Int = NowWaitingList.waiting(allSessions).count
+        let toConfirm: Int = NowWaitingList.waiting(facts, now: now).count
         FonctionPage(title: "Retour de congé", hero: {
             ReponseHero(label: absence == nil ? "À confirmer" : "Content de te revoir. À confirmer",
                         value: toConfirm == 0 ? "Rien" : DonneesText.plural(toConfirm, "session", "sessions"),

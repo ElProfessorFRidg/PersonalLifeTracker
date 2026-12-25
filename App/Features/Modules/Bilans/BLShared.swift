@@ -3,15 +3,19 @@ import SwiftUI
 
 /// Sortie d'un bilan vide : les sessions qui attendent une réponse d'abord, sinon noter une session passée.
 struct BLAddSessionButton: View {
-    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
     @State private var isAdding: Bool = false
 
     var body: some View {
-        let pending: [WorkSession] = sessions.filter { $0.endDate != nil && WeeklyReviewView.needsReview($0) }
+        FactsReader { (facts: AppFacts) in buttons(facts) }
+            .sheet(isPresented: $isAdding) { SessionAjoutView() }
+    }
+
+    private func buttons(_ facts: AppFacts) -> some View {
+        let pending: [SessionFact] = facts.sessions.filter { $0.end != nil && (!$0.isConfirmed || $0.hasDoubt || $0.activity == .unknown) }
         return Group {
-            if let latest = pending.first {
+            if let latest = pending.last {
                 NavigationLink {
-                    WeeklyReviewView(week: latest.startDate)
+                    WeeklyReviewView(week: latest.start)
                 } label: {
                     Text("Vérifier \(DonneesText.plural(pending.count, "session", "sessions"))")
                 }
@@ -23,7 +27,6 @@ struct BLAddSessionButton: View {
                     .buttonStyle(.pltPrimary)
             }
         }
-        .sheet(isPresented: $isAdding) { SessionAjoutView() }
     }
 }
 

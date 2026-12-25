@@ -51,3 +51,12 @@ enum FactsBuilder {
         return f.withShiftPlaces()
     }
 }
+
+extension FetchDescriptor where T == WorkSession {
+    /// Les dernières sessions seulement, sans relire l'historique.
+    static func latest(_ count: Int) -> FetchDescriptor<WorkSession> {
+        var query: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(sortBy: [SortDescriptor(\.startDate, order: .reverse)])
+        query.fetchLimit = count
+        return query
+    }
+}

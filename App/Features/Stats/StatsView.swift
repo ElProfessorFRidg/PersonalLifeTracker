@@ -37,11 +37,11 @@ struct StatsView: View {
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
-    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
+    @Environment(\.modelContext) private var context
     @Query(sort: \Contract.startDate, order: .reverse) private var contracts: [Contract]
     @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
-    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
-    @Query(sort: \LeaveEntry.startDay) private var leaves: [LeaveEntry]
+    /// Ce qui tourne en ce moment : la couleur de la page.
+    @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }, sort: \WorkSession.startDate) private var underway: [WorkSession]
     @AppStorage(PayPreferences.Key.netRatio) private var netRatio: Double = PayPreferences.defaultNetRatio
     @AppStorage(PayPreferences.Key.hideAmounts) private var hideAmounts: Bool = false
 
@@ -83,7 +83,7 @@ struct StatsView: View {
 
     /// Couleur de la session en cours, neutre sinon.
     private var tone: PLTTone {
-        return sessions.last(where: { $0.endDate == nil })?.activity.tone ?? .neutral
+        return underway.last?.activity.tone ?? .neutral
     }
 
     private func inputs(_ facts: AppFacts) -> [DaySessionInput] {
@@ -102,9 +102,9 @@ struct StatsView: View {
                                          base: settings.calculationBase, now: now, calendar: calendar)
     }
 
-    private func unconfirmedCount(_ r: StatsResult) -> Int {
-        return sessions.filter { (s: WorkSession) -> Bool in
-            !s.isConfirmed && s.startDate < r.end && (s.endDate ?? Date()) > r.start
+    private func unconfirmedCount(_ r: StatsResult, facts: AppFacts) -> Int {
+        return facts.sessions.filter { (s: SessionFact) -> Bool in
+            !s.isConfirmed && s.start < r.end && (s.end ?? Date()) > r.start
         }.count
     }
 
@@ -118,19 +118,14 @@ struct StatsView: View {
         })
     }
 
-    private func plan(_ r: StatsResult, activity: ActivityType, now: Date) -> StatsWeekPlan {
+    private func plan(_ r: StatsResult, activity: ActivityType, facts all: AppFacts, now: Date) -> StatsWeekPlan {
         let lastDay: Date = calendar.date(byAdding: .day, value: -1, to: r.end) ?? now
         let day: Date = min(now, lastDay)
         let current: Contract? = activity == .work ? contract(on: day) : nil
         let employerUID: UUID? = current?.employer?.uid
-        let away: [LeaveFact] = leaves.map { (l: LeaveEntry) -> LeaveFact in
-            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
-        }
-        let facts: [ShiftFact] = shifts
-            .filter { (s: PlannedShift) -> Bool in s.end > r.start && s.start < r.end }
-            .map { (s: PlannedShift) -> ShiftFact in
-                ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, employerID: s.employerUID)
-            }
+        let away: [LeaveFact] = all.leaves
+        let facts: [ShiftFact] = all.shifts
+            .filter { (s: ShiftFact) -> Bool in s.end > r.start && s.start < r.end }
             .filter { (s: ShiftFact) -> Bool in
                 // Taf d'un autre employeur : pas dans ce contrat.
                 return activity != .work || current == nil || s.employerID == nil || s.employerID == employerUID
@@ -151,8 +146,7 @@ struct StatsView: View {
         let target: HoursWeekTarget? = ContractHoursBalance.target(contract: input, week: DateInterval(start: r.start, end: r.end), sessions: days,
                                                                    leave: leave, now: now, calendar: calendar)
         // Ce qui est prévu compte aussi : la semaine n'est courte que s'il manque encore des heures une fois le planning fait.
-        let waiting: Int = period != .week ? 0 : HoursWaiting.byWeek(sessions: sessions, shifts: shifts, leaves: leaves, base: settings.calculationBase,
-                                                                     from: r.start, count: 1, now: now, calendar: calendar)[r.start] ?? 0
+        let waiting: Int = period != .week ? 0 : HoursWaiting.byWeek(facts: all, from: r.start, count: 1, now: now, calendar: calendar)[r.start] ?? 0
         return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: target.map { $0.minutes * 60 },
                              isLackExcused: target?.isLackExcused ?? false, waitingSeconds: waiting * 60)
     }
@@ -161,7 +155,8 @@ struct StatsView: View {
     private func pay(_ monthStart: Date, now: Date) -> PaieMois? {
         guard modules.isActive("pay"), let contract = PaieMois.defaultContract(contracts, today: now),
               !PaieData.rateEntries(contract: contract, payRates: payRates).isEmpty else { return nil }
-        return PaieMois.compute(contract: contract, sessions: sessions, payRates: payRates, shifts: shifts, monthStart: monthStart,
+        let near = PaieMois.near(monthStart, context: context, calendar: calendar)
+        return PaieMois.compute(contract: contract, sessions: near.sessions, payRates: payRates, shifts: near.shifts, monthStart: monthStart,
                                 base: settings.calculationBase, netRatio: netRatio, now: now, calendar: calendar)
     }
 
@@ -174,8 +169,8 @@ struct StatsView: View {
         let sameMoment: Date = StatsAggregator.shifted(reference: now, period: period, by: -1, calendar: calendar)
         let earlier: [DaySessionInput] = offset == 0 ? confirmed.filter { $0.start < sameMoment } : confirmed
         let before: StatsResult = aggregate(StatsAggregator.shifted(reference: reference, period: period, by: -1, calendar: calendar), earlier, now: now)
-        let work: StatsWeekPlan = plan(r, activity: .work, now: now)
-        let study: StatsWeekPlan = plan(r, activity: .education, now: now)
+        let work: StatsWeekPlan = plan(r, activity: .work, facts: facts, now: now)
+        let study: StatsWeekPlan = plan(r, activity: .education, facts: facts, now: now)
         let monthStart: Date = PaieView.firstOfMonth(r.start < now && now < r.end ? now : r.start)
         let mois: PaieMois? = payMemo(StatsPayKey(facts: facts, month: monthStart, netRatio: netRatio, revision: DataRevision.shared.current,
                                                   minute: Int(now.timeIntervalSinceReferenceDate / 60))) { pay(monthStart, now: now) }
@@ -200,8 +195,8 @@ struct StatsView: View {
             if modules.isActive("recaps") && !r.isEmpty { recap(facts) }
             if offset == 0 { SmartStrip(spot: .stats) }
             if let mois = mois, mois.hasPay { payCard(mois) }
-            if !r.isEmpty { details(r, before: before, now: now, inputs: confirmed) }
-            notes(r)
+            if !r.isEmpty { details(r, before: before, now: now, inputs: confirmed, facts: facts) }
+            notes(r, facts: facts)
             basePicker
             if !r.isEmpty { ToolGroup(spot: section == .week ? .weekStats : .monthStats) }
         })
@@ -437,13 +432,10 @@ struct StatsView: View {
     // MARK: Détails
 
     /// Total, exact, moyenne et écart, une ligne par activité.
-    private func details(_ r: StatsResult, before: StatsResult, now: Date, inputs: [DaySessionInput]) -> some View {
-        let away: [LeaveFact] = leaves.map { (l: LeaveEntry) -> LeaveFact in
-            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
-        }
+    private func details(_ r: StatsResult, before: StatsResult, now: Date, inputs: [DaySessionInput], facts: AppFacts) -> some View {
         let earlier: Date = StatsAggregator.shifted(reference: r.start, period: .month, by: -1, calendar: calendar)
         let months: [StatsMonthPace] = period == .week ? [] : [r.start, earlier].map { (day: Date) -> StatsMonthPace in
-            StatsMonthPace.of(month: day, inputs: inputs, leaves: away, base: settings.calculationBase, now: now, calendar: calendar)
+            StatsMonthPace.of(month: day, inputs: inputs, leaves: facts.leaves, base: settings.calculationBase, now: now, calendar: calendar)
         }
         let hasPace: Bool = months.first.map { $0.workSeconds != nil || $0.studySeconds != nil } ?? false
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
@@ -496,8 +488,8 @@ struct StatsView: View {
     }
 
     @ViewBuilder
-    private func notes(_ r: StatsResult) -> some View {
-        let waiting: Int = unconfirmedCount(r)
+    private func notes(_ r: StatsResult, facts: AppFacts) -> some View {
+        let waiting: Int = unconfirmedCount(r, facts: facts)
         if waiting > 0 || r.hasProvisional {
             NavigationLink {
                 SessionsView(filter: .toConfirm)

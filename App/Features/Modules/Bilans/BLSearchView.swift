@@ -3,7 +3,7 @@ import SwiftData
 
 struct BLSearchView: View {
     @Environment(ModuleStore.self) private var moduleStore
-    @Query private var sessions: [WorkSession]
+    @Query(FetchDescriptor<WorkSession>.latest(5)) private var latest: [WorkSession]
     @Query private var places: [Place]
     @State private var query: String = ""
     @State private var memo: Memo<AppFacts, BLSearchIndex> = Memo()
@@ -64,7 +64,6 @@ struct BLSearchView: View {
                 }
             }
         }
-        let latest: [WorkSession] = Array(sessions.sorted { $0.startDate > $1.startDate }.prefix(5))
         if !latest.isEmpty {
             PLTSectionHeader(title: "Dernières sessions")
             PLTListGroup {
@@ -130,9 +129,7 @@ struct BLSearchView: View {
     private func destination(_ item: BLSearchItem) -> some View {
         switch item.kind {
         case .session(let id):
-            if let session = sessions.first(where: { $0.uid == id }) {
-                SessionDetailView(session: session)
-            }
+            SessionByID(id: id)
         case .place(let id):
             if let place = places.first(where: { $0.uid == id }) {
                 LieuDetailView(place: place)

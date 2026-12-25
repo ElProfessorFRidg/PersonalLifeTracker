@@ -97,6 +97,19 @@ struct PaieMois {
                         monthlyEndCents: coming.isEmpty ? nil : monthly(job.adding(coming))?.estimate.netCents)
     }
 
+    /// Les sessions et créneaux utiles au mois, lus seuls : le reste de l'historique ne passe pas en mémoire.
+    static func near(_ monthStart: Date, context: ModelContext, calendar: Calendar) -> (sessions: [WorkSession], shifts: [PlannedShift]) {
+        let span: DateInterval = window(monthStart, calendar: calendar)
+        let to: Date = span.end
+        // Une session finie dans la fenêtre a pu commencer un peu avant. Celle qui tourne encore compte toujours.
+        let from: Date = span.start.addingTimeInterval(-7 * 86_400)
+        let sessions: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(
+            predicate: #Predicate<WorkSession> { $0.startDate < to && ($0.startDate > from || $0.endDate == nil) }, sortBy: [SortDescriptor(\.startDate)])
+        let shifts: FetchDescriptor<PlannedShift> = FetchDescriptor<PlannedShift>(
+            predicate: #Predicate<PlannedShift> { $0.start < to && $0.start > from }, sortBy: [SortDescriptor(\.start)])
+        return ((try? context.fetch(sessions)) ?? [], (try? context.fetch(shifts)) ?? [])
+    }
+
     /// Deux semaines de chaque côté du mois : la semaine des heures en plus, et un arrondi qui déborde.
     static func window(_ monthStart: Date, calendar: Calendar) -> DateInterval {
         let end: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart

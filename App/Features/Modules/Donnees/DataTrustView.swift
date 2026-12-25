@@ -3,13 +3,7 @@ import SwiftData
 
 /// Raisons d'un score, chacune ouvrant la première session concernée.
 struct TrustReasonsList: View {
-    @Query private var sessions: [WorkSession]
     let reasons: [TrustReason]
-
-    private func session(_ reason: TrustReason) -> WorkSession? {
-        guard let first = reason.sessionIDs.first else { return nil }
-        return sessions.first(where: { $0.uid == first })
-    }
 
     var body: some View {
         PLTListGroup {
@@ -23,9 +17,9 @@ struct TrustReasonsList: View {
     private func row(_ reason: TrustReason) -> some View {
         let isLast: Bool = reason.id == reasons.last?.id
         let symbol: String = reason.isProblem ? "exclamationmark.circle" : "checkmark.circle"
-        if let target = session(reason) {
+        if let target = reason.sessionIDs.first {
             NavigationLink {
-                SessionDetailView(session: target)
+                SessionByID(id: target)
             } label: {
                 PLTRow(symbol: symbol, title: reason.text, showsChevron: true, showsSeparator: !isLast)
             }

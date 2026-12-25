@@ -72,18 +72,23 @@ struct NowWaitingList: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var errorMessage: String? = nil
-    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
+    @Environment(\.modelContext) private var context
     static let visibleCount: Int = 30
 
-    static func waiting(_ sessions: [WorkSession]) -> [WorkSession] {
-        return sessions.filter { (s: WorkSession) -> Bool in
-            DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.startDate, now: Date()) || (s.endDate != nil && s.hasUnresolvedDoubt)
+    /// La plus récente d'abord.
+    static func waiting(_ facts: AppFacts, now: Date) -> [SessionFact] {
+        return facts.sessions.reversed().filter { (s: SessionFact) -> Bool in
+            DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.start, now: now) || (s.end != nil && s.hasDoubt)
         }
     }
 
     var body: some View {
-        let all: [WorkSession] = NowWaitingList.waiting(sessions)
-        let shown: [WorkSession] = Array(all.prefix(NowWaitingList.visibleCount))
+        FactsReader { (facts: AppFacts) in list(NowWaitingList.waiting(facts, now: Date())) }
+    }
+
+    @ViewBuilder
+    private func list(_ all: [SessionFact]) -> some View {
+        let shown: [WorkSession] = all.prefix(NowWaitingList.visibleCount).compactMap { SessionControls.find($0.id, in: context) }
         if all.isEmpty {
             CTEmpty(symbol: "checkmark.circle", title: "Rien à confirmer")
         } else {
@@ -101,11 +106,12 @@ struct NowWaitingList: View {
 
 /// Écran du module now_card : la liste des questions en attente.
 struct NowCardModuleView: View {
-    @Query private var sessions: [WorkSession]
-
     var body: some View {
-        let count: Int = NowWaitingList.waiting(sessions).count
-        return PLTHeroScreen(title: "Carte Maintenant") {
+        FactsReader { (facts: AppFacts) in page(NowWaitingList.waiting(facts, now: Date()).count) }
+    }
+
+    private func page(_ count: Int) -> some View {
+        PLTHeroScreen(title: "Carte Maintenant") {
             if count == 0 {
                 ToolHeadline("Rien à confirmer")
             } else {

@@ -3,7 +3,6 @@ import SwiftData
 
 struct BLReplayView: View {
     @Query(sort: \DetectionEvent.date) private var events: [DetectionEvent]
-    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
     @State private var day: Date = Date()
     @State private var cursor: Double = 24
     @State private var playing: Bool = false
@@ -19,26 +18,31 @@ struct BLReplayView: View {
         let date: Date
         let text: String
         let detail: String
-        let session: WorkSession?
+        let sessionID: UUID?
     }
 
     var body: some View {
-        FonctionPage(title: "Rejouer ma journée", hero: {
+        FactsReader { (facts: AppFacts) in page(facts) }
+    }
+
+    private func page(_ facts: AppFacts) -> some View {
+        let lines: [Line] = story(facts)
+        return FonctionPage(title: "Rejouer ma journée", hero: {
             ReponseHero(label: DonneesText.capitalized(Formatting.dayTitle(day, calendar: calendar)), value: Formatting.clock(hour: cursor))
-            ribbon
-            controls
+            ribbon(facts)
+            controls(lines)
         }, content: {
             PLTCard {
                 DatePicker("Jour", selection: $day, in: ...Date(), displayedComponents: .date)
                     .frame(minHeight: 44)
             }
-            timeline
+            timeline(lines)
         })
         .task(id: playing) { await play() }
         .onAppear {
             if hasOpened { return }
             hasOpened = true
-            day = opened ?? ReplayRules.openingDay(sessions: sessions.map { (start: $0.startDate, end: $0.endDate) }, now: Date(), calendar: calendar)
+            day = opened ?? ReplayRules.openingDay(sessions: facts.sessions.map { (start: $0.start, end: $0.end) }, now: Date(), calendar: calendar)
             cursor = lastHour
         }
         // Le sélecteur réécrit l'heure du même jour : la lecture ne s'arrête que si la date change.
@@ -55,16 +59,16 @@ struct BLReplayView: View {
         return calendar.isDateInToday(day) ? hour(Date()) : 24
     }
 
-    private var ribbon: some View {
-        let inputs: [DayTimelineInput] = sessions.map { (s: WorkSession) -> DayTimelineInput in
-            return DayTimelineInput(start: s.startDate, end: s.endDate, activity: s.activity, isDoubt: !s.isConfirmed)
+    private func ribbon(_ facts: AppFacts) -> some View {
+        let inputs: [DayTimelineInput] = facts.sessions(in: FactPeriods.day(day, calendar: calendar), now: Date()).map { (s: SessionFact) -> DayTimelineInput in
+            return DayTimelineInput(start: s.start, end: s.end, activity: s.activity, isDoubt: !s.isConfirmed)
         }
         let segments: [DaySegment] = DayTimeline.segments(day: day, inputs: inputs, now: Date(), calendar: calendar)
         return HourRibbon(segments: segments, range: HourRange(from: 0, to: 24), nowHour: cursor,
                           summary: DayTimeline.summary(segments: segments))
     }
 
-    private var controls: some View {
+    private func controls(_ lines: [Line]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Slider(value: $cursor, in: 0...24)
                 .pltKeepsSwipe()
@@ -76,7 +80,7 @@ struct BLReplayView: View {
                     playing.toggle()
                 }
                 .buttonStyle(.pltSecondary)
-                Button("Suivant") { stepForward() }
+                Button("Suivant") { stepForward(lines) }
                     .buttonStyle(.pltSecondary)
                     .accessibilityLabel("Événement suivant")
             }
@@ -98,11 +102,11 @@ struct BLReplayView: View {
         return Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
     }
 
-    private func stepForward() {
+    private func stepForward(_ lines: [Line]) {
         cursor = ReplayRules.next(after: cursor, events: lines.map { hour($0.date) }, lastHour: lastHour)
     }
 
-    private var lines: [Line] {
+    private func story(_ facts: AppFacts) -> [Line] {
         var result: [Line] = []
         let today: [DetectionEvent] = events.filter { calendar.isDate($0.date, inSameDayAs: day) }
         var told: Set<UUID> = []
@@ -115,16 +119,16 @@ struct BLReplayView: View {
             }
             return margin.map { ", à \(Int($0)) m près" } ?? ""
         }
-        for s in sessions {
-            let name: String = s.place?.name ?? s.activity.title
+        for s in facts.sessions(in: FactPeriods.day(day, calendar: calendar), now: Date()) {
+            let name: String = s.placeName ?? s.activity.title
             let source: String = s.source == .manual ? "Saisie à la main" : "Détection"
-            if calendar.isDate(s.startDate, inSameDayAs: day) {
+            if calendar.isDate(s.start, inSameDayAs: day) {
                 let kept: String = s.chosenStart.map { ", retenu \(Formatting.clock($0, calendar: calendar))" } ?? ""
-                result.append(Line(id: "a-\(s.uid.uuidString)", date: s.startDate, text: "Début : \(name)", detail: source + absorb([.arrivalConfirmed, .sessionStarted], at: s.startDate) + kept, session: s))
+                result.append(Line(id: "a-\(s.id.uuidString)", date: s.start, text: "Début : \(name)", detail: source + absorb([.arrivalConfirmed, .sessionStarted], at: s.start) + kept, sessionID: s.id))
             }
-            if let end = s.endDate, calendar.isDate(end, inSameDayAs: day) {
+            if let end = s.end, calendar.isDate(end, inSameDayAs: day) {
                 let kept: String = s.chosenEnd.map { ", retenu \(Formatting.clock($0, calendar: calendar))" } ?? ""
-                result.append(Line(id: "d-\(s.uid.uuidString)", date: end, text: "Fin : \(name)", detail: source + absorb([.departureConfirmed, .sessionStopped], at: end) + kept, session: s))
+                result.append(Line(id: "d-\(s.id.uuidString)", date: end, text: "Fin : \(name)", detail: source + absorb([.departureConfirmed, .sessionStopped], at: end) + kept, sessionID: s.id))
             }
         }
         // L'autorisation déjà bonne et la liste des lieux surveillés ne racontent rien de la journée.
@@ -132,7 +136,7 @@ struct BLReplayView: View {
             let margin: String = e.accuracyMeters.map { "à \(Int($0)) m près" } ?? ""
             let joined: String = [e.detail, margin].filter { !$0.isEmpty }.joined(separator: ", ")
             let kind: DetectionEventKind = DetectionEventKind(rawValue: e.kindRaw) ?? .monitoringFailed
-            result.append(Line(id: e.uid.uuidString, date: e.date, text: title(kind, place: e.placeName), detail: joined, session: nil))
+            result.append(Line(id: e.uid.uuidString, date: e.date, text: title(kind, place: e.placeName), detail: joined, sessionID: nil))
         }
         return result.sorted { $0.date < $1.date }
     }
@@ -158,8 +162,7 @@ struct BLReplayView: View {
     }
 
     @ViewBuilder
-    private var timeline: some View {
-        let all: [Line] = lines
+    private func timeline(_ all: [Line]) -> some View {
         let shown: [Line] = all.filter { hour($0.date) <= cursor + 0.001 }
         if all.isEmpty {
             CTEmpty(symbol: "clock", title: "Rien d'enregistré ce jour-là")
@@ -175,9 +178,9 @@ struct BLReplayView: View {
 
     @ViewBuilder
     private func entry(_ line: Line, isLast: Bool) -> some View {
-        if let session = line.session {
+        if let id = line.sessionID {
             NavigationLink {
-                SessionDetailView(session: session)
+                SessionByID(id: id)
             } label: {
                 row(line, isLast: isLast)
             }
@@ -189,6 +192,6 @@ struct BLReplayView: View {
 
     private func row(_ line: Line, isLast: Bool) -> some View {
         PLTRow(title: line.text, subtitle: line.detail.isEmpty ? nil : line.detail,
-               value: Formatting.clock(line.date, calendar: calendar), showsChevron: line.session != nil, showsSeparator: !isLast)
+               value: Formatting.clock(line.date, calendar: calendar), showsChevron: line.sessionID != nil, showsSeparator: !isLast)
     }
 }

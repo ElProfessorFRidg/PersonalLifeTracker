@@ -27,7 +27,8 @@ private struct PlanningDayScreen: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
-    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
+    /// Celles du jour, et celle qui tourne encore.
+    @Query private var sessions: [WorkSession]
 
     let facts: AppFacts
     let data: PlanningWeekData
@@ -35,6 +36,17 @@ private struct PlanningDayScreen: View {
     let refresh: () -> Void
 
     @State private var route: PlanningRoute = PlanningRoute()
+
+    init(facts: AppFacts, data: PlanningWeekData, day: Binding<Date>, refresh: @escaping () -> Void) {
+        self.facts = facts
+        self.data = data
+        self.refresh = refresh
+        _day = day
+        let bounds: DateInterval = FactPeriods.day(day.wrappedValue, calendar: PlanningSupport.calendar)
+        let to: Date = bounds.end
+        let from: Date = bounds.start.addingTimeInterval(-3 * 86_400)
+        _sessions = Query(filter: #Predicate<WorkSession> { $0.startDate < to && ($0.startDate > from || $0.endDate == nil) }, sort: \WorkSession.startDate)
+    }
 
     private var calendar: Calendar { return PlanningSupport.calendar }
 

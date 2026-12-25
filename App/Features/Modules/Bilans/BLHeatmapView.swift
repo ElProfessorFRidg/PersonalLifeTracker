@@ -3,7 +3,6 @@ import SwiftData
 
 struct BLHeatmapView: View {
     @Environment(\.palette) private var palette
-    @Query private var allSessions: [WorkSession]
     @State private var range: Int = 0
     @State private var mode: Int = 0
     @State private var selected: Date? = nil
@@ -213,20 +212,15 @@ struct BLHeatmapView: View {
     }
 
     /// Chaque ligne du jour ouvre sa session.
-    @ViewBuilder
     private func sessionLink(_ s: SessionFact, facts: AppFacts) -> some View {
         let minutes: Int = s.countedMinutes(base: facts.base, now: Date(), calendar: Calendar.current)
         let line: String = "\(s.activity.title) \(Formatting.clock(s.start, calendar: Calendar.current)), \(Formatting.duration(minutes: minutes))"
-        if let session = allSessions.first(where: { $0.uid == s.id }) {
-            NavigationLink {
-                SessionDetailView(session: session)
-            } label: {
-                PLTRow(title: line, showsChevron: true, showsSeparator: false)
-            }
-            .buttonStyle(.pltRow)
-        } else {
-            Text(line)
+        return NavigationLink {
+            SessionByID(id: s.id)
+        } label: {
+            PLTRow(title: line, showsChevron: true, showsSeparator: false)
         }
+        .buttonStyle(.pltRow)
     }
 
     private func detail(_ day: Date, facts: AppFacts) -> some View {

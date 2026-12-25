@@ -79,12 +79,9 @@ struct PaiePage<Top: View>: View {
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
-    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
+    @Environment(\.modelContext) private var context
     @Query(sort: \Contract.startDate, order: .reverse) private var contracts: [Contract]
     @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
-    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
-    /// Lus par `PaieMois` : la requête fait suivre l'écran quand un congé change.
-    @Query private var leaves: [LeaveEntry]
 
     @AppStorage(PayPreferences.Key.netRatio) private var netRatioStored: Double = PayPreferences.defaultNetRatio
     @AppStorage(PayPreferences.Key.hideAmounts) private var hideAmounts: Bool = false
@@ -130,7 +127,8 @@ struct PaiePage<Top: View>: View {
     }
 
     private func compute(_ contract: Contract) -> PaieMois {
-        return PaieMois.compute(contract: contract, sessions: sessions, payRates: payRates, shifts: shifts, monthStart: monthStart,
+        let near = PaieMois.near(monthStart, context: context, calendar: calendar)
+        return PaieMois.compute(contract: contract, sessions: near.sessions, payRates: payRates, shifts: near.shifts, monthStart: monthStart,
                                 base: settings.calculationBase, netRatio: netRatioStored, basis: basis, now: Date(), calendar: calendar)
     }
 
@@ -190,7 +188,8 @@ struct PaiePage<Top: View>: View {
     @ViewBuilder
     private var page: some View {
         if modules.isActive("pay"), let contract = selectedContract, hasRate(contract) {
-            estimate(compute(contract))
+            // Une session, un créneau ou un congé qui change refait le mois.
+            FactsReader { (_: AppFacts) in estimate(compute(contract)) }
         } else {
             PLTHeroScreen(title: "Paie", isRoot: isRoot, tone: tone, hero: { top }, content: { missing })
         }
@@ -319,7 +318,7 @@ struct PaiePage<Top: View>: View {
     }
 
     private func openReview() {
-        reviewWeek = PaieData.firstToReview(sessions, monthStart: monthStart, calendar: calendar) ?? monthStart
+        reviewWeek = PaieData.firstToReview(PaieMois.near(monthStart, context: context, calendar: calendar).sessions, monthStart: monthStart, calendar: calendar) ?? monthStart
     }
 
     /// Le taux manquant part du début du contrat, ou de la première session si elle est d'avant.
@@ -330,7 +329,8 @@ struct PaiePage<Top: View>: View {
 
     private func firstUnratedDay(_ contract: Contract) -> Date {
         let entries: [PayRateEntry] = PaieData.rateEntries(contract: contract, payRates: payRates)
-        let inputs: [PaySessionInput] = PaieData.inputs(sessions: sessions, contract: contract)
+        let all: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(sortBy: [SortDescriptor(\.startDate)]))) ?? []
+        let inputs: [PaySessionInput] = PaieData.inputs(sessions: all, contract: contract)
         let first: PaySessionInput? = inputs.first(where: { (s: PaySessionInput) -> Bool in
             s.isConfirmed && PayCalculator.rate(on: s.start, rates: entries, calendar: calendar) == nil
         })

@@ -80,7 +80,8 @@ struct SetupReader<Content: View>: View {
     @Query private var contracts: [Contract]
     @Query private var payRates: [PayRate]
     @Query private var shifts: [PlannedShift]
-    @Query private var sessions: [WorkSession]
+    /// Savoir qu'il y en a une suffit.
+    @Query(FetchDescriptor<WorkSession>.latest(1)) private var sessions: [WorkSession]
 
     @State private var capabilities: CapabilityService = CapabilityService()
     @State private var permissions: PermissionRequester = PermissionRequester()

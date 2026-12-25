@@ -383,7 +383,6 @@ private struct OutilsSearchResults: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
-    @Query private var sessions: [WorkSession]
     @Query private var places: [Place]
     let query: String
     let facts: AppFacts
@@ -594,9 +593,7 @@ private struct OutilsSearchResults: View {
     private func destination(_ item: BLSearchItem) -> some View {
         switch item.kind {
         case .session(let id):
-            if let session = sessions.first(where: { $0.uid == id }) {
-                SessionDetailView(session: session)
-            }
+            SessionByID(id: id)
         case .place(let id):
             if let place = places.first(where: { $0.uid == id }) {
                 LieuDetailView(place: place)

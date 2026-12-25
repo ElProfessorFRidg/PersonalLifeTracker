@@ -2,6 +2,11 @@ import SwiftUI
 import SwiftData
 import UserNotifications
 
+private struct ExportFile: Identifiable {
+    let url: URL
+    var id: String { return url.path }
+}
+
 /// Réglages (section 49). Poussé depuis Accueil. Prototype : design/prototype/src/screens/90_reglages.html.
 struct ReglagesView: View {
     @Environment(GeofenceService.self) private var geofence
@@ -12,7 +17,7 @@ struct ReglagesView: View {
     @Environment(\.modelContext) private var context
 
     @Query private var places: [Place]
-    @Query private var sessions: [WorkSession]
+    @State private var sessionCount: Int = 0
 
     @AppStorage(PlannedConfirmation.enabledKey) private var confirmsPlanned: Bool = true
     @AppStorage(ShortExitSetting.key) private var breakMinutes: Int = ShortExitSetting.defaultMinutes
@@ -23,7 +28,7 @@ struct ReglagesView: View {
     @State private var showBaseInfo: Bool = false
     @State private var showDeleteAll: Bool = false
     @State private var showResetConfirm: Bool = false
-    @State private var exportURL: URL? = nil
+    @State private var export: ExportFile? = nil
     @State private var dataError: String? = nil
 
     var body: some View {
@@ -43,19 +48,20 @@ struct ReglagesView: View {
         })
         .onAppear {
             capabilities.refresh()
-            prepareExport()
+            countSessions()
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active { capabilities.refresh() }
         }
-        .onChange(of: places.count) { _, _ in prepareExport() }
-        .onChange(of: sessions.count) { _, _ in prepareExport() }
+        .sheet(item: $export) { (file: ExportFile) in
+            PLTShareSheet(url: file.url).presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: $showBaseInfo) {
             BaseCalculSheet()
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showDeleteAll) {
-            SuppressionTotaleSheet(placeCount: places.count, sessionCount: sessions.count) {
+            SuppressionTotaleSheet(placeCount: places.count, sessionCount: sessionCount) {
                 deleteEverything()
             }
             .presentationDetents([.medium, .large])
@@ -306,19 +312,10 @@ struct ReglagesView: View {
                 PLTBanner(kind: .error, title: "Ça n'a pas marché", message: message)
             }
             PLTListGroup {
-                if let url = exportURL {
-                    ShareLink(item: url) {
-                        PLTRow(symbol: "square.and.arrow.up",
-                               title: "Exporter en JSON",
-                               subtitle: exportSummary)
-                    }
-                    .buttonStyle(.pltRow)
-                } else {
-                    PLTRow(symbol: "square.and.arrow.up",
-                           tone: .neutral,
-                           title: "Exporter en JSON",
-                           subtitle: "Le fichier n'est pas prêt")
-                }
+                PLTRow(symbol: "square.and.arrow.up",
+                       title: "Exporter en JSON",
+                       subtitle: exportSummary,
+                       action: { shareExport() })
                 NavigationLink {
                     FolderBackupView()
                 } label: {
@@ -345,16 +342,21 @@ struct ReglagesView: View {
 
     private var exportSummary: String {
         let lieux: String = DonneesText.plural(places.count, "lieu", "lieux")
-        let saved: String = DonneesText.plural(sessions.count, "session", "sessions")
+        let saved: String = DonneesText.plural(sessionCount, "session", "sessions")
         return "\(lieux), \(saved)"
     }
 
-    private func prepareExport() {
-        let document: ExportDocument = DataExport.document(places: places, sessions: sessions)
+    private func countSessions() {
+        sessionCount = (try? context.fetchCount(FetchDescriptor<WorkSession>())) ?? 0
+    }
+
+    /// Le fichier s'écrit quand tu le demandes : ouvrir Réglages ne relit pas l'historique.
+    private func shareExport() {
         do {
-            exportURL = try DataExport.writeTemporaryFile(document)
+            let sessions: [WorkSession] = try context.fetch(FetchDescriptor<WorkSession>())
+            export = ExportFile(url: try DataExport.writeTemporaryFile(DataExport.document(places: places, sessions: sessions)))
+            dataError = nil
         } catch {
-            exportURL = nil
             dataError = "Je n'ai pas réussi à préparer l'export."
         }
     }
@@ -369,7 +371,7 @@ struct ReglagesView: View {
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
             geofence.discovery.clearHistory()
             dataError = nil
-            prepareExport()
+            countSessions()
         } catch {
             dataError = "La suppression a échoué. Tes données sont restées comme avant."
         }
