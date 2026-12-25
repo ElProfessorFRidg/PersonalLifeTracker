@@ -27,6 +27,11 @@ struct EchSwapView: View {
             if planning != nil { planningCard }
             if let result = result { ToolNote(result) }
             list
+            if swaps.isEmpty {
+                FactsReader { facts in
+                    PLTStarterList(title: "Échanger un créneau", items: Starters.swaps(facts: facts, now: Date(), calendar: Calendar.current)) { start(with: $0) }
+                }
+            }
         } bar: {
             DOAddButton(title: "Noter un échange") { isAdding = true }
         }
@@ -122,6 +127,13 @@ struct EchSwapView: View {
                 persist()
             }
         })
+    }
+
+    private func start(with item: Starter) {
+        date = item.start
+        length = min(960, max(30, Int(item.end.timeIntervalSince(item.start)) / 60))
+        direction = .gave
+        isAdding = true
     }
 
     private func add() {

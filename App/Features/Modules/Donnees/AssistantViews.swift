@@ -100,7 +100,9 @@ struct AskView: View {
     }
 
     private func suggestions(_ facts: AppFacts) -> some View {
-        DOSuggestions(items: AskRules.suggestions) { ask($0, facts: facts) }
+        let items: [String] = AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current)
+        let asked: Set<String> = Set(exchanges.map { $0.question })
+        return DOSuggestions(items: items.filter { !asked.contains($0) }) { ask($0, facts: facts) }
     }
 
     private func ask(_ text: String, facts: AppFacts) {

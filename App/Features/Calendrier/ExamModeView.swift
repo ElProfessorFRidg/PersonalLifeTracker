@@ -170,8 +170,9 @@ struct ExamPeriodSheet: View {
     var body: some View {
         PlanningFormSheet(title: "Période d'examens", isEnabled: isValid, action: { save() }) {
             PLTCard {
-                PLTTextField("Nom (révisions, bac blanc, bac)", text: $title)
+                PLTTextField("Nom", text: $title)
                     .textFieldStyle(.plt)
+                PLTHints(text: $title, known: [], common: ["Révisions", "Bac blanc", "Bac", "Partiels"])
                 DatePicker("Premier jour", selection: $startDay, displayedComponents: [.date])
                     .frame(minHeight: 44)
                 DatePicker("Dernier jour", selection: $endDay, in: startDay..., displayedComponents: [.date])
@@ -233,6 +234,8 @@ struct ExamPeriodSheet: View {
         PLTCard {
             PLTTextField("Nom de l'épreuve", text: $newTitle)
                 .textFieldStyle(.plt)
+            PLTHints(text: $newTitle, known: SchoolTimetableStore.shared.timetable.courses.map { $0.subject }
+                .filter { (s: String) -> Bool in !exams.contains { FieldHints.isSame($0.title, s) } })
             DatePicker("Date et heure", selection: $newStart, displayedComponents: [.date, .hourAndMinute])
                 .frame(minHeight: 44)
             Button("Ajouter l'épreuve") { addExam() }

@@ -10,6 +10,8 @@ struct EmployeurEditView: View {
 
     let employer: Employer?
 
+    @Query(sort: \Place.name) private var places: [Place]
+    @Query private var employers: [Employer]
     @State private var name: String
     @State private var colorKey: String
     @State private var saveFailed: Bool = false
@@ -62,6 +64,11 @@ struct EmployeurEditView: View {
         }
     }
 
+    /// Les lieux de taf qui n'ont pas encore leur employeur.
+    private var freePlaces: [String] {
+        return places.filter { $0.type == .taf }.map { $0.name }.filter { (n: String) -> Bool in !employers.contains { FieldHints.isSame($0.name, n) } }
+    }
+
     private var nameSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Nom de l'employeur")
@@ -69,6 +76,7 @@ struct EmployeurEditView: View {
                 .textInputAutocapitalization(.sentences)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Nom de l'employeur")
+            if employer == nil { PLTHints(text: $name, known: freePlaces) }
         }
     }
 

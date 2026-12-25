@@ -18,7 +18,7 @@ struct BLSelfCompareView: View {
             ReponseHero(label: "Taf, tes 4 dernières semaines", value: work.map { percentText($0) } ?? "Pas assez de semaines",
                         note: work.map { "\(Formatting.duration(minutes: $0.current)) par semaine, contre \(Formatting.duration(minutes: $0.average)) avant" })
         }, content: {
-            workDetail(work)
+            workDetail(work, facts)
             card(comparison(facts, .education))
         })
     }
@@ -29,7 +29,7 @@ struct BLSelfCompareView: View {
 
     /// L'écart et les heures sont déjà en grand au-dessus : ici, seulement le jour qui l'explique.
     @ViewBuilder
-    private func workDetail(_ comparison: BLComparison?) -> some View {
+    private func workDetail(_ comparison: BLComparison?, _ facts: AppFacts) -> some View {
         if let c = comparison {
             PLTListGroup {
                 if abs(c.percent) >= 10 {
@@ -38,7 +38,12 @@ struct BLSelfCompareView: View {
                 PLTRow(symbol: "clock.arrow.circlepath", title: "Moyenne sur", value: DonneesText.plural(c.periods, "semaine", "semaines"), showsSeparator: false)
             }
         } else {
-            CTNote(text: "Il faut au moins 6 semaines notées.")
+            // Une semaine encore vide au milieu peut retarder la comparaison : la barre ne se dit jamais pleine.
+            let noted: Int = min(BilansStats.needed - 1, BilansStats.notedWeeks(facts: facts, activity: .work, now: Date(), calendar: Calendar.current))
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                PLTSegmentBar(done: noted, total: BilansStats.needed)
+                CTNote(text: "\(noted) sur \(BilansStats.needed) semaines de taf")
+            }
         }
     }
 

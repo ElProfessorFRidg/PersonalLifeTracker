@@ -75,7 +75,9 @@ struct EchReplacementView: View {
             PLTTextField("Pour qui (facultatif)", text: $forWhom).textFieldStyle(.plt)
             EchNamePills(name: $forWhom)
             PLTTextField("Demandé par (facultatif)", text: $askedBy).textFieldStyle(.plt)
+            PLTHints(text: $askedBy, known: items.reversed().map { $0.askedBy } + CTContactsView.store.load(defaultValue: []).map { $0.name })
             PLTTextField("Motif (facultatif)", text: $reason).textFieldStyle(.plt)
+            PLTHints(text: $reason, known: items.reversed().map { $0.reason }, common: ["Malade", "Imprévu", "Congé"])
             Button("Ajouter le remplacement") {
                 add(EchReplacement(date: date, minutes: length, forWhom: forWhom, askedBy: askedBy, reason: reason))
                 forWhom = ""

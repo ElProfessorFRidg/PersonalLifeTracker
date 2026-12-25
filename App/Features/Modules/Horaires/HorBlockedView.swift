@@ -38,6 +38,14 @@ struct HorBlockedView: View {
                 conflictList(facts)
             }
             saved
+            if current.isEmpty {
+                PLTStarterList(title: "Bientôt", items: Starters.blocks(now: Date(), calendar: Calendar.current)) { (item: Starter) in
+                    startNew()
+                    startDay = item.start
+                    endDay = item.end
+                    reason = item.id == "weekend" ? "" : item.title
+                }
+            }
         } bar: {
             DOAddButton(title: "Bloquer une période") { startNew() }
         }
@@ -139,6 +147,7 @@ struct HorBlockedView: View {
             Toggle("Impossible pour moi", isOn: $isHard)
             PLTTextField("Motif (facultatif)", text: $reason)
                 .textFieldStyle(.plt)
+            PLTHints(text: $reason, known: blocks.reversed().map { $0.reason }, common: ["Cours", "Rendez-vous", "Sport", "Famille"])
         }
     }
 

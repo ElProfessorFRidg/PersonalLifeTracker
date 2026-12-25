@@ -1,0 +1,45 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class AskMomentTests: XCTestCase {
+    private var cal: Calendar {
+        var c: Calendar = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
+        return c
+    }
+
+    private func list(_ day: Int, _ hour: Int, working: Bool = false) -> [String] {
+        return AskMoment.suggestions(isWorking: working, now: makeDate(cal, 2026, 11, day, hour, 0), calendar: cal)
+    }
+
+    func testTheQuestionOfTheMomentComesFirst() {
+        XCTAssertEqual(list(17, 15, working: true).first, "Je finis à quelle heure ?")
+        XCTAssertEqual(list(17, 21).first, "J'ai quoi demain ?")
+        XCTAssertEqual(list(30, 11).first, "C'est quand la paie ?")
+        XCTAssertEqual(list(19, 11).first, "Je suis libre samedi ?")
+        XCTAssertEqual(list(17, 11).first, "Combien j'ai bossé cette semaine ?")
+    }
+
+    func testOnlyKnownQuestionsOnceEach() {
+        for day in 1...30 {
+            for hour in [2, 11, 21] {
+                for working in [true, false] {
+                    let all: [String] = list(day, hour, working: working)
+                    XCTAssertEqual(all.count, 6)
+                    XCTAssertEqual(Set(all).count, 6)
+                    XCTAssertTrue(all.allSatisfy { AskRules.suggestions.contains($0) })
+                    XCTAssertEqual(all.contains("Je finis à quelle heure ?"), working)
+                }
+            }
+        }
+    }
+
+    func testSecretWordsAnswerOnlyToTheWholeWord() {
+        XCTAssertEqual(SecretWords.reply(to: " Merci ! ")?.text, "Avec plaisir.")
+        XCTAssertEqual(SecretWords.reply(to: "café")?.symbol, "cup.and.saucer.fill")
+        XCTAssertEqual(SecretWords.reply(to: "Pluie")?.isRain, true)
+        XCTAssertNil(SecretWords.reply(to: "cafétéria"))
+        XCTAssertNil(SecretWords.reply(to: "paie"))
+        XCTAssertNil(SecretWords.reply(to: ""))
+    }
+}

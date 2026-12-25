@@ -36,7 +36,11 @@ struct NotesView: View {
             }
 
             if all.isEmpty {
-                EmptyView()
+                FactsReader { facts in
+                    PLTStarterList(title: "Tes dernières journées", items: Starters.notes(facts: facts, now: Date(), calendar: calendar)) { (item: Starter) in
+                        target = NoteEditTarget(id: UUID(), noteID: nil, day: item.start, sessionUID: item.sourceID)
+                    }
+                }
             } else if groups.isEmpty {
                 DOMention(text: "Aucune note ne contient « \(query) ».")
             } else {

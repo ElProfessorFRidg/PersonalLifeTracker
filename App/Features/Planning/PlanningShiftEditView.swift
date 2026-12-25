@@ -247,6 +247,7 @@ struct PlanningShiftEditView: View {
             PLTTextField("Note, facultatif", text: $note)
                 .textFieldStyle(.plt)
                 .submitLabel(.done)
+            PLTHints(text: $note, known: allShifts.reversed().filter { $0.uid != shiftID }.map { $0.note })
         }
     }
 

@@ -22,7 +22,7 @@ struct CTExperienceView: View {
         }, content: {
             measured(facts)
             manual
-            form
+            form(facts)
             exportAll(facts)
         })
         .scrollDismissesKeyboard(.interactively)
@@ -113,10 +113,11 @@ struct CTExperienceView: View {
         })
     }
 
-    private var form: some View {
+    private func form(_ facts: AppFacts) -> some View {
         CTAddForm(isEditing ? "Modifier l'expérience" : "Ajouter une expérience", isOpen: formOpen) {
             PLTTextField("Poste (stage, job d'été...)", text: $draft.role).textFieldStyle(.plt)
             PLTTextField("Structure", text: $draft.organisation).textFieldStyle(.plt)
+            PLTHints(text: $draft.organisation, known: past.reversed().map { $0.organisation } + facts.employers.map { $0.name })
             PLTTextField("Période", text: $draft.period).textFieldStyle(.plt)
             PLTTextField("Missions", text: $draft.missions, axis: .vertical).textFieldStyle(.plt)
             Button(isEditing ? "Enregistrer" : "Ajouter") {

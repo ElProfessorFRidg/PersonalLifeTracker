@@ -13,6 +13,7 @@ struct ArgentSavingsView: View {
 private struct ArgentSavingsBody: View {
     @Environment(AppSettings.self) private var settings
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    private static let ideas: [String] = ["Vacances", "Permis", "Téléphone", "Ordinateur"]
     let ctx: ArgentContext
     @State private var data: ArgentSavingsData = ArgentSavingsData.load()
     @State private var name: String = ""
@@ -46,6 +47,12 @@ private struct ArgentSavingsBody: View {
                 card(goal)
             }
             addCard
+            if data.goals.isEmpty && !isAdding {
+                DOSuggestions(items: ArgentSavingsBody.ideas) { (idea: String) in
+                    name = idea
+                    isAdding = true
+                }
+            }
         })
         .confirmationDialog("Supprimer cet objectif ?",
                             isPresented: Binding<Bool>(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
@@ -113,6 +120,7 @@ private struct ArgentSavingsBody: View {
     private var addCard: some View {
         CTAddForm(editing == nil ? "Nouvel objectif" : "Modifier l'objectif", isOpen: $isAdding) {
             ArgentField(label: "Nom", text: $name, keyboard: .default)
+            if editing == nil { PLTHints(text: $name, known: [], common: ArgentSavingsBody.ideas) }
             ArgentField(label: "Montant visé", text: $targetText)
             ArgentField(label: "Mis de côté par mois", text: $monthlyText)
             Toggle("J'ai une date cible", isOn: $hasDate).frame(minHeight: 44)
@@ -201,6 +209,12 @@ private struct ArgentExpensesBody: View {
                         note: list.isEmpty ? nil : netNote(own))
         }, content: {
             addCard
+            if data.expenses.isEmpty && !isAdding {
+                DOSuggestions(items: Array(data.categories.prefix(6))) { (item: String) in
+                    category = item
+                    isAdding = true
+                }
+            }
             categories(list)
             if !data.expenses.isEmpty { entries }
             export
@@ -223,6 +237,10 @@ private struct ArgentExpensesBody: View {
                 }
             }
             newCategoryField
+            if editing == nil {
+                PLTHints(text: $amountText, known: data.expenses.reversed().filter { $0.category == category }.map { ArgentParse.text(cents: $0.cents) },
+                         title: { "\($0) €" })
+            }
             DatePicker("Date", selection: $date, displayedComponents: .date).frame(minHeight: 44)
             Toggle("Remboursable", isOn: $reimbursable).frame(minHeight: 44)
             Button("Enregistrer") { create() }

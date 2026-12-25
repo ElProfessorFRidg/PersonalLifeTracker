@@ -23,6 +23,12 @@ struct CTContactsView: View {
             }
             FactsReader { facts in
                 form(facts)
+                if contacts.isEmpty && !isAdding {
+                    DOSuggestions(items: strangers.isEmpty ? Array(roles.prefix(3)) : Array(strangers.prefix(4))) { (item: String) in
+                        formOpen(facts).wrappedValue = true
+                        if roles.contains(item) { role = item } else { name = item; role = "Collègue" }
+                    }
+                }
             }
             if !contacts.isEmpty {
                 lateCard
@@ -95,9 +101,16 @@ struct CTContactsView: View {
         return ContratDocs.lateMessage(arrival: arrival, calendar: Calendar.current)
     }
 
+    /// Collègues déjà notés ailleurs dans l'app, sans contact pour l'instant.
+    private var strangers: [String] {
+        let names: [String] = EchStores.swaps.load(defaultValue: []).reversed().map { $0.person } + EchStores.team.load(defaultValue: []).map { $0.name }
+        return names.filter { (n: String) -> Bool in !contacts.contains { FieldHints.isSame($0.name, n) } }
+    }
+
     private func form(_ facts: AppFacts) -> some View {
         CTAddForm(editedID == nil ? "Ajouter un contact" : "Modifier le contact", isOpen: formOpen(facts)) {
             PLTTextField("Nom", text: $name).textFieldStyle(.plt)
+            if editedID == nil { PLTHints(text: $name, known: strangers) }
             PLTTextField("Téléphone", text: $phone).textFieldStyle(.plt).keyboardType(.phonePad)
             PLTPickerRow("Rôle", selection: $role) {
                 ForEach(roles, id: \.self) { Text($0).tag($0) }

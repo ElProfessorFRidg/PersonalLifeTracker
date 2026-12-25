@@ -77,6 +77,7 @@ struct NoteEditSheet: View {
                         .textInputAutocapitalization(.never)
                         .textFieldStyle(.plt)
                         .accessibilityLabel("Tags de la note")
+                    PLTTagHints(text: $tagsText, known: store.notes.sorted { $0.day > $1.day }.flatMap { $0.tags })
                     Picker("Humeur", selection: $mood) {
                         Text("Sans").tag("")
                         ForEach(DayNotesRules.moods, id: \.self) { (m: String) in

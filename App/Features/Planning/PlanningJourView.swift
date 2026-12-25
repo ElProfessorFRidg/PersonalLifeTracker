@@ -102,7 +102,7 @@ private struct PlanningDayScreen: View {
         let today: Date = calendar.startOfDay(for: data.now)
         let left: Int = day == today ? data.plannedMinutes(on: day, from: data.now) : 0
         if done == 0 && planned == 0 {
-            PLTHeroFigure("Rien de prévu")
+            PLTHeroFigure(day < today ? "Rien de noté" : "Rien de prévu")
         } else if done == 0 && day >= today {
             PLTHeroFigure(Formatting.duration(minutes: planned), suffix: "prévu")
         } else if planned == 0 {

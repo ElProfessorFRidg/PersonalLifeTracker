@@ -190,6 +190,16 @@ enum BilansStats {
     static let recentWeeks: Int = 4
     static let earlierWeeks: Int = 12
 
+    /// Semaines finies avec des heures notées, parmi celles que la comparaison regarde. `needed` : le minimum pour comparer.
+    static let needed: Int = 6
+
+    static func notedWeeks(facts: AppFacts, activity: ActivityType, now: Date, calendar: Calendar) -> Int {
+        return (1...recentWeeks + earlierWeeks).filter { (back: Int) -> Bool in
+            let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: -back)
+            return facts.sessions.contains { $0.activity == activity && $0.isConfirmed && $0.start >= week.start && $0.start < week.end }
+        }.count
+    }
+
     /// Tes 4 dernières semaines finies face aux 12 d'avant, en moyenne par semaine. Que des semaines entières : avec un taf sur deux ou
     /// trois jours, « du 1er au 23 » n'a pas le même nombre de samedis d'un mois à l'autre. Semaines vides et congés à part.
     static func weekComparison(facts: AppFacts, activity: ActivityType, now: Date, calendar: Calendar) -> BLComparison? {

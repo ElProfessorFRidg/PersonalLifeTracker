@@ -119,12 +119,8 @@ struct EchNamePills: View {
     @State private var known: [String] = []
 
     var body: some View {
-        DOFlowLayout {
-            ForEach(known.prefix(8), id: \.self) { (item: String) in
-                DOPill(title: item, isOn: name == item) { name = item }
-            }
-        }
-        .onAppear { load() }
+        VStack(spacing: 0) { PLTHints(text: $name, known: known) }
+            .onAppear { load() }
     }
 
     private func load() {

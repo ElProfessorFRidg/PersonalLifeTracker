@@ -511,9 +511,10 @@ struct SchoolCourseSheet: View {
 
     private var courses: [SchoolCourse] { return SchoolTimetableStore.shared.timetable.courses }
 
-    /// Matières déjà saisies, les dernières d'abord.
-    private var subjects: [String] {
-        return Array(EchSwapRules.names([courses.reversed().map { $0.subject }]).prefix(8))
+    /// Salles déjà saisies, celles de la matière d'abord.
+    private var rooms: [String] {
+        let last: [SchoolCourse] = courses.reversed()
+        return (last.filter { FieldHints.isSame($0.subject, subject) } + last).compactMap { $0.room }
     }
 
     /// Changer le début garde la durée.
@@ -541,11 +542,12 @@ struct SchoolCourseSheet: View {
         ToolSheet(isNew ? "Nouveau cours" : "Modifier le cours", close: added == nil ? "Annuler" : "Terminé") {
             PLTTextField("Matière", text: $subject)
                 .textFieldStyle(.plt)
-            if isNew && subject.isEmpty && !subjects.isEmpty { subjectPills }
+            PLTHints(text: $subject, known: courses.reversed().map { $0.subject }, pick: { (name: String) in pick(name) })
             PLTTextField("Salle", text: $room)
                 .textFieldStyle(.plt)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
+            PLTHints(text: $room, known: rooms)
             fields
             if minutes(end) <= minutes(start) {
                 ToolNote("La fin doit être après le début.")
@@ -565,14 +567,6 @@ struct SchoolCourseSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onAppear { fillPlace() }
-    }
-
-    private var subjectPills: some View {
-        DOFlowLayout {
-            ForEach(subjects, id: \.self) { (name: String) in
-                DOPill(title: name, isOn: false) { pick(name) }
-            }
-        }
     }
 
     private var fields: some View {

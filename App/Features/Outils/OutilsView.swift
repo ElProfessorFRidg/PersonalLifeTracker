@@ -381,6 +381,8 @@ private struct OutilsSearchResults: View {
         let reply: AskAnswer? = answer
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
         let found: [BLSearchItem] = wantsData ? BilansSearch.search(query: query, items: items, limit: 20) : []
+        let secret: SecretWords.Reply? = SecretWords.reply(to: query)
+        if let secret = secret { secretCard(secret) }
         if let reply = reply {
             replyCard(reply)
         }
@@ -399,7 +401,7 @@ private struct OutilsSearchResults: View {
         if !found.isEmpty {
             data(found)
         }
-        if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil {
+        if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil && secret == nil {
             PLTCard { PLTEmptyState(symbol: "magnifyingglass", title: "Aucun résultat") }
         }
     }
@@ -409,6 +411,23 @@ private struct OutilsSearchResults: View {
         guard modules.isActive("ask_assistant"), AskContext.isQuestion(query) else { return nil }
         let reply: AskAnswer = AskSource.answer(query, facts: facts, settings: settings)
         return reply.understood ? reply : nil
+    }
+
+    private func secretCard(_ secret: SecretWords.Reply) -> some View {
+        PLTCard(raised: true) {
+            HStack(spacing: Theme.Spacing.m) {
+                Image(systemName: secret.symbol)
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(palette.accent)
+                    .accessibilityHidden(true)
+                Text(secret.text)
+                    .font(.system(.title3, design: .rounded).weight(.bold))
+                    .foregroundStyle(palette.textPrimary)
+                Spacer(minLength: 0)
+            }
+        }
+        .transition(.scale(scale: 0.9).combined(with: .opacity))
+        .onAppear { if secret.isRain { NotificationCenter.default.post(name: .pltRain, object: nil) } }
     }
 
     private func replyCard(_ reply: AskAnswer) -> some View {
