@@ -63,7 +63,7 @@ private struct PLTArcTicks: View, Animatable {
                 let ratio: Double = Double(index) / Double(count - 1)
                 let value: Double = ratio * scale
                 let isDone: Bool = done > 0 && value <= min(done, lit)
-                let isPlanned: Bool = !isDone && value <= min(done + planned, lit)
+                let isPlanned: Bool = !isDone && planned > 0 && value <= min(done + planned, lit)
                 let isOver: Bool = target.map { value > $0 } ?? false
                 let angle: Double = (-210 + ratio * 240) * .pi / 180
                 let outer: Double = 130
