@@ -14,6 +14,22 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertFalse(String(decoding: written, as: UTF8.self).contains("120000"))
     }
 
+    /// Écrit le lundi 16 : taf aujourd'hui, cours demain, épreuve le jeudi 19 et le samedi 21.
+    func testTheExamPathGetsShorterEveryNight() throws {
+        func at(_ day: Int) -> Date { return makeDate(cal, 2026, 11, day, 9, 0) }
+        let period: ExamPeriod = ExamPeriod(title: "Bac blanc", startDay: at(19), endDay: at(21),
+                                            exams: [19, 21].map { ExamEntry(title: "Maths", start: at($0)) })
+        XCTAssertNil(WidgetSnapshotBuilder.exam(nil, facts: facts(), school: EcoleSnapshot(), now: nov16(9, 0), calendar: cal))
+        let exam: WidgetSnapshot.Exam = try XCTUnwrap(WidgetSnapshotBuilder.exam(period, facts: facts(), school: EcoleSnapshot(), now: nov16(9, 0), calendar: cal))
+        XCTAssertEqual(exam.path, "wffefe")
+        XCTAssertEqual(WidgetSnapshot.Exam.left(exam.days(at: at(16), calendar: cal)), 3)
+        XCTAssertEqual(WidgetSnapshot.Exam.left(exam.days(at: at(19), calendar: cal)), 0)
+        XCTAssertEqual(WidgetSnapshot.Exam.left(exam.days(at: at(20), calendar: cal)), 1)
+        XCTAssertTrue(exam.days(at: at(22), calendar: cal).isEmpty)
+        // Le jour de l'écriture ne compte pas deux fois si l'horloge recule.
+        XCTAssertEqual(exam.days(at: at(14), calendar: cal).count, 6)
+    }
+
     private let cal: Calendar = TestCalendar.utc
     private let sessionID: UUID = UUID()
 

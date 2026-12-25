@@ -55,6 +55,8 @@ struct WidgetSnapshot: Codable, Equatable {
 
     /// Nil : pas d'objectif, fonction coupée, ou écrit par une version d'avant.
     var jar: Jar? = nil
+    /// Nil : pas d'examen, fonction coupée, ou écrit par une version d'avant.
+    var exam: Exam? = nil
 
     // MARK: Calculs à l'heure de l'affichage
 

@@ -171,7 +171,10 @@ final class LiveActivityService {
         let picks: [WidgetPickMoment] = moduleOn ? savedPicks() : []
         let jar: WidgetSnapshot.Jar? = ModuleStore.isActive("savings", in: defaults)
             ? WidgetSnapshotBuilder.jar(ArgentSavingsData.load().goals, symbol: AppSettings(defaults: defaults).currency.symbol) : nil
-        publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, picks: picks, jar: jar, now: now, calendar: calendar))
+        let exam: WidgetSnapshot.Exam? = ModuleStore.isActive("exam_mode", in: defaults)
+            ? WidgetSnapshotBuilder.exam(ExamModeStore().period(), facts: facts, school: EcoleSnapshotLoader.load(), now: now, calendar: calendar) : nil
+        publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, picks: picks, jar: jar, exam: exam,
+                                            now: now, calendar: calendar))
 
         let wanted: Bool = moduleOn && LiveActivitySettings.isEnabled(defaults)
         let running: SessionFact? = facts.running

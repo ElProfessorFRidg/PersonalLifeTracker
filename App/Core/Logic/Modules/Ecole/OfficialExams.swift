@@ -95,16 +95,6 @@ enum OfficialExams {
     }
 }
 
-/// Un jour du chemin jusqu'aux épreuves.
-enum ExamPathDay: Equatable {
-    /// Case vide pour caler le premier jour sur sa ligne (lundi en haut).
-    case none
-    case free
-    case holiday
-    case work
-    case exam
-}
-
 enum ExamPath {
     /// Au-delà, les cases seraient trop petites pour se lire.
     static let longest: Int = 34 * 7

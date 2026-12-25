@@ -39,7 +39,7 @@ enum News {
             NewsItem(id: "carcost", title: "Coût du trajet : la puissance de ta voiture suffit", symbol: "fuelpump.fill", moduleID: "travel_cost"),
             NewsItem(id: "jarwidget", title: "Ton bocal d'épargne sur l'écran d'accueil", symbol: "square.grid.2x2.fill", moduleID: "live_activity_widgets"),
             NewsItem(id: "price", title: "Le prix en heures : tape un prix, l'étiquette se retourne et ton planning le paie", demo: .tag, moduleID: "price_tag"),
-            NewsItem(id: "exams", title: "Bac, brevet, CAP : touche ton examen, les dates officielles se posent et chaque jour restant se voit", demo: .path, moduleID: "exam_mode"),
+            NewsItem(id: "exams", title: "Bac, brevet, CAP : touche ton examen, les dates officielles se posent et chaque jour restant se voit, même en widget", demo: .path, moduleID: "exam_mode"),
             NewsItem(id: "deck", title: "Avant de signer : trie les points de ton contrat, une carte à la fois", demo: .cards, moduleID: "contract_check"),
             NewsItem(id: "poster", title: "Envoie ta semaine en affiche : gare, frigo ou grille", demo: .poster),
             NewsItem(id: "ticket", title: "Taf fini ? Ton ticket s'imprime : heures, net, semaine et prochain créneau", demo: .ticket),

@@ -9,7 +9,7 @@ enum WidgetSnapshotBuilder {
     static let earlyArrival: TimeInterval = 90 * 60
 
     static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [], jar: WidgetSnapshot.Jar? = nil,
-                      now: Date, calendar: Calendar) -> WidgetSnapshot {
+                      exam: WidgetSnapshot.Exam? = nil, now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
             .filter { !$0.isRunning && $0.isConfirmed }
@@ -33,7 +33,17 @@ enum WidgetSnapshotBuilder {
         }
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
                               weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
-                              picks: picks, jar: jar)
+                              picks: picks, jar: jar, exam: exam)
+    }
+
+    /// Les jours d'aujourd'hui à la dernière épreuve.
+    static func exam(_ period: ExamPeriod?, facts: AppFacts, school: EcoleSnapshot, now: Date, calendar: Calendar) -> WidgetSnapshot.Exam? {
+        guard let period = period else { return nil }
+        let days: [ExamPathDay] = ExamPath.days(period, facts: facts, isBreak: {
+            SchoolCalendarRules.isSchoolBreak($0, in: school.breaks, zone: school.zone, calendar: calendar)
+        }, now: now, calendar: calendar).filter { $0 != .none }
+        if days.isEmpty { return nil }
+        return WidgetSnapshot.Exam(name: period.title, firstDay: calendar.startOfDay(for: now), path: days.map { $0.rawValue }.joined())
     }
 
     /// Le premier objectif pas encore atteint, sinon le premier.

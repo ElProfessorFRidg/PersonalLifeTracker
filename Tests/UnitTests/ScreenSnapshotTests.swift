@@ -513,7 +513,14 @@ final class ScreenSnapshotTests: XCTestCase {
                 .frame(width: size == .small ? 158 : 338, height: 158)
                 .background(Theme.dark.heroNeutral, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
-        let results: [ShotResult] = shoot("26-widget-pour-toi", height: 760, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let exam: String = String(repeating: "ffwffwf", count: 5) + "hhhhhhhhhhhhhh" + String(repeating: "ffwfffw", count: 4) + "fee"
+        func examTile(_ path: String, _ size: WidgetPicksFace.Size) -> some View {
+            WidgetExamFace(name: "Bac général", days: path.compactMap { ExamPathDay(rawValue: String($0)) })
+                .padding(16)
+                .frame(width: size == .small ? 158 : 338, height: 158)
+                .background(Theme.dark.heroStudy, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        let results: [ShotResult] = shoot("26-widget-pour-toi", height: 1120, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 22) {
                 HStack(spacing: 22) {
                     tile(picks, .small)
@@ -528,6 +535,10 @@ final class ScreenSnapshotTests: XCTestCase {
                             .background(Theme.dark.heroWork, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     }
                 }
+                HStack(spacing: 22) {
+                    ForEach([exam, String(exam.suffix(9))], id: \.self) { (path: String) in examTile(path, .small) }
+                }
+                examTile(exam, .medium)
             }.padding(.vertical, 40))
         }
         XCTAssertEqual(results.count, 1)
