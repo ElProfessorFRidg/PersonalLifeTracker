@@ -47,7 +47,7 @@ enum ModuleKeywords {
         "breaks": "pause dejeuner repos",
         "short_night": "sommeil dormir reveil dodo coucher fatigue",
         "proof_pack": "preuve pdf litige prudhommes email mail patron accident",
-        "experience_log": "cv competences",
+        "experience_log": "curriculum vitae carnet experience experiences competences formation diplome postuler pdf",
         "job_hunt": "candidature candidatures postuler postule recherche emploi job boulot embauche entretien relance relancer cv lettre motivation offre",
         "shopping_list": "liste course supermarche magasin acheter achat caddie panier manger nourriture bouffe frigo rayon",
         "big_day": "compte rebours attente concert festival permis anniversaire voyage evenement date combien jours avant noel",

@@ -240,7 +240,7 @@ enum OutilsValues {
         return own == 0 ? nil : OutilsValue(text: money(PayMath.units(fromCents: own)), caption: "de frais ce mois")
     }
 
-    /// Tout le taf confirmé et fini, comme le Carnet d'expériences.
+    /// Tout le taf confirmé et fini, pour le CV.
     static func experience(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         let minutes: Int = ContratWork.workSessions(facts).filter { $0.isConfirmed && $0.end != nil }
             .reduce(0) { $0 + $1.countedMinutes(base: facts.base, now: now, calendar: calendar) }

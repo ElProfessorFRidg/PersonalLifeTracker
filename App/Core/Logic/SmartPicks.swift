@@ -397,7 +397,7 @@ struct SmartMoment {
         let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 99
         // Le module Emploi parle déjà des tout derniers jours.
         if days > 45 { return nil }
-        return SmartPick("experience_log", key: dayKey(end), title: "Garde ton expérience", reason: "Contrat fini le \(DonneesText.day(end, calendar: calendar))", score: 55, tone: .work)
+        return SmartPick("experience_log", key: dayKey(end), title: "Ton CV est presque prêt", reason: "Contrat fini le \(DonneesText.day(end, calendar: calendar))", score: 55, tone: .work)
             .showing(.day(end))
     }
 

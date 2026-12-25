@@ -1,4 +1,5 @@
 import CoreImage
+import PDFKit
 import XCTest
 import SwiftUI
 import SwiftData
@@ -703,6 +704,51 @@ final class ScreenSnapshotTests: XCTestCase {
         }
         XCTAssertEqual(page.count + faces.count, 4)
         assertRendered(page + faces)
+    }
+
+    private var sampleCV: CVSheet {
+        var data: CVData = CVData()
+        data.name = "Léa Martin"
+        data.headline = "Cherche un job étudiant le week-end"
+        data.phone = "06 00 00 00 00"
+        data.email = "lea@exemple.fr"
+        data.languages = "Anglais B2, espagnol B1"
+        data.assets = "Permis B, à l'aise en caisse"
+        data.tint = 1
+        let jobs: [CVEntry] = [
+            CVEntry(id: "a", role: "Employée libre-service", place: "Supérette du Canal", period: "Depuis septembre 2026", missions: "Caisse, mise en rayon, ouverture du magasin.", isMeasured: true),
+            CVEntry(id: "b", role: "", place: "Camping des Pins", period: "Juillet à août 2025", missions: "", isMeasured: true)
+        ]
+        return CVSheet(data: data, jobs: jobs, guessedName: nil, guessedSchool: CVSchool(title: "Bac STI2D", period: "En cours, 2027"))
+    }
+
+    func test76CV() {
+        let sheet: CVSheet = sampleCV
+        let page: [ShotResult] = shoot("76-cv", height: 1180, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 24) {
+                    CVPreview(sheet: sheet) { _ in }
+                    CVPreview(sheet: CVSheet(data: CVData(), jobs: [], guessedName: nil, guessedSchool: nil)) { _ in }
+                }
+                .padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
+    /// Une page A4, et du vrai texte : ce qui manque n'y est pas écrit.
+    func testCVBecomesOnePagePDF() throws {
+        let url: URL = try XCTUnwrap(CVPDF.write(sampleCV))
+        XCTAssertEqual(url.lastPathComponent, "CV Léa Martin.pdf")
+        let document: PDFDocument = try XCTUnwrap(PDFDocument(url: url))
+        XCTAssertEqual(document.pageCount, 1)
+        let box: CGRect = try XCTUnwrap(document.page(at: 0)).bounds(for: .mediaBox)
+        XCTAssertEqual(box.width, 595, accuracy: 1)
+        XCTAssertEqual(box.height, 842, accuracy: 1)
+        let text: String = document.string ?? ""
+        XCTAssertFalse(text.contains("Ton poste"), text)
+        XCTAssertTrue(text.contains("Martin"), text)
     }
 
     func test75Equipe() {

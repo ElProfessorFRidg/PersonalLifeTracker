@@ -77,7 +77,7 @@ enum ModuleIcons {
         "shopping_list": ("cart.fill", "Courses"),
         "big_day": ("calendar.badge.clock", "Le jour J"),
         "job_duel": ("arrow.triangle.branch", "Deux jobs"),
-        "experience_log": ("rosette", "Expériences"),
+        "experience_log": ("doc.text.fill", "Mon CV"),
         "work_contacts": ("person.crop.circle.fill", "Contacts du taf"),
         "extra_time": ("clock.arrow.2.circlepath", "Temps annexes"),
         "multi_site": ("point.topleft.down.curvedto.point.bottomright.up", "Entre deux sites"),

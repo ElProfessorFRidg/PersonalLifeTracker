@@ -50,7 +50,7 @@ enum ToolLinks {
         "contract_check": ["glossary", "true_hourly_rate", "contract_journal"],
         "internship_log": ["experience_log", "school_timetable", "proof_pack"],
         "interview_prep": ["job_hunt", "job_duel", "experience_log"],
-        "job_hunt": ["interview_prep", "job_duel", "contract_check"],
+        "job_hunt": ["experience_log", "interview_prep", "job_duel"],
         "job_duel": ["job_hunt", "contract_check", "true_hourly_rate"],
         "experience_log": ["job_hunt", "interview_prep", "internship_log"],
         "work_contacts": ["shift_swaps", "delay_log", "place_memos"],

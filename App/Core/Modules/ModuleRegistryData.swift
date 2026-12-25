@@ -77,7 +77,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "interview_prep", title: "Préparation d'entretien", summary: "Des faits tirés de tes données avant un entretien.", step: 11, defaultOn: false, requires: ["employment", "pay"], isAvailable: true),
         ModuleDefinition(id: "availability_planner", title: "Générateur de disponibilités", summary: "Prépare le message de tes disponibilités.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "end_prediction", title: "Prédiction d'heure de fin", summary: "Estime ta vraie heure de fin à partir du passé.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "experience_log", title: "Carnet d'expériences", summary: "Des phrases de CV fondées sur tes heures réelles.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "experience_log", title: "Mon CV", summary: "Ton CV rempli avec tes vrais jobs, à envoyer en PDF.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "planning_diff", title: "Détecteur de changements de planning", summary: "Montre ce qui a changé dans une semaine déjà connue.", step: 10, defaultOn: false, requires: ["planning_ocr"], isAvailable: true),
         ModuleDefinition(id: "tamper_log", title: "Journal infalsifiable", summary: "Scelle tes heures confirmées pour repérer une modification.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "load_forecast", title: "Prévision de charge", summary: "Repère les semaines chargées à l'avance.", step: 11, defaultOn: false, requires: [], isAvailable: true),

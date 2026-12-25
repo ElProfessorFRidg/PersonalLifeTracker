@@ -214,7 +214,7 @@ private struct FlashcardsBody: View {
 
     private func row(_ card: Flashcard, isLast: Bool) -> some View {
         Button { edited = card } label: {
-            PLTRow(title: card.front, subtitle: card.back, value: Flashcards.titles[min(Flashcards.top, max(0, card.box))], showsSeparator: !isLast)
+            PLTRow(title: card.front, subtitle: card.back, value: Flashcards.cardTitles[min(Flashcards.top, max(0, card.box))], showsSeparator: !isLast)
         }
         .buttonStyle(.pltRow)
         .accessibilityHint("Modifier")

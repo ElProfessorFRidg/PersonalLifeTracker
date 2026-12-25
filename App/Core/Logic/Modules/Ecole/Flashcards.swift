@@ -27,6 +27,8 @@ enum Flashcards {
     static let waits: [Int] = [0, 1, 3, 7, 16]
     static var top: Int { return waits.count - 1 }
     static let titles: [String] = ["Neuves", "1 jour", "3 jours", "1 semaine", "Sues"]
+    /// Les mêmes, pour une seule fiche.
+    static let cardTitles: [String] = ["Neuve", "1 jour", "3 jours", "1 semaine", "Sue"]
     /// Dans la séance, une fiche ratée revient après trois autres.
     static let retryAfter: Int = 3
     private static let secondsPerCard: Int = 10

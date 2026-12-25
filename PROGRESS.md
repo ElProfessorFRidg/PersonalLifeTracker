@@ -219,7 +219,7 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 | module:interview_prep | Préparation d'entretien | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:availability_planner | Générateur de disponibilités | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:end_prediction | Prédiction d'heure de fin | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
-| module:experience_log | Carnet d'expériences | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:experience_log | Mon CV | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:planning_diff | Détecteur de changements de planning | 10 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:tamper_log | Journal infalsifiable | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:load_forecast | Prévision de charge | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
