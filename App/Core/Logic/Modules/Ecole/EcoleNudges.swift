@@ -118,7 +118,7 @@ enum EcoleNudges {
                                _ now: Date, _ calendar: Calendar) -> ModuleNudge? {
         let cancelled: CourseOccurrence? = SchoolTimetableRules.occurrences(
             s.timetable, from: now, days: 2,
-            isOff: { (d: Date) -> Bool in return EcoleClasses.isOff(d, snapshot: s, active: active, calendar: calendar) },
+            isOff: EcoleClasses.offTest(snapshot: s, active: active, calendar: calendar),
             calendar: calendar)
             .first(where: { $0.isCancelled && $0.end > now })
         if let c = cancelled {

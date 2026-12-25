@@ -228,6 +228,15 @@ enum SchoolCalendarRules {
         return breakCovering(day, in: all, zone: zone, calendar: calendar) != nil
     }
 
+    /// La même réponse que `isSchoolBreak` pour beaucoup de jours : les plages ne sont lues qu'une fois.
+    static func breakTest(in all: [SchoolBreak], zone: SchoolZone?, calendar: Calendar) -> (Date) -> Bool {
+        let spans: [BreakSpan] = breaks(all, zone: zone, calendar: calendar)
+        return { (day: Date) -> Bool in
+            let d: Date = calendar.startOfDay(for: day)
+            return spans.contains { d >= $0.start && d <= $0.end }
+        }
+    }
+
     /// La prochaine plage (ou celle en cours) dont la fin n'est pas passée.
     static func nextBreak(from day: Date, in all: [SchoolBreak], zone: SchoolZone?, calendar: Calendar) -> SchoolBreak? {
         let d: Date = calendar.startOfDay(for: day)

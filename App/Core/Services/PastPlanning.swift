@@ -23,8 +23,9 @@ enum PastPlanning {
         }
         if facts.contains(where: { $0.placeID == nil && $0.activity == .work }) {
             // Une session supprimée ou reprise par toi ne doit pas revenir parce que son créneau a trouvé un lieu.
+            let untouched: Set<UUID> = Set(sessions.filter { isUntouched($0) }.map { $0.uid })
             let settled: Set<UUID> = Set(records.filter { (record: (key: UUID, value: PastPlanningRules.Record)) -> Bool in
-                !sessions.contains(where: { $0.uid == record.value.session && isUntouched($0) })
+                !(record.value.session.map { untouched.contains($0) } ?? false)
             }.keys)
             facts = zip(facts, withPlaces(facts, context: context, calendar: calendar)).map { settled.contains($0.id) ? $0 : $1 }
         }

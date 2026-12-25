@@ -49,11 +49,16 @@ enum PastPlanningRules {
                        dropsOrphans: Bool, now: Date, calendar: Calendar) -> Change {
         var result: Change = Change(records: records)
         var busy: [UUID: DateInterval] = [:]
-        for s in sessions { busy[s.id] = DateInterval(start: s.start, end: max(s.start, s.end ?? now)) }
+        var known: [UUID: Known] = [:]
+        for s in sessions {
+            busy[s.id] = DateInterval(start: s.start, end: max(s.start, s.end ?? now))
+            if s.isUntouched { known[s.id] = s }
+        }
         let ids: Set<UUID> = Set(shifts.map { $0.id })
 
         func untouched(_ record: Record) -> UUID? {
-            return sessions.first(where: { $0.id == record.session && $0.isUntouched && $0.start == record.start && $0.end == record.end })?.id
+            guard let own = record.session, let session = known[own], session.start == record.start, session.end == record.end else { return nil }
+            return own
         }
         func isFree(_ shift: ShiftFact, except own: UUID?) -> Bool {
             return !busy.contains { $0.key != own && $0.value.start < shift.end && $0.value.end > shift.start }

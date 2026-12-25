@@ -16,6 +16,8 @@ struct PlanningHorizonData {
 
     private let source: Source
     private let calendar: Calendar
+    /// Nil quand les vacances scolaires ne sont pas suivies.
+    private let schoolBreak: ((Date) -> Bool)?
 
     /// Ce qu'il faut pour calculer n'importe quelle semaine.
     private struct Source {
@@ -49,6 +51,8 @@ struct PlanningHorizonData {
         self.now = now
         self.calendar = calendar
         self.source = source
+        self.schoolBreak = active.contains("school_calendar")
+            ? SchoolCalendarRules.breakTest(in: source.snapshot.breaks, zone: source.snapshot.zone, calendar: calendar) : nil
         self.weeks = source.build(from: range.first, count: range.count)
         let none: HorRotation = HorRotation(anchor: now, weeks: [])
         self.cycle = PlanningCycle.of(shifts: facts.shifts, leaves: facts.leaves,
@@ -77,12 +81,8 @@ struct PlanningHorizonData {
         return weeks.filter { $0.week.start <= now }.flatMap { $0.waiting }.sorted { $0.start > $1.start }
     }
 
-    func isBreak(_ day: Date) -> Bool {
-        return active.contains("school_calendar") && SchoolCalendarRules.isSchoolBreak(day, in: source.snapshot.breaks, zone: source.snapshot.zone, calendar: calendar)
-    }
-
     func cells(_ summary: PlanningWeekSummary, month: Date?) -> [PlanningDayCell] {
-        return PlanningRows.cells(summary, month: month, isBreak: { isBreak($0) }, isHoliday: { SchoolCalendar.isHoliday($0, calendar: calendar) },
+        return PlanningRows.cells(summary, month: month, isBreak: { schoolBreak?($0) ?? false }, isHoliday: { SchoolCalendar.isHoliday($0, calendar: calendar) },
                                   now: now, calendar: calendar)
     }
 

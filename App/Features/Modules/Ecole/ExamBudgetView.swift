@@ -58,9 +58,8 @@ struct ExamBudgetView: View {
                 revision(done: revisionDone)
                 breakdown(budget)
             } else if let period = snapshot.examPeriod, let next = period.next(after: now) {
-                let path: [ExamPathDay] = ExamPath.days(period, facts: facts, isBreak: {
-                    SchoolCalendarRules.isSchoolBreak($0, in: snapshot.breaks, zone: snapshot.zone, calendar: calendar)
-                }, now: now, calendar: calendar)
+                let path: [ExamPathDay] = ExamPath.days(period, facts: facts, isBreak: SchoolCalendarRules.breakTest(in: snapshot.breaks, zone: snapshot.zone, calendar: calendar),
+                                                         now: now, calendar: calendar)
                 if !path.isEmpty { PLTCard { ExamPathView(days: path) }.id(next) }
                 NavigationLink { ExamModeView() } label: { Text("Mes épreuves") }
                     .buttonStyle(.pltPrimary)

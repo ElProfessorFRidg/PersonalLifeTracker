@@ -171,7 +171,7 @@ struct SchoolTimetableView: View {
         let cal: Calendar = calendar
         return SchoolTimetableRules.occurrences(
             store.timetable, from: Date(), days: days,
-            isOff: { (d: Date) -> Bool in return EcoleClasses.isOff(d, snapshot: snapshot, active: active, calendar: cal) },
+            isOff: EcoleClasses.offTest(snapshot: snapshot, active: active, calendar: cal),
             calendar: cal)
     }
 
@@ -292,7 +292,7 @@ struct SchoolTimetableView: View {
         let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
         let active: Set<String> = ecoleActiveIDs(modules)
         let cal: Calendar = calendar
-        return { (d: Date) -> Bool in return EcoleClasses.isOff(d, snapshot: snapshot, active: active, calendar: cal) }
+        return EcoleClasses.offTest(snapshot: snapshot, active: active, calendar: cal)
     }
 
     private var alternanceSection: some View {
@@ -479,7 +479,7 @@ enum TimetableSync {
         let calendar: Calendar = Calendar.current
         return SchoolTimetableRules.occurrences(
             store.timetable, from: Date(), days: 14,
-            isOff: { (d: Date) -> Bool in return EcoleClasses.isOff(d, snapshot: snapshot, active: active, calendar: calendar) },
+            isOff: EcoleClasses.offTest(snapshot: snapshot, active: active, calendar: calendar),
             calendar: calendar)
     }
 }

@@ -33,9 +33,7 @@ struct PLTGauge: View {
         let track: Color = colors?.well ?? palette.fill
         let mark: Color = heroTone == nil ? palette.textPrimary : palette.heroOn
         return PLTGrow { (growth: Double) in
-            GeometryReader { proxy in
-                bar(width: proxy.size.width, growth: CGFloat(growth), top: top, fill: fill, track: track, mark: mark)
-            }
+            bar(growth: growth, top: top, fill: fill, track: track, mark: mark)
         }
         .frame(height: 12)
         .pltAnimation(value: done)
@@ -43,23 +41,45 @@ struct PLTGauge: View {
         .accessibilityLabel(summary)
     }
 
-    private func bar(width: CGFloat, growth: CGFloat, top: Double, fill: Color, track: Color, mark: Color) -> some View {
-        let doneWidth: CGFloat = width * CGFloat(min(done / top, 1))
-        let totalWidth: CGFloat = width * CGFloat(min((done + planned) / top, 1))
+    /// Que des tracés : la jauge se remplit sans refaire la mise en page à chaque image.
+    private func bar(growth: Double, top: Double, fill: Color, track: Color, mark: Color) -> some View {
         return ZStack(alignment: .leading) {
             Capsule().fill(track)
             if planned > 0 {
-                Capsule()
-                    .strokeBorder(fill, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                    .frame(width: max(totalWidth * growth, 12))
+                PLTGaugeFill(share: min((done + planned) / top, 1) * growth, inset: 0.75).stroke(fill, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
             }
             if done > 0 {
-                Capsule().fill(fill).frame(width: max(doneWidth * growth, 12))
+                PLTGaugeFill(share: min(done / top, 1) * growth).fill(fill)
             }
             if let goal = target, goal > 0, done + planned > goal {
-                Rectangle().fill(mark).frame(width: 2.5).offset(x: width * CGFloat(goal / top) - 1)
+                PLTGaugeMark(share: goal / top).fill(mark)
             }
         }
+    }
+}
+
+/// Une part de la largeur, arrondie, jamais plus courte que ronde.
+private struct PLTGaugeFill: Shape {
+    var share: Double
+    var inset: CGFloat = 0
+
+    var animatableData: Double {
+        get { return share }
+        set { share = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let part: CGRect = CGRect(x: rect.minX, y: rect.minY, width: max(rect.width * CGFloat(share), 12), height: rect.height)
+        return Capsule().path(in: part.insetBy(dx: inset, dy: inset))
+    }
+}
+
+/// Le trait de l'objectif, quand il est dépassé.
+private struct PLTGaugeMark: Shape {
+    let share: Double
+
+    func path(in rect: CGRect) -> Path {
+        return Path(CGRect(x: rect.minX + rect.width * CGFloat(share) - 1, y: rect.minY, width: 2.5, height: rect.height))
     }
 }
 

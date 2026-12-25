@@ -43,9 +43,8 @@ struct ExamModeView: View {
     private func path(facts: AppFacts, now: Date) -> [ExamPathDay] {
         guard let period = period else { return [] }
         let school: EcoleSnapshot = EcoleSnapshotLoader.load()
-        return ExamPath.days(period, facts: facts, isBreak: {
-            SchoolCalendarRules.isSchoolBreak($0, in: school.breaks, zone: school.zone, calendar: calendar)
-        }, now: now, calendar: calendar)
+        return ExamPath.days(period, facts: facts, isBreak: SchoolCalendarRules.breakTest(in: school.breaks, zone: school.zone, calendar: calendar),
+                             now: now, calendar: calendar)
     }
 
     private func choose(_ chosen: ExamPeriod) {

@@ -56,8 +56,15 @@ final class OpeningSpeedTests: XCTestCase {
         // Le tout premier écran paie le démarrage de SwiftUI : il ne compte pas.
         _ = open(AnyView(ReglagesView()))
         var times: [(name: String, first: Double, again: Double)] = []
+        // Ces écrans-là coûtaient cher à la toute première ouverture : elle se profile à part.
+        let watched: Set<String> = ["onglet accueil", "onglet planning", "fonction recaps", "fonction last_minute_offer"]
+        var profile: String = ""
         for screen in screens {
+            let watcher: MainThreadSampler? = watched.contains(screen.name) ? MainThreadSampler() : nil
+            watcher?.start()
             let first: Double = open(screen.make())
+            watcher?.stop()
+            if let watcher = watcher { profile += watcher.report("première fois, " + screen.name) }
             let again: Double = open(screen.make())
             times.append((name: screen.name, first: first, again: again))
         }
@@ -67,7 +74,6 @@ final class OpeningSpeedTests: XCTestCase {
         let report: String = lines.joined(separator: "\n") + "\n"
         try report.write(to: ScreenSnapshotTests.prepareDirectory().appendingPathComponent("vitesse.txt"), atomically: true, encoding: .utf8)
         // Où part le temps des plus lents : `profil.txt`, à côté.
-        var profile: String = ""
         for line in times.prefix(8) {
             guard let screen = screens.first(where: { $0.name == line.name }) else { continue }
             let sampler: MainThreadSampler = MainThreadSampler()

@@ -39,9 +39,8 @@ enum WidgetSnapshotBuilder {
     /// Les jours d'aujourd'hui à la dernière épreuve.
     static func exam(_ period: ExamPeriod?, facts: AppFacts, school: EcoleSnapshot, now: Date, calendar: Calendar) -> WidgetSnapshot.Exam? {
         guard let period = period else { return nil }
-        let days: [ExamPathDay] = ExamPath.days(period, facts: facts, isBreak: {
-            SchoolCalendarRules.isSchoolBreak($0, in: school.breaks, zone: school.zone, calendar: calendar)
-        }, now: now, calendar: calendar).filter { $0 != .none }
+        let days: [ExamPathDay] = ExamPath.days(period, facts: facts, isBreak: SchoolCalendarRules.breakTest(in: school.breaks, zone: school.zone, calendar: calendar),
+                                                now: now, calendar: calendar).filter { $0 != .none }
         if days.isEmpty { return nil }
         return WidgetSnapshot.Exam(name: period.title, firstDay: calendar.startOfDay(for: now), path: days.map { $0.rawValue }.joined())
     }

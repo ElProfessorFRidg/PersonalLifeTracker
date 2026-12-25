@@ -35,9 +35,16 @@ enum EcoleClasses {
 
     /// Jour sans cours : férié, ou vacances si le calendrier scolaire est actif.
     static func isOff(_ day: Date, snapshot: EcoleSnapshot, active: Set<String>, calendar: Calendar) -> Bool {
-        if SchoolCalendarRules.isPublicHoliday(day, calendar: calendar) { return true }
-        if !active.contains("school_calendar") { return false }
-        return SchoolCalendarRules.isSchoolBreak(day, in: snapshot.breaks, zone: snapshot.zone, calendar: calendar)
+        return offTest(snapshot: snapshot, active: active, calendar: calendar)(day)
+    }
+
+    /// La même règle pour beaucoup de jours : les vacances ne sont lues qu'une fois.
+    static func offTest(snapshot: EcoleSnapshot, active: Set<String>, calendar: Calendar) -> (Date) -> Bool {
+        let isBreak: ((Date) -> Bool)? = active.contains("school_calendar")
+            ? SchoolCalendarRules.breakTest(in: snapshot.breaks, zone: snapshot.zone, calendar: calendar) : nil
+        return { (day: Date) -> Bool in
+            return SchoolCalendarRules.isPublicHoliday(day, calendar: calendar) || (isBreak?(day) ?? false)
+        }
     }
 
     /// Cours des `days` jours à partir du jour de `from`, sans doublon entre emploi du temps et planning.
@@ -48,7 +55,7 @@ enum EcoleClasses {
         if active.contains("school_timetable") {
             let list: [CourseOccurrence] = SchoolTimetableRules.occurrences(
                 snapshot.timetable, from: from, days: days,
-                isOff: { (d: Date) -> Bool in return isOff(d, snapshot: snapshot, active: active, calendar: calendar) },
+                isOff: offTest(snapshot: snapshot, active: active, calendar: calendar),
                 calendar: calendar)
             for o in list {
                 if o.isCancelled {
