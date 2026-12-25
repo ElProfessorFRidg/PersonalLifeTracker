@@ -9,6 +9,7 @@ enum QuoStores {
     static let roughDays: JSONFileStore<[RoughDay]> = JSONFileStore(fileName: "module_rough_day.json")
     static let delays: JSONFileStore<[QuoDelay]> = JSONFileStore(fileName: "module_delay_log.json")
     static let prep: JSONFileStore<QuoPrepData> = JSONFileStore(fileName: "module_vacation_prep.json")
+    static let garden: JSONFileStore<[FocusPlant]> = JSONFileStore(fileName: "module_focus_garden.json")
 
     static let countdownKey: String = "plt.end_of_day_countdown.thresholds"
 

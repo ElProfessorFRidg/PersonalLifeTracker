@@ -8,6 +8,7 @@
 - Fin de journée : un sablier coule de ton arrivée à ta fin prévue. Touche-le ou mets le téléphone la tête en bas, il se retourne et montre le temps déjà fait.
 - Au taf sans créneau prévu : l'app demande à quelle heure tu finis, touche-la et le compte à rebours part.
 - Widget « Bocal d'épargne » : ton objectif se remplit sur l'écran d'accueil. Le pourcentage seulement, jamais le montant.
+- Concentration : une plante pousse pendant que tu bosses et fleurit à la fin. Six espèces, une autre graine d'un toucher. Chaque séance rejoint ton jardin, avec ton temps de la semaine. Arrêtée avant, la plante garde sa taille.
 - Simulateur : choisis un jour, tes horaires habituels s'affichent avec ce qu'ils rapportent. Un toucher et la semaine se recalcule.
 - Coût du trajet : touche la puissance de ta voiture, le barème 2026 donne le coût au km. En transports, la moitié remboursée se remplit d'un toucher.
 - Temps annexes : le type et la durée en boutons, un toucher et c'est noté, « Annuler » reprend.

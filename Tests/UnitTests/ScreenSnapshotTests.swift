@@ -327,6 +327,36 @@ final class ScreenSnapshotTests: XCTestCase {
     }
 
     /// Le bocal d'épargne vide, à la première pièce, à moitié, presque plein et fermé.
+    func test38Plantes() {
+        let sheet: [ShotResult] = shoot("38-plantes", height: 1180, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 8) {
+                ForEach(FocusSpecies.allCases, id: \.self) { (species: FocusSpecies) in
+                    HStack(spacing: 8) {
+                        ForEach([0.12, 0.35, 0.65, 1], id: \.self) { (growth: Double) in PLTPlant(species: species, seed: 3, growth: growth) }
+                    }
+                    .frame(height: 120)
+                }
+                PLTPlant(species: .cherry, seed: 8, growth: 1).frame(height: 260)
+            }.padding())
+        }
+        XCTAssertEqual(sheet.count, 2)
+        assertRendered(sheet)
+    }
+
+    func test38Jardin() {
+        let old: [FocusPlant] = QuoStores.garden.load(defaultValue: [])
+        defer { QuoStores.garden.save(old) }
+        let now: Date = Date()
+        QuoStores.garden.save((0..<9).map { (i: Int) -> FocusPlant in
+            FocusPlant(id: i + 1, date: now.addingTimeInterval(Double(i - 9) * 4 * 3600), minutes: [25, 45, 60, 15][i % 4], species: i % 6, growth: i == 4 ? 0.5 : 1)
+        })
+        let page: [ShotResult] = shoot("38-jardin", height: 1300, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(FocusTimerView())
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test36Bocal() {
         let sheet: [ShotResult] = shoot("36-bocal", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

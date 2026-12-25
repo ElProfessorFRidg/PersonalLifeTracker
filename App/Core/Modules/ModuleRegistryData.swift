@@ -42,7 +42,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "going_home", title: "Je rentre", summary: "Un message prêt à envoyer avec ton heure d'arrivée.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "savings", title: "Objectifs d'épargne", summary: "Des objectifs d'épargne liés à ta paie estimée.", step: 10, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "send_hours_reminder", title: "Rappel d'envoi des heures", summary: "Te rappelle chaque mois d'envoyer tes heures.", step: 10, defaultOn: false, requires: ["employment"], isAvailable: true),
-        ModuleDefinition(id: "focus", title: "Concentration", summary: "Un minuteur qui te prévient à la fin, même app fermée.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "focus", title: "Concentration", summary: "Un minuteur qui sonne même app fermée, et une plante qui pousse pendant ce temps.", step: 11, defaultOn: false, requires: [], isAvailable: true),
     ]
 
     static let group3: [ModuleDefinition] = [

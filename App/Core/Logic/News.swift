@@ -3,7 +3,7 @@ import Foundation
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
     /// Petit dessin animé d'un geste ou d'une nouveauté.
-    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry }
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant }
 
     let id: String
     let title: String
@@ -34,6 +34,7 @@ enum News {
             NewsItem(id: "jar", title: "Épargne : chaque objectif a son bocal, touche un montant et les pièces tombent", demo: .jar, moduleID: "savings"),
             NewsItem(id: "sand", title: "Fin de journée : un sablier coule jusqu'à la fin de ton taf. Retourne-le", demo: .sand, moduleID: "end_of_day_countdown"),
             NewsItem(id: "carry", title: "Planning du mois : garde le doigt sur un jour, pose-le ailleurs", demo: .carry),
+            NewsItem(id: "garden", title: "Concentration : une plante pousse pendant que tu bosses, puis rejoint ton jardin", demo: .plant, moduleID: "focus"),
             NewsItem(id: "simulator", title: "Simulateur : touche un horaire, sa paie s'ajoute à ta semaine", symbol: "slider.horizontal.3", moduleID: "simulator"),
             NewsItem(id: "carcost", title: "Coût du trajet : la puissance de ta voiture suffit", symbol: "fuelpump.fill", moduleID: "travel_cost"),
             NewsItem(id: "jarwidget", title: "Ton bocal d'épargne sur l'écran d'accueil", symbol: "square.grid.2x2.fill", moduleID: "live_activity_widgets"),

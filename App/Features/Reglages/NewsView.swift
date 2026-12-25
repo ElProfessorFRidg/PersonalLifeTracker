@@ -131,6 +131,7 @@ private struct NewsDemo: View {
         case .jar: jar(&inside, phone: phone, time: time)
         case .sand: sand(&inside, phone: phone, time: time)
         case .carry: carry(&inside, phone: phone, time: time)
+        case .plant: plant(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -279,6 +280,16 @@ private struct NewsDemo: View {
         let place: CGPoint = CGPoint(x: from.x + (to.x - from.x) * travel, y: from.y + (to.y - from.y) * travel)
         bar(&context, CGRect(x: place.x - side / 2, y: place.y - side / 2 - 0.5, width: side, height: side + 1), palette.work, radius: 2)
         finger(&context, CGPoint(x: place.x, y: place.y + 3), alpha: ease(time, 0.08, 0.18) * (1 - ease(time, 0.74, 0.86)))
+    }
+
+    /// Une graine devient un tournesol.
+    private func plant(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let size: CGSize = CGSize(width: phone.width - 6, height: phone.height - 12)
+        let place = PLTPlant.frame(size)
+        var layer: GraphicsContext = context
+        layer.translateBy(x: phone.minX + 3, y: phone.minY + 7)
+        for part in PlantArt.parts(.sunflower, seed: 3, growth: min(1, time / 0.75)) { PlantCanvas.draw(part, in: layer, origin: place.origin, unit: place.unit) }
+        PLTPlant.pot(in: layer, size: size, species: .sunflower)
     }
 
     /// Le sable coule, puis le sablier se retourne.
