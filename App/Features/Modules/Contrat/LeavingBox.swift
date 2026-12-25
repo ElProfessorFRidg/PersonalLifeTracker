@@ -44,7 +44,7 @@ struct LeavingBox: View {
             flap(leading: false)
             tape
         }
-        .frame(width: LeavingBox.width + 80, height: LeavingBox.height + LeavingBox.rise, alignment: .bottom)
+        .frame(width: LeavingBox.width + 104, height: LeavingBox.height + LeavingBox.rise, alignment: .bottom)
         .clipped()
         .accessibilityHidden(true)
     }
@@ -60,7 +60,7 @@ struct LeavingBox: View {
             .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(palette.separator, lineWidth: 1) }
             .rotationEffect(.degrees(isIn ? thing.angle : thing.angle * -4))
-            .offset(x: thing.x, y: y)
+            .offset(x: isFull ? thing.x * 0.82 : thing.x, y: y)
             .pltAnimation(isFull ? .easeIn(duration: 0.3) : .spring(duration: 0.6, bounce: 0.35), value: checked)
     }
 
@@ -71,17 +71,19 @@ struct LeavingBox: View {
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: "arrow.up.square").font(.title3.weight(.bold)).foregroundStyle(Color.black.opacity(0.35)).padding(10)
             }
-            .overlay { Capsule().fill(Color.black.opacity(0.22)).frame(width: 44, height: 12).offset(y: -18) }
+            .overlay { Capsule().fill(Color.black.opacity(0.22)).frame(width: 44, height: 12).offset(y: 4) }
             .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.black.opacity(0.12), lineWidth: 1) }
     }
 
     /// Ouvert, le rabat pend vers l'extérieur. Fermé, il couvre sa moitié.
     private func flap(leading: Bool) -> some View {
-        let angle: Double = isFull ? 0 : (leading ? -128 : 128)
+        let angle: Double = isFull ? 0 : (leading ? -142 : 142)
         return RoundedRectangle(cornerRadius: 3, style: .continuous)
             .fill(cardboard)
             .overlay { RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Color.black.opacity(0.1)) }
             .frame(width: LeavingBox.width / 2, height: 9)
+            // Ouvert, il part vers le fond : il paraît plus court.
+            .scaleEffect(x: isFull ? 1 : 0.6, anchor: leading ? .leading : .trailing)
             .rotationEffect(.degrees(angle), anchor: leading ? .leading : .trailing)
             .offset(x: (leading ? -1 : 1) * LeavingBox.width / 4, y: -LeavingBox.height + 4)
             .pltAnimation(.spring(duration: 0.5, bounce: 0.2).delay(isFull ? (leading ? 0.3 : 0.42) : 0), value: isFull)
@@ -90,9 +92,9 @@ struct LeavingBox: View {
     private var tape: some View {
         RoundedRectangle(cornerRadius: 2, style: .continuous)
             .fill(Color(hex: 0xEBD9B4).opacity(0.95))
-            .frame(width: 40, height: 46)
+            .frame(width: 40, height: 34)
             .scaleEffect(y: isFull ? 1 : 0, anchor: .top)
-            .offset(y: -LeavingBox.height + 42)
+            .offset(y: -LeavingBox.height + 30)
             .pltAnimation(.easeOut(duration: 0.25).delay(isFull ? 0.75 : 0), value: isFull)
     }
 }

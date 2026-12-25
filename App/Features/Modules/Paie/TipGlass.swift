@@ -20,7 +20,7 @@ struct TipGlass: View {
             ForEach(Array(drops.enumerated()), id: \.element.id) { (index: Int, drop: Drop) in
                 TipPiece(piece: drop.piece)
                     .modifier(TipFall(angle: places[index].angle, spin: index % 2 == 0 ? 200 : -160))
-                    .position(x: TipGlass.size.width / 2 + CGFloat(places[index].x) * 46,
+                    .position(x: TipGlass.size.width / 2 + CGFloat(places[index].x) * 62,
                               y: TipGlass.size.height - TipGlass.floor - CGFloat(places[index].y) - (Tips.isNote(drop.piece) ? 34 : 0))
                     .zIndex(Tips.isNote(drop.piece) ? 0 : 1)
                     .transition(.asymmetric(insertion: .identity, removal: .offset(y: -260).combined(with: .opacity)))
