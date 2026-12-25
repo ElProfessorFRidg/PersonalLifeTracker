@@ -10,6 +10,7 @@
 - « Frais » : chaque dépense s'embroche sur un pique-notes. Ce qu'on te doit reste jaune.
 - « Badgeuse » : une vraie borne. Touche le badge, il se pose, le voyant passe au vert et ton pointage est noté.
 - « Pars maintenant » : quand rien ne presse, l'heure du prochain départ de la semaine, avec sa route, au lieu d'un écran vide.
+- « Stage ou alternance » : ta semaine sur une page de cahier. Touche un jour pour écrire, touche le rond quand ton tuteur a vu : le tampon tombe.
 - « Mon équipe » : le tableau du jour. Chacun sur sa ligne d'heures, qui est déjà là quand tu arrives et qui prend ta suite.
 - « Fiches », pour apprendre : une ligne fait une fiche (« mitose = division d'une cellule »), ou colle toute une liste. Touche la carte, elle se retourne ; pousse-la à droite si tu sais, à gauche si c'est à revoir. Elle change de pile et revient au bon moment, jamais après ton épreuve. Dans la recherche, « dog = chien » suffit.
 - « Avant de partir » : quand ta liste est vide, le sac propose quoi prendre, en pointillé autour. Touche un objet, ou prends les 5 d'un coup.

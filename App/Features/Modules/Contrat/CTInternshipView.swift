@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CTInternshipView: View {
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var days: [CTInternDay] = []
     @State private var draft: CTInternDay = CTInternDay(date: Date())
     @State private var isWriting: Bool = false
@@ -14,8 +15,6 @@ struct CTInternshipView: View {
         }
         .onAppear {
             days = CTInternshipView.store.load(defaultValue: [])
-            // Une saisie en cours n'est pas écrasée au retour sur l'écran.
-            if !isWriting { loadDraft(Date()) }
         }
     }
 
@@ -29,12 +28,11 @@ struct CTInternshipView: View {
         return result
     }
 
-    @ViewBuilder
     private func page(_ facts: AppFacts) -> some View {
         let week: DateInterval = FactPeriods.week(Date(), calendar: Calendar.current, offset: weekOffset)
         let minutes: [Date: Int] = minutesByDay(facts, week: week)
         let inWeek: [CTInternDay] = days.filter { $0.date >= week.start && $0.date < week.end }
-        FonctionPage(title: "Stage ou alternance", hero: {
+        return PLTHeroScreen(title: "Stage ou alternance") {
             ReponseHero(label: weekOffset == 0 ? "Cette semaine" : "Semaine dernière",
                         value: Formatting.duration(minutes: minutes.values.reduce(0, +)), note: noted(inWeek))
             Picker("Semaine", selection: $weekOffset) {
@@ -42,21 +40,46 @@ struct CTInternshipView: View {
                 Text("La dernière").tag(-1)
             }
             .pickerStyle(.segmented)
-        }, content: {
-            form
-            dayList(inWeek)
-            validation(inWeek)
+        } content: {
+            InternNotebook(lines: lines(week: week, minutes: minutes), write: { open($0) }, stamp: { stamp($0) }, erase: { delete($0) })
             if !inWeek.isEmpty || !minutes.isEmpty {
                 ShareLink("Partager la fiche à signer",
                           item: ContratDocs.internSheet(days, minutesByDay: minutes, week: week, calendar: Calendar.current))
-                    .buttonStyle(.pltText)
+                    .buttonStyle(.pltSecondary)
             }
             if !days.isEmpty {
                 ShareLink("Partager tout le carnet", item: ContratDocs.internJournal(days, calendar: Calendar.current))
                     .buttonStyle(.pltText)
             }
-        })
-        .scrollDismissesKeyboard(.interactively)
+        } bar: {
+            DOAddButton(title: "Noter une journée") { open(Date()) }
+        }
+        .sheet(isPresented: $isWriting) {
+            ToolSheet("Journée de stage", close: "Annuler") { form }.scrollDismissesKeyboard(.interactively)
+        }
+    }
+
+    /// Du lundi au vendredi jusqu'à aujourd'hui, et le week-end seulement s'il s'y est passé quelque chose.
+    private func lines(week: DateInterval, minutes: [Date: Int]) -> [InternNotebook.Line] {
+        let calendar: Calendar = Calendar.current
+        let now: Date = Date()
+        return FactPeriods.days(in: week, calendar: calendar).compactMap { (day: Date) -> InternNotebook.Line? in
+            let note: CTInternDay? = days.first { calendar.isDate($0.date, inSameDayAs: day) }
+            let done: Int = minutes[day] ?? 0
+            if note == nil && done == 0 && (calendar.isDateInWeekend(day) || day > now) { return nil }
+            return InternNotebook.Line(day: day, minutes: done, note: note.flatMap { summary($0) } ?? "", isValidated: note?.validated)
+        }
+    }
+
+    private func open(_ day: Date) {
+        loadDraft(day)
+        isWriting = true
+    }
+
+    private func stamp(_ day: Date) {
+        guard let index = days.firstIndex(where: { Calendar.current.isDate($0.date, inSameDayAs: day) }) else { return }
+        days[index].validated.toggle()
+        CTInternshipView.store.save(days)
     }
 
     private func noted(_ inWeek: [CTInternDay]) -> String {
@@ -65,50 +88,25 @@ struct CTInternshipView: View {
         return "\(DonneesText.plural(inWeek.count, "jour noté", "jours notés")), \(toValidate) à faire valider"
     }
 
-    /// Les journées notées, à relire et à corriger.
-    @ViewBuilder
-    private func dayList(_ list: [CTInternDay]) -> some View {
-        if !list.isEmpty {
-            PLTListGroup {
-                ForEach(list) { day in
-                    HStack(spacing: 0) {
-                        PLTRow(title: DonneesText.capitalized(DonneesText.dayTitle(day.date, calendar: Calendar.current)), subtitle: summary(day),
-                               showsSeparator: day.id != list.last?.id, action: {
-                            draft = day
-                            isWriting = true
-                        })
-                        CTDeleteButton(what: "cette journée") { delete(day.id) }
-                    }
-                }
-            }
-        }
-    }
-
     private func summary(_ day: CTInternDay) -> String? {
         let parts: [String] = [day.tasks, day.skills, day.difficulties, day.learned].filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: "\n")
     }
 
-    private func delete(_ id: UUID) {
-        days.removeAll { $0.id == id }
+    private func delete(_ day: Date) {
+        guard let index = days.firstIndex(where: { Calendar.current.isDate($0.date, inSameDayAs: day) }) else { return }
+        let removed: CTInternDay = days.remove(at: index)
         CTInternshipView.store.save(days)
-        if draft.id == id { loadDraft(draft.date) }
-    }
-
-    @ViewBuilder
-    private func validation(_ inWeek: [CTInternDay]) -> some View {
-        if !inWeek.isEmpty {
-            CarteTitre("Validé par le tuteur") {
-                ForEach(inWeek) { day in
-                    Toggle(Formatting.dayTitle(day.date, calendar: Calendar.current), isOn: validated(day.id))
-                        .frame(minHeight: 44)
-                }
-            }
+        undoCenter?.register(message: "Journée effacée") {
+            var all: [CTInternDay] = CTInternshipView.store.load(defaultValue: [])
+            all.append(removed)
+            CTInternshipView.store.save(all)
+            days = all
         }
     }
 
     private var form: some View {
-        CTAddForm("Noter une journée", isOpen: $isWriting) {
+        PLTCard {
             DatePicker("Jour", selection: Binding<Date>(get: { draft.date }, set: { loadDraft($0) }), displayedComponents: .date)
                 .frame(minHeight: 44)
             PLTTextField("Tâches faites", text: $draft.tasks, axis: .vertical).textFieldStyle(.plt)
@@ -133,14 +131,5 @@ struct CTInternshipView: View {
         days.sort { $0.date < $1.date }
         CTInternshipView.store.save(days)
         isWriting = false
-    }
-
-    private func validated(_ id: UUID) -> Binding<Bool> {
-        return Binding<Bool>(get: { days.first(where: { $0.id == id })?.validated ?? false }, set: { value in
-            guard let index = days.firstIndex(where: { $0.id == id }) else { return }
-            days[index].validated = value
-            if draft.id == id { draft.validated = value }
-            CTInternshipView.store.save(days)
-        })
     }
 }

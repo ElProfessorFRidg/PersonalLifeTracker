@@ -38,6 +38,7 @@ enum News {
         NewsEdition(title: "25 décembre", items: [
             NewsItem(id: "groceries", title: "Courses : ta liste t'attend à l'entrée du magasin", symbol: "cart.fill", moduleID: "shopping_list"),
             NewsItem(id: "cv", title: "Mon CV : déjà rempli, à envoyer en PDF", symbol: "doc.text.fill", moduleID: "experience_log"),
+            NewsItem(id: "stamp", title: "Stage : ta semaine au cahier, tamponnée « Vu »", symbol: "text.book.closed.fill", moduleID: "internship_log"),
             NewsItem(id: "since", title: "Lieux : « Tu y es depuis », toujours affiché", symbol: "location.fill", demo: .pin),
             NewsItem(id: "team", title: "Mon équipe : qui est là, qui prend ta suite", symbol: "person.3.fill", moduleID: "team_swaps"),
             NewsItem(id: "postit", title: "Mémos de lieu : un post-it, touche pour le soulever", symbol: "note.text", moduleID: "place_memos"),

@@ -706,6 +706,20 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + faces)
     }
 
+    func test77CahierDeStage() {
+        let monday: Date = Date(timeIntervalSince1970: 1_797_811_200)
+        func line(_ day: Int, _ minutes: Int, _ note: String, _ isValidated: Bool?) -> InternNotebook.Line {
+            return InternNotebook.Line(day: monday.addingTimeInterval(Double(day) * 86_400), minutes: minutes, note: note, isValidated: isValidated)
+        }
+        let lines: [InternNotebook.Line] = [line(0, 420, "Câblage de l'armoire électrique", true), line(1, 435, "Essais sur le banc, relevés au multimètre", true),
+                                            line(2, 420, "Schéma repris sur le logiciel", false), line(3, 410, "", nil)]
+        let page: [ShotResult] = shoot("77-cahier-stage", height: 520, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { InternNotebook(lines: lines, write: { _ in }, stamp: { _ in }, erase: { _ in }).padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     private var sampleCV: CVSheet {
         var data: CVData = CVData()
         data.name = "Léa Martin"
