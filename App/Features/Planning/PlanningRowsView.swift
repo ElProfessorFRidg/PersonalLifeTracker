@@ -4,33 +4,40 @@ import SwiftData
 /// Titre d'une carte du planning, avec son total à droite.
 struct PlanningCardHeader: View {
     @Environment(\.palette) private var palette
-    @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let detail: String
     /// Plus que le contrat.
     var isAlert: Bool = false
 
     var body: some View {
-        let layout: AnyLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xxs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Spacing.s))
-        return layout {
-            Text(title)
-                .font(.system(.headline, design: .rounded))
-                .foregroundStyle(palette.textPrimary)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(0.7)
-                .accessibilityAddTraits(.isHeader)
-            if !typeSize.isAccessibilitySize { Spacer(minLength: Theme.Spacing.s) }
-            Text(detail)
-                .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
-                .foregroundStyle(isAlert ? palette.warning : palette.textSecondary)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                .layoutPriority(1)
+        // Côte à côte si tout tient, sinon l'un sous l'autre : rien n'est coupé.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+                name.lineLimit(1)
+                Spacer(minLength: Theme.Spacing.s)
+                figure.lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                name
+                if !detail.isEmpty { figure }
+            }
         }
         .padding(.leading, 20)
         .padding(.trailing, detail.isEmpty ? 0 : Theme.Spacing.m)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+    }
+
+    private var name: some View {
+        Text(title)
+            .font(.system(.headline, design: .rounded))
+            .foregroundStyle(palette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var figure: some View {
+        Text(detail)
+            .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+            .foregroundStyle(isAlert ? palette.warning : palette.textSecondary)
     }
 }
 

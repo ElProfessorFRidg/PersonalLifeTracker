@@ -313,7 +313,7 @@ private struct ContractHoursBody: View {
         case .nothingToChange:
             return nil
         case .explainOver:
-            return "Majoration à vérifier."
+            return "Majoration à vérifier"
         case .placeMissing(let minutes, let days):
             return ContractHoursText.placeMissing(minutes: minutes, days: days, hasPlanning: w.plannedRemainingMinutes > 0,
                                                   usualDayMinutes: usualDayMinutes)

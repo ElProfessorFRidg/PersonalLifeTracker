@@ -113,7 +113,9 @@ struct SessionAjoutView: View {
             activity = last.activity
         }
         selectedPlaceID = usualPlace(for: activity)
-        let slot: SessionInterval = proposals(now: now).first ?? SessionRules.lastFreeSlot(before: endTime, duration: 3600, others: others)
+        let slot: SessionInterval = proposals(now: now).first
+            ?? PastSlots.latest(activity: activity, placeID: selectedPlaceID, sessions: seen, leaveDays: off, others: others, now: now, calendar: calendar)
+            ?? SessionRules.lastFreeSlot(before: endTime, duration: 3600, others: others)
         show(start: slot.start, end: slot.end)
     }
 
@@ -125,12 +127,15 @@ struct SessionAjoutView: View {
 
     /// Le planning de ce jour, puis tes horaires habituels à ce lieu.
     private func proposals(now: Date) -> [SessionInterval] {
-        let seen: [PastSlots.Seen] = allSessions.compactMap { (s: WorkSession) -> PastSlots.Seen? in
+        return PastSlots.propose(day: day, activity: activity, placeID: selectedPlaceID, planned: plannedFacts, sessions: seen,
+                                 others: otherSessions(now: now), now: now, calendar: calendar)
+    }
+
+    private var seen: [PastSlots.Seen] {
+        return allSessions.compactMap { (s: WorkSession) -> PastSlots.Seen? in
             guard let end = s.endDate else { return nil }
             return PastSlots.Seen(start: s.startDate, end: end, activity: s.activity, placeID: s.place?.uid)
         }
-        return PastSlots.propose(day: day, activity: activity, placeID: selectedPlaceID, planned: plannedFacts, sessions: seen,
-                                 others: otherSessions(now: now), now: now, calendar: calendar)
     }
 
     private func show(start: Date, end: Date) {

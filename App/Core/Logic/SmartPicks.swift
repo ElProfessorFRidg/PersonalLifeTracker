@@ -27,7 +27,7 @@ struct SmartPick: Identifiable, Equatable {
         id = nudge.id
         moduleID = nudge.moduleID
         title = nudge.title
-        reason = nudge.message
+        reason = DonneesText.label(nudge.message)
         score = nudge.priority
         tone = nudge.tone
         symbol = nudge.symbol

@@ -42,4 +42,15 @@ final class PastSlotsTests: XCTestCase {
         let night: PastSlots.Seen = PastSlots.Seen(start: at(9, 22), end: at(10, 6), activity: .work, placeID: shop)
         XCTAssertEqual(propose(16, sessions: [night], now: at(17, 9)), [SessionInterval(start: at(16, 22), end: at(17, 6))])
     }
+
+    /// Mardi à 4 h du matin : la dernière saisie oubliée est celle de lundi, pas la dernière heure.
+    func testTheLastForgottenHabitIsFoundInPastDays() {
+        let mondays: [PastSlots.Seen] = [seen(9, (18, 0), (21, 0)), seen(2, (18, 0), (21, 0)), seen(12, (8, 0), (12, 0))]
+        func latest(_ sessions: [PastSlots.Seen], leave: [DateInterval] = []) -> SessionInterval? {
+            return PastSlots.latest(activity: .work, placeID: shop, sessions: sessions, leaveDays: leave, others: [], now: at(17, 4), calendar: cal)
+        }
+        XCTAssertEqual(latest(mondays), SessionInterval(start: at(16, 18), end: at(16, 21)))
+        XCTAssertNil(latest(mondays + [seen(16, (17, 0), (18, 0))]), "lundi déjà noté, jeudi vu une seule fois")
+        XCTAssertNil(latest(mondays, leave: [DateInterval(start: at(16, 0), end: at(17, 0))]))
+    }
 }

@@ -5,6 +5,7 @@ private func pltButtonBody(label: AnyView, fill: Color, foreground: Color, palet
         .font(.headline)
         .foregroundStyle(enabled ? foreground : palette.textSecondary)
         .multilineTextAlignment(.center)
+        .padding(.vertical, Theme.Spacing.s)
         .frame(maxWidth: .infinity, minHeight: 52)
         .padding(.horizontal, Theme.Spacing.m)
         .background(enabled ? fill : palette.fill, in: Capsule())

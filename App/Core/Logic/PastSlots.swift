@@ -48,6 +48,24 @@ enum PastSlots {
         return kept
     }
 
+    /// La dernière fois que tu aurais dû noter : un de tes jours habituels des 7 derniers, resté sans session. Congés exclus.
+    static func latest(activity: ActivityType, placeID: UUID?, sessions: [Seen], leaveDays: [DateInterval], others: [SessionInterval],
+                       now: Date, calendar: Calendar) -> SessionInterval? {
+        for back in 0...6 {
+            guard let day = calendar.date(byAdding: .day, value: -back, to: calendar.startOfDay(for: now)) else { continue }
+            let weekday: Int = calendar.component(.weekday, from: day)
+            if sessions.contains(where: { $0.activity == activity && calendar.isDate($0.start, inSameDayAs: day) }) { continue }
+            if leaveDays.contains(where: { $0.start <= day && $0.end > day }) { continue }
+            let same: [Seen] = sessions.filter { $0.activity == activity && calendar.component(.weekday, from: $0.start) == weekday }
+            // Une seule fois ne fait pas une habitude.
+            if same.count < 2 { continue }
+            if let slot = propose(day: day, activity: activity, placeID: placeID, planned: [], sessions: same, others: others, now: now, calendar: calendar).first {
+                return slot
+            }
+        }
+        return nil
+    }
+
     /// 17:58 devient 18:00.
     private static func quarter(_ date: Date, calendar: Calendar) -> Int {
         let minutes: Int = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)

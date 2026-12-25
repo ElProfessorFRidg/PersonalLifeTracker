@@ -70,8 +70,8 @@ struct PLTDayDial<Center: View>: View {
                         .frame(maxWidth: 206)
                 }
             }
-            .frame(maxWidth: stacked ? 220 : 332)
             .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: stacked ? 220 : 332)
             if stacked { center }
         }
         .frame(maxWidth: .infinity)

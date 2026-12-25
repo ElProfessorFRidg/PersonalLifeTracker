@@ -346,10 +346,16 @@ private struct PLTSwipeable: ViewModifier {
 private struct PLTNamedActions: ViewModifier {
     let actions: [PLTSwipeAction]
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content.accessibilityActions {
-            ForEach(actions.indices, id: \.self) { (index: Int) in
-                Button(actions[index].title, action: actions[index].action)
+        // Une liste vide ajoute un bouton sans nom à la ligne.
+        if actions.isEmpty {
+            content
+        } else {
+            content.accessibilityActions {
+                ForEach(actions.indices, id: \.self) { (index: Int) in
+                    Button(actions[index].title, action: actions[index].action)
+                }
             }
         }
     }

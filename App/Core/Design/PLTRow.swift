@@ -75,15 +75,43 @@ struct PLTRow: View {
     private var valueText: some View {
         if let value = value {
             // « 15 h 57 » ou « 12,00 € » ne se coupe pas en deux lignes.
-            Text(value.count <= 12 ? DonneesText.glued(value) : value)
+            Text(isShortValue ? DonneesText.glued(value) : value)
                 .font(.body.weight(.semibold).monospacedDigit())
                 .contentTransition(.numericText())
                 .pltAnimation(value: value)
                 .foregroundStyle(isValuePlaceholder ? palette.textSecondary : palette.textPrimary)
+                .fixedSize(horizontal: isShortValue, vertical: false)
         }
     }
 
+    private var isShortValue: Bool { return (value?.count ?? .max) <= 12 }
+
+    /// Sur un petit iPhone, une valeur courte passe sous le titre plutôt que de couper un mot en deux.
+    @ViewBuilder
     private var rowContent: some View {
+        if value != nil && isShortValue && !typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                ZStack {
+                    HStack(spacing: 0) {
+                        Text(title.split(separator: " ").map(String.init).max(by: { $0.count < $1.count }) ?? title).font(.body.weight(.medium))
+                        valueText
+                    }
+                    .fixedSize()
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .padding(.leading, symbol == nil && appIcon == nil ? 0 : 36 + Theme.Spacing.s + Theme.Spacing.xs)
+                    .padding(.trailing, Theme.Spacing.l + (showsChevron ? 20 : 0))
+                    .hidden()
+                    .frame(height: 0)
+                    content(stacked: false).frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity)
+                }
+                content(stacked: true)
+            }
+        } else {
+            content(stacked: typeSize.isAccessibilitySize)
+        }
+    }
+
+    private func content(stacked: Bool) -> some View {
         let vertical: CGFloat = density == .compact ? Theme.Spacing.xs : Theme.Spacing.s
         return HStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
             if let appIcon = appIcon {
@@ -103,10 +131,10 @@ struct PLTRow: View {
                         .foregroundStyle(palette.textSecondary)
                 }
                 // En très grand texte, côte à côte, les deux se couperaient au milieu des mots.
-                if typeSize.isAccessibilitySize { valueText }
+                if stacked { valueText }
             }
             Spacer(minLength: Theme.Spacing.s)
-            if !typeSize.isAccessibilitySize { valueText }
+            if !stacked { valueText }
             if showsChevron {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
