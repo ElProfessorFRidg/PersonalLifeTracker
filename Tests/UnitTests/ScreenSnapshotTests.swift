@@ -879,6 +879,40 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// La ville du mois, pleine : tours, arbres, parasol, prévu en pointillés, et la grue d'aujourd'hui.
+    func test80Ville() {
+        let cal: Calendar = Calendar.current
+        func city(_ month: Int, today: Int) -> [CityBlock] {
+            let first: Date = cal.date(from: DateComponents(year: 2026, month: month, day: 1)) ?? Date()
+            let leading: Int = BilansStats.weekdayIndex(first, calendar: cal) - 1
+            return (0..<30).map { (index: Int) -> CityBlock in
+                let slot: Int = leading + index
+                var one: CityBlock = CityBlock(day: cal.date(byAdding: .day, value: index, to: first) ?? first, number: index + 1, column: slot % 7, row: slot / 7)
+                one.isToday = index == today
+                one.isRunning = one.isToday
+                one.ground = index < today ? .tree : (index == 26 || index == 27 ? .leave : .empty)
+                if index < today && index % 3 != 1 { one.work = 120 + (index * 47) % 300 }
+                if index < today && index % 4 == 0 { one.study = 180 }
+                one.isLate = index % 2 == 0
+                one.isDoubtful = index == 6
+                if one.isToday { (one.work, one.planned) = (75, 165) }
+                if index > today && index % 2 == 0 && one.ground == .empty { one.planned = 240 }
+                return one
+            }
+        }
+        let page: [ShotResult] = shoot("80-ville", height: 760, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 24) {
+                    PLTCard { CityView(blocks: city(12, today: 22), selected: .constant(nil)) }
+                    PLTCard { CityView(blocks: city(5, today: 29), selected: .constant(cal.date(from: DateComponents(year: 2026, month: 5, day: 12)))) }
+                }
+                .padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test73Courses() {
         var items: [GroceryItem] = Groceries.read("tomates, 6 bananes, 2 baguettes, lait, yaourts, 500 g de pâtes, eau, éponges, glace vanille, steaks, riz, dentifrice")
         for index in [0, 1, 2, 3, 5, 6, 7, 9] { items[index].isTaken = true }

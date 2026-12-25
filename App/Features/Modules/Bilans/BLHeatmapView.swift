@@ -5,7 +5,10 @@ struct BLHeatmapView: View {
     @Environment(\.palette) private var palette
     @State private var range: Int = 0
     @State private var mode: Int = 0
-    @State private var selected: Date? = nil
+    /// Le jour lu sous la ville : aujourd'hui en arrivant.
+    @State private var selected: Date? = Calendar.current.startOfDay(for: Date())
+    /// Le mois de la ville, compté depuis celui-ci.
+    @State private var month: Int = 0
 
     private let cell: CGFloat = 14
     private let gap: CGFloat = 3
@@ -52,24 +55,64 @@ struct BLHeatmapView: View {
         FonctionPage(title: "Carte de l'année", hero: {
             ReponseHero(label: "Total", value: total == 0 ? "Aucune session" : Formatting.duration(minutes: total),
                         note: total == 0 ? nil : bestText(cells, count: count))
-            pickers
+            activityPicker
         }, content: {
             if total == 0 { BLAddSessionButton() }
+            cityCard(facts)
             mapCard(cells, leaves: facts.leaves)
-            if let day = selected {
-                detail(day, facts: facts)
-            }
         })
     }
 
-    @ViewBuilder
-    private var pickers: some View {
+    // MARK: La ville du mois
+
+    private func cityCard(_ facts: AppFacts) -> some View {
+        let calendar: Calendar = Calendar.current
+        let shown: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: month)
+        let blocks: [CityBlock] = CityMonth.blocks(facts: filtered(facts), month: shown, now: Date(), calendar: calendar)
+        return PLTCard {
+            DOPeriodNav(title: ArgentPeriod.monthTitle(shown.start, calendar: calendar),
+                        previousLabel: "Mois d'avant", nextLabel: "Mois d'après", canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
+            CityView(blocks: blocks, selected: $selected)
+                .id(month)
+                .pltPeriodSwipe(canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
+            if let day = selected, day >= shown.start, day < shown.end { detail(day, facts: facts) }
+        }
+    }
+
+    private func filtered(_ facts: AppFacts) -> AppFacts {
+        if mode == 0 { return facts }
+        let kept: ActivityType = mode == 1 ? .work : .education
+        var result: AppFacts = facts
+        result.sessions = facts.sessions.filter { $0.activity == kept }
+        result.shifts = facts.shifts.filter { $0.activity == kept }
+        return result
+    }
+
+    private func go(to wanted: Int) {
+        month = min(1, wanted)
+        selected = month == 0 ? Calendar.current.startOfDay(for: Date()) : nil
+    }
+
+    /// Un jour touché sur la carte de l'année emmène la ville à son mois.
+    private func show(_ day: Date) {
+        let calendar: Calendar = Calendar.current
+        let from: DateComponents = calendar.dateComponents([.year, .month], from: Date())
+        let to: DateComponents = calendar.dateComponents([.year, .month], from: day)
+        let delta: Int = ((to.year ?? 0) - (from.year ?? 0)) * 12 + (to.month ?? 0) - (from.month ?? 0)
+        if delta <= 1 { month = delta }
+        selected = day
+    }
+
+    private var periodPicker: some View {
         Picker("Période", selection: $range) {
             Text("Année").tag(0)
             Text("Scolaire").tag(1)
             Text("12 mois").tag(2)
         }
         .pickerStyle(.segmented)
+    }
+
+    private var activityPicker: some View {
         Picker("Activité", selection: $mode) {
             Text("Les deux").tag(0)
             Text("Taf").tag(1)
@@ -82,6 +125,7 @@ struct BLHeatmapView: View {
         let days: [Date] = FactPeriods.days(in: interval, calendar: Calendar.current)
         let leading: Int = BilansStats.weekdayIndex(interval.start, calendar: Calendar.current) - 1
         return PLTCard {
+            periodPicker
             HStack(alignment: .top, spacing: Theme.Spacing.s) {
                 weekdayLabels
                 scroller(days: days, leading: leading, cells: cells, leaves: leaves)
@@ -124,7 +168,6 @@ struct BLHeatmapView: View {
             }
             .onAppear { proxy.scrollTo(column, anchor: .trailing) }
             .onChange(of: range) { _, _ in
-                selected = nil
                 DispatchQueue.main.async { proxy.scrollTo(column, anchor: .trailing) }
             }
         }
@@ -185,7 +228,7 @@ struct BLHeatmapView: View {
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { value in
             let index: Int = Int(value.location.x / step) * 7 + Int(value.location.y / step) - leading
-            if index >= 0 && index < days.count { selected = days[index] }
+            if index >= 0 && index < days.count { show(days[index]) }
         })
         .accessibilityLabel(summary(cells))
     }
@@ -225,11 +268,21 @@ struct BLHeatmapView: View {
 
     private func detail(_ day: Date, facts: AppFacts) -> some View {
         let list: [SessionFact] = facts.sessions(in: FactPeriods.day(day, calendar: Calendar.current), now: Date())
-        return PLTCard {
-            Text(Formatting.dayTitle(day, calendar: Calendar.current)).font(.headline)
-            if list.isEmpty { CTNote(text: "Rien ce jour-là.") }
+        let planned: [ShiftFact] = facts.shifts.filter { $0.end > Date() && Calendar.current.isDate($0.start, inSameDayAs: day) }
+        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            Text(DonneesText.capitalized(Formatting.dayTitle(day, calendar: Calendar.current))).font(.headline)
+            if list.isEmpty && planned.isEmpty { CTNote(text: "Rien ce jour-là.") }
             ForEach(list) { s in
                 sessionLink(s, facts: facts)
+            }
+            ForEach(planned) { (shift: ShiftFact) in
+                NavigationLink {
+                    PlanningJourView(day: day)
+                } label: {
+                    PLTRow(title: "\(shift.activity.title) prévu \(Formatting.clock(shift.start, calendar: Calendar.current)) à \(Formatting.clock(shift.end, calendar: Calendar.current))",
+                           showsChevron: true, showsSeparator: false)
+                }
+                .buttonStyle(.pltRow)
             }
         }
     }

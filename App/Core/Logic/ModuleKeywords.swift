@@ -97,7 +97,7 @@ enum ModuleKeywords {
         "glossary": "definition smic brut net lexique",
         "share_summary": "envoyer export message excel mail email partager patron",
         "recaps": "mois annee semaine statistiques graphique stats bilan record moyenne recap wrapped retro bocal",
-        "heatmap": "annee graphique statistiques stats record"
+        "heatmap": "ville immeuble mois annee graphique statistiques stats record"
     ]
 
     static func words(for id: String) -> String {
