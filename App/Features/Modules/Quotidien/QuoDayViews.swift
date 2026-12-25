@@ -241,6 +241,8 @@ struct EndOfDayCountdownView: View {
 private struct EndOfDayCountdownContent: View {
     let facts: AppFacts
     @Binding var enabled: Set<Int>
+    @State private var isTurned: Bool = false
+    @State private var flip: PhoneFlip = PhoneFlip()
 
     var body: some View {
         PLTHeroScreen(title: "Fin de journée", tone: facts.running?.activity.tone ?? .neutral) {
@@ -297,20 +299,38 @@ private struct EndOfDayCountdownContent: View {
         }
     }
 
-    /// De l'arrivée à la fin attendue : l'arc se remplit, le temps restant au centre.
+    /// Le temps qui reste, en chiffres et en sable. Retourné (d'un toucher, ou le téléphone la tête en bas) : le temps fait.
     private func gauge(_ session: SessionFact, end: QuoExpectedEnd, now: Date) -> some View {
         let left: Int = Int((end.date.timeIntervalSince(now) / 60).rounded(.up))
-        let total: Double = max(1, end.date.timeIntervalSince(session.start) / 60)
         let clock: String = Formatting.clock(end.date, calendar: Calendar.current)
-        let title: String = left > 0 ? Formatting.duration(minutes: left) : "Fini ?"
-        return PLTArcGauge(done: min(total, now.timeIntervalSince(session.start) / 60), target: total, tone: session.activity.tone,
-                           summary: left > 0 ? "Encore \(title), fin vers \(clock)" : "C'est l'heure, fin vers \(clock)") {
+        let done: Int = max(0, Int(now.timeIntervalSince(session.start) / 60))
+        let showsDone: Bool = isTurned != flip.isUpsideDown
+        return VStack(spacing: Theme.Spacing.m) {
             VStack(spacing: Theme.Spacing.xs) {
-                if left > 0 { PLTHeroCaption("Encore") }
-                PLTHeroFigure(title)
-                PLTHeroCaption(end.isPlanned ? "Fin prévue \(clock)" : "D'habitude vers \(clock)")
+                if showsDone {
+                    PLTHeroCaption("Déjà fait")
+                    PLTHeroFigure(Formatting.duration(minutes: done))
+                    PLTHeroCaption("Depuis \(Formatting.clock(session.start, calendar: Calendar.current))")
+                } else {
+                    if left > 0 { PLTHeroCaption("Encore") }
+                    PLTHeroFigure(left > 0 ? Formatting.duration(minutes: left) : "Fini ?")
+                    PLTHeroCaption(end.isPlanned ? "Fin prévue \(clock)" : "D'habitude vers \(clock)")
+                }
             }
+            .transaction { $0.animation = nil }
+            Button { isTurned.toggle() } label: {
+                PLTHourglass(start: session.start, end: end.date, tone: session.activity.tone, isTurned: showsDone, turnsOnScreen: !flip.isUpsideDown)
+                    .frame(height: 260)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.pltTap)
+            .sensoryFeedback(.impact(weight: .medium), trigger: showsDone)
+            .accessibilityLabel(showsDone ? "Voir le temps restant" : "Voir le temps fait")
         }
+        .frame(maxWidth: .infinity)
+        .rotationEffect(.degrees(flip.isUpsideDown ? 180 : 0))
+        .onAppear { flip.listen(true) }
+        .onDisappear { flip.listen(false) }
     }
 }
 

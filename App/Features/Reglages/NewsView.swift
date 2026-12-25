@@ -129,6 +129,7 @@ private struct NewsDemo: View {
         case .dial: dial(&inside, phone: phone, time: time)
         case .ticket: ticket(&inside, phone: phone, time: time)
         case .jar: jar(&inside, phone: phone, time: time)
+        case .sand: sand(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -256,6 +257,21 @@ private struct NewsDemo: View {
         mark.stroke(Path(ellipseIn: CGRect(x: phone.midX + 1 - 5 * (1 - fall), y: y + 16 - 5 * (1 - fall), width: 10 + 10 * (1 - fall), height: 10 + 10 * (1 - fall))),
                     with: .color(ShiftTicketPaper.red), lineWidth: 2)
         bar(&context, CGRect(x: phone.minX + 5, y: top - 3, width: 30, height: 4), palette.accentSoft, radius: 2)
+    }
+
+    /// Le sable coule, puis le sablier se retourne.
+    private func sand(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let left: Double = 1 - min(1, time / 0.78)
+        var glass: GraphicsContext = context
+        glass.translateBy(x: phone.midX, y: phone.midY)
+        glass.rotate(by: .degrees(Double(ease(time, 0.82, 0.98)) * 180))
+        func shape(_ spots: [Hourglass.Spot]) -> Path {
+            return Path { (path: inout Path) in path.addLines(spots.map { CGPoint(x: $0.x * 28, y: -$0.y * 28) }) }
+        }
+        glass.fill(shape(Hourglass.outline), with: .color(palette.accentSoft))
+        glass.fill(shape(Hourglass.top(left: left)), with: .color(palette.work))
+        glass.fill(shape(Hourglass.bottom(left: left)), with: .color(palette.work))
+        if left > 0 { bar(&glass, CGRect(x: -0.5, y: 0, width: 1, height: 20), palette.work, radius: 0) }
     }
 
     /// Le doigt touche un montant, les pièces tombent dans le bocal.

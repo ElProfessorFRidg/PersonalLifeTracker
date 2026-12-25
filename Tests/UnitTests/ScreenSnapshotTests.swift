@@ -349,6 +349,23 @@ final class ScreenSnapshotTests: XCTestCase {
         })
     }
 
+    /// Le sablier de l'arrivée à la fin, puis retourné.
+    func test37Sablier() {
+        let now: Date = Date()
+        let sheet: [ShotResult] = shoot("37-sablier", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 24) {
+                HStack(spacing: 10) {
+                    ForEach([0.02, 0.35, 0.7, 0.97], id: \.self) { (done: Double) in
+                        PLTHourglass(start: now.addingTimeInterval(-done * 10_000), end: now.addingTimeInterval((1 - done) * 10_000), tone: .work, isTurned: false)
+                    }
+                }
+                PLTHourglass(start: now.addingTimeInterval(-3000), end: now.addingTimeInterval(7000), tone: .study, isTurned: true).frame(height: 320)
+            }.padding())
+        }
+        XCTAssertEqual(sheet.count, 2)
+        assertRendered(sheet)
+    }
+
     /// Le cadran sous le doigt : une session, un créneau prévu, du temps libre.
     func test34Cadran() {
         let calendar: Calendar = Calendar.current
