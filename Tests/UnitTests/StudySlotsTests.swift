@@ -146,6 +146,19 @@ final class StudySlotsTests: XCTestCase {
         XCTAssertEqual(slots[5].end, makeDate(TestCalendar.utc, 2026, 10, 25, 20, 0))
     }
 
+    func testAWeekThatHolds() {
+        func slot(_ d: Int, _ h: Int, _ hours: Int) -> StudySlot {
+            return StudySlot(start: nov(d, h), end: nov(d, h + hours), examTitle: nil, daysToExam: nil)
+        }
+        let slots: [StudySlot] = [slot(16, 8, 2), slot(16, 13, 2), slot(17, 10, 2), slot(18, 18, 1), slot(18, 9, 2), slot(20, 10, 2), slot(21, 10, 2)]
+        func days(_ taken: [Date], _ count: Int) -> [Date] { return StudySlotsRules.spread(slots, taken: taken, count: count, calendar: paris).map { $0.start } }
+        // Un jour sur deux, l'après-midi avant l'aube, le long avant le court.
+        XCTAssertEqual(days([], 3), [nov(16, 13), nov(18, 9), nov(20, 10)])
+        XCTAssertEqual(days([nov(16, 20)], 3), [nov(18, 9), nov(20, 10)])
+        XCTAssertEqual(days([], 5).count, 5)
+        XCTAssertEqual(days([nov(16, 20), nov(18, 9), nov(20, 10)], 3), [])
+    }
+
     func testReservedConstants() {
         XCTAssertEqual(StudySlotsRules.reservedNote, "Révision")
         XCTAssertEqual(StudySlotsRules.reservedSource, "manual")

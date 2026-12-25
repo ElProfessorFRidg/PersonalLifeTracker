@@ -153,6 +153,28 @@ enum StudySlotsRules {
         return result
     }
 
+    /// Une semaine qui tient : un créneau par jour, sur des jours sans révision. Le plus long, et l'après-midi plutôt que l'aube.
+    static func spread(_ slots: [StudySlot], taken: [Date], count: Int, calendar: Calendar) -> [StudySlot] {
+        let used: Set<Date> = Set(taken.map { calendar.startOfDay(for: $0) })
+        let days: [Date: [StudySlot]] = Dictionary(grouping: slots, by: { calendar.startOfDay(for: $0.start) })
+        func distance(_ slot: StudySlot) -> Double {
+            let noon: Date = wallClock(day: slot.start, minutes: 14 * 60, calendar: calendar) ?? slot.start
+            return abs(slot.start.timeIntervalSince(noon))
+        }
+        let free: [Date] = days.keys.filter { !used.contains($0) }.sorted()
+        // Un jour sur deux d'abord : trois jours d'affilée, puis rien, ça ne tient pas.
+        let wanted: Int = max(0, count - used.count)
+        var picked: [Date] = []
+        for day in free where picked.count < wanted {
+            let isClose: Bool = (picked + used).contains { abs($0.timeIntervalSince(day)) < 1.5 * 86_400 }
+            if !isClose { picked.append(day) }
+        }
+        for day in free where picked.count < wanted && !picked.contains(day) { picked.append(day) }
+        return picked.sorted().compactMap { (day: Date) -> StudySlot? in
+            days[day]?.min { $0.minutes == $1.minutes ? distance($0) < distance($1) : $0.minutes > $1.minutes }
+        }
+    }
+
     /// Instant "heure affichée" (par exemple 08:00) du jour donné.
     static func wallClock(day: Date, minutes: Int, calendar: Calendar) -> Date? {
         let clamped: Int = max(0, min(minutes, 24 * 60 - 1))

@@ -41,10 +41,13 @@ enum StudyDayPart: String, CaseIterable, Identifiable {
 struct CreneauxRevisionView: View {
     static let minMinutesKey: String = "plt.study.minMinutes"
     static let perDay: Int = 3
+    /// Créneaux posés d'un coup pour une semaine.
+    static let perWeek: Int = 3
 
     @Environment(ModuleStore.self) private var modules
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     @State private var minMinutes: Int = CreneauxRevisionView.storedMinMinutes()
@@ -96,9 +99,14 @@ struct CreneauxRevisionView: View {
             if let message = errorMessage {
                 PLTBanner(kind: .error, title: message)
             }
-            settingsCard
-            ForEach(groups) { (g: DayGroup) in
-                daySection(g, now: now)
+            if typeSize.isAccessibilitySize {
+                settingsCard
+                ForEach(groups) { (g: DayGroup) in
+                    daySection(g, now: now)
+                }
+            } else {
+                week(facts: facts, slots: slots, now: now)
+                settingsCard
             }
         }
     }
@@ -144,6 +152,32 @@ struct CreneauxRevisionView: View {
     }
 
     // MARK: Vues
+
+    /// La semaine d'un coup d'œil : les trous se réservent là où ils sont.
+    private func week(facts: AppFacts, slots: [StudySlot], now: Date) -> some View {
+        let today: Date = calendar.startOfDay(for: now)
+        let days: [Date] = (0..<StudySlotsRules.defaultHorizonDays).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        let end: Date = calendar.date(byAdding: .day, value: days.count, to: today) ?? now
+        let shifts: [ShiftFact] = facts.shifts.filter { $0.end > today && $0.start < end }
+        let reserved: [ShiftFact] = shifts.filter { $0.note == StudySlotsRules.reservedNote }
+        let classes: [ClassSlot] = ClassDayReader.classes(facts: facts, from: now, days: days.count, calendar: calendar)
+        let busy: [StudyWeekMap.Busy] = shifts.filter { $0.note != StudySlotsRules.reservedNote && $0.activity != .education && $0.end > $0.start }
+            .map { StudyWeekMap.Busy(interval: DateInterval(start: $0.start, end: $0.end), tone: $0.activity.tone) }
+            + classes.map { StudyWeekMap.Busy(interval: DateInterval(start: $0.start, end: $0.end), tone: .study) }
+        let plan: [StudySlot] = StudySlotsRules.spread(slots, taken: reserved.map { $0.start }, count: CreneauxRevisionView.perWeek, calendar: calendar)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            PLTCard {
+                StudyWeekMap(days: days, busy: busy, free: slots, reserved: reserved, calendar: calendar,
+                             reserve: { (slot: StudySlot) in withAnimation(.spring(duration: 0.4, bounce: 0.3)) { reserve(slot) } },
+                             release: { (shift: ShiftFact) in withAnimation(.snappy) { release(shift) } })
+                    .sensoryFeedback(.impact(weight: .light), trigger: reserved.count)
+            }
+            if plan.count > 1 {
+                Button("En placer \(plan.count) dans ma semaine") { withAnimation(.spring(duration: 0.5, bounce: 0.3)) { place(plan) } }
+                    .buttonStyle(.pltSecondary)
+            }
+        }
+    }
 
     private var settingsCard: some View {
         PLTCard {
@@ -215,25 +249,44 @@ struct CreneauxRevisionView: View {
         }
     }
 
-    private func reserve(_ slot: StudySlot) {
+    /// Rend le créneau, avec de quoi le reprendre.
+    private func release(_ shift: ShiftFact) {
+        guard SessionControls.acceptsTap() else { return }
+        for one in stored([shift.id]) { context.delete(one) }
+        context.saveOrReport()
+        let ctx: ModelContext = context
+        undoCenter?.register(message: "Créneau rendu") {
+            ctx.insert(PlannedShift(start: shift.start, end: shift.end, activity: .personal, source: StudySlotsRules.reservedSource, note: StudySlotsRules.reservedNote))
+            ctx.saveOrReport()
+        }
+    }
+
+    private func stored(_ ids: [UUID]) -> [PlannedShift] {
+        return (try? context.fetch(FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { ids.contains($0.uid) }))) ?? []
+    }
+
+    private func reserve(_ slot: StudySlot) { place([slot]) }
+
+    private func place(_ slots: [StudySlot]) {
         // Le créneau suivant prend sa place sous le doigt : un double toucher n'en réserve qu'un.
         guard SessionControls.acceptsTap() else { return }
-        let shift = PlannedShift(start: slot.start, end: slot.end, activity: .personal,
-                                 source: StudySlotsRules.reservedSource, note: StudySlotsRules.reservedNote)
-        context.insert(shift)
+        let added: [PlannedShift] = slots.map { (slot: StudySlot) -> PlannedShift in
+            PlannedShift(start: slot.start, end: slot.end, activity: .personal, source: StudySlotsRules.reservedSource, note: StudySlotsRules.reservedNote)
+        }
+        for shift in added { context.insert(shift) }
         do {
             try context.save()
             errorMessage = nil
             let ctx: ModelContext = context
-            let uid: UUID = shift.uid
-            undoCenter?.register(message: "Créneau réservé") {
+            let ids: [UUID] = added.map { $0.uid }
+            undoCenter?.register(message: added.count > 1 ? "\(added.count) créneaux réservés" : "Créneau réservé") {
                 // Relu d'abord : il a pu être supprimé depuis le planning.
-                let all: [PlannedShift] = (try? ctx.fetch(FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.uid == uid }))) ?? []
+                let all: [PlannedShift] = (try? ctx.fetch(FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { ids.contains($0.uid) }))) ?? []
                 for reserved in all { ctx.delete(reserved) }
                 ctx.saveOrReport()
             }
         } catch {
-            errorMessage = "Je n'ai pas pu réserver ce créneau. Réessaie dans un instant."
+            errorMessage = "Rien de réservé, réessaie."
         }
     }
 }
