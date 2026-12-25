@@ -308,7 +308,7 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertEqual(list.map { $0.key }, ["month0", "week0"])
         XCTAssertEqual(list.map { $0.date }, [day(11, 30, 18), day(11, 22, 18)])
         XCTAssertEqual(list.first?.title, "Ton mois de novembre en chiffres")
-        XCTAssertTrue(list.last?.body.hasPrefix("Et la suivante : 3 h 00 de taf") ?? false)
+        XCTAssertTrue(list.last?.body.hasPrefix("Et la suivante : 3 h de taf") ?? false)
         for r in list { XCTAssertFalse(RetroRules.offered(now: r.date, calendar: cal).isEmpty) }
         XCTAssertEqual(reminders(f, week: false, now: day(11, 18, 9)).map { $0.key }, ["month0"])
     }

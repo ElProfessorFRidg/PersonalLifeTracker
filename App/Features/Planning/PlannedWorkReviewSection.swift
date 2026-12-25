@@ -113,7 +113,7 @@ struct PlannedWorkReviewSection: View {
         return work.count == 1 ? work.first : nil
     }
 
-    /// « Magasin, 4 h 00 ».
+    /// « Magasin, 4 h ».
     private func detail(_ item: Suggestion) -> String {
         let length: String = DonneesText.glued(Formatting.duration(seconds: Int(item.interval.duration)))
         return "\(place(item)?.name ?? item.shift.activity.title), \(length)"

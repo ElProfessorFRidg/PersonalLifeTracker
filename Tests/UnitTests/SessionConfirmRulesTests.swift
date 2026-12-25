@@ -34,7 +34,7 @@ final class SessionConfirmRulesTests: XCTestCase {
         let list: [SessionConfirmBatch] = SessionConfirmRules.batches([pending(nov16(7, 56), nov16(12, 3))], base: .fullHours)
         XCTAssertEqual(list.map { $0.kind }, [.fullHours, .exact])
         XCTAssertEqual(list.map { $0.seconds }, [4 * 3600, 4 * 3600 + 7 * 60])
-        XCTAssertEqual(list.first?.title, "Heures pleines, 4 h 00")
+        XCTAssertEqual(list.first?.title, "Heures pleines, 4 h")
         XCTAssertEqual(list.last?.title, "Heures exactes, 4 h 07")
     }
 

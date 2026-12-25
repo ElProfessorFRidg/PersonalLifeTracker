@@ -63,8 +63,8 @@ final class StatsWeekPlanTests: XCTestCase {
         // Une semaine avec un congé ne fait pas baisser le rythme.
         let day: Date = makeDate(cal, 2026, 11, 4, 0, 0)
         XCTAssertEqual(pace(11, leaves: [LeaveFact(startDay: day, endDay: day)]).workSeconds, 21_600)
-        XCTAssertEqual(StatsMonthPace.gapText(21_600, before: 14_400, month: "octobre"), "2 h 00 de plus qu'en octobre")
-        XCTAssertEqual(StatsMonthPace.gapText(7_200, before: 14_400, month: "octobre"), "2 h 00 de moins qu'en octobre")
+        XCTAssertEqual(StatsMonthPace.gapText(21_600, before: 14_400, month: "octobre"), "2 h de plus qu'en octobre")
+        XCTAssertEqual(StatsMonthPace.gapText(7_200, before: 14_400, month: "octobre"), "2 h de moins qu'en octobre")
         XCTAssertEqual(StatsMonthPace.gapText(7_200, before: 7_200, month: "octobre"), "Comme en octobre")
         XCTAssertNil(StatsMonthPace.gapText(7_200, before: nil, month: "octobre"))
     }

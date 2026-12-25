@@ -36,7 +36,7 @@ struct StatsMonthPace: Equatable {
         return list.isEmpty ? nil : list.reduce(0, +) / list.count / 60 * 60
     }
 
-    /// « 2 h 00 de plus qu'en novembre », nil sans rien à comparer.
+    /// « 2 h de plus qu'en novembre », nil sans rien à comparer.
     static func gapText(_ seconds: Int, before: Int?, month: String) -> String? {
         guard let before = before else { return nil }
         let gap: Int = seconds - before

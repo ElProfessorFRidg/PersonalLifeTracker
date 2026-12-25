@@ -187,7 +187,7 @@ enum DaySummary {
         return ActivityDayTotal(seconds: retained, exactSeconds: exact, sessionCount: count, isProvisional: provisional, hasLive: live)
     }
 
-    /// Valeur de la tuile : "3 h 00", "0 h" quand il n'y a rien.
+    /// Valeur de la tuile : "3 h", "0 h" quand il n'y a rien.
     static func tileValue(_ total: ActivityDayTotal) -> String {
         if total.seconds == 0 { return "0 h" }
         return Formatting.duration(seconds: total.seconds)
@@ -239,7 +239,7 @@ enum DaySummary {
         return end
     }
 
-    /// "Bien joué, 3 h 00 de taf aujourd'hui. Demain : cours à 08:00."
+    /// "Bien joué, 3 h de taf aujourd'hui. Demain : cours à 08:00."
     static func calmMessage(workSeconds: Int, nextShift: ShiftFact?, now: Date, calendar: Calendar) -> String {
         var parts: [String] = []
         if workSeconds >= 60 {

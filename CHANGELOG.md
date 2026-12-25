@@ -12,6 +12,7 @@
 - Siri : « Ouvre mes frais dans Life Tracker », avec le nom de chaque fonction.
 - La recherche d'Outils agit : « samedi 14h 18h » prépare le créneau, « frais 12 » ou « repas 8,50 » remplit le frais, « sombre » change le thème, « démarrer » lance la session.
 - Retoucher l'onglet Outils ouvre la recherche.
+- Les durées rondes s'écrivent « 4 h » partout, au lieu de « 4 h 00 ».
 - « Quoi de neuf » : annoncé une fois sur l'Accueil, puis dans Réglages. Chaque ligne joue le geste ou ouvre la fonction.
 - Fini le taf, rien derrière : « Dis que tu rentres », le message est prêt.
 - Coût du trajet, temps de trajet, réveil et vrai taux horaire : « Ajouter mon domicile » quand il manque, il remplit la distance et la durée.

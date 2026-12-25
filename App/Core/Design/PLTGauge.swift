@@ -84,7 +84,7 @@ struct PLTSegmentBar: View {
     }
 }
 
-/// Deux réponses côte à côte (« 1 h 00 pleine », « 25 min exacte »). Contour si `isProminent` est faux.
+/// Deux réponses côte à côte (« 1 h pleine », « 25 min exacte »). Contour si `isProminent` est faux.
 struct PLTChoiceButton: View {
     @Environment(\.palette) private var palette
     let title: String

@@ -104,7 +104,7 @@ final class QuotidienModulesTests: XCTestCase {
         facts.sessions.insert(work(nov(8, 8, 0), nov(8, 12, 0)), at: 0)
         let odd = QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(20, 0), calendar: utc)
         XCTAssertEqual(odd.first?.title, "Taf plus long que d'habitude")
-        XCTAssertEqual(odd.first?.reason, "D'habitude 4 h 00 ici, cette fois 6 h 10 (8 sessions comparées).")
+        XCTAssertEqual(odd.first?.reason, "D'habitude 4 h ici, cette fois 6 h 10 (8 sessions comparées).")
     }
 
     func testStoryReadsLikeASentence() {

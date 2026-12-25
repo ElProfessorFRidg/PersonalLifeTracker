@@ -53,7 +53,7 @@ final class AskDepartureTests: XCTestCase {
         facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2026, 12, 21, 9, 0), end: makeDate(cal, 2026, 12, 21, 13, 0)),
                           SessionFact(activity: .education, start: makeDate(cal, 2026, 12, 22, 8, 0), end: makeDate(cal, 2026, 12, 22, 10, 0))]
         let answer: AskAnswer = AskRules.answer("combien d'heures cette semaine en tout avec les cours", facts: facts, now: now, calendar: cal, money: { "\($0)" })
-        XCTAssertEqual(answer.text, "6 h 00 en tout cette semaine.")
-        XCTAssertEqual(answer.basis, "4 h 00 de taf, 2 h 00 de cours.")
+        XCTAssertEqual(answer.text, "6 h en tout cette semaine.")
+        XCTAssertEqual(answer.basis, "4 h de taf, 2 h de cours.")
     }
 }

@@ -10,8 +10,8 @@ final class FormattingTests: XCTestCase {
     func testDurationEdgeCases() {
         XCTAssertEqual(Formatting.duration(minutes: 0), "0 min")
         XCTAssertEqual(Formatting.duration(minutes: 59), "59 min")
-        XCTAssertEqual(Formatting.duration(minutes: 60), "1 h 00")
-        XCTAssertEqual(Formatting.duration(minutes: 240), "4 h 00")
+        XCTAssertEqual(Formatting.duration(minutes: 60), "1 h")
+        XCTAssertEqual(Formatting.duration(minutes: 240), "4 h")
         XCTAssertEqual(Formatting.duration(minutes: -5), "0 min")
     }
 

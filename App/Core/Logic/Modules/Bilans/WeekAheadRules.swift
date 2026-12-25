@@ -32,7 +32,7 @@ enum WeekAheadRules {
         return nil
     }
 
-    /// « 12 h 00 de taf sur 3 jours, 20 h 00 de cours. Ça commence lundi, Cours à 08:00. »
+    /// « 12 h de taf sur 3 jours, 20 h de cours. Ça commence lundi, Cours à 08:00. »
     static func summary(_ week: DateInterval, facts: AppFacts, calendar: Calendar) -> String? {
         let list: [ShiftFact] = facts.shifts.filter { $0.start >= week.start && $0.start < week.end && ($0.activity == .work || $0.activity == .education) }
             .sorted { $0.start < $1.start }

@@ -44,7 +44,7 @@ final class WeekAheadRulesTests: XCTestCase {
         let list: AppFacts = facts([shift(23, 8, 12, .education), shift(24, 18, 21), shift(26, 18, 21), shift(18, 9, 17)])
         let r: ModuleReminder? = WeekAheadRules.week(facts: list, hour: 18, now: day(16, 9), calendar: cal)
         XCTAssertEqual(r?.date, day(22, 18))
-        XCTAssertEqual(r?.body, "6 h 00 de taf sur 2 jours, 4 h 00 de cours. Ça commence lundi, Cours à 08:00.")
+        XCTAssertEqual(r?.body, "6 h de taf sur 2 jours, 4 h de cours. Ça commence lundi, Cours à 08:00.")
         XCTAssertNil(WeekAheadRules.week(facts: list, hour: 18, now: day(22, 19), calendar: cal), "semaine d'après vide : silence")
         XCTAssertNil(WeekAheadRules.week(facts: facts([]), hour: 18, now: day(16, 9), calendar: cal))
     }

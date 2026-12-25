@@ -122,7 +122,7 @@ struct PLTBarItem: Identifiable, Equatable {
     let done: Double
     var planned: Double = 0
     var isCurrent: Bool = false
-    /// Lu par VoiceOver : « lundi, 5 h 00 ».
+    /// Lu par VoiceOver : « lundi, 5 h ».
     let summary: String
 }
 

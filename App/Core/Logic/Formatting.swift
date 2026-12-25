@@ -6,11 +6,11 @@ enum Formatting {
         return n < 10 ? "0\(n)" : "\(n)"
     }
 
-    /// Durée en minutes : "25 min", "3 h 04", "4 h 00". Les valeurs négatives donnent "0 min".
+    /// Durée en minutes : "25 min", "3 h 04", "4 h". Les valeurs négatives donnent "0 min".
     static func duration(minutes: Int) -> String {
         let m = max(0, minutes)
         if m < 60 { return "\(m) min" }
-        return "\(m / 60) h \(two(m % 60))"
+        return m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(two(m % 60))"
     }
 
     /// Durée en secondes, tronquée à la minute inférieure (3 h 04 min 59 s donne "3 h 04").

@@ -48,7 +48,7 @@ struct SessionConfirmBatch: Equatable, Identifiable {
 
     var id: String { return kind.rawValue }
     var seconds: Int { return confirmations.reduce(0) { (sum: Int, c: SessionConfirmation) -> Int in sum + c.seconds } }
-    /// « Heures pleines, 12 h 00 »
+    /// « Heures pleines, 12 h »
     var title: String {
         let name: String = kind == .fullHours ? "Heures pleines" : "Heures exactes"
         return "\(name), \(Formatting.duration(seconds: seconds))"

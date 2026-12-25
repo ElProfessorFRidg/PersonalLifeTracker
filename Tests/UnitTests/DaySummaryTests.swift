@@ -108,7 +108,7 @@ final class DaySummaryTests: XCTestCase {
         let empty = ActivityDayTotal(seconds: 0, exactSeconds: 0, sessionCount: 0, isProvisional: false, hasLive: false)
         let three = ActivityDayTotal(seconds: 10800, exactSeconds: 11040, sessionCount: 1, isProvisional: false, hasLive: false)
         XCTAssertEqual(DaySummary.tileValue(empty), "0 h")
-        XCTAssertEqual(DaySummary.tileValue(three), "3 h 00")
+        XCTAssertEqual(DaySummary.tileValue(three), "3 h")
     }
 
     func testTileNotes() {
@@ -214,7 +214,7 @@ final class DaySummaryTests: XCTestCase {
     func testCalmMessageMentionsWorkDoneAndTomorrow() {
         let shift = ShiftFact(start: nov17(8, 0), end: nov17(12, 0), activity: .education)
         XCTAssertEqual(DaySummary.calmMessage(workSeconds: 3 * 3600, nextShift: shift, now: nov16(21, 30), calendar: cal),
-                       "Bien joué, 3 h 00 de taf aujourd'hui. Demain : cours à 08:00.")
+                       "Bien joué, 3 h de taf aujourd'hui. Demain : cours à 08:00.")
         XCTAssertEqual(DaySummary.calmMessage(workSeconds: 0, nextShift: nil, now: nov16(21, 30), calendar: cal),
                        "Je te préviens s'il y a un truc à confirmer.")
     }

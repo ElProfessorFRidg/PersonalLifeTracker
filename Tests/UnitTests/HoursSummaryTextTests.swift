@@ -31,9 +31,9 @@ final class HoursSummaryTextTests: XCTestCase {
 
     func testWeekInFullHoursWithChoiceAndUnresolvedDoubt() {
         let inputs: [DaySessionInput] = [
-            // 11:04 arrondi à 11:00 : 3 h 00
+            // 11:04 arrondi à 11:00 : 3 h
             input(.work, makeDate(paris, 2026, 11, 16, 8, 0), makeDate(paris, 2026, 11, 16, 11, 4)),
-            // 12:30 en zone de doute, choix 13:00 : 4 h 00
+            // 12:30 en zone de doute, choix 13:00 : 4 h
             input(.work, makeDate(paris, 2026, 11, 18, 9, 0), makeDate(paris, 2026, 11, 18, 12, 30),
                   chosenEnd: makeDate(paris, 2026, 11, 18, 13, 0)),
             // 12:30 sans choix : valeur exacte 3 h 30, à confirmer
@@ -43,8 +43,8 @@ final class HoursSummaryTextTests: XCTestCase {
                                                   inputs: inputs, base: .fullHours, now: now, calendar: paris)
         let expected: String = [
             "Mes heures, du lun. 16 nov. au dim. 22 nov. 2026",
-            "lun. 16 nov. : Taf 3 h 00",
-            "mer. 18 nov. : Taf 4 h 00",
+            "lun. 16 nov. : Taf 3 h",
+            "mer. 18 nov. : Taf 4 h",
             "jeu. 19 nov. : Taf 3 h 30 (à confirmer)",
             "Total : Taf 10 h 30 (à confirmer)",
             "Base de calcul : heures pleines"
@@ -61,8 +61,8 @@ final class HoursSummaryTextTests: XCTestCase {
                                                   inputs: inputs, base: .exact, now: now, calendar: paris)
         let expected: String = [
             "Mes heures, novembre 2026",
-            "lun. 2 nov. : Taf 2 h 00",
-            "Total : Taf 2 h 00",
+            "lun. 2 nov. : Taf 2 h",
+            "Total : Taf 2 h",
             "Base de calcul : heure exacte"
         ].joined(separator: "\n")
         XCTAssertEqual(text, expected)
@@ -82,7 +82,7 @@ final class HoursSummaryTextTests: XCTestCase {
         let text: String = HoursSummaryText.build(period: .week, reference: makeDate(paris, 2026, 3, 25, 10, 0),
                                                   inputs: inputs, base: .exact, now: now, calendar: paris)
         XCTAssertTrue(text.hasPrefix("Mes heures, du lun. 23 mars au dim. 29 mars 2026\n"))
-        XCTAssertTrue(text.contains("dim. 29 mars : Taf 2 h 00"))
+        XCTAssertTrue(text.contains("dim. 29 mars : Taf 2 h"))
     }
 
     func testNeverMentionsMoney() {

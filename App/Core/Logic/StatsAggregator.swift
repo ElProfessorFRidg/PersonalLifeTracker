@@ -154,7 +154,7 @@ enum StatsAggregator {
         return min(1.0, Double(seconds) / Double(axisHours * 3600))
     }
 
-    /// Écart en secondes entre deux totaux, formaté "+1 h 30", "-2 h 00" ou "0 h" (jamais de tiret cadratin).
+    /// Écart en secondes entre deux totaux, formaté "+1 h 30", "-2 h" ou "0 h" (jamais de tiret cadratin).
     static func signedDuration(seconds: Int) -> String {
         if seconds == 0 { return "0 h" }
         let text: String = Formatting.duration(seconds: abs(seconds))

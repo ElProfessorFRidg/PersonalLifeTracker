@@ -44,7 +44,7 @@ final class IntentDialogsTests: XCTestCase {
 
     func testTodayMentionsARunningSession() {
         XCTAssertEqual(IntentDialogs.today(workSeconds: 3600, studySeconds: 0, isRunning: true),
-                       "Aujourd'hui : Taf 1 h 00. Une session tourne encore.")
+                       "Aujourd'hui : Taf 1 h. Une session tourne encore.")
         XCTAssertEqual(IntentDialogs.today(workSeconds: 0, studySeconds: 0, isRunning: true),
                        "Pas encore d'heure comptée aujourd'hui. Une session tourne encore.")
     }

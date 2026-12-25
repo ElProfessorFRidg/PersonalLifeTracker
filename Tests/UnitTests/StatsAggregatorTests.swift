@@ -149,14 +149,14 @@ final class StatsAggregatorTests: XCTestCase {
         XCTAssertEqual(StatsAggregator.averagePerActiveDay(totalSeconds: 41040, activeDays: 4), 10260)
         XCTAssertEqual(StatsAggregator.averagePerActiveDay(totalSeconds: 0, activeDays: 0), 0)
         XCTAssertEqual(StatsAggregator.signedDuration(seconds: 5400), "+1 h 30")
-        XCTAssertEqual(StatsAggregator.signedDuration(seconds: -7200), "-2 h 00")
+        XCTAssertEqual(StatsAggregator.signedDuration(seconds: -7200), "-2 h")
         XCTAssertEqual(StatsAggregator.signedDuration(seconds: 0), "0 h")
     }
 
     func testAccessibilitySummary() {
         let r = StatsAggregator.aggregate(period: .week, reference: d(16), inputs: [input(.work, d(16, 8, 0), d(16, 12, 0))],
                                           base: .fullHours, now: d(22, 12, 0), calendar: cal)
-        XCTAssertEqual(StatsAggregator.accessibilitySummary(days: r.days, calendar: cal), "lundi 16 novembre : taf 4 h 00.")
+        XCTAssertEqual(StatsAggregator.accessibilitySummary(days: r.days, calendar: cal), "lundi 16 novembre : taf 4 h.")
         let empty = StatsAggregator.aggregate(period: .week, reference: d(16), inputs: [],
                                               base: .fullHours, now: d(22, 12, 0), calendar: cal)
         XCTAssertEqual(StatsAggregator.accessibilitySummary(days: empty.days, calendar: cal), "Aucune heure sur cette période.")

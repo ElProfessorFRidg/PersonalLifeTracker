@@ -56,6 +56,6 @@ final class SessionSyncRulesTests: XCTestCase {
         XCTAssertEqual(IntentDialogs.today(workSeconds: 0, studySeconds: 0, isRunning: false, waiting: 1),
                        "Pas encore d'heure comptée aujourd'hui. Une session à confirmer.")
         XCTAssertEqual(IntentDialogs.today(workSeconds: 3600, studySeconds: 0, isRunning: false, waiting: 2),
-                       "Aujourd'hui : Taf 1 h 00. 2 sessions à confirmer.")
+                       "Aujourd'hui : Taf 1 h. 2 sessions à confirmer.")
     }
 }
