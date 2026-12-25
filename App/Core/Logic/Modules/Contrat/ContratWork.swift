@@ -258,16 +258,13 @@ enum ContratWork {
     }
 
     /// Vrai si le span recouvre la plage de nuit `from` h à `to` h (qui passe minuit).
+    /// Une seule lecture du calendrier : la question se pose pour chaque session de l'année.
     static func touchesNight(_ span: CTWorkSpan, from: Int, to: Int, calendar: Calendar) -> Bool {
-        var day: Date = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: span.start)) ?? span.start
-        while day < span.end {
-            guard let next = calendar.date(byAdding: .day, value: 1, to: day),
-                  let nightStart = calendar.date(bySettingHour: from, minute: 0, second: 0, of: day),
-                  let nightEnd = calendar.date(bySettingHour: to, minute: 0, second: 0, of: next) else { return false }
-            if span.start < nightEnd && span.end > nightStart { return true }
-            day = next
-        }
-        return false
+        let c: DateComponents = calendar.dateComponents([.hour, .minute, .second], from: span.start)
+        let start: Int = (c.hour ?? 0) * 3600 + (c.minute ?? 0) * 60 + (c.second ?? 0)
+        if span.end > span.start && (start < to * 3600 || start >= from * 3600) { return true }
+        // Le changement d'heure a lieu la nuit : une fois `to` passé, la journée dure ce qu'elle doit durer.
+        return Double(start) + span.end.timeIntervalSince(span.start) > Double(from * 3600)
     }
 
     // MARK: Compteurs
@@ -289,6 +286,7 @@ enum ContratWork {
         var nights: Set<Date> = []
         var weekends: Set<Date> = []
         var days: Set<Date> = []
+        var feasts: [Int: Set<Int>] = [:]
         for s in workSessions(facts) where s.start >= interval.start && s.start < interval.end {
             let day: Date = calendar.startOfDay(for: s.start)
             let end: Date = s.end ?? now
@@ -296,7 +294,10 @@ enum ContratWork {
             days.insert(day)
             if parts.weekday == 1 { sundays.insert(day) }
             if parts.weekday == 1 || parts.weekday == 7 { weekends.insert(FactPeriods.week(day, calendar: calendar).start) }
-            if FrenchHolidays.keys(year: parts.year ?? 0, calendar: calendar).contains((parts.month ?? 0) * 100 + (parts.day ?? 0)) {
+            let year: Int = parts.year ?? 0
+            let known: Set<Int> = feasts[year] ?? Set(FrenchHolidays.keys(year: year, calendar: calendar))
+            feasts[year] = known
+            if known.contains((parts.month ?? 0) * 100 + (parts.day ?? 0)) {
                 holidays.insert(day)
             }
             if let limit = calendar.date(bySettingHour: eveningHour, minute: 0, second: 0, of: day), end > limit { evenings.insert(day) }

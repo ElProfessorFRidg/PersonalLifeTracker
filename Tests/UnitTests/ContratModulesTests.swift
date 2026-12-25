@@ -49,6 +49,32 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(ContratWork.ageLoad([], calendar: cal), ContratWork.AgeLoad())
     }
 
+    /// La règle rapide répond comme la lecture jour par jour, changements d'heure compris.
+    func testNightAnswersLikeTheCalendar() {
+        var paris: Calendar = Calendar(identifier: .gregorian)
+        paris.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
+        func slow(_ span: CTWorkSpan, from: Int, to: Int) -> Bool {
+            var day: Date = paris.date(byAdding: .day, value: -1, to: paris.startOfDay(for: span.start)) ?? span.start
+            while day < span.end {
+                guard let next = paris.date(byAdding: .day, value: 1, to: day), let begins = paris.date(bySettingHour: from, minute: 0, second: 0, of: day),
+                      let ends = paris.date(bySettingHour: to, minute: 0, second: 0, of: next) else { return false }
+                if span.start < ends && span.end > begins { return true }
+                day = next
+            }
+            return false
+        }
+        for first in [makeDate(paris, 2026, 3, 28, 0, 0), makeDate(paris, 2026, 10, 24, 0, 0), makeDate(paris, 2026, 12, 14, 0, 0)] {
+            for quarter in 0..<(3 * 96) {
+                let start: Date = first.addingTimeInterval(Double(quarter) * 900)
+                for length in [15, 60, 240, 480, 720] {
+                    let span: CTWorkSpan = CTWorkSpan(start: start, end: start.addingTimeInterval(Double(length) * 60))
+                    XCTAssertEqual(ContratWork.touchesNight(span, from: 22, to: 6, calendar: paris), slow(span, from: 22, to: 6), "\(start) \(length)")
+                    XCTAssertEqual(ContratWork.touchesNight(span, from: 20, to: 6, calendar: paris), slow(span, from: 20, to: 6), "\(start) \(length)")
+                }
+            }
+        }
+    }
+
     func testAgeBandsAndBirthdayChange() {
         let birth: Date = makeDate(cal, 2010, 3, 15, 0, 0)
         XCTAssertEqual(ContratAge.age(birth: birth, on: makeDate(cal, 2026, 3, 14, 12, 0), calendar: cal), 15)

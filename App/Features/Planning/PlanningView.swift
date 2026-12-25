@@ -214,12 +214,15 @@ private struct PlanningScreen: View {
         nextCard
         ShiftPrepGroup(prep: prep, calendar: calendar)
         waitingCard(data.waiting, limit: 3)
-        ForEach(comingWeeks) { (summary: PlanningWeekSummary) in
-            weekCard(summary, hidesWaiting: true)
-            if summary.week.start == data.currentWeek {
-                tallyRow
-                // Les fériés sont déjà dans les semaines juste au-dessus.
-                SmartStrip(spot: .planning, saidModules: ["holiday_outlook"])
+        // Les semaines encore sous l'écran ne se dessinent qu'en arrivant dessus.
+        LazyVStack(alignment: .leading, spacing: 20) {
+            ForEach(comingWeeks) { (summary: PlanningWeekSummary) in
+                weekCard(summary, hidesWaiting: true)
+                if summary.week.start == data.currentWeek {
+                    tallyRow
+                    // Les fériés sont déjà dans les semaines juste au-dessus.
+                    SmartStrip(spot: .planning, saidModules: ["holiday_outlook"])
+                }
             }
         }
     }
@@ -277,8 +280,10 @@ private struct PlanningScreen: View {
                               return isMoved
                           }, zoom: zoom)
         if waiting.count > 1 { tickAllButton(waiting) }
-        ForEach(list.filter { !data.rows($0).isEmpty }) { (summary: PlanningWeekSummary) in
-            weekCard(summary, hidesWaiting: false)
+        LazyVStack(alignment: .leading, spacing: 20) {
+            ForEach(list.filter { !data.rows($0).isEmpty }) { (summary: PlanningWeekSummary) in
+                weekCard(summary, hidesWaiting: false)
+            }
         }
     }
 
