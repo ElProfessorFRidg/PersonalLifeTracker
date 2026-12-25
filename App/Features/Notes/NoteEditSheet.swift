@@ -6,7 +6,7 @@ import SwiftData
 struct NoteEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
+    @Environment(\.modelContext) private var context
 
     let target: NoteEditTarget
 
@@ -53,7 +53,8 @@ struct NoteEditSheet: View {
     }
 
     private var daySessions: [WorkSession] {
-        return sessions.filter { (s: WorkSession) -> Bool in
+        let near: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>.near(FactPeriods.day(day, calendar: calendar)))) ?? []
+        return near.filter { (s: WorkSession) -> Bool in
             return calendar.isDate(s.startDate, inSameDayAs: day)
         }
     }

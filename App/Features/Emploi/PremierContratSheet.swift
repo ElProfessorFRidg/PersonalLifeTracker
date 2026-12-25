@@ -11,7 +11,7 @@ struct PremierContratSheet: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
+    @Query(PremierContratSheet.firstWork) private var firstWork: [WorkSession]
     @Query(sort: \Place.name) private var places: [Place]
     @Query(sort: \Employer.createdAt) private var employers: [Employer]
     @AppStorage(PayPreferences.Key.smicOverride) private var smicOverride: Double = 0
@@ -47,8 +47,15 @@ struct PremierContratSheet: View {
     }
 
     private var startDate: Date {
-        let first: WorkSession? = sessions.first(where: { $0.activity == .work })
-        return calendar.startOfDay(for: pickedStart ?? first?.startDate ?? Date())
+        return calendar.startOfDay(for: pickedStart ?? firstWork.first?.startDate ?? Date())
+    }
+
+    private static var firstWork: FetchDescriptor<WorkSession> {
+        let work: String = ActivityType.work.rawValue
+        var query: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.activityRaw == work },
+                                                                               sortBy: [SortDescriptor(\.startDate)])
+        query.fetchLimit = 1
+        return query
     }
 
     private var showsRate: Bool { return modules.isActive("pay") }

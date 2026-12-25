@@ -3,7 +3,7 @@ import SwiftData
 
 struct WeeklyReviewView: View {
     @Environment(\.palette) private var palette
-    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
+    @Environment(\.modelContext) private var context
     @State private var week: Date
 
     init(week: Date = Date()) {
@@ -15,9 +15,15 @@ struct WeeklyReviewView: View {
     }
 
     var body: some View {
+        // Relue quand une session s'ajoute ou s'en va.
+        FactsReader { (_: AppFacts) in page }
+    }
+
+    private var page: some View {
         let calendar = PlanningSupport.calendar
         let end = PlanningRules.shiftWeek(week, by: 1, calendar: calendar)
-        let finished = sessions.filter { session in
+        let near: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>.near(DateInterval(start: week, end: end)))) ?? []
+        let finished: [WorkSession] = near.reversed().filter { (session: WorkSession) -> Bool in
             guard let finish = session.endDate else { return false }
             return session.startDate < end && finish > week
         }

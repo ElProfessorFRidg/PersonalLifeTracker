@@ -59,4 +59,12 @@ extension FetchDescriptor where T == WorkSession {
         query.fetchLimit = count
         return query
     }
+
+    /// Celles qui touchent cette période, plus celle qui tourne encore. Une session finie dedans a pu commencer un peu avant.
+    static func near(_ span: DateInterval) -> FetchDescriptor<WorkSession> {
+        let from: Date = span.start.addingTimeInterval(-7 * 86_400)
+        let to: Date = span.end
+        return FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate < to && ($0.startDate > from || $0.endDate == nil) },
+                                            sortBy: [SortDescriptor(\.startDate)])
+    }
 }

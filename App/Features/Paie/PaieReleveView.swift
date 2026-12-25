@@ -8,7 +8,7 @@ struct PaieReleveView: View {
 
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
-    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
+    @Environment(\.modelContext) private var context
 
     @State private var monthStart: Date = PaieView.firstOfMonth(Date())
     @State private var csvURL: URL? = nil
@@ -20,6 +20,9 @@ struct PaieReleveView: View {
     private var isCurrentMonth: Bool {
         return calendar.isDate(monthStart, equalTo: Date(), toGranularity: .month)
     }
+
+    /// Le mois et les semaines autour, rien d'autre.
+    private var sessions: [WorkSession] { return PaieMois.near(monthStart, context: context, calendar: calendar).sessions }
 
     private func buildStatement() -> HoursStatement {
         let ctx: PaieRulesContext = PaieRulesContext.load(contract: contract)
@@ -34,6 +37,10 @@ struct PaieReleveView: View {
     }
 
     var body: some View {
+        FactsReader { (_: AppFacts) in page }
+    }
+
+    private var page: some View {
         let st: HoursStatement = buildStatement()
         let text: String = HoursStatementBuilder.text(st, calendar: calendar)
         let key: String = "\(st.year)-\(st.month)-\(st.totalSeconds)-\(st.days.count)-\(st.sessionCount)-\(settings.calculationBase.rawValue)"

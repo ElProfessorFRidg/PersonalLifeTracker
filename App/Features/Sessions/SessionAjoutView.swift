@@ -5,14 +5,24 @@ import SwiftData
 /// Ouvert sur ce qui est le plus probable : le créneau proposé, la session copiée, le dernier créneau prévu oublié,
 /// sinon le dernier trou libre avec le lieu de la dernière saisie.
 struct SessionAjoutView: View {
+    var plannedShift: PlannedShift? = nil
+    var suggestedInterval: DateInterval? = nil
+    var copying: WorkSession? = nil
+
+    var body: some View {
+        FactsReader { (facts: AppFacts) in
+            SessionAjoutForm(facts: facts, plannedShift: plannedShift, suggestedInterval: suggestedInterval, copying: copying)
+        }
+    }
+}
+
+private struct SessionAjoutForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Query(sort: \Place.name) private var places: [Place]
-    @Query private var allSessions: [WorkSession]
-    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
-    @Query private var leaves: [LeaveEntry]
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    let facts: AppFacts
 
     @State private var selectedPlaceID: UUID? = nil
     @State private var activity: ActivityType = .work
@@ -27,7 +37,8 @@ struct SessionAjoutView: View {
     private let suggestedInterval: DateInterval?
     private let copied: WorkSession?
 
-    init(plannedShift: PlannedShift? = nil, suggestedInterval: DateInterval? = nil, copying copied: WorkSession? = nil) {
+    init(facts: AppFacts, plannedShift: PlannedShift?, suggestedInterval: DateInterval?, copying copied: WorkSession?) {
+        self.facts = facts
         source = plannedShift == nil ? .manual : .planning
         self.suggestedInterval = suggestedInterval
         self.copied = copied
@@ -74,9 +85,9 @@ struct SessionAjoutView: View {
     }
 
     private func otherSessions(now: Date) -> [SessionInterval] {
-        return allSessions.compactMap { (s: WorkSession) -> SessionInterval? in
-            let end: Date = s.endDate ?? now
-            return end > s.startDate ? SessionInterval(start: s.startDate, end: end) : nil
+        return facts.sessions.compactMap { (s: SessionFact) -> SessionInterval? in
+            let end: Date = s.end ?? now
+            return end > s.start ? SessionInterval(start: s.start, end: end) : nil
         }
     }
 
@@ -98,18 +109,18 @@ struct SessionAjoutView: View {
             if selectedPlaceID == nil { selectedPlaceID = usualPlace(for: activity) }
             return
         }
-        let off: [DateInterval] = leaves.compactMap { (leave: LeaveEntry) -> DateInterval? in
+        let off: [DateInterval] = facts.leaves.compactMap { (leave: LeaveFact) -> DateInterval? in
             let first: Date = calendar.startOfDay(for: leave.startDay)
             guard let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: leave.endDay)), end > first else { return nil }
             return DateInterval(start: first, end: end)
         }
-        if let shift = SessionRules.forgottenShift(shifts: plannedFacts, others: others, leaveDays: off, now: now) {
+        if let shift = SessionRules.forgottenShift(shifts: facts.shifts, others: others, leaveDays: off, now: now) {
             show(start: shift.start, end: shift.end)
             activity = shift.activity
             selectedPlaceID = places.contains(where: { $0.uid == shift.placeID }) ? shift.placeID : usualPlace(for: shift.activity)
             return
         }
-        if let last = allSessions.max(by: { $0.createdAt < $1.createdAt }), last.activity == .work || last.activity == .education {
+        if let last = lastAdded, last.activity == .work || last.activity == .education {
             activity = last.activity
         }
         selectedPlaceID = usualPlace(for: activity)
@@ -119,22 +130,23 @@ struct SessionAjoutView: View {
         show(start: slot.start, end: slot.end)
     }
 
-    private var plannedFacts: [ShiftFact] {
-        return shifts.map { (s: PlannedShift) -> ShiftFact in
-            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID)
-        }
+    /// La dernière saisie, pas la plus récente : on enchaîne souvent plusieurs jours du même type.
+    private var lastAdded: WorkSession? {
+        var query: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        query.fetchLimit = 1
+        return (try? context.fetch(query))?.first
     }
 
     /// Le planning de ce jour, puis tes horaires habituels à ce lieu.
     private func proposals(now: Date) -> [SessionInterval] {
-        return PastSlots.propose(day: day, activity: activity, placeID: selectedPlaceID, planned: plannedFacts, sessions: seen,
+        return PastSlots.propose(day: day, activity: activity, placeID: selectedPlaceID, planned: facts.shifts, sessions: seen,
                                  others: otherSessions(now: now), now: now, calendar: calendar)
     }
 
     private var seen: [PastSlots.Seen] {
-        return allSessions.compactMap { (s: WorkSession) -> PastSlots.Seen? in
-            guard let end = s.endDate else { return nil }
-            return PastSlots.Seen(start: s.startDate, end: end, activity: s.activity, placeID: s.place?.uid)
+        return facts.sessions.compactMap { (s: SessionFact) -> PastSlots.Seen? in
+            guard let end = s.end else { return nil }
+            return PastSlots.Seen(start: s.start, end: end, activity: s.activity, placeID: s.placeID)
         }
     }
 
@@ -146,13 +158,11 @@ struct SessionAjoutView: View {
 
     /// Le lieu de la dernière session de ce type, sinon le seul possible.
     private func usualPlace(for activity: ActivityType) -> UUID? {
-        let last: WorkSession? = allSessions
-            .filter { (s: WorkSession) -> Bool in s.activity == activity && s.place != nil }
-            .max(by: { $0.startDate < $1.startDate })
+        let last: SessionFact? = facts.sessions.last { (s: SessionFact) -> Bool in s.activity == activity && s.placeID != nil }
         let candidates: [Place] = places.filter { (p: Place) -> Bool in
             StartRules.accepts(type: p.type, alsoWorksHere: p.alsoWorksHere, activity: activity)
         }
-        return StartRules.place(last: last?.place?.uid, candidates: candidates.map { $0.uid })
+        return StartRules.place(last: last?.placeID, candidates: candidates.map { $0.uid })
     }
 
     private var selectedPlace: Place? {
