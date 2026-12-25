@@ -116,6 +116,8 @@ struct PlanningRowView: View {
     let data: PlanningHorizonData
     let shifts: [PlannedShift]
     let sessions: [WorkSession]
+    /// Même jour que la ligne du dessus : la date reste lue par VoiceOver, sans s'écrire deux fois.
+    var isFollowing: Bool = false
     let open: () -> Void
     let tick: (PlanningWeekLine) -> Void
 
@@ -155,8 +157,8 @@ struct PlanningRowView: View {
         return layout {
             state
             Text(dayText)
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(palette.textSecondary)
+                .font(.subheadline.weight(isToday ? .bold : .regular).monospacedDigit())
+                .foregroundStyle(dayColor)
                 .frame(width: typeSize.isAccessibilitySize ? nil : dayWidth, alignment: .leading)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.8)
@@ -181,6 +183,13 @@ struct PlanningRowView: View {
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var isToday: Bool { return calendar.isDate(row.day, inSameDayAs: data.now) }
+
+    private var dayColor: Color {
+        if isFollowing && !typeSize.isAccessibilitySize { return .clear }
+        return isToday ? palette.textPrimary : palette.textSecondary
     }
 
     private var dayText: String {

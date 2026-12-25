@@ -43,6 +43,13 @@ final class PlanningRowsTests: XCTestCase {
         XCTAssertEqual(classes.minutes, 360)
     }
 
+    /// Deux créneaux le même jour : le jour s'écrit une fois.
+    func testTheDayIsWrittenOnce() {
+        let summary: PlanningWeekSummary = week(21, shifts: [work(21, 9, 12), work(21, 17, 21), work(22, 8, 13)])
+        let rows: [PlanningRow] = PlanningRows.rows(summary, leaves: [], holiday: { _ in nil }, calendar: utc)
+        XCTAssertEqual(PlanningRows.following(rows, calendar: utc), [rows[1].id])
+    }
+
     /// Sans taf, les cours sont la semaine : une ligne par jour, rien de résumé.
     func testRowsOfAClassOnlyWeek() {
         let summary: PlanningWeekSummary = week(28, shifts: [], classes: [lesson(28, 8, 12), lesson(29, 8, 10)])

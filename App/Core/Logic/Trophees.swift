@@ -17,7 +17,7 @@ enum TropheeKind: String, CaseIterable, Identifiable {
         case .sundays: return "Même le dimanche"
         case .holidays: return "Férié, et alors ?"
         case .rest: return "Vraie pause"
-        case .weekends: return "Week-end sacré"
+        case .weekends: return "Week\u{2011}end sacré"
         case .study: return "Bien assis"
         case .both: return "Double vie"
         case .weeks: return "Habitué"

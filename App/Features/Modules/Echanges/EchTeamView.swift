@@ -103,7 +103,7 @@ struct EchTeamView: View {
         PLTCard {
             PLTTextField("Prénom ou initiales", text: $name).textFieldStyle(.plt)
             EchNamePills(name: $name)
-            DatePicker("Semaine", selection: $week, displayedComponents: .date)
+            PLTDateRow("Semaine", date: $week)
             PLTTextField("Lundi 9h-17h, mardi 9h-13h", text: $message, axis: .vertical)
                 .lineLimit(3...10)
                 .textFieldStyle(.plt)

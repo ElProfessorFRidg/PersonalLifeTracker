@@ -81,6 +81,28 @@ final class AccueilRulesTests: XCTestCase {
                         DialSegment(startHour: 19.5, endHour: 21, tone: .work, isPlanned: true)])
     }
 
+    func testDialReadsTheHourUnderTheFinger() {
+        let morning: SessionFact = SessionFact(activity: .education, start: nov16(8, 0), end: nov16(12, 0), placeName: "Fac")
+        let running: SessionFact = SessionFact(start: nov16(18, 4), end: nil)
+        let slot: AccueilSlot = work(nov16(18, 0), nov16(21, 0))
+        let late: AccueilSlot = work(nov16(22, 0), nov16(23, 0))
+        func read(_ hour: Double) -> DialReading {
+            return AccueilRules.reading(hour: hour, sessions: [morning, running], slots: [slot, late], now: nov16(19, 0), calendar: cal,
+                                        name: { (_: AccueilSlot) in "Supérette" })
+        }
+        XCTAssertEqual(read(9.5).clock, "09:30")
+        XCTAssertEqual(read(9.5).title, "Fac")
+        XCTAssertEqual(read(9.5).caption, "08:00 à 12:00")
+        XCTAssertEqual(read(12).title, "Rien de noté")
+        XCTAssertEqual(read(18.5).title, "Taf")
+        XCTAssertEqual(read(18.5).caption, "depuis 18:04")
+        XCTAssertEqual(read(20).title, "Supérette")
+        XCTAssertEqual(read(20).caption, "prévu, 18:00 à 21:00")
+        XCTAssertEqual(read(21).title, "Libre")
+        XCTAssertEqual(read(21).caption, "jusqu'à 22:00")
+        XCTAssertEqual(read(23.5).caption, "")
+    }
+
     func testDialSummaryReadsSessionsThenPlanning() {
         let running: SessionFact = SessionFact(start: nov16(18, 4), end: nil)
         let slot: AccueilSlot = work(nov16(18, 0), nov16(21, 0))

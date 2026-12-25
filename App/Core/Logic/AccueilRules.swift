@@ -154,6 +154,29 @@ enum AccueilRules {
         return DateInterval(start: from, end: slot.end)
     }
 
+    /// Ce qui se lit à `hour` sous le doigt : une session, un créneau prévu, ou le temps libre jusqu'au prochain.
+    static func reading(hour: Double, sessions: [SessionFact], slots: [AccueilSlot], now: Date, calendar: Calendar,
+                        name: (AccueilSlot) -> String) -> DialReading {
+        let day: DateInterval = FactPeriods.day(now, calendar: calendar)
+        let minutes: Int = Int((hour * 60).rounded())
+        let date: Date = calendar.date(bySettingHour: minutes / 60 % 24, minute: minutes % 60, second: 0, of: day.start) ?? day.start
+        let clock: String = Formatting.clock(date, calendar: calendar)
+        // La dernière commencée gagne, comme au-dessus sur le dessin.
+        if let s = sessions.last(where: { $0.start <= date && date < ($0.end ?? now) }) {
+            let title: String = s.placeName.flatMap { $0.isEmpty ? nil : $0 } ?? s.activity.title
+            let end: String = s.end.map { "\(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock($0, calendar: calendar))" }
+                ?? "depuis \(Formatting.clock(s.start, calendar: calendar))"
+            return DialReading(clock: clock, title: title, caption: end, tone: s.activity.tone)
+        }
+        for slot in slots {
+            guard let part = remaining(slot, sessions: sessions, now: now), part.start <= date, date < part.end else { continue }
+            return DialReading(clock: clock, title: name(slot), caption: "prévu, \(range(slot, calendar: calendar))", tone: slot.activity.tone)
+        }
+        guard date >= now else { return DialReading(clock: clock, title: "Rien de noté") }
+        let next: Date? = slots.map { $0.start }.filter { $0 > date && $0 < day.end }.min()
+        return DialReading(clock: clock, title: "Libre", caption: next.map { "jusqu'à \(Formatting.clock($0, calendar: calendar))" } ?? "")
+    }
+
     /// Lu par VoiceOver à la place du cadran.
     static func dialSummary(sessions: [SessionFact], slots: [AccueilSlot], now: Date, calendar: Calendar) -> String {
         let day: DateInterval = FactPeriods.day(now, calendar: calendar)

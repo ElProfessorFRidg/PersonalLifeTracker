@@ -126,6 +126,7 @@ private struct NewsDemo: View {
         case .picks: picks(&inside, phone: phone, time: time)
         case .fill: fill(&inside, phone: phone, time: time)
         case .speed: speed(&inside, phone: phone, time: time)
+        case .dial: dial(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -228,6 +229,24 @@ private struct NewsDemo: View {
             card.opacity = Double(out)
             bar(&card, CGRect(x: x - side / 2, y: phone.midY - side * 0.6, width: side, height: side * 1.2), color, radius: 5)
         }
+    }
+
+    /// Le doigt fait le tour de l'anneau, le morceau touché s'allume.
+    private func dial(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let center: CGPoint = CGPoint(x: phone.midX, y: phone.midY)
+        let hour: Double = 7 + Double(ease(time, 0.15, 0.85)) * 13
+        var ring: Path = Path()
+        ring.addArc(center: center, radius: 13, startAngle: .degrees(0), endAngle: .degrees(360), clockwise: false)
+        context.stroke(ring, with: .color(palette.accentSoft), lineWidth: 5)
+        for (from, to, color) in [(8.0, 11.0, palette.study), (14.0, 18.0, palette.work)] {
+            var arc: Path = Path()
+            arc.addArc(center: center, radius: 13, startAngle: .degrees(DialMath.degrees(hour: from)),
+                       endAngle: .degrees(DialMath.degrees(hour: to)), clockwise: false)
+            let isTouched: Bool = hour >= from && hour < to
+            context.stroke(arc, with: .color(color.opacity(isTouched ? 1 : 0.4)), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            if isTouched { bar(&context, CGRect(x: center.x - 6, y: center.y - 2, width: 12, height: 4), color, radius: 2) }
+        }
+        finger(&context, DialMath.point(hour: hour, radius: 13, center: center), alpha: ease(time, 0.05, 0.15) * (1 - ease(time, 0.88, 0.98)))
     }
 
     /// Une ligne d'arrivée, deux barres : la nouvelle est là quatre fois plus tôt.

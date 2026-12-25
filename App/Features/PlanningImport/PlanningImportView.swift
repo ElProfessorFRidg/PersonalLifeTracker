@@ -329,7 +329,7 @@ struct PlanningImportView: View {
         PLTCard {
             Label("Coller un message", systemImage: "doc.on.clipboard")
                 .font(.system(.title3, design: .rounded).weight(.bold))
-            DatePicker("Semaine", selection: $messageWeek, displayedComponents: .date)
+            PLTDateRow("Semaine", date: $messageWeek)
                 .frame(minHeight: 44)
                 .onChange(of: messageWeek) { (_: Date, _: Date) in hasPickedWeek = true }
             TextEditor(text: $message)

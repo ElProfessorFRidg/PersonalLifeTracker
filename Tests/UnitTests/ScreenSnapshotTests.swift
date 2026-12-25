@@ -326,6 +326,32 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(card)
     }
 
+    /// Le cadran sous le doigt : une session, un créneau prévu, du temps libre.
+    func test34Cadran() {
+        let calendar: Calendar = Calendar.current
+        let day: Date = calendar.date(from: DateComponents(year: 2026, month: 11, day: 16)) ?? Date()
+        func at(_ hour: Double) -> Date { return day.addingTimeInterval(hour * 3600) }
+        let sessions: [SessionFact] = [SessionFact(activity: .education, start: at(8), end: at(12), placeName: "Fac de lettres")]
+        let slots: [AccueilSlot] = [AccueilSlot(start: at(18), end: at(21.5), activity: .work)]
+        let now: Date = at(14.4)
+        let results: [ShotResult] = shoot("34-cadran", height: 1560, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 24) {
+                ForEach([9.75, 16.25, 19.5], id: \.self) { (hour: Double) in
+                    PLTDayDial(segments: AccueilRules.dial(sessions: sessions, slots: slots, now: now, calendar: calendar),
+                               nowHour: 14.4, summary: "", touched: hour,
+                               read: { (h: Double) -> DialReading in
+                                   AccueilRules.reading(hour: h, sessions: sessions, slots: slots, now: now, calendar: calendar,
+                                                        name: { (_: AccueilSlot) -> String in "Supérette du Canal" })
+                               }) {
+                        PLTHeroFigure("4 h")
+                    }
+                }
+            }.padding(.top, 60).padding(.horizontal, 16))
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
     /// Les trois affiches de la semaine, une semaine chargée, et au milieu du montage.
     func test33Affiches() {
         let calendar: Calendar = Calendar.current

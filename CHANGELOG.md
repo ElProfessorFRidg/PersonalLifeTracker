@@ -5,6 +5,10 @@
 ### 25 décembre
 - Trophées : 13 pin's émaillés gagnés avec tes vraies heures confirmées. Heures de taf, arrivées à l'heure, contrat rempli, fins après 21 h, dimanches, week-ends sans taf… Le bord change de métal à chaque palier, du bronze à l'opale. Touche-en un : il penche sous ton doigt et se retourne, la date est gravée au dos. Chacun se partage en image. Dans Outils, et en bas des stats du mois.
 - Sessions : choisis un mois, ou glisse en haut pour passer de l'un à l'autre. Ses heures s'affichent en grand, et un jour en deux fois donne son total.
+- Accueil : garde le doigt sur l'anneau et tourne. L'heure, le lieu et ce qui est prévu ou libre s'affichent au centre, avec un cran à chaque heure.
+- Session : ta note et celles du jour sont au même endroit. Session passée : tes lieux d'abord, « Aucun lieu » en dernier.
+- Planning : plusieurs créneaux le même jour se regroupent, le jour ne s'écrit qu'une fois et aujourd'hui ressort.
+- Créneau : touche le jour pour le changer, la date ne s'écrit plus deux fois.
 - Partager la semaine : trois affiches au choix, tableau de gare, frigo ou grille.
 - Primes à venir : les dimanches et fériés de ton planning comptent d'office, avec tes vraies heures.
 - Tes fonctions disent leur chiffre avant d'être ouvertes : jours d'affilée, réveil, épargne, frais, trophées.

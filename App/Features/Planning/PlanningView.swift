@@ -320,6 +320,7 @@ private struct PlanningScreen: View {
             if case .line(let line) = r { return !(hidesWaiting && line.isWaiting) }
             return true
         }
+        let following: Set<String> = PlanningRows.following(rows, calendar: calendar)
         let classes: (days: Int, minutes: Int) = PlanningRows.classDays(summary, shown: all)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Theme.Spacing.xs) {
@@ -335,8 +336,9 @@ private struct PlanningScreen: View {
                     .padding(.vertical, Theme.Spacing.s)
             }
             ForEach(rows) { (item: PlanningRow) in
-                row(item)
-                if item.id != rows.last?.id { DODivider() }
+                // Un trait sépare les jours, pas les créneaux d'un même jour.
+                if item.id != rows.first?.id && !following.contains(item.id) { DODivider() }
+                row(item, isFollowing: following.contains(item.id))
             }
             if PlanningRows.isWorkless(all) { fillRows(summary, rows: all) }
             if classes.days > 0 {
@@ -442,8 +444,8 @@ private struct PlanningScreen: View {
 
     // MARK: Lignes
 
-    private func row(_ item: PlanningRow) -> some View {
-        PlanningRowView(row: item, data: data, shifts: shifts, sessions: sessions,
+    private func row(_ item: PlanningRow, isFollowing: Bool = false) -> some View {
+        PlanningRowView(row: item, data: data, shifts: shifts, sessions: sessions, isFollowing: isFollowing,
                         open: { open(item) },
                         tick: { (line: PlanningWeekLine) in tick([line]) })
             .pltSwipeActions(rowActions(item))

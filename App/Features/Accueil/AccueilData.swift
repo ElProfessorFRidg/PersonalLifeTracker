@@ -154,6 +154,10 @@ struct AccueilData {
         return slot.label.isEmpty ? slot.activity.title : slot.label
     }
 
+    func reading(hour: Double) -> DialReading {
+        return AccueilRules.reading(hour: hour, sessions: facts.sessions, slots: slots, now: now, calendar: calendar, name: name)
+    }
+
     /// Fin prévue déjà passée d'une session en cours : c'est sûrement l'heure à noter. nil sinon.
     func overdueEnd(start: Date, activity: ActivityType) -> Date? {
         return DaySummary.overdueEnd(start: start, activity: activity, shifts: planned, now: now)

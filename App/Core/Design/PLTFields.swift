@@ -155,6 +155,27 @@ struct PLTPickerRow<Value: Hashable, Options: View>: View {
     }
 }
 
+/// Une date : nom à gauche, jour à droite, l'un sous l'autre en très grand texte.
+struct PLTDateRow: View {
+    let title: String
+    @Binding var date: Date
+
+    init(_ title: String, date: Binding<Date>) {
+        self.title = title
+        _date = date
+    }
+
+    var body: some View {
+        PLTPair {
+            Text(title).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            DatePicker(title, selection: $date, displayedComponents: .date).labelsHidden()
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .contain)
+    }
+}
+
 /// Enregistrer un formulaire qui reste à l'écran : grisé tant que rien n'a changé, puis « Enregistré ».
 struct PLTSaveButton: View {
     let isChanged: Bool

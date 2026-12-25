@@ -198,7 +198,6 @@ struct SessionDetailView: View {
         SessionPausesSection(session: session)
         SessionReplacementRow(session: session, facts: facts)
         noteSection
-        SessionNotesRow(session: session)
         if session.activity == .work {
             let day: Date = session.startDate
             ToolGroup(spot: session.endDate == nil ? .runningWork : .endedWork, screens: ["day_replay": { AnyView(BLReplayView(day: day)) }])
@@ -399,11 +398,12 @@ struct SessionDetailView: View {
 
     private var noteSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Note de session")
-            PLTTextField("Note", text: noteBinding, axis: .vertical)
+            PLTSectionHeader(title: "Notes")
+            PLTTextField("Sur cette session", text: noteBinding, axis: .vertical)
                 .lineLimit(1...5)
                 .textFieldStyle(.plt)
                 .accessibilityLabel("Note de la session")
+            SessionNotesRow(session: session)
         }
     }
 

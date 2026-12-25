@@ -47,7 +47,7 @@ struct EchShareImportView: View {
                         status = "Fichier illisible ou trop gros."
                     }
                 }
-                DatePicker("Semaine", selection: $week, displayedComponents: .date)
+                PLTDateRow("Semaine", date: $week)
                     .frame(minHeight: 44)
             }
             .onChange(of: week) { (_: Date, _: Date) in

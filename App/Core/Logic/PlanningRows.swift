@@ -74,6 +74,17 @@ enum PlanningRows {
         return result.sorted { ($0.day, $0.id) < ($1.day, $1.id) }
     }
 
+    /// Les lignes dont la précédente est du même jour : le jour ne se répète pas. Un congé de plusieurs jours garde ses dates.
+    static func following(_ rows: [PlanningRow], calendar: Calendar) -> Set<String> {
+        var result: Set<String> = []
+        for (before, row) in zip(rows, rows.dropFirst()) {
+            if case .leave = before { continue }
+            if case .leave = row { continue }
+            if calendar.isDate(before.day, inSameDayAs: row.day) { result.insert(row.id) }
+        }
+        return result
+    }
+
     /// Jours de cours laissés hors des lignes, et leurs minutes.
     static func classDays(_ summary: PlanningWeekSummary, shown rows: [PlanningRow]) -> (days: Int, minutes: Int) {
         let hidden: [PlanningWeekLine] = summary.lines.filter { (l: PlanningWeekLine) -> Bool in isPlainClass(l) && !rows.contains(where: { $0.id == l.id }) }

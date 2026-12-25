@@ -16,7 +16,7 @@ struct AccueilDial: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        PLTDayDial(segments: data.segments, nowHour: data.nowHour, summary: data.summary) {
+        PLTDayDial(segments: data.segments, nowHour: data.nowHour, summary: data.summary, read: data.reading(hour:)) {
             VStack(spacing: Theme.Spacing.xs) {
                 if let session = running {
                     runningCenter(session)

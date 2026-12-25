@@ -77,7 +77,7 @@ struct DOSuggestions: View {
     var body: some View {
         DOFlowLayout {
             ForEach(items, id: \.self) { item in
-                DOPill(title: item) { action(item) }
+                DOPill(title: DonneesText.kept(item)) { action(item) }
             }
         }
     }

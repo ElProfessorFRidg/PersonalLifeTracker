@@ -24,6 +24,7 @@ struct PlanningShiftSheet: View {
     @State private var start: Date
     @State private var end: Date
     @State private var asksReason: Bool = false
+    @State private var picksDay: Bool = false
     @State private var asksDelete: Bool = false
     /// Le créneau vient d'être supprimé : plus rien à relire dessus.
     @State private var isClosed: Bool = false
@@ -138,21 +139,44 @@ struct PlanningShiftSheet: View {
     private var head: some View {
         let place: String = places.first(where: { $0.uid == shift.placeUID })?.name ?? shift.activity.title
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            HStack(spacing: Theme.Spacing.s) {
-                Text(DonneesText.capitalized(DonneesText.dayTitle(start, calendar: calendar)))
-                    .font(.system(.title, design: .rounded).weight(.bold))
-                    .foregroundStyle(palette.textPrimary)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Theme.Spacing.s)
-                if !isWaiting {
-                    DatePicker("Jour", selection: dayBinding, displayedComponents: [.date]).labelsHidden()
+            if isWaiting {
+                dayTitle
+            } else {
+                // Le jour ne s'écrit qu'une fois : le toucher ouvre le calendrier.
+                Button { withAnimation(.snappy(duration: 0.25)) { picksDay.toggle() } } label: {
+                    HStack(spacing: Theme.Spacing.s) {
+                        dayTitle
+                        Image(systemName: "chevron.down")
+                            .font(.headline)
+                            .foregroundStyle(palette.textSecondary)
+                            .rotationEffect(.degrees(picksDay ? 180 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.pltTap)
+                .accessibilityHint("Changer le jour")
             }
             Text(shift.note.isEmpty ? place : "\(place), \(shift.note)")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
+            if picksDay {
+                DatePicker("Jour", selection: dayBinding, displayedComponents: [.date])
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .transition(.opacity)
+            }
         }
+    }
+
+    private var dayTitle: some View {
+        Text(DonneesText.capitalized(DonneesText.dayTitle(start, calendar: calendar)))
+            .font(.system(.title, design: .rounded).weight(.bold))
+            .foregroundStyle(palette.textPrimary)
+            .minimumScaleFactor(0.8)
+            .multilineTextAlignment(.leading)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func hoursPill(_ title: String, _ hours: DateInterval) -> some View {

@@ -199,18 +199,11 @@ struct SessionAjoutView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Lieu")
             PLTListGroup {
-                PLTRadioRow(symbol: "mappin.slash",
-                            tone: .neutral,
-                            title: "Aucun lieu",
-                            selected: selectedPlaceID == nil,
-                            showsSeparator: !places.isEmpty,
-                            action: { selectedPlaceID = nil })
                 ForEach(places) { (place: Place) in
                     PLTRadioRow(symbol: place.type.symbolName,
                                 tone: place.type.tone,
                                 title: place.name,
                                 selected: selectedPlaceID == place.uid,
-                                showsSeparator: place.id != places.last?.id,
                                 action: {
                                     selectedPlaceID = place.uid
                                     if !StartRules.accepts(type: place.type, alsoWorksHere: place.alsoWorksHere, activity: activity) {
@@ -218,6 +211,12 @@ struct SessionAjoutView: View {
                                     }
                                 })
                 }
+                PLTRadioRow(symbol: "mappin.slash",
+                            tone: .neutral,
+                            title: "Aucun lieu",
+                            selected: selectedPlaceID == nil,
+                            showsSeparator: false,
+                            action: { selectedPlaceID = nil })
             }
             activitySection
         }

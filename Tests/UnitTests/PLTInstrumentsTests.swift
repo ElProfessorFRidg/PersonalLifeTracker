@@ -15,6 +15,19 @@ final class PLTInstrumentsTests: XCTestCase {
         XCTAssertEqual(evening.y, 100, accuracy: 0.001)
     }
 
+    /// Le doigt retrouve l'heure dessinée, sur tout le tour.
+    func testDialReadsBackTheHourUnderTheFinger() {
+        let center: CGPoint = CGPoint(x: 100, y: 100)
+        for step in 0..<288 {
+            let hour: Double = Double(step) / 12
+            XCTAssertEqual(DialMath.hour(at: DialMath.point(hour: hour, radius: 90, center: center), center: center), hour, accuracy: 0.0001)
+        }
+        let size: CGSize = CGSize(width: 200, height: 200)
+        XCTAssertTrue(DialMath.isOnRing(CGPoint(x: 100, y: 8), size: size))
+        XCTAssertFalse(DialMath.isOnRing(CGPoint(x: 100, y: 60), size: size), "le milieu garde ses boutons")
+        XCTAssertFalse(DialMath.isOnRing(CGPoint(x: 2, y: 2), size: size), "un coin défile")
+    }
+
     func testDialSegmentStaysInsideTheDay() {
         let night: (start: Double, end: Double)? = DialMath.clamped(DialSegment(startHour: 22, endHour: 26, tone: .work))
         XCTAssertEqual(night?.start, 22)

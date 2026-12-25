@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Un morceau de journée sur le cadran, en heures décimales (18.5 = 18 h 30).
 struct DialSegment: Equatable {
@@ -7,6 +8,15 @@ struct DialSegment: Equatable {
     let tone: PLTTone
     /// Prévu mais pas encore fait : même couleur, en retrait.
     var isPlanned: Bool = false
+}
+
+/// Ce qui se lit à une heure du cadran, sous le doigt.
+struct DialReading: Equatable {
+    /// « 14:30 »
+    let clock: String
+    let title: String
+    var caption: String = ""
+    var tone: PLTTone? = nil
 }
 
 /// Géométrie du cadran 24 h, sans SwiftUI : midi en haut, minuit en bas, sens des aiguilles d'une montre.
@@ -19,6 +29,21 @@ enum DialMath {
     static func point(hour: Double, radius: Double, center: CGPoint) -> CGPoint {
         let radians: Double = degrees(hour: hour) * .pi / 180
         return CGPoint(x: center.x + radius * cos(radians), y: center.y + radius * sin(radians))
+    }
+
+    /// L'heure sous un point, de cinq en cinq minutes. L'inverse de `point`.
+    static func hour(at point: CGPoint, center: CGPoint) -> Double {
+        let degrees: Double = atan2(Double(point.y - center.y), Double(point.x - center.x)) * 180 / .pi
+        let turn: Double = (degrees - 90).truncatingRemainder(dividingBy: 360)
+        let steps: Double = ((turn < 0 ? turn + 360 : turn) / 360 * 288).rounded()
+        return steps >= 288 ? 0 : steps / 12
+    }
+
+    /// Le doigt se pose sur l'anneau : le milieu garde ses boutons, les coins défilent.
+    static func isOnRing(_ point: CGPoint, size: CGSize) -> Bool {
+        let side: Double = Double(min(size.width, size.height))
+        let distance: Double = hypot(Double(point.x - size.width / 2), Double(point.y - size.height / 2))
+        return distance > side * 0.36 && distance < side * 0.54
     }
 
     /// Morceau ramené dans la journée, nil s'il est vide ou entièrement dehors.
@@ -47,34 +72,115 @@ struct PLTDayDial<Center: View>: View {
     private let segments: [DialSegment]
     private let nowHour: Double?
     private let summary: String
+    private let read: (Double) -> DialReading
     private let center: Center
+    /// L'heure sous le doigt, nil quand personne ne touche.
+    @State private var touched: Double?
 
-    /// `summary` est lu par VoiceOver à la place du dessin.
-    init(segments: [DialSegment], nowHour: Double?, summary: String, @ViewBuilder center: () -> Center) {
+    /// `summary` est lu par VoiceOver à la place du dessin. `read` répond à un doigt posé sur l'anneau.
+    init(segments: [DialSegment], nowHour: Double?, summary: String, touched: Double? = nil,
+         read: @escaping (Double) -> DialReading, @ViewBuilder center: () -> Center) {
         self.segments = segments
         self.nowHour = nowHour
         self.summary = summary
+        self.read = read
         self.center = center()
+        _touched = State(initialValue: touched)
     }
 
     var body: some View {
         let stacked: Bool = typeSize.isAccessibilitySize
+        let reading: DialReading? = touched.map(read)
         return VStack(spacing: Theme.Spacing.m) {
             ZStack {
-                PLTGrow { (growth: Double) in DialFace(segments: segments, nowHour: nowHour, growth: growth) }
+                PLTGrow { (growth: Double) in DialFace(segments: segments, nowHour: nowHour, growth: growth, touched: touched) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(summary)
+                DialTouch { (hour: Double?) in touched = hour }
+                    .accessibilityHidden(true)
                 if !stacked {
-                    center
+                    middle(reading)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 206)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: stacked ? 220 : 332)
-            if stacked { center }
+            if stacked { middle(reading) }
         }
         .frame(maxWidth: .infinity)
+        // Un cran à chaque heure et à chaque changement de morceau.
+        .sensoryFeedback(.selection, trigger: Tick(hour: touched.map { Int($0) }, title: reading?.title)) { (old: Tick, new: Tick) in
+            new.hour != nil && old != new
+        }
+    }
+
+    private struct Tick: Equatable {
+        let hour: Int?
+        let title: String?
+    }
+
+    /// Le contenu habituel reste en place, invisible : le cadran ne bouge pas sous le doigt.
+    private func middle(_ reading: DialReading?) -> some View {
+        center
+            .opacity(reading == nil ? 1 : 0)
+            .overlay {
+                if let reading = reading {
+                    VStack(spacing: Theme.Spacing.xs) {
+                        Text(reading.title)
+                            .font(.system(.headline, design: .rounded))
+                            .foregroundStyle(reading.tone.map { PLTHeroColors(tone: $0, palette: palette).fill } ?? palette.textSecondary)
+                            .lineLimit(2)
+                        PLTHeroFigure(reading.clock)
+                        if !reading.caption.isEmpty { PLTHeroCaption(reading.caption) }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: reading == nil)
+    }
+}
+
+/// Un appui maintenu sur l'anneau, puis le doigt tourne. Un geste plus court laisse défiler l'écran.
+private struct DialTouch: UIViewRepresentable {
+    let move: (Double?) -> Void
+
+    final class Ring: UIView {
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            return DialMath.isOnRing(point, size: bounds.size)
+        }
+    }
+
+    final class Coordinator: NSObject {
+        var move: (Double?) -> Void
+
+        init(move: @escaping (Double?) -> Void) { self.move = move }
+
+        @objc func pressed(_ press: UILongPressGestureRecognizer) {
+            guard let ring = press.view else { return }
+            switch press.state {
+            case .began, .changed:
+                move(DialMath.hour(at: press.location(in: ring), center: CGPoint(x: ring.bounds.midX, y: ring.bounds.midY)))
+            default:
+                move(nil)
+            }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { return Coordinator(move: move) }
+
+    func makeUIView(context: Context) -> Ring {
+        let ring: Ring = Ring()
+        ring.backgroundColor = .clear
+        let press: UILongPressGestureRecognizer = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pressed(_:)))
+        press.minimumPressDuration = 0.18
+        ring.addGestureRecognizer(press)
+        return ring
+    }
+
+    func updateUIView(_ ring: Ring, context: Context) {
+        context.coordinator.move = move
     }
 }
 
@@ -85,6 +191,8 @@ struct DialFace: View, Animatable {
     let nowHour: Double?
     /// De 0 à 1 : les morceaux se déroulent depuis leur début.
     var growth: Double = 1
+    /// L'heure sous le doigt : son morceau reste vif, les autres s'effacent.
+    var touched: Double? = nil
 
     var animatableData: Double {
         get { return growth }
@@ -105,7 +213,11 @@ struct DialFace: View, Animatable {
             for segment in segments where !segment.isPlanned {
                 drawSegment(segment, in: &context, center: center, radius: radius, band: band)
             }
-            if let hour = nowHour {
+            if let hour = touched {
+                let spot: CGPoint = DialMath.point(hour: hour, radius: radius, center: center)
+                fillDot(&context, at: spot, radius: band * 0.95, color: palette.background)
+                fillDot(&context, at: spot, radius: band * 0.78, color: palette.textPrimary)
+            } else if let hour = nowHour {
                 let spot: CGPoint = DialMath.point(hour: hour, radius: radius, center: center)
                 fillDot(&context, at: spot, radius: band * 0.42, color: palette.background)
                 fillDot(&context, at: spot, radius: band * 0.30, color: palette.textPrimary)
@@ -156,7 +268,8 @@ struct DialFace: View, Animatable {
         var arc: Path = Path()
         arc.addArc(center: center, radius: radius, startAngle: .degrees(from), endAngle: .degrees(to), clockwise: false)
         let color: Color = PLTHeroColors(tone: segment.tone, palette: palette).fill
-        context.stroke(arc, with: .color(color.opacity(segment.isPlanned ? 0.32 : 1)),
+        let isAway: Bool = touched.map { $0 < hours.start || $0 >= hours.end } ?? false
+        context.stroke(arc, with: .color(color.opacity((segment.isPlanned ? 0.32 : 1) * (isAway ? 0.4 : 1))),
                        style: StrokeStyle(lineWidth: band, lineCap: .round))
     }
 
