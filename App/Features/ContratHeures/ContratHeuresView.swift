@@ -88,9 +88,6 @@ private struct ContractHoursBody: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
-    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
-    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
-    @Query private var leaves: [LeaveEntry]
 
     let employer: Employer
     let contract: Contract
@@ -118,22 +115,16 @@ private struct ContractHoursBody: View {
 
     // MARK: Calcul
 
-    private func input(_ s: WorkSession) -> HoursSessionInput {
-        let kept = s.worked(base: settings.calculationBase, now: now)
-        // Une heure encore à choisir garde sa durée exacte, comme sur les autres écrans.
-        return HoursSessionInput(start: s.startDate, end: s.endDate, minutes: kept.seconds / 60, isConfirmed: s.isConfirmed)
-    }
-
-    private var report: ContractHoursReport {
-        let inputs: [HoursSessionInput] = sessions
-            .filter { (s: WorkSession) -> Bool in s.activity == .work }
-            .map { (s: WorkSession) -> HoursSessionInput in input(s) }
+    private func report(_ facts: AppFacts) -> ContractHoursReport {
+        let inputs: [HoursSessionInput] = facts.sessions
+            .filter { (s: SessionFact) -> Bool in s.activity == .work }
+            .map { (s: SessionFact) -> HoursSessionInput in
+                // Une heure encore à choisir garde sa durée exacte, comme sur les autres écrans.
+                HoursSessionInput(start: s.start, end: s.end, minutes: s.countedMinutes(base: settings.calculationBase, now: now, calendar: calendar),
+                                  isConfirmed: s.isConfirmed)
+            }
         let c: HoursContractInput = HoursContractInput(weeklyMinutes: weeklyMinutes, start: contract.startDate, end: contract.endDate)
-        let parts = ContractHoursInputs.split(
-            shifts: shifts.map { (s: PlannedShift) -> ShiftFact in ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, employerID: s.employerUID) },
-            leaves: leaves.map { (l: LeaveEntry) -> LeaveFact in
-                LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
-            }, employerID: employer.uid, calendar: calendar)
+        let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, employerID: employer.uid, calendar: calendar)
         return ContractHoursBalance.report(contract: c, sessions: inputs, planned: parts.planned, leave: parts.leave,
                                            today: now, rule: rule, trackedSince: inputs.map { $0.start }.min() ?? now, calendar: calendar)
     }
@@ -158,10 +149,9 @@ private struct ContractHoursBody: View {
     // MARK: Corps
 
     /// Le taf passé sans réponse, sur les semaines affichées : le même que dans Planning.
-    private func waitingByWeek(_ rep: ContractHoursReport) -> [Date: Int] {
+    private func waitingByWeek(_ rep: ContractHoursReport, _ facts: AppFacts) -> [Date: Int] {
         guard let first = rep.weeks.suffix(HoursTally.weeksShown + 1).first?.weekStart else { return [:] }
-        return HoursWaiting.byWeek(sessions: sessions, shifts: shifts, leaves: leaves, base: settings.calculationBase, from: first,
-                                   count: HoursTally.weeksShown + 1, now: now, calendar: calendar)
+        return HoursWaiting.byWeek(facts: facts, from: first, count: HoursTally.weeksShown + 1, now: now, calendar: calendar)
     }
 
     /// Nil pour une semaine vide ou à confirmer, ou dont le manque s'explique (congé, contrat qui commence ou finit là).
@@ -172,8 +162,12 @@ private struct ContractHoursBody: View {
     }
 
     var body: some View {
-        let rep: ContractHoursReport = report
-        let waiting: [Date: Int] = waitingByWeek(rep)
+        FactsReader { (facts: AppFacts) in page(facts) }
+    }
+
+    private func page(_ facts: AppFacts) -> some View {
+        let rep: ContractHoursReport = report(facts)
+        let waiting: [Date: Int] = waitingByWeek(rep, facts)
         return FonctionPage(title: "Mon contrat", hero: {
             hero(rep, waiting)
         }, content: {

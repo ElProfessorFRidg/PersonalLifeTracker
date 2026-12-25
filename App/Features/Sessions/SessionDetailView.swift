@@ -29,7 +29,6 @@ struct SessionDetailView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query private var allSessions: [WorkSession]
     @Query(sort: \Place.name) private var places: [Place]
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
 
@@ -67,7 +66,7 @@ struct SessionDetailView: View {
             }
         }
         .sheet(item: $editedBound) { (bound: EditedBound) in
-            boundSheet(bound)
+            FactsReader { (facts: AppFacts) in boundSheet(bound, facts: facts) }
         }
         .sheet(item: $addRequest) { (request: SessionAddRequest) in
             SessionAjoutView(copying: request.copied)
@@ -141,7 +140,7 @@ struct SessionDetailView: View {
             } else {
                 PLTHeroFigure(Formatting.duration(seconds: session.worked(base: base, now: now).seconds), size: .timer)
             }
-            SessionReliabilityBadge(session: session, others: allSessions)
+            SessionReliabilityBadge(session: session, others: facts.sessions)
         }
     }
 
@@ -438,7 +437,7 @@ struct SessionDetailView: View {
                     ticket = ShiftTicket.make(done, facts: facts, isPayActive: modules.isActive("pay"), now: Date(), calendar: calendar)
                 })
             }
-            if canResume {
+            if canResume(facts) {
                 PLTRow(symbol: "play.fill", title: "Reprendre cette session", action: { resume() })
             }
             if session.endDate != nil {
@@ -456,9 +455,9 @@ struct SessionDetailView: View {
     // MARK: Actions
 
     /// Arrêtée par erreur il y a moins d'une heure, et rien d'autre ne tourne.
-    private var canResume: Bool {
+    private func canResume(_ facts: AppFacts) -> Bool {
         guard let end = session.endDate, Date().timeIntervalSince(end) < SessionControls.resumeWindow else { return false }
-        return !allSessions.contains(where: { (s: WorkSession) -> Bool in s.endDate == nil || s.startDate >= end })
+        return !facts.sessions.contains(where: { (s: SessionFact) -> Bool in s.end == nil || s.start >= end })
     }
 
     private func resume() {
@@ -494,34 +493,33 @@ struct SessionDetailView: View {
 
     // MARK: Correction d'une borne
 
-    private func boundSheet(_ bound: EditedBound) -> some View {
+    private func boundSheet(_ bound: EditedBound, facts: AppFacts) -> some View {
         let isStart: Bool = bound == .start
         return BoundEditSheet(title: isStart ? "Heure d'arrivée" : "Heure de départ",
                               initial: isStart ? session.startDate : (session.endDate ?? Date()),
                               initialHour: isStart ? session.chosenStart : session.chosenEnd,
                               calendar: calendar,
-                              validate: { (date: Date) -> [SessionValidationError] in return validate(bound, date) },
+                              validate: { (date: Date) -> [SessionValidationError] in return validate(bound, date, facts: facts) },
                               hours: { (date: Date) -> [DoubtOption] in return hours(bound, date) },
                               onSave: { (date: Date, hour: Date?) in applyBound(bound, date, hour: hour) })
     }
 
-    private func otherIntervals(now: Date) -> [SessionInterval] {
+    private func otherIntervals(_ facts: AppFacts, now: Date) -> [SessionInterval] {
         var result: [SessionInterval] = []
-        for other in allSessions {
-            if other.uid == session.uid { continue }
-            let end: Date = other.endDate ?? now
-            if end > other.startDate {
-                result.append(SessionInterval(start: other.startDate, end: end))
+        for other in facts.sessions where other.id != session.uid {
+            let end: Date = other.end ?? now
+            if end > other.start {
+                result.append(SessionInterval(start: other.start, end: end))
             }
         }
         return result
     }
 
-    private func validate(_ bound: EditedBound, _ date: Date) -> [SessionValidationError] {
+    private func validate(_ bound: EditedBound, _ date: Date, facts: AppFacts) -> [SessionValidationError] {
         let now = Date()
         let newStart: Date = (bound == .start) ? date : session.startDate
         let newEnd: Date = (bound == .end) ? date : (session.endDate ?? now)
-        return SessionRules.validate(start: newStart, end: newEnd, now: now, others: otherIntervals(now: now))
+        return SessionRules.validate(start: newStart, end: newEnd, now: now, others: otherIntervals(facts, now: now))
     }
 
     /// Les deux heures pleines possibles d'une borne en zone de doute. Vide en base exacte, ou tant que la session tourne.

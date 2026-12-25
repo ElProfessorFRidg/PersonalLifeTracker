@@ -185,12 +185,12 @@ struct SessionReliabilityBadge: View {
     @Environment(ModuleStore.self) private var modules: ModuleStore?
     @Environment(AppSettings.self) private var settings
     let session: WorkSession
-    let others: [WorkSession]
+    let others: [SessionFact]
 
     private var report: TrustReport? {
         guard modules?.isActive("data_trust") == true, let end = session.endDate else { return nil }
         let now: Date = Date()
-        let near: [SessionFact] = others.filter { $0.startDate < end && ($0.endDate ?? now) > session.startDate }.map { $0.trustFact }
+        let near: [SessionFact] = others.filter { $0.start < end && ($0.end ?? now) > session.startDate }
         return DataTrustRules.session(session.trustFact, others: near, base: settings.calculationBase, now: now, calendar: session.calendar)
     }
 
