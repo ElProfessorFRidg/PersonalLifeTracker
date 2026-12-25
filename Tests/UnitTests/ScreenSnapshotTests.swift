@@ -597,6 +597,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test59Duel() {
+        let mine: JobOffer = JobOffer(name: "Supérette du Canal", rateCents: 1_251, weeklyMinutes: 780, days: 4, tripMinutes: 15, weeklyCostCents: 0)
+        let offer: JobOffer = JobOffer(name: "Cinéma Lumière", rateCents: 1_340, weeklyMinutes: 900, days: 3, tripMinutes: 40, weeklyCostCents: 900)
+        let rounds: [JobDuel.Round] = JobDuel.rounds(mine: JobDuel.score(mine, netRatio: 0.79), offer: JobDuel.score(offer, netRatio: 0.79))
+        let page: [ShotResult] = shoot("59-duel", height: 320, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(PLTCard {
+                JobDuelBars(names: (mine: "Supérette du Canal", offer: "Cinéma Lumière"), rounds: rounds, money: { "\($0 / 100) €" })
+            }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test55Arrivees() {
         let page: [ShotResult] = shoot("55-arrivees", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

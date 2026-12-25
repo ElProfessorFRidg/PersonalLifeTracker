@@ -134,9 +134,15 @@ struct CTJobHuntView: View {
         }
     }
 
-    /// Le contrat arrive : le lire, puis l'enregistrer.
+    /// Le contrat arrive : le comparer, le lire, puis l'enregistrer.
     private var nextSteps: some View {
         PLTListGroup {
+            NavigationLink {
+                ModuleScreenHost(moduleID: "job_duel").modifier(ToolOpening(id: "job_duel"))
+            } label: {
+                PLTRow(symbol: "arrow.triangle.branch", title: "Comparer avec mon job", showsChevron: true)
+            }
+            .buttonStyle(.pltRow)
             NavigationLink {
                 ModuleScreenHost(moduleID: "contract_check").modifier(ToolOpening(id: "contract_check"))
             } label: {
