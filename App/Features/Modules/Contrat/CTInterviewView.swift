@@ -83,7 +83,7 @@ struct CTInterviewView: View {
             }
             .transition(.scale(scale: 0.96).combined(with: .opacity))
         } else {
-            PLTDeck(cards: left, total: ContratDocs.hireQuestions.count, yes: "Prêt", no: "À revoir", skip: "Passer") { (id: String, choice: Bool?) in
+            PLTDeck(cards: left, total: ContratDocs.hireQuestions.count, yes: "Je sais", no: "À revoir", skip: "Passer") { (id: String, choice: Bool?) in
                 withAnimation(.snappy) {
                     if choice == true { readyRaw = (ready.union([id])).sorted().joined(separator: ",") } else { againRaw = (again.union([id])).sorted().joined(separator: ",") }
                 }

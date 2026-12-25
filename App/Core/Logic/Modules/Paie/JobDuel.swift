@@ -107,8 +107,10 @@ enum JobDuel {
 
     static func known(employer: String, rateCents: Int?, weeklyHours: Double, usualDays: Int?, tripMinutes: Int?, weeklyCostCents: Int?, smicCents: Int) -> JobOffer {
         let minutes: Int = weeklyHours > 0 ? Int((weeklyHours * 60).rounded()) : 15 * 60
+        // Dix heures par jour au plus : une semaine à peine commencée ne dit pas que tout tient en un jour.
+        let fewest: Int = min(6, max(1, Int((Double(minutes) / 600).rounded(.up))))
         // Sept heures par jour quand rien n'est encore noté.
-        let days: Int = usualDays ?? min(6, max(1, Int((Double(minutes) / 420).rounded(.up))))
+        let days: Int = max(fewest, usualDays ?? min(6, max(1, Int((Double(minutes) / 420).rounded(.up)))))
         return JobOffer(name: employer.isEmpty ? "Mon job" : employer, rateCents: rateCents ?? smicCents, weeklyMinutes: minutes, days: days,
                         tripMinutes: tripMinutes ?? 20, weeklyCostCents: weeklyCostCents ?? 0)
     }

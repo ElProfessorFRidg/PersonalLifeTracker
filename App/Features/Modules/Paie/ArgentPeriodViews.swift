@@ -123,7 +123,7 @@ private struct ArgentPayDateBody: View {
             })
         } else {
             FonctionPage(title: "Date de paie", hero: {
-                ReponseHero(label: "Quel jour es-tu payé ?", value: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)")
+                ReponseHero(label: "Quel jour tombe ta paie ?", value: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)")
             }, content: {
                 PLTCard {
                     PLTMonthDayGrid("Jour du virement", day: $draft.day)
