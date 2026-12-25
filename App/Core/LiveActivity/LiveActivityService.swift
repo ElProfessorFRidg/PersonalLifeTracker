@@ -169,7 +169,9 @@ final class LiveActivityService {
         let moduleOn: Bool = ModuleStore.isActive(LiveActivityService.moduleID, in: defaults)
         let showPlace: Bool = LiveActivitySettings.showsPlace(defaults)
         let picks: [WidgetPickMoment] = moduleOn ? savedPicks() : []
-        publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, picks: picks, now: now, calendar: calendar))
+        let jar: WidgetSnapshot.Jar? = ModuleStore.isActive("savings", in: defaults)
+            ? WidgetSnapshotBuilder.jar(ArgentSavingsData.load().goals, symbol: AppSettings(defaults: defaults).currency.symbol) : nil
+        publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, picks: picks, jar: jar, now: now, calendar: calendar))
 
         let wanted: Bool = moduleOn && LiveActivitySettings.isEnabled(defaults)
         let running: SessionFact? = facts.running

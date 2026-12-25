@@ -471,13 +471,21 @@ final class ScreenSnapshotTests: XCTestCase {
                 .frame(width: size == .small ? 158 : 338, height: 158)
                 .background(Theme.dark.heroNeutral, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
-        let results: [ShotResult] = shoot("26-widget-pour-toi", height: 600, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let results: [ShotResult] = shoot("26-widget-pour-toi", height: 760, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 22) {
                 HStack(spacing: 22) {
                     tile(picks, .small)
                     tile([], .small)
                 }
                 tile(picks, .medium)
+                HStack(spacing: 22) {
+                    ForEach([0.42, 1], id: \.self) { (share: Double) in
+                        WidgetJarFace(jar: WidgetSnapshot.Jar(name: "Permis", share: share, symbol: "€"))
+                            .padding(16)
+                            .frame(width: 158, height: 158)
+                            .background(Theme.dark.heroWork, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    }
+                }
             }.padding(.vertical, 40))
         }
         XCTAssertEqual(results.count, 1)

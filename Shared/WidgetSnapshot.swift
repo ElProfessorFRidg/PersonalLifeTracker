@@ -42,6 +42,20 @@ struct WidgetSnapshot: Codable, Equatable {
     /// « Pour toi », calculé d'avance par l'app. Nil : écrit par une version d'avant.
     var picks: [WidgetPickMoment]? = nil
 
+    /// L'objectif d'épargne en cours. Une part, jamais un montant : tout le monde voit l'écran d'accueil.
+    struct Jar: Codable, Equatable {
+        var name: String
+        /// De 0 à 1.
+        var share: Double
+        var symbol: String
+
+        /// Atteint seulement à 100 %, jamais arrondi vers le haut.
+        var percent: Int { return min(100, max(0, Int(share * 100))) }
+    }
+
+    /// Nil : pas d'objectif, fonction coupée, ou écrit par une version d'avant.
+    var jar: Jar? = nil
+
     // MARK: Calculs à l'heure de l'affichage
 
     /// Minutes de taf ou de cours du jour de `now`. Une session de nuit ne compte que sa part du jour.

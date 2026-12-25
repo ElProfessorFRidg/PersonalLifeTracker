@@ -71,6 +71,7 @@ struct SnapshotProvider: TimelineProvider {
                                symbol: "calendar.badge.checkmark", toneName: "work"),
                     WidgetPick(moduleID: "month_forecast", title: "Ta fin de mois", reason: "Encore 4 créneaux, 20 h",
                                symbol: "chart.line.uptrend.xyaxis", toneName: "work"),
-                    WidgetPick(moduleID: "exam_mode", title: "Examen lundi", reason: "Dans 4 jours", symbol: "graduationcap.fill", toneName: "study")])])
+                    WidgetPick(moduleID: "exam_mode", title: "Examen lundi", reason: "Dans 4 jours", symbol: "graduationcap.fill", toneName: "study")])],
+            jar: WidgetSnapshot.Jar(name: "Permis", share: 0.42, symbol: "€"))
     }
 }

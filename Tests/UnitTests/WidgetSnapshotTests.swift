@@ -3,6 +3,17 @@ import XCTest
 
 /// Lundi 16 novembre 2026, 19:10 UTC. Cours 8:05 à 12:02 (4 h en heures pleines), taf depuis 17:56, prévu 18:00 à 21:00.
 final class WidgetSnapshotTests: XCTestCase {
+    func testTheJarShowsAShareAndNeverAnAmount() throws {
+        XCTAssertNil(WidgetSnapshotBuilder.jar([], symbol: "€"))
+        let done: ArgentGoal = ArgentGoal(name: "Vélo", targetCents: 100, savedCents: 100)
+        let running: ArgentGoal = ArgentGoal(name: "Permis", targetCents: 120_000, savedCents: 119_999)
+        XCTAssertEqual(WidgetSnapshotBuilder.jar([done, running], symbol: "€")?.name, "Permis")
+        XCTAssertEqual(WidgetSnapshotBuilder.jar([done, running], symbol: "€")?.percent, 99)
+        XCTAssertEqual(WidgetSnapshotBuilder.jar([done], symbol: "€")?.percent, 100)
+        let written: Data = try JSONEncoder().encode(WidgetSnapshotBuilder.jar([running], symbol: "€"))
+        XCTAssertFalse(String(decoding: written, as: UTF8.self).contains("120000"))
+    }
+
     private let cal: Calendar = TestCalendar.utc
     private let sessionID: UUID = UUID()
 

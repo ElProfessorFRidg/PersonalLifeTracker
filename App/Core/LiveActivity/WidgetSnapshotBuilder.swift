@@ -8,7 +8,7 @@ enum WidgetSnapshotBuilder {
     /// Arriver jusqu'à 90 min avant le début prévu compte encore pour ce créneau.
     static let earlyArrival: TimeInterval = 90 * 60
 
-    static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [],
+    static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [], jar: WidgetSnapshot.Jar? = nil,
                       now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
@@ -33,7 +33,13 @@ enum WidgetSnapshotBuilder {
         }
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
                               weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
-                              picks: picks)
+                              picks: picks, jar: jar)
+    }
+
+    /// Le premier objectif pas encore atteint, sinon le premier.
+    static func jar(_ goals: [ArgentGoal], symbol: String) -> WidgetSnapshot.Jar? {
+        guard let goal = goals.first(where: { !$0.isReached }) ?? goals.first, goal.targetCents > 0 else { return nil }
+        return WidgetSnapshot.Jar(name: goal.name, share: min(1, max(0, Double(goal.savedCents) / Double(goal.targetCents))), symbol: symbol)
     }
 
     static func upcoming(_ shifts: [ShiftFact], now: Date) -> [WidgetSnapshot.Slot] {

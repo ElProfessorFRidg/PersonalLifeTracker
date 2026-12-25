@@ -198,6 +198,7 @@ private struct ArgentSavingsBody: View {
     private func save(_ value: ArgentSavingsData? = nil) {
         let store: JSONFileStore<ArgentSavingsData> = ArgentStore.file("savings")
         store.save(value ?? data)
+        LiveActivityService.shared?.sync()
     }
 }
 

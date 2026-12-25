@@ -50,6 +50,8 @@ targets:
       - path: App/Core/Logic/Formatting.swift
       - path: App/Core/Design/Theme.swift
       - path: App/Core/Design/Tones.swift
+      - path: App/Core/Logic/CoinJar.swift
+      - path: App/Core/Design/CoinJarDrawing.swift
     info:
       path: Widgets/Info.plist
       properties:

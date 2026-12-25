@@ -286,7 +286,7 @@ private struct NewsDemo: View {
             let lift: Double = index < 5 ? 0 : CoinJar.drop((time - 0.25 - Double(index - 5) * 0.04) / 0.3)
             if lift >= 1 { continue }
             let center: CGPoint = CGPoint(x: left + spot.x * unit, y: bottom - (spot.y + lift * 1.6) * unit)
-            context.fill(Path(ellipseIn: CGRect(x: center.x - 3, y: center.y - 3, width: 6, height: 6)), with: .color((spot.isSilver ? PLTCoinJar.silver : PLTCoinJar.gold)[1]))
+            context.fill(Path(ellipseIn: CGRect(x: center.x - 3, y: center.y - 3, width: 6, height: 6)), with: .color((spot.isSilver ? CoinJarDrawing.silver : CoinJarDrawing.gold)[1]))
         }
         bar(&context, CGRect(x: phone.midX - 10, y: phone.maxY - 15, width: 20, height: 8), palette.accent, radius: 4)
         finger(&context, CGPoint(x: phone.midX, y: phone.maxY - 10), alpha: ease(time, 0.08, 0.16) * (1 - ease(time, 0.3, 0.4)))
