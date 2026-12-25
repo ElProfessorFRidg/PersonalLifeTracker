@@ -449,6 +449,11 @@ extension View {
         return modifier(PLTPeriodSwipe(canGoBack: canGoBack, canGoForward: canGoForward, move: move))
     }
 
+    /// Suit le doigt de côté, dans les deux sens : distance, puis vitesse au lever. L'écran ne recule pas.
+    func pltDrag(isOn: Bool = true, move: @escaping (CGFloat, CGFloat?) -> Void) -> some View {
+        return background(SwipeArea(sense: isOn ? .reveal(isOpen: { true }, move: move) : .blocked))
+    }
+
     /// Ici, glisser de côté sert à autre chose que revenir en arrière.
     func pltKeepsSwipe() -> some View {
         return background(SwipeArea(sense: .blocked))

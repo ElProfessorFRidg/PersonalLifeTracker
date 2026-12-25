@@ -13,6 +13,7 @@
 - Coût du trajet : touche la puissance de ta voiture, le barème 2026 donne le coût au km. En transports, la moitié remboursée se remplit d'un toucher.
 - Temps annexes : le type et la durée en boutons, un toucher et c'est noté, « Annuler » reprend.
 - Ta fin de semaine : de quand à quand tu es libre, « Libre de samedi 21:00 à lundi 18:00 ».
+- Avant de signer : une carte par point du contrat. À droite si c'est écrit, à gauche si ça manque, et les questions à poser se rédigent.
 - Moments de révision : proposés au quart d'heure rond.
 - Sessions : choisis un mois, ou glisse en haut pour passer de l'un à l'autre. Ses heures s'affichent en grand, et un jour en deux fois donne son total.
 - Ticket de fin de service : tu finis le taf, il s'imprime sur l'Accueil. Arrivée, départ, pause, heures comptées, net estimé, où en est ta semaine et ton prochain créneau. Un tampon tombe les jours fériés, les dimanches, tous les 50 tafs ou quand tu bats ton record. Détache-le, partage-le en image, ou réimprime n'importe quelle session depuis son détail.

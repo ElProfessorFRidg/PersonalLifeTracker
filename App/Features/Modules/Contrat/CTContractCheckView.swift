@@ -15,6 +15,8 @@ struct CTContractCheckView: View {
     @State private var reading: ContractReading? = nil
     @State private var isReading: Bool = false
     @State private var addsContract: Bool = false
+    /// Cartes triées à la main, la dernière en dernier.
+    @State private var sorted: [String] = []
 
     var body: some View {
         let total: Int = ContratDocs.checklist.count
@@ -65,6 +67,7 @@ struct CTContractCheckView: View {
         reading = found
         saved = false
         for id in found.present { statuses[id] = "present" }
+        sorted.removeAll { found.present.contains($0) }
         if let value = found.hourlyRate { rateText = String(value).replacingOccurrences(of: ".", with: ",") }
         if let kind = found.kind { isCDD = kind == .cdd || kind == .saisonnier }
         if let first = found.start { start = first }
@@ -113,18 +116,39 @@ struct CTContractCheckView: View {
         }
     }
 
+    /// Pas encore triés. « Je sais pas » compte comme répondu.
+    private var left: [PLTDeck.Card] {
+        return ContratDocs.checklist.filter { statuses[$0.id] == nil }.map { PLTDeck.Card(id: $0.id, title: $0.title) }
+    }
+
+    @ViewBuilder
     private var checklistCard: some View {
-        PLTCard {
-            Text("Dans le contrat ?").font(.headline)
-            ForEach(ContratDocs.checklist, id: \.id) { item in
-                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    Text(item.title).font(.subheadline)
-                    Picker(item.title, selection: status(item.id)) {
+        if !left.isEmpty {
+            VStack(spacing: Theme.Spacing.s) {
+                PLTDeck(cards: left, total: ContratDocs.checklist.count, yes: "Présent", no: "Absent", skip: "Je sais pas") { (id: String, choice: Bool?) in
+                    statuses[id] = choice.map { $0 ? "present" : "absent" } ?? "check"
+                    sorted.append(id)
+                    saved = false
+                }
+                if let last = sorted.last {
+                    Button("Revenir à la carte d'avant") {
+                        withAnimation(.snappy) { statuses[last] = nil }
+                        sorted.removeLast()
+                    }
+                    .buttonStyle(.pltText)
+                }
+            }
+        }
+        let answered = ContratDocs.checklist.filter { statuses[$0.id] != nil }
+        if !answered.isEmpty {
+            PLTCard {
+                Text("Dans le contrat").font(.headline)
+                ForEach(answered, id: \.id) { item in
+                    PLTPickerRow(item.title, selection: status(item.id)) {
                         Text("Présent").tag("present")
                         Text("Absent").tag("absent")
                         Text("À vérifier").tag("check")
                     }
-                    .pickerStyle(.segmented)
                 }
             }
         }
