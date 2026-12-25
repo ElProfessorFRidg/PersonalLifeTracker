@@ -54,7 +54,7 @@ enum BilansModules: ModuleGroup {
             // Le jour même, l'Accueil et le planning le disent déjà : ici, seulement ce qui se prépare.
             if let h = all.first(where: { $0.date > today && $0.date <= soon }) {
                 result.append(ModuleNudge(id: "holiday_outlook-\(Int(h.date.timeIntervalSince1970))", moduleID: "holiday_outlook", priority: 40,
-                                          symbol: "flag", title: "Férié : \(h.name)", message: Formatting.dayTitle(h.date, calendar: calendar)))
+                                          symbol: "flag", title: "Férié : \(h.name)", message: DonneesText.capitalized(Formatting.dayTitle(h.date, calendar: calendar))))
             }
         }
         if active.contains("place_memos"), let running = facts.running, running.placeID != nil {

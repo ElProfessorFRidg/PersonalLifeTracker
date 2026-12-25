@@ -286,8 +286,15 @@ struct SmartMoment {
         let end: Date = calendar.date(byAdding: .day, value: 14, to: now) ?? now
         guard let shift = work.first(where: { $0.start > now && $0.start < end && SchoolCalendarRules.isPublicHoliday($0.start, calendar: calendar) }) else { return nil }
         let name: String = SchoolCalendarRules.holiday(on: shift.start, calendar: calendar)?.name ?? "Férié"
-        return SmartPick("premium_planner", key: dayKey(shift.start), title: "\(name) au taf", reason: "\(DonneesText.capitalized(weekdayDay(shift.start))), \(hours(shift.minutes))",
+        return SmartPick("premium_planner", key: dayKey(shift.start), title: "\(name) au taf", reason: "\(near(shift.start)), \(hours(shift.minutes))",
                          score: 56, tone: .work, symbol: "flag.fill")
+    }
+
+    /// « Aujourd'hui », « Demain », sinon « Vendredi 25 ».
+    private func near(_ date: Date) -> String {
+        if calendar.isDate(date, inSameDayAs: now) { return "Aujourd'hui" }
+        if let next = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: next) { return "Demain" }
+        return DonneesText.capitalized(weekdayDay(date))
     }
 
     private func revision(_ exam: Date?) -> SmartPick? {

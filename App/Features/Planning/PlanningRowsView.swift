@@ -83,7 +83,7 @@ struct PlanningNextCard: View {
         let isRunning: Bool = line.state == .running
         let shown: DateInterval? = line.planned ?? line.end.map { DateInterval(start: line.start, end: max(line.start, $0)) }
         return NextSlotHeadline(title: isRunning ? "En ce moment" : PlanningRows.nextDay(line.start, now: data.now, calendar: calendar),
-                                note: isRunning ? "depuis \(Formatting.clock(line.start, calendar: calendar))"
+                                note: isRunning ? (shown?.end == nil ? "depuis" : "depuis \(Formatting.clock(line.start, calendar: calendar))")
                                     : PlanningRows.countdown(to: line.start, now: data.now, calendar: calendar),
                                 start: shown?.start ?? line.start, end: shown?.end, activity: line.activity, detail: detail(line), calendar: calendar)
     }

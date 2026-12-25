@@ -292,7 +292,7 @@ private struct ContractHoursBody: View {
             var words: String = done > 0 || planned == 0 ? ContractHoursText.hours(done) : ""
             if planned > 0 { words += (words.isEmpty ? "" : ", ") + "prévu \(ContractHoursText.hours(planned))" }
             return PLTBarItem(id: i, label: BilansStats.weekdayInitials[i], done: Double(done), planned: Double(left),
-                              isCurrent: calendar.isDate(day, inSameDayAs: now), summary: "\(BilansStats.weekdayNames[i]), \(words)")
+                              isCurrent: calendar.isDate(day, inSameDayAs: now), summary: "\(DonneesText.capitalized(BilansStats.weekdayNames[i])), \(words)")
         }
     }
 
