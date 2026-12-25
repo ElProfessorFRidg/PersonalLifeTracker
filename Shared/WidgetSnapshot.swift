@@ -57,6 +57,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var jar: Jar? = nil
     /// Nil : pas d'examen, fonction coupée, ou écrit par une version d'avant.
     var exam: Exam? = nil
+    /// Planning d'aujourd'hui aux deux semaines qui viennent, cours compris. Nil : écrit par une version d'avant.
+    var plan: [Slot]? = nil
 
     // MARK: Calculs à l'heure de l'affichage
 
@@ -169,6 +171,7 @@ enum WidgetTimelinePlan {
         var extra: [Date] = [midnight]
         extra += snapshot.upcoming.map { $0.start }
         extra += (snapshot.picks ?? []).map { $0.from }
+        extra += (snapshot.plan ?? []).map { $0.end }
         if let r = snapshot.running {
             for i in 1...runningEntries { extra.append(now.addingTimeInterval(Double(i) * runningStep)) }
             if let end = r.plannedEnd { extra.append(end) }

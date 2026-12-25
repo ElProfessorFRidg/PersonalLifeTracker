@@ -74,6 +74,12 @@ struct SnapshotProvider: TimelineProvider {
                     WidgetPick(moduleID: "exam_mode", title: "Examen lundi", reason: "Dans 4 jours", symbol: "graduationcap.fill", toneName: "study")])],
             jar: WidgetSnapshot.Jar(name: "Permis", share: 0.42, symbol: "€"),
             exam: WidgetSnapshot.Exam(name: "Bac général", firstDay: today,
-                                      path: String(repeating: "ffwffwf", count: 5) + "hhhhhhhhhhhhhh" + String(repeating: "ffwfffw", count: 4) + "fee"))
+                                      path: String(repeating: "ffwffwf", count: 5) + "hhhhhhhhhhhhhh" + String(repeating: "ffwfffw", count: 4) + "fee"),
+            plan: [(0, 18, 21, ActivityType.work), (1, 8, 12, .education), (1, 14, 17, .education), (2, 9, 14, .work), (3, 8, 12, .education), (4, 17, 21, .work), (5, 10, 18, .work)]
+                .map { (item: (Int, Int, Int, ActivityType)) -> WidgetSnapshot.Slot in
+                    let day: Date = calendar.date(byAdding: .day, value: item.0, to: today) ?? today
+                    return WidgetSnapshot.Slot(start: day.addingTimeInterval(Double(item.1) * 3600), end: day.addingTimeInterval(Double(item.2) * 3600),
+                                               activityRaw: item.3.rawValue)
+                })
     }
 }

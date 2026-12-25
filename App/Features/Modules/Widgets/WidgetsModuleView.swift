@@ -155,6 +155,16 @@ struct WidgetsModuleView: View {
             let slot: WidgetSnapshot.Slot? = WidgetSnapshotBuilder.upcoming(facts.shifts, now: now).first
             VStack(alignment: .leading, spacing: 12) {
                 PLTSectionHeader(title: "Aperçu")
+                WidgetPlanFace(slots: WidgetSnapshotBuilder.plan(facts, classes: EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active, from: now,
+                                                                                                    days: WidgetSnapshotBuilder.planDays, calendar: calendar),
+                                                                 now: now, calendar: calendar), now: now, calendar: calendar, size: .medium)
+                    .padding(Theme.Spacing.m)
+                    .frame(maxWidth: 364)
+                    .frame(height: 158)
+                    .background(LinearGradient(colors: [top(.neutral), Theme.dark.background], startPoint: .top, endPoint: .bottom),
+                                in: RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
+                    .frame(maxWidth: .infinity)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 WidgetPicksFace(picks: picks, quiet: WidgetTexts.next(slot, now: now, calendar: calendar), size: .medium)
                     .padding(Theme.Spacing.m)
                     .frame(maxWidth: 364)

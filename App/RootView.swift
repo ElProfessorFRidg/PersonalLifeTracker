@@ -132,6 +132,12 @@ struct MainTabView: View {
             .onChange(of: entry.action, initial: true) { (_: AppEntry.QuickAction?, action: AppEntry.QuickAction?) in
                 if let action = action { perform(action) }
             }
+            .onChange(of: entry.showsPlanning, initial: true) { (_: Bool, isAsked: Bool) in
+                if !isAsked { return }
+                entry.showsPlanning = false
+                entry.openedModule = nil
+                selection = .planning
+            }
             .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
                 if phase == .active { return }
                 let open: [ModuleDefinition] = ModuleRegistry.all.filter { modules.isActive($0.id) && ModuleScreens.hasScreen($0.id) }

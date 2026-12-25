@@ -35,6 +35,7 @@ enum News {
             NewsItem(id: "slip", title: "Fiche de paie : l'écart se voit d'un coup", symbol: "doc.text.magnifyingglass", moduleID: "payslip_check"),
             NewsItem(id: "yeargrid", title: "Tes dimanches et tes soirées, mois par mois", symbol: "square.grid.3x3.fill", moduleID: "constraint_counters"),
             NewsItem(id: "scale", title: "Échanges : une balance dit qui doit des heures", symbol: "scalemass.fill", moduleID: "shift_swaps"),
+            NewsItem(id: "planwidget", title: "Nouveau widget : tes sept prochains jours", symbol: "calendar", moduleID: "live_activity_widgets"),
             NewsItem(id: "bittencoin", title: "Ce que le trajet mange sur ton heure", symbol: "eurosign.circle", moduleID: "true_hourly_rate"),
             NewsItem(id: "earningscurve", title: "Fin de mois : regarde ta paie monter", symbol: "chart.line.uptrend.xyaxis", moduleID: "month_forecast"),
             NewsItem(id: "yearribbon", title: "Toutes tes vacances en un ruban", symbol: "calendar", moduleID: "school_calendar"),

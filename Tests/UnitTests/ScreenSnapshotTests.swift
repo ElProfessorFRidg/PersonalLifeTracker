@@ -455,6 +455,35 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test52WidgetPlanning() {
+        let calendar: Calendar = Calendar.current
+        let today: Date = calendar.startOfDay(for: Date())
+        let slots: [WidgetSnapshot.Slot] = [(0, 18, 21, ActivityType.work), (1, 8, 12, .education), (1, 14, 17, .education), (2, 9, 14, .work), (3, 8, 12, .education),
+                                            (4, 17, 21, .work), (5, 10, 18, .work)].map { (item: (Int, Int, Int, ActivityType)) -> WidgetSnapshot.Slot in
+            let day: Date = calendar.date(byAdding: .day, value: item.0, to: today) ?? today
+            return WidgetSnapshot.Slot(start: day.addingTimeInterval(Double(item.1) * 3600), end: day.addingTimeInterval(Double(item.2) * 3600), activityRaw: item.3.rawValue)
+        }
+        func tile(_ slots: [WidgetSnapshot.Slot], _ size: WidgetPlanFace.Size) -> some View {
+            WidgetPlanFace(slots: slots, now: today.addingTimeInterval(9 * 3600), calendar: calendar, size: size)
+                .padding(16)
+                .frame(width: size == .small ? 158 : 338, height: size == .large ? 354 : 158)
+                .background(Theme.dark.heroNeutral, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        let page: [ShotResult] = shoot("52-widget-planning", height: 940, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 22) {
+                HStack(spacing: 22) {
+                    tile(slots, .small)
+                    tile([], .small)
+                }
+                tile(slots, .medium)
+                tile(slots, .large)
+                tile([], .medium)
+            }.padding(.vertical, 20))
+        }
+        XCTAssertEqual(page.count, 1)
+        assertRendered(page)
+    }
+
     func test51PieceRognee() {
         let page: [ShotResult] = shoot("51-piece", height: 380, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 16) {

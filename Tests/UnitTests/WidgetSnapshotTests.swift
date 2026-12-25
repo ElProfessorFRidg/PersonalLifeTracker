@@ -30,6 +30,32 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(exam.days(at: at(14), calendar: cal).count, 6)
     }
 
+    func testPlanKeepsTwoWeeksWithClassesAndWithoutLeave() {
+        var f: AppFacts = facts(running: false)
+        f.shifts.append(ShiftFact(start: nov17(18, 0), end: nov17(21, 0), activity: .work))
+        f.leaves = [LeaveFact(startDay: nov17(0, 0), endDay: nov17(0, 0))]
+        let course: ClassSlot = ClassSlot(subject: "Maths", start: nov17(14, 0), end: nov17(16, 0), placeUID: nil)
+        let double: ClassSlot = ClassSlot(subject: "Français", start: nov17(9, 0), end: nov17(10, 0), placeUID: nil)
+        let plan: [WidgetSnapshot.Slot] = WidgetSnapshotBuilder.plan(f, classes: [course, double], now: nov16(9, 0), calendar: cal)
+        XCTAssertEqual(plan.map { $0.start }, [nov16(18, 0), nov17(8, 0), nov17(14, 0)], "ni le congé, ni le cours déjà au planning")
+        XCTAssertTrue(WidgetSnapshotBuilder.plan(f, classes: [], now: nov17(9, 0).addingTimeInterval(86_400), calendar: cal).isEmpty)
+    }
+
+    func testPlanColumnsStartTodayAndCutNightsAtMidnight() {
+        let night: WidgetSnapshot.Slot = WidgetSnapshot.Slot(start: nov16(22, 0), end: nov17(6, 0), activityRaw: ActivityType.work.rawValue)
+        let plan: WidgetPlan = WidgetPlan.make([night], now: nov16(9, 0), calendar: cal)
+        XCTAssertEqual(plan.days.count, 7)
+        XCTAssertEqual(plan.days[0].number, 16)
+        XCTAssertEqual(plan.days[0].blocks, [WidgetPlan.Block(from: 22, to: 24, activity: .work)])
+        XCTAssertEqual(plan.days[1].blocks, [WidgetPlan.Block(from: 0, to: 6, activity: .work)])
+        XCTAssertEqual(plan.workMinutes, 480)
+        XCTAssertEqual([plan.from, plan.to], [0, 24])
+        let short: WidgetPlan = WidgetPlan.make([WidgetSnapshot.Slot(start: nov16(20, 0), end: nov16(23, 30), activityRaw: ActivityType.work.rawValue)], now: nov16(9, 0), calendar: cal)
+        XCTAssertEqual([short.from, short.to], [16, 24], "au moins huit heures de haut")
+        XCTAssertEqual([WidgetPlan.make([], now: nov16(9, 0), calendar: cal).from], [8])
+        XCTAssertEqual(WidgetTexts.day(nov17(8, 0), now: nov16(9, 0), calendar: cal), "Demain")
+    }
+
     private let cal: Calendar = TestCalendar.utc
     private let sessionID: UUID = UUID()
 
@@ -134,7 +160,7 @@ final class WidgetSnapshotTests: XCTestCase {
 
     func testIdleTimelineStopsAtMidnight() {
         let dates: [Date] = WidgetTimelinePlan.dates(snapshot: snapshot(running: false), now: nov16(19, 10), calendar: cal)
-        XCTAssertEqual(dates, [nov16(19, 10), nov17(0, 0)])
+        XCTAssertEqual(dates, [nov16(19, 10), nov16(21, 0), nov17(0, 0)], "maintenant, la fin du créneau prévu, minuit")
     }
 
     func testRunningTimelineHasPlannedEndAndSixHoursOfSteps() {

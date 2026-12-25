@@ -9,7 +9,7 @@ enum WidgetSnapshotBuilder {
     static let earlyArrival: TimeInterval = 90 * 60
 
     static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [], jar: WidgetSnapshot.Jar? = nil,
-                      exam: WidgetSnapshot.Exam? = nil, now: Date, calendar: Calendar) -> WidgetSnapshot {
+                      exam: WidgetSnapshot.Exam? = nil, classes: [ClassSlot] = [], now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
             .filter { !$0.isRunning && $0.isConfirmed }
@@ -33,7 +33,24 @@ enum WidgetSnapshotBuilder {
         }
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
                               weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
-                              picks: picks, jar: jar, exam: exam)
+                              picks: picks, jar: jar, exam: exam, plan: plan(facts, classes: classes, now: now, calendar: calendar))
+    }
+
+    static let planDays: Int = 14
+    static let maximumPlan: Int = 80
+
+    /// Congés retirés. Deux semaines d'avance : le widget reste juste sans ouvrir l'app.
+    static func plan(_ facts: AppFacts, classes: [ClassSlot], now: Date, calendar: Calendar) -> [WidgetSnapshot.Slot] {
+        let today: Date = calendar.startOfDay(for: now)
+        let end: Date = calendar.date(byAdding: .day, value: planDays, to: today) ?? today
+        let near: [ShiftFact] = facts.shifts.filter { (s: ShiftFact) -> Bool in
+            return s.end > today && s.start < end && !(s.activity == .work && PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar))
+        }
+        var slots: [WidgetSnapshot.Slot] = ShiftChain.merged(near).map { WidgetSnapshot.Slot(start: $0.start, end: $0.end, activityRaw: $0.activity.rawValue) }
+        for c in classes where c.end > today && c.start < end && !slots.contains(where: { $0.activity == .education && $0.start < c.end && $0.end > c.start }) {
+            slots.append(WidgetSnapshot.Slot(start: c.start, end: c.end, activityRaw: ActivityType.education.rawValue))
+        }
+        return Array(slots.sorted { $0.start < $1.start }.prefix(maximumPlan))
     }
 
     /// Les jours d'aujourd'hui à la dernière épreuve.

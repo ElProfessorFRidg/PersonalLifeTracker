@@ -35,6 +35,16 @@ enum WidgetTexts {
         return "\(name) \(calendar.component(.day, from: date)) \(clock)"
     }
 
+    /// "Aujourd'hui", "Demain", "Jeudi", "Jeudi 26" au-delà de six jours.
+    static func day(_ date: Date, now: Date, calendar: Calendar) -> String {
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        if days <= 0 { return "Aujourd'hui" }
+        if days == 1 { return "Demain" }
+        let names: [String] = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"]
+        let name: String = names[max(0, min(6, calendar.component(.weekday, from: date) - 1))]
+        return days < 7 ? name : "\(name) \(calendar.component(.day, from: date))"
+    }
+
     /// "Cours demain 08:00" ou "Rien de prévu".
     static func next(_ slot: WidgetSnapshot.Slot?, now: Date, calendar: Calendar) -> String {
         guard let slot = slot else { return nothingPlanned }

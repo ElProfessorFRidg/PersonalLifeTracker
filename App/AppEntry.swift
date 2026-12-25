@@ -21,6 +21,8 @@ final class AppEntry {
     /// Gardée jusqu'à l'affichage des onglets : l'app peut être en plein lancement.
     var action: QuickAction?
     var showsImport: Bool = false
+    /// Widget Planning touché.
+    var showsPlanning: Bool = false
     var openedModule: OpenedModule?
     /// Les propositions de l'Accueil, pour l'appui long sur l'icône.
     var suggested: [ToolDoor] = []
@@ -35,6 +37,7 @@ final class AppEntry {
     func open(_ url: URL) {
         // Une ligne du widget « Pour toi ».
         if let id = WidgetLink.moduleID(url) {
+            if id == WidgetPlan.link { showsPlanning = true }
             if ModuleRegistry.definition(for: id) != nil { openedModule = OpenedModule(id: id) }
             return
         }

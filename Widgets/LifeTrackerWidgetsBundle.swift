@@ -6,6 +6,7 @@ struct LifeTrackerWidgetsBundle: WidgetBundle {
     var body: some Widget {
         CurrentSessionWidget()
         WorkedHoursWidget()
+        PlanWidget()
         PicksWidget()
         JarWidget()
         ExamWidget()
