@@ -55,7 +55,6 @@ struct PartirMaintenantCard: View {
             PLTRoute(start: Formatting.clock(departure, calendar: calendar), end: Formatting.clock(shift.start, calendar: calendar),
                      travelMinutes: TravelDepartureRules.minutesCeil(estimate.seconds), marginMinutes: settings.marginMinutes,
                      progress: 0, isLate: false, traveller: mode.symbolName, destination: shift.activity.symbolName)
-            PLTHeroCaption(HomeTravel.detail(estimate, mode: mode, marginMinutes: settings.marginMinutes))
         }
         .accessibilityElement(children: .combine)
     }

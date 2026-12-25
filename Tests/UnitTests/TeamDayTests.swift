@@ -22,6 +22,10 @@ final class TeamDayTests: XCTestCase {
         XCTAssertEqual(day.relay(calendar: cal), ["Déjà là quand tu arrives : Karim", "Zoé prend la suite à 14:00"])
     }
 
+    func testShortSpanFitsASmallBar() {
+        XCTAssertEqual(TeamDay.shortSpan(at(12), at(15, 5), calendar: cal), "12h-15h05")
+    }
+
     func testStillThereOrClosing() throws {
         let mine: [ShiftFact] = [ShiftFact(start: at(12), end: at(16))]
         let long: TeamDay = try XCTUnwrap(TeamDay(team: [member("Zoé", [(at(13), at(20, 15))])], mine: mine, on: at(9), calendar: cal))

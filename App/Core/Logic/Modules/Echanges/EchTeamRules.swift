@@ -77,6 +77,14 @@ struct TeamDay: Equatable {
         return length <= 0 ? 0 : min(1, max(0, date.timeIntervalSince(from) / length))
     }
 
+    /// Pour une barre étroite : « 12h-15h30 ».
+    static func shortSpan(_ start: Date, _ end: Date, calendar: Calendar) -> String {
+        return [start, end].map { (date: Date) -> String in
+            let minute: Int = calendar.component(.minute, from: date)
+            return "\(calendar.component(.hour, from: date))h" + (minute == 0 ? "" : String(format: "%02d", minute))
+        }.joined(separator: "-")
+    }
+
     init?(team: [EchMember], mine: [ShiftFact], on day: Date, calendar: Calendar) {
         let me: [EchTeamSlot] = mine.filter { calendar.isDate($0.start, inSameDayAs: day) }.map { EchTeamSlot(start: $0.start, end: $0.end) }
         var all: [Row] = team.map { (m: EchMember) -> Row in

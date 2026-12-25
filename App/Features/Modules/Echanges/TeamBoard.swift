@@ -45,16 +45,21 @@ struct TeamBoard: View {
         let color: Color = row.isMe ? palette.chartWork : TeamFace.color(row.name)
         return RoundedRectangle(cornerRadius: 9, style: .continuous)
             .fill(color)
-            .overlay {
-                Text(HorText.span(slot.start, slot.end))
-                    .font(.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(TeamFace.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .padding(.horizontal, 6)
-                    .opacity(length < 60 ? 0 : 1)
+            .overlay(alignment: .leading) {
+                // Mesuré sur la barre finie : le texte ne change pas pendant qu'elle pousse.
+                ViewThatFits(in: .horizontal) {
+                    Text(HorText.span(slot.start, slot.end))
+                    Text(TeamDay.shortSpan(slot.start, slot.end, calendar: TeamBoard.calendar))
+                    Color.clear
+                }
+                .font(.caption.weight(.bold).monospacedDigit())
+                .foregroundStyle(row.isMe ? palette.accentOn : TeamFace.ink)
+                .lineLimit(1)
+                .frame(width: max(8, length - 8))
+                .padding(.horizontal, 4)
             }
             .frame(width: max(8, length * CGFloat(growth)), height: min(side, 52) - 8)
+            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             .offset(x: from)
     }
 
@@ -91,7 +96,7 @@ struct TeamFace: View {
             .overlay {
                 Text(TeamFace.initials(name))
                     .font(.system(size: side * 0.38, weight: .heavy, design: .rounded))
-                    .foregroundStyle(TeamFace.ink)
+                    .foregroundStyle(isMe ? palette.accentOn : TeamFace.ink)
             }
             .frame(width: side, height: side)
     }
