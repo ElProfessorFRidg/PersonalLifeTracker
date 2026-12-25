@@ -13,6 +13,8 @@ struct WidgetsModuleView: View {
     @State private var isAuthorized: Bool = false
     /// Dernière lecture par un widget. Nil : aucun ne l'a encore fait.
     @State private var lastRead: Date? = nil
+    /// Fonction touchée dans l'aperçu du widget.
+    @State private var openedTool: String? = nil
 
     private var service: LiveActivityService? { return LiveActivityService.shared }
 
@@ -37,6 +39,7 @@ struct WidgetsModuleView: View {
                     .frame(minHeight: 44)
             }
         }
+        .navigationDestination(item: $openedTool) { (id: String) in ModuleScreenHost(moduleID: id).modifier(ToolOpening(id: id)) }
         .onAppear { refresh() }
         .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
             if phase == .active { refresh() }
@@ -158,10 +161,12 @@ struct WidgetsModuleView: View {
                     .background(LinearGradient(colors: [top(picks.first?.tone ?? .neutral), Theme.dark.background], startPoint: .top, endPoint: .bottom),
                                 in: RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
                     .frame(maxWidth: .infinity)
-                    .allowsHitTesting(false)
-                    // Un dessin : VoiceOver n'y annonce pas de boutons.
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(picks.isEmpty ? "Aperçu" : "Aperçu : " + picks.map { $0.title }.joined(separator: ", "))
+                    .buttonStyle(.pltTap)
+                    // Une ligne touchée ouvre sa fonction, comme dans le widget, mais par-dessus cet écran.
+                    .environment(\.openURL, OpenURLAction { (url: URL) in
+                        openedTool = WidgetLink.moduleID(url)
+                        return .handled
+                    })
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }

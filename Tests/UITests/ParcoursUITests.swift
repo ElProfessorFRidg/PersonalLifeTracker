@@ -348,6 +348,14 @@ final class ParcoursUITests: XCTestCase {
         XCTAssertEqual(crawl("travel_departure", ["-plt.uitest.demo", "-plt.uitest.all"]), [], "boutons sans effet")
     }
 
+    func testScreenAgenda() {
+        XCTAssertEqual(crawl("calendar_constraints", ["-plt.uitest.demo", "-plt.uitest.all"]), [], "boutons sans effet")
+    }
+
+    func testScreenWidgets() {
+        XCTAssertEqual(crawl("live_activity_widgets", ["-plt.uitest.demo", "-plt.uitest.all"]), [], "boutons sans effet")
+    }
+
     func testScreenStats() {
         XCTAssertEqual(crawl("stats", ["-plt.uitest.demo"]), [], "boutons sans effet")
     }

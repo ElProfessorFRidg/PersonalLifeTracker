@@ -68,3 +68,7 @@ Des confettis ajoutés sur l'Accueil quand les heures du contrat sont faites, al
 ## 2026-12-25 : un « bouton sans nom » qui n'en était pas un
 
 Le robot signalait un bouton sans nom à la place exacte de chaque « … » du Planning. Expliqué deux fois de travers (actions vides d'une ligne, puis `Menu` sans `buttonStyle`) avant de lire l'arbre de l'écran : iOS 26 pose un bouton sans nom à l'intérieur du bouton nommé de chaque menu, VoiceOver lit celui du dessus. À retenir : lire l'arbre (`app.debugDescription`) avant d'expliquer. `testEveryButtonHasAName` vérifie chaque écran et ne laisse passer que ce cas.
+
+## 2026-12-25 : bêta construite mais pas publiée (403)
+
+Un envoi `[skip ci]` a changé un fichier de `.github/workflows` pendant que la bêta du commit précédent se construisait. GitHub a refusé ensuite de poser l'étiquette sur l'ancien commit (« Resource not accessible by integration »), sans doute parce que son fichier d'automatisation n'était plus celui de la branche. À retenir : ne pas toucher aux workflows entre un envoi et la sortie de sa bêta.
