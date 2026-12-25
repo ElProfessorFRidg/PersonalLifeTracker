@@ -132,16 +132,17 @@ struct DayAssistantView: View {
         let day: Date = cal.date(byAdding: .day, value: dayOffset, to: now) ?? now
         let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: now, calendar: cal)
             .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) }
-        let story: String? = QuoDayStory.story(day: day, facts: facts, calendar: cal)
         let rows: [QuoDayRow] = QuoDayStory.agenda(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), now: now, calendar: cal)
         let title: String = dayOffset == 0 ? "Aujourd'hui" : QuoText.sentenceCase(Formatting.dayTitle(day, calendar: cal))
         return PLTHeroScreen(title: "Assistant du jour") {
             DOPeriodNav(title: title, previousLabel: "Jour précédent", nextLabel: "Jour suivant",
                         canGoForward: dayOffset < 0, move: { dayOffset += $0 })
-            Text(story ?? "Rien de noté ce jour-là.")
-                .font(.system(.title2, design: .rounded).weight(.bold))
-                .fixedSize(horizontal: false, vertical: true)
-            if odd.isEmpty && story != nil { PLTHeroCaption("Rien d'inhabituel") }
+            // La liste dessous dit déjà la journée : ici, seulement ce qui mérite un regard.
+            if odd.isEmpty {
+                ToolHeadline(rows.isEmpty ? "Rien de noté" : "Rien d'inhabituel")
+            } else {
+                PLTHeroFigure("\(odd.count)", suffix: odd.count > 1 ? "choses à regarder" : "chose à regarder")
+            }
         } content: {
             ForEach(odd) { fact in
                 factCard(fact)

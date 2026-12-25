@@ -4,6 +4,7 @@ import SwiftUI
 struct GlossaryView: View {
     @Environment(\.palette) private var palette
     @State private var query: String = ""
+    @State private var opened: GlossaryTerm.ID? = nil
 
     var body: some View {
         let found: [GlossaryTerm] = Glossary.search(query)
@@ -17,7 +18,7 @@ struct GlossaryView: View {
             } else {
                 PLTListGroup {
                     ForEach(found) { (term: GlossaryTerm) in
-                        row(term)
+                        row(term, isOpen: opened == term.id || (!query.isEmpty && found.count <= 2), isLast: term.id == found.last?.id)
                     }
                 }
             }
@@ -25,30 +26,48 @@ struct GlossaryView: View {
         }
     }
 
-    private func row(_ term: GlossaryTerm) -> some View {
+    /// Le mot seul : un toucher l'explique. Une recherche précise l'ouvre d'elle-même.
+    private func row(_ term: GlossaryTerm, isOpen: Bool, isLast: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(term.title)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: Theme.Spacing.s)
-                if let raw = term.sourceURL, let url = URL(string: raw) {
-                    Link(term.isChecked ? "Source, \(Glossary.checkedOn)" : "Source, à vérifier", destination: url)
+            Button {
+                withAnimation(.snappy) { opened = opened == term.id ? nil : term.id }
+            } label: {
+                HStack {
+                    Text(term.title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(palette.textPrimary)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: Theme.Spacing.s)
+                    Image(systemName: "chevron.down")
                         .font(.footnote.weight(.semibold))
-                        .frame(minHeight: 44)
-                        .accessibilityLabel("Source de \(term.title)")
+                        .foregroundStyle(palette.textSecondary)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
             }
-            .frame(minHeight: 44)
-            Text(term.text)
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
+            .buttonStyle(.pltRow)
+            .accessibilityValue(isOpen ? "Ouvert" : "Fermé")
+            if isOpen {
+                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                    Text(term.text)
+                        .font(.subheadline)
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let raw = term.sourceURL, let url = URL(string: raw) {
+                        Link(term.isChecked ? "Source, \(Glossary.checkedOn)" : "Source, à vérifier", destination: url)
+                            .font(.footnote.weight(.semibold))
+                            .frame(minHeight: 44)
+                            .accessibilityLabel("Source de \(term.title)")
+                    }
+                }
+                .padding(.bottom, Theme.Spacing.s)
+                .transition(.opacity)
+            }
         }
         .padding(.horizontal, Theme.Spacing.m)
-        .padding(.bottom, Theme.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { DODivider() }
+        .overlay(alignment: .bottom) { if !isLast { DODivider() } }
     }
 }
 

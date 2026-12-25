@@ -49,6 +49,14 @@ enum AskRules {
         if let trip = AskDeparture(words: words, settings: wake, facts: facts, now: now, calendar: calendar, travel: travel,
                                    marginMinutes: marginMinutes).answer() { return trip }
         if let course = AskClasses(words: words, classes: classes, facts: facts, now: now, calendar: calendar).answer() { return course }
+        if (words.contains("quoi") && words.contains("fait")) || DonneesText.hasStem(words, ["raconte"]) {
+            let asked: AskPeriod = period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.day(now, calendar: calendar), label: "aujourd'hui")
+            // Un seul jour se raconte. Une semaine se compte : la suite répond.
+            if asked.interval.duration < 26 * 3600 {
+                let story: String? = QuoDayStory.story(day: asked.interval.start, facts: facts, calendar: calendar)
+                return AskAnswer(text: story ?? "Rien de noté \(asked.label).", basis: nil, understood: true)
+            }
+        }
         if (folded.contains("c est quoi") && !AskContext.namesPlanning(words)) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }
             return AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)

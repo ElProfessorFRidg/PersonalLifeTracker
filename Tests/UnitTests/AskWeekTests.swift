@@ -30,6 +30,11 @@ final class AskWeekTests: XCTestCase {
         XCTAssertNil(AskPrice.cents(in: "combien d'heures le 25"))
     }
 
+    func testADayIsToldInOrder() {
+        XCTAssertEqual(ask("j'ai fait quoi hier ?"), "Taf de 14:00 à 18:00.")
+        XCTAssertEqual(ask("raconte-moi ma journée"), "Rien de noté aujourd'hui.")
+    }
+
     /// 4 h de congé jeudi, posées sur un créneau : 8 h attendues au lieu de 12. Une semaine entière de congé n'attend rien.
     func testLeaveIsNotLeftToDo() {
         func ask(_ from: Date, _ to: Date) -> String {
