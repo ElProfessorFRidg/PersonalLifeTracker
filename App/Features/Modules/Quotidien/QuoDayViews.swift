@@ -392,14 +392,15 @@ private struct DepartureChecklistContent: View {
                 Text("Cours").tag(ActivityType.education)
             }
             .pickerStyle(.segmented)
+            DepartureBag(items: items, packed: Set(items.filter { list.isChecked($0, day: day) }), tint: activity == .education ? palette.study : palette.work) { (item: String) in
+                list.toggle(item, day: day)
+            }
             if items.isEmpty {
-                ToolHeadline("Ta liste est vide")
+                ToolHeadline("Ton sac est vide")
             } else if checked == items.count {
                 ToolHeadline("Tout est bon")
-                PLTSegmentBar(done: checked, total: items.count)
             } else {
                 PLTHeroFigure("\(checked)", suffix: "/ \(items.count) prêts")
-                PLTSegmentBar(done: checked, total: items.count)
             }
         } content: {
             if list.remindersOn { NotificationAccessBanner(onGranted: { syncReminders() }) }
@@ -442,7 +443,7 @@ private struct DepartureChecklistContent: View {
     }
 
     private var addCard: some View {
-        let missing: [String] = QuoChecklistRules.examples.filter { !list.items(for: activity).contains($0) }
+        let missing: [String] = QuoChecklistRules.examples(for: activity).filter { !list.items(for: activity).contains($0) }
         return PLTCard {
             HStack {
                 PLTTextField("Ajouter un objet", text: $newItem)

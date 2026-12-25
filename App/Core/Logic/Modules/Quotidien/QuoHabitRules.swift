@@ -47,7 +47,37 @@ struct QuoChecklist: Codable, Equatable {
 }
 
 enum QuoChecklistRules {
-    static let examples: [String] = ["Clés", "Badge", "Tenue", "Sac", "Carte", "Chargeur"]
+    /// Proposés d'un toucher, selon où tu vas.
+    static func examples(for activity: ActivityType) -> [String] {
+        return activity == .education ? ["Clés", "Carte", "Ordi", "Cahier", "Trousse", "Calculatrice", "Chargeur", "Gourde"]
+                                      : ["Clés", "Badge", "Tenue", "Chaussures", "Carte", "Repas", "Gourde", "Chargeur"]
+    }
+
+    private static let symbols: [(stems: [String], symbol: String)] = [
+        (["calculatrice"], "plus.forwardslash.minus"), (["chargeur", "batterie", "cable"], "battery.100percent.bolt"), (["cle"], "key.fill"), (["badge"], "person.text.rectangle.fill"),
+        (["tenue", "veste", "gilet", "polo", "blouse", "tshirt", "t-shirt"], "tshirt.fill"), (["chaussure", "basket"], "shoe.fill"),
+        (["carte", "portefeuille", "navigo", "pass"], "creditcard.fill"), (["repas", "gamelle", "sandwich", "gouter", "manger"], "takeoutbag.and.cup.and.straw.fill"),
+        (["gourde", "eau", "bouteille"], "waterbottle.fill"), (["ordi", "pc", "mac"], "laptopcomputer"), (["cahier", "livre", "classeur", "manuel"], "book.closed.fill"),
+        (["trousse", "stylo", "crayon"], "pencil"), (["ecouteur", "casque", "airpods"], "headphones"), (["tel", "portable", "iphone"], "iphone"),
+        (["parapluie"], "umbrella.fill"), (["lunette"], "eyeglasses"), (["papier", "fiche", "dossier", "contrat"], "doc.fill"), (["medoc", "medicament", "ventoline"], "pills.fill"),
+        (["sac"], "bag.fill")
+    ]
+
+    static var allSymbols: [String] { return symbols.map { $0.symbol } }
+
+    /// « Clés de la caisse » donne une clé. Nil : la première lettre suffit.
+    static func symbol(for item: String) -> String? {
+        let words: [String] = item.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
+            .split(whereSeparator: { !$0.isLetter && $0 != "-" }).map { String($0) }
+        // Un mot court doit être entier, au pluriel près : « pc » n'est pas « pcr ».
+        func fits(_ word: String, _ stem: String) -> Bool {
+            return stem.count <= 3 ? word == stem || word == stem + "s" : word.hasPrefix(stem)
+        }
+        for word in words {
+            if let found = symbols.first(where: { $0.stems.contains { fits(word, $0) } }) { return found.symbol }
+        }
+        return nil
+    }
 
     /// Un rappel avant chaque prochain créneau dont la liste n'est pas vide, un seul par jour et par activité.
     static func reminders(list: QuoChecklist, facts: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {

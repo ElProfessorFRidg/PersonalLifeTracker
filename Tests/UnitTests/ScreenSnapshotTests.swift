@@ -416,6 +416,29 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test43Sac() {
+        let old: QuoChecklist = QuoStores.checklist.load(defaultValue: QuoChecklist())
+        defer { QuoStores.checklist.save(old) }
+        var list: QuoChecklist = QuoChecklist()
+        list.workItems = ["Clés", "Badge", "Tenue", "Gourde", "Doudou"]
+        list.studyItems = ["Ordi", "Cahier", "Trousse"]
+        // Les coches valent pour le jour du prochain créneau de l'exemple : 18 h aujourd'hui, sinon demain.
+        let isTonight: Bool = Calendar.current.component(.hour, from: Date()) < 18
+        list.checkedDay = QuoText.dayKey(isTonight ? Date() : Date().addingTimeInterval(86_400), calendar: Calendar.current)
+        list.checked = ["Badge", "Tenue"]
+        QuoStores.checklist.save(list)
+        let open: [ShotResult] = shoot("43-sac", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(DepartureChecklistView())
+        }
+        list.checked = Set(list.workItems)
+        QuoStores.checklist.save(list)
+        let full: [ShotResult] = shoot("43-sac-plein", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(DepartureChecklistView())
+        }
+        XCTAssertEqual(open.count + full.count, 4)
+        assertRendered(open + full)
+    }
+
     func test36Bocal() {
         let sheet: [ShotResult] = shoot("36-bocal", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

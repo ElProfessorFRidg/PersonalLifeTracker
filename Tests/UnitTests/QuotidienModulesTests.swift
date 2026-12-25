@@ -308,4 +308,14 @@ final class QuotidienModulesTests: XCTestCase {
         list.checkAll(.work, day: QuoText.dayKey(nov16(9, 0), calendar: utc))
         XCTAssertNil(QuotidienModules.checklistNudge(list: list, facts: facts, now: nov16(8, 0), calendar: utc))
     }
+
+    func testABagItemFindsItsPicture() {
+        XCTAssertEqual(QuoChecklistRules.symbol(for: "Clés de la caisse"), "key.fill")
+        XCTAssertEqual(QuoChecklistRules.symbol(for: "PC"), "laptopcomputer")
+        XCTAssertEqual(QuoChecklistRules.symbol(for: "Mes chaussures"), "shoe.fill")
+        XCTAssertNil(QuoChecklistRules.symbol(for: "Doudou"))
+        for activity in [ActivityType.work, .education] {
+            for item in QuoChecklistRules.examples(for: activity) { XCTAssertNotNil(QuoChecklistRules.symbol(for: item), item) }
+        }
+    }
 }
