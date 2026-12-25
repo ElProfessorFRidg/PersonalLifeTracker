@@ -127,6 +127,7 @@ private struct NewsDemo: View {
         case .fill: fill(&inside, phone: phone, time: time)
         case .speed: speed(&inside, phone: phone, time: time)
         case .dial: dial(&inside, phone: phone, time: time)
+        case .ticket: ticket(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -229,6 +230,31 @@ private struct NewsDemo: View {
             card.opacity = Double(out)
             bar(&card, CGRect(x: x - side / 2, y: phone.midY - side * 0.6, width: side, height: side * 1.2), color, radius: 5)
         }
+    }
+
+    /// Le papier sort par à-coups, puis le tampon tombe.
+    private func ticket(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let out: Double = Double(1 - ease(time, 0.94, 1))
+        let steps: Double = min(8, (max(0, time - 0.1) / 0.5 * 8).rounded(.down))
+        let top: CGFloat = phone.minY + 14
+        let height: CGFloat = 46
+        var paper: GraphicsContext = context
+        paper.opacity = out
+        paper.clip(to: Path(CGRect(x: phone.minX, y: top, width: phone.width, height: phone.height)))
+        let y: CGFloat = top - height * CGFloat(1 - steps / 8)
+        bar(&paper, CGRect(x: phone.minX + 8, y: y, width: 24, height: height), ShiftTicketPaper.paper, radius: 1)
+        for (index, width) in [14, 18, 18, 18].enumerated() {
+            bar(&paper, CGRect(x: phone.midX - CGFloat(width) / 2, y: y + 6 + CGFloat(index) * 6, width: CGFloat(width), height: 2), ShiftTicketPaper.faded, radius: 1)
+        }
+        for index in 0..<7 {
+            bar(&paper, CGRect(x: phone.minX + 11 + CGFloat(index) * 2.7, y: y + 32, width: index % 3 == 0 ? 1.8 : 1, height: 8), ShiftTicketPaper.ink, radius: 0)
+        }
+        let fall: CGFloat = ease(time, 0.66, 0.74)
+        var mark: GraphicsContext = paper
+        mark.opacity = out * Double(fall)
+        mark.stroke(Path(ellipseIn: CGRect(x: phone.midX + 1 - 5 * (1 - fall), y: y + 16 - 5 * (1 - fall), width: 10 + 10 * (1 - fall), height: 10 + 10 * (1 - fall))),
+                    with: .color(ShiftTicketPaper.red), lineWidth: 2)
+        bar(&context, CGRect(x: phone.minX + 5, y: top - 3, width: 30, height: 4), palette.accentSoft, radius: 2)
     }
 
     /// Le doigt fait le tour de l'anneau, le morceau touché s'allume.

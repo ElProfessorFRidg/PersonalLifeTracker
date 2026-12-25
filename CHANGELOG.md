@@ -5,6 +5,7 @@
 ### 25 décembre
 - Trophées : 13 pin's émaillés gagnés avec tes vraies heures confirmées. Heures de taf, arrivées à l'heure, contrat rempli, fins après 21 h, dimanches, week-ends sans taf… Le bord change de métal à chaque palier, du bronze à l'opale. Touche-en un : il penche sous ton doigt et se retourne, la date est gravée au dos. Chacun se partage en image. Dans Outils, et en bas des stats du mois.
 - Sessions : choisis un mois, ou glisse en haut pour passer de l'un à l'autre. Ses heures s'affichent en grand, et un jour en deux fois donne son total.
+- Ticket de fin de service : tu finis le taf, il s'imprime sur l'Accueil. Arrivée, départ, pause, heures comptées, net estimé, où en est ta semaine et ton prochain créneau. Un tampon tombe les jours fériés, les dimanches, tous les 50 tafs ou quand tu bats ton record. Détache-le, partage-le en image, ou réimprime n'importe quelle session depuis son détail.
 - Accueil : garde le doigt sur l'anneau et tourne. L'heure, le lieu et ce qui est prévu ou libre s'affichent au centre, avec un cran à chaque heure.
 - Session : ta note et celles du jour sont au même endroit. Session passée : tes lieux d'abord, « Aucun lieu » en dernier.
 - Planning : plusieurs créneaux le même jour se regroupent, le jour ne s'écrit qu'une fois et aujourd'hui ressort.
@@ -23,7 +24,7 @@
 - Notifications : le grand chiffre compte ce que tu as activé, même quand l'iPhone les bloque.
 - Plannings proposés : la date tient sur une ligne, avec les heures dessous et la durée à droite.
 - Une estimation sans convention dit « selon le Code du travail ».
-- Plus rapide quand tu as des mois d'heures : l'Accueil et le Planning se calculent environ quatre fois plus vite, et seulement quand quelque chose a changé. L'Accueil ne relit plus tout ton historique toutes les 30 secondes. Tes données ne sont plus relues à chaque écran ouvert.
+- Plus rapide quand tu as des mois d'heures : l'Accueil et le Planning se calculent environ quatre fois plus vite, et seulement quand quelque chose a changé. L'Accueil ne relit plus tout ton historique toutes les 30 secondes. Tes données ne sont plus relues à chaque écran ouvert. La Paie ne regarde que son mois.
 - En très grand texte : plus de mot coupé en deux (Photo, Fichier, jours de « Mes dispos »), plus de complément tronqué, les pictogrammes larges ne touchent plus le titre, et le bouton pour ajouter un lieu devient un « + ».
 - « 7 h 35 » ou « 12 m » ne se coupent plus en fin de ligne.
 

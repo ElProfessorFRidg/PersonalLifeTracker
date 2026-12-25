@@ -37,6 +37,8 @@ struct AccueilData {
     let chiffre: ChiffreDuJour?
     /// Phrases tirées de tes habitudes, pour le haut de l'écran.
     let lexique: [String]
+    /// Le ticket du taf qui vient de finir, nil sinon.
+    let ticket: ShiftTicket?
     /// Les 7 prochains jours, et les dates à ne pas rater.
     let days: [UpcomingDay]
     let events: [UpcomingEvent]
@@ -44,6 +46,7 @@ struct AccueilData {
     // Trois lectures de tout l'historique : refaites quand une donnée change, pas toutes les 30 s.
     private static let keptLines: Kept<SlowKey, [String]> = Kept()
     private static let keptRetro: Kept<SlowKey, RetroOffer?> = Kept()
+    private static let keptTicket: Kept<SlowKey, ShiftTicket?> = Kept()
     private static let keptChiffre: Kept<SlowKey, ChiffreDuJour?> = Kept()
 
     init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, openedRetros: Set<String> = [], hiddenRetros: Set<String> = [], now: Date,
@@ -109,6 +112,13 @@ struct AccueilData {
             monthNetCents = nil
             liveNetCents = nil
             todayNetCents = nil
+        }
+
+        let done: SessionFact? = ShiftTicket.fresh(in: facts, now: now, calendar: calendar)
+        ticket = done.flatMap { (session: SessionFact) -> ShiftTicket? in
+            AccueilData.keptTicket(SlowKey(facts, now: now, every: 3600, calendar: calendar, extra: [active])) {
+                ShiftTicket.make(session, facts: facts, isPayActive: active.contains("pay"), now: now, calendar: calendar)
+            }
         }
 
         let hasClasses: Bool = !classes.isEmpty || facts.places.contains(where: { $0.type == .cours })

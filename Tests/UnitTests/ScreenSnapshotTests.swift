@@ -352,6 +352,34 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Le ticket de fin de service : un jour ordinaire, un férié, et le même en très grand texte.
+    func test35Ticket() {
+        let calendar: Calendar = Calendar.current
+        func session(_ day: Int, _ from: Double, _ hours: Double, pause: Double = 0) -> SessionFact {
+            let start: Date = (calendar.date(from: DateComponents(year: 2026, month: 12, day: day)) ?? Date()).addingTimeInterval(from * 3600)
+            let rest: [BreakInterval] = pause > 0 ? [BreakInterval(start: start.addingTimeInterval(3600), end: start.addingTimeInterval(3600 + pause * 60))] : []
+            return SessionFact(start: start, end: start.addingTimeInterval(hours * 3600), placeName: "Supérette du Canal", unpaid: rest)
+        }
+        let usual: SessionFact = session(22, 18, 3, pause: 10)
+        let feast: SessionFact = session(25, 13.25, 4.75)
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [session(14, 9, 6), session(15, 9, 3), usual, feast]
+        let tickets: [ShiftTicket] = [usual, feast].compactMap { (s: SessionFact) -> ShiftTicket? in
+            ShiftTicket(session: s, facts: facts, netCents: 2844, week: (done: 649, quota: 780), next: s.end?.addingTimeInterval(75_600), calendar: calendar)
+        }
+        XCTAssertEqual(tickets.count, 2)
+        let results: [ShotResult] = shoot("35-ticket", height: 1500, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 28) {
+                ForEach(tickets) { (ticket: ShiftTicket) in ShiftTicketPrinter(ticket: ticket, money: "≈ 28,44 €", isPrinted: true) }
+                ForEach(tickets.prefix(1)) { (ticket: ShiftTicket) in
+                    ShiftTicketPaper(ticket: ticket, money: "≈ 28,44 €").environment(\.dynamicTypeSize, .accessibility3).padding(.horizontal, 16)
+                }
+            }.padding(.top, 60))
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
     /// Les trois affiches de la semaine, une semaine chargée, et au milieu du montage.
     func test33Affiches() {
         let calendar: Calendar = Calendar.current

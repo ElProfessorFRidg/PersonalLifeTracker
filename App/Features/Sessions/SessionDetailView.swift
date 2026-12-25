@@ -33,6 +33,7 @@ struct SessionDetailView: View {
     @State private var isDeleted: Bool = false
     @State private var errorMessage: String? = nil
     @State private var addRequest: SessionAddRequest? = nil
+    @State private var ticket: ShiftTicket? = nil
 
     private var base: CalculationBase { return settings.calculationBase }
     private var calendar: Calendar { return session.calendar }
@@ -60,6 +61,9 @@ struct SessionDetailView: View {
         }
         .sheet(item: $addRequest) { (request: SessionAddRequest) in
             SessionAjoutView(copying: request.copied)
+        }
+        .sheet(item: $ticket) { (shown: ShiftTicket) in
+            ShiftTicketSheet(ticket: shown, money: shown.netCents.map { hidesMoney ? "••••" : "≈ \(settings.formatMoney(PayMath.units(fromCents: $0)))" })
         }
         .scrollDismissesKeyboard(.interactively)
         .confirmationDialog("Supprimer cette session ?", isPresented: $showDeleteDialog, titleVisibility: .visible) {
@@ -202,7 +206,7 @@ struct SessionDetailView: View {
             let day: Date = session.startDate
             ToolGroup(spot: session.endDate == nil ? .runningWork : .endedWork, screens: ["day_replay": { AnyView(BLReplayView(day: day)) }])
         }
-        actionsSection
+        actionsSection(facts: facts)
     }
 
     // MARK: Heures à compter
@@ -417,8 +421,13 @@ struct SessionDetailView: View {
         )
     }
 
-    private var actionsSection: some View {
+    private func actionsSection(facts: AppFacts) -> some View {
         PLTListGroup {
+            if let done = facts.sessions.first(where: { $0.id == session.uid }), ShiftTicket.isPrintable(done, calendar: calendar) {
+                PLTRow(symbol: "printer.fill", title: "Imprimer le ticket", action: {
+                    ticket = ShiftTicket.make(done, facts: facts, isPayActive: modules.isActive("pay"), now: Date(), calendar: calendar)
+                })
+            }
             if canResume {
                 PLTRow(symbol: "play.fill", title: "Reprendre cette session", action: { resume() })
             }

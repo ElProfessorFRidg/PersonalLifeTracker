@@ -44,6 +44,10 @@ struct PaieMois {
                         monthStart: Date, base: CalculationBase, netRatio: Double, basis: ArgentPayBasisData = ArgentPayBasisData.load(),
                         now: Date, calendar: Calendar) -> PaieMois {
         let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
+        // Le mois et ses semaines entamées suffisent : deux ans d'heures ne se relisent pas à chaque ouverture.
+        let near: DateInterval = PaieMois.window(monthStart, calendar: calendar)
+        let sessions: [WorkSession] = sessions.filter { $0.startDate < near.end && ($0.endDate ?? now) > near.start }
+        let shifts: [PlannedShift] = shifts.filter { $0.start < near.end && $0.end > near.start }
         let context: PaieRulesContext = PaieRulesContext.load(contract: contract)
         let worked: [PaySessionInput] = PaieData.inputs(sessions: sessions, contract: contract)
         let leaves: [LeaveFact] = PaieMois.leaves(contract)
@@ -91,6 +95,13 @@ struct PaieMois {
                                                                  today: now, calendar: calendar)
         return PaieMois(contract: contract, context: context, detail: real, curve: curve, paidLeaveSeconds: leaveSeconds, monthly: monthly(job),
                         monthlyEndCents: coming.isEmpty ? nil : monthly(job.adding(coming))?.estimate.netCents)
+    }
+
+    /// Deux semaines de chaque côté du mois : la semaine des heures en plus, et un arrondi qui déborde.
+    static func window(_ monthStart: Date, calendar: Calendar) -> DateInterval {
+        let end: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
+        return DateInterval(start: calendar.date(byAdding: .day, value: -14, to: monthStart) ?? monthStart,
+                            end: calendar.date(byAdding: .day, value: 14, to: end) ?? end)
     }
 
     /// Le même salaire chaque mois, d'après ton choix ou tes fiches de paie.

@@ -23,6 +23,8 @@ struct AccueilView: View {
     @Query private var places: [Place]
     @AppStorage(RoughDayStore.lastDayKey) private var roughDay: Double = 0
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
+    /// Le dernier ticket détaché.
+    @AppStorage("plt.ticket.torn") private var tornTicket: String = ""
     @AppStorage(RetroSeen.openedKey) private var openedRetros: String = ""
     @AppStorage(RetroSeen.hiddenKey) private var hiddenRetros: String = ""
     let onReviewPlaces: () -> Void
@@ -158,6 +160,11 @@ struct AccueilView: View {
             if isFirstDay {
                 SetupChecklistCard(setup: setup)
             }
+            if live == nil, let ticket = data.ticket, ticket.id.uuidString != tornTicket {
+                ShiftTicketCard(ticket: ticket, money: ticketMoney(ticket), session: sessions.first(where: { $0.uid == ticket.id }),
+                                onTear: { tornTicket = ticket.id.uuidString })
+                    .id(ticket.id)
+            }
             Group {
                 questions(data: data, setup: setup, isFirstDay: isFirstDay)
                 // Un récap qui attend se voit ; déjà ouvert, il se range plus bas.
@@ -185,6 +192,10 @@ struct AccueilView: View {
         }
         // Du repos au cadran, puis au chrono : on voit ce qui change.
         .pltAnimation(.smooth(duration: 0.4), value: live?.uid)
+    }
+
+    private func ticketMoney(_ ticket: ShiftTicket) -> String? {
+        return ticket.netCents.map { hidesMoney ? "••••" : "≈ \(settings.formatMoney(PayMath.units(fromCents: $0)))" }
     }
 
     private func newsRow(_ first: NewsItem) -> some View {
