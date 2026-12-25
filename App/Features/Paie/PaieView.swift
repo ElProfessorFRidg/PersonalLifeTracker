@@ -255,7 +255,8 @@ struct PaiePage<Top: View>: View {
             }
             flagsSection(r, contract: mois.contract)
             minimumRateSection(r, mois.context)
-            SmartStrip(spot: .pay)
+            if isCurrentMonth { OwedMoneyCard(isMasked: hideAmounts && !revealed) }
+            SmartStrip(spot: .pay, saidModules: isCurrentMonth ? saidByOwed : [])
             conventionSection(mois.contract, mois.context)
             ToolGroup(spot: .pay, title: "Vérifier et prévoir")
             if r.hasAnySession { exportSection(isMonthly: mois.monthly != nil) }
@@ -264,6 +265,11 @@ struct PaiePage<Top: View>: View {
         .task(id: key) {
             prepareExports(r)
         }
+    }
+
+    /// La carte « On te doit » dit déjà les frais, et l'abonnement s'il est saisi.
+    private var saidByOwed: Set<String> {
+        return ArgentTravelData.load().passCents > 0 ? ["expenses", "travel_cost"] : ["expenses"]
     }
 
     private var contractPicker: some View {

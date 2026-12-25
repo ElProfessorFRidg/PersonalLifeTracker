@@ -257,22 +257,8 @@ private struct ArgentReconciliationBody: View {
         return ctx.isMonthly(data)
     }
 
-    /// Les 6 dernières périodes terminées, de la plus ancienne à la plus récente.
     private var rows: [ArgentReconciliationRow] {
-        guard let contract = ctx.job.contract else { return [] }
-        var out: [ArgentReconciliationRow] = []
-        for back in stride(from: -6, through: -1, by: 1) {
-            let period: DateInterval = interval(back)
-            if period.end <= contract.start { continue }
-            let month: Date = ArgentPeriod.closingMonth(of: period, calendar: ctx.calendar)
-            let quota: Int? = ArgentReconciliation.contractMinutes(weeklyHours: contract.weeklyHours, interval: period,
-                                                                   start: contract.start, end: contract.end, calendar: ctx.calendar)
-            out.append(ArgentReconciliationRow(key: key(month), title: ArgentPeriod.monthTitle(month, calendar: ctx.calendar),
-                                               contractMinutes: quota, doneMinutes: ctx.estimate(period).seconds / 60,
-                                               dueMinutes: ctx.pay(period, slips: data).seconds / 60,
-                                               paidMinutes: data.slips[key(month)]?.paidMinutes))
-        }
-        return out
+        return ctx.reconciliation(slips: data, closingDay: closingDay)
     }
 
     private func hoursText(_ row: ArgentReconciliationRow) -> String {
@@ -389,5 +375,26 @@ private struct ArgentReconciliationBody: View {
                 + "\(Formatting.duration(minutes: r.paidMinutes ?? 0)), écart \(signed(r.gapMinutes ?? 0))\n"
         }
         return text + "\nÉcart cumulé : \(signed(ArgentReconciliation.totalGapMinutes(list))). Il y a peut-être une règle que je ne connais pas.\nMerci d'avance."
+    }
+}
+
+extension ArgentContext {
+    /// Les 6 dernières périodes terminées, de la plus ancienne à la plus récente.
+    func reconciliation(slips: ArgentPayslipData, closingDay: Int) -> [ArgentReconciliationRow] {
+        guard let contract = job.contract else { return [] }
+        var out: [ArgentReconciliationRow] = []
+        for back in stride(from: -6, through: -1, by: 1) {
+            let period: DateInterval = ArgentPeriod.interval(containing: now, closingDay: closingDay, offset: back, calendar: calendar)
+            if period.end <= contract.start { continue }
+            let month: Date = ArgentPeriod.closingMonth(of: period, calendar: calendar)
+            let key: String = job.employerKey + "|" + ArgentPeriod.key(month, calendar: calendar)
+            let quota: Int? = ArgentReconciliation.contractMinutes(weeklyHours: contract.weeklyHours, interval: period,
+                                                                   start: contract.start, end: contract.end, calendar: calendar)
+            out.append(ArgentReconciliationRow(key: key, title: ArgentPeriod.monthTitle(month, calendar: calendar),
+                                               contractMinutes: quota, doneMinutes: estimate(period).seconds / 60,
+                                               dueMinutes: pay(period, slips: slips).seconds / 60,
+                                               paidMinutes: slips.slips[key]?.paidMinutes))
+        }
+        return out
     }
 }

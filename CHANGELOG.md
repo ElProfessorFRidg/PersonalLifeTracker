@@ -4,6 +4,7 @@
 
 ### 25 décembre
 - « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer. Malade ? Un toucher note aussi la journée dans ton planning.
+- Paie : une carte « On te doit » réunit les heures pas payées, les frais avancés et la part de l'abonnement. Chaque ligne ouvre de quoi la réclamer. Rien à réclamer, pas de carte.
 - « Coût du trajet » : avec un abonnement de transport, l'app calcule la part que ton employeur doit payer (la moitié, au prorata sous un mi-temps) et prépare le message pour la demander. Avant, elle proposait la moitié à tout le monde : c'était faux pour un petit contrat.
 - « Message au taf » : deux sujets de plus, « Transport » et « Un acompte », avec tes chiffres dedans.
 - « Assistant du jour » : un taf prévu sans rien de noté se règle sur place, « Fait », « Autres heures » ou « J'y étais pas ». Une réponse déjà donnée sur l'Accueil n'est plus redemandée.

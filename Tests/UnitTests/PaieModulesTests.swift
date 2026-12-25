@@ -582,6 +582,19 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertNil(ArgentNudges.transit(data: data, weeklyHours: 35))
     }
 
+    func testOwedMoneyAddsUpEverySource() {
+        XCTAssertEqual(OwedMoney.lines(gapMinutes: 0, netPerHour: 950, expenses: [], travel: ArgentTravelData(), weeklyHours: 12), [])
+        // 45 min d'écart : un arrondi. Sans taux, pas de montant inventé.
+        XCTAssertEqual(OwedMoney.lines(gapMinutes: 45, netPerHour: 950, expenses: [], travel: ArgentTravelData(), weeklyHours: 12), [])
+        XCTAssertEqual(OwedMoney.lines(gapMinutes: 180, netPerHour: 0, expenses: [], travel: ArgentTravelData(), weeklyHours: 12), [])
+        let expenses = [ArgentExpense(date: d(2026, 12, 1), cents: 2000, category: "Tenue", reimbursable: true, reimbursedCents: 500),
+                        ArgentExpense(date: d(2026, 12, 2), cents: 900, category: "Repas")]
+        let lines = OwedMoney.lines(gapMinutes: 180, netPerHour: 950, expenses: expenses, travel: ArgentTravelData(mode: .transit, passCents: 7300), weeklyHours: 15)
+        XCTAssertEqual(lines.map { $0.cents }, [2850, 1500, 3129])
+        XCTAssertEqual(OwedMoney.totalCents(lines), 7479)
+        XCTAssertEqual(lines.first?.detail.replacingOccurrences(of: "\u{00A0}", with: " "), "3 h d'écart")
+    }
+
     func testOwedMoneyIsRecalledAfterTwoWeeks() {
         var data = ArgentExpensesData()
         data.expenses = [ArgentExpense(date: d(2026, 12, 1), cents: 900, category: "Tenue", reimbursable: true)]

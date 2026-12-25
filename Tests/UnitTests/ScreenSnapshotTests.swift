@@ -892,8 +892,11 @@ final class ScreenSnapshotTests: XCTestCase {
         let ask: [ShotResult] = shoot("81-transport-message", height: 852, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(WorkMessageView(kind: .transport, travel: trip))
         }
-        XCTAssertEqual(cost.count + ask.count, 4)
-        assertRendered(cost + ask)
+        let pay: [ShotResult] = shoot("81-paie-on-te-doit", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(PaieView())
+        }
+        XCTAssertEqual(cost.count + ask.count + pay.count, 6)
+        assertRendered(cost + ask + pay)
     }
 
     /// La ville du mois, pleine : tours, arbres, parasol, prévu en pointillés, et la grue d'aujourd'hui.
