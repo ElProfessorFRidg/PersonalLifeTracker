@@ -69,4 +69,18 @@ final class WeekAheadRulesTests: XCTestCase {
         // Déjà libre : l'heure de début ne sert plus.
         XCTAssertEqual(free([shift(21, 10, 18), shift(23, 18, 21)], now: day(22, 9)), "Libre jusqu'à lundi 18:00")
     }
+
+    /// Le ciel va de 6 h à minuit. Une nuit commencée la veille ou finie le lendemain s'arrête au bord.
+    func testTheSkyShowsWhatHidesTheDay() {
+        let night: ShiftFact = ShiftFact(start: day(21, 22), end: day(22, 7), activity: .work)
+        let days: [DaySky] = DaySky.days([day(21), day(22)], shifts: [night, shift(21, 9, 15, .education)], now: day(21, 15), calendar: cal)
+        XCTAssertEqual(days.map { $0.name }, ["Samedi", "Dimanche"])
+        XCTAssertEqual(days[0].blocks.map { $0.start }, ["09:00", "22:00"])
+        XCTAssertEqual(days[0].blocks[0].range.lowerBound, 3.0 / 18, accuracy: 0.001)
+        XCTAssertEqual(days[0].blocks[1].range.upperBound, 1, accuracy: 0.001)
+        XCTAssertEqual(days[0].now ?? 0, 0.5, accuracy: 0.001)
+        XCTAssertEqual(days[1].blocks.map { $0.start }, [""])
+        XCTAssertEqual(days[1].blocks[0].range.upperBound, 1.0 / 18, accuracy: 0.001)
+        XCTAssertNil(days[1].now)
+    }
 }

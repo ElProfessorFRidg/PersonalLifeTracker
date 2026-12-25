@@ -570,6 +570,20 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test57Ciel() {
+        let page: [ShotResult] = shoot("57-ciel", height: 340, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(DaySkyView(days: [
+                DaySky(id: Date(timeIntervalSince1970: 0), name: "Vendredi", blocks: [
+                    DaySky.Block(range: 0.11...0.33, activity: .education, start: "08:00"), DaySky.Block(range: 0.67...0.83, activity: .work, start: "18:00")
+                ], now: 0.5),
+                DaySky(id: Date(timeIntervalSince1970: 1), name: "Samedi", blocks: [DaySky.Block(range: 0.2...0.66, activity: .work, start: "09:30")], now: nil),
+                DaySky(id: Date(timeIntervalSince1970: 2), name: "Dimanche", blocks: [], now: nil)
+            ]).padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test55Arrivees() {
         let page: [ShotResult] = shoot("55-arrivees", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

@@ -29,6 +29,7 @@ struct BLWeekendView: View {
         FonctionPage(title: "Ta fin de semaine", hero: {
             ReponseHero(label: "Prévu", value: planned == 0 ? "Rien" : Formatting.duration(minutes: planned),
                         note: WeekAheadRules.free(block, facts: facts, now: Date(), calendar: calendar))
+            if !facts.shifts.isEmpty { DaySkyView(days: DaySky.days(block, shifts: facts.shifts, now: Date(), calendar: calendar)) }
         }, content: {
             NotificationAccessBanner(onGranted: { schedule(facts) })
             if block.isEmpty {
