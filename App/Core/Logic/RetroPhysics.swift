@@ -6,21 +6,29 @@ struct RetroPlane {
     let offset: Double
 
     static func planes(_ box: RetroBox, hasLid: Bool) -> [RetroPlane] {
-        var list: [RetroPlane] = [RetroPlane(normal: SIMD2(0, -1), offset: -box.bottom), RetroPlane(normal: SIMD2(1, 0), offset: box.left),
-                                  RetroPlane(normal: SIMD2(-1, 0), offset: -box.right)]
-        if box.corner > 0 {
-            // Le bas arrondi, en trois facettes de chaque côté.
-            for side in [1.0, -1.0] {
-                for k in 1...3 {
-                    let angle: Double = Double(k) * Double.pi / 8
-                    let n: SIMD2<Double> = SIMD2(side * cos(angle), -sin(angle))
-                    let center: SIMD2<Double> = SIMD2(side > 0 ? box.left + box.corner : box.right - box.corner, box.bottom - box.corner)
-                    list.append(RetroPlane(normal: n, offset: (n * center).sum() - box.corner))
-                }
-            }
+        var list: [RetroPlane] = [RetroPlane(normal: SIMD2(0, -1), offset: -box.bottom)]
+        for side in [1.0, -1.0] {
+            // Le bord, droit ou penché vers le fond.
+            let rim: SIMD2<Double> = SIMD2(side > 0 ? box.left : box.right, box.top)
+            let slope: SIMD2<Double> = SIMD2(side * (box.bottom - box.top), -box.taper)
+            let wall: SIMD2<Double> = box.taper > 0 ? slope / (slope * slope).sum().squareRoot() : SIMD2(side, 0)
+            list.append(RetroPlane(normal: wall, offset: (wall * rim).sum()))
+            list += arc(side, radius: box.corner, at: SIMD2(side > 0 ? box.left + box.taper + box.corner : box.right - box.taper - box.corner, box.bottom - box.corner), up: -1)
+            if hasLid { list += arc(side, radius: box.dome, at: SIMD2(side > 0 ? box.left + box.dome : box.right - box.dome, box.top + box.dome), up: 1) }
         }
         if hasLid { list.append(RetroPlane(normal: SIMD2(0, 1), offset: box.top)) }
         return list
+    }
+
+    /// Un coin arrondi, en facettes.
+    private static func arc(_ side: Double, radius: Double, at center: SIMD2<Double>, up: Double) -> [RetroPlane] {
+        if radius <= 0 { return [] }
+        let count: Int = radius > 70 ? 6 : 3
+        return (1...count).map { (k: Int) -> RetroPlane in
+            let angle: Double = Double(k) * Double.pi / 2 / Double(count + 1)
+            let n: SIMD2<Double> = SIMD2(side * cos(angle), up * sin(angle))
+            return RetroPlane(normal: n, offset: (n * center).sum() - radius)
+        }
     }
 }
 

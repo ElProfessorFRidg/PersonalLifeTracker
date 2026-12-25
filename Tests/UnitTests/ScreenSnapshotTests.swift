@@ -515,6 +515,27 @@ final class ScreenSnapshotTests: XCTestCase {
             }.padding())
         }
         assertRendered(entry)
+        for month in 1...12 {
+            let own: Retro = try XCTUnwrap(RetroSample.month(month, TestCalendar.utc))
+            for (name, page) in [("debut", 0), ("fin", own.pages.count - 1)] {
+                let results: [ShotResult] = shoot("25-retro-m\(month < 10 ? "0" : "")\(month)-\(name)", height: 844, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                    return AnyView(RetroView(retro: own, page: page, isStill: true))
+                }
+                assertRendered(results)
+                for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+            }
+        }
+        let all: [ShotResult] = shoot("25-retro-galerie", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 8) {
+                RetroCover(retro: retro, action: {})
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(1..<13, id: \.self) { (month: Int) in
+                        RetroMonthCard(theme: RetroTheme(rawValue: month) ?? .bocal, title: "", action: {})
+                    }
+                }
+            }.padding(16))
+        }
+        assertRendered(all)
         let list: Int = try XCTUnwrap(retro.pages.firstIndex(where: { $0.id == "lieu" }))
         let large: [ShotResult] = shoot("25-retro-grand-texte", height: 844, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(RetroView(retro: retro, page: list, isStill: true).environment(\.dynamicTypeSize, .accessibility3))

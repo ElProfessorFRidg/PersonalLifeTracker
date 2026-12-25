@@ -17,12 +17,20 @@ struct RetroPiece {
     var ghost: Double = 0
     var gold: Double = 0
     var pale: Double = 0
+    /// L'angle déjà rattrapé : un poisson ou un cadeau se remet à l'endroit une fois posé.
+    fileprivate var righted: Double = 0
     fileprivate(set) var goal: RetroPose
     fileprivate var delay: Double = 0
     fileprivate var isNew: Bool = true
 
     var mood: RetroMood
     var look: Double { return goal.look }
+    /// L'angle dessiné, le haut vers le haut.
+    var tilt: Double { return angle - righted }
+
+    fileprivate func upright() -> Double {
+        return shape == .disc ? angle : (angle / shape.turn).rounded() * shape.turn
+    }
 
     fileprivate init(_ pose: RetroPose, rank: Int) {
         activity = pose.activity
@@ -59,20 +67,25 @@ final class RetroStage {
     /// Où est le bas, selon l'inclinaison du téléphone.
     var down: SIMD2<Double> = SIMD2(0, 1)
 
+    /// La page est retournée autour de cette hauteur.
+    private(set) var axis: Double? = nil
+    /// L'univers en cours : sa pesanteur, et si les pièces montent.
+    let theme: RetroTheme
+
+    init(theme: RetroTheme = .bocal) { self.theme = theme }
+
     /// La pluie est finie : le couvercle se pose.
     static let lidDelay: Double = 2.9
-    private static let gravity: Double = 1800
 
     private var scene: RetroScene = RetroScene()
     private var mode: Mode = .lining
     private var world: RetroWorld = RetroWorld(bodies: [], planes: [])
     private var hasLid: Bool = false
 
-    init() {}
-
     // MARK: Entrer sur une page
 
     func show(_ next: RetroScene) {
+        turn(to: next.axis)
         scene = next
         props = next.props
         age = 0
@@ -119,16 +132,47 @@ final class RetroStage {
 
     /// La place du dessin a changé sur la même page : on garde ce qui est en cours.
     func adjust(_ next: RetroScene) {
-        guard next.poses.count == pieces.count else { return show(next) }
+        guard next.poses.count == pieces.count, next.axis == nil, axis == nil else { return show(next) }
         scene = next
         props = next.props
         for i in pieces.indices { pieces[i].goal = next.poses[i] }
         if let box = next.box { world.planes = RetroPlane.planes(box, hasLid: hasLid) }
     }
 
+    /// La pièce telle qu'on la voit, même quand la page est retournée.
+    func seen(_ p: RetroPiece) -> RetroPiece {
+        guard let axis else { return p }
+        var q: RetroPiece = p
+        q.y = axis - p.y
+        q.angle = -p.angle
+        q.righted = -p.righted
+        return q
+    }
+
+    /// D'une page à l'endroit à une page retournée, les pièces restent où on les voit.
+    private func turn(to next: Double?) {
+        if next == axis { return }
+        let isTurned: Bool = (next == nil) != (axis == nil)
+        func moved(_ p: RetroPiece) -> RetroPiece {
+            var q: RetroPiece = p
+            let seen: Double = axis.map { $0 - p.y } ?? p.y
+            q.y = next.map { $0 - seen } ?? seen
+            if isTurned {
+                q.vy = -p.vy
+                q.angle = -p.angle
+                q.righted = -p.righted
+                q.spin = -p.spin
+            }
+            return q
+        }
+        pieces = pieces.map(moved)
+        leaving = leaving.map(moved)
+        axis = next
+    }
+
     /// La même page déjà posée, pour qui ne veut pas d'animations et pour l'image à garder.
-    static func settled(_ scene: RetroScene) -> RetroStage {
-        let stage: RetroStage = RetroStage()
+    static func settled(_ scene: RetroScene, theme: RetroTheme = .bocal) -> RetroStage {
+        let stage: RetroStage = RetroStage(theme: theme)
         stage.show(scene)
         stage.settle()
         return stage
@@ -154,6 +198,7 @@ final class RetroStage {
             pieces[i].ghost = pieces[i].goal.isGhost ? 1 : 0
             pieces[i].gold = pieces[i].goal.isGold ? 1 : 0
             pieces[i].pale = pieces[i].goal.isPale ? 1 : 0
+            pieces[i].righted = pieces[i].upright()
         }
         age = 20
         // Un instant où tout le monde a les yeux ouverts, ou presque.
@@ -220,13 +265,15 @@ final class RetroStage {
             pieces[i].ghost += ((goal.isGhost ? 1 : 0) - pieces[i].ghost) * min(1, dt * 7)
             pieces[i].gold += ((goal.isGold ? 1 : 0) - pieces[i].gold) * min(1, dt * 5)
             pieces[i].pale += ((goal.isPale ? 1 : 0) - pieces[i].pale) * min(1, dt * 5)
+            pieces[i].righted += (pieces[i].upright() - pieces[i].righted) * min(1, dt * 7)
         }
+        let push: Double = theme.isRising && axis == nil ? -2600 : 2600
         for i in leaving.indices {
-            leaving[i].vy += 2600 * dt
+            leaving[i].vy += push * dt
             leaving[i].x += leaving[i].vx * dt
             leaving[i].y += leaving[i].vy * dt
         }
-        leaving.removeAll(where: { $0.y > 1400 })
+        leaving.removeAll(where: { $0.y > 1400 || $0.y < -500 })
     }
 
     private func fall(_ dt: Double) {
@@ -235,11 +282,13 @@ final class RetroStage {
             hasLid = true
             world.planes = RetroPlane.planes(box, hasLid: true)
         }
-        world.gravity = down * RetroStage.gravity
+        world.gravity = down * theme.gravity
+        // Le doigt se pose sur ce qu'on voit, pas sur la page retournée.
+        let touch: SIMD2<Double>? = finger.map { (f: SIMD2<Double>) -> SIMD2<Double> in SIMD2(f.x, axis.map { $0 - f.y } ?? f.y) }
         for i in world.bodies.indices {
             world.bodies[i].size += (pieces[i].goal.r - world.bodies[i].size) * min(1, dt * 5)
-            if let finger {
-                let d: SIMD2<Double> = world.bodies[i].position - finger
+            if let touch {
+                let d: SIMD2<Double> = world.bodies[i].position - touch
                 let l: Double = max(1, (d * d).sum().squareRoot())
                 if l < 90 { world.bodies[i].velocity += d / l * ((90 - l) * 60 * dt) }
             }

@@ -7,6 +7,7 @@ import UIKit
 /// Sur l'écran.
 struct RetroScreenBrush: RetroBrush {
     let context: GraphicsContext
+    let font: RetroFont
 
     func fill(_ path: Path, _ hex: UInt32, _ alpha: Double) {
         context.fill(path, with: .color(Color(hex: hex).opacity(alpha)))
@@ -20,7 +21,7 @@ struct RetroScreenBrush: RetroBrush {
         var turned: GraphicsContext = context
         turned.translateBy(x: point.x, y: point.y)
         turned.rotate(by: .radians(angle))
-        turned.draw(Text(text).font(.system(size: size, weight: isStrong ? .black : .bold, design: .rounded)).foregroundColor(Color(hex: hex).opacity(alpha)),
+        turned.draw(Text(text).font(RetroType.sized(CGFloat(size), isStrong ? .black : .bold, font)).foregroundColor(Color(hex: hex).opacity(alpha)),
                     at: .zero, anchor: isLeading ? .leading : .center)
     }
 }
@@ -28,6 +29,7 @@ struct RetroScreenBrush: RetroBrush {
 /// Dans une image, hors de l'écran.
 struct RetroImageBrush: RetroBrush {
     let context: CGContext
+    let font: RetroFont
 
     private func color(_ hex: UInt32, _ alpha: Double) -> UIColor {
         return UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: CGFloat(alpha))
@@ -49,7 +51,7 @@ struct RetroImageBrush: RetroBrush {
     }
 
     func write(_ text: String, at point: CGPoint, size: Double, isStrong: Bool, isLeading: Bool, _ hex: UInt32, _ alpha: Double, angle: Double) {
-        let attributes: [NSAttributedString.Key: Any] = [.font: RetroType.font(CGFloat(size), isStrong ? .black : .bold), .foregroundColor: color(hex, alpha)]
+        let attributes: [NSAttributedString.Key: Any] = [.font: RetroType.font(CGFloat(size), isStrong ? .black : .bold, font), .foregroundColor: color(hex, alpha)]
         let room: CGSize = (text as NSString).size(withAttributes: attributes)
         context.saveGState()
         context.translateBy(x: point.x, y: point.y)
@@ -72,13 +74,19 @@ final class RetroShow {
     /// Où se pose le doigt, lu à chaque image sans redessiner l'écran.
     var finger: CGPoint? = nil
 
-    private let stage: RetroStage = RetroStage()
+    private let theme: RetroTheme
+    private let stage: RetroStage
     private var place: Place? = nil
     private var last: Date? = nil
     private var still: (place: Place, stage: RetroStage)? = nil
     private let motion: CMMotionManager = CMMotionManager()
     private lazy var tap: UIImpactFeedbackGenerator = UIImpactFeedbackGenerator(style: .soft)
     private var quietUntil: Double = 0
+
+    init(theme: RetroTheme) {
+        self.theme = theme
+        stage = RetroStage(theme: theme)
+    }
 
     /// Lit la gravité pendant que la page est ouverte. Aucune autorisation demandée, rien n'est gardé.
     func listen(_ isOn: Bool) {
@@ -95,7 +103,7 @@ final class RetroShow {
     func advance(to date: Date, page: Int, art: RetroArt, zone: RetroZone) -> RetroStage {
         let next: Place = Place(page: page, zone: zone)
         if place != next {
-            let scene: RetroScene = RetroPlan.scene(art, in: zone)
+            let scene: RetroScene = RetroPlan.scene(art, in: zone, theme: theme)
             if place?.page == page { stage.adjust(scene) } else { stage.show(scene) }
             place = next
         }
@@ -104,7 +112,9 @@ final class RetroShow {
         if seconds <= 0 { return stage }
         if let gravity = motion.deviceMotion?.gravity {
             // Le tas penche avec le téléphone, sans jamais se vider sur le côté.
-            let lean: SIMD2<Double> = SIMD2(max(-0.5, min(0.5, gravity.x)), 1)
+            let side: Double = max(-0.5, min(0.5, gravity.x))
+            // Un ballon va du côté le plus haut.
+            let lean: SIMD2<Double> = SIMD2(stage.axis == nil ? side : -side, 1)
             stage.down = lean / (lean * lean).sum().squareRoot()
         }
         stage.finger = finger.map { SIMD2(Double($0.x), Double($0.y)) }
@@ -120,7 +130,7 @@ final class RetroShow {
     func settled(page: Int, art: RetroArt, zone: RetroZone) -> RetroStage {
         let wanted: Place = Place(page: page, zone: zone)
         if let still, still.place == wanted { return still.stage }
-        let new: RetroStage = RetroStage.settled(RetroPlan.scene(art, in: zone))
+        let new: RetroStage = RetroStage.settled(RetroPlan.scene(art, in: zone, theme: theme), theme: theme)
         still = (wanted, new)
         return new
     }
@@ -139,14 +149,14 @@ struct RetroCanvas: View {
     var body: some View {
         Group {
             if isStill {
-                Canvas { (context: inout GraphicsContext, _: CGSize) in
-                    paint(show.settled(page: index, art: page.art, zone: zone), context)
+                Canvas { (context: inout GraphicsContext, size: CGSize) in
+                    paint(show.settled(page: index, art: page.art, zone: zone), context, size)
                 }
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isRunning)) { timeline in
                     let now: Date = timeline.date
-                    Canvas { (context: inout GraphicsContext, _: CGSize) in
-                        paint(show.advance(to: now, page: index, art: page.art, zone: zone), context)
+                    Canvas { (context: inout GraphicsContext, size: CGSize) in
+                        paint(show.advance(to: now, page: index, art: page.art, zone: zone), context, size)
                     }
                 }
             }
@@ -154,7 +164,7 @@ struct RetroCanvas: View {
         .accessibilityHidden(true)
     }
 
-    private func paint(_ stage: RetroStage, _ context: GraphicsContext) {
-        RetroPaint.draw(stage, look: page.look, jar: jar, top: zone.top - 8, with: RetroScreenBrush(context: context))
+    private func paint(_ stage: RetroStage, _ context: GraphicsContext, _ size: CGSize) {
+        RetroPaint.draw(stage, look: page.look, jar: jar, top: zone.top - 8, size: size, with: RetroScreenBrush(context: context, font: jar.theme.font))
     }
 }

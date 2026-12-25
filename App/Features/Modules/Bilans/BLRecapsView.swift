@@ -51,8 +51,9 @@ struct BLRecapsView: View {
         }, content: {
             NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", onGranted: { schedule(all) })
             if waiting > 0 { toConfirm(waiting) }
+            let year: DateInterval = FactPeriods.year(interval.start, calendar: Calendar.current)
+            if BilansStats.tracked(facts, in: year).count >= RetroRules.yearMinimum { RetroGallery(year: year, facts: all) }
             if isReady {
-                RetroEntry(kind: yearly ? .year : .month, interval: interval, facts: all)
                 report(lines(r, facts: facts))
             } else if offset == 0 && waiting == 0 {
                 BLAddSessionButton()

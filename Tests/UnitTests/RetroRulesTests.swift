@@ -102,7 +102,7 @@ final class RetroRulesTests: XCTestCase {
         let retro: Retro? = offer(f)?.retro
         XCTAssertEqual(retro?.pages.map { $0.id }, ["debut", "total", "contrat", "jours", "suite", "bocal"])
         XCTAssertEqual(big(retro, "debut"), "Semaine 46")
-        XCTAssertEqual(text(retro, "debut"), "2 sessions.\nOn remplit ton bocal.")
+        XCTAssertEqual(text(retro, "debut"), "2 sessions.\nOn remplit ta brouette.")
         XCTAssertEqual(big(retro, "total"), "9 h")
         XCTAssertEqual(text(retro, "total"), "En **2 jours**, 3 h de plus que la semaine d'avant.")
         XCTAssertEqual(title(retro, "contrat"), "2 h en plus")

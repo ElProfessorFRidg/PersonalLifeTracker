@@ -22,12 +22,39 @@ struct RetroEntry: View {
     }
 
     private var ready: Retro? {
-        if !modules.isActive("recaps") { return nil }
-        let now: Date = Date()
-        let calendar: Calendar = Calendar.current
-        let gross: String? = RetroMoney.gross(facts, interval: interval, settings: settings, isPayActive: modules.isActive("pay"),
-                                              now: now, calendar: calendar)
-        return RetroRules.make(kind, interval: interval, facts: facts, gross: gross, now: now, calendar: calendar)
+        return modules.isActive("recaps") ? RetroMoney.retro(kind, interval, facts: facts, settings: settings, modules: modules) : nil
+    }
+}
+
+/// Tous les récaps d'une année : le grand, puis un par mois. Chacun montre ce qu'il remplit.
+struct RetroGallery: View {
+    let year: DateInterval
+    let facts: AppFacts
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(RetroSeen.openedKey) private var opened: String = ""
+    @State private var shown: Retro?
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.s) {
+            RetroEntry(kind: .year, interval: year, facts: facts)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Spacing.s), count: typeSize.isAccessibilitySize ? 2 : 3), spacing: Theme.Spacing.s) {
+                ForEach(RetroRules.months(of: year, facts: facts, calendar: Calendar.current), id: \.start) { (month: DateInterval) in
+                    RetroMonthCard(theme: RetroTheme.of(.month, month, calendar: Calendar.current), title: RetroRules.title(.month, interval: month, calendar: Calendar.current)) {
+                        open(month)
+                    }
+                }
+            }
+        }
+        .fullScreenCover(item: $shown) { (retro: Retro) in RetroView(retro: retro) }
+    }
+
+    private func open(_ month: DateInterval) {
+        guard let retro = RetroMoney.retro(.month, month, facts: facts, settings: settings, modules: modules) else { return }
+        shown = retro
+        opened = RetroSeen.adding(retro.id, to: opened)
     }
 }
 

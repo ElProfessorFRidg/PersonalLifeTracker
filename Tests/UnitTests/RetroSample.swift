@@ -4,6 +4,17 @@ import Foundation
 /// Une année inventée, assez riche pour avoir toutes les pages.
 enum RetroSample {
     static func year(_ calendar: Calendar) -> Retro? {
+        return RetroRules.make(.year, interval: FactPeriods.year(makeDate(calendar, 2026, 1, 1, 0, 0), calendar: calendar), facts: facts(calendar), gross: "≈\u{00A0}6\u{00A0}204\u{00A0}€",
+                               now: makeDate(calendar, 2026, 12, 24, 9, 0), calendar: calendar)
+    }
+
+    /// Un mois de cette année-là, de 1 à 12.
+    static func month(_ month: Int, _ calendar: Calendar) -> Retro? {
+        return RetroRules.make(.month, interval: FactPeriods.month(makeDate(calendar, 2026, month, 1, 0, 0), calendar: calendar), facts: facts(calendar), gross: "≈\u{00A0}512\u{00A0}€",
+                               now: makeDate(calendar, 2026, 12, 24, 9, 0), calendar: calendar)
+    }
+
+    static func facts(_ calendar: Calendar) -> AppFacts {
         func at(_ day: Date, _ hour: Int, _ minute: Int) -> Date { return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day }
         let start: Date = makeDate(calendar, 2026, 1, 1, 0, 0)
         // Heures par jour travaillé, mois par mois : l'été est chargé, la fin d'année calme.
@@ -27,8 +38,6 @@ enum RetroSample {
                 sessions.append(SessionFact(activity: .shopping, start: at(day, 17, 0), end: at(day, 18, 10), placeName: "Marché"))
             }
         }
-        let facts: AppFacts = AppFacts(sessions: sessions.sorted { $0.start < $1.start }, base: .exact)
-        return RetroRules.make(.year, interval: FactPeriods.year(start, calendar: calendar), facts: facts, gross: "≈\u{00A0}6\u{00A0}204\u{00A0}€",
-                               now: makeDate(calendar, 2026, 12, 24, 9, 0), calendar: calendar)
+        return AppFacts(sessions: sessions.sorted { $0.start < $1.start }, base: .exact)
     }
 }

@@ -131,6 +131,14 @@ enum RetroArt: Equatable {
     case queue(ActivityType, Int)
     case jar([RetroStack])
 
+    /// Ce qui se fait en haut quand les pièces montent : les tas, les colonnes et le récipient.
+    var hangs: Bool {
+        switch self {
+        case .opening, .pile, .crowd, .columns, .jar: return true
+        case .lines, .crate, .houses, .pairs, .dial, .tower, .sleepers, .evening, .queue: return false
+        }
+    }
+
     /// Le tas va jusqu'au bord bas de l'écran.
     var isFullBleed: Bool {
         switch self {
@@ -176,14 +184,17 @@ enum RetroProp: Equatable {
     case jar(RetroJarBox)
 }
 
+/// L'intérieur du récipient, bords compris.
 struct RetroJarBox: Equatable {
-    let x: Double
-    let y: Double
-    let width: Double
-    let height: Double
-    let corner: Double
-    let glass: Double
-    let lid: Double
+    var x: Double
+    var y: Double
+    var width: Double
+    var height: Double
+    /// Ce qui dépasse au-dessus.
+    var head: Double
+
+    /// Un point du récipient, de 0 à 1 dans chaque sens.
+    func point(_ across: Double, _ down: Double) -> SIMD2<Double> { return SIMD2(x + width * across, y + height * down) }
 }
 
 /// Ce qui retient les pièces qui tombent.
@@ -191,8 +202,11 @@ struct RetroBox: Equatable {
     var left: Double
     var right: Double
     var bottom: Double
-    /// Le bas arrondi du bocal.
+    /// Le bas arrondi, puis le haut arrondi une fois fermé.
     var corner: Double = 0
+    var dome: Double = 0
+    /// De combien le fond est plus étroit que le haut, de chaque côté.
+    var taper: Double = 0
     /// Le haut, une fois le couvercle posé ou la pluie finie.
     var top: Double
 }
@@ -204,6 +218,8 @@ struct RetroZone: Equatable {
     var bottom: Double
     /// Le bas de l'écran.
     var floor: Double
+    /// Tout l'écran, pour ce qui arrive par en bas.
+    var screen: Double = 0
 
     var height: Double { return max(1, bottom - top) }
 }
@@ -218,6 +234,8 @@ struct RetroScene: Equatable {
     var isRain: Bool = false
     /// Les pièces d'avant remontent d'abord au-dessus de l'écran, pour entrer par le haut du bocal.
     var isRefill: Bool = false
+    /// La page est calculée à l'endroit puis retournée : une hauteur `y` se dessine à `axis - y`.
+    var axis: Double? = nil
 }
 
 /// Des heures aux pièces.
@@ -280,7 +298,21 @@ enum RetroPlan {
         return x - x.rounded(.down)
     }
 
-    static func scene(_ art: RetroArt, in zone: RetroZone) -> RetroScene {
+    static func scene(_ art: RetroArt, in zone: RetroZone, theme: RetroTheme = .bocal) -> RetroScene {
+        if !theme.isRising || !art.hangs { return plan(art, zone, theme) }
+        // Les pièces montent : la même page, la tête en bas.
+        let axis: Double = zone.top + zone.bottom
+        var scene: RetroScene = plan(art, RetroZone(width: zone.width, top: zone.top, bottom: zone.bottom, floor: art.isFullBleed ? axis : zone.bottom), theme)
+        scene.axis = axis
+        if scene.box != nil {
+            // Elles attendent sous l'écran, pas derrière le texte.
+            let below: Double = max(0, zone.screen - axis)
+            for i in scene.poses.indices { scene.poses[i].y -= below }
+        }
+        return scene
+    }
+
+    private static func plan(_ art: RetroArt, _ zone: RetroZone, _ theme: RetroTheme) -> RetroScene {
         switch art {
         case .opening(let activities): return opening(activities, zone)
         case .pile(let activity, let count, let isGold): return pile(activity, count, isGold: isGold, zone)
@@ -295,7 +327,7 @@ enum RetroPlan {
         case .sleepers(let activity, let count): return sleepers(activity, count, zone)
         case .evening(let activity, let count, let isMorning): return evening(activity, count, isMorning: isMorning, zone)
         case .queue(let activity, let count): return queue(activity, count, zone)
-        case .jar(let list): return jar(list, zone)
+        case .jar(let list): return jar(list, zone, theme)
         }
     }
 
@@ -328,13 +360,10 @@ enum RetroPlan {
     }
 
     /// L'entrée dans Bilans : trois têtes qui dépassent du bas de la carte.
-    static func cover(_ activities: [ActivityType], width: Double, height: Double) -> RetroScene {
-        let sizes: [Double] = [40, 33, 30]
-        let across: [Double] = [0.24, 0.52, 0.76]
-        let angles: [Double] = [-0.16, 0, 0.1]
-        return RetroScene(poses: three(activities).enumerated().map { (i: Int, activity: ActivityType) -> RetroPose in
-            RetroPose(activity: activity, x: width * across[i], y: height - sizes[i] * 0.35, r: sizes[i], angle: angles[i])
-        })
+    static func cover(_ activities: [ActivityType], theme: RetroTheme, width: Double, height: Double) -> RetroScene {
+        let counts: [Int] = [6, 5, 3]
+        let list: [RetroStack] = zip(three(activities), counts).map { RetroStack($0, $1) }
+        return scene(.jar(list), in: RetroZone(width: width, top: 6, bottom: height - 6, floor: height, screen: height), theme: theme)
     }
 
     private static func opening(_ activities: [ActivityType], _ z: RetroZone) -> RetroScene {
@@ -372,32 +401,65 @@ enum RetroPlan {
         return RetroScene(poses: poses, box: RetroBox(left: side, right: z.width - side, bottom: z.bottom, top: 0), isRain: true)
     }
 
-    private static func jar(_ list: [RetroStack], _ z: RetroZone) -> RetroScene {
-        let tall: Double = min(z.height - 8, z.width * 1.32)
-        let lid: Double = tall * 0.115
-        let width: Double = min(z.width - side * 4, tall * 0.66)
-        let bottom: Double = z.top + z.height / 2 + tall / 2
-        let top: Double = bottom - tall + lid
-        let left: Double = (z.width - width) / 2
-        let glass: Double = width * 0.03
-        let corner: Double = width * 0.2
-        let room: Double = (width - 2 * glass) * (bottom - top) * 0.94
-        // Des ronds jetés en vrac laissent plus de vide que des carrés.
-        let surface: Double = list.reduce(0) { $0 + $1.count * RetroShape.of($1.activity).area / (RetroShape.of($1.activity) == .disc ? 0.77 : 0.84) }
-        let r: Double = min(34, (room / max(1, surface)).squareRoot())
-        // Bien mélangées : chaque activité s'étale du fond jusqu'en haut.
+    /// Bien mélangées : chaque activité s'étale du fond jusqu'en haut.
+    private static func mixed(_ list: [RetroStack]) -> [ActivityType] {
         var order: [(activity: ActivityType, rank: Double)] = []
         for (i, stack) in list.enumerated() {
             for k in 0..<Int(stack.count) { order.append((stack.activity, (Double(k) + 0.5) / stack.count + Double(i) * 1e-4)) }
         }
-        order.sort { $0.rank < $1.rank }
-        let poses: [RetroPose] = order.enumerated().map { (i: Int, item: (activity: ActivityType, rank: Double)) -> RetroPose in
-            RetroPose(activity: item.activity, x: left + glass + r * 1.3 + spread(i, 0.618, 0.3) * max(0, width - 2 * glass - 2.6 * r), y: -r * 2 - Double(i) * r * 1.5,
-                      r: r, angle: Double(i) * 1.3)
+        return order.sorted { $0.rank < $1.rank }.map { $0.activity }
+    }
+
+    private static func jar(_ list: [RetroStack], _ z: RetroZone, _ theme: RetroTheme) -> RetroScene {
+        let v: RetroVessel = theme.vessel
+        let width: Double = min(z.width * v.most, (z.height - 8) / (v.head + v.height + v.foot))
+        let height: Double = width * v.height
+        let left: Double = (z.width - width) / 2
+        let top: Double = z.top + (z.height - width * (v.head + v.height + v.foot)) / 2 + width * v.head
+        let frame: RetroJarBox = RetroJarBox(x: left, y: top, width: width, height: height, head: width * v.head)
+        if theme == .decembre { return RetroScene(poses: tree(mixed(list), frame), props: [.jar(frame)]) }
+        let glass: Double = width * v.glass
+        let room: Double = (width * width * v.area - glass * (2 * height + width)) * v.fill
+        // Des ronds jetés en vrac laissent plus de vide que des carrés.
+        let surface: Double = list.reduce(0) { $0 + $1.count * RetroShape.of($1.activity).area / (RetroShape.of($1.activity) == .disc ? 0.77 : 0.84) }
+        let r: Double = min(width * 0.13, height * 0.16, 34, (max(1, room) / max(1, surface)).squareRoot())
+        let edge: Double = glass + width * v.taper * 0.5 + r * 1.3
+        let poses: [RetroPose] = mixed(list).enumerated().map { (i: Int, activity: ActivityType) -> RetroPose in
+            RetroPose(activity: activity, x: left + edge + spread(i, 0.618, 0.3) * max(0, width - 2 * edge), y: -r * 2 - Double(i) * r * 1.5, r: r, angle: Double(i) * 1.3)
         }
-        return RetroScene(poses: poses, props: [.jar(RetroJarBox(x: left, y: top, width: width, height: bottom - top, corner: corner, glass: glass, lid: lid))],
-                          box: RetroBox(left: left + glass, right: left + width - glass, bottom: bottom - glass, corner: corner - glass, top: top + 2),
-                          isRefill: true)
+        let box: RetroBox = RetroBox(left: left + glass, right: left + width - glass, bottom: top + height - glass, corner: max(0, width * v.corner - glass),
+                                     dome: max(0, width * v.dome - glass), taper: width * v.taper, top: top + 2)
+        return RetroScene(poses: poses, props: [.jar(frame)], box: box, isRefill: true)
+    }
+
+    /// Les boules s'accrochent en rangées, larges en bas et étroites en haut.
+    private static func tree(_ list: [ActivityType], _ frame: RetroJarBox) -> [RetroPose] {
+        let n: Int = list.count
+        func seats(_ r: Double) -> [Int] {
+            var rows: [Int] = []
+            var y: Double = frame.y + frame.height - r * 1.5
+            while y - r > frame.y + frame.height * 0.06 {
+                let wide: Double = frame.width * 0.84 * (y - r - frame.y) / frame.height
+                rows.append(max(0, Int(wide / (2 * r * 1.12))))
+                y -= 2 * r * 1.1
+            }
+            return rows
+        }
+        var r: Double = 30
+        while r > 3 && seats(r).reduce(0, +) < n { r *= 0.97 }
+        let rows: [Int] = seats(r)
+        // Des places en trop : elles se répartissent sur toutes les rangées, l'arbre est garni jusqu'en haut.
+        let used: [Int] = RetroCount.split(rows, total: n)
+        var poses: [RetroPose] = []
+        for (row, count) in used.enumerated() {
+            let y: Double = frame.y + frame.height - r * 1.5 - Double(row) * 2 * r * 1.1
+            let step: Double = min(3.2 * r, rows[row] > 0 ? frame.width * 0.84 * (y - r - frame.y) / frame.height / Double(max(1, count)) : 0)
+            for k in 0..<count where poses.count < n {
+                let x: Double = frame.x + frame.width / 2 + (Double(k) - Double(count - 1) / 2) * step
+                poses.append(RetroPose(activity: list[poses.count], x: x, y: y + sin(Double(poses.count) * 2.1) * r * 0.08, r: r, angle: sin(Double(poses.count) * 1.7) * 0.12))
+            }
+        }
+        return poses
     }
 
     // MARK: Ce qui se range

@@ -16,6 +16,8 @@ struct Retro: Identifiable, Equatable {
     /// À garder et à partager : jamais de lieu ni d'argent.
     let jar: RetroJar
 
+    var theme: RetroTheme { return jar.theme }
+
     /// Les activités de la période, la première page les montre.
     var activities: [ActivityType] {
         if case .opening(let list)? = pages.first?.art { return list }
@@ -161,8 +163,23 @@ enum RetroRules {
                                                 contract: isWeek ? contractPage(facts: all, interval: interval, now: now, calendar: calendar) : nil,
                                                 next: isWeek ? nextWeekPage(facts: facts, interval: interval, calendar: calendar) : nil,
                                                 gross: isWeek ? nil : gross, ending: ending(kind, interval: interval, now: now, calendar: calendar))
-        return Retro(kind: kind, interval: interval, title: title(kind, interval: interval, calendar: calendar), pages: pages,
+        let looks: [RetroLook] = figures.theme.looks(pages.map { ($0.art, $0.look) })
+        let dressed: [RetroPage] = zip(pages, looks).map { (page: RetroPage, look: RetroLook) -> RetroPage in
+            var page: RetroPage = page
+            page.look = look
+            return page
+        }
+        return Retro(kind: kind, interval: interval, title: title(kind, interval: interval, calendar: calendar), pages: dressed,
                      jar: RetroPages.jar(figures))
+    }
+
+    /// Les mois de l'année qui ont leur récap, dans l'ordre.
+    static func months(of year: DateInterval, facts: AppFacts, calendar: Calendar) -> [DateInterval] {
+        let confirmed: AppFacts = facts.confirmed
+        return (0..<12).compactMap { (offset: Int) -> DateInterval? in
+            let month: DateInterval = FactPeriods.month(year.start, calendar: calendar, offset: offset)
+            return BilansStats.tracked(confirmed, in: month).count >= monthMinimum ? month : nil
+        }
     }
 
     static func title(_ kind: RetroKind, interval: DateInterval, calendar: Calendar) -> String {

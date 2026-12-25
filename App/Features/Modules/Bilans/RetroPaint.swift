@@ -30,7 +30,7 @@ enum RetroPaint {
         }
     }
 
-    private static func mix(_ a: UInt32, _ b: UInt32, _ t: Double) -> UInt32 {
+    static func mix(_ a: UInt32, _ b: UInt32, _ t: Double) -> UInt32 {
         if t < 0.01 { return a }
         func part(_ shift: UInt32) -> UInt32 {
             let x: Double = Double((a >> shift) & 255)
@@ -40,11 +40,13 @@ enum RetroPaint {
         return part(16) | part(8) | part(0)
     }
 
-    /// Une page entière. `top` : au-dessus, les pièces passent derrière le texte et s'effacent presque.
-    static func draw<Brush: RetroBrush>(_ stage: RetroStage, look: RetroLook, jar: RetroJar, top: Double, with brush: Brush) {
-        for prop in stage.props { back(prop, stage, look, brush) }
-        for piece in stage.leaving { draw(piece, stage, ink: look.ink, top: top, brush) }
-        for piece in stage.pieces { draw(piece, stage, ink: look.ink, top: top, brush) }
+    /// Une page entière. `top` : au-dessus, les pièces passent derrière le texte et s'effacent presque. Sans `size`, pas de décor.
+    static func draw<Brush: RetroBrush>(_ stage: RetroStage, look: RetroLook, jar: RetroJar, top: Double, size: CGSize?, with brush: Brush) {
+        let theme: RetroTheme = jar.theme
+        if let size { RetroScenery.draw(theme, look, width: Double(size.width), height: Double(size.height), time: stage.time, brush) }
+        for prop in stage.props { back(prop, stage, look, theme, brush) }
+        for piece in stage.leaving { draw(piece, stage, theme, ink: look.ink, top: top, brush) }
+        for piece in stage.pieces { draw(piece, stage, theme, ink: look.ink, top: top, brush) }
         for prop in stage.props { front(prop, stage, look, jar, brush) }
     }
 
@@ -101,12 +103,14 @@ enum RetroPaint {
         path.addLine(to: CGPoint(x: x + eye * 1.1, y: 0))
     }
 
-    private static func draw<Brush: RetroBrush>(_ p: RetroPiece, _ stage: RetroStage, ink: UInt32, top: Double, _ brush: Brush) {
-        if p.y + p.r * 1.5 < 0 { return }
+    private static func draw<Brush: RetroBrush>(_ piece: RetroPiece, _ stage: RetroStage, _ theme: RetroTheme, ink: UInt32, top: Double, _ brush: Brush) {
+        if piece.y + piece.r * 1.5 < 0 && stage.axis == nil { return }
+        let behind: Double = max(0, min(1, (top - piece.y) / (piece.r * 0.6 + 20)))
+        let alpha: Double = (1 - 0.6 * piece.pale) * (1 - 0.78 * behind)
+        let p: RetroPiece = stage.seen(piece)
         let r: Double = p.r * 0.985 * (1 - 0.06 * p.ghost)
         let id: Double = Double(p.rank + p.shape.rawValue * 40)
-        let behind: Double = max(0, min(1, (top - p.y - p.r) / 40))
-        let alpha: Double = (1 - 0.6 * p.pale) * (1 - 0.78 * behind)
+        if theme != .bocal { return dressed(p, stage, theme, r: r, id: id, alpha: alpha, ink: ink, brush) }
         let skin: UInt32 = mix(body(p.activity), gold, p.gold)
         let line: UInt32 = p.ghost > 0.5 ? ink : mix(dark(p.activity), goldDark, p.gold)
         let place: CGAffineTransform = CGAffineTransform(translationX: p.x, y: p.y)
@@ -135,6 +139,86 @@ enum RetroPaint {
         }
     }
 
+    /// L'objet du mois, posé à l'endroit.
+    private static func dressed<Brush: RetroBrush>(_ p: RetroPiece, _ stage: RetroStage, _ theme: RetroTheme, r: Double, id: Double, alpha: Double, ink: UInt32, _ brush: Brush) {
+        // Un poisson nage sur place, un ballon flotte.
+        let sway: Double = theme == .avril || theme == .juin ? sin(stage.time * 1.7 + id) : 0
+        let place: CGAffineTransform = CGAffineTransform(translationX: p.x + (theme == .avril ? sway * r * 0.1 : 0), y: p.y).rotated(by: p.tilt + sway * 0.06).scaledBy(x: r, y: r)
+        let layers: [RetroLayer] = RetroSkins.layers(theme, p.shape, p.rank)
+        if let silhouette = layers.first, p.ghost > 0.02 { brush.stroke(silhouette.path.applying(place), ink, width: max(1.5, r * 0.11), p.ghost * 0.7 * alpha) }
+        if p.ghost < 0.98 {
+            for layer in layers where r > 13 || !layer.isFine {
+                let path: Path = layer.path.applying(place)
+                let hex: UInt32 = p.gold > 0.01 ? mix(layer.hex, golden(layer.hex), p.gold) : layer.hex
+                let full: Double = layer.alpha * (1 - p.ghost) * alpha
+                if layer.line > 0 { brush.stroke(path, hex, width: layer.line * r, full) } else { brush.fill(path, hex, full) }
+            }
+        }
+        if r < 7 { return }
+        face(RetroSkins.face(theme, p.shape), p, stage, place, r: r, id: id, alpha: alpha, ink: p.ghost > 0.5 ? ink : nil, brush)
+    }
+
+    /// La même couleur, coulée dans l'or.
+    private static func golden(_ hex: UInt32) -> UInt32 {
+        let light: Double = (0.3 * Double((hex >> 16) & 255) + 0.59 * Double((hex >> 8) & 255) + 0.11 * Double(hex & 255)) / 255
+        return light < 0.45 ? mix(0x7A4600, 0xF0A21C, light / 0.45) : mix(0xF0A21C, 0xFFF3C4, (light - 0.45) / 0.55)
+    }
+
+    private static func face<Brush: RetroBrush>(_ face: RetroFace, _ p: RetroPiece, _ stage: RetroStage, _ place: CGAffineTransform, r: Double, id: Double, alpha: Double,
+                                                ink: UInt32?, _ brush: Brush) {
+        let isBlinking: Bool = RetroPlan.spread(1, stage.time * 0.23 + id * 0.618) < 0.028
+        let isClosed: Bool = p.mood == .asleep || isBlinking
+        let look: SIMD2<Double> = gaze(p, stage, id)
+        switch face {
+        case .none:
+            break
+        case .dots(let x, let y, let scale, let hex):
+            let color: UInt32 = ink ?? hex
+            let spot: CGAffineTransform = place.translatedBy(x: x + look.x * 0.05, y: y + look.y * 0.05).scaledBy(x: scale, y: scale)
+            if isClosed {
+                brush.stroke(closed.applying(spot), color, width: r * scale * 0.1, alpha)
+            } else if p.mood == .happy {
+                brush.stroke(smiling.applying(spot), color, width: r * scale * 0.12, alpha)
+            } else {
+                brush.fill(eyes { (path: inout Path, side: Double) in path.addEllipse(in: box(side, 0, 0.1, 0.14)) }.applying(spot), color, alpha)
+            }
+            if p.mood != .asleep { brush.stroke(RetroDraw.arc(0, 0.16, 0.2, 0.45, Double.pi - 0.45).applying(spot), color, width: r * scale * 0.09, alpha) }
+        case .snowman:
+            let color: UInt32 = ink ?? 0x22384A
+            if isClosed {
+                brush.stroke(closed.applying(place.translatedBy(x: 0, y: -0.2)), color, width: r * 0.1, alpha)
+            } else {
+                brush.fill(RetroDraw.many([RetroDraw.oval(-0.32 + look.x * 0.04, -0.22, 0.11, 0.11), RetroDraw.oval(0.32 + look.x * 0.04, -0.22, 0.11, 0.11)]).applying(place), color, alpha)
+            }
+            if ink == nil { brush.fill(RetroDraw.shape([RetroDraw.at(-0.04, -0.08), RetroDraw.at(0.56, 0.1), RetroDraw.at(-0.04, 0.16)]).applying(place), 0xFF8A2A, alpha) }
+            brush.fill(RetroDraw.many([(-0.36, 0.4), (-0.13, 0.52), (0.13, 0.52), (0.36, 0.4)].map { RetroDraw.oval($0.0, $0.1, 0.055, 0.055) }).applying(place), color, alpha)
+        case .fish:
+            let x: Double = p.shape == .square ? 0.5 : p.shape == .disc ? 0.36 : 0.36
+            let y: Double = p.shape == .triangle ? 0.02 : -0.16
+            if isClosed || ink != nil {
+                brush.stroke(RetroDraw.arc(x, y - 0.05, 0.15, 0.3, Double.pi - 0.3).applying(place), ink ?? 0x14201B, width: r * 0.09, alpha)
+            } else {
+                brush.fill(RetroDraw.oval(x, y, 0.23, 0.24).applying(place), 0xFFFFFF, alpha)
+                brush.fill(RetroDraw.oval(x + 0.05 + look.x * 0.06, y + look.y * 0.07, 0.12, 0.13).applying(place), 0x14201B, alpha)
+            }
+        case .lantern:
+            let color: UInt32 = ink ?? (isClosed ? 0x7A2E00 : 0xFFE36B)
+            let holes: Path = RetroDraw.many([RetroDraw.shape([RetroDraw.at(-0.62, -0.02), RetroDraw.at(-0.36, -0.42), RetroDraw.at(-0.14, -0.02)]), RetroDraw.shape([RetroDraw.at(0.14, -0.02), RetroDraw.at(0.36, -0.42), RetroDraw.at(0.62, -0.02)]),
+                                              RetroDraw.shape([RetroDraw.at(-0.66, 0.2), RetroDraw.at(-0.3, 0.32), RetroDraw.at(-0.2, 0.2), RetroDraw.at(-0.02, 0.34), RetroDraw.at(0.2, 0.34), RetroDraw.at(0.3, 0.2), RetroDraw.at(0.44, 0.32),
+                                                               RetroDraw.at(0.66, 0.2), RetroDraw.at(0.36, 0.62), RetroDraw.at(0, 0.7), RetroDraw.at(-0.36, 0.62)])])
+            brush.fill(holes.applying(place), color, alpha)
+        case .eyeball:
+            if isClosed || ink != nil {
+                brush.stroke(RetroDraw.arc(0, -0.16, 0.44, 0.3, Double.pi - 0.3).applying(place), ink ?? 0x1D0C2B, width: r * 0.12, alpha)
+            } else {
+                let at: SIMD2<Double> = look * SIMD2(0.24, 0.24)
+                brush.fill(RetroDraw.oval(at.x, at.y, 0.52, 0.52).applying(place), 0x6FBF2A, alpha)
+                brush.fill(RetroDraw.oval(at.x * 1.2, at.y * 1.2, 0.26, 0.26).applying(place), 0x14081E, alpha)
+                brush.fill(RetroDraw.oval(at.x - 0.16, at.y - 0.18, 0.09, 0.09).applying(place), 0xFFFFFF, alpha)
+            }
+        }
+    }
+
     /// Vers le doigt, vers la colonne la plus haute, ou un peu partout.
     private static func gaze(_ p: RetroPiece, _ stage: RetroStage, _ id: Double) -> SIMD2<Double> {
         if let finger = stage.finger {
@@ -158,10 +242,6 @@ enum RetroPaint {
 
     private static func disc(_ x: Double, _ y: Double, _ r: Double) -> Path { return Path(ellipseIn: box(x, y, r, r)) }
 
-    private static func rounded(_ x: Double, _ y: Double, _ halfWidth: Double, _ halfHeight: Double, corner: Double) -> Path {
-        return Path(roundedRect: box(x, y, halfWidth, halfHeight), cornerRadius: corner)
-    }
-
     private static func lines(_ points: [(Double, Double)], isClosed: Bool = false) -> Path {
         var path: Path = Path()
         path.addLines(points.map { CGPoint(x: $0.0, y: $0.1) })
@@ -169,14 +249,13 @@ enum RetroPaint {
         return path
     }
 
-    private static func glass(_ box: RetroJarBox) -> Path {
-        let neck: Double = box.corner * 0.45
-        return Path(roundedRect: CGRect(x: box.x, y: box.y, width: box.width, height: box.height),
-                    cornerRadii: RectangleCornerRadii(topLeading: neck, bottomLeading: box.corner, bottomTrailing: box.corner, topTrailing: neck), style: .circular)
+    /// Le récipient, vu à l'endroit même quand la page est retournée.
+    private static func pen<Brush: RetroBrush>(_ box: RetroJarBox, _ stage: RetroStage, alpha: Double, _ brush: Brush) -> RetroPen<Brush> {
+        return RetroPen(brush, x: box.x, y: stage.axis.map { $0 - box.y - box.height } ?? box.y, unit: box.width, alpha: alpha)
     }
 
     /// Derrière les pièces.
-    private static func back<Brush: RetroBrush>(_ prop: RetroProp, _ stage: RetroStage, _ look: RetroLook, _ brush: Brush) {
+    private static func back<Brush: RetroBrush>(_ prop: RetroProp, _ stage: RetroStage, _ look: RetroLook, _ theme: RetroTheme, _ brush: Brush) {
         let shown: Double = ease(stage.age / 0.5)
         switch prop {
         case .crate(let x, let y, let width, let height):
@@ -201,7 +280,7 @@ enum RetroPaint {
         case .sun(let x, let y, let radius):
             brush.fill(disc(x, y + (1 - shown) * 140, radius), gold, shown)
         case .jar(let box):
-            brush.fill(glass(box), look.soft, shown)
+            RetroVessels.back(theme, pen(box, stage, alpha: shown, brush), look, time: stage.time)
         case .clock, .snore:
             break
         }
@@ -223,47 +302,35 @@ enum RetroPaint {
                             sin(q * Double.pi) * shown, angle: 0)
             }
         case .jar(let box):
-            brush.stroke(glass(box), 0xDCE8FF, width: box.glass * 0.9, shown)
-            let shine: Double = box.width * 0.0175
-            brush.fill(rounded(box.x + box.width * 0.0925, box.y + box.height * 0.34, shine, box.height * 0.22, corner: shine), 0xFFFFFF, shown * 0.5)
-            lid(box, stage.age, brush)
-            label(box, stage.age, jar, brush)
+            RetroVessels.front(jar.theme, pen(box, stage, alpha: shown, brush), time: stage.time, closing: (stage.age - RetroStage.lidDelay + 0.35) / 0.35)
+            label(box, stage, jar, brush)
         case .crate, .house, .dot, .label, .moon, .sun:
             break
         }
     }
 
-    private static func lid<Brush: RetroBrush>(_ box: RetroJarBox, _ age: Double, _ brush: Brush) {
-        let fall: Double = (age - RetroStage.lidDelay + 0.35) / 0.35
-        if fall <= 0 { return }
-        let y: Double = box.y - box.lid - (1 - ease(fall)) * 260
-        let alpha: Double = min(1, fall * 3)
-        brush.fill(rounded(box.x + box.width / 2, y + box.lid * 0.54, box.width * 0.47, box.lid * 0.54, corner: box.lid * 0.25), 0xFFC259, alpha)
-        for i in 0..<15 {
-            let across: Double = 0.09 + 0.82 * Double(i) / 14
-            brush.fill(rounded(box.x + box.width * across, y + box.lid * 0.53, 1.6, box.lid * 0.31, corner: 1.6), 0xE09A2A, alpha)
-        }
-    }
-
-    /// L'étiquette se colle une fois le couvercle fermé.
-    private static func label<Brush: RetroBrush>(_ box: RetroJarBox, _ age: Double, _ jar: RetroJar, _ brush: Brush) {
-        let shown: Double = (age - RetroStage.lidDelay - 0.25) / 0.4
-        if shown <= 0 { return }
+    /// L'étiquette se colle une fois tout dedans.
+    private static func label<Brush: RetroBrush>(_ box: RetroJarBox, _ stage: RetroStage, _ jar: RetroJar, _ brush: Brush) {
+        let shown: Double = (stage.age - RetroStage.lidDelay - 0.25) / 0.4
+        if shown <= 0 || jar.value.isEmpty { return }
         let alpha: Double = min(1, shown * 4)
-        let width: Double = box.width * 0.72 * pop(shown)
-        let height: Double = width * 0.52
-        let angle: Double = -0.04
-        let center: CGAffineTransform = CGAffineTransform(translationX: box.x + box.width / 2, y: box.y + box.height * 0.63).rotated(by: angle)
-        brush.fill(rounded(0, 0, width / 2, height / 2, corner: width * 0.05).applying(center), RetroLook.jar.ink, alpha)
-        let big: Double = Double(RetroType.fitted(jar.value, width: width * 0.86, maximum: width * 0.27))
+        let tag: RetroVessels.Tag = RetroVessels.tag(jar.theme)
+        let font: RetroFont = jar.theme.font
+        let width: Double = box.width * tag.width * pop(shown)
+        let height: Double = width * RetroVessels.tagRatio
+        let top: Double = stage.axis.map { $0 - box.y - box.height } ?? box.y
+        let paper: RetroPen<Brush> = RetroPen(brush, x: box.x + box.width * tag.x, y: top + box.width * tag.y, unit: width, angle: tag.angle, alpha: alpha)
+        RetroVessels.paper(jar.theme, paper, tag)
+        let center: CGAffineTransform = CGAffineTransform(translationX: box.x + box.width * tag.x, y: top + box.width * tag.y).rotated(by: tag.angle)
+        let big: Double = Double(RetroType.fitted(jar.value, width: width * 0.8, maximum: width * 0.27, font: font))
         // « de taf et de cours, décembre 2026 » se lit mieux sur deux lignes.
         let lines: [String] = jar.caption.components(separatedBy: ", ")
-        let small: Double = lines.map { Double(RetroType.fitted($0, width: width * 0.86, maximum: width * 0.078)) }.min() ?? 0
-        let lift: Double = lines.count > 1 ? 0.16 : 0.1
-        brush.write(jar.value, at: CGPoint(x: 0, y: -height * lift).applying(center), size: big, isStrong: true, isLeading: false, RetroLook.jar.background, alpha, angle: angle)
+        let small: Double = lines.map { Double(RetroType.fitted($0, width: width * 0.8, maximum: width * 0.078, font: font)) }.min() ?? 0
+        let lift: Double = lines.count > 1 ? 0.18 : 0.1
+        brush.write(jar.value, at: CGPoint(x: 0, y: -height * lift).applying(center), size: big, isStrong: true, isLeading: false, tag.ink, alpha, angle: tag.angle)
         for (i, line) in lines.enumerated() {
-            let y: Double = height * (lines.count > 1 ? 0.19 + 0.17 * Double(i) : 0.28)
-            brush.write(line, at: CGPoint(x: 0, y: y).applying(center), size: small, isStrong: false, isLeading: false, RetroLook.jar.background, alpha, angle: angle)
+            let y: Double = height * (lines.count > 1 ? 0.16 + 0.165 * Double(i) : 0.28)
+            brush.write(line, at: CGPoint(x: 0, y: y).applying(center), size: small, isStrong: false, isLeading: false, tag.ink, alpha, angle: tag.angle)
         }
     }
 }

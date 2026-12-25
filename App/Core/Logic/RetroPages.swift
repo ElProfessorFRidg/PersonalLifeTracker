@@ -18,7 +18,7 @@ struct RetroChoice: Identifiable, Equatable {
 
 struct RetroPage: Identifiable, Equatable {
     let id: String
-    let look: RetroLook
+    var look: RetroLook
     let art: RetroArt
     /// Petite ligne au-dessus.
     var kicker: String = ""
@@ -59,6 +59,7 @@ struct RetroJar: Equatable {
     let caption: String
     let facts: [RetroLine]
     let stacks: [RetroStack]
+    var theme: RetroTheme = .bocal
 }
 
 /// Compte une fois ce que toutes les pages racontent.
@@ -77,6 +78,7 @@ struct RetroFigures {
     let errands: Int
     /// Heures par pièce, la même sur toutes les pages.
     let unit: Int
+    let theme: RetroTheme
 
     init(kind: RetroKind, interval: DateInterval, facts: AppFacts, recap: BLRecap, now: Date, calendar: Calendar) {
         self.kind = kind
@@ -85,6 +87,7 @@ struct RetroFigures {
         self.now = now
         self.calendar = calendar
         self.recap = recap
+        theme = RetroTheme.of(kind, interval, calendar: calendar)
         sessions = BilansStats.tracked(facts, in: interval)
         main = recap.workMinutes > 0 ? .work : .education
         errands = facts.sessions.filter { $0.activity == .shopping && $0.start >= interval.start && $0.start < interval.end }
@@ -191,7 +194,7 @@ enum RetroPages {
         }
         let activities: [(kind: ActivityType, minutes: Int)] = [(.work, f.recap.workMinutes), (.education, f.recap.studyMinutes), (.shopping, f.errands)]
         return RetroPage(id: "debut", look: .opening, art: .opening(activities.filter { $0.minutes > 0 }.map { $0.kind }), big: big,
-                         text: "\(DonneesText.plural(f.sessions.count, "session", "sessions")).\nOn remplit ton bocal.")
+                         text: "\(DonneesText.plural(f.sessions.count, "session", "sessions")).\n\(f.theme.promise)")
     }
 
     static func total(_ f: RetroFigures, change: String?, waiting: Int) -> RetroPage {
@@ -206,10 +209,8 @@ enum RetroPages {
 
     /// « 1 carré = 15 h ». Rien quand une pièce vaut une heure : elles se comptent.
     private static func unit(_ f: RetroFigures) -> String {
-        return f.unit > 1 ? "1\u{00A0}\(shape(f)) = \(f.unit)\u{00A0}h" : ""
+        return f.unit > 1 ? "1\u{00A0}\(f.theme.piece(f.main)) = \(f.unit)\u{00A0}h" : ""
     }
-
-    private static func shape(_ f: RetroFigures) -> String { return RetroShape.of(f.main) == .disc ? "rond" : "carré" }
 
     // MARK: Partage du temps
 
@@ -383,7 +384,7 @@ enum RetroPages {
         }
         func unit(_ count: Int, _ name: String) -> String {
             let group: Int = RetroCount.group(count)
-            return group > 1 ? "1\u{00A0}\(shape(f)) = \(group)\u{00A0}\(name)" : ""
+            return group > 1 ? "1\u{00A0}\(f.theme.piece(f.main)) = \(group)\u{00A0}\(name)" : ""
         }
         if late.count >= habitMinimum, late.count >= early.count, let last = late.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) {
             return RetroPage(id: "soirs", look: .night, art: art(late.count, isMorning: false),
@@ -424,7 +425,7 @@ enum RetroPages {
         }
         if f.recap.longestDay != nil { lines.append(RetroLine(title: "Plus longue journée", value: hours(f.recap.longestDayMinutes))) }
         let stacks: [RetroStack] = [RetroStack(.work, f.pieces(f.recap.workMinutes)), RetroStack(.education, f.pieces(f.recap.studyMinutes))]
-        return RetroJar(value: round(f.recap.workMinutes + f.recap.studyMinutes), caption: caption, facts: Array(lines.prefix(4)), stacks: stacks.filter { $0.count > 0 })
+        return RetroJar(value: round(f.recap.workMinutes + f.recap.studyMinutes), caption: caption, facts: Array(lines.prefix(4)), stacks: stacks.filter { $0.count > 0 }, theme: f.theme)
     }
 
     /// Dès cent heures, les minutes ne font que rapetisser le grand chiffre.

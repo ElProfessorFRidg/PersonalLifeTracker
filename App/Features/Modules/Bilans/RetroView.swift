@@ -19,7 +19,7 @@ struct RetroView: View {
     @GestureState private var isTouching: Bool = false
     @State private var index: Int
     @State private var clock: RetroClock = RetroClock()
-    @State private var show: RetroShow = RetroShow()
+    @State private var show: RetroShow
     @State private var answer: RetroChoice? = nil
     @State private var poster: UIImage? = nil
 
@@ -27,10 +27,12 @@ struct RetroView: View {
         self.retro = retro
         self.isStill = isStill
         _index = State(initialValue: page)
+        _show = State(initialValue: RetroShow(theme: retro.theme))
     }
 
     private var page: RetroPage { return retro.pages[index] }
     private var last: Int { return retro.pages.count - 1 }
+    private var font: RetroFont { return retro.theme.font }
     private var ink: Color { return Color(hex: page.look.ink) }
     private var paper: Color { return Color(hex: page.look.background) }
     private var isLarge: Bool { return typeSize.isAccessibilitySize }
@@ -90,7 +92,7 @@ struct RetroView: View {
     /// Les pièces remplissent la place laissée libre par le texte, jusqu'en bas de l'écran pour les grands tas.
     private func place(_ zone: CGRect, in screen: CGSize) -> RetroZone {
         return RetroZone(width: Double(screen.width), top: Double(zone.minY), bottom: Double(zone.maxY),
-                         floor: Double(page.art.isFullBleed && !hasButtons ? screen.height : zone.maxY))
+                         floor: Double(page.art.isFullBleed && !hasButtons ? screen.height : zone.maxY), screen: Double(screen.height))
     }
 
     // MARK: Haut et bas
@@ -106,7 +108,7 @@ struct RetroView: View {
             .accessibilityLabel("Page \(index + 1) sur \(retro.pages.count)")
             HStack {
                 Text(retro.title)
-                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                    .font(RetroType.styled(.subheadline, .heavy, font))
                     .padding(.vertical, Theme.Spacing.xs)
                     .padding(.horizontal, Theme.Spacing.s)
                     .background(paper, in: Capsule())
@@ -142,11 +144,11 @@ struct RetroView: View {
         SessionButtonPair {
             if index > 0 {
                 Button("Retour") { move(-1) }
-                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper, isFilled: false))
+                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper, font: font, isFilled: false))
             }
             if index < last {
                 Button("Suivant") { move(1) }
-                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper))
+                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper, font: font))
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -298,11 +300,12 @@ private struct RetroZoneKey: PreferenceKey {
 private struct RetroButtonStyle: ButtonStyle {
     let ink: Color
     let paper: Color
+    let font: RetroFont
     var isFilled: Bool = true
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.body, design: .rounded, weight: .heavy))
+            .font(RetroType.styled(.body, .heavy, font))
             .multilineTextAlignment(.center)
             .foregroundStyle(isFilled ? paper : ink)
             .padding(.horizontal, Theme.Spacing.m)
@@ -353,20 +356,19 @@ private struct RetroSheet: View {
     private var paper: Color { return Color(hex: page.look.background) }
     private var isLarge: Bool { return typeSize.isAccessibilitySize }
     private var isCounting: Bool { return page.minutes != nil }
+    private var font: RetroFont { return jar.theme.font }
+    /// Les ballons occupent le haut : le texte passe dessous.
+    private var isUnder: Bool { return jar.theme.isRising && page.art.hangs }
+    private var side: HorizontalAlignment { return jar.theme.isCentered ? .center : .leading }
+    private var edge: Alignment { return jar.theme.isCentered ? .center : .leading }
 
-    /// Le texte en haut, les pièces en dessous.
+    /// Le texte en haut et les pièces en dessous, ou l'inverse quand elles montent.
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            if !page.isJar {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    kicker
-                    figures
-                    title
-                    words
-                }
-            }
+        VStack(alignment: side, spacing: Theme.Spacing.m) {
+            if !page.isJar && !isUnder { head }
             slot
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            if !page.isJar && isUnder { head }
+            VStack(alignment: side, spacing: Theme.Spacing.m) {
                 if !page.axis.isEmpty { axis }
                 if !page.rows.isEmpty { if page.isSideBySide && !isLarge { captions } else { rows } }
                 if !page.choices.isEmpty { choices }
@@ -379,7 +381,8 @@ private struct RetroSheet: View {
         .padding(.horizontal, Theme.Spacing.l)
         .padding(.top, Theme.Spacing.s)
         .padding(.bottom, Theme.Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: edge)
+        .multilineTextAlignment(jar.theme.isCentered ? .center : .leading)
         .foregroundStyle(ink)
         .modifier(RetroSpoken(text: page.choices.isEmpty && !page.isJar ? page.spoken : nil))
         .onAppear { isShown = true }
@@ -387,11 +390,20 @@ private struct RetroSheet: View {
 
     // MARK: Textes
 
+    private var head: some View {
+        VStack(alignment: side, spacing: Theme.Spacing.xs) {
+            kicker
+            figures
+            title
+            words
+        }
+    }
+
     @ViewBuilder
     private var kicker: some View {
         if !page.kicker.isEmpty {
             Text(page.kicker)
-                .font(.system(.title3, design: .rounded, weight: .heavy))
+                .font(RetroType.styled(.title3, .heavy, font))
                 .fixedSize(horizontal: false, vertical: true)
                 .modifier(reveal(page.isJar ? 0.6 : 0.05))
                 .allowsHitTesting(false)
@@ -403,8 +415,8 @@ private struct RetroSheet: View {
         if !page.big.isEmpty {
             let ceiling: CGFloat = index == 0 ? 150 : 104
             let maximum: CGFloat = ceiling * min(1, scale)
-            let size: CGFloat = page.big.map { RetroType.fitted(isCounting ? tabular($0) : $0, width: width * 0.98, maximum: maximum) }.min() ?? maximum
-            VStack(alignment: .leading, spacing: -size * 0.2) {
+            let size: CGFloat = page.big.map { RetroType.fitted(isCounting ? tabular($0) : $0, width: width * 0.98, maximum: maximum, font: font) }.min() ?? maximum
+            VStack(alignment: side, spacing: -size * tightness) {
                 ForEach(Array(page.big.enumerated()), id: \.offset) { (i: Int, line: String) in
                     Group {
                         if let minutes = page.minutes {
@@ -414,7 +426,7 @@ private struct RetroSheet: View {
                             Text(line)
                         }
                     }
-                    .font(isCounting ? .system(size: size, weight: .black, design: .rounded).monospacedDigit() : .system(size: size, weight: .black, design: .rounded))
+                    .font(isCounting ? RetroType.sized(size, .black, font).monospacedDigit() : RetroType.sized(size, .black, font))
                     .lineLimit(1)
                     .fixedSize()
                     .modifier(reveal(0.1 + Double(i) * 0.08))
@@ -425,6 +437,9 @@ private struct RetroSheet: View {
         }
     }
 
+    /// L'écart entre deux grandes lignes : l'écriture à la main prend plus de place en hauteur.
+    private var tightness: CGFloat { return font == .hand ? 0.32 : 0.2 }
+
     /// Les chiffres ont tous la largeur du zéro : le nombre ne tremble pas en montant.
     private func tabular(_ text: String) -> String { return String(text.map { $0.isNumber ? Character("0") : $0 }) }
 
@@ -432,7 +447,7 @@ private struct RetroSheet: View {
     private var title: some View {
         if !page.title.isEmpty {
             Text(page.title)
-                .font(.system(size: RetroType.fitted(page.title, width: width * 0.96, maximum: 36 * min(scale, 1.7), byWord: true), weight: .black, design: .rounded))
+                .font(RetroType.sized(RetroType.fitted(page.title, width: width * 0.96, maximum: 36 * min(scale, 1.7), font: font, byWord: true), .black, font))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .modifier(reveal(0.08))
@@ -445,7 +460,7 @@ private struct RetroSheet: View {
         if !page.text.isEmpty {
             let options: AttributedString.MarkdownParsingOptions = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
             Text((try? AttributedString(markdown: page.text, options: options)) ?? AttributedString(page.text))
-                .font(.system(.title3, design: .rounded, weight: .medium))
+                .font(RetroType.styled(.title3, .medium, font))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, page.title.isEmpty ? 0 : Theme.Spacing.xs)
                 .modifier(reveal(0.4))
@@ -453,7 +468,7 @@ private struct RetroSheet: View {
         }
         if !page.unit.isEmpty {
             Text(page.unit)
-                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .font(RetroType.styled(.subheadline, .bold, font))
                 .opacity(0.85)
                 .padding(.top, Theme.Spacing.xs)
                 .modifier(reveal(0.5))
@@ -465,7 +480,7 @@ private struct RetroSheet: View {
         HStack(spacing: 0) {
             ForEach(Array(page.axis.enumerated()), id: \.offset) { (i: Int, label: String) in
                 Text(label)
-                    .font(.system(.footnote, design: .rounded, weight: i == page.peak ? .black : .bold))
+                    .font(RetroType.styled(.footnote, i == page.peak ? .black : .bold, font))
                     .opacity(i == page.peak ? 1 : 0.8)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -485,9 +500,9 @@ private struct RetroSheet: View {
             ForEach(page.rows) { (row: RetroRow) in
                 VStack(alignment: .leading, spacing: 0) {
                     Text(row.value)
-                        .font(.system(.title3, design: .rounded, weight: .black).monospacedDigit())
+                        .font(RetroType.styled(.title3, .black, font).monospacedDigit())
                     Text([row.title, row.detail].filter { !$0.isEmpty }.joined(separator: " "))
-                        .font(.system(.footnote, design: .rounded, weight: .bold))
+                        .font(RetroType.styled(.footnote, .bold, font))
                         .opacity(0.85)
                 }
                 .lineLimit(1)
@@ -523,17 +538,17 @@ private struct RetroSheet: View {
         return layout {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(row.title)
-                    .font(.system(.body, design: .rounded, weight: .heavy))
+                    .font(RetroType.styled(.body, .heavy, font))
                     .lineLimit(isLarge ? 3 : 1)
                 if !row.detail.isEmpty {
                     Text(row.detail)
-                        .font(.system(.footnote, design: .rounded, weight: .semibold))
+                        .font(RetroType.styled(.footnote, .semibold, font))
                         .opacity(0.85)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(row.value)
-                .font(.system(.body, design: .rounded, weight: .heavy).monospacedDigit())
+                .font(RetroType.styled(.body, .heavy, font).monospacedDigit())
         }
     }
 
@@ -549,7 +564,7 @@ private struct RetroSheet: View {
                         Text(choice.title)
                     }
                 }
-                .buttonStyle(RetroButtonStyle(ink: ink, paper: paper))
+                .buttonStyle(RetroButtonStyle(ink: ink, paper: paper, font: font))
                 .opacity(answer == nil || isRevealed ? 1 : 0.45)
                 .accessibilityLabel(isRevealed ? "\(choice.title), \(choice.isRight ? "bonne réponse" : "raté")" : choice.title)
                 .modifier(reveal(0.3 + Double(i) * 0.08))
@@ -579,19 +594,19 @@ private struct RetroSheet: View {
     }
 
     private var jarText: String {
-        return (["Ton bocal : \(jar.value) \(jar.caption)"] + jar.facts.map { "\($0.title) : \($0.value)" }).joined(separator: ". ")
+        return (["\(jar.value) \(jar.caption)"] + jar.facts.map { "\($0.title) : \($0.value)" }).joined(separator: ". ")
     }
 
     private var jarButtons: some View {
         HStack(spacing: Theme.Spacing.s) {
             if let poster {
                 let image: Image = Image(uiImage: poster)
-                ShareLink(item: image, preview: SharePreview("Mon bocal", image: image)) { Text("Garder mon bocal") }
-                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper))
+                ShareLink(item: image, preview: SharePreview("Mon récap", image: image)) { Text(jar.theme.keep) }
+                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper, font: font))
             } else {
                 // L'image se dessine : le bouton est déjà à sa place.
-                Button("Garder mon bocal") {}
-                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper))
+                Button(jar.theme.keep) {}
+                    .buttonStyle(RetroButtonStyle(ink: ink, paper: paper, font: font))
                     .disabled(true)
             }
             Button(action: replay) {
@@ -656,27 +671,39 @@ private struct RetroCounter: View, Animatable {
 
 // MARK: - Ailleurs
 
-/// L'entrée d'une rétro : la première page en petit.
+/// L'entrée d'une rétro : la première page en petit, avec ce qu'on remplit à la fin.
 struct RetroCover: View {
     let retro: Retro
     let action: () -> Void
 
+    @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
+
+    private var look: RetroLook { return retro.theme.cover }
+    private var font: RetroFont { return retro.theme.font }
+    /// « Ton mois de » tient sur une ligne, le nom du mois sur la suivante.
+    private var titleSize: CGFloat {
+        let largest: CGFloat = 30 * min(scale, 1.5)
+        return min(RetroType.fitted("Ton mois de", width: 180, maximum: largest, font: font), RetroType.fitted(retro.title, width: 180, maximum: largest, font: font, byWord: true))
+    }
+
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .top, spacing: Theme.Spacing.m) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Text(retro.title)
-                    .font(.system(.title, design: .rounded, weight: .black))
+                    .font(RetroType.sized(titleSize, .black, font))
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
                 Image(systemName: "play.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color(hex: RetroLook.opening.background))
-                    .frame(width: 52, height: 52)
-                    .background(Color(hex: RetroLook.opening.ink), in: Circle())
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Color(hex: look.background))
+                    .frame(width: 44, height: 44)
+                    .background(Color(hex: look.ink), in: Circle())
             }
+            .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
+            .padding(.trailing, 140)
             .padding(Theme.Spacing.m)
-            .padding(.bottom, Theme.Spacing.xxl)
-            .foregroundStyle(Color(hex: RetroLook.opening.ink))
+            .foregroundStyle(Color(hex: look.ink))
             .background { art }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
@@ -684,19 +711,87 @@ struct RetroCover: View {
         .accessibilityLabel("\(retro.title), voir en plein écran")
     }
 
-    /// Trois pièces dépassent du bord bas et regardent le titre.
-    private var art: some View {
-        Canvas { (context: inout GraphicsContext, size: CGSize) in
-            let scene: RetroScene = RetroPlan.cover(retro.activities, width: Double(size.width), height: Double(size.height))
-            RetroPaint.draw(RetroStage.settled(scene), look: .opening, jar: retro.jar, top: 0, with: RetroScreenBrush(context: context))
+    /// Le récipient déjà rempli, à droite.
+    private var art: some View { return RetroVesselArt(theme: retro.theme, activities: retro.activities, isCentered: false) }
+}
+
+/// Un mois dans la liste des récaps : son récipient et son nom.
+struct RetroMonthCard: View {
+    let theme: RetroTheme
+    /// « Ton mois de mars »
+    let title: String
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    var body: some View {
+        Button(action: action) {
+            Text(theme.name)
+                .font(RetroType.sized(RetroType.fitted(theme.name, width: 92, maximum: 19 * min(scale, 1.4), font: theme.font), .black, theme.font))
+                .foregroundStyle(Color(hex: theme.cover.ink))
+                .lineLimit(1)
+                .padding(.vertical, Theme.Spacing.s)
+                .frame(maxWidth: .infinity)
+                .padding(.top, RetroVesselArt.size.height * 0.8)
+                .background { RetroVesselArt(theme: theme, activities: [.work, .education, .shopping], isCentered: true) }
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .background(Color(hex: RetroLook.opening.background))
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), voir en plein écran")
+    }
+}
+
+/// Le décor d'un univers et son récipient déjà rempli. Sans étiquette : le total se découvre dans le récap.
+private struct RetroVesselArt: View {
+    static let size: CGSize = CGSize(width: 150, height: 164)
+    @MainActor private static var kept: [String: RetroStage] = [:]
+
+    let theme: RetroTheme
+    let activities: [ActivityType]
+    /// Au milieu en haut, ou à droite.
+    let isCentered: Bool
+
+    var body: some View {
+        let stage: RetroStage = RetroVesselArt.stage(theme, activities)
+        let empty: RetroJar = RetroJar(value: "", caption: "", facts: [], stacks: [], theme: theme)
+        Canvas { (context: inout GraphicsContext, room: CGSize) in
+            RetroScenery.draw(theme, theme.cover, width: Double(room.width), height: Double(room.height), time: 1, RetroScreenBrush(context: context, font: theme.font))
+            let zoom: CGFloat = isCentered ? min(0.78, room.width / RetroVesselArt.size.width) : 1
+            var side: GraphicsContext = context
+            side.translateBy(x: isCentered ? (room.width - RetroVesselArt.size.width * zoom) / 2 : room.width - RetroVesselArt.size.width,
+                             y: isCentered ? 2 : (room.height - RetroVesselArt.size.height) / 2)
+            side.scaleBy(x: zoom, y: zoom)
+            RetroPaint.draw(stage, look: theme.cover, jar: empty, top: 0, size: nil, with: RetroScreenBrush(context: side, font: theme.font))
+        }
+        .background(Color(hex: theme.cover.background))
         .accessibilityHidden(true)
+    }
+
+    /// Le tas ne se calcule qu'une fois.
+    @MainActor
+    private static func stage(_ theme: RetroTheme, _ activities: [ActivityType]) -> RetroStage {
+        let key: String = "\(theme) \(activities)"
+        if let known = kept[key] { return known }
+        let scene: RetroScene = RetroPlan.cover(activities, theme: theme, width: Double(size.width), height: Double(size.height))
+        let new: RetroStage = RetroStage.settled(scene, theme: theme)
+        kept[key] = new
+        return new
     }
 }
 
 /// Le brut d'une rétro, seulement avec la Paie active et les montants visibles.
 enum RetroMoney {
+    /// Le récap d'une période avec les réglages du moment. Nil sans assez de sessions confirmées.
+    @MainActor
+    static func retro(_ kind: RetroKind, _ interval: DateInterval, facts: AppFacts, settings: AppSettings, modules: ModuleStore) -> Retro? {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        return RetroRules.make(kind, interval: interval, facts: facts,
+                               gross: gross(facts, interval: interval, settings: settings, isPayActive: modules.isActive("pay"), now: now, calendar: calendar),
+                               now: now, calendar: calendar)
+    }
+
     static func gross(_ facts: AppFacts, interval: DateInterval, settings: AppSettings, isPayActive: Bool, now: Date, calendar: Calendar) -> String? {
         if !isPayActive || UserDefaults.standard.bool(forKey: PayPreferences.Key.hideAmounts) { return nil }
         guard let amount = facts.confirmed.grossEstimate(in: interval, now: now, calendar: calendar), amount > 0 else { return nil }
