@@ -35,7 +35,10 @@ final class SmartPicksTests: XCTestCase {
     private func pick(_ id: String, _ list: [SmartPick]) -> SmartPick? { return list.first(where: { $0.moduleID == id }) }
 
     func testNothingToSayWithoutData() {
-        XCTAssertEqual(picks(AppFacts(), at: at(18, 15)), [])
+        // Au premier jour, une seule porte d'entrée : la photo du planning. Et rien ailleurs.
+        XCTAssertEqual(picks(AppFacts(), at: at(18, 15)).map { $0.moduleID }, ["planning_ocr"])
+        for spot in SmartSpot.allCases where spot != .home { XCTAssertEqual(picks(AppFacts(), at: at(18, 15), spot: spot), []) }
+        XCTAssertNil(pick("planning_ocr", picks(facts(shifts: [planned(18, 18, 20)]), at: at(18, 15))))
     }
 
     func testLateOnlyWhileTheShiftRunsWithoutSession() {

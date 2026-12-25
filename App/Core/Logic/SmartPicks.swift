@@ -93,6 +93,7 @@ enum SmartPicks {
         all += moment.picks(exam: context.exam)
         if context.needsCourses, let classes = moment.classes { all.append(classes) }
         if spot == .home {
+            if let first = moment.firstPlanning { all.append(first) }
             all += ToolHabits.usual(context.habits, active: context.active, now: now, calendar: calendar)
         }
         if spot == .home || spot == .stats {
@@ -202,6 +203,12 @@ struct SmartMoment {
         guard weekday >= 4, usesPlanning, minutes(next) == 0, !isAway(next), facts.contract(on: next.start, calendar: calendar) != nil else { return nil }
         return SmartPick("planning_ocr", key: dayKey(next.start), title: "Scanne ta semaine", reason: "Rien de prévu dès \(weekdayDay(next.start))", score: 78,
                          tone: .work)
+    }
+
+    /// Tout est vide : une photo remplit le planning, et le reste suit.
+    var firstPlanning: SmartPick? {
+        guard facts.shifts.isEmpty, facts.sessions.isEmpty else { return nil }
+        return SmartPick("planning_ocr", key: "premier", title: "Lis ton planning", reason: "Une photo suffit", score: 60, tone: .work)
     }
 
     private var nextWeek: (minutes: Int, quota: Int, week: DateInterval)? {

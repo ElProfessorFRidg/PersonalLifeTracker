@@ -72,7 +72,7 @@ struct OutilsView: View {
                 OutilsSearchResults(query: query, facts: facts, board: board, items: searchItems(facts))
             } else {
                 if !isEditing { SmartStrip(spot: .home) }
-                favorites(board)
+                favorites(board, isNew: facts.sessions.isEmpty && facts.shifts.isEmpty)
                 recents(board)
                 sections(board)
                 allFeaturesLink
@@ -109,10 +109,10 @@ struct OutilsView: View {
     }
 
     @ViewBuilder
-    private func favorites(_ board: OutilsBoard) -> some View {
+    private func favorites(_ board: OutilsBoard, isNew: Bool) -> some View {
         let ids: [String] = PinnedTools.decode(pinnedRaw)
         let featuredID: String? = isEditing ? nil : OutilsValues.featured(pinned: ids, values: board.values, isRunning: board.running != nil,
-                                                                         nextClass: board.nextClass, now: Date())
+                                                                         nextClass: board.nextClass, isNew: isNew, now: Date())
         let pinned: [ModuleDefinition] = ids.compactMap { (id: String) -> ModuleDefinition? in board.tools.first(where: { $0.id == id }) }
             .filter { $0.id != featuredID }
         if let module = board.tools.first(where: { $0.id == featuredID }), let value = board.values[module.id] {

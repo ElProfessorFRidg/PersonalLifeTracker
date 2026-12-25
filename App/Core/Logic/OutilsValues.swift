@@ -190,8 +190,10 @@ enum OutilsValues {
     }
 
     /// La fonction à mettre en grand. Pendant une session : sa fin. Sinon, parmi les favoris : le cours qui approche,
-    /// les heures du contrat, la paie, puis le premier favori qui a une valeur. Nil si aucun favori n'a rien à dire.
-    static func featured(pinned: [String], values: [String: OutilsValue], isRunning: Bool, nextClass: Date?, now: Date) -> String? {
+    /// les heures du contrat, la paie, puis le premier favori qui a une valeur. Nil si aucun favori n'a rien à dire,
+    /// ou si tout est vide (`isNew`) : une date de vacances en grand ne parle pas de toi.
+    static func featured(pinned: [String], values: [String: OutilsValue], isRunning: Bool, nextClass: Date?, isNew: Bool = false, now: Date) -> String? {
+        if isNew { return nil }
         if isRunning, values["end_of_day_countdown"] != nil { return "end_of_day_countdown" }
         let known: [String] = pinned.filter { values[$0] != nil }
         if let start = nextClass, known.contains("school_timetable"), start > now, start.timeIntervalSince(now) <= soonHours * 3600 {

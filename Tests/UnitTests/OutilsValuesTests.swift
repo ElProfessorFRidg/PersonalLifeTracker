@@ -161,6 +161,8 @@ final class OutilsValuesTests: XCTestCase {
         XCTAssertEqual(OutilsValues.featured(pinned: ["leave", "pay"], values: all, isRunning: false, nextClass: nil, now: now), "pay")
         XCTAssertEqual(OutilsValues.featured(pinned: ["leave"], values: all, isRunning: false, nextClass: nil, now: now), "leave")
         XCTAssertNil(OutilsValues.featured(pinned: ["glossary"], values: all, isRunning: false, nextClass: nil, now: now))
+        // Premier jour, tout est vide : rien en grand.
+        XCTAssertNil(OutilsValues.featured(pinned: pinned, values: all, isRunning: false, nextClass: nil, isNew: true, now: now))
         // Une session sans fin connue n'a pas de valeur : on garde le choix normal.
         XCTAssertEqual(OutilsValues.featured(pinned: pinned, values: all, isRunning: true, nextClass: nil, now: now), "contract_hours")
         var running: [String: OutilsValue] = all

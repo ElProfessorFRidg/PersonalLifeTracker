@@ -12,6 +12,9 @@
 - Siri : « Ouvre mes frais dans Life Tracker », avec le nom de chaque fonction.
 - La recherche d'Outils agit : « samedi 14h 18h » prépare le créneau, « frais 12 » ou « repas 8,50 » remplit le frais, « sombre » change le thème, « démarrer » lance la session.
 - Retoucher l'onglet Outils ouvre la recherche.
+- Premier jour : Outils propose de lire ton planning, au lieu d'une date de vacances en grand.
+- La neige et les confettis tombent derrière les cartes et les boutons, jamais devant.
+- Plus de trou en haut d'Outils ou des Stats quand rien n'est à proposer.
 - Les durées rondes s'écrivent « 4 h » partout, au lieu de « 4 h 00 ».
 - « Quoi de neuf » : annoncé une fois sur l'Accueil, puis dans Réglages. Chaque ligne joue le geste ou ouvre la fonction.
 - Fini le taf, rien derrière : « Dis que tu rentres », le message est prêt.

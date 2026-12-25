@@ -172,11 +172,24 @@ struct PLTHeroIcon: View {
     }
 }
 
+private struct PLTBackdropKey: EnvironmentKey {
+    static let defaultValue: AnyView? = nil
+}
+
+extension EnvironmentValues {
+    /// Décor animé entre le fond et le contenu d'un onglet : il ne passe jamais devant un texte ou un bouton.
+    var pltBackdrop: AnyView? {
+        get { return self[PLTBackdropKey.self] }
+        set { self[PLTBackdropKey.self] = newValue }
+    }
+}
+
 /// Écran avec tête : l'ambiance de l'activité fond vers le noir, contenu en cartes, barre d'action en bas.
 /// `isRoot` pour un onglet (pas de barre de navigation, le bandeau porte le titre) ; sinon la barre prend la couleur de l'ambiance.
 struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.pltBackdrop) private var backdrop
     private let title: String
     private let isRoot: Bool
     private let tone: PLTTone
@@ -220,6 +233,7 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if hasBar && !inlineBar { PLTActionBar { bar } }
         }
+        .background { if isRoot, let backdrop = backdrop { backdrop } }
         .background {
             // Le haut de l'écran dit l'état : vert au taf, rose en cours, bleu aux courses, neutre sinon.
             LinearGradient(stops: [Gradient.Stop(color: base, location: 0), Gradient.Stop(color: palette.background, location: 0.5)],

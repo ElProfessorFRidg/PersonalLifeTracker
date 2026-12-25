@@ -46,8 +46,12 @@ struct SmartStrip: View {
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
-            TimelineView(.periodic(from: Date(), by: 60)) { timeline in
-                strip(facts: facts, now: max(timeline.date, Date()))
+            // Un minuteur vide prend quand même sa place dans la page : rien à proposer, rien du tout.
+            let isEmpty: Bool = picks(facts, now: Date()).isEmpty && offer(facts, now: Date()) == nil
+            if !isEmpty {
+                TimelineView(.periodic(from: Date(), by: 60)) { timeline in
+                    strip(facts: facts, now: max(timeline.date, Date()))
+                }
             }
         }
     }
