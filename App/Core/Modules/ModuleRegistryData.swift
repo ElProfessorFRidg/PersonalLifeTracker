@@ -33,7 +33,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "simulator", title: "Simulateur et semaine en direct", summary: "Ajoute des créneaux imaginaires et vois ce que ça change.", step: 10, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "pay_date", title: "Date de paie attendue", summary: "Te dit quand ta paie devrait arriver.", step: 10, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "tax_threshold", title: "Seuil fiscal", summary: "Suit tes salaires de l'année face au seuil étudiant.", step: 11, defaultOn: false, requires: ["pay"], isAvailable: true),
-        ModuleDefinition(id: "exam_mode", title: "Mode examens", summary: "Un mode spécial pour les semaines d'examens.", step: 9, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "exam_mode", title: "Mode examens", summary: "Bac, brevet ou CAP aux dates officielles, jour par jour.", step: 9, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "breaks", title: "Pauses", summary: "Suit tes pauses pendant les sessions.", step: 9, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "short_night", title: "Alerte nuit courte", summary: "Te prévient quand la nuit risque d'être courte.", step: 9, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "study_slots", title: "Créneaux libres de révision", summary: "Trouve les créneaux libres pour réviser.", step: 9, defaultOn: false, requires: [], isAvailable: true),

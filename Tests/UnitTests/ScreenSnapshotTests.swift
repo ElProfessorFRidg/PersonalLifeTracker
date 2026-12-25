@@ -357,6 +357,18 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test39Examens() {
+        let store: ExamModeStore = ExamModeStore()
+        let old: ExamPeriod? = store.period()
+        defer { store.save(old) }
+        store.save(OfficialExams.all.first(where: { $0.id == "techno" }).flatMap { OfficialExams.period($0.series[0], calendar: Calendar.current) })
+        let page: [ShotResult] = shoot("39-examens", height: 1300, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ExamModeView())
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test36Bocal() {
         let sheet: [ShotResult] = shoot("36-bocal", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

@@ -132,6 +132,8 @@ private struct NewsDemo: View {
         case .sand: sand(&inside, phone: phone, time: time)
         case .carry: carry(&inside, phone: phone, time: time)
         case .plant: plant(&inside, phone: phone, time: time)
+        case .cards: cards(&inside, phone: phone, time: time)
+        case .path: path(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -290,6 +292,38 @@ private struct NewsDemo: View {
         layer.translateBy(x: phone.minX + 3, y: phone.minY + 7)
         for part in PlantArt.parts(.sunflower, seed: 3, growth: min(1, time / 0.75)) { PlantCanvas.draw(part, in: layer, origin: place.origin, unit: place.unit) }
         PlantCanvas.pot(in: layer, size: size, species: .sunflower)
+    }
+
+    /// La carte du dessus part à droite, puis la suivante à gauche.
+    private func cards(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let first: CGFloat = ease(time, 0.15, 0.4)
+        let second: CGFloat = ease(time, 0.55, 0.8)
+        func card(_ move: CGFloat, _ depth: CGFloat, _ color: Color) {
+            var layer: GraphicsContext = context
+            layer.translateBy(x: phone.midX + move * 46, y: phone.maxY - 14)
+            layer.rotate(by: .degrees(Double(move) * 16))
+            let side: CGFloat = 1 - depth * 0.1
+            bar(&layer, CGRect(x: -13 * side, y: -40 + depth * 5, width: 26 * side, height: 32 * side), color, radius: 5)
+        }
+        card(0, 2 - first - second, palette.fill)
+        card(-second, 1 - first, second > 0 ? palette.danger : palette.accentSoft)
+        card(first, 0, first > 0 ? palette.work : palette.textSecondary)
+        let x: CGFloat = first < 1 ? first * 14 : -second * 14
+        finger(&context, CGPoint(x: phone.midX + x, y: phone.midY + 8), alpha: ease(time, 0.05, 0.15) * (1 - ease(time, 0.82, 0.92)))
+    }
+
+    /// Les jours se posent un à un, jusqu'à l'épreuve.
+    private func path(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let count: Int = 5 * 8
+        let step: CGFloat = 7
+        for index in 0..<count {
+            let turn: Double = Double(index) / Double(count) * 0.6
+            let grown: CGFloat = ease(time, turn, turn + 0.12) * 5
+            if grown <= 0 { continue }
+            let center: CGPoint = CGPoint(x: phone.midX + CGFloat(index / 8 - 2) * step, y: phone.midY + (CGFloat(index % 8) - 3.5) * step)
+            let color: Color = index >= count - 3 ? palette.study : (index % 8 == 5 ? palette.work : palette.fill)
+            bar(&context, CGRect(x: center.x - grown / 2, y: center.y - grown / 2, width: grown, height: grown), color, radius: 1.5)
+        }
     }
 
     /// Le sable coule, puis le sablier se retourne.

@@ -3,7 +3,7 @@ import Foundation
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
     /// Petit dessin animé d'un geste ou d'une nouveauté.
-    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant }
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path }
 
     let id: String
     let title: String
@@ -38,7 +38,8 @@ enum News {
             NewsItem(id: "simulator", title: "Simulateur : touche un horaire, sa paie s'ajoute à ta semaine", symbol: "slider.horizontal.3", moduleID: "simulator"),
             NewsItem(id: "carcost", title: "Coût du trajet : la puissance de ta voiture suffit", symbol: "fuelpump.fill", moduleID: "travel_cost"),
             NewsItem(id: "jarwidget", title: "Ton bocal d'épargne sur l'écran d'accueil", symbol: "square.grid.2x2.fill", moduleID: "live_activity_widgets"),
-            NewsItem(id: "deck", title: "Avant de signer : trie les points de ton contrat, une carte à la fois", symbol: "rectangle.on.rectangle.angled", moduleID: "contract_check"),
+            NewsItem(id: "exams", title: "Bac, brevet, CAP : touche ton examen, les dates officielles se posent et chaque jour restant se voit", demo: .path, moduleID: "exam_mode"),
+            NewsItem(id: "deck", title: "Avant de signer : trie les points de ton contrat, une carte à la fois", demo: .cards, moduleID: "contract_check"),
             NewsItem(id: "poster", title: "Envoie ta semaine en affiche : gare, frigo ou grille", demo: .poster),
             NewsItem(id: "ticket", title: "Taf fini ? Ton ticket s'imprime : heures, net, semaine et prochain créneau", demo: .ticket),
             NewsItem(id: "dial", title: "Accueil : garde le doigt sur l'anneau et tourne, ta journée se lit heure par heure", demo: .dial),

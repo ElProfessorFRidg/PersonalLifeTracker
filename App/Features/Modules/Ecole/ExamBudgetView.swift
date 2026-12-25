@@ -5,6 +5,9 @@ struct ExamBudgetView: View {
     @Environment(ModuleStore.self) private var modules
 
     @State private var settings: ExamBudgetSettings = EcoleSnapshotLoader.budgetSettings()
+    /// Change après un choix : la période est relue.
+    @State private var picks: Int = 0
+    @State private var showsOther: Bool = false
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -36,7 +39,7 @@ struct ExamBudgetView: View {
             if isNear {
                 gauge(budget: budget, work: work, left: ExamBudgetRules.left(budget: budget, workMinutes: work, room: room))
             } else {
-                ToolHeadline("Pas d'épreuves dans les 30 jours")
+                farHeadline(snapshot.examPeriod, now: now, calendar: calendar)
             }
         } content: {
             if isNear {
@@ -54,14 +57,34 @@ struct ExamBudgetView: View {
                 }
                 revision(done: revisionDone)
                 breakdown(budget)
-            } else {
-                NavigationLink {
-                    ExamModeView()
-                } label: {
-                    Text("Régler ma période")
-                }
-                .buttonStyle(.pltPrimary)
+            } else if let period = snapshot.examPeriod, let next = period.next(after: now) {
+                let path: [ExamPathDay] = ExamPath.days(period, facts: facts, isBreak: {
+                    SchoolCalendarRules.isSchoolBreak($0, in: snapshot.breaks, zone: snapshot.zone, calendar: calendar)
+                }, now: now, calendar: calendar)
+                if !path.isEmpty { PLTCard { ExamPathView(days: path) }.id(next) }
+                NavigationLink { ExamModeView() } label: { Text("Mes épreuves") }
+                    .buttonStyle(.pltPrimary)
             }
+        }
+        .sheet(isPresented: $showsOther) {
+            ExamPeriodSheet(initial: nil) { (saved: ExamPeriod?) in ExamModeStore().save(saved) }
+        }
+        .sensoryFeedback(.success, trigger: picks)
+    }
+
+    /// Encore loin : combien de jours. Rien de posé, ou tout est passé : le choix en un toucher.
+    @ViewBuilder
+    private func farHeadline(_ period: ExamPeriod?, now: Date, calendar: Calendar) -> some View {
+        if let period = period, let next = period.next(after: now) {
+            let days: Int = max(0, SchoolCalendarRules.daysBetween(now, next, calendar: calendar))
+            PLTHeroCaption(period.title.isEmpty ? "Épreuves" : period.title)
+            PLTHeroFigure("\(days)", suffix: days > 1 ? "jours" : "jour")
+        } else {
+            ToolHeadline(OfficialExams.upcoming(now: now, calendar: calendar).isEmpty ? "Pas d'épreuves dans les 30 jours" : "Tu passes quoi ?")
+            OfficialExamPicker(now: now, onPick: { (chosen: ExamPeriod) in
+                ExamModeStore().save(chosen)
+                withAnimation(.smooth) { picks += 1 }
+            }, onOther: { showsOther = true })
         }
     }
 

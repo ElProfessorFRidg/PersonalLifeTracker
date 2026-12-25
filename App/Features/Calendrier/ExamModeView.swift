@@ -9,16 +9,22 @@ struct ExamModeView: View {
     @State private var loaded: Bool = false
     @State private var showEdit: Bool = false
     @State private var skippedDay: String? = nil
+    @State private var picks: Int = 0
 
     private var calendar: Calendar { return Calendar.current }
 
     var body: some View {
-        let now: Date = Date()
-        return PLTHeroScreen(title: "Mode examens", tone: isRunning(now) ? .study : .neutral) {
-            hero(now: now)
-        } content: {
-            content(now: now)
+        FactsReader { (facts: AppFacts) in
+            let now: Date = Date()
+            PLTHeroScreen(title: "Mode examens", tone: isRunning(now) ? .study : .neutral) {
+                hero(now: now)
+            } content: {
+                let days: [ExamPathDay] = path(facts: facts, now: now)
+                if !days.isEmpty { PLTCard { ExamPathView(days: days) }.id(picks) }
+                content(now: now)
+            }
         }
+        .sensoryFeedback(.success, trigger: picks)
         .onAppear {
             if !loaded {
                 loaded = true
@@ -34,6 +40,20 @@ struct ExamModeView: View {
         }
     }
 
+    private func path(facts: AppFacts, now: Date) -> [ExamPathDay] {
+        guard let period = period else { return [] }
+        let school: EcoleSnapshot = EcoleSnapshotLoader.load()
+        return ExamPath.days(period, facts: facts, isBreak: {
+            SchoolCalendarRules.isSchoolBreak($0, in: school.breaks, zone: school.zone, calendar: calendar)
+        }, now: now, calendar: calendar)
+    }
+
+    private func choose(_ chosen: ExamPeriod) {
+        withAnimation(.smooth) { period = chosen }
+        picks += 1
+        ExamModeStore().save(chosen)
+    }
+
     private func isRunning(_ now: Date) -> Bool {
         guard let period = period else { return false }
         if case .active = ExamModeRules.phase(of: period, now: now, calendar: calendar) { return true }
@@ -44,6 +64,12 @@ struct ExamModeView: View {
     private func content(now: Date) -> some View {
         if let period = period {
             examsSection(period, now: now)
+            if OfficialExams.isOfficial(period), let url = URL(string: OfficialExams.sourceURL) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ArgentNote("À vérifier sur ta convocation")
+                    Link("Source : \(OfficialExams.sourceName)", destination: url).buttonStyle(.pltText)
+                }
+            }
             skipBlock(period, now: now)
         }
         quietMention
@@ -54,10 +80,8 @@ struct ExamModeView: View {
         if let period = period {
             periodHero(period, now: now)
         } else {
-            PLTEmptyState(symbol: "graduationcap",
-                          title: "Pas de période d'examens",
-                          actionTitle: "Définir ma période",
-                          action: { showEdit = true })
+            ToolHeadline(OfficialExams.upcoming(now: now, calendar: calendar).isEmpty ? "Pas de période d'examens" : "Tu passes quoi ?")
+            OfficialExamPicker(now: now, onPick: choose, onOther: { showEdit = true })
         }
     }
 
@@ -95,13 +119,21 @@ struct ExamModeView: View {
                 PLTListGroup {
                     ForEach(Array(sorted.enumerated()), id: \.element.id) { (index: Int, exam: ExamEntry) in
                         PLTRow(title: exam.title.isEmpty ? "Épreuve" : exam.title,
-                               subtitle: ExamModeRules.examText(exam, now: now, calendar: calendar),
+                               subtitle: paperDay(exam, now: now),
                                value: Formatting.clock(exam.start, calendar: calendar),
                                showsSeparator: index < sorted.count - 1)
                     }
                 }
             }
         }
+    }
+
+    /// « Lundi 14 juin, dans 171 jours ». Le nom est déjà au-dessus.
+    private func paperDay(_ exam: ExamEntry, now: Date) -> String {
+        let day: String = DonneesText.capitalized(DonneesText.dayTitle(exam.start, calendar: calendar))
+        let days: Int = ExamModeRules.daysUntil(exam, now: now, calendar: calendar)
+        if days < 0 { return "\(day), passée" }
+        return "\(day), \(days == 0 ? "aujourd'hui" : days == 1 ? "demain" : "dans \(days) jours")"
     }
 
     @ViewBuilder
