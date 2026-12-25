@@ -9,6 +9,8 @@ struct PLTCoinJar: View {
     let targetCents: Int
     /// Gravé sur chaque pièce.
     var symbol: String = "€"
+    /// Le montant monte tout seul : une pièce ne tombe que quand il y en a une de plus.
+    var isLive: Bool = false
 
     /// Pièces en train de tomber, et depuis quand.
     @State private var falling: Int = 0
@@ -53,8 +55,9 @@ struct PLTCoinJar: View {
     }
 
     private func pour(from old: Int) {
-        if isStill { return }
-        falling = min(14, max(1, count - CoinJar.count(savedCents: old, targetCents: targetCents)))
+        let more: Int = count - CoinJar.count(savedCents: old, targetCents: targetCents)
+        if isStill || (isLive && more < 1) { return }
+        falling = min(14, max(1, more))
         fallStart = Date()
         isMoving = true
         move += 1

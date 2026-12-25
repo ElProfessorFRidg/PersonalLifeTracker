@@ -249,6 +249,9 @@ private struct ArgentLiveBody: View {
                 }
                 .pickerStyle(.segmented)
             }, content: {
+                TimelineView(.periodic(from: session.start, by: 5)) { timeline in
+                    jar(now: timeline.date, start: session.start)
+                }
                 ArgentNote("Estimation avant impôt.")
             })
         } else {
@@ -256,6 +259,28 @@ private struct ArgentLiveBody: View {
                 CTEmpty(symbol: "timer", title: "Aucune session de taf en cours")
             }
         }
+    }
+
+    /// Le bocal est plein à la fin du créneau prévu. Sans créneau : une pièce par euro.
+    private func jar(now: Date, start: Date) -> some View {
+        let end: Date? = ctx.job.shifts.first(where: { $0.activity == .work && $0.start < now && $0.end > now && $0.end > start })?.end
+        let full: Int? = end.flatMap { cents(at: $0) }
+        let earned: Int = cents(at: now) ?? 0
+        return VStack(spacing: Theme.Spacing.m) {
+            PLTCoinJar(savedCents: earned, targetCents: full ?? max(CoinJar.capacity * 100, earned + 100), symbol: settings.currency.symbol, isLive: true)
+                .frame(width: 190)
+            if let end = end, let full = full {
+                Text("Plein à \(Formatting.clock(end, calendar: ctx.calendar)) : \(ArgentMoney(settings: settings, hidden: hidden && !revealed).about(full))")
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Theme.Spacing.m)
+    }
+
+    private func cents(at date: Date) -> Int? {
+        let gain: ArgentEstimate? = ArgentLive.gain(job: ctx.job, config: ctx.config, base: ctx.base, now: date, calendar: ctx.calendar)
+        return showsGross ? gain?.grossCents : gain?.netCents
     }
 
     private func counter(now: Date, start: Date) -> some View {
