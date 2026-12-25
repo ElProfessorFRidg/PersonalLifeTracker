@@ -677,13 +677,15 @@ struct RetroCover: View {
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
+    /// Place du titre à gauche du récipient, mesurée : sur un petit écran, un mot ne se coupe pas.
+    @State private var room: CGFloat = 180
 
     private var look: RetroLook { return retro.theme.cover }
     private var font: RetroFont { return retro.theme.font }
     /// « Ton mois de » tient sur une ligne, le nom du mois sur la suivante.
     private var titleSize: CGFloat {
         let largest: CGFloat = 30 * min(scale, 1.5)
-        return min(RetroType.fitted("Ton mois de", width: 180, maximum: largest, font: font), RetroType.fitted(retro.title, width: 180, maximum: largest, font: font, byWord: true))
+        return min(RetroType.fitted("Ton mois de", width: 180, maximum: largest, font: font), RetroType.fitted(retro.title, width: min(180, max(60, room - 4)), maximum: largest, font: font, byWord: true))
     }
 
     var body: some View {
@@ -701,6 +703,13 @@ struct RetroCover: View {
                     .background(Color(hex: look.ink), in: Circle())
             }
             .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { room = proxy.size.width }
+                        .onChange(of: proxy.size.width) { (_: CGFloat, width: CGFloat) in room = width }
+                }
+            }
             .padding(.trailing, 140)
             .padding(Theme.Spacing.m)
             .foregroundStyle(Color(hex: look.ink))

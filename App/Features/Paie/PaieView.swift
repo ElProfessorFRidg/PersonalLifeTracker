@@ -672,7 +672,7 @@ private struct PaieTicketLien: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            PLTTicketLine(label: label, value: value, warning: warning)
+            PLTTicketLine(label: label, value: value.count <= 10 ? DonneesText.glued(value) : value, warning: warning)
             Image(systemName: "pencil")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.textSecondary)

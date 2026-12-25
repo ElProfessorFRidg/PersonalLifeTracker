@@ -215,7 +215,14 @@ private struct EmployerBlock: View {
 
     private var employerSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: isLead ? "Ton employeur" : employer.name, actionTitle: "Modifier", action: { showEditEmployer = true })
+            if isLead {
+                PLTSectionHeader(title: "Ton employeur")
+                PLTListGroup {
+                    PLTRow(symbol: "building.2", tone: .neutral, title: employer.name, showsChevron: true, showsSeparator: false, action: { showEditEmployer = true })
+                }
+            } else {
+                PLTSectionHeader(title: employer.name, actionTitle: "Modifier", action: { showEditEmployer = true })
+            }
             if let c = current {
                 if isLead {
                     if let trial = trialText(c, now: Date()) { CTNote(text: trial) }

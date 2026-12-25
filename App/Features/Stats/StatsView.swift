@@ -24,6 +24,7 @@ enum StatsSection: String, CaseIterable, Identifiable {
 /// Onglet Statistiques : la semaine en cadran, le mois en net cumulé, et la paie. Les calculs sont dans StatsAggregator,
 /// StatsWeekPlan et PayCalculator.
 struct StatsView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
@@ -378,7 +379,9 @@ struct StatsView: View {
         if section == .week {
             Button { openMonth(d.month) } label: {
                 PLTCard {
-                    HStack(spacing: Theme.Spacing.s) {
+                    let layout: AnyLayout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.s)) : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
+                    layout {
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             Text(PaieFormat.monthTitle(monthDate(d.month), calendar: calendar))
                                 .font(.system(.headline, design: .rounded))
@@ -386,7 +389,7 @@ struct StatsView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(palette.textSecondary)
                         }
-                        Spacer(minLength: Theme.Spacing.s)
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: Theme.Spacing.s) }
                         GrandChiffre(money.about(mois.netCents), size: 30)
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))

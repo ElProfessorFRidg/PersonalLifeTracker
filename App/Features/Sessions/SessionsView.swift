@@ -391,6 +391,7 @@ private struct SessionConfirmCard: View {
 /// Une ligne de l'historique : lieu, horaires, type, "À confirmer" et durée.
 private struct SessionRowView: View {
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     let session: WorkSession
     let base: CalculationBase
     let now: Date
@@ -399,7 +400,11 @@ private struct SessionRowView: View {
     var body: some View {
         let needs = SessionRules.needsConfirmation(session.listItem)
         let duration = SessionDisplay.durationText(session, base: base, now: now)
-        return HStack(spacing: Theme.Spacing.m) {
+        let total = Text(DonneesText.glued(session.isOngoing ? Formatting.duration(minutes: max(0, Int(now.timeIntervalSince(session.startDate)) / 60)) : duration))
+            .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
+            .fixedSize()
+            .foregroundStyle(palette.textPrimary)
+        return HStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
             Image(systemName: session.activity.symbolName)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(session.activity.tone.color(palette))
@@ -415,17 +420,17 @@ private struct SessionRowView: View {
                     .foregroundStyle(palette.textSecondary)
                 if session.isOngoing {
                     PLTChip("En cours", kind: session.activity.chipKind)
+                        .fixedSize()
                         .padding(.top, Theme.Spacing.xxs)
                 } else if needs {
                     PLTChip("À confirmer", kind: .doubt)
+                        .fixedSize()
                         .padding(.top, Theme.Spacing.xxs)
                 }
+                if typeSize.isAccessibilitySize { total }
             }
-            Spacer(minLength: Theme.Spacing.s)
-            Text(DonneesText.glued(session.isOngoing ? Formatting.duration(minutes: max(0, Int(now.timeIntervalSince(session.startDate)) / 60)) : duration))
-                .font(.system(.body, design: .rounded).weight(.semibold).monospacedDigit())
-                .fixedSize()
-                .foregroundStyle(palette.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !typeSize.isAccessibilitySize { total }
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.textTertiary)

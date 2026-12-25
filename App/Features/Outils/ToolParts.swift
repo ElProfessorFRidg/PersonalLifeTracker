@@ -200,6 +200,7 @@ struct ToolSearchField: View {
             }
         }
         .padding(.leading, Theme.Spacing.m)
+        .padding(.trailing, query.isEmpty ? Theme.Spacing.m : 0)
         .frame(minHeight: 52)
         .background(palette.surfaceRaised, in: Capsule())
         .overlay { Capsule().strokeBorder(palette.edge, lineWidth: 1).allowsHitTesting(false) }

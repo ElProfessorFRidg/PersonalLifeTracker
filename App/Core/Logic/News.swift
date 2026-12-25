@@ -24,7 +24,7 @@ enum News {
         NewsItem(id: "row", title: "Glisse une ligne pour la valider ou la supprimer", demo: .row),
         NewsItem(id: "shake", title: "Secoue pour annuler", demo: .shake),
         NewsItem(id: "tab", title: "Retouche l'onglet Outils pour chercher", demo: .tab),
-        NewsItem(id: "type", title: "Tape « samedi 14h 18h » ou « frais 12 » : c'est noté", demo: .type),
+        NewsItem(id: "type", title: "Tape « samedi 14h 18h » ou « frais 12 » : c'est prêt", demo: .type),
         NewsItem(id: "recaps", title: "Un récap différent chaque mois", symbol: "gift.fill", moduleID: "recaps"),
         NewsItem(id: "ask", title: "Demande-moi connaît tes questions du moment", symbol: "text.bubble.fill", moduleID: "ask_assistant"),
         NewsItem(id: "widget", title: "Widget « Pour toi » et Siri", symbol: "square.grid.2x2.fill", moduleID: "live_activity_widgets")

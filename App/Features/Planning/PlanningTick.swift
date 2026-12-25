@@ -49,8 +49,8 @@ struct PlanningSeenText: View {
     var body: some View {
         Label {
             Text(text)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .minimumScaleFactor(0.8)
         } icon: {
             Image(systemName: "location.fill").imageScale(.small).accessibilityHidden(true)
         }

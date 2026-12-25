@@ -5,6 +5,7 @@ import SwiftUI
 struct PLTRow: View {
     @Environment(\.palette) private var palette
     @Environment(\.pltDensity) private var density
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     let symbol: String?
     /// Aperçu d'icône d'app (nom d'image) à la place du pictogramme.
@@ -70,6 +71,18 @@ struct PLTRow: View {
             .accessibilityHidden(true)
     }
 
+    @ViewBuilder
+    private var valueText: some View {
+        if let value = value {
+            // « 15 h 57 » ou « 12,00 € » ne se coupe pas en deux lignes.
+            Text(value.count <= 10 ? DonneesText.glued(value) : value)
+                .font(.body.weight(.semibold).monospacedDigit())
+                .contentTransition(.numericText())
+                .pltAnimation(value: value)
+                .foregroundStyle(isValuePlaceholder ? palette.textSecondary : palette.textPrimary)
+        }
+    }
+
     private var rowContent: some View {
         let vertical: CGFloat = density == .compact ? Theme.Spacing.xs : Theme.Spacing.s
         return HStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
@@ -89,15 +102,11 @@ struct PLTRow: View {
                         .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
                 }
+                // En très grand texte, côte à côte, les deux se couperaient au milieu des mots.
+                if typeSize.isAccessibilitySize { valueText }
             }
             Spacer(minLength: Theme.Spacing.s)
-            if let value = value {
-                Text(value)
-                    .font(.body.weight(.semibold).monospacedDigit())
-                    .contentTransition(.numericText())
-                    .pltAnimation(value: value)
-                    .foregroundStyle(isValuePlaceholder ? palette.textSecondary : palette.textPrimary)
-            }
+            if !typeSize.isAccessibilitySize { valueText }
             if showsChevron {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))

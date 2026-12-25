@@ -101,7 +101,7 @@ struct PlanningNextCard: View {
 struct PlanningRowView: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var dayWidth: CGFloat = 60
+    @ScaledMetric(relativeTo: .subheadline) private var dayWidth: CGFloat = 54
 
     let row: PlanningRow
     let data: PlanningHorizonData
@@ -152,7 +152,7 @@ struct PlanningRowView: View {
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.8)
             texts
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                .frame(maxWidth: .infinity, alignment: .leading)
             if let trailing = trailing {
                 VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: Theme.Spacing.xxs) {
                     Text(trailing)
@@ -235,7 +235,7 @@ struct PlanningRowView: View {
             .font(.system(.body, design: .rounded).weight(.bold).monospacedDigit())
             .foregroundStyle(isStruck ? palette.textSecondary : palette.textPrimary)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.65)
     }
 
     @ViewBuilder

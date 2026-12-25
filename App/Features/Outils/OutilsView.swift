@@ -66,7 +66,7 @@ struct OutilsView: View {
     private func screen(_ facts: AppFacts, board: OutilsBoard) -> some View {
         PLTHeroScreen(title: "Outils", isRoot: true, tone: board.running?.tone ?? .neutral) {
             titleLine
-            ToolSearchField(placeholder: "Chercher un outil, une session, un lieu", query: $query, call: searchCall)
+            ToolSearchField(placeholder: typeSize.isAccessibilitySize ? "Chercher" : "Chercher un outil, une session, un lieu", query: $query, call: searchCall)
         } content: {
             if isSearching {
                 OutilsSearchResults(query: query, facts: facts, board: board, items: searchItems(facts))
