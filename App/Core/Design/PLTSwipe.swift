@@ -115,24 +115,7 @@ final class BackPan: UIPanGestureRecognizer {
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool {
         // Le recul d'iOS depuis le bord s'arrête souvent en route : le nôtre fait la même chose et va au bout.
         let holds: Bool = !(other is UIScreenEdgePanGestureRecognizer) && (other is UIPanGestureRecognizer || other is UILongPressGestureRecognizer)
-        SwipeTrace.add("bloqué par \(type(of: other)) ? \(holds)")
         return holds
-    }
-}
-
-/// À retirer : ce que voient les gestes, pour le robot.
-enum SwipeTrace {
-    static let path: String? = UserDefaults.standard.string(forKey: "plt.swipe.trace")
-
-    static func add(_ text: String) {
-        guard let path = path, let data = (text + "\n").data(using: .utf8) else { return }
-        if let file = FileHandle(forWritingAtPath: path) {
-            file.seekToEndOfFile()
-            file.write(data)
-            file.closeFile()
-        } else {
-            try? data.write(to: URL(fileURLWithPath: path))
-        }
     }
 }
 
@@ -193,14 +176,12 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     /// Au lever du doigt : recule si iOS ne l'a pas déjà fait.
     @objc private func left(_ pan: UIPanGestureRecognizer) {
         guard let nav = nav else { return }
-        SwipeTrace.add("recul \(pan.state.rawValue) x \(Int(pan.translation(in: nav.view).x)) v \(Int(pan.velocity(in: nav.view).x)) transition \(nav.transitionCoordinator != nil)")
         if pan.state == .began { release(pan, in: nav.view) }
         guard pan.state == .ended, let screen = leaving, pan.velocity(in: nav.view).x > 0 else { return }
         leaving = nil
         // Un geste très court se termine avant que l'animation d'iOS ait commencé : elle est alors annulée.
         if let running = nav.transitionCoordinator {
             running.animate(alongsideTransition: nil) { [weak self] (done: UIViewControllerTransitionCoordinatorContext) in
-                SwipeTrace.add("fin, annulée \(done.isCancelled)")
                 if done.isCancelled { DispatchQueue.main.async { self?.pop(screen) } }
             }
         } else {
@@ -214,7 +195,6 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         while let current = view {
             for other in current.gestureRecognizers ?? [] where other !== pan && other !== areaPan && other.isEnabled
                 && !(other is UIPanGestureRecognizer) && !(other is UILongPressGestureRecognizer) {
-                SwipeTrace.add("relâche \(type(of: other)) \(other.state.rawValue)")
                 other.isEnabled = false
                 other.isEnabled = true
             }
@@ -226,7 +206,6 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
 
     private func pop(_ screen: UIViewController) {
         guard let nav = nav, nav.topViewController === screen, nav.transitionCoordinator == nil, nav.presentedViewController == nil else { return }
-        SwipeTrace.add("recul au lever")
         nav.popViewController(animated: true)
     }
 
@@ -236,7 +215,6 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         guard let pan = recognizer as? UIPanGestureRecognizer, let host = nav?.view else { return false }
         let velocity: CGPoint = pan.velocity(in: host)
         guard SwipeRules.isSideways(velocity) else {
-            if recognizer === backPan { SwipeTrace.add("pas de côté \(Int(velocity.x)),\(Int(velocity.y)) déplacé \(pan.translation(in: host))") }
             return false
         }
         let moved: CGPoint = pan.translation(in: host)
@@ -254,7 +232,6 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
             leaving = nav.topViewController
             silenceContentPop(nav)
         }
-        SwipeTrace.add("recul permis \(isBack) v \(Int(velocity.x)) départ \(Int(start.x)),\(Int(start.y)) maintenant \(Int(now.x))")
         return isBack
     }
 
