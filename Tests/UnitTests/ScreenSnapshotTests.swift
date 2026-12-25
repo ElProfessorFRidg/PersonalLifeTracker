@@ -292,6 +292,32 @@ final class ScreenSnapshotTests: XCTestCase {
         try? context.save()
     }
 
+    /// Le widget « Pour toi » : petit, moyen, et sans rien à proposer.
+    func test26WidgetPourToi() {
+        let picks: [WidgetPick] = [
+            WidgetPick(moduleID: "availability_planner", title: "Envoie tes dispos", reason: "6 h prévues sur 13 h", symbol: "calendar.badge.checkmark", toneName: "work"),
+            WidgetPick(moduleID: "month_forecast", title: "Ta fin de mois", reason: "Encore 4 créneaux, 20 h", symbol: "chart.line.uptrend.xyaxis", toneName: "work"),
+            WidgetPick(moduleID: "exam_mode", title: "Examen lundi", reason: "Dans 4 jours", symbol: "graduationcap.fill", toneName: "study")
+        ]
+        func tile(_ picks: [WidgetPick], _ size: WidgetPicksFace.Size) -> some View {
+            WidgetPicksFace(picks: picks, quiet: "Taf demain 08:00", size: size)
+                .padding(16)
+                .frame(width: size == .small ? 158 : 338, height: 158)
+                .background(Theme.dark.heroNeutral, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        let results: [ShotResult] = shoot("26-widget-pour-toi", height: 600, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 22) {
+                HStack(spacing: 22) {
+                    tile(picks, .small)
+                    tile([], .small)
+                }
+                tile(picks, .medium)
+            }.padding(.vertical, 40))
+        }
+        XCTAssertEqual(results.count, 1)
+        assertRendered(results)
+    }
+
     /// Semaine prochaine vide : elle se remplit en semaine B, seule ou avec les suivantes.
     func test09PlanningSemaineVide() {
         let results: [ShotResult] = shoot("09g-planning-semaine-vide", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
