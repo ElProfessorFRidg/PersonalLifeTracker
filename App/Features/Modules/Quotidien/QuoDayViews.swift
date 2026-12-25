@@ -135,7 +135,7 @@ struct DayAssistantView: View {
         let story: String? = QuoDayStory.story(day: day, facts: facts, calendar: cal)
         let rows: [QuoDayRow] = QuoDayStory.agenda(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), now: now, calendar: cal)
         let title: String = dayOffset == 0 ? "Aujourd'hui" : QuoText.sentenceCase(Formatting.dayTitle(day, calendar: cal))
-        return PLTHeroScreen(title: "Assistant de journée") {
+        return PLTHeroScreen(title: "Assistant du jour") {
             DOPeriodNav(title: title, previousLabel: "Jour précédent", nextLabel: "Jour suivant",
                         canGoForward: dayOffset < 0, move: { dayOffset += $0 })
             Text(story ?? "Rien de noté ce jour-là.")

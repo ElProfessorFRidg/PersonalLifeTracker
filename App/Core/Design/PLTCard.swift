@@ -149,6 +149,9 @@ struct PLTScreen<Content: View>: View {
         self.content = content()
     }
 
+    /// Un onglet dessine sa propre tête : son fond reste uni.
+    private var top: Color { return hidesNavigationBar ? palette.background : palette.heroNeutral }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
@@ -163,7 +166,12 @@ struct PLTScreen<Content: View>: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if hidesNavigationBar { PLTTopStrip(color: palette.background) }
         }
-        .background(palette.background.ignoresSafeArea())
+        .background {
+            // Le même haut d'écran que les pages à grand chiffre, pour que passer de l'une à l'autre ne change pas l'ambiance.
+            LinearGradient(stops: [Gradient.Stop(color: top, location: 0), Gradient.Stop(color: palette.background, location: 0.5)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+        }
         .background(SwipeSupport())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)

@@ -29,7 +29,7 @@ struct ClassWorkView: View {
                                                       from: now, days: ClassWorkRules.horizonDays, calendar: calendar)
         let conflicts: [ClassWorkConflict] = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
         let open: Int = conflicts.filter { !decided.contains($0.id) }.count
-        return PLTHeroScreen(title: "Cours ou travail") {
+        return PLTHeroScreen(title: "Cours ou taf") {
             if conflicts.isEmpty {
                 ToolHeadline("Aucun conflit connu")
                 PLTHeroCaption("Sur les 4 prochaines semaines")

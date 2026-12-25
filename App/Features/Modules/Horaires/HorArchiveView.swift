@@ -36,7 +36,7 @@ struct HorArchiveView: View {
         let month: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: monthOffset)
         let weeks: [Date] = mondays(month).filter { !isEmpty($0, facts: facts) }
         let total: Int = facts.minutes(in: month, activity: .work, now: Date(), calendar: calendar)
-        return PLTHeroScreen(title: "Historique des plannings") {
+        return PLTHeroScreen(title: "Anciens plannings") {
             DOPeriodNav(title: DonneesText.capitalized(monthTitle(month.start)), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
                         canGoForward: monthOffset < 0, move: { (step: Int) in
                 monthOffset += step

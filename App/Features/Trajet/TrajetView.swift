@@ -69,7 +69,7 @@ struct TrajetView: View {
 
     private func content(facts: AppFacts) -> some View {
         let shifts: [TravelShift] = travelShifts(facts)
-        return PLTHeroScreen(title: "Trajet") {
+        return PLTHeroScreen(title: "Pars maintenant") {
             PartirMaintenantCard(facts: facts, shifts: shifts)
         } content: {
             if notificationsRefused && wantsNotifications {

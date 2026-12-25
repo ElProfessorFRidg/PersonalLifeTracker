@@ -133,7 +133,7 @@ struct VoiceCorrectionsView: View {
     }
 
     private func content(_ facts: AppFacts) -> some View {
-        PLTHeroScreen(title: "Corriger une session") {
+        PLTHeroScreen(title: "Corriger à la voix") {
             heroContent
         } content: {
             if let message = message {

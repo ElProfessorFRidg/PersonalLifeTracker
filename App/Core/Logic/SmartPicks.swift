@@ -267,7 +267,7 @@ struct SmartMoment {
         let month: DateInterval = FactPeriods.month(now, calendar: calendar)
         let left: [ShiftFact] = work.filter { $0.start > now && $0.start < month.end }
         if left.isEmpty { return nil }
-        return SmartPick("month_forecast", key: monthKey(now), title: "Ta fin de mois", reason: "Encore \(DonneesText.plural(left.count, "créneau", "créneaux")), \(hours(left.reduce(0) { $0 + $1.minutes }))",
+        return SmartPick("month_forecast", key: monthKey(now), title: "Ta fin de mois", reason: "\(DonneesText.plural(left.count, "créneau", "créneaux")), \(hours(left.reduce(0) { $0 + $1.minutes }))",
                          score: 45, tone: .work)
     }
 

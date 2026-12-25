@@ -222,7 +222,7 @@ private struct PlanningScreen: View {
     private var tallyRow: some View {
         if let tally = PlanningHorizon.tally(data.weeks) {
             let opens: Bool = modules.isActive("contract_hours")
-            let label: PLTRow = PLTRow(title: "\(tally.weeks) dernières semaines", value: tally.net.text, showsChevron: opens, showsSeparator: false)
+            let label: PLTRow = PLTRow(title: "Sur \(tally.weeks) semaines", value: tally.net.text, showsChevron: opens, showsSeparator: false)
             PLTListGroup {
                 if opens {
                     NavigationLink { ContratHeuresView() } label: { label }

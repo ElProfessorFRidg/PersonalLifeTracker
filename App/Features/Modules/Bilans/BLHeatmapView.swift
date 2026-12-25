@@ -50,7 +50,7 @@ struct BLHeatmapView: View {
         let cells: [Date: BLCell] = BilansStats.cells(facts: facts, in: interval, now: Date(), calendar: Calendar.current)
         let total: Int = cells.values.reduce(0) { $0 + minutes($1) }
         let count: Int = cells.values.filter { minutes($0) > 0 }.count
-        FonctionPage(title: "Carte de chaleur", hero: {
+        FonctionPage(title: "Carte de l'année", hero: {
             ReponseHero(label: "Total", value: total == 0 ? "Aucune session" : Formatting.duration(minutes: total),
                         note: total == 0 ? nil : bestText(cells, count: count))
             pickers

@@ -60,7 +60,7 @@ private struct RelatedTools: View {
             PLTListGroup {
                 ForEach(shown, id: \.self) { (id: String) in
                     ToolRow(id, value: OutilsCache.value(id, facts: facts, classes: [], active: active, now: now, calendar: Calendar.current,
-                                                         money: { settings.privateMoney($0) })?.text, isLast: id == shown.last)
+                                                         money: { settings.privateMoney($0) })?.rowText, isLast: id == shown.last)
                 }
             }
         }

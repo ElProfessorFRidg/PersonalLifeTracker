@@ -22,6 +22,8 @@ final class AppEntry {
     var action: QuickAction?
     var showsImport: Bool = false
     var openedModule: OpenedModule?
+    /// Les propositions de l'Accueil, pour l'appui long sur l'icône.
+    var suggested: [ToolDoor] = []
     /// Pages du planning reçu.
     private(set) var pages: [UIImage] = []
     /// Feuilles d'un classeur Excel reçu.
@@ -56,11 +58,27 @@ final class AppEntry {
     }
 
     /// Les raccourcis suivent l'état : Démarrer, ou Arrêter quand une session tourne.
-    static func refreshShortcuts(isRunning: Bool) {
+    static func refreshShortcuts(isRunning: Bool, active: Set<String>) {
         let first: UIApplicationShortcutItem = isRunning
             ? item(.stop, title: "Arrêter la session", symbol: "stop.fill")
             : item(.start, title: "Démarrer une session", symbol: "play.fill")
-        UIApplication.shared.shortcutItems = [first, item(.planning, title: "Importer un planning", symbol: "doc.viewfinder")]
+        let recents: [ToolDoor] = RecentTools.decode(UserDefaults.standard.string(forKey: RecentTools.key) ?? "")
+            .compactMap { ModuleRegistry.definition(for: $0) }
+            .map { ToolDoor(moduleID: $0.id, title: ModuleIcons.shortTitle(for: $0)) }
+        let tools: [UIApplicationShortcutItem] = ToolDoors.choose(picks: shared.suggested, recents: recents, active: active).map { (door: ToolDoor) in
+            UIApplicationShortcutItem(type: ToolDoors.type(for: door.moduleID), localizedTitle: door.title, localizedSubtitle: nil,
+                                      icon: UIApplicationShortcutIcon(systemImageName: ModuleIcons.symbol(for: door.moduleID)), userInfo: nil)
+        }
+        UIApplication.shared.shortcutItems = [first, item(.planning, title: "Importer un planning", symbol: "doc.viewfinder")] + tools
+    }
+
+    /// Raccourci touché : une action, ou une fonction à ouvrir.
+    func receive(_ shortcut: UIApplicationShortcutItem) {
+        if let id = ToolDoors.moduleID(type: shortcut.type) {
+            openedModule = OpenedModule(id: id)
+        } else {
+            action = QuickAction(rawValue: shortcut.type)
+        }
     }
 
     private static func item(_ action: QuickAction, title: String, symbol: String) -> UIApplicationShortcutItem {
@@ -73,7 +91,7 @@ final class AppEntry {
 final class AppEntryDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        if let item = options.shortcutItem { AppEntry.shared.action = AppEntry.QuickAction(rawValue: item.type) }
+        if let item = options.shortcutItem { AppEntry.shared.receive(item) }
         let configuration: UISceneConfiguration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
         configuration.delegateClass = AppEntrySceneDelegate.self
         return configuration
@@ -83,7 +101,7 @@ final class AppEntryDelegate: NSObject, UIApplicationDelegate {
 final class AppEntrySceneDelegate: NSObject, UIWindowSceneDelegate {
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
                      completionHandler: @escaping (Bool) -> Void) {
-        AppEntry.shared.action = AppEntry.QuickAction(rawValue: shortcutItem.type)
+        AppEntry.shared.receive(shortcutItem)
         completionHandler(true)
     }
 }

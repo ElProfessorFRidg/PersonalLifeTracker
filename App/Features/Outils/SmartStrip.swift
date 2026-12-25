@@ -97,6 +97,10 @@ struct SmartStrip: View {
                 }
             }
             .pltAnimation(.snappy(duration: 0.35), value: shown.map { $0.id })
+            .task(id: shown.map { $0.id }) {
+                // Les mêmes propositions dans l'appui long sur l'icône.
+                if spot == .home { AppEntry.shared.suggested = shown.map { ToolDoor(moduleID: $0.moduleID, title: $0.title) } }
+            }
             .onAppear {
                 if opened.isEmpty { return }
                 for id in opened { dismiss(id) }

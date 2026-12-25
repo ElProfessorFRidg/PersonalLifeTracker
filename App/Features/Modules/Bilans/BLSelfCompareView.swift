@@ -14,7 +14,7 @@ struct BLSelfCompareView: View {
     @ViewBuilder
     private func page(_ facts: AppFacts) -> some View {
         let work: BLComparison? = comparison(facts, .work)
-        FonctionPage(title: "Toi contre toi", hero: {
+        FonctionPage(title: "Avant et maintenant", hero: {
             ReponseHero(label: "Taf, tes 4 dernières semaines", value: work.map { percentText($0) } ?? "Pas assez de semaines",
                         note: work.map { "\(Formatting.duration(minutes: $0.current)) par semaine, contre \(Formatting.duration(minutes: $0.average)) avant" })
         }, content: {

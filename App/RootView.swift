@@ -1,3 +1,4 @@
+import CoreSpotlight
 import EventKit
 import SwiftUI
 import SwiftData
@@ -105,6 +106,7 @@ struct MainTabView: View {
     @State private var accueilStack: UUID = UUID()
     @State private var entry: AppEntry = AppEntry.shared
     @Environment(GeofenceService.self) private var geofence
+    @Environment(ModuleStore.self) private var modules
     @Environment(\.scenePhase) private var scenePhase
     @Query private var places: [Place]
     @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }) private var running: [WorkSession]
@@ -127,8 +129,14 @@ struct MainTabView: View {
                 if let action = action { perform(action) }
             }
             .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
-                if phase != .active { AppEntry.refreshShortcuts(isRunning: !running.isEmpty) }
+                if phase == .active { return }
+                let open: [ModuleDefinition] = ModuleRegistry.all.filter { modules.isActive($0.id) && ModuleScreens.hasScreen($0.id) }
+                AppEntry.refreshShortcuts(isRunning: !running.isEmpty, active: Set(open.map { $0.id }))
+                ToolSpotlight.refresh(active: open)
             }
+            // Une fonction touchée dans la recherche ou les suggestions de l'iPhone.
+            .onContinueUserActivity(CSSearchableItemActionType) { (activity: NSUserActivity) in show(activity) }
+            .onContinueUserActivity(ToolSpotlight.activityType) { (activity: NSUserActivity) in show(activity) }
             .sheet(isPresented: $entry.showsImport, onDismiss: { selection = .planning }) {
                 SharedPlanningSheet(pages: entry.pages, sheets: entry.sheets, text: entry.text)
             }
@@ -151,6 +159,10 @@ struct MainTabView: View {
         case .planning:
             entry.openImport()
         }
+    }
+
+    private func show(_ activity: NSUserActivity) {
+        if let id = ToolSpotlight.moduleID(activity) { entry.openedModule = OpenedModule(id: id) }
     }
 
     /// « Corriger » dans une notification : la session s'ouvre depuis l'Accueil.

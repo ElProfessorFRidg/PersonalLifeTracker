@@ -5,6 +5,10 @@
 - Les champs se complètent : tes réponses d'avant et ce que l'app sait déjà se posent d'un toucher. Collègues, matières et salles, motifs, tags, employeur, notes de créneau, montants par catégorie, épreuves.
 - Plus d'écran vide sans rien à faire : échanger un de tes prochains créneaux, écrire sur tes dernières journées, bloquer le prochain week-end ou le réveillon, tes collègues déjà connus, des idées d'objectif et de mémo.
 - Planning sans rien de prévu : « Remplir la semaine prochaine » d'un toucher, avec tes horaires habituels.
+- Tes fonctions se trouvent dans la recherche de l'iPhone (« frais », « réveil », « majoration »). Seulement leur nom, l'index reste sur le téléphone.
+- Appui long sur l'icône : en plus de Démarrer et Importer, les deux fonctions les plus utiles sur le moment.
+- L'iPhone peut proposer une fonction aux heures où tu l'ouvres d'habitude.
+- Chaque écran porte le même nom que la ligne qui l'ouvre, et le même haut d'écran partout.
 - « Demande-moi » propose les questions du moment : la fin quand tu bosses, demain le soir, la paie en fin de mois, samedi le jeudi.
 - Chaque ligne et chaque carte réagit sous le doigt, les chiffres roulent quand ils changent. Heures du contrat atteintes : une petite fête, une fois par semaine.
 - Emploi du temps en vacances : le jour de la reprise. Barres des 7 prochains jours sans vide au-dessus. Les Favoris ne laissent plus de trou.

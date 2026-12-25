@@ -209,7 +209,7 @@ struct VacationPrepView: View {
     var body: some View {
         let steps: [QuoPrepStep] = QuoPrepRules.steps(active: active)
         let left: Int = QuoPrepRules.remaining(data, active: active)
-        return PLTHeroScreen(title: "Prêt à partir") {
+        return PLTHeroScreen(title: "Départ en vacances") {
             if left == 0 {
                 ToolHeadline("T'es prêt, bonnes vacances")
             } else {

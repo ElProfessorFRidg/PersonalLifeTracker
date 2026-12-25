@@ -446,7 +446,7 @@ private struct DelayLogContent: View {
     }
 
     var body: some View {
-        PLTHeroScreen(title: "Trace de retard") {
+        PLTHeroScreen(title: "Retards") {
             ToolHeadline(headline)
         } content: {
             formCard
@@ -554,7 +554,7 @@ private struct TravelCalibrationContent: View {
 
     var body: some View {
         let routes: [QuoRoute] = QuoTravelRules.routes(facts: facts).filter { facts.place($0.fromID) != nil && facts.place($0.toID) != nil }
-        PLTHeroScreen(title: "Tes vrais trajets") {
+        PLTHeroScreen(title: "Temps de trajet") {
             if let main = routes.first {
                 PLTHeroCaption(name(main))
                 PLTHeroFigure(Formatting.duration(minutes: main.median))

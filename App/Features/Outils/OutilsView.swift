@@ -337,7 +337,7 @@ struct OutilsView: View {
             NavigationLink {
                 ModuleScreenHost(moduleID: module.id)
             } label: {
-                PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), value: value?.text,
+                PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), value: value?.rowText,
                        showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.pltRow)
@@ -530,7 +530,7 @@ private struct OutilsSearchResults: View {
                         ModuleScreenHost(moduleID: module.id)
                     } label: {
                         PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module),
-                               value: board.values[module.id]?.text, showsChevron: true, showsSeparator: module.id != tools.last?.id)
+                               value: board.values[module.id]?.rowText, showsChevron: true, showsSeparator: module.id != tools.last?.id)
                     }
                     .buttonStyle(.pltRow)
                 }
@@ -606,5 +606,6 @@ struct ModuleScreenHost: View {
         }
         .environment(\.pltRelated, related)
         .onAppear { RecentTools.record(moduleID) }
+        .userActivity(ToolSpotlight.activityType) { (activity: NSUserActivity) in ToolSpotlight.describe(activity, moduleID: moduleID) }
     }
 }

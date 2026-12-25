@@ -14,7 +14,7 @@ struct CTJournalView: View {
     private let kinds: [String] = ["Entretien", "Signature", "Avenant", "Taux ou horaires", "Échange", "Formation", "Incident", "Note"]
 
     var body: some View {
-        PLTScreen(title: "Journal de contrat") {
+        PLTScreen(title: "Journal du contrat") {
             FactsReader { facts in
                 VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                     timeline(facts)

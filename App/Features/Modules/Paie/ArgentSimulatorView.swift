@@ -4,7 +4,7 @@ import SwiftUI
 
 struct ArgentSimulatorView: View {
     var body: some View {
-        ArgentScreen(title: "Et si ?") { (ctx: ArgentContext) in
+        ArgentScreen(title: "Simulateur") { (ctx: ArgentContext) in
             ArgentSimulatorBody(ctx: ctx)
         }
     }
@@ -47,7 +47,7 @@ private struct ArgentSimulatorBody: View {
         let label: String = "Semaine du " + ArgentPeriod.dayText(weekStart, calendar: ctx.calendar)
         let isEmpty: Bool = !isChanged && result.current.seconds == 0
         let note: String = isChanged ? "\(simulatedHours) au lieu de \(currentHours), \(gapText) net" : "\(currentHours), net estimé"
-        FonctionPage(title: "Et si ?", hero: {
+        FonctionPage(title: "Simulateur", hero: {
             ReponseHero(label: label, value: isEmpty ? "Aucune heure" : money.about(result.simulated.netCents), note: isEmpty ? nil : note)
             Picker("Semaine", selection: $weekOffset) {
                 Text("Cette semaine").tag(0)

@@ -15,6 +15,10 @@ struct OutilsValue: Equatable {
     var done: Double? = nil
     var planned: Double = 0
     var target: Double? = nil
+    /// Le chiffre dans une ligne, où la légende ne se lit pas : « 19 libres ».
+    var row: String? = nil
+
+    var rowText: String { return row ?? text }
 }
 
 enum OutilsValues {
@@ -75,7 +79,8 @@ enum OutilsValues {
         let all: [EchAvailability] = statuses.flatMap { $0 }
         if all.isEmpty { return nil }
         let free: Int = all.filter { $0 == .free }.count
-        return OutilsValue(text: "\(free)", caption: "\(free > 1 ? "moments libres" : "moment libre") la semaine prochaine")
+        return OutilsValue(text: "\(free)", caption: "\(free > 1 ? "moments libres" : "moment libre") la semaine prochaine",
+                           row: "\(free) \(free > 1 ? "libres" : "libre")")
     }
 
     /// Taf prévu la semaine prochaine. Nil si rien n'est planifié.
@@ -158,10 +163,10 @@ enum OutilsValues {
         return count == 0 ? nil : OutilsValue(text: "\(count)", caption: "à confirmer")
     }
 
-    /// Fiabilité de la semaine sur 100.
+    /// Fiabilité de la semaine, en pourcentage.
     static func trust(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         guard let report = DataTrustRules.period(FactPeriods.week(now, calendar: calendar), facts: facts, now: now, calendar: calendar) else { return nil }
-        return OutilsValue(text: "\(report.score)", caption: "sur 100 cette semaine", done: Double(report.score), target: 100)
+        return OutilsValue(text: "\(report.score)\u{00A0}%", caption: "cette semaine", done: Double(report.score), target: 100)
     }
 
     /// « aujourd'hui », « demain », sinon « jeu. 24 ».

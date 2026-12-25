@@ -23,6 +23,10 @@
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>io.github.elprofessorfridg.personallifetracker.fonction</string>
+	</array>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Pour te réveiller à l'heure d'après ton planning.</string>
 </dict>

@@ -39,7 +39,7 @@ struct CalendrierScolaireView: View {
     var body: some View {
         let now: Date = Date()
         let data: SchoolCalendarData = store.bundledData()
-        return PLTHeroScreen(title: "Calendrier scolaire") {
+        return PLTHeroScreen(title: "Vacances et fériés") {
             hero(now: now)
         } content: {
             zoneSection

@@ -30,7 +30,7 @@ struct HorPatternView: View {
         if let pattern = HorPatternRules.detect(weeks, tolerance: tolerance), rejected != pattern.period {
             found(pattern, slots: HorPatternRules.suggestion(weeks, pattern: pattern, monday: monday, calendar: calendar), monday: monday, facts: facts)
         } else if weeks.count < HorPatternRules.minimumRepeats {
-            PLTHeroScreen(title: "Mes habitudes de planning") {
+            PLTHeroScreen(title: "Habitudes de planning") {
                 ToolHeadline("Pas assez de semaines")
                 PLTSegmentBar(done: weeks.count, total: HorPatternRules.minimumRepeats)
                 PLTHeroCaption("\(weeks.count) sur \(HorPatternRules.minimumRepeats) semaines de planning")
@@ -38,7 +38,7 @@ struct HorPatternView: View {
                 HorImportButton()
             }
         } else {
-            PLTHeroScreen(title: "Mes habitudes de planning") {
+            PLTHeroScreen(title: "Habitudes de planning") {
                 ToolHeadline(rejected > 0 ? "Motif rejeté" : "Pas de motif net")
             } content: {
                 if rejected > 0 {
@@ -52,7 +52,7 @@ struct HorPatternView: View {
 
     private func found(_ pattern: HorPattern, slots: [HorSlot], monday: Date, facts: AppFacts) -> some View {
         let missing: [HorPlanned] = newItems(slots, monday: monday, facts: facts)
-        return PLTHeroScreen(title: "Mes habitudes de planning") {
+        return PLTHeroScreen(title: "Habitudes de planning") {
             PLTHeroFigure("\(pattern.percent) %", suffix: "de confiance")
             PLTHeroCaption(HorPatternRules.explanation(pattern))
         } content: {

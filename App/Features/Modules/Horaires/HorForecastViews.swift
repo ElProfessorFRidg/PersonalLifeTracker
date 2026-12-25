@@ -19,7 +19,7 @@ struct HorEndView: View {
         let samples: [HorEndSample] = HorEndRules.samples(shifts: facts.shifts, sessions: facts.sessions, now: Date(), calendar: Calendar.current)
         let upcoming: [ShiftFact] = Array(facts.shifts.filter { $0.activity == .work && $0.end > Date() }.prefix(5))
         let best: Int = upcoming.map { comparable($0, samples: samples).count }.max() ?? 0
-        return PLTHeroScreen(title: "Fin probable") {
+        return PLTHeroScreen(title: "Heure de fin") {
             hero(upcoming, samples: samples, best: best)
         } content: {
             if upcoming.isEmpty {
@@ -97,7 +97,7 @@ struct HorLoadView: View {
         let load: HorWeekLoad = HorLoadRules.load(shifts: facts.shifts, monday: monday, calendar: calendar)
         let average: Int? = HorLoadRules.average(shifts: facts.shifts, before: monday, calendar: calendar)
         let heavy: Bool = HorLoadRules.isHeavy(total: load.total, average: average, maximum: maxHours > 0 ? maxHours * 60 : nil)
-        return PLTHeroScreen(title: "Charge de la semaine") {
+        return PLTHeroScreen(title: "Charge à venir") {
             HorWeekPicker(offset: $offset)
             if load.total == 0 {
                 ToolHeadline("Pas de planning")

@@ -69,7 +69,7 @@ struct EchCalendarView: View {
     }
 
     private var request: some View {
-        PLTHeroScreen(title: "Agenda comme contrainte") {
+        PLTHeroScreen(title: "Agenda perso") {
             ToolHeadline(refused ? "Accès refusé" : "Agenda pas relié")
             PLTHeroCaption(refused ? "Il me faut l'accès complet au calendrier." : "Lecture seule : je garde les heures, jamais les titres.")
         } content: {
@@ -84,7 +84,7 @@ struct EchCalendarView: View {
     }
 
     private var agenda: some View {
-        PLTHeroScreen(title: "Agenda comme contrainte") {
+        PLTHeroScreen(title: "Agenda perso") {
             if let next = upcoming.first {
                 PLTHeroCaption("Prochain rendez-vous")
                 PLTHeroFigure(Formatting.clock(next.start, calendar: Calendar.current))

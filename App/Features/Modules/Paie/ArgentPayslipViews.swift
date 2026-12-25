@@ -9,7 +9,7 @@ struct ArgentPayslipView: View {
     var received: PayslipReading? = nil
 
     var body: some View {
-        ArgentScreen(title: "Fiche de paie", payslip: received) { (ctx: ArgentContext) in
+        ArgentScreen(title: "Vérifier ma fiche", payslip: received) { (ctx: ArgentContext) in
             ArgentPayslipBody(ctx: ctx, received: received)
         }
     }
@@ -50,7 +50,7 @@ private struct ArgentPayslipBody: View {
         let lines: [ArgentSlipLine] = checks
         let gaps: Int = lines.filter { $0.status != .match }.count
         let verdict: String = gaps == 0 ? "Tout correspond" : DonneesText.plural(gaps, "écart", "écarts")
-        FonctionPage(title: "Fiche de paie", hero: {
+        FonctionPage(title: "Vérifier ma fiche", hero: {
             ReponseHero(label: "Fiche contre estimation", value: lines.isEmpty ? "À comparer" : verdict)
             DOPeriodNav(title: DonneesText.capitalized(ArgentPeriod.monthTitle(month, calendar: ctx.calendar)),
                         previousLabel: "Fiche précédente", nextLabel: "Fiche suivante",

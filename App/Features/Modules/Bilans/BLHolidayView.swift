@@ -20,7 +20,7 @@ struct BLHolidayView: View {
         let past: [BLHoliday] = current.filter { $0.date < today }
         let nextYear: [BLHoliday] = BilansStats.holidays(year: year + 1, calendar: calendar)
         let next: BLHoliday? = coming.first ?? nextYear.first
-        FonctionPage(title: "Jours fériés", hero: {
+        FonctionPage(title: "Fériés de l'année", hero: {
             ReponseHero(label: next?.name ?? "Prochain férié", value: next.map { countdown($0.date, today: today) } ?? "Aucun",
                         note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
         }, content: {
@@ -50,7 +50,7 @@ struct BLHolidayView: View {
         PLTListGroup {
             ForEach(list) { h in
                 PLTRow(title: h.name, subtitle: detail(h, facts),
-                       value: Formatting.dayTitle(h.date, calendar: Calendar.current), showsSeparator: h.id != list.last?.id)
+                       value: DonneesText.ordinal(Formatting.formatter("EEE d MMM", calendar: Calendar.current).string(from: h.date)), showsSeparator: h.id != list.last?.id)
             }
         }
     }

@@ -51,7 +51,8 @@ enum BilansModules: ModuleGroup {
             let today: Date = calendar.startOfDay(for: now)
             let soon: Date = calendar.date(byAdding: .day, value: 7, to: today) ?? today
             let all: [BLHoliday] = BilansStats.holidays(year: year, calendar: calendar) + BilansStats.holidays(year: year + 1, calendar: calendar)
-            if let h = all.first(where: { $0.date >= today && $0.date <= soon }) {
+            // Le jour même, l'Accueil et le planning le disent déjà : ici, seulement ce qui se prépare.
+            if let h = all.first(where: { $0.date > today && $0.date <= soon }) {
                 result.append(ModuleNudge(id: "holiday_outlook-\(Int(h.date.timeIntervalSince1970))", moduleID: "holiday_outlook", priority: 40,
                                           symbol: "flag", title: "Férié : \(h.name)", message: Formatting.dayTitle(h.date, calendar: calendar)))
             }
