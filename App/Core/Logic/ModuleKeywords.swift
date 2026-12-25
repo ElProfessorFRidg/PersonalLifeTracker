@@ -56,6 +56,7 @@ enum ModuleKeywords {
         "last_minute_offer": "sms remplacer urgence",
         "exam_mode": "bac partiels revision controle controles examen exam ds devoir note moyenne",
         "exam_budget": "bac partiels revision controle examen exam",
+        "bac_grade": "note notes moyenne coefficient coefficients mention bulletin rattrapage grand oral philo bac",
         "study_slots": "devoirs reviser devoir controle revision revisions",
         "school_timetable": "edt cours fac lycee pronote ade",
         "class_work_tradeoff": "conflit chevauchement fac",

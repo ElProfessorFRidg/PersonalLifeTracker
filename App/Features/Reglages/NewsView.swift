@@ -135,6 +135,7 @@ private struct NewsDemo: View {
         case .cards: cards(&inside, phone: phone, time: time)
         case .path: path(&inside, phone: phone, time: time)
         case .tag: tag(&inside, phone: phone, time: time)
+        case .grade: grade(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -340,6 +341,28 @@ private struct NewsDemo: View {
             let center: CGPoint = CGPoint(x: phone.midX + CGFloat(index / 8 - 2) * step, y: phone.midY + (CGFloat(index % 8) - 3.5) * step)
             let color: Color = index >= count - 3 ? palette.study : (index % 8 == 5 ? palette.work : palette.fill)
             bar(&context, CGRect(x: center.x - grown / 2, y: center.y - grown / 2, width: grown, height: grown), color, radius: 1.5)
+        }
+    }
+
+    /// Une note se tape, le compteur monte.
+    private func grade(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let middle: CGPoint = CGPoint(x: phone.midX, y: phone.minY + 30)
+        let reached: Double = 0.2 + 0.28 * Double(ease(time, 0.3, 0.42)) + 0.3 * Double(ease(time, 0.62, 0.74))
+        for index in 0..<13 {
+            let ratio: Double = Double(index) / 12
+            let angle: Double = (-200 + ratio * 220) * .pi / 180
+            let line: Path = Path { (path: inout Path) in
+                path.move(to: CGPoint(x: middle.x + 15 * cos(angle), y: middle.y + 15 * sin(angle)))
+                path.addLine(to: CGPoint(x: middle.x + 10.5 * cos(angle), y: middle.y + 10.5 * sin(angle)))
+            }
+            context.stroke(line, with: .color(ratio <= reached ? palette.study : palette.fill), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+        }
+        for index in 0..<2 {
+            let y: CGFloat = phone.minY + 44 + CGFloat(index) * 12
+            let filled: CGFloat = ease(time, 0.2 + Double(index) * 0.32, 0.3 + Double(index) * 0.32)
+            bar(&context, CGRect(x: phone.minX + 6, y: y + 2, width: 13, height: 4), palette.fill)
+            bar(&context, CGRect(x: phone.maxX - 17, y: y, width: 11, height: 8), palette.fill)
+            bar(&context, CGRect(x: phone.maxX - 17, y: y, width: 11 * filled, height: 8), palette.study)
         }
     }
 

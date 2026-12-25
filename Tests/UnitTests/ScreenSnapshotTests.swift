@@ -369,6 +369,21 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test40NoteAuBac() {
+        let old: BacGrades = BacGrades.load()
+        defer { old.save() }
+        BacGrades(track: .techno, target: 1400,
+                  notes: ["french_written": 1100, "french_oral": 1400, "maths_exam": 1650, "specialty_first": 1520, "history_1": 1210, "language_a_1": 1380,
+                          "language_b_1": 1190, "science_1": 1610, "civics_1": 1500],
+                  names: ["specialty_1": "Physique-chimie et maths", "specialty_2": "2I2D"],
+                  options: [BacGrades.Option(weight: 4)]).save()
+        let page: [ShotResult] = shoot("40-note-au-bac", height: 2500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(BacGradeView())
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test36Bocal() {
         let sheet: [ShotResult] = shoot("36-bocal", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

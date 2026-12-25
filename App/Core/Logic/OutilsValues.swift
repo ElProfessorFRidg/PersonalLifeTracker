@@ -165,6 +165,12 @@ enum OutilsValues {
         return OutilsValue(text: inDays(days), caption: "avant l'examen", activity: .education)
     }
 
+    /// La moyenne des notes déjà tapées.
+    static func bac(_ grades: BacGrades) -> OutilsValue? {
+        let result: BacRules.Result = BacRules.result(BacRules.lines(grades, track: grades.track ?? .general), notes: grades.notes, target: grades.target)
+        return result.average.map { OutilsValue(text: BacRules.text($0), caption: "de moyenne", activity: .education) }
+    }
+
     private static func inDays(_ days: Int) -> String {
         if days <= 0 { return "Aujourd'hui" }
         return days == 1 ? "Demain" : "\(days) jours"
