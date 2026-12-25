@@ -21,7 +21,7 @@ struct ToolSortView: View {
             shelf
         } content: {
             if !left.isEmpty {
-                PLTDeck(cards: left.compactMap(ToolSortView.card), total: round.count, yes: "Je garde", no: "Pas pour moi", skip: "Plus tard", onChoice: choose)
+                PLTDeck(cards: left.compactMap(ToolSortView.card), total: round.count, yes: "Je garde", no: "Non", skip: "Plus tard", onChoice: choose)
             } else if !round.isEmpty {
                 PLTCard {
                     PLTEmptyState(symbol: "star.fill", title: "C'est trié")

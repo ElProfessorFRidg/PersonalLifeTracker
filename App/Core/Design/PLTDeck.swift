@@ -119,6 +119,7 @@ struct PLTDeck: View {
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .padding(.horizontal, Theme.Spacing.s)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(color.opacity(0.28), in: Capsule())
         }

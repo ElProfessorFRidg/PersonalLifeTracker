@@ -177,6 +177,7 @@ private struct HomeworkBody: View {
                     ForEach(Homeworks.lengths, id: \.self) { (length: Int) in Button(Formatting.duration(minutes: length)) { minutes = length } }
                 } label: { choice(Formatting.duration(minutes: minutes), "timer", isKnown: true) }
             }
+            .buttonStyle(.pltTap)
             .animation(.snappy(duration: 0.2), value: line)
             if picksDay {
                 DatePicker("Jour", selection: Binding<Date>(get: { next.due }, set: { due = calendar.startOfDay(for: $0) }), in: now..., displayedComponents: .date)
@@ -238,19 +239,14 @@ private struct HomeworkBody: View {
             .accessibilityLabel(isDone ? "Remettre à faire, \(item.title)" : "Fait, \(item.title)")
             Button { edited = item } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    if !item.subject.isEmpty { Text(item.subject).font(.body.weight(.semibold)).foregroundStyle(isDone ? palette.textSecondary : palette.textPrimary) }
+                    if !item.subject.isEmpty { Text(item.subject).font(.body.weight(.semibold)).foregroundStyle(isDone ? palette.textSecondary : palette.textPrimary).modifier(PenStrike(isDone: isDone)) }
                     if !item.text.isEmpty {
                         Text(item.text).font(item.subject.isEmpty ? .body.weight(.semibold) : .subheadline)
                             .foregroundStyle(item.subject.isEmpty && !isDone ? palette.textPrimary : palette.textSecondary)
+                            .modifier(PenStrike(isDone: isDone, delay: item.subject.isEmpty ? 0 : 0.14))
                     }
                 }
                 .multilineTextAlignment(.leading)
-                .overlay {
-                    // Un trait de stylo, de gauche à droite.
-                    Capsule().fill(palette.study).frame(height: 2.5)
-                        .scaleEffect(x: isDone ? 1 : 0, anchor: .leading)
-                        .pltAnimation(.easeOut(duration: 0.28), value: isDone)
-                }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
@@ -350,5 +346,27 @@ private struct HomeworkEditSheet: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } } }
         }
+    }
+}
+
+/// Un trait de stylo, de gauche à droite. En très grand texte, le barré du système, qui suit les lignes.
+private struct PenStrike: ViewModifier {
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let isDone: Bool
+    var delay: Double = 0
+
+    func body(content: Content) -> some View {
+        content
+            // Fait, une ligne suffit, et le trait tombe toujours sur les mots.
+            .lineLimit(isDone && !typeSize.isAccessibilitySize ? 1 : nil)
+            .strikethrough(isDone && typeSize.isAccessibilitySize, color: palette.study)
+            .overlay {
+                if !typeSize.isAccessibilitySize {
+                    Capsule().fill(palette.study).frame(height: 2)
+                        .scaleEffect(x: isDone ? 1 : 0, anchor: .leading)
+                        .pltAnimation(.easeOut(duration: 0.2).delay(isDone ? delay : 0), value: isDone)
+                }
+            }
     }
 }

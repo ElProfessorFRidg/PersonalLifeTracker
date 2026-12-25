@@ -107,6 +107,7 @@ private struct TipsBody: View {
             .frame(minHeight: 44)
             .background(palette.fill, in: Capsule())
         }
+        .buttonStyle(.pltTap)
         .disabled(recent.isEmpty)
         .accessibilityLabel("Service")
         .accessibilityValue(chosen.map { text($0) } ?? "Aujourd'hui")
