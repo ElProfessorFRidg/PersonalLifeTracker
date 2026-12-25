@@ -233,7 +233,7 @@ struct AccueilView: View {
             .buttonStyle(.pltTap)
             .accessibilityLabel("Ajouter")
             NavigationLink {
-                ReglagesView()
+                PLTLazyScreen { ReglagesView() }
             } label: {
                 PLTHeroIcon(systemName: "slider.horizontal.3")
             }

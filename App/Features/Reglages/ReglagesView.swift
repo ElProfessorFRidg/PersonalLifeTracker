@@ -172,7 +172,7 @@ struct ReglagesView: View {
     private func toolLink<Destination: View>(symbol: String, title: String, isLast: Bool = false,
                                              @ViewBuilder destination: @escaping () -> Destination) -> some View {
         NavigationLink {
-            destination()
+            PLTLazyScreen { destination() }
         } label: {
             PLTRow(symbol: symbol, title: title, showsChevron: true, showsSeparator: !isLast)
         }

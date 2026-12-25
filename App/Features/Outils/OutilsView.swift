@@ -85,7 +85,7 @@ struct OutilsView: View {
         HStack(spacing: Theme.Spacing.s) {
             ToolHeadline("Outils")
             NavigationLink {
-                ReglagesView()
+                PLTLazyScreen { ReglagesView() }
             } label: {
                 PLTHeroIcon(systemName: "slider.horizontal.3")
             }

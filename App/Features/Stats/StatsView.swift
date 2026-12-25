@@ -249,7 +249,7 @@ struct StatsView: View {
             .accessibilityLabel("Partager mes heures")
         }
         NavigationLink {
-            ReglagesView()
+            PLTLazyScreen { ReglagesView() }
         } label: {
             PLTHeroIcon(systemName: "gearshape")
         }
