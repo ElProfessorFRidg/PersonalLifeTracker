@@ -146,6 +146,20 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(ArgentTravel.monthlyCents(data, days: 10), 0)
     }
 
+    func testWalkingSavesTheCar() {
+        // 10 km aller à 0,636 EUR le km : 12,72 EUR l'aller-retour, 10 jours.
+        var data = ArgentTravelData(mode: .bike, oneWayKm: 10)
+        XCTAssertEqual(ArgentTravel.savedCents(data, days: 10), 12_720)
+        data.mode = .transit
+        data.passCents = 9080
+        data.refundCents = 4540
+        XCTAssertEqual(ArgentTravel.savedCents(data, days: 10), 12_720 - 4540)
+        XCTAssertNil(ArgentTravel.savedCents(data, days: 1), "Un seul trajet ne vaut pas l'abonnement")
+        data.mode = .car
+        XCTAssertNil(ArgentTravel.savedCents(data, days: 10))
+        XCTAssertNil(ArgentTravel.savedCents(ArgentTravelData(mode: .walk), days: 10))
+    }
+
     func testCommuteIsEstimatedFromThePositions() {
         let car = ArgentTravel.estimate(straightKm: 10, mode: .car)
         XCTAssertEqual(car?.km, 13)

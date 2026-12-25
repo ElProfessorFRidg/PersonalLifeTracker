@@ -6,8 +6,11 @@ struct DepartureBag: View {
     @Environment(\.palette) private var palette
     let items: [String]
     let packed: Set<String>
+    /// Idées en pointillé autour du sac, tant que la liste se remplit.
+    var ideas: [String] = []
     let tint: Color
     let onToggle: (String) -> Void
+    var onAdd: (String) -> Void = { _ in }
 
     private static let height: CGFloat = 214
     private static let bagWidth: CGFloat = 136
@@ -18,7 +21,7 @@ struct DepartureBag: View {
 
     var body: some View {
         let visible: [String] = Array(items.prefix(DepartureBag.shown))
-        let out: [String] = visible.filter { !packed.contains($0) }
+        let out: [String] = visible.filter { !packed.contains($0) } + ideas
         let inside: [String] = visible.filter { packed.contains($0) }
         GeometryReader { (proxy: GeometryProxy) in
             let width: CGFloat = proxy.size.width
@@ -28,6 +31,11 @@ struct DepartureBag: View {
                     object(item)
                         .position(place(item, out: out, inside: inside, width: width))
                         .zIndex(packed.contains(item) ? 1 : 3)
+                }
+                ForEach(ideas, id: \.self) { (idea: String) in
+                    ghost(idea)
+                        .position(place(idea, out: out, inside: inside, width: width))
+                        .zIndex(3)
                 }
                 front.position(x: width / 2, y: 154).zIndex(2)
             }
@@ -46,21 +54,37 @@ struct DepartureBag: View {
         }
         .pltAnimation(.spring(duration: 0.5, bounce: 0.25), value: packed)
         .pltAnimation(.spring(duration: 0.4, bounce: 0.2), value: items)
+        .sensoryFeedback(.selection, trigger: items.count)
         .sensoryFeedback(.success, trigger: isFull) { (_: Bool, new: Bool) in new }
         .accessibilityHidden(true)
     }
 
     // MARK: - Les objets
 
+    @ViewBuilder
+    private func face(_ item: String) -> some View {
+        if let symbol = QuoChecklistRules.symbol(for: item) {
+            Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
+        } else {
+            Text(item.prefix(1).uppercased()).font(.system(size: 20, weight: .bold, design: .rounded))
+        }
+    }
+
+    private func ghost(_ item: String) -> some View {
+        Button { onAdd(item) } label: {
+            face(item)
+                .foregroundStyle(palette.textSecondary)
+                .frame(width: 44, height: 44)
+                .overlay { Circle().strokeBorder(palette.textTertiary, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4])) }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.pltTap)
+        .transition(.opacity)
+    }
+
     private func object(_ item: String) -> some View {
         Button { onToggle(item) } label: {
-            Group {
-                if let symbol = QuoChecklistRules.symbol(for: item) {
-                    Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
-                } else {
-                    Text(item.prefix(1).uppercased()).font(.system(size: 20, weight: .bold, design: .rounded))
-                }
-            }
+            face(item)
             .foregroundStyle(palette.textPrimary)
             .frame(width: 44, height: 44)
             .background(palette.surfaceRaised, in: Circle())

@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### 25 décembre
+- « Avant de partir » : quand ta liste est vide, le sac propose quoi prendre, en pointillé autour. Touche un objet, ou prends les 5 d'un coup.
+- « Coût du trajet » : une petite route avec ta voiture, ton tram, ton vélo ou toi à pied. Le prix bouge pendant que tu tapes, et à vélo, à pied ou en transports, tu vois ce que tu économises par rapport à la voiture.
+- « Plusieurs employeurs » : la part de chacun en un dessin, et l'ajout du deuxième sur place.
 - « Bon moment pour poser » : les cases pleines sont les jours vraiment retirés de ton solde. Un dimanche sauté qui ne coûte rien est juste entouré.
 - « Demande-moi » et la recherche corrigent aussi : « j'ai fini à 21 h 30 hier », « ajoute 30 minutes ». Tu dis oui, c'est fait, avec « Annuler ». « Pourboire 14 » ou « maths ex 12 pour jeudi » se notent au même endroit, et chaque réponse propose l'écran qui va avec.
 - La carte « Pour toi » et la case du mois grandissent jusqu'à devenir la page (iOS 26).

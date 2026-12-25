@@ -365,6 +365,8 @@ private struct DepartureChecklistContent: View {
     @Binding var list: QuoChecklist
     @Binding var picked: ActivityType?
     @State private var newItem: String = ""
+    /// Le sac était vide en arrivant : les idées restent autour pendant qu'il se remplit.
+    @State private var isFilling: Bool = false
 
     private var nextShift: ShiftFact? {
         return facts.shifts.first(where: { $0.start > Date() && ($0.activity == .work || $0.activity == .education) })
@@ -386,24 +388,25 @@ private struct DepartureChecklistContent: View {
     var body: some View {
         let items: [String] = list.items(for: activity)
         let checked: Int = items.filter { list.isChecked($0, day: day) }.count
+        let ideas: [String] = items.isEmpty || isFilling ? Array(missing.prefix(max(0, 5 - items.count))) : []
         return PLTHeroScreen(title: "Avant de partir") {
             Picker("Pour", selection: selection) {
                 Text("Taf").tag(ActivityType.work)
                 Text("Cours").tag(ActivityType.education)
             }
             .pickerStyle(.segmented)
-            DepartureBag(items: items, packed: Set(items.filter { list.isChecked($0, day: day) }), tint: activity == .education ? palette.study : palette.work) { (item: String) in
-                list.toggle(item, day: day)
-            }
+            DepartureBag(items: items, packed: Set(items.filter { list.isChecked($0, day: day) }), ideas: ideas,
+                         tint: activity == .education ? palette.study : palette.work, onToggle: { (item: String) in list.toggle(item, day: day) },
+                         onAdd: { (item: String) in add(item) })
             if items.isEmpty {
-                ToolHeadline("Ton sac est vide")
+                ToolHeadline("Tu prends quoi ?")
             } else if checked == items.count {
                 ToolHeadline("Tout est bon")
             } else {
                 PLTHeroFigure("\(checked)", suffix: "/ \(items.count) prêts")
             }
         } content: {
-            if list.remindersOn { NotificationAccessBanner(onGranted: { syncReminders() }) }
+            if list.remindersOn && !items.isEmpty { NotificationAccessBanner(onGranted: { syncReminders() }) }
             if !items.isEmpty {
                 PLTCard {
                     ForEach(items, id: \.self) { (item: String) in
@@ -413,11 +416,17 @@ private struct DepartureChecklistContent: View {
             }
             addCard
         } bar: {
-            Button("Tout est bon") { list.checkAll(activity, day: day) }
-                .buttonStyle(.pltPrimary)
-                .disabled(items.isEmpty || checked == items.count)
+            if items.isEmpty && !ideas.isEmpty {
+                Button("Mettre les \(ideas.count) dans ma liste") { list.setItems(ideas, for: activity) }
+                    .buttonStyle(.pltPrimary)
+            } else {
+                Button("Tout est bon") { list.checkAll(activity, day: day) }
+                    .buttonStyle(.pltPrimary)
+                    .disabled(items.isEmpty || checked == items.count)
+            }
         }
         .toolSettings("Rappel") { reminderCard }
+        .onChange(of: activity) { _, _ in isFilling = false }
         .onChange(of: list) { (_: QuoChecklist, value: QuoChecklist) in
             QuoStores.checklist.save(value)
             Task { await QuotidienReminders.sync("departure_checklist", facts: facts) }
@@ -442,8 +451,13 @@ private struct DepartureChecklistContent: View {
         }
     }
 
+    private var missing: [String] {
+        let items: [String] = list.items(for: activity)
+        return QuoChecklistRules.examples(for: activity).filter { !items.contains($0) }
+    }
+
     private var addCard: some View {
-        let missing: [String] = QuoChecklistRules.examples(for: activity).filter { !list.items(for: activity).contains($0) }
+        let missing: [String] = self.missing
         return PLTCard {
             HStack {
                 PLTTextField("Ajouter un objet", text: $newItem)
@@ -489,6 +503,7 @@ private struct DepartureChecklistContent: View {
         newItem = ""
         let items: [String] = list.items(for: activity)
         if clean.isEmpty || items.contains(clean) { return }
+        if items.isEmpty { isFilling = true }
         list.setItems(items + [clean], for: activity)
     }
 

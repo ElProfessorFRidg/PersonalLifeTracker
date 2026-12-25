@@ -33,10 +33,13 @@ private struct ArgentTravelBody: View {
     var body: some View {
         let month: DateInterval = FactPeriods.month(ctx.now, calendar: ctx.calendar)
         let days: Int = ArgentTravel.workDays(ctx.job.sessions, in: month, calendar: ctx.calendar)
-        let cost: Int? = ArgentTravel.monthlyCents(data, days: days)
+        // Le chiffre suit ce que tu tapes, avant même d'enregistrer.
+        let trip: ArgentTravelData = typed
+        let cost: Int? = ArgentTravel.monthlyCents(trip, days: days)
         FonctionPage(title: "Coût du trajet", hero: {
+            TripRoad(mode: trip.mode, km: trip.oneWayKm, minutes: trip.oneWayMinutes)
             ReponseHero(label: "Trajets ce mois-ci", value: cost.map { money.text($0) } ?? "À remplir",
-                        note: cost.flatMap { netNote(cost: $0, month: month) } ?? DonneesText.plural(days, "jour travaillé", "jours travaillés"))
+                        note: cost.flatMap { netNote(cost: $0, month: month) } ?? savedNote(trip, days: days) ?? DonneesText.plural(days, "jour travaillé", "jours travaillés"))
             Picker("Mode", selection: $data.mode) {
                 ForEach(ArgentTravelMode.allCases, id: \.self) { (m: ArgentTravelMode) in
                     Text(m.title).tag(m)
@@ -50,17 +53,28 @@ private struct ArgentTravelBody: View {
     }
 
     private func netNote(cost: Int, month: DateInterval) -> String? {
-        guard modules.isActive("pay"), ctx.job.hasRate else { return nil }
+        guard cost > 0, modules.isActive("pay"), ctx.job.hasRate else { return nil }
         let net: Int = ctx.pay(month).netCents
         guard net > 0 else { return nil }
         return "Net après trajet : " + money.text(net - cost) + ", soit \(cost * 100 / net) % de moins."
     }
 
+    private func savedNote(_ trip: ArgentTravelData, days: Int) -> String? {
+        guard let saved = ArgentTravel.savedCents(trip, days: days) else { return nil }
+        return "≈\u{00A0}\(money.text(saved)) de moins qu'en voiture"
+    }
+
+    private var minutesField: some View {
+        ArgentField(label: minutesText.isEmpty && known != nil ? "Durée aller en minutes (estimation)" : "Durée aller en minutes",
+                    text: $minutesText, keyboard: .numberPad, placeholder: known.map { "\($0.minutes)" })
+    }
+
     @ViewBuilder
     private var fields: some View {
+        ArgentField(label: kmText.isEmpty && known != nil ? "Distance aller en km (estimation)" : "Distance aller en km",
+                    text: $kmText, placeholder: known.map { "\($0.km)" })
+        minutesField
         if data.mode == .car {
-            ArgentField(label: kmText.isEmpty && known != nil ? "Distance aller en km (estimation)" : "Distance aller en km",
-                        text: $kmText, placeholder: known.map { "\($0.km)" })
             car
             ArgentField(label: "Coût au km", text: $priceText)
             HStack {
@@ -101,15 +115,14 @@ private struct ArgentTravelBody: View {
     private var form: some View {
         PLTCard {
             fields
-            ArgentField(label: "Remboursement employeur par mois", text: $refundText)
+            // À pied, rien à rembourser. Un forfait vélo existe.
+            if data.mode != .walk { ArgentField(label: "Remboursement employeur par mois", text: $refundText) }
             if data.mode == .transit, let pass = ArgentParse.cents(passText), pass > 1, refundText.isEmpty {
                 DOPill(title: "La moitié, \(money.text(pass / 2))") {
                     refundText = ArgentParse.text(cents: pass / 2)
                     save()
                 }
             }
-            ArgentField(label: minutesText.isEmpty && known != nil ? "Durée aller en minutes (estimation)" : "Durée aller en minutes",
-                        text: $minutesText, keyboard: .numberPad, placeholder: known.map { "\($0.minutes)" })
             PLTSaveButton(isChanged: typed != data) { save() }
         }
         .onAppear { fill() }

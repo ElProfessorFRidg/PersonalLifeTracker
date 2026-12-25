@@ -4,6 +4,7 @@ struct CTMultiEmployerView: View {
     @Environment(AppSettings.self) private var settings
     @State private var memory: [String: UUID] = [:]
     @State private var monthOffset: Int = 0
+    @State private var isAdding: Bool = false
 
     private static let store: JSONFileStore<[String: UUID]> = JSONFileStore<[String: UUID]>(fileName: "module_multi_employer.json")
 
@@ -19,6 +20,7 @@ struct CTMultiEmployerView: View {
         FactsReader { (facts: AppFacts) in
             page(facts)
         }
+        .sheet(isPresented: $isAdding) { EmployeurEditView(employer: nil) }
         .onAppear { memory = CTMultiEmployerView.store.load(defaultValue: [:]) }
     }
 
@@ -27,7 +29,7 @@ struct CTMultiEmployerView: View {
         if facts.employers.isEmpty {
             PLTScreen(title: "Plusieurs employeurs") {
                 CTEmpty(symbol: "building.2", title: "Pas encore d'employeur")
-                NavigationLink("Ajouter un employeur") { EmploiView() }
+                Button("Ajouter un employeur") { isAdding = true }
                     .buttonStyle(.pltPrimary)
             }
         } else {
@@ -35,6 +37,7 @@ struct CTMultiEmployerView: View {
             let month: DateInterval = FactPeriods.month(now, calendar: Calendar.current, offset: monthOffset)
             let rows: [CTEmployerTotal] = ContratWork.totals(facts: facts, placeMemory: mapped, in: month, now: now, calendar: Calendar.current)
             FonctionPage(title: "Plusieurs employeurs", hero: {
+                if rows.filter({ $0.minutes > 0 }).count > 1 { CTEmployerSplit(rows: rows) }
                 ReponseHero(label: "Tout cumulé", value: Formatting.duration(minutes: rows.reduce(0) { $0 + $1.minutes }))
                 Picker("Mois", selection: $monthOffset) {
                     Text("Ce mois-ci").tag(0)
@@ -44,6 +47,10 @@ struct CTMultiEmployerView: View {
             }, content: {
                 alerts(facts)
                 totals(rows, facts: facts)
+                if facts.employers.count == 1 {
+                    Button("Ajouter mon deuxième employeur") { isAdding = true }
+                        .buttonStyle(.pltPrimary)
+                }
             }, settings: {
                 places(facts)
             })
@@ -120,5 +127,31 @@ struct CTMultiEmployerView: View {
             memory[place.uuidString] = value
             CTMultiEmployerView.store.save(memory)
         })
+    }
+}
+
+/// La part de chacun dans tes heures, une bande par employeur.
+private struct CTEmployerSplit: View {
+    @Environment(\.palette) private var palette
+    let rows: [CTEmployerTotal]
+
+    var body: some View {
+        let shown: [CTEmployerTotal] = rows.filter { $0.minutes > 0 }
+        let total: Double = Double(max(1, shown.reduce(0) { $0 + $1.minutes }))
+        let gap: CGFloat = 4
+        PLTGrow { (growth: Double) in
+            GeometryReader { (proxy: GeometryProxy) in
+                let room: Double = Double(proxy.size.width) - Double(gap) * Double(shown.count - 1)
+                HStack(spacing: gap) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { (index: Int, row: CTEmployerTotal) in
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(palette.chartWork.opacity(max(0.35, 1 - Double(index) * 0.3)))
+                            .frame(width: max(12, room * Double(row.minutes) / total * growth))
+                    }
+                }
+            }
+        }
+        .frame(height: 44)
+        .accessibilityHidden(true)
     }
 }

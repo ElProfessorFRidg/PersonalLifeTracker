@@ -141,6 +141,15 @@ enum ArgentTravel {
         return max(0, cost - data.refundCents)
     }
 
+    /// Une voiture de 5 CV sur les mêmes trajets, moins ce que tu paies. Nil : pas de distance, ou rien d'économisé.
+    static func savedCents(_ data: ArgentTravelData, days: Int) -> Int? {
+        if data.mode == .car { return nil }
+        let byCar: ArgentTravelData = ArgentTravelData(mode: .car, oneWayKm: data.oneWayKm, costPerKm: ArgentMileage.rate(power: 5, isElectric: false))
+        guard let trip = roundTripCents(byCar), let cost = monthlyCents(data, days: days) else { return nil }
+        let saved: Int = trip * days - cost
+        return saved > 0 ? saved : nil
+    }
+
     /// Aller estimé d'après les positions de Maison et du Taf : détour et vitesses de « Pars maintenant », 15 km/h à vélo.
     static func estimate(straightKm: Double, mode: ArgentTravelMode) -> (km: Int, minutes: Int)? {
         guard straightKm > 0 else { return nil }

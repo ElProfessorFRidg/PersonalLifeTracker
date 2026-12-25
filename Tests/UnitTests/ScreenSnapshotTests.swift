@@ -682,6 +682,18 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test71RouteEtSac() {
+        let page: [ShotResult] = shoot("71-route-sac", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 24) {
+                ForEach(ArgentTravelMode.allCases, id: \.self) { (mode: ArgentTravelMode) in TripRoad(mode: mode, km: 12.5, minutes: 25) }
+                DepartureBag(items: [], packed: [], ideas: ["Clés", "Badge", "Tenue", "Chaussures", "Carte"], tint: .green, onToggle: { (_: String) in })
+                DepartureBag(items: ["Clés", "Badge"], packed: ["Clés"], ideas: ["Tenue", "Chaussures", "Carte"], tint: .green, onToggle: { (_: String) in })
+            }.padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test70Correction() {
         let change: VoiceChange = VoiceChange(sessionID: nil, action: .delete, summary: "La session du jeudi 24 décembre finit à 21:30 ?")
         let page: [ShotResult] = shoot("70-correction", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
