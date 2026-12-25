@@ -51,7 +51,7 @@ struct OwedMoneyCard: View {
         var gap: Int = 0
         var netPerHour: Int = 0
         // Sans fiche saisie, rien à comparer : six mois de paie ne sont pas recalculés pour rien.
-        if slips.slips.values.contains(where: { $0.paidMinutes != nil }), let rate = job.rates.last {
+        if slips.slips.values.contains(where: { $0.paidMinutes != nil }), let rate = PayRateRules.current(job.rates, on: now, calendar: calendar) {
             let ctx: ArgentContext = ArgentContext(facts: facts, job: job, config: ArgentConfig.load(facts: facts, job: job), now: now, calendar: calendar)
             gap = ArgentReconciliation.totalGapMinutes(ctx.reconciliation(slips: slips, closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period"))))
             netPerHour = PayMath.roundedCents(rate.hourlyGross * ctx.config.netRatio)
