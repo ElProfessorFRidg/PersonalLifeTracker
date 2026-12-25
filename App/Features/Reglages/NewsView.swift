@@ -101,6 +101,7 @@ private struct NewsDemo: View {
         case .row: row(&inside, phone: phone, time: time)
         case .shake: undo(&inside, phone: phone, time: time)
         case .tab: tab(&inside, phone: phone, time: time)
+        case .type: type(&inside, phone: phone, time: time)
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
     }
@@ -142,6 +143,22 @@ private struct NewsDemo: View {
         let shown: CGFloat = ease(time, 0.55, 0.68) * (1 - ease(time, 0.94, 1))
         for i in 0..<3 { bar(&context, CGRect(x: phone.minX + 6, y: phone.minY + 10 + CGFloat(i) * 13, width: 28, height: 9), palette.accentSoft) }
         bar(&context, CGRect(x: phone.minX + 5, y: phone.maxY - 17 * shown, width: 30, height: 11), palette.accent, radius: 5.5)
+    }
+
+    /// Trois mots s'écrivent, puis le créneau est prêt.
+    private func type(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let out: CGFloat = 1 - ease(time, 0.94, 1)
+        bar(&context, CGRect(x: phone.minX + 5, y: phone.minY + 10, width: 30, height: 12), palette.accentSoft, radius: 6)
+        for i in 0..<3 {
+            let isWritten: Bool = time > 0.12 + Double(i) * 0.13 && out > 0.5
+            if isWritten { bar(&context, CGRect(x: phone.minX + 10 + CGFloat(i) * 7.5, y: phone.minY + 14, width: 5.5, height: 4), palette.accent, radius: 1.5) }
+        }
+        let shown: CGFloat = ease(time, 0.52, 0.66) * out
+        var card: GraphicsContext = context
+        card.opacity = Double(shown)
+        bar(&card, CGRect(x: phone.minX + 5, y: phone.minY + 34 - 7 * shown, width: 30, height: 24), palette.work, radius: 6)
+        bar(&card, CGRect(x: phone.minX + 10, y: phone.minY + 41 - 7 * shown, width: 20, height: 4), palette.workSoft, radius: 1.5)
+        bar(&card, CGRect(x: phone.minX + 10, y: phone.minY + 48 - 7 * shown, width: 13, height: 4), palette.workSoft, radius: 1.5)
     }
 
     private func tab(_ context: inout GraphicsContext, phone: CGRect, time: Double) {

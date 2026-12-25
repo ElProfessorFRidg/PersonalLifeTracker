@@ -1,0 +1,98 @@
+import Foundation
+
+/// Ce qu'on peut faire directement depuis la recherche : « samedi 14h 18h », « frais 12 », « sombre ». Pur : rien n'est fait ici.
+enum QuickWish: Equatable {
+    /// Horaires lus. Ils se relisent dans l'import avant d'aller au planning.
+    case slots([DateInterval])
+    /// Catégorie nil : non précisée.
+    case expense(cents: Int, category: String?)
+    case theme(ThemeChoice)
+    case amounts
+    case animations
+    case start
+    case stop
+
+    /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
+    static func read(_ query: String, categories: [String], isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+        let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
+            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
+        if clean.count < 2 || clean.count > 200 { return nil }
+        if let wish = named(clean, isRunning: isRunning) { return wish }
+        if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
+        if let wish = expense(clean, categories: categories) { return wish }
+        return slots(query, now: now, calendar: calendar)
+    }
+
+    // MARK: Un mot, un réglage
+
+    private static let themes: [(words: [String], choice: ThemeChoice)] = [
+        (["sombre", "dark", "nuit"], .dark), (["clair", "light", "jour"], .light), (["noir", "noir pur", "amoled"], .amoled), (["auto", "automatique"], .auto)
+    ]
+
+    /// Le texte entier, jamais un bout : « nuit courte » cherche la fonction.
+    private static func named(_ text: String, isRunning: Bool) -> QuickWish? {
+        for theme in themes {
+            for word in theme.words {
+                if ["mode \(word)", "theme \(word)"].contains(text) { return .theme(theme.choice) }
+                // « nuit », « jour » et « auto » seuls cherchent autre chose.
+                if text == word && !["nuit", "jour", "auto", "automatique"].contains(word) { return .theme(theme.choice) }
+            }
+        }
+        switch text {
+        case "masquer", "masquer les montants", "cacher les montants", "montants", "afficher les montants": return .amounts
+        case "animation", "animations", "reduire les animations": return .animations
+        case "demarrer", "commencer", "je commence", "j'arrive", "start", "pointer": return isRunning ? nil : .start
+        case "arreter", "stop", "j'ai fini", "je pars", "fini": return isRunning ? .stop : nil
+        default: return nil
+        }
+    }
+
+    // MARK: Un frais
+
+    private static let expenseWords: Set<String> = ["frais", "depense"]
+    private static let linkWords: Set<String> = ["un", "une", "de", "d", "du", "pour", "le", "la", "note", "noter", "ajoute", "ajouter", "euro", "euros", "e", "a"]
+
+    /// Un seul montant, et rien d'autre que « frais », une catégorie et des petits mots : « repas 8,50 », « frais parking 3 € ».
+    private static func expense(_ text: String, categories: [String]) -> QuickWish? {
+        let spaced: String = text.replacingOccurrences(of: "€", with: " € ")
+        guard let pattern = try? NSRegularExpression(pattern: "(?<![\\d.,])(\\d{1,4}(?:[.,]\\d{1,2})?)(?=\\s*(?:€|e|euros?)?(?:\\s|$))"),
+              let found = pattern.matches(in: spaced, range: NSRange(spaced.startIndex..., in: spaced)).first,
+              let range = Range(found.range(at: 1), in: spaced),
+              let cents = ArgentParse.cents(String(spaced[range])), cents > 0 else { return nil }
+        let rest: String = spaced.replacingCharacters(in: range, with: " ").replacingOccurrences(of: "€", with: " ")
+        if rest.rangeOfCharacter(from: CharacterSet.decimalDigits) != nil { return nil }
+        var words: [String] = rest.split(whereSeparator: { $0 == " " || $0 == "'" }).map { String($0) }
+        let isNamed: Bool = words.contains { expenseWords.contains($0) }
+        let category: String? = categories.first { (name: String) -> Bool in
+            let parts: [String] = ModuleCatalog.normalize(name).split(separator: " ").map { String($0) }
+            return !parts.isEmpty && parts.allSatisfy { words.contains($0) }
+        }
+        let known: Set<String> = category.map { Set(ModuleCatalog.normalize($0).split(separator: " ").map { String($0) }) } ?? []
+        words.removeAll { expenseWords.contains($0) || linkWords.contains($0) || known.contains($0) }
+        return words.isEmpty && (isNamed || category != nil) ? .expense(cents: cents, category: category) : nil
+    }
+
+    // MARK: Des horaires
+
+    private static func slots(_ query: String, now: Date, calendar: Calendar) -> QuickWish? {
+        let read: PlanningMessageParser.Result = PlanningMessageParser.read(query, week: now, calendar: calendar, now: now, guessesWeek: true)
+        let found: [DateInterval] = read.entries.flatMap { (entry: PlanningMessageParser.Entry) -> [DateInterval] in
+            entry.ranges.map { (range: ShiftTimeRange) -> DateInterval in
+                let start: Date = ScheduleTextParser.date(day: entry.day, minutes: range.startMinutes, calendar: calendar)
+                return DateInterval(start: start, end: max(start, ScheduleTextParser.date(day: entry.day, minutes: range.endMinutes, calendar: calendar)))
+            }
+        }
+        // Une date passée, c'est une session qu'on cherche.
+        if found.isEmpty || !read.skippedLines.isEmpty || found.contains(where: { $0.end <= now }) { return nil }
+        return .slots(found.sorted { $0.start < $1.start })
+    }
+
+    // MARK: Textes
+
+    static func title(_ slots: [DateInterval], calendar: Calendar) -> String {
+        if slots.count == 1, let one = slots.first {
+            return "\(DonneesText.capitalized(DonneesText.dayTitle(one.start, calendar: calendar))), \(Formatting.clock(one.start, calendar: calendar)) à \(Formatting.clock(one.end, calendar: calendar))"
+        }
+        return "\(slots.count) créneaux, \(ContractHoursText.hours(Int(slots.reduce(0) { $0 + $1.duration }) / 60))"
+    }
+}

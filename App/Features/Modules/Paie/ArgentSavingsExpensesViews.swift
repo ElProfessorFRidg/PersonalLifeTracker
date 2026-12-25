@@ -174,9 +174,12 @@ private struct ArgentSavingsBody: View {
 }
 
 struct ArgentExpensesView: View {
+    /// Montant et catégorie tapés dans la recherche : le formulaire s'ouvre rempli.
+    var typed: (cents: Int, category: String?)? = nil
+
     var body: some View {
         ArgentScreen(title: "Frais", needsRate: false) { (ctx: ArgentContext) in
-            ArgentExpensesBody(ctx: ctx)
+            ArgentExpensesBody(ctx: ctx, typed: typed)
         }
     }
 }
@@ -197,6 +200,14 @@ private struct ArgentExpensesBody: View {
     /// Frais en cours de correction dans le formulaire, nil pour un nouveau.
     @State private var editing: String? = nil
     @State private var addsCategory: Bool = false
+
+    init(ctx: ArgentContext, typed: (cents: Int, category: String?)?) {
+        self.ctx = ctx
+        guard let typed = typed else { return }
+        _amountText = State(initialValue: ArgentParse.text(cents: typed.cents))
+        _category = State(initialValue: typed.category ?? "Repas")
+        _isAdding = State(initialValue: true)
+    }
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
     private var month: DateInterval { return FactPeriods.month(ctx.now, calendar: ctx.calendar) }

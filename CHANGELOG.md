@@ -10,6 +10,7 @@
 - Dans Outils, la tuile touchée grandit jusqu'à l'écran (iOS 26).
 - Nouveau widget « Pour toi » : ce qui sert maintenant, sur l'écran d'accueil ou verrouillé. Un toucher ouvre la fonction. Préparé d'avance pour trois jours, sans aucun montant.
 - Siri : « Ouvre mes frais dans Life Tracker », avec le nom de chaque fonction.
+- La recherche d'Outils agit : « samedi 14h 18h » prépare le créneau, « frais 12 » ou « repas 8,50 » remplit le frais, « sombre » change le thème, « démarrer » lance la session.
 - Retoucher l'onglet Outils ouvre la recherche.
 - « Quoi de neuf » : annoncé une fois sur l'Accueil, puis dans Réglages. Chaque ligne joue le geste ou ouvre la fonction.
 - Fini le taf, rien derrière : « Dis que tu rentres », le message est prêt.

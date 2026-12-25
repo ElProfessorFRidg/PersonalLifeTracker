@@ -28,6 +28,8 @@ struct PlanningImportView: View {
     @State private var endText = ""
     @State private var editError: String?
     @State private var message = ""
+    /// Texte venu de la recherche : lu dès l'ouverture, une seule fois.
+    @State private var readsMessage: Bool
     @State private var messageWeek: Date
     /// La semaine a été choisie : elle n'est plus déduite du message.
     @State private var hasPickedWeek: Bool
@@ -41,7 +43,9 @@ struct PlanningImportView: View {
     @State private var showsFileText: Bool = false
     @State private var isUnreadable: Bool
 
-    init(week: Date = Date(), pages: [UIImage] = [], sheets: [SpreadsheetSheet]? = nil) {
+    init(week: Date = Date(), pages: [UIImage] = [], sheets: [SpreadsheetSheet]? = nil, message: String = "") {
+        _message = State(initialValue: message)
+        _readsMessage = State(initialValue: !message.isEmpty)
         _messageWeek = State(initialValue: week)
         // Ouvert depuis une autre semaine du planning : c'est celle-là.
         _hasPickedWeek = State(initialValue: !Calendar.current.isDate(week, equalTo: Date(), toGranularity: .weekOfYear))
@@ -85,6 +89,9 @@ struct PlanningImportView: View {
             } else if !received.isEmpty {
                 enqueue(received.map { PlanningImportSource.image($0) })
                 received = []
+            } else if readsMessage {
+                readsMessage = false
+                readMessage()
             }
         }
         .onChange(of: startText) { (_: String, _: String) in recheckEdit() }
@@ -183,12 +190,7 @@ struct PlanningImportView: View {
         case .idle, .failed:
             PLTActionBar {
                 if hasMessage {
-                    Button("Lire les horaires") {
-                        acceptedSkippedLines = false
-                        model.readMessage(String(message.prefix(12_000)), week: messageWeek, guessesWeek: !hasPickedWeek,
-                                          names: PlanningImportModel.parseNames(profileNames),
-                                          known: knownShifts.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
-                    }
+                    Button("Lire les horaires") { readMessage() }
                     .buttonStyle(.pltPrimary)
                     .disabled(message.count > 12_000)
                 } else {
@@ -219,6 +221,13 @@ struct PlanningImportView: View {
 
     private var hasMessage: Bool {
         return !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func readMessage() {
+        acceptedSkippedLines = false
+        model.readMessage(String(message.prefix(12_000)), week: messageWeek, guessesWeek: !hasPickedWeek,
+                          names: PlanningImportModel.parseNames(profileNames),
+                          known: knownShifts.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
     }
 
     private func keep() {

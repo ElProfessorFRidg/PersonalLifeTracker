@@ -293,7 +293,7 @@ final class ScreenSnapshotTests: XCTestCase {
     }
 
     func test27QuoiDeNeuf() {
-        let results: [ShotResult] = shoot("27-quoi-de-neuf", height: 950, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let results: [ShotResult] = shoot("27-quoi-de-neuf", height: 1040, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(NewsView())
         }
         XCTAssertEqual(results.count, 2)
@@ -501,6 +501,17 @@ final class ScreenSnapshotTests: XCTestCase {
         }
         XCTAssertEqual(results.count, 2)
         assertRendered(results)
+    }
+
+    /// La recherche prépare le créneau ou le frais.
+    func test28RechercheQuiAgit() {
+        for (name, text) in [("28-recherche-creneau", "lundi 14h 18h"), ("28b-recherche-frais", "repas 8,50")] {
+            let results: [ShotResult] = shoot(name, height: 844, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                return AnyView(OutilsView(query: text))
+            }
+            XCTAssertEqual(results.count, 2)
+            assertRendered(results)
+        }
     }
 
     func test23IconeApp() {

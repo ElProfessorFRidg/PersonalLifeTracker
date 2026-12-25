@@ -26,7 +26,7 @@ enum PinnedTools {
 /// Onglet Outils : recherche, la fonction la plus utile maintenant en grand, les favoris en tuiles, puis les thèmes repliés.
 struct OutilsView: View {
     /// Change quand il faut ouvrir le clavier de la recherche.
-    var searchCall: Int = 0
+    let searchCall: Int
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
@@ -35,12 +35,17 @@ struct OutilsView: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @AppStorage(PinnedTools.key) private var pinnedRaw: String = PinnedTools.defaultRaw
     @AppStorage(RecentTools.key) private var recentRaw: String = ""
-    @State private var query: String = ""
+    @State private var query: String
     @State private var isEditing: Bool = false
     @State private var openThemes: Set<String> = []
     @State private var visit: Int = 0
     @State private var cache: OutilsCache = OutilsCache()
     @Namespace private var zoom
+
+    init(searchCall: Int = 0, query: String = "") {
+        self.searchCall = searchCall
+        _query = State(initialValue: query)
+    }
 
     private var isSearching: Bool {
         return !query.trimmingCharacters(in: .whitespaces).isEmpty
@@ -391,11 +396,14 @@ private struct OutilsSearchResults: View {
         let tools: [ModuleDefinition] = ranked.filter { ids.contains($0.id) }
         let inactive: [ModuleDefinition] = Array(ranked.filter { off.contains($0.id) }.prefix(5))
         let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).prefix(3))
-        let reply: AskAnswer? = answer
+        let wish: QuickWish? = QuickWish.read(query, categories: ArgentExpensesData.load().categories, isRunning: facts.running != nil,
+                                              now: Date(), calendar: Calendar.current)
+        let reply: AskAnswer? = wish == nil ? answer : nil
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
         let found: [BLSearchItem] = wantsData ? BilansSearch.search(query: query, items: items, limit: 20) : []
         let secret: SecretWords.Reply? = SecretWords.reply(to: query)
         if let secret = secret { secretCard(secret) }
+        if let wish = wish { QuickWishCard(wish: wish, query: query) }
         if let reply = reply {
             replyCard(reply)
         }
@@ -414,7 +422,7 @@ private struct OutilsSearchResults: View {
         if !found.isEmpty {
             data(found)
         }
-        if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil && secret == nil {
+        if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil && secret == nil && wish == nil {
             PLTCard { PLTEmptyState(symbol: "magnifyingglass", title: "Aucun résultat") }
         }
     }

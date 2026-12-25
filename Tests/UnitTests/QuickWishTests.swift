@@ -1,0 +1,56 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// La recherche qui agit. Le 18 novembre 2026 est un mercredi.
+final class QuickWishTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.paris
+
+    private func read(_ text: String, isRunning: Bool = false) -> QuickWish? {
+        return QuickWish.read(text, categories: ArgentExpensesData.defaultCategories, isRunning: isRunning, now: makeDate(cal, 2026, 11, 18, 12, 0), calendar: cal)
+    }
+
+    private func slot(_ day: Int, _ from: Int, _ to: Int) -> DateInterval {
+        return DateInterval(start: makeDate(cal, 2026, 11, day, from, 0), end: makeDate(cal, 2026, 11, day, to, 0))
+    }
+
+    func testHoursBecomeSlotsToReview() {
+        XCTAssertEqual(read("samedi 14h 18h"), .slots([slot(21, 14, 18)]))
+        XCTAssertEqual(read("demain 9h-12h"), .slots([slot(19, 9, 12)]))
+        XCTAssertEqual(read("je bosse samedi 10h 18h"), .slots([slot(21, 10, 18)]))
+        XCTAssertEqual(QuickWish.title([slot(21, 14, 18)], calendar: cal), "Samedi 21 novembre, 14:00 à 18:00")
+        XCTAssertEqual(QuickWish.title([slot(21, 14, 18), slot(22, 9, 12)], calendar: cal), "2 créneaux, 7 h")
+    }
+
+    func testAnExpenseNeedsAnAmountAndItsWord() {
+        XCTAssertEqual(read("frais 12"), .expense(cents: 1200, category: nil))
+        XCTAssertEqual(read("Repas 8,50"), .expense(cents: 850, category: "Repas"))
+        XCTAssertEqual(read("3€ parking"), .expense(cents: 300, category: "Parking"))
+        XCTAssertEqual(read("frais matériel 20 euros"), .expense(cents: 2000, category: "Matériel"))
+        XCTAssertNil(read("repas"))
+        XCTAssertNil(read("12"))
+        XCTAssertNil(read("frais 12 13"))
+        XCTAssertNil(read("frais 0"))
+    }
+
+    func testSettingsAnswerToTheirWholeName() {
+        XCTAssertEqual(read("sombre"), .theme(.dark))
+        XCTAssertEqual(read("Mode clair"), .theme(.light))
+        XCTAssertEqual(read("noir pur"), .theme(.amoled))
+        XCTAssertEqual(read("thème auto"), .theme(.auto))
+        XCTAssertEqual(read("masquer les montants"), .amounts)
+        XCTAssertNil(read("nuit"))
+        XCTAssertNil(read("nuit courte"))
+        XCTAssertNil(read("auto"))
+    }
+
+    func testStartAndStopFollowTheSession() {
+        XCTAssertEqual(read("démarrer"), .start)
+        XCTAssertNil(read("démarrer", isRunning: true))
+        XCTAssertEqual(read("j'ai fini", isRunning: true), .stop)
+        XCTAssertNil(read("j\u{2019}ai fini"))
+    }
+
+    func testOrdinarySearchesStaySearches() {
+        for text in ["", "p", "paie", "supérette", "18", "novembre 2026", "semaine 47", "congés", "smic 2026", "42"] { XCTAssertNil(read(text), text) }
+    }
+}
