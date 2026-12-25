@@ -398,6 +398,12 @@ struct LifeTrackerShortcuts: AppShortcutsProvider {
                               "Je bosse quand avec \(.applicationName)"],
                     shortTitle: "Mon prochain créneau",
                     systemImageName: "calendar")
+        AppShortcut(intent: OpenToolIntent(),
+                    phrases: ["Ouvre \(\.$tool) dans \(.applicationName)",
+                              "Ouvre mes \(\.$tool) dans \(.applicationName)",
+                              "Montre \(\.$tool) dans \(.applicationName)"],
+                    shortTitle: "Ouvrir une fonction",
+                    systemImageName: "square.grid.2x2")
         AppShortcut(intent: AskIntent(),
                     phrases: ["Demande à \(.applicationName)",
                               "Question pour \(.applicationName)"],

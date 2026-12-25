@@ -39,6 +39,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var days: [Day]
     /// Créneaux à venir, du plus proche au plus lointain.
     var upcoming: [Slot]
+    /// « Pour toi », calculé d'avance par l'app. Nil : écrit par une version d'avant.
+    var picks: [WidgetPickMoment]? = nil
 
     // MARK: Calculs à l'heure de l'affichage
 
@@ -56,6 +58,8 @@ struct WidgetSnapshot: Codable, Equatable {
         let done: Int = days.reduce(0) { (sum: Int, d: Day) -> Int in sum + WidgetSnapshot.minutes(of: d, activity) }
         return done + runningMinutes(activity, since: weekStart, now: now)
     }
+
+    func picks(at now: Date) -> [WidgetPick] { return WidgetPickMoment.current(picks ?? [], at: now) }
 
     func nextSlot(after now: Date) -> Slot? {
         return upcoming.first(where: { $0.start > now })
@@ -148,6 +152,7 @@ enum WidgetTimelinePlan {
         let midnight: Date = calendar.date(byAdding: .day, value: 1, to: today) ?? today.addingTimeInterval(86_400)
         var extra: [Date] = [midnight]
         extra += snapshot.upcoming.map { $0.start }
+        extra += (snapshot.picks ?? []).map { $0.from }
         if let r = snapshot.running {
             for i in 1...runningEntries { extra.append(now.addingTimeInterval(Double(i) * runningStep)) }
             if let end = r.plannedEnd { extra.append(end) }

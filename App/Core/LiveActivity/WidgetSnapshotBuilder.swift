@@ -4,10 +4,12 @@ import Foundation
 /// Les totaux ne comptent que les sessions confirmées, comme l'Accueil, les Stats et la Paie.
 enum WidgetSnapshotBuilder {
     static let maximumSlots: Int = 8
+    static let maximumPicks: Int = 3
     /// Arriver jusqu'à 90 min avant le début prévu compte encore pour ce créneau.
     static let earlyArrival: TimeInterval = 90 * 60
 
-    static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, now: Date, calendar: Calendar) -> WidgetSnapshot {
+    static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [],
+                      now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
             .filter { !$0.isRunning && $0.isConfirmed }
@@ -29,13 +31,23 @@ enum WidgetSnapshotBuilder {
             running = WidgetSnapshot.Running(id: s.id, activityRaw: s.activity.rawValue, placeName: showPlace ? s.placeName : nil,
                                              start: s.start, plannedEnd: plannedEnd(for: s, shifts: facts.shifts, now: now))
         }
-        let upcoming: [WidgetSnapshot.Slot] = ShiftChain.merged(facts.shifts)
+        return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
+                              weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
+                              picks: picks)
+    }
+
+    static func upcoming(_ shifts: [ShiftFact], now: Date) -> [WidgetSnapshot.Slot] {
+        return ShiftChain.merged(shifts)
             .filter { $0.start > now }
             .sorted { $0.start < $1.start }
             .prefix(maximumSlots)
             .map { WidgetSnapshot.Slot(start: $0.start, end: $0.end, activityRaw: $0.activity.rawValue) }
-        return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
-                              weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming)
+    }
+
+    /// Une proposition pour l'écran d'accueil du téléphone : son nom et sa raison, jamais un montant.
+    static func pick(_ pick: SmartPick, symbol: String) -> WidgetPick {
+        return WidgetPick(moduleID: pick.moduleID, title: pick.title, reason: pick.reason.contains("€") ? "" : pick.reason,
+                          symbol: pick.symbol ?? symbol, toneName: WidgetPick.name(of: pick.tone))
     }
 
     /// Le widget ajoute la session en cours du début à maintenant : ses pauses non payées sont retirées ici, jour par jour.

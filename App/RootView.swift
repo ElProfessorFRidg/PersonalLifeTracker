@@ -107,6 +107,7 @@ struct MainTabView: View {
     @State private var entry: AppEntry = AppEntry.shared
     @Environment(GeofenceService.self) private var geofence
     @Environment(ModuleStore.self) private var modules
+    @Environment(AppSettings.self) private var settings
     @Environment(\.scenePhase) private var scenePhase
     @Query private var places: [Place]
     @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }) private var running: [WorkSession]
@@ -133,6 +134,7 @@ struct MainTabView: View {
                 let open: [ModuleDefinition] = ModuleRegistry.all.filter { modules.isActive($0.id) && ModuleScreens.hasScreen($0.id) }
                 AppEntry.refreshShortcuts(isRunning: !running.isEmpty, active: Set(open.map { $0.id }))
                 ToolSpotlight.refresh(active: open)
+                if phase == .background { LiveActivityService.shared?.preparePicks(base: settings.calculationBase) }
             }
             // Une fonction touchée dans la recherche ou les suggestions de l'iPhone.
             .onContinueUserActivity(CSSearchableItemActionType) { (activity: NSUserActivity) in show(activity) }

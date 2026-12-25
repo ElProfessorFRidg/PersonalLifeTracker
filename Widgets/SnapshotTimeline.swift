@@ -65,6 +65,12 @@ struct SnapshotProvider: TimelineProvider {
             days: [WidgetSnapshot.Day(date: today, workMinutes: 0, studyMinutes: 237)],
             upcoming: [WidgetSnapshot.Slot(start: today.addingTimeInterval(86_400 + 8 * 3600),
                                            end: today.addingTimeInterval(86_400 + 12 * 3600),
-                                           activityRaw: ActivityType.education.rawValue)])
+                                           activityRaw: ActivityType.education.rawValue)],
+            picks: [WidgetPickMoment(from: now, picks: [
+                    WidgetPick(moduleID: "availability_planner", title: "Envoie tes dispos", reason: "6 h prévues sur 13 h",
+                               symbol: "calendar.badge.checkmark", toneName: "work"),
+                    WidgetPick(moduleID: "month_forecast", title: "Ta fin de mois", reason: "Encore 4 créneaux, 20 h",
+                               symbol: "chart.line.uptrend.xyaxis", toneName: "work"),
+                    WidgetPick(moduleID: "exam_mode", title: "Examen lundi", reason: "Dans 4 jours", symbol: "graduationcap.fill", toneName: "study")])])
     }
 }

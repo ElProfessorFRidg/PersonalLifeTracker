@@ -6,6 +6,7 @@ struct LifeTrackerWidgetsBundle: WidgetBundle {
     var body: some Widget {
         CurrentSessionWidget()
         WorkedHoursWidget()
+        PicksWidget()
         SessionLiveActivityWidget()
         if #available(iOS 18.0, *) {
             SessionControl()

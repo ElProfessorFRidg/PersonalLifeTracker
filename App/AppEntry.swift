@@ -33,6 +33,11 @@ final class AppEntry {
 
     /// Photo, PDF, classeur ou fichier de calendrier ouvert « avec » l'app. La copie déposée par iOS est effacée une fois lue.
     func open(_ url: URL) {
+        // Une ligne du widget « Pour toi ».
+        if let id = WidgetLink.moduleID(url) {
+            if ModuleRegistry.definition(for: id) != nil { openedModule = OpenedModule(id: id) }
+            return
+        }
         guard url.isFileURL else { return }
         let hasAccess: Bool = url.startAccessingSecurityScopedResource()
         defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }

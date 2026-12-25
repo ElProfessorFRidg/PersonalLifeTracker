@@ -25,6 +25,7 @@ struct WidgetsModuleView: View {
                           action: { modules.setEnabled(LiveActivityService.moduleID, true) })
             }
             stateSection
+            previewSection
             howToSection
             siriSection
         }
@@ -119,6 +120,7 @@ struct WidgetsModuleView: View {
         ("clock", "Mes heures de la semaine avec Life Tracker"),
         ("calendar", "Mon prochain créneau avec Life Tracker"),
         ("eurosign.circle", "Ma paie du mois avec Life Tracker"),
+        ("square.grid.2x2", "Ouvre mes frais dans Life Tracker"),
         ("text.bubble", "Demande à Life Tracker")
     ]
 
@@ -132,6 +134,42 @@ struct WidgetsModuleView: View {
             }
             ShortcutsLink()
                 .frame(maxWidth: .infinity)
+        }
+    }
+
+    // MARK: Aperçu
+
+    /// Le vrai dessin du widget « Pour toi », avec tes propositions du moment.
+    private var previewSection: some View {
+        FactsReader { (facts: AppFacts) in
+            let now: Date = Date()
+            let calendar: Calendar = Calendar.current
+            let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
+            let picks: [WidgetPick] = SmartPicksReader.picks(spot: .home, facts: facts, active: active, now: now, calendar: calendar)
+                .prefix(WidgetSnapshotBuilder.maximumPicks)
+                .map { WidgetSnapshotBuilder.pick($0, symbol: ModuleIcons.symbol(for: $0.moduleID)) }
+            let slot: WidgetSnapshot.Slot? = WidgetSnapshotBuilder.upcoming(facts.shifts, now: now).first
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "Widget « Pour toi »")
+                WidgetPicksFace(picks: picks, quiet: WidgetTexts.next(slot, now: now, calendar: calendar), size: .medium)
+                    .padding(Theme.Spacing.m)
+                    .frame(maxWidth: 364)
+                    .frame(height: 158)
+                    .background(LinearGradient(colors: [top(picks.first?.tone ?? .neutral), Theme.dark.background], startPoint: .top, endPoint: .bottom),
+                                in: RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
+                    .frame(maxWidth: .infinity)
+                    .allowsHitTesting(false)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            }
+        }
+    }
+
+    private func top(_ tone: PLTTone) -> Color {
+        switch tone {
+        case .work: return Theme.dark.heroWork
+        case .study: return Theme.dark.heroStudy
+        case .errand: return Theme.dark.heroErrand
+        case .accent, .danger, .neutral: return Theme.dark.heroNeutral
         }
     }
 

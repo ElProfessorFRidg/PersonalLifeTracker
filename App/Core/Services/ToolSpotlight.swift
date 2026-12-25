@@ -14,6 +14,8 @@ enum ToolSpotlight {
         let version: String = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         let wanted: String = ToolDoors.signature(ids: active.map { $0.id }, version: version)
         if defaults.string(forKey: key) == wanted { return }
+        // Siri connaît les mêmes noms.
+        LifeTrackerShortcuts.updateAppShortcutParameters()
         let items: [CSSearchableItem] = active.map { item($0) }
         let index: CSSearchableIndex = CSSearchableIndex.default()
         index.deleteSearchableItems(withDomainIdentifiers: [domain]) { (_: Error?) in

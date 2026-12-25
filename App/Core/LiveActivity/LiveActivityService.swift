@@ -168,7 +168,8 @@ final class LiveActivityService {
         SessionBreaks.syncReminder(running: facts.running)
         let moduleOn: Bool = ModuleStore.isActive(LiveActivityService.moduleID, in: defaults)
         let showPlace: Bool = LiveActivitySettings.showsPlace(defaults)
-        publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, now: now, calendar: calendar))
+        let picks: [WidgetPickMoment] = moduleOn ? savedPicks() : []
+        publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, picks: picks, now: now, calendar: calendar))
 
         let wanted: Bool = moduleOn && LiveActivitySettings.isEnabled(defaults)
         let running: SessionFact? = facts.running
@@ -329,6 +330,39 @@ final class LiveActivityService {
         let running: Date? = facts.running?.start
         facts.shifts = ClassDayReader.planned(facts: facts, from: min(today, running ?? today), days: 8, calendar: calendar)
         return facts
+    }
+
+    // MARK: « Pour toi » dans le widget
+
+    private static let picksKey: String = "plt.live_activity_widgets.picks"
+    private static let picksDays: Int = 3
+
+    private func savedPicks() -> [WidgetPickMoment] {
+        guard let data = defaults.data(forKey: LiveActivityService.picksKey) else { return [] }
+        return (try? JSONDecoder().decode([WidgetPickMoment].self, from: data)) ?? []
+    }
+
+    /// Prépare les propositions des prochains jours quand l'app se ferme : le widget reste juste sans l'ouvrir.
+    func preparePicks(base: CalculationBase) {
+        guard ModuleStore.isActive(LiveActivityService.moduleID, in: defaults),
+              let facts = try? FactsBuilder.load(context: container.mainContext, base: base) else { return }
+        // Plus tard, la session en cours sera finie : on ne propose rien à partir d'elle.
+        var later: AppFacts = facts
+        later.sessions = facts.sessions.filter { !$0.isRunning }
+        let calendar: Calendar = Calendar.current
+        let active: Set<String> = SmartPicksReader.active(defaults)
+        let now: Date = Date()
+        let moments: [WidgetPickMoment] = WidgetPickMoment.moments(now: now, days: LiveActivityService.picksDays, calendar: calendar)
+            .enumerated().map { (index: Int, date: Date) -> WidgetPickMoment in
+                let found: [SmartPick] = SmartPicksReader.picks(spot: .home, facts: index == 0 ? facts : later, active: active,
+                                                                now: max(date, now), calendar: calendar, defaults: defaults)
+                return WidgetPickMoment(from: date, picks: found.prefix(WidgetSnapshotBuilder.maximumPicks).map {
+                    WidgetSnapshotBuilder.pick($0, symbol: ModuleIcons.symbol(for: $0.moduleID))
+                })
+            }
+        guard let data = try? JSONEncoder().encode(moments) else { return }
+        defaults.set(data, forKey: LiveActivityService.picksKey)
+        sync()
     }
 
     private func publish(_ snapshot: WidgetSnapshot) {

@@ -1,5 +1,25 @@
 import SwiftUI
 
+/// Ce que « Pour toi » propose, lu pareil par les écrans et par le widget.
+@MainActor
+enum SmartPicksReader {
+    static let dismissedKey: String = "plt.nudges.dismissed"
+
+    static func active(_ defaults: UserDefaults) -> Set<String> {
+        return Set(ModuleRegistry.all.map { $0.id }.filter { ModuleStore.isActive($0, in: defaults) })
+    }
+
+    static func picks(spot: SmartSpot, facts: AppFacts, active: Set<String>, said: Set<String> = [], now: Date, calendar: Calendar,
+                      defaults: UserDefaults = UserDefaults.standard) -> [SmartPick] {
+        let hidden: [String] = (defaults.string(forKey: dismissedKey) ?? "").split(separator: "\n").map { String($0) }
+        let context: SmartContext = SmartContext(active: active, exam: ExamModeStore().period()?.next(after: now),
+                                                 habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""), hidden: Set(hidden))
+        let nudges: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
+        return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
+            .filter { !said.contains($0.moduleID) }
+    }
+}
+
 /// « Pour toi » : les fonctions qui servent maintenant, avec le fait qui le dit. Une carte se touche, se garde ou se masque.
 /// Rien à proposer : rien à l'écran.
 struct SmartStrip: View {
@@ -10,7 +30,7 @@ struct SmartStrip: View {
     /// Propose aussi, en dernier, d'allumer une fonction coupée.
     var offers: Bool = false
 
-    @AppStorage("plt.nudges.dismissed") private var dismissedRaw: String = ""
+    @AppStorage(SmartPicksReader.dismissedKey) private var dismissedRaw: String = ""
     @AppStorage("plt.features.answered") private var answeredRaw: String = ""
     @AppStorage("plt.features.answeredAt") private var answeredAt: Double = 0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -36,15 +56,8 @@ struct SmartStrip: View {
     }
 
     private func picks(_ facts: AppFacts, now: Date) -> [SmartPick] {
-        let calendar: Calendar = Calendar.current
         let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
-        let known: ExamPeriod? = ExamModeStore().period()
-        let context: SmartContext = SmartContext(active: active, exam: known?.next(after: now),
-                                                 habits: ToolHabits.decode(UserDefaults.standard.string(forKey: ToolHabits.key) ?? ""),
-                                                 hidden: Set(dismissed))
-        let nudges: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active.subtracting(saidModules), now: now, calendar: calendar)
-        return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
-            .filter { !saidModules.contains($0.moduleID) }
+        return SmartPicksReader.picks(spot: spot, facts: facts, active: active, said: saidModules, now: now, calendar: Calendar.current)
     }
 
     private func offer(_ facts: AppFacts, now: Date) -> FeatureSuggestion? {
