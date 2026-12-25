@@ -16,6 +16,8 @@ enum QuickWish: Equatable {
     case bigDay(name: String, date: Date)
     case theme(ThemeChoice)
     case amounts
+    /// La semaine en paysage.
+    case wallpaper
     case animations
     case start
     case stop
@@ -71,6 +73,7 @@ enum QuickWish: Equatable {
         }
         switch text {
         case "masquer", "masquer les montants", "cacher les montants", "montants", "afficher les montants": return .amounts
+        case "fond d'ecran", "fond ecran", "fonds d'ecran", "wallpaper", "fond": return .wallpaper
         case "animation", "animations", "reduire les animations": return .animations
         case "demarrer", "commencer", "je commence", "j'arrive", "start", "pointer": return isRunning ? nil : .start
         case "arreter", "stop", "j'ai fini", "je pars", "fini": return isRunning ? .stop : nil

@@ -58,6 +58,11 @@ struct QuickWishCard: View {
             button("circle.lefthalf.filled", title: "Thème \(choice.title.lowercased())", isDone: settings.themeChoice == choice) { settings.themeChoice = choice }
         case .amounts:
             button(hidesAmounts ? "eye" : "eye.slash", title: hidesAmounts ? "Afficher les montants" : "Masquer les montants", isDone: false) { hidesAmounts.toggle() }
+        case .wallpaper:
+            NavigationLink { WeekWallpaperView(relief: WeekRelief(poster: WeekPoster.current(facts: facts, now: Date(), calendar: PlanningSupport.calendar))) } label: {
+                face("mountain.2.fill", tone: .neutral, title: "Fond d'écran", detail: "Ta semaine en paysage", opens: true)
+            }
+            .buttonStyle(.pltTap)
         case .animations:
             button("sparkles", title: settings.reduceAnimations ? "Remettre les animations" : "Réduire les animations", isDone: false) { settings.reduceAnimations.toggle() }
         case .start:
