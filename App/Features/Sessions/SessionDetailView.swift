@@ -343,6 +343,7 @@ struct SessionDetailView: View {
     private func detailSection(facts: AppFacts, now: Date) -> some View {
         let net: String? = netText(facts: facts, now: now)
         let week: String? = weekText(facts: facts, now: now)
+        let exact: String? = exactDuration(now: now)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Détails")
             PLTListGroup {
@@ -362,20 +363,24 @@ struct SessionDetailView: View {
                 .padding(.horizontal, Theme.Spacing.m)
                 .overlay(alignment: .bottom) { DODivider() }
                 if let money = net {
-                    PLTRow(title: "Net estimé", value: money)
+                    PLTRow(title: "Net estimé", value: money, showsSeparator: week != nil || exact != nil)
                 }
                 if let total = week {
-                    PLTRow(title: "Cette semaine", value: total)
+                    PLTRow(title: "Cette semaine", value: total, showsSeparator: exact != nil)
                 }
-                PLTRow(title: "Durée exacte", value: exactDuration(now: now), showsSeparator: false)
+                if let exact = exact {
+                    PLTRow(title: "Durée exacte", value: exact, showsSeparator: false)
+                }
             }
         }
     }
 
-    /// Une session en cours n'affiche pas de secondes ici : le chrono les a déjà.
-    private func exactDuration(now: Date) -> String {
+    /// Nil quand le grand chiffre du haut dit déjà la même chose, ou que le chrono tourne.
+    private func exactDuration(now: Date) -> String? {
+        if session.endDate == nil { return nil }
         let seconds: Int = session.exactSeconds(now: now)
-        return session.endDate == nil || seconds % 60 == 0 ? Formatting.duration(seconds: seconds) : SessionRules.durationWithSeconds(seconds)
+        let shown: String = seconds % 60 == 0 ? Formatting.duration(seconds: seconds) : SessionRules.durationWithSeconds(seconds)
+        return shown == Formatting.duration(seconds: session.worked(base: base, now: now).seconds) ? nil : shown
     }
 
     private func netText(facts: AppFacts, now: Date) -> String? {
