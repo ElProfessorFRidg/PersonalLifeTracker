@@ -94,6 +94,7 @@ struct CTRowMenu<Content: View>: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
+        .buttonStyle(.pltTap)
         .accessibilityLabel("Actions pour \(what)")
     }
 }

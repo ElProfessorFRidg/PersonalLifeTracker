@@ -8,6 +8,7 @@
 - Revenir en arrière : glisse vers la droite depuis n'importe où, même une ligne, l'écran suit ton doigt.
 - Demande de dernière minute et échanges : tes heures habituelles et tes prochains créneaux remplissent ce qui manque.
 - Temps annexes s'ouvre sur les minutes faites après l'heure prévue, et « J'arrive dans » sur ton trajet habituel.
+- Les boutons « … » s'enfoncent sous le doigt, comme les autres.
 - Dans les listes, un titre comme « Vendredi 25 décembre » tient sur une ligne.
 - Fériés de l'année : « Faire le pont » ouvre le congé, déjà rempli au bon jour.
 - Une ligne qui parle d'un jour ouvre ce jour. Une semaine sans planning ouvre l'import de cette semaine, un mois sans fiche ouvre sa saisie.

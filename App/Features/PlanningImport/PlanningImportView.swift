@@ -507,6 +507,7 @@ struct PlanningImportView: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
+        .buttonStyle(.pltTap)
         if !model.lineConfirmed && !model.needsLineSelection {
             Button("C’est bien ma ligne") { model.confirmLine() }
                 .buttonStyle(.pltText)

@@ -231,6 +231,7 @@ struct PlanningDayCard: View {
                     } label: {
                         menuLabel
                     }
+                    .buttonStyle(.pltTap)
                     .accessibilityLabel("Actions pour \(item.title)")
                 }
             }
@@ -275,6 +276,7 @@ struct PlanningDayCard: View {
             } label: {
                 menuLabel
             }
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Actions pour \(item.title)")
         }
     }
@@ -390,6 +392,7 @@ struct PlanningDayCard: View {
             } label: {
                 menuLabel
             }
+            .buttonStyle(.pltTap)
             .accessibilityLabel("Actions pour \(PlanningSupport.leaveKindTitle(leave.kind).lowercased())")
         }
     }

@@ -28,6 +28,8 @@ jobs:
       matrix:
         include:
           - { part: gestes, tests: "testSwipeBackFromAnywhere testScreenFollowsTheFinger testRowSwipeShowsItsActions testGesturesLikeAPerson" }
+          # Ce que le gros robot demande de revoir, sans refaire toute sa tournée.
+          - { part: reprise, tests: "testEveryButtonHasAName testScreenAccueil testScreenPlanning testScreenOutils" }
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

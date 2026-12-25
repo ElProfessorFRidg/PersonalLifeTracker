@@ -422,6 +422,7 @@ private struct PlanningScreen: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
+        .buttonStyle(.pltTap)
         .accessibilityLabel("Actions, \(PlanningHorizon.title(start, now: data.now, calendar: calendar).lowercased())")
         .padding(.trailing, Theme.Spacing.xs)
     }

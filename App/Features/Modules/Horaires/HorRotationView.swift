@@ -229,6 +229,8 @@ struct WeekCycleEditor: View {
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.pltTap)
+            .foregroundStyle(palette.accent)
         }
     }
 

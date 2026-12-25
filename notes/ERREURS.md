@@ -64,3 +64,7 @@ Comparé par le robot à plusieurs endroits et vitesses (`testSwipeBackFromAnywh
 ## 2026-12-25 : une fête des heures du contrat en double
 
 Des confettis ajoutés sur l'Accueil quand les heures du contrat sont faites, alors que `WeekGoal` le fêtait déjà depuis la carte « Cette semaine ». Vu avant toute bêta, retiré. À retenir : chercher dans le CHANGELOG avant d'ajouter une surprise ou une proposition.
+
+## 2026-12-25 : un second bouton sans nom sous chaque menu « … » du Planning
+
+Le robot trouvait un bouton sans nom par semaine, à la place exacte du « … ». Classé trop vite « corrigé » avec les actions vides d'une ligne, il est revenu au passage suivant. Un `Menu` sans `buttonStyle` semble en être la cause sur iOS 26 : tous nos menus passent en `.pltTap`, et `testEveryButtonHasAName` ouvre chaque écran pour le vérifier.

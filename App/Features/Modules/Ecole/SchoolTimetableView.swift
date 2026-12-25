@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 /// Emploi du temps scolaire (section 143) : les prochains cours, puis la semaine type.
 struct SchoolTimetableView: View {
+    @Environment(\.palette) private var palette
     @Environment(ModuleStore.self) private var modules
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -251,6 +252,8 @@ struct SchoolTimetableView: View {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(.pltTap)
+                .foregroundStyle(palette.accent)
                 .accessibilityLabel("Copier les cours du \(name.lowercased())")
             }
             PLTListGroup {

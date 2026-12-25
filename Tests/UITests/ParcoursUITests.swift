@@ -113,17 +113,34 @@ final class ParcoursUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
-        let height: CGFloat = app.windows.firstMatch.frame.height
+        let window: CGRect = app.windows.firstMatch.frame
         for _ in 0..<14 {
             if !element.exists { return false }
             let frame: CGRect = element.frame
-            if element.isHittable && frame.midY > 60 && frame.midY < height - 60 { return true }
-            if frame.midY > height * 0.6 { app.swipeUp(velocity: .slow) } else if frame.midY < 120 { app.swipeDown(velocity: .slow) } else {
+            // Une carte rangée sur le côté : iOS refuse même de dire si elle se touche. On fait défiler sa rangée.
+            let isAside: Bool = frame.midX < 12 || frame.midX > window.width - 12
+            if !isAside && element.isHittable && frame.midY > 60 && frame.midY < window.height - 60 { return true }
+            if frame.midY > window.height * (isAside ? 0.85 : 0.6) {
+                app.swipeUp(velocity: .slow)
+            } else if frame.midY < 120 {
+                app.swipeDown(velocity: .slow)
+            } else if isAside {
+                slide(app, y: frame.midY, toLeft: frame.midX > 12)
+            } else {
                 // En plein écran mais pas encore touchable : l'écran finit de s'ouvrir.
                 Thread.sleep(forTimeInterval: 1)
             }
         }
-        return element.exists && element.isHittable
+        return element.exists && window.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) && element.isHittable
+    }
+
+    private func slide(_ app: XCUIApplication, y: CGFloat, toLeft: Bool) {
+        let width: CGFloat = app.windows.firstMatch.frame.width
+        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
+        let right: XCUICoordinate = origin.withOffset(CGVector(dx: width * 0.85, dy: y))
+        let left: XCUICoordinate = origin.withOffset(CGVector(dx: width * 0.25, dy: y))
+        if toLeft { right.press(forDuration: 0.05, thenDragTo: left) } else { left.press(forDuration: 0.05, thenDragTo: right) }
+        Thread.sleep(forTimeInterval: 1)
     }
 
     private static let pixel: Data = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40)).pngData { context in
@@ -271,9 +288,37 @@ final class ParcoursUITests: XCTestCase {
         return dead
     }
 
+    /// Les boutons sans nom d'un écran : VoiceOver dirait juste « bouton ».
+    private func nameless(_ screen: String, _ arguments: [String]) -> [String] {
+        let app: XCUIApplication = launch(arguments + ["-plt.uitest.screen", screen])
+        Thread.sleep(forTimeInterval: 1)
+        guard let root = try? app.snapshot() else { return ["\(screen) : écran illisible"] }
+        var found: [String] = []
+        walk(root) { (node: XCUIElementSnapshot) in
+            if node.elementType == .button && node.label.isEmpty { found.append("\(screen) : \(node.frame)") }
+        }
+        if !found.isEmpty {
+            for line in found { note("SANS NOM|\(line)") }
+            print(app.debugDescription)
+            picture(app, "sans-nom-\(screen)")
+        }
+        return found
+    }
+
     // MARK: - Parcours
 
     // Un test par petit lot : une capture ratée par le simulateur arrête un lot, pas tout le parcours.
+
+    func testEveryButtonHasAName() {
+        var found: [String] = []
+        for screen in ["accueil", "planning", "lieux", "stats", "outils", "reglages", "sessions", "session_ajout"] {
+            found += nameless(screen, ["-plt.uitest.demo"])
+        }
+        for module in ModuleRegistry.all where !module.isMandatory && module.id != "biometric_lock" {
+            found += nameless(module.id, ["-plt.uitest.demo", "-plt.uitest.all"])
+        }
+        XCTAssertEqual(found, [], "boutons sans nom")
+    }
 
     func testScreenAccueil() {
         XCTAssertEqual(crawl("accueil", ["-plt.uitest.demo"]), [], "boutons sans effet")
