@@ -89,3 +89,23 @@ private struct OfferReply: View {
         .onAppear { isHere = true }
     }
 }
+
+/// Ton message prêt à partir, dans sa bulle. Il se corrige directement dedans.
+struct MessageBubbleField: View {
+    @Environment(\.palette) private var palette
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 32)
+            TextField("Ton message", text: $text, axis: .vertical)
+                .font(.body)
+                .foregroundStyle(palette.accentOn)
+                .tint(palette.accentOn)
+                .padding(.vertical, 14)
+                .padding(.leading, 18)
+                .padding(.trailing, 25)
+                .background(palette.accent, in: ChatBubble(isMine: true))
+        }
+    }
+}

@@ -4,7 +4,6 @@ import SwiftUI
 struct WorkMessageView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(\.palette) private var palette
     @AppStorage("plt.work_messages.formal") private var isFormal: Bool = true
     @AppStorage(FirstName.key) private var firstName: String = ""
     @AppStorage(FirstName.planningKey) private var planningNames: String = ""
@@ -104,18 +103,8 @@ struct WorkMessageView: View {
     }
 
     private func bubble(_ written: String, kind: WorkMessageKind) -> some View {
-        HStack(spacing: 0) {
-            Spacer(minLength: 32)
-            TextField("Ton message", text: Binding<String>(get: { typed ?? written }, set: { typed = $0 }), axis: .vertical)
-                .font(.body)
-                .foregroundStyle(palette.accentOn)
-                .tint(palette.accentOn)
-                .padding(.vertical, 14)
-                .padding(.leading, 18)
-                .padding(.trailing, 25)
-                .background(palette.accent, in: ChatBubble(isMine: true))
-        }
-        .modifier(BubblePop(trigger: kind))
+        MessageBubbleField(text: Binding<String>(get: { typed ?? written }, set: { typed = $0 }))
+            .modifier(BubblePop(trigger: kind))
     }
 
     private var people: some View {

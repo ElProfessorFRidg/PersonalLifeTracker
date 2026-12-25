@@ -301,14 +301,10 @@ private struct GoingHomeContent: View {
                 PLTStepperRow("Trajet", valueText: Formatting.duration(minutes: minutes),
                               value: Binding<Int>(get: { minutes }, set: { (m: Int) in setMinutes(m) }), in: 1...180)
             }
-            PLTCard {
-                PLTTextField("Message", text: binding, axis: .vertical)
-                    .textFieldStyle(.plt)
-                    .lineLimit(1...5)
-                if editedText != nil {
-                    Button("Revenir au message automatique") { editedText = nil }
-                        .buttonStyle(.pltText)
-                }
+            MessageBubbleField(text: binding)
+            if editedText != nil {
+                Button("Revenir au message automatique") { editedText = nil }
+                    .buttonStyle(.pltText)
             }
         } bar: {
             ShareLink(item: text) {
