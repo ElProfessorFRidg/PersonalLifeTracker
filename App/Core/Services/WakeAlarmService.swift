@@ -33,6 +33,16 @@ enum WakeAlarmService {
         return HomeTravel.estimate(to: place, arrival: shift.start, places: facts.places, settings: TravelSettingsStore.shared.settings)
     }
 
+    /// La nuit qui vient : le coucher et le lever, trajet et préparation comptés. Nil si rien ne presse le lendemain.
+    static func night(facts: AppFacts, now: Date, calendar: Calendar) -> NightPlan? {
+        let shifts: [ShiftFact] = ClassDayReader.planned(facts: facts, from: now, days: 14, calendar: calendar)
+        let slots: [ShortNightSlot] = (shifts.map { ShortNightSlot(start: $0.start, end: $0.end) }
+            + facts.sessions.suffix(3).map { ShortNightSlot(start: $0.start, end: $0.end ?? now) })
+        guard let result = ShortNightRules.nextNight(now: now, slots: slots, thresholdMinutes: 0, calendar: calendar),
+              let shift = shifts.first(where: { $0.start == result.nextStart }) else { return nil }
+        return ShortNightRules.plan(result, readyMinutes: store.load(defaultValue: WakeAlarmSettings()).prepMinutes + minutes(to: shift, facts: facts), calendar: calendar)
+    }
+
     /// Trajet et marge jusqu'au lieu du créneau, 0 s'il n'est pas connu.
     static func minutes(to shift: ShiftFact, facts: AppFacts) -> Int {
         guard let estimate = trip(to: shift, facts: facts) else { return 0 }

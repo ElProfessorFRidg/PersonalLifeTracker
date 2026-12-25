@@ -106,6 +106,8 @@ struct SmartContext {
     var needsCourses: Bool = false
     /// Le montant tel que l'app l'affiche, ou masqué.
     var hidden: Set<String> = []
+    /// Le coucher de ce soir, lu le soir seulement.
+    var night: NightPlan? = nil
 }
 
 /// Choisit quoi proposer, quand et pourquoi. Pur : les mêmes données donnent toujours la même liste.
@@ -118,6 +120,7 @@ enum SmartPicks {
         var all: [SmartPick] = nudges.map { SmartPick($0) }
         all += moment.picks(exam: context.exam)
         if context.isBac && !context.active.contains("parcoursup"), let choice = moment.parcoursup { all.append(choice) }
+        if let night = context.night, let sleep = moment.bedtime(night) { all.append(sleep) }
         if context.needsCourses, let classes = moment.classes { all.append(classes) }
         if spot == .home {
             if let first = moment.firstPlanning { all.append(first) }
@@ -189,6 +192,16 @@ struct SmartMoment {
         return SmartPick("end_of_day_countdown", key: session.id.uuidString, title: "Tu finis quand ?", reason: "Au taf depuis \(clock(session.start))",
                          score: 73, tone: .work)
             .showing(.time(session.start))
+    }
+
+    static let bedFromHour: Int = 19
+
+    /// Le soir, tant que l'heure n'est pas passée. Une nuit trop courte est déjà dite par son alerte.
+    func bedtime(_ night: NightPlan) -> SmartPick? {
+        guard hour >= SmartMoment.bedFromHour, night.bed > now, night.sleepMinutes >= ShortNightRules.wantedSleep, night.bed.timeIntervalSince(now) < 6 * 3600 else { return nil }
+        return SmartPick("short_night", key: dayKey(night.wake), title: "Au lit à \(clock(night.bed))", reason: "8 h avant de te lever à \(clock(night.wake))",
+                         score: 47, symbol: "moon.zzz.fill")
+            .showing(.time(night.bed))
     }
 
     /// Une session finie depuis peu, bien après l'heure prévue.

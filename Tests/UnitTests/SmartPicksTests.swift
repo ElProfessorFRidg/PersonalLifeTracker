@@ -34,6 +34,17 @@ final class SmartPicksTests: XCTestCase {
 
     private func pick(_ id: String, _ list: [SmartPick]) -> SmartPick? { return list.first(where: { $0.moduleID == id }) }
 
+    func testBedtimeIsSaidInTheEveningOnly() {
+        let night: NightPlan = NightPlan(bed: at(18, 22, 45), wake: at(19, 6, 45), sleepMinutes: 480)
+        func said(_ now: Date) -> SmartPick? {
+            return SmartPicks.list(spot: .home, facts: facts(), nudges: [], context: SmartContext(active: ["short_night"], night: night), now: now, calendar: cal)
+                .first { $0.moduleID == "short_night" }
+        }
+        XCTAssertEqual(said(at(18, 20))?.title, "Au lit à 22:45")
+        XCTAssertNil(said(at(18, 15)))
+        XCTAssertNil(said(at(18, 23)))
+    }
+
     func testAnEndingContractSuggestsLookingForTheNextOne() {
         var ending: AppFacts = facts()
         ending.contracts = [ContractFact(start: at(1, 0, month: 1), end: at(28, 0), weeklyHours: 13)]
