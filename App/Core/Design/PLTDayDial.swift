@@ -123,6 +123,8 @@ struct PLTDayDial<Center: View>: View {
     /// Le contenu habituel reste en place, invisible : le cadran ne bouge pas sous le doigt.
     private func middle(_ reading: DialReading?) -> some View {
         center
+            // Toute la largeur du cadran : la lecture ne se coupe pas quand le contenu habituel est court.
+            .frame(maxWidth: .infinity)
             .opacity(reading == nil ? 1 : 0)
             .overlay {
                 if let reading = reading {
