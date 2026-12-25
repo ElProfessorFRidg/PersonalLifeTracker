@@ -128,6 +128,7 @@ private struct NewsDemo: View {
         case .speed: speed(&inside, phone: phone, time: time)
         case .dial: dial(&inside, phone: phone, time: time)
         case .ticket: ticket(&inside, phone: phone, time: time)
+        case .jar: jar(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -255,6 +256,24 @@ private struct NewsDemo: View {
         mark.stroke(Path(ellipseIn: CGRect(x: phone.midX + 1 - 5 * (1 - fall), y: y + 16 - 5 * (1 - fall), width: 10 + 10 * (1 - fall), height: 10 + 10 * (1 - fall))),
                     with: .color(ShiftTicketPaper.red), lineWidth: 2)
         bar(&context, CGRect(x: phone.minX + 5, y: top - 3, width: 30, height: 4), palette.accentSoft, radius: 2)
+    }
+
+    /// Le doigt touche un montant, les pièces tombent dans le bocal.
+    private func jar(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let unit: CGFloat = 26
+        let left: CGFloat = phone.midX - unit / 2
+        let bottom: CGFloat = phone.minY + 48
+        bar(&context, CGRect(x: left - 2, y: bottom - 32, width: unit + 4, height: 34), palette.accentSoft, radius: 6)
+        bar(&context, CGRect(x: left + 4, y: bottom - 35, width: unit - 8, height: 3), palette.accentSoft, radius: 1)
+        for index in 0..<13 {
+            let spot: CoinJar.Spot = CoinJar.spots[index]
+            let lift: Double = index < 5 ? 0 : CoinJar.drop((time - 0.25 - Double(index - 5) * 0.04) / 0.3)
+            if lift >= 1 { continue }
+            let center: CGPoint = CGPoint(x: left + spot.x * unit, y: bottom - (spot.y + lift * 1.6) * unit)
+            context.fill(Path(ellipseIn: CGRect(x: center.x - 3, y: center.y - 3, width: 6, height: 6)), with: .color((spot.isSilver ? PLTCoinJar.silver : PLTCoinJar.gold)[1]))
+        }
+        bar(&context, CGRect(x: phone.midX - 10, y: phone.maxY - 15, width: 20, height: 8), palette.accent, radius: 4)
+        finger(&context, CGPoint(x: phone.midX, y: phone.maxY - 10), alpha: ease(time, 0.08, 0.16) * (1 - ease(time, 0.3, 0.4)))
     }
 
     /// Le doigt fait le tour de l'anneau, le morceau touché s'allume.

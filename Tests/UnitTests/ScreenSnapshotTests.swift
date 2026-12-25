@@ -326,6 +326,29 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(card)
     }
 
+    /// Le bocal d'épargne vide, à la première pièce, à moitié, presque plein et fermé.
+    func test36Bocal() {
+        let sheet: [ShotResult] = shoot("36-bocal", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 24) {
+                HStack(spacing: 12) {
+                    ForEach([0, 500, 12_000, 20_000, 40_000], id: \.self) { (cents: Int) in PLTCoinJar(savedCents: cents, targetCents: 40_000) }
+                }
+                PLTCoinJar(savedCents: 26_000, targetCents: 40_000).frame(width: 220)
+            }.padding())
+        }
+        XCTAssertEqual(sheet.count, 2)
+        assertRendered(sheet)
+        var data: ArgentSavingsData = ArgentSavingsData()
+        data.goals = [ArgentGoal(name: "Permis", targetCents: 120_000, savedCents: 46_000, monthlyCents: 10_000), ArgentGoal(name: "Vélo", targetCents: 20_000, savedCents: 20_000)]
+        let store: JSONFileStore<ArgentSavingsData> = ArgentStore.file("savings")
+        let before: ArgentSavingsData = ArgentSavingsData.load()
+        store.save(data)
+        defer { store.save(before) }
+        assertRendered(shoot("36-epargne", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ArgentSavingsView())
+        })
+    }
+
     /// Le cadran sous le doigt : une session, un créneau prévu, du temps libre.
     func test34Cadran() {
         let calendar: Calendar = Calendar.current

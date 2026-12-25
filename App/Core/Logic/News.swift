@@ -3,7 +3,7 @@ import Foundation
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
     /// Petit dessin animé d'un geste ou d'une nouveauté.
-    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket }
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar }
 
     let id: String
     let title: String
@@ -31,6 +31,7 @@ enum News {
     static let editions: [NewsEdition] = [
         NewsEdition(title: "25 décembre", items: [
             NewsItem(id: "trophees", title: "Tes trophées : des pin's à gagner avec tes vraies heures", demo: .pin, moduleID: "trophees"),
+            NewsItem(id: "jar", title: "Épargne : chaque objectif a son bocal, touche un montant et les pièces tombent", demo: .jar, moduleID: "savings"),
             NewsItem(id: "carry", title: "Planning du mois : garde le doigt sur un jour, pose-le ailleurs", symbol: "hand.draw.fill"),
             NewsItem(id: "poster", title: "Envoie ta semaine en affiche : gare, frigo ou grille", demo: .poster),
             NewsItem(id: "ticket", title: "Taf fini ? Ton ticket s'imprime : heures, net, semaine et prochain créneau", demo: .ticket),

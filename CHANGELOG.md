@@ -4,6 +4,7 @@
 
 ### 25 décembre
 - Trophées : 13 pin's émaillés gagnés avec tes vraies heures confirmées. Heures de taf, arrivées à l'heure, contrat rempli, fins après 21 h, dimanches, week-ends sans taf… Le bord change de métal à chaque palier, du bronze à l'opale. Touche-en un : il penche sous ton doigt et se retourne, la date est gravée au dos. Chacun se partage en image. Dans Outils, et en bas des stats du mois.
+- Épargne : chaque objectif a son bocal. Touche « + 20 € » et les pièces tombent dedans, le couvercle se pose quand tu y es, « Annuler » reprend le dernier montant. Tape le verre pour voir.
 - Sessions : choisis un mois, ou glisse en haut pour passer de l'un à l'autre. Ses heures s'affichent en grand, et un jour en deux fois donne son total.
 - Ticket de fin de service : tu finis le taf, il s'imprime sur l'Accueil. Arrivée, départ, pause, heures comptées, net estimé, où en est ta semaine et ton prochain créneau. Un tampon tombe les jours fériés, les dimanches, tous les 50 tafs ou quand tu bats ton record. Détache-le, partage-le en image, ou réimprime n'importe quelle session depuis son détail.
 - Accueil : garde le doigt sur l'anneau et tourne. L'heure, le lieu et ce qui est prévu ou libre s'affichent au centre, avec un cran à chaque heure.

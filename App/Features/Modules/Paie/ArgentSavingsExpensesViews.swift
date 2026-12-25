@@ -13,6 +13,7 @@ struct ArgentSavingsView: View {
 private struct ArgentSavingsBody: View {
     @Environment(AppSettings.self) private var settings
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     private static let ideas: [String] = ["Vacances", "Permis", "Téléphone", "Ordinateur"]
     let ctx: ArgentContext
     @State private var data: ArgentSavingsData = ArgentSavingsData.load()
@@ -82,39 +83,66 @@ private struct ArgentSavingsBody: View {
 
     private func card(_ goal: ArgentGoal) -> some View {
         PLTCard {
-            HStack {
-                Text(goal.name).font(.headline)
-                Spacer()
-                CTRowMenu(goal.name) {
-                    Button("Modifier") { edit(goal) }
-                    Button("Supprimer", role: .destructive) { toDelete = goal }
+            HStack(alignment: .center, spacing: Theme.Spacing.l) {
+                PLTCoinJar(savedCents: goal.savedCents, targetCents: goal.targetCents, symbol: settings.currency.symbol)
+                    .frame(width: 96)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    HStack {
+                        Text(goal.name).font(.headline)
+                        Spacer(minLength: 0)
+                        CTRowMenu(goal.name) {
+                            Button("Modifier") { edit(goal) }
+                            Button("Supprimer", role: .destructive) { toDelete = goal }
+                        }
+                    }
+                    Text(money.text(goal.savedCents))
+                        .font(.system(.title, design: .rounded).weight(.bold).monospacedDigit())
+                        .contentTransition(.numericText(value: Double(goal.savedCents)))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text("sur " + money.text(goal.targetCents)).font(.subheadline.monospacedDigit())
+                    ArgentNote(summary(goal))
                 }
             }
-            PLTGauge(done: Double(goal.savedCents), target: Double(max(1, goal.targetCents)),
-                     summary: money.text(goal.savedCents) + " sur " + money.text(goal.targetCents))
-            Text(money.text(goal.savedCents) + " sur " + money.text(goal.targetCents))
-                .font(.body.monospacedDigit())
-            ArgentNote(summary(goal))
-            if !goal.isReached && savingTo == goal.id {
-                ArgentField(label: "Montant", text: $savedText)
-                Button("Ajouter à \(goal.name)") { add(to: goal) }
-                    .buttonStyle(.pltSecondary)
-                    .disabled(ArgentParse.cents(savedText) == nil)
-            } else if !goal.isReached {
-                Button("Mettre de côté") {
-                    savedText = ""
-                    savingTo = goal.id
-                }
-            }
+            if !goal.isReached { saving(goal) }
         }
     }
 
-    private func add(to goal: ArgentGoal) {
-        guard let cents = ArgentParse.cents(savedText), let i = data.goals.firstIndex(where: { $0.id == goal.id }) else { return }
-        data.goals[i].savedCents += cents
+    /// Un montant se met de côté d'un toucher, « Autre » ouvre le champ.
+    @ViewBuilder
+    private func saving(_ goal: ArgentGoal) -> some View {
+        DOFlowLayout {
+            ForEach(CoinJar.amounts(targetCents: goal.targetCents, remainingCents: goal.remainingCents), id: \.self) { (cents: Int) in
+                DOPill(title: "+ " + (cents % 100 == 0 ? settings.roughMoney(PayMath.units(fromCents: cents)) : settings.formatMoney(PayMath.units(fromCents: cents)))) { add(cents, to: goal) }
+                    .accessibilityLabel("Mettre \(settings.formatMoney(PayMath.units(fromCents: cents))) de côté pour \(goal.name)")
+            }
+            DOPill(title: "Autre", isOn: savingTo == goal.id) {
+                savedText = ""
+                savingTo = savingTo == goal.id ? nil : goal.id
+            }
+        }
+        if savingTo == goal.id {
+            ArgentField(label: "Montant", text: $savedText)
+            Button("Ajouter à \(goal.name)") { add(ArgentParse.cents(savedText) ?? 0, to: goal) }
+                .buttonStyle(.pltSecondary)
+                .disabled((ArgentParse.cents(savedText) ?? 0) <= 0)
+        }
+    }
+
+    private func add(_ cents: Int, to goal: ArgentGoal) {
+        guard cents > 0, let i = data.goals.firstIndex(where: { $0.id == goal.id }) else { return }
+        withAnimation(.snappy) { data.goals[i].savedCents += cents }
         savedText = ""
         savingTo = nil
         save()
+        undoCenter?.register(message: settings.formatMoney(PayMath.units(fromCents: cents)) + " mis de côté") {
+            // Relu : l'écran a pu être quitté entre-temps.
+            var fresh: ArgentSavingsData = ArgentSavingsData.load()
+            guard let j = fresh.goals.firstIndex(where: { $0.id == goal.id }) else { return }
+            fresh.goals[j].savedCents = max(0, fresh.goals[j].savedCents - cents)
+            data = fresh
+            save(fresh)
+        }
     }
 
     private var addCard: some View {
@@ -167,9 +195,9 @@ private struct ArgentSavingsBody: View {
         save()
     }
 
-    private func save() {
+    private func save(_ value: ArgentSavingsData? = nil) {
         let store: JSONFileStore<ArgentSavingsData> = ArgentStore.file("savings")
-        store.save(data)
+        store.save(value ?? data)
     }
 }
 
