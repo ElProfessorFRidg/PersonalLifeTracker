@@ -10,6 +10,9 @@ struct BLHeatmapView: View {
     /// Le mois de la ville, compté depuis celui-ci.
     @State private var month: Int = 0
     @State private var shot: CityShot? = nil
+    @State private var replay: Date? = nil
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
 
     private let cell: CGFloat = 14
     private let gap: CGFloat = 3
@@ -77,19 +80,32 @@ struct BLHeatmapView: View {
         return PLTCard {
             DOPeriodNav(title: title,
                         previousLabel: "Mois d'avant", nextLabel: "Mois d'après", canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
-            CityView(blocks: blocks, selected: $selected)
+            CityView(blocks: blocks, selected: $selected, replay: $replay)
                 .id(month)
                 .pltPeriodSwipe(canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
             if let day = selected, day >= shown.start, day < shown.end { detail(day, facts: facts) }
             if blocks.contains(where: { $0.built > 0 }) {
-                Button {
-                    shot = CityPoster.file(title: title, blocks: blocks).map { CityShot(url: $0) }
-                } label: {
-                    Label("Envoyer ma ville", systemImage: "square.and.arrow.up")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Spacing.s) { cityButtons(title, blocks: blocks) }
+                    VStack(spacing: Theme.Spacing.s) { cityButtons(title, blocks: blocks) }
                 }
                 .buttonStyle(.pltSecondary)
             }
         }
+    }
+
+    @ViewBuilder
+    private func cityButtons(_ title: String, blocks: [CityBlock]) -> some View {
+        if !reducesMotion && !reducesAnimations {
+            Button { replay = Date() } label: { Label("Rejouer", systemImage: "play.fill").lineLimit(1) }
+                .disabled(replay != nil)
+        }
+        Button {
+            shot = CityPoster.file(title: title, blocks: blocks).map { CityShot(url: $0) }
+        } label: {
+            Label("Envoyer", systemImage: "square.and.arrow.up").lineLimit(1)
+        }
+        .accessibilityLabel("Envoyer ma ville")
     }
 
     private func filtered(_ facts: AppFacts) -> AppFacts {
@@ -103,6 +119,7 @@ struct BLHeatmapView: View {
 
     private func go(to wanted: Int) {
         month = min(1, wanted)
+        replay = nil
         selected = month == 0 ? Calendar.current.startOfDay(for: Date()) : nil
     }
 
@@ -113,6 +130,7 @@ struct BLHeatmapView: View {
         let to: DateComponents = calendar.dateComponents([.year, .month], from: day)
         let delta: Int = ((to.year ?? 0) - (from.year ?? 0)) * 12 + (to.month ?? 0) - (from.month ?? 0)
         if delta <= 1 { month = delta }
+        replay = nil
         selected = day
     }
 

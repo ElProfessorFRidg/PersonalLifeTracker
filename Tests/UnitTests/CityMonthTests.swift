@@ -63,6 +63,20 @@ final class CityMonthTests: XCTestCase {
         XCTAssertEqual(CityMap.ordered(all).last.map { $0.column + $0.row }, all.map { $0.column + $0.row }.max())
     }
 
+    func testReplayBuildsTheMonthDayByDay() {
+        let blocks: [CityBlock] = (0..<30).map { (i: Int) -> CityBlock in
+            var one: CityBlock = CityBlock(day: makeDate(cal, 2026, 11, i + 1, 0, 0), number: i + 1, column: i % 7, row: i / 7)
+            one.work = 60
+            return one
+        }
+        let start: (block: CityBlock?, minutes: Int) = CityReplay.state(blocks, progress: 0), end: (block: CityBlock?, minutes: Int) = CityReplay.state(blocks, progress: 1)
+        XCTAssertEqual([start.block?.number, start.minutes, end.block?.number, end.minutes], [1, 60, 30, 1800])
+        XCTAssertEqual(blocks.map { CityReplay.share($0, of: 30, progress: 0) }.max(), 0)
+        XCTAssertEqual(blocks.map { CityReplay.share($0, of: 30, progress: 1) }.min(), 1)
+        XCTAssertEqual(CityReplay.progress(elapsed: 99, days: 30), 1)
+        XCTAssertEqual(CityReplay.state([], progress: 0.5).minutes, 0)
+    }
+
     func testTheWidgetCityFollowsTheClock() {
         let month: Date = makeDate(cal, 2026, 12, 1, 0, 0), written: Date = makeDate(cal, 2026, 12, 10, 14, 0)
         let blocks: [CityBlock] = (0..<31).map { (i: Int) -> CityBlock in

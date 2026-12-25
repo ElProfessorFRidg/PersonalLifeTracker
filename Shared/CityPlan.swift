@@ -91,3 +91,28 @@ struct CityMap: Equatable {
         return point.y <= base.y + slope && point.y >= base.y - height - slope
     }
 }
+
+/// Le mois rejoué, un jour après l'autre.
+enum CityReplay {
+    /// Un jour toutes les 130 ms, et une seconde pour regarder la fin.
+    static let dayLength: TimeInterval = 0.13
+    static let pause: TimeInterval = 1
+
+    static func length(days: Int) -> TimeInterval { return Double(days + 1) * dayLength + pause }
+
+    /// De 0 à 1 : tous les jours sont construits à 1.
+    static func progress(elapsed: TimeInterval, days: Int) -> Double {
+        return min(1, max(0, elapsed / (Double(days + 1) * dayLength)))
+    }
+
+    /// Un jour met deux jours à pousser : il y a toujours deux immeubles en chantier.
+    static func share(_ block: CityBlock, of days: Int, progress: Double) -> Double {
+        return min(1, max(0, (progress * Double(days + 1) - Double(block.number - 1)) / 2))
+    }
+
+    /// Le jour en chantier et les minutes faites jusque-là.
+    static func state(_ blocks: [CityBlock], progress: Double) -> (block: CityBlock?, minutes: Int) {
+        let started: ArraySlice<CityBlock> = blocks.prefix(max(1, min(blocks.count, Int(progress * Double(blocks.count + 1)) + 1)))
+        return (started.last, started.reduce(0) { $0 + $1.built })
+    }
+}

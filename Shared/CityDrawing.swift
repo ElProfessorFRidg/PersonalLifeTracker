@@ -5,6 +5,8 @@ struct CityDrawing: View, Animatable {
     let palette: Palette
     /// Nil : le sol normal. Sinon une teinte posée sur le ciel.
     var plot: Color? = nil
+    /// Vrai : un jour après l'autre, comme le mois a été vécu.
+    var isByDay: Bool = false
     var growth: Double
     let blocks: [CityBlock]
     let map: CityMap
@@ -32,6 +34,7 @@ struct CityDrawing: View, Animatable {
 
     /// Chaque rangée part un peu après celle de derrière.
     private func share(_ block: CityBlock) -> Double {
+        if isByDay { return CityReplay.share(block, of: blocks.count, progress: growth) }
         let rank: Double = Double(block.column + block.row) / 12
         return min(1, max(0, growth * 1.7 - rank * 0.7))
     }

@@ -7,6 +7,8 @@ struct CityView: View {
     @Environment(\.palette) private var palette
     let blocks: [CityBlock]
     @Binding var selected: Date?
+    /// L'heure du départ quand le mois se rejoue.
+    @Binding var replay: Date?
 
     var body: some View {
         GeometryReader { (proxy: GeometryProxy) in
@@ -15,7 +17,12 @@ struct CityView: View {
                 PLTGrow { (growth: Double) in
                     CityDrawing(palette: palette, growth: growth, blocks: blocks, map: map, selected: selected)
                 }
-                if let site = blocks.first(where: { $0.isRunning }) { crane(site, map: map) }
+                .opacity(replay == nil ? 1 : 0)
+                if let start = replay {
+                    replayed(from: start, map: map)
+                } else if let site = blocks.first(where: { $0.isRunning }) {
+                    crane(site, map: map)
+                }
             }
             .contentShape(Rectangle())
             .gesture(SpatialTapGesture().onEnded { (value: SpatialTapGesture.Value) in
@@ -25,6 +32,13 @@ struct CityView: View {
         }
         .aspectRatio(CGFloat(1 / CityMap.aspect), contentMode: .fit)
         .sensoryFeedback(.selection, trigger: selected)
+        .sensoryFeedback(.success, trigger: replay) { (old: Date?, new: Date?) in old != nil && new == nil }
+        .task(id: replay) {
+            guard let start = replay else { return }
+            let left: TimeInterval = CityReplay.length(days: blocks.count) - Date().timeIntervalSince(start)
+            try? await Task.sleep(for: .seconds(max(0, left)))
+            if !Task.isCancelled { replay = nil }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(summary)
         .accessibilityAdjustableAction { (direction: AccessibilityAdjustmentDirection) in step(direction == .increment ? 1 : -1) }
@@ -40,6 +54,15 @@ struct CityView: View {
         .allowsHitTesting(false)
     }
 
+    /// La grue passe d'un jour à l'autre, les heures s'additionnent.
+    private func replayed(from start: Date, map: CityMap) -> some View {
+        TimelineView(.animation) { (context: TimelineViewDefaultContext) in
+            let progress: Double = CityReplay.progress(elapsed: context.date.timeIntervalSince(start), days: blocks.count)
+            CityReplayFrame(blocks: blocks, map: map, progress: progress)
+        }
+        .allowsHitTesting(false)
+    }
+
     /// VoiceOver : balayer vers le haut ou le bas change de jour.
     private func step(_ delta: Int) {
         let index: Int = blocks.firstIndex { $0.day == selected } ?? 0
@@ -51,6 +74,28 @@ struct CityView: View {
         let built: [CityBlock] = blocks.filter { $0.built > 0 }
         let total: Int = built.reduce(0) { $0 + $1.built }
         return "\(DonneesText.plural(built.count, "jour", "jours")) avec de l'activité, \(Formatting.duration(minutes: total))"
+    }
+}
+
+/// Une image du mois rejoué.
+struct CityReplayFrame: View {
+    @Environment(\.palette) private var palette
+    let blocks: [CityBlock]
+    let map: CityMap
+    let progress: Double
+
+    var body: some View {
+        let state: (block: CityBlock?, minutes: Int) = CityReplay.state(blocks, progress: progress)
+        ZStack(alignment: .topLeading) {
+            CityDrawing(palette: palette, isByDay: true, growth: progress, blocks: blocks, map: map, selected: nil)
+            if progress < 1, let site = state.block, site.built > 0 { CityCrane(palette: palette, site: site, map: map, turn: 0.6 + sin(progress * 40) * 0.4) }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(state.block.map { "\($0.number)" } ?? "").font(.system(.largeTitle, design: .rounded).weight(.heavy))
+                Text(Formatting.duration(minutes: state.minutes)).font(.system(.subheadline, design: .rounded).weight(.semibold))
+            }
+            .monospacedDigit()
+            .foregroundStyle(palette.textPrimary)
+        }
     }
 }
 

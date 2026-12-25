@@ -942,15 +942,30 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// Le mois rejoué, au tiers, aux deux tiers et à la fin.
+    func test83VilleRejouee() {
+        let blocks: [CityBlock] = cityExample(11, today: 31)
+        let map: CityMap = CityMap(width: 330, blocks: blocks)
+        let page: [ShotResult] = shoot("83-ville-rejouee", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 24) {
+                ForEach([0.33, 0.66, 1.0], id: \.self) { (progress: Double) in
+                    CityReplayFrame(blocks: blocks, map: map, progress: progress).frame(width: 330, height: CGFloat(330 * CityMap.aspect))
+                }
+            }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     /// La ville du mois, pleine : tours, arbres, parasol, prévu en pointillés, et la grue d'aujourd'hui.
     func test80Ville() {
         let cal: Calendar = Calendar.current
         let page: [ShotResult] = shoot("80-ville", height: 1240, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView {
                 VStack(spacing: 24) {
-                    PLTCard { CityView(blocks: cityExample(12, today: 22), selected: .constant(nil)) }
+                    PLTCard { CityView(blocks: cityExample(12, today: 22), selected: .constant(nil), replay: .constant(nil)) }
                     CityPoster(title: "Novembre 2026", blocks: cityExample(11, today: 31))
-                    PLTCard { CityView(blocks: cityExample(5, today: 29), selected: .constant(cal.date(from: DateComponents(year: 2026, month: 5, day: 12)))) }
+                    PLTCard { CityView(blocks: cityExample(5, today: 29), selected: .constant(cal.date(from: DateComponents(year: 2026, month: 5, day: 12))), replay: .constant(nil)) }
                 }
                 .padding(16)
             })
