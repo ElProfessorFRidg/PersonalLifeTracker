@@ -126,7 +126,7 @@ struct OutilsView: View {
                     ForEach(Array(stride(from: 0, to: pinned.count, by: perRow)), id: \.self) { (first: Int) in
                         HStack(spacing: 12) {
                             ForEach(pinned[first..<min(first + perRow, pinned.count)]) { (module: ModuleDefinition) in
-                                tile(module, value: board.values[module.id])
+                                tile(module, value: board.values[module.id], missing: board.missing[module.id])
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -186,7 +186,7 @@ struct OutilsView: View {
     }
 
     @ViewBuilder
-    private func tile(_ module: ModuleDefinition, value: OutilsValue?) -> some View {
+    private func tile(_ module: ModuleDefinition, value: OutilsValue?, missing: String?) -> some View {
         if isEditing {
             Button {
                 togglePin(module.id)
@@ -199,7 +199,7 @@ struct OutilsView: View {
             NavigationLink {
                 ModuleScreenHost(moduleID: module.id).pltZoomTarget(module.id, in: zoom)
             } label: {
-                tileContent(module, value: value)
+                tileContent(module, value: value, missing: missing)
             }
             .buttonStyle(.pltTap)
             .pltZoomSource(module.id, in: zoom)
@@ -207,7 +207,7 @@ struct OutilsView: View {
         }
     }
 
-    private func tileContent(_ module: ModuleDefinition, value: OutilsValue?) -> some View {
+    private func tileContent(_ module: ModuleDefinition, value: OutilsValue?, missing: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(alignment: .top) {
                 ToolGlyph(moduleID: module.id, tone: value?.activity?.tone ?? .accent)
@@ -230,6 +230,12 @@ struct OutilsView: View {
                     .font(.system(.headline, design: .rounded))
                     .foregroundStyle(palette.textPrimary)
                     .lineLimit(2)
+                if let missing = missing {
+                    Text(missing)
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(2)
+                }
             }
         }
         .multilineTextAlignment(.leading)

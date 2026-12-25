@@ -209,7 +209,8 @@ private struct PlanningScreen: View {
         let ready: [PlanningCycleItem] = readyItems
         return PlanningNextCard(data: data, open: { (line: PlanningWeekLine) in open(line) },
                                 add: { route.sheet = .add(data.now, isPicked: false) },
-                                ready: ready, fill: { PlanningActions.fill(ready, context: context, undo: undoCenter) })
+                                ready: ready, fill: { PlanningActions.fill(ready, context: context, undo: undoCenter) },
+                                scan: modules.isActive("planning_ocr") ? { showsImport = true } : nil)
     }
 
     private var nextWeek: Date { return PlanningRules.shiftWeek(data.currentWeek, by: 1, calendar: calendar) }

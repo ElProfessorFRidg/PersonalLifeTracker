@@ -25,6 +25,18 @@ enum OutilsValues {
     /// Un cours est « bientôt » quand il commence dans les 14 h : ce soir pour demain matin.
     static let soonHours: Double = 14
 
+    /// Ce qui manque à une fonction pour donner son chiffre. Nil quand rien ne manque : elle n'a juste rien à dire.
+    static func missing(_ id: String, facts: AppFacts, hasRate: Bool, hasClasses: Bool, now: Date, calendar: Calendar) -> String? {
+        switch id {
+        case "pay": return hasRate ? nil : "Ajoute ton taux"
+        case "contract_hours":
+            let hours: Double = facts.contract(on: now, calendar: calendar)?.weeklyHours ?? 0
+            return hours > 0 ? nil : "Ajoute ton contrat"
+        case "school_timetable": return hasClasses ? nil : "Ajoute tes cours"
+        default: return nil
+        }
+    }
+
     /// Heures du contrat cette semaine : fait sur quota. Les sessions à confirmer sont dites, jamais comptées. Nil sans contrat en cours.
     static func contractHours(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         guard let contract = facts.contract(on: now, calendar: calendar), contract.weeklyHours > 0 else { return nil }

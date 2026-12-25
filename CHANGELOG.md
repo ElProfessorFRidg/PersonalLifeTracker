@@ -6,6 +6,8 @@
 - Plus d'écran vide sans rien à faire : échanger un de tes prochains créneaux, écrire sur tes dernières journées, bloquer le prochain week-end ou le réveillon, tes collègues déjà connus, des idées d'objectif et de mémo.
 - Planning sans rien de prévu : « Remplir la semaine prochaine » d'un toucher, avec tes horaires habituels.
 - Tes fonctions se trouvent dans la recherche de l'iPhone (« frais », « réveil », « majoration »). Seulement leur nom, l'index reste sur le téléphone.
+- Premier jour : le planning propose de lire une photo, et un favori sans chiffre dit ce qui lui manque (« Ajoute ton taux »).
+- Dans Outils, la tuile touchée grandit jusqu'à l'écran (iOS 26).
 - Appui long sur l'icône : en plus de Démarrer et Importer, les deux fonctions les plus utiles sur le moment.
 - L'iPhone peut proposer une fonction aux heures où tu l'ouvres d'habitude.
 - Chaque écran porte le même nom que la ligne qui l'ouvre, et le même haut d'écran partout.

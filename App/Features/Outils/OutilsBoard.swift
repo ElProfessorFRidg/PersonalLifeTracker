@@ -7,6 +7,8 @@ struct OutilsBoard {
     var inactive: [ModuleDefinition] = []
     var groups: [ModuleCatalog.Group] = []
     var values: [String: OutilsValue] = [:]
+    /// Ce qui manque aux fonctions sans chiffre : « Ajoute ton taux ».
+    var missing: [String: String] = [:]
     var nextClass: Date? = nil
     var running: ActivityType? = nil
 }
@@ -64,10 +66,16 @@ final class OutilsCache {
             .filter { !$0.modules.isEmpty }
         board.running = facts.running?.activity
         let calendar: Calendar = Calendar.current
-        let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: ids, from: now, days: 14, calendar: calendar)
+        let school: EcoleSnapshot = EcoleSnapshotLoader.load()
+        let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: school, active: ids, from: now, days: 14, calendar: calendar)
+        // Sur tout l'emploi du temps : en vacances, les quinze prochains jours sont vides sans que rien ne manque.
+        let hasClasses: Bool = !school.timetable.courses.isEmpty || facts.shifts.contains(where: { $0.activity == .education })
         board.nextClass = classes.first(where: { $0.start > now })?.start
         for id in ids {
             board.values[id] = OutilsCache.value(id, facts: facts, classes: classes, active: ids, now: now, calendar: calendar, money: money)
+            guard board.values[id] == nil else { continue }
+            board.missing[id] = OutilsValues.missing(id, facts: facts, hasRate: ArgentJob.from(facts: facts, now: now, calendar: calendar).hasRate,
+                                                     hasClasses: hasClasses, now: now, calendar: calendar)
         }
         return board
     }

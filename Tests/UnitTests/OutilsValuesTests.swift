@@ -24,6 +24,22 @@ final class OutilsValuesTests: XCTestCase {
         XCTAssertEqual(value, OutilsValue(text: "3 h", caption: "sur 13 h, 1 à confirmer", activity: .work, done: 180, planned: 180, target: 780))
     }
 
+    func testEmptyTileSaysWhatIsMissing() {
+        var facts: AppFacts = AppFacts()
+        let now: Date = nov17(20, 0)
+        func missing(_ id: String, rate: Bool = false, classes: Bool = false) -> String? {
+            return OutilsValues.missing(id, facts: facts, hasRate: rate, hasClasses: classes, now: now, calendar: cal)
+        }
+        XCTAssertEqual(missing("pay"), "Ajoute ton taux")
+        XCTAssertEqual(missing("contract_hours"), "Ajoute ton contrat")
+        XCTAssertEqual(missing("school_timetable"), "Ajoute tes cours")
+        XCTAssertNil(missing("pay", rate: true))
+        XCTAssertNil(missing("school_timetable", classes: true))
+        XCTAssertNil(missing("leave"))
+        facts = workFacts()
+        XCTAssertNil(missing("contract_hours"))
+    }
+
     func testNoContractMeansNoValue() {
         var facts: AppFacts = workFacts()
         facts.contracts = []

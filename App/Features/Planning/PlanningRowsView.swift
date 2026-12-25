@@ -50,6 +50,8 @@ struct PlanningNextCard: View {
     /// Ce que la semaine prochaine peut recevoir d'un toucher.
     var ready: [PlanningCycleItem] = []
     var fill: () -> Void = {}
+    /// Lire le planning sur une photo. Nil : la fonction est coupée.
+    var scan: (() -> Void)? = nil
 
     private var calendar: Calendar { return PlanningSupport.calendar }
 
@@ -61,7 +63,13 @@ struct PlanningNextCard: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 PLTHeroFigure("Rien de prévu")
                 if ready.isEmpty {
-                    Button("Ajouter un créneau", action: add).buttonStyle(.pltPrimary)
+                    // Tes horaires ne sont pas encore connus : une photo va plus vite que chaque créneau à la main.
+                    if let scan = scan {
+                        Button(action: scan) { Label("Lire une photo du planning", systemImage: "camera.fill") }.buttonStyle(.pltPrimary)
+                        Button("Ajouter un créneau", action: add).buttonStyle(.pltSecondary)
+                    } else {
+                        Button("Ajouter un créneau", action: add).buttonStyle(.pltPrimary)
+                    }
                 } else {
                     let minutes: Int = ready.reduce(0) { $0 + Int($1.end.timeIntervalSince($1.start)) / 60 }
                     Button("Remplir la semaine prochaine, \(PlanningText.hours(minutes))", action: fill).buttonStyle(.pltPrimary)
