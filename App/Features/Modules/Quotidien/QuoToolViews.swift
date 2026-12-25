@@ -523,7 +523,14 @@ private struct TravelCalibrationContent: View {
                 AddHomeButton(places: facts.places)
             }
             if let main = routes.first {
-                PLTCard { comparison(main) }
+                if main.minutes.count > 1 || estimates[main.id] != nil {
+                    PLTCard {
+                        dots(main)
+                        comparison(main)
+                    }
+                } else {
+                    comparison(main)
+                }
             }
             ForEach(Array(routes.dropFirst())) { route in
                 routeCard(route)
@@ -547,7 +554,15 @@ private struct TravelCalibrationContent: View {
             Text(sample(route))
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
+            dots(route)
             comparison(route)
+        }
+    }
+
+    @ViewBuilder
+    private func dots(_ route: QuoRoute) -> some View {
+        if route.minutes.count > 1 {
+            TripDotsView(minutes: route.minutes, median: route.median, estimate: estimates[route.id].flatMap { $0 < 0 ? nil : $0 })
         }
     }
 

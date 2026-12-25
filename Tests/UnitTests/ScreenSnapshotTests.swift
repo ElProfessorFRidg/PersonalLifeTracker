@@ -439,6 +439,18 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(open + full)
     }
 
+    func test46Trajets() {
+        let page: [ShotResult] = shoot("46-trajets", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 24) {
+                TripDotsView(minutes: [16, 17, 17, 18, 18, 18, 19, 21, 26], median: 18, estimate: 14)
+                TripDotsView(minutes: [22, 25], median: 24, estimate: nil)
+            }.padding(16))
+        }
+        XCTAssertEqual(TripDotsView.stacked([18, 18, 18, 18, 17]).map { $0.level }, [0, 0, 1, 2])
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test45SessionTrace() {
         let page: [ShotResult] = shoot("45-session-creneau", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             let traces: [SessionTrace] = [
