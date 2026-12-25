@@ -47,10 +47,13 @@ struct RetroGallery: View {
     @State private var shown: Retro?
 
     var body: some View {
+        let months: [DateInterval] = RetroRules.months(of: year, facts: facts, calendar: Calendar.current)
+        // Un ou deux mois seulement : ils prennent toute la largeur, pas un coin de grille.
+        let columns: Int = max(1, min(typeSize.isAccessibilitySize ? 2 : 3, months.count))
         VStack(spacing: Theme.Spacing.s) {
             RetroEntry(kind: .year, interval: year, facts: facts)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Spacing.s), count: typeSize.isAccessibilitySize ? 2 : 3), spacing: Theme.Spacing.s) {
-                ForEach(RetroRules.months(of: year, facts: facts, calendar: Calendar.current), id: \.start) { (month: DateInterval) in
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Spacing.s), count: columns), spacing: Theme.Spacing.s) {
+                ForEach(months, id: \.start) { (month: DateInterval) in
                     RetroMonthCard(theme: RetroTheme.of(.month, month, calendar: Calendar.current), title: RetroRules.title(.month, interval: month, calendar: Calendar.current)) {
                         open(month)
                     }
