@@ -69,6 +69,8 @@ struct EchSwapView: View {
                     DOPill(title: item.title, isOn: direction == item) { direction = item }
                 }
             }
+            // Tes prochains créneaux : le jour et la durée se posent ensemble.
+            if direction != .took { FactsReader { facts in mine(Starters.swaps(facts: facts, now: Date(), calendar: Calendar.current)) } }
             DatePicker("Date du créneau", selection: $date, displayedComponents: .date)
             PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length), value: $length, in: 30...960, step: 30)
             Toggle("Échéance pour rendre", isOn: $hasDue)
@@ -79,7 +81,39 @@ struct EchSwapView: View {
         }
     }
 
+    @ViewBuilder
+    private func mine(_ slots: [Starter]) -> some View {
+        if !slots.isEmpty {
+            DOFlowLayout {
+                ForEach(slots) { (slot: Starter) in
+                    DOPill(title: "\(slot.title), \(slot.detail ?? "")",
+                           isOn: Calendar.current.isDate(slot.start, inSameDayAs: date) && length == minutes(slot)) { fill(slot) }
+                }
+            }
+        }
+    }
+
+    private func minutes(_ slot: Starter) -> Int {
+        return min(960, max(30, Int(slot.end.timeIntervalSince(slot.start)) / 60))
+    }
+
+    private func fill(_ slot: Starter) {
+        date = slot.start
+        length = minutes(slot)
+    }
+
     private var planningCard: some View {
+        FactsReader { facts in
+            planningChoice
+                .onAppear {
+                    // L'heure d'habitude de ce jour-là, plutôt qu'une heure au hasard.
+                    guard let day = planning?.date else { return }
+                    startTime = PlanningDrafts.make(on: day, drafts: [], shifts: facts.shifts, defaultPlace: nil, now: Date(), calendar: Calendar.current).start
+                }
+        }
+    }
+
+    private var planningChoice: some View {
         PLTCard(raised: true) {
             Text("Mettre aussi ton planning à jour ?").font(.headline)
             if planning?.direction == .took {
@@ -130,8 +164,7 @@ struct EchSwapView: View {
     }
 
     private func start(with item: Starter) {
-        date = item.start
-        length = min(960, max(30, Int(item.end.timeIntervalSince(item.start)) / 60))
+        fill(item)
         direction = .gave
         isAdding = true
     }

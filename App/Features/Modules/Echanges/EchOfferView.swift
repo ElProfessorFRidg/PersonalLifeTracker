@@ -21,7 +21,7 @@ struct EchOfferView: View {
             if understood {
                 answer(facts)
             } else {
-                ask
+                ask(facts)
             }
         }
         .onAppear { if modules.isActive("calendar_constraints") { EchCalendarReader.refresh() } }
@@ -36,14 +36,14 @@ struct EchOfferView: View {
     }
 
     /// Avant lecture : le message est la seule chose à donner.
-    private var ask: some View {
+    private func ask(_ facts: AppFacts) -> some View {
         PLTHeroScreen(title: "Demande de dernière minute") {
             messageField
         } content: {
-            EchPasteBar { text in paste(text) }
+            EchPasteBar { text in paste(text, facts: facts) }
             if let note = note { ToolNote(note) }
         } bar: {
-            Button(message.isEmpty ? "Saisir à la main" : "Lire le message") { read() }.buttonStyle(.pltPrimary)
+            Button(message.isEmpty ? "Saisir à la main" : "Lire le message") { read(facts) }.buttonStyle(.pltPrimary)
         }
     }
 
@@ -53,13 +53,13 @@ struct EchOfferView: View {
             .textFieldStyle(.plt)
     }
 
-    private func paste(_ text: String?) {
+    private func paste(_ text: String?, facts: AppFacts) {
         guard let text = text else {
             note = "Fichier illisible ou trop gros."
             return
         }
         message = String(text.prefix(2_000))
-        read()
+        read(facts)
     }
 
     private var check: some View {
@@ -71,7 +71,8 @@ struct EchOfferView: View {
         }
     }
 
-    private func read() {
+    /// Ce que le message ne dit pas vient de tes habitudes de ce jour-là.
+    private func read(_ facts: AppFacts) {
         let calendar: Calendar = Calendar.current
         let offer: EchOffer = EchOfferParser.read(message, now: Date(), calendar: calendar)
         var missing: [String] = []
@@ -80,6 +81,9 @@ struct EchOfferView: View {
             start = ScheduleTextParser.date(day: Date(), minutes: a, calendar: calendar)
             end = ScheduleTextParser.date(day: Date(), minutes: b % 1440, calendar: calendar)
         } else {
+            let usual: PlanningDraft = PlanningDrafts.make(on: day, drafts: [], shifts: facts.shifts, defaultPlace: nil, now: Date(), calendar: calendar)
+            start = usual.start
+            end = usual.end
             missing.append("les heures")
         }
         note = missing.isEmpty || message.isEmpty ? nil : "Je n'ai pas compris \(missing.joined(separator: " ni "))."
@@ -121,7 +125,7 @@ struct EchOfferView: View {
             impact(facts, date: offered.start, minutes: minutes, before: before)
             replies(offered, constraints: c)
             messageField
-            Button("Lire le message") { read() }.buttonStyle(.pltText)
+            Button("Lire le message") { read(facts) }.buttonStyle(.pltText)
         } bar: {
             if isPlanned {
                 Button("Nouveau message") { restart() }.buttonStyle(.pltPrimary)
