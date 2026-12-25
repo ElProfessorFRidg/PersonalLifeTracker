@@ -200,7 +200,7 @@ struct HorLowView: View {
         } else if missing == 0 {
             ToolHeadline("Aucun creux")
         } else {
-            PLTHeroFigure("- \(Formatting.duration(minutes: missing))")
+            PLTHeroFigure(Formatting.duration(minutes: missing), suffix: "en moins")
             PLTHeroCaption("sur \(DonneesText.plural(known.count, "semaine planifiée", "semaines planifiées"))")
         }
     }
@@ -215,7 +215,7 @@ struct HorLowView: View {
 
     private func shortfall(_ week: HorLowWeek) -> String? {
         if week.contractEnded || !week.hasPlanning || week.shortfallMinutes == 0 { return nil }
-        return "- \(Formatting.duration(minutes: week.shortfallMinutes))"
+        return HoursGap.less(week.shortfallMinutes).text
     }
 
     private func detail(_ week: HorLowWeek, facts: AppFacts) -> String {

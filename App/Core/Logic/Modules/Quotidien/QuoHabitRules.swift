@@ -160,12 +160,12 @@ enum RoughDayStore {
 enum QuoVacationRules {
     /// "jusqu'au lundi 4 janvier" : `end` est le minuit du jour de reprise.
     static func stateText(_ pause: VacationPause?, now: Date, calendar: Calendar) -> String {
-        guard let pause = pause, !pause.isOver(now) else { return "Le suivi tourne normalement." }
+        guard let pause = pause, !pause.isOver(now) else { return "Le suivi tourne normalement" }
         if pause.start > now {
-            return "Pause programmée à partir du \(Formatting.dayTitle(pause.start, calendar: calendar))."
+            return "Pause programmée à partir du \(Formatting.dayTitle(pause.start, calendar: calendar))"
         }
-        guard let end = pause.end else { return "Tout est en pause jusqu'à nouvel ordre." }
-        return "Tout est en pause. Reprise le \(Formatting.dayTitle(end, calendar: calendar))."
+        guard let end = pause.end else { return "Tout est en pause jusqu'à nouvel ordre" }
+        return "Tout est en pause. Reprise le \(Formatting.dayTitle(end, calendar: calendar))"
     }
 
     /// Dates proposées : le congé en cours ou à venir, sinon les vacances scolaires en cours, sinon une semaine.

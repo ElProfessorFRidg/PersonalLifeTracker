@@ -170,7 +170,8 @@ private struct ArgentTrueRateBody: View {
         let r: ArgentTrueRate? = result
         FonctionPage(title: "Vrai taux horaire", hero: {
             ReponseHero(label: "Net d'une heure, tout compris", value: r.map { money.about($0.trueRateCents) } ?? "Aucune heure confirmée",
-                        note: r.map { "Contre " + money.text($0.contractRateCents) + " par heure travaillée" })
+                        // Rien à déduire : les deux chiffres sont les mêmes, un seul suffit.
+                        note: r.flatMap { $0.contractRateCents == $0.trueRateCents ? nil : "Contre " + money.text($0.contractRateCents) + " par heure travaillée" })
             Picker("Période", selection: $months) {
                 Text("Ce mois").tag(1)
                 Text("3 mois").tag(3)

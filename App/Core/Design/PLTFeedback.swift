@@ -182,7 +182,7 @@ struct ReliabilityBadge: View {
             HStack(alignment: .bottom, spacing: 2) {
                 ForEach(0..<3, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 1.5)
-                        .fill(index < level.filledBars ? tint : palette.fill)
+                        .fill(index < level.filledBars ? tint : palette.textSecondary.opacity(0.3))
                         .frame(width: 4, height: CGFloat(6 + index * 4))
                 }
             }

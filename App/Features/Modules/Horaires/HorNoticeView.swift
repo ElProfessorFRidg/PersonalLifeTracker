@@ -102,7 +102,7 @@ struct HorNoticeView: View {
             }
         } else {
             // Entré dans l'app ce jour-là : reçu au plus tard à cette date.
-            PLTRow(symbol: "calendar.badge.clock", title: "Reçu le", value: guess.map { "\(HorText.day($0)) ?" } ?? "?",
+            PLTRow(symbol: "calendar.badge.clock", title: "Reçu le", value: guess.map { "\(DonneesText.ordinal(Formatting.formatter("EEE d MMM", calendar: calendar).string(from: $0))) ?" } ?? "?",
                    showsChevron: true, showsSeparator: false, isValuePlaceholder: true,
                    action: { edit(monday, from: guess ?? Date()) })
         }

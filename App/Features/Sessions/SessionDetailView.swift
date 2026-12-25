@@ -247,7 +247,7 @@ struct SessionDetailView: View {
                 editedBound = .start
             } label: {
                 tile("Arrivée", value: retained(exact: session.startDate, chosen: session.chosenStart),
-                     origin: "\(originText) \(Formatting.clock(session.startDate, calendar: calendar))")
+                     origin: "\(originText(isEnd: false)) \(Formatting.clock(session.startDate, calendar: calendar))")
             }
             .buttonStyle(.pltTap)
             .accessibilityHint("Corriger l'arrivée")
@@ -256,7 +256,7 @@ struct SessionDetailView: View {
             } label: {
                 if let end = session.endDate {
                     tile("Départ", value: retained(exact: end, chosen: session.chosenEnd),
-                         origin: "\(originText) \(Formatting.clock(end, calendar: calendar))")
+                         origin: "\(originText(isEnd: true)) \(Formatting.clock(end, calendar: calendar))")
                 } else {
                     tile("Départ", value: "En cours", origin: plannedEndText(facts: facts))
                 }
@@ -302,11 +302,11 @@ struct SessionDetailView: View {
     }
 
     /// L'heure d'origine reste toujours lisible à côté de l'heure comptée.
-    private var originText: String {
+    private func originText(isEnd: Bool) -> String {
         switch session.source {
-        case .gps: return "détectée"
-        case .manual: return "saisie"
-        case .planning: return "prévue"
+        case .gps: return isEnd ? "détecté" : "détectée"
+        case .manual: return isEnd ? "saisi" : "saisie"
+        case .planning: return isEnd ? "prévu" : "prévue"
         }
     }
 
@@ -356,7 +356,7 @@ struct SessionDetailView: View {
     /// Une session en cours n'affiche pas de secondes ici : le chrono les a déjà.
     private func exactDuration(now: Date) -> String {
         let seconds: Int = session.exactSeconds(now: now)
-        return session.endDate == nil ? Formatting.duration(seconds: seconds) : SessionRules.durationWithSeconds(seconds)
+        return session.endDate == nil || seconds % 60 == 0 ? Formatting.duration(seconds: seconds) : SessionRules.durationWithSeconds(seconds)
     }
 
     private func netText(facts: AppFacts, now: Date) -> String? {
