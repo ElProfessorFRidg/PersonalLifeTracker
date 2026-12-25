@@ -44,7 +44,7 @@ private struct ArgentPayPeriodBody: View {
     private var previousPeriod: some View {
         let previous: DateInterval = interval(-1)
         let estimate: ArgentEstimate = ctx.pay(previous)
-        let range: String = ArgentPeriod.rangeText(previous, calendar: ctx.calendar)
+        let range: String = DonneesText.capitalized(ArgentPeriod.rangeText(previous, calendar: ctx.calendar))
         let isKnown: Bool = estimate.seconds > 0
         return PLTListGroup {
             PLTRow(title: "Période d'avant",

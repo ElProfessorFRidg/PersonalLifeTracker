@@ -61,6 +61,16 @@ private struct ArgentSimulatorBody: View {
             if isChanged || !data.scenarios.isEmpty { scenarios }
             ArgentNote("Estimation avant impôt, sans les primes mensuelles.")
         })
+        .onAppear { useHabit() }
+        .onChange(of: weekday) { (_: Int, _: Int) in useHabit() }
+    }
+
+    /// Ton horaire le plus fréquent ce jour-là, à l'heure ronde.
+    private func useHabit() {
+        guard slots.isEmpty, let day = ctx.calendar.date(byAdding: .day, value: weekday, to: weekStart),
+              let habit = PlanningHabits.hours(for: day, shifts: ctx.facts.shifts, now: ctx.now, limit: 1, calendar: ctx.calendar).first else { return }
+        startHour = min(23, habit.startMinutes / 60)
+        hours = min(12, max(1, Int((Double(habit.lengthMinutes) / 60).rounded())))
     }
 
     @ViewBuilder

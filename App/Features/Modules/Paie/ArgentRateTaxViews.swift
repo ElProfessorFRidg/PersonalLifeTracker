@@ -262,15 +262,15 @@ private struct ArgentTaxBody: View {
 
     /// Ce que les salaires de l'année valident pour la retraite, même en job étudiant.
     private func pension(_ quarters: PensionQuarters) -> some View {
-        PLTCard {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTListGroup {
                 PLTRow(symbol: "hourglass", title: "Trimestres de retraite",
                        subtitle: quarters.missingCents.map { "Encore " + money.about($0) + " brut pour le suivant" },
                        value: "\(quarters.validated) sur 4", showsSeparator: false)
-                if let url = URL(string: PensionQuarters.sourceURL) {
-                    Link("Un trimestre : " + money.text(quarters.quarterCents) + " brut" + (quarters.isProvisional ? " (à vérifier)" : ""), destination: url)
-                        .buttonStyle(.pltText)
-                }
+            }
+            if let url = URL(string: PensionQuarters.sourceURL) {
+                Link("Un trimestre : " + money.text(quarters.quarterCents) + " brut" + (quarters.isProvisional ? " (à vérifier)" : ""), destination: url)
+                    .buttonStyle(.pltText)
             }
         }
     }

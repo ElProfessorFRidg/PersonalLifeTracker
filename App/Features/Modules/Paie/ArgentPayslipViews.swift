@@ -326,7 +326,7 @@ private struct ArgentReconciliationBody: View {
         if !recent.isEmpty {
             PLTListGroup {
                 ForEach(recent, id: \.key) { (row: ArgentReconciliationRow) in
-                    PLTRow(title: row.title, subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) },
+                    PLTRow(title: DonneesText.capitalized(row.title), subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) },
                            showsSeparator: row.key != recent.last?.key)
                 }
             }
