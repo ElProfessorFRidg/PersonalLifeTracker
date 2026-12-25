@@ -5,6 +5,8 @@ struct OwedMoneyCard: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
+    @AppStorage("plt.age_rules.birth") private var birthStamp: Double = 0
+    @AppStorage(PayPreferences.Key.smicOverride) private var smicOverride: Double = 0
     let isMasked: Bool
 
     var body: some View {
@@ -31,7 +33,13 @@ struct OwedMoneyCard: View {
             VStack(spacing: 0) {
                 ForEach(lines) { (line: OwedMoney.Line) in
                     NavigationLink {
-                        PLTLazyScreen { ModuleScreens.screen(for: line.moduleID) ?? AnyView(EmptyView()) }
+                        PLTLazyScreen {
+                            if line.moduleID == "work_messages" {
+                                WorkMessageView(kind: .minimum)
+                            } else {
+                                ModuleScreens.screen(for: line.moduleID) ?? AnyView(EmptyView())
+                            }
+                        }
                     } label: {
                         PLTRow(symbol: line.symbol, tone: .neutral, title: line.title, subtitle: line.detail, value: money.text(line.cents),
                                showsChevron: true, showsSeparator: line.id != lines.last?.id)
@@ -57,7 +65,11 @@ struct OwedMoneyCard: View {
             gap = ArgentReconciliation.totalGapMinutes(ctx.reconciliation(slips: slips, closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period"))))
             netPerHour = PayMath.roundedCents(rate.hourlyGross * ctx.config.netRatio)
         }
+        let birth: Date? = birthStamp == 0 ? nil : Date(timeIntervalSince1970: birthStamp)
+        let short: SmicGap? = SmicGap.of(job, base: facts.base, birth: birth, override: smicOverride, now: now, calendar: calendar)
+        let netShort: Int = short.map { ArgentConfig.load(facts: facts, job: job).net($0.grossCents) } ?? 0
         return OwedMoney.lines(gapMinutes: gap, netPerHour: netPerHour, expenses: modules.isActive("expenses") ? ArgentExpensesData.load().expenses : [],
-                               travel: modules.isActive("travel_cost") ? ArgentTravelData.load() : ArgentTravelData(), weeklyHours: job.contract?.weeklyHours ?? 0)
+                               travel: modules.isActive("travel_cost") ? ArgentTravelData.load() : ArgentTravelData(), weeklyHours: job.contract?.weeklyHours ?? 0,
+                               smicCents: netShort)
     }
 }

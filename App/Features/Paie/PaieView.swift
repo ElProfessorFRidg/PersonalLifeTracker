@@ -83,6 +83,7 @@ struct PaiePage<Top: View>: View {
     @Query(sort: \Contract.startDate, order: .reverse) private var contracts: [Contract]
     @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
 
+    @AppStorage("plt.age_rules.birth") private var birthStamp: Double = 0
     @AppStorage(PayPreferences.Key.netRatio) private var netRatioStored: Double = PayPreferences.defaultNetRatio
     @AppStorage(PayPreferences.Key.hideAmounts) private var hideAmounts: Bool = false
     @AppStorage(PayPreferences.Key.smicOverride) private var smicOverride: Double = 0
@@ -347,7 +348,8 @@ struct PaiePage<Top: View>: View {
 
     /// SMIC du mois affiché, ou celui saisi par toi.
     private var monthSmic: Decimal? {
-        return SmicReference.hourlyGross(on: monthStart, override: smicOverride, calendar: calendar)
+        if !SmicGap.applies(to: selectedContract?.kind) { return nil }
+        return SmicGap.floor(on: monthStart, birth: birthStamp == 0 ? nil : Date(timeIntervalSince1970: birthStamp), override: smicOverride, calendar: calendar)
     }
 
     private func smicWarning(_ rate: Decimal) -> String? {

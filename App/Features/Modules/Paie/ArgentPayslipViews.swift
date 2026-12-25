@@ -71,7 +71,7 @@ private struct ArgentPayslipBody: View {
         // SMIC du début de période : une hausse en cours de mois ne doit pas créer une fausse alerte.
         return ArgentPayslipCheck.lines(
             slip: slip, expected: ctx.pay(interval, slips: data), expectedRate: ctx.job.rate(on: day, calendar: ctx.calendar),
-            smic: SmicReference.hourlyGross(on: interval.start, calendar: ctx.calendar), rules: ctx.config.rules,
+            smic: SmicGap.applies(to: ctx.job.contract?.kind) ? SmicReference.hourlyGross(on: interval.start, calendar: ctx.calendar) : nil, rules: ctx.config.rules,
             money: { (cents: Int) -> String in money.text(cents) })
     }
 

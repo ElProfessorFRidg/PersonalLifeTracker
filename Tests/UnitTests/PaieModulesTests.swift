@@ -597,6 +597,29 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(lines.first?.detail.replacingOccurrences(of: "\u{00A0}", with: " "), "3 h d'écart")
     }
 
+    /// 12,00 € au lieu de 12,31 € en novembre, puis de 12,51 € en décembre.
+    func testSmicGapFollowsEachDate() {
+        var job: ArgentJob = ArgentJob()
+        job.contract = ContractFact(kind: .cdi, start: d(2026, 11, 1), weeklyHours: 12)
+        job.rates = [PayRateEntry(effectiveDate: d(2026, 11, 1), hourlyGross: 12)]
+        job.sessions = [PaySessionInput(start: d(2026, 11, 10, 9, 0), end: d(2026, 11, 10, 19, 0)),
+                        PaySessionInput(start: d(2026, 12, 10, 9, 0), end: d(2026, 12, 10, 19, 0)),
+                        PaySessionInput(start: d(2026, 12, 11, 9, 0), end: d(2026, 12, 11, 19, 0), isConfirmed: false)]
+        let now: Date = d(2026, 12, 20)
+        XCTAssertEqual(SmicGap.of(job, base: .exact, birth: nil, now: now, calendar: cal), SmicGap(grossCents: 310 + 510, rateCents: 1200, smicCents: 1251))
+        // Dix-huit ans le 1er décembre : novembre avait un autre minimum.
+        XCTAssertEqual(SmicGap.of(job, base: .exact, birth: d(2008, 12, 1), now: now, calendar: cal)?.grossCents, 510)
+        XCTAssertNil(SmicGap.of(job, base: .exact, birth: d(2009, 12, 1), now: now, calendar: cal))
+        // Le SMIC réduit, celui de la DREETS pour décembre 2026.
+        XCTAssertEqual([17, 18, 19].map { SmicGap.floor(on: now, birth: d(2027 - $0, 1, 1), calendar: cal) }, [10.01, 11.26, 12.51].map { PayMath.decimal($0) })
+        job.contract?.kind = .stage
+        XCTAssertNil(SmicGap.of(job, base: .exact, birth: nil, now: now, calendar: cal))
+        job.contract?.kind = .cdi
+        job.rates = [PayRateEntry(effectiveDate: d(2026, 11, 1), hourlyGross: PayMath.decimal(12.51))]
+        XCTAssertNil(SmicGap.of(job, base: .exact, birth: nil, now: now, calendar: cal))
+        XCTAssertEqual(OwedMoney.lines(gapMinutes: 0, netPerHour: 0, expenses: [], travel: ArgentTravelData(), weeklyHours: 12, smicCents: 648).map { $0.moduleID }, ["work_messages"])
+    }
+
     func testOwedMoneyIsRecalledAfterTwoWeeks() {
         var data = ArgentExpensesData()
         data.expenses = [ArgentExpense(date: d(2026, 12, 1), cents: 900, category: "Tenue", reimbursable: true)]
