@@ -121,9 +121,9 @@ struct EchOfferView: View {
         } content: {
             if let note = note { ToolNote(note) }
             warnings(offered, constraints: c)
+            OfferChat(received: message.trimmingCharacters(in: .whitespacesAndNewlines), replies: replies(offered, constraints: c))
             check
             impact(facts, date: offered.start, minutes: minutes, before: before)
-            replies(offered, constraints: c)
             messageField
             Button("Lire le message") { read(facts) }.buttonStyle(.pltText)
         } bar: {
@@ -170,26 +170,21 @@ struct EchOfferView: View {
         }
     }
 
-    private func replies(_ offered: EchBusy, constraints: EchConstraints) -> some View {
+    /// Les réponses possibles, déjà écrites.
+    private func replies(_ offered: EchBusy, constraints: EchConstraints) -> [OfferChat.Reply] {
         let calendar: Calendar = Calendar.current
         let when: String = DonneesText.dayTitle(offered.start, calendar: calendar)
         // Première heure libre : après le dernier empêchement qui chevauche le créneau.
         let freeFrom: Date? = constraints.all.filter { $0.start < offered.end && offered.start < $0.end }.map { $0.end }.max()
-        return DOFlowLayout {
-            ShareLink(item: EchOfferParser.accept(day: when, hours: "de \(HorText.span(offered.start, offered.end))")) {
-                Label("Répondre oui", systemImage: "hand.thumbsup")
-            }
-            ShareLink(item: EchOfferParser.refuse(day: when)) {
-                Label("Refuser poliment", systemImage: "hand.thumbsdown")
-            }
-            if let from = freeFrom, from < offered.end {
-                let c: DateComponents = calendar.dateComponents([.hour, .minute], from: from)
-                ShareLink(item: EchOfferParser.counter(day: when, fromMinutes: (c.hour ?? 0) * 60 + (c.minute ?? 0))) {
-                    Label("Contre-proposer", systemImage: "arrow.uturn.right")
-                }
-            }
+        var all: [OfferChat.Reply] = [OfferChat.Reply(title: "Oui", symbol: "hand.thumbsup.fill",
+                                                      text: EchOfferParser.accept(day: when, hours: "de \(HorText.span(offered.start, offered.end))"))]
+        if let from = freeFrom, from < offered.end {
+            let c: DateComponents = calendar.dateComponents([.hour, .minute], from: from)
+            all.append(OfferChat.Reply(title: "Plus tard", symbol: "arrow.uturn.right",
+                                       text: EchOfferParser.counter(day: when, fromMinutes: (c.hour ?? 0) * 60 + (c.minute ?? 0))))
         }
-        .buttonStyle(.pltText)
+        all.append(OfferChat.Reply(title: "Non", symbol: "hand.thumbsdown.fill", text: EchOfferParser.refuse(day: when)))
+        return all
     }
 
     private func apply(_ offered: EchBusy) {

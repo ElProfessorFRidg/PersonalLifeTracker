@@ -80,7 +80,7 @@ enum EchOfferParser {
     }
 
     static func accept(day: String, hours: String) -> String { return "Oui, je peux venir \(day) \(hours). À bientôt !" }
-    static func refuse(day: String) -> String { return "Désolé, je ne peux pas \(day). Bonne journée !" }
+    static func refuse(day: String) -> String { return "Je ne peux pas \(day), une prochaine fois ! Bonne journée !" }
     static func counter(day: String, fromMinutes: Int) -> String {
         return "\(day.prefix(1).uppercased())\(day.dropFirst()), je peux à partir de \(Formatting.clock(minutesFromMidnight: fromMinutes % 1440)). Ça te va ?"
     }

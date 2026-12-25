@@ -96,7 +96,7 @@ private struct HorDiffContent: View {
             } content: {
                 changeList(changes)
             } bar: {
-                Button("Accepter") { onAccept(current) }
+                Button(changes.count > 1 ? "Tout garder" : "Garder") { onAccept(current) }
                     .buttonStyle(.pltPrimary)
                 Button("Remettre l'ancien planning") { confirming = true }
                     .buttonStyle(.pltSecondary)
@@ -108,28 +108,24 @@ private struct HorDiffContent: View {
     }
 
     private func changeList(_ changes: [HorChange]) -> some View {
-        PLTListGroup {
-            ForEach(changes.indices, id: \.self) { i in
-                PLTRow(symbol: symbol(changes[i]), tone: tone(changes[i]),
-                       title: DonneesText.ordinal(HorDiffRules.describe(changes[i], calendar: Calendar.current)),
-                       showsSeparator: i < changes.count - 1)
-            }
+        ForEach(changes, id: \.key) { (change: HorChange) in
+            HorChangeCard(track: HorChangeTrack(change, calendar: Calendar.current), keep: { keep(change) }, undo: { onRevert([change]) })
         }
     }
 
-    private func symbol(_ change: HorChange) -> String {
-        switch change {
-        case .added: return "plus"
-        case .removed: return "minus"
-        case .moved: return "arrow.right"
-        }
+    private func keep(_ change: HorChange) {
+        let next: HorSnapshot = HorDiffRules.accepting(change, in: previous ?? current)
+        HorStores.snapshot.save(next)
+        withAnimation(.snappy) { previous = next }
     }
+}
 
-    private func tone(_ change: HorChange) -> PLTTone {
-        switch change {
-        case .added: return .accent
-        case .removed: return .danger
-        case .moved: return .neutral
+private extension HorChange {
+    var key: String {
+        switch self {
+        case .added(let s): return "+\(s.id)"
+        case .removed(let s): return "-\(s.id)"
+        case .moved(let from, let to): return "\(from.id)>\(to.id)"
         }
     }
 }

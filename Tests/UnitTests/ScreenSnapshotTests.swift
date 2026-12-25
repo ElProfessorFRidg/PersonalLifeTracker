@@ -746,6 +746,40 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test79Bulles() {
+        let replies: [OfferChat.Reply] = [
+            OfferChat.Reply(title: "Oui", symbol: "hand.thumbsup.fill", text: EchOfferParser.accept(day: "samedi 19 décembre", hours: "de 14:00 à 19:00")),
+            OfferChat.Reply(title: "Plus tard", symbol: "arrow.uturn.right", text: EchOfferParser.counter(day: "samedi 19 décembre", fromMinutes: 990)),
+            OfferChat.Reply(title: "Non", symbol: "hand.thumbsdown.fill", text: EchOfferParser.refuse(day: "samedi 19 décembre"))
+        ]
+        let page: [ShotResult] = shoot("79-bulles", height: 640, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { OfferChat(received: "Salut, tu peux venir samedi de 14h à 19h ? Zoé est malade", replies: replies).padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
+    func test80Changements() {
+        let start: Date = Date(timeIntervalSince1970: 1_797_832_800)
+        func slot(_ hours: Double, _ length: Double) -> HorSnapSlot {
+            let from: Date = start.addingTimeInterval(hours * 3_600)
+            return HorSnapSlot(id: UUID(), start: from, end: from.addingTimeInterval(length * 3_600), activity: "work")
+        }
+        let changes: [HorChange] = [.moved(from: slot(4, 5), to: slot(2, 5)), .added(slot(26, 4)), .removed(slot(50, 6))]
+        let page: [ShotResult] = shoot("80-changements", height: 760, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    ForEach(changes.indices, id: \.self) { (i: Int) in
+                        HorChangeCard(track: HorChangeTrack(changes[i], calendar: Calendar.current), keep: {}, undo: {})
+                    }
+                }
+                .padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     private var sampleCV: CVSheet {
         var data: CVData = CVData()
         data.name = "Léa Martin"

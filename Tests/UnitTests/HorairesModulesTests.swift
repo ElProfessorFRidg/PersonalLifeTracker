@@ -267,4 +267,37 @@ final class HorairesModulesTests: XCTestCase {
                        "Mardi, mercredi et samedi 18:00 à 21:00\nDimanche 20:00 à 01:00")
         XCTAssertEqual(HorPatternRules.describe(HorSlot(day: 0, startMinutes: 540, endMinutes: 780)), "Lundi 09:00 à 13:00")
     }
+
+    func testChangeTrackSaysWhatMoved() {
+        let calendar: Calendar = cal
+        func slot(_ day: Int, _ hour: Int, _ length: Int) -> HorSnapSlot {
+            let start: Date = makeDate(calendar, 2026, 12, day, hour, 0)
+            return HorSnapSlot(id: UUID(), start: start, end: start.addingTimeInterval(Double(length) * 3_600), activity: "work")
+        }
+        func words(_ change: HorChange) -> String { return HorChangeTrack(change, calendar: calendar).summary }
+        XCTAssertEqual(words(.moved(from: slot(28, 14, 4), to: slot(28, 13, 4))), "1 h plus tôt")
+        XCTAssertEqual(words(.moved(from: slot(28, 14, 4), to: slot(28, 14, 6))), "2 h de plus")
+        XCTAssertEqual(words(.moved(from: slot(28, 14, 4), to: slot(28, 15, 3))), "1 h de moins")
+        XCTAssertEqual(words(.moved(from: slot(28, 14, 4), to: slot(28, 9, 6))), "Autres heures")
+        XCTAssertEqual(words(.added(slot(28, 14, 4))), "En plus")
+        let night: HorChangeTrack = HorChangeTrack(.removed(slot(28, 22, 7)), calendar: calendar)
+        XCTAssertEqual(night.before, 1320..<1740)
+        XCTAssertNil(night.after)
+        XCTAssertEqual(night.share(night.axis.lowerBound), 0, accuracy: 0.001)
+        XCTAssertEqual(night.share(night.axis.upperBound), 1, accuracy: 0.001)
+    }
+
+    func testKeepingOneChangeLeavesTheOthers() {
+        let calendar: Calendar = cal
+        let now: Date = makeDate(calendar, 2026, 12, 28, 8, 0)
+        func shift(_ day: Int, _ hour: Int) -> ShiftFact {
+            return ShiftFact(start: makeDate(calendar, 2026, 12, day, hour, 0), end: makeDate(calendar, 2026, 12, day, hour + 4, 0))
+        }
+        let old: HorSnapshot = HorDiffRules.current(shifts: [shift(29, 9), shift(30, 9)], now: now, calendar: calendar)
+        let new: HorSnapshot = HorDiffRules.current(shifts: [shift(29, 10), shift(30, 11)], now: now, calendar: calendar)
+        let changes: [HorChange] = HorDiffRules.changes(previous: old, current: new, now: now, calendar: calendar)
+        XCTAssertEqual(changes.count, 2)
+        let kept: HorSnapshot = HorDiffRules.accepting(changes[0], in: old)
+        XCTAssertEqual(HorDiffRules.changes(previous: kept, current: new, now: now, calendar: calendar), [changes[1]])
+    }
 }

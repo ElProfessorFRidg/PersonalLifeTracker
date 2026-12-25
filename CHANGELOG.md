@@ -10,6 +10,8 @@
 - « Frais » : chaque dépense s'embroche sur un pique-notes. Ce qu'on te doit reste jaune.
 - « Badgeuse » : une vraie borne. Touche le badge, il se pose, le voyant passe au vert et ton pointage est noté.
 - « Pars maintenant » : quand rien ne presse, l'heure du prochain départ de la semaine, avec sa route, au lieu d'un écran vide.
+- « Changements de planning » : chaque créneau glisse de l'ancienne heure à la nouvelle (« 1 h plus tôt »), et tu gardes ou remets chaque changement séparément.
+- « Demande de dernière minute » : le message reçu et tes réponses en bulles, comme dans une conversation. Tu lis le texte exact, un toucher l'envoie.
 - « Remplacements » : qui tu as dépanné, et combien d'heures. « Entre deux sites » : la route entre tes deux lieux de taf.
 - « Temps annexes » : l'app voit les fois où tu as fini plus tard que prévu et te les propose. Un toucher dit pourquoi (rangement, attente…), et ce qui n'est pas payé s'affiche en euros (estimation).
 - « Stage ou alternance » : ta semaine sur une page de cahier. Touche un jour pour écrire, touche le rond quand ton tuteur a vu : le tampon tombe.
