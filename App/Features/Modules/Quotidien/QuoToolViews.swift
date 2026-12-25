@@ -354,6 +354,8 @@ private struct DelayLogContent: View {
     @State private var hasChosen: Bool = false
     @State private var chosenMinutes: Int? = nil
     @State private var justSaved: Bool = false
+    /// Le message corrigé à la main. Changer l'heure ou la cause le réécrit.
+    @State private var typed: String? = nil
     /// Ton responsable, s'il est dans les contacts du taf avec un numéro.
     @State private var manager: CTContact? = nil
 
@@ -372,13 +374,13 @@ private struct DelayLogContent: View {
         return arrivalMinutes.map { Date().addingTimeInterval(Double($0) * 60) }
     }
 
-    private var message: String { return QuoDelayRules.message(cause: cause, arrival: arrival, calendar: Calendar.current) }
+    private var message: String { return typed ?? QuoDelayRules.message(cause: cause, arrival: arrival, calendar: Calendar.current) }
 
     var body: some View {
         // L'heure d'arrivée avance avec la montre.
         TimelineView(.periodic(from: Date(), by: 30)) { _ in page }
-            .onChange(of: cause) { (_: String, _: String) in justSaved = false }
-            .onChange(of: chosenMinutes) { (_: Int?, _: Int?) in justSaved = false }
+            .onChange(of: cause) { (_: String, _: String) in renew() }
+            .onChange(of: chosenMinutes) { (_: Int?, _: Int?) in renew() }
             .onAppear { manager = ContratDocs.managerToWarn(CTContactsView.store.load(defaultValue: [])) }
     }
 
@@ -393,6 +395,9 @@ private struct DelayLogContent: View {
             }
         } content: {
             if !isOnTime { formCard }
+            if arrived == nil {
+                MessageBubbleField(text: Binding<String>(get: { message }, set: { typed = $0 }))
+            }
             if !delays.isEmpty { historySection }
         } bar: {
             if isOnTime {
@@ -414,6 +419,11 @@ private struct DelayLogContent: View {
                 .buttonStyle(.pltSecondary)
             }
         }
+    }
+
+    private func renew() {
+        justSaved = false
+        typed = nil
     }
 
     private var noteButton: some View {
