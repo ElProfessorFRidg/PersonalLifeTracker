@@ -34,7 +34,7 @@ struct PLTRow: View {
         self.appIcon = appIcon
         self.tone = tone
         self.title = title
-        self.subtitle = subtitle
+        self.subtitle = subtitle.map { DonneesText.label($0) }
         self.value = value
         self.showsChevron = showsChevron
         self.showsSeparator = showsSeparator

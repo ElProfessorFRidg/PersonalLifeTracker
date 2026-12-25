@@ -124,7 +124,7 @@ struct DOMenuRow<Actions: View>: View {
 
     init(title: String, subtitle: String? = nil, value: String? = nil, @ViewBuilder actions: () -> Actions) {
         self.title = title
-        self.subtitle = subtitle
+        self.subtitle = subtitle.map { DonneesText.label($0) }
         self.value = value
         self.actions = actions()
     }
@@ -218,7 +218,7 @@ struct DOMention: View {
 
     var body: some View {
         HStack(spacing: Theme.Spacing.xs) {
-            Text(text)
+            Text(DonneesText.label(text))
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
             if let detail = detail {

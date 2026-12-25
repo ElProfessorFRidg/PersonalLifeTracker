@@ -70,6 +70,22 @@ enum DonneesText {
         return text.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
+    private static let shortWords: Set<String> = [
+        "janv", "févr", "avr", "juil", "sept", "oct", "nov", "déc", "lun", "mar", "mer", "jeu", "ven", "sam", "dim", "etc", "env"
+    ]
+
+    /// Une étiquette d'une seule phrase ne finit pas par un point. « 5 janv. » garde le sien, deux phrases aussi.
+    static func label(_ text: String) -> String {
+        if !text.contains(".") { return text }
+        return text.components(separatedBy: "\n").map { (line: String) -> String in
+            guard line.hasSuffix("."), !line.hasSuffix("..") else { return line }
+            let body: String = String(line.dropLast())
+            for mark in [". ", "? ", "! ", ".\u{00A0}"] where body.contains(mark) { return line }
+            let last: String = body.split(whereSeparator: { $0 == " " || $0 == "\u{00A0}" }).last.map { String($0).lowercased() } ?? ""
+            return shortWords.contains(last) ? line : body
+        }.joined(separator: "\n")
+    }
+
     /// Première lettre en majuscule, le reste inchangé.
     static func capitalized(_ text: String) -> String {
         return text.prefix(1).uppercased() + text.dropFirst()

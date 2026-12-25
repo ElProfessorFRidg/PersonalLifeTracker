@@ -6,7 +6,7 @@ import SwiftUI
 struct ToolHeadline: View {
     private let text: String
 
-    init(_ text: String) { self.text = text }
+    init(_ text: String) { self.text = DonneesText.label(text) }
 
     var body: some View {
         Text(text)
@@ -88,7 +88,7 @@ struct ToolNote: View {
     @Environment(\.palette) private var palette
     private let text: String
 
-    init(_ text: String) { self.text = text }
+    init(_ text: String) { self.text = DonneesText.label(text) }
 
     var body: some View {
         Text(text)

@@ -64,7 +64,7 @@ struct PLTHeroCaption: View {
     @Environment(\.pltHeroTone) private var tone
     private let text: String
 
-    init(_ text: String) { self.text = text }
+    init(_ text: String) { self.text = DonneesText.label(text) }
 
     var body: some View {
         Text(text)

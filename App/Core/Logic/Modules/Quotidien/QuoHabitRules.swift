@@ -190,6 +190,8 @@ enum QuoVacationRules {
 struct QuoPrepData: Codable, Equatable {
     var departure: Date? = nil
     var done: Set<String> = []
+    /// Départ proposé d'après un congé, puis retiré à la main : ne revient pas.
+    var declined: Date? = nil
 }
 
 struct QuoPrepStep: Identifiable, Equatable {
@@ -222,6 +224,24 @@ enum QuoPrepRules {
         let today: Date = calendar.startOfDay(for: now)
         let horizon: Date = calendar.date(byAdding: .day, value: 90, to: today) ?? today
         return leaves.filter { $0.kind != "sick" && $0.startDay >= today && $0.startDay <= horizon }.min { $0.startDay < $1.startDay }
+    }
+
+    /// À l'ouverture : un départ passé depuis une semaine repart de zéro, et le prochain congé noté donne la date.
+    static func opened(_ data: QuoPrepData, leave: LeaveFact?, now: Date, calendar: Calendar) -> QuoPrepData {
+        var result: QuoPrepData = data
+        if let old = data.departure, let limit = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: old)), limit <= now {
+            result.departure = nil
+            result.done = []
+        }
+        if result.departure == nil, let leave = leave, result.declined != leave.startDay { result.departure = leave.startDay }
+        return result
+    }
+
+    /// « Dans 10 jours », « Demain ».
+    static func countdown(_ departure: Date, now: Date, calendar: Calendar) -> String? {
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: departure)).day ?? -1
+        if days < 0 { return nil }
+        return days == 0 ? "Départ aujourd'hui" : (days == 1 ? "Départ demain" : "Départ dans \(days) jours")
     }
 
     /// Étapes déjà faites dans l'app : cochées sans qu'on y touche.

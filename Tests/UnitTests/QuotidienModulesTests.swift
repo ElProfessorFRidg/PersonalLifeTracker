@@ -235,6 +235,22 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoPrepRules.alreadyDone(leave: nil, pause: nil, blockedDays: [block], now: now), [])
     }
 
+    /// Le congé noté donne la date, sauf si elle a été retirée. Une vieille liste repart de zéro.
+    func testPrepTakesItsDateFromTheKnownLeave() {
+        let now: Date = nov(16, 8, 0)
+        let leave: LeaveFact = LeaveFact(startDay: nov(20, 0, 0), endDay: nov(25, 0, 0))
+        XCTAssertEqual(QuoPrepRules.opened(QuoPrepData(), leave: leave, now: now, calendar: utc).departure, nov(20, 0, 0))
+        let removed: QuoPrepData = QuoPrepData(done: ["export"], declined: nov(20, 0, 0))
+        XCTAssertEqual(QuoPrepRules.opened(removed, leave: leave, now: now, calendar: utc), removed)
+        let old: QuoPrepData = QuoPrepData(departure: nov(2, 0, 0), done: ["export"])
+        XCTAssertEqual(QuoPrepRules.opened(old, leave: nil, now: now, calendar: utc), QuoPrepData())
+        let recent: QuoPrepData = QuoPrepData(departure: nov(12, 0, 0), done: ["export"])
+        XCTAssertEqual(QuoPrepRules.opened(recent, leave: leave, now: now, calendar: utc), recent)
+        XCTAssertEqual(QuoPrepRules.countdown(nov(20, 0, 0), now: now, calendar: utc), "Départ dans 4 jours")
+        XCTAssertEqual(QuoPrepRules.countdown(nov(17, 0, 0), now: now, calendar: utc), "Départ demain")
+        XCTAssertNil(QuoPrepRules.countdown(nov(12, 0, 0), now: now, calendar: utc))
+    }
+
     func testPrepStepsFollowActiveModulesAndRemindThreeDaysBefore() {
         XCTAssertEqual(QuoPrepRules.steps(active: []).map { $0.id }, ["employer", "planning", "export", "state"])
         var data = QuoPrepData(departure: nov(20, 0, 0), done: [])

@@ -216,6 +216,7 @@ struct VacationPrepView: View {
                 PLTHeroFigure("\(steps.count - left)", suffix: "/ \(steps.count) étapes")
             }
             PLTSegmentBar(done: steps.count - left, total: steps.count)
+            if let day = data.departure, let text = QuoPrepRules.countdown(day, now: Date(), calendar: Calendar.current) { PLTHeroCaption(text) }
         } content: {
             if data.departure != nil {
                 NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("vacation_prep", facts: AppFacts()) } })
@@ -245,6 +246,7 @@ struct VacationPrepView: View {
             }
         }
         .onChange(of: hasDate) { (_: Bool, isOn: Bool) in
+            if !isOn { data.declined = knownDeparture }
             data.departure = isOn ? departure.wrappedValue : nil
         }
         .onChange(of: data) { (_: QuoPrepData, value: QuoPrepData) in
@@ -258,6 +260,8 @@ struct VacationPrepView: View {
         let now: Date = Date()
         let leave: LeaveFact? = QuoPrepRules.nextLeave(leaves, now: now, calendar: Calendar.current)
         knownDeparture = leave?.startDay
+        data = QuoPrepRules.opened(data, leave: leave, now: now, calendar: Calendar.current)
+        hasDate = data.departure != nil
         let blocked: [DateInterval] = HorStores.activeBlocks(modules.isActive("blocked_periods"))
             .filter { $0.endDay >= $0.startDay }.map { DateInterval(start: $0.startDay, end: $0.endDay) }
         data.done.formUnion(QuoPrepRules.alreadyDone(leave: leave, pause: VacationPauseStore().load(), blockedDays: blocked, now: now))

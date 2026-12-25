@@ -2,6 +2,13 @@ import XCTest
 @testable import PersonalLifeTracker
 
 final class AskMomentTests: XCTestCase {
+    /// Une étiquette ne finit pas par un point, sauf une abréviation ou deux phrases.
+    func testALabelHasNoFinalStop() {
+        XCTAssertEqual(DonneesText.label("Aucun conflit connu."), "Aucun conflit connu")
+        XCTAssertEqual(DonneesText.label("Prévu au taf.\nPont : pose le 7 mai."), "Prévu au taf\nPont : pose le 7 mai")
+        for kept in ["Fin le 5 janv.", "Hier, dim.", "Rien lu. Réessaie.", "Un instant..", "Déjà noté ? Regarde.", "2,5 h"] { XCTAssertEqual(DonneesText.label(kept), kept) }
+    }
+
     private var cal: Calendar {
         var c: Calendar = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
