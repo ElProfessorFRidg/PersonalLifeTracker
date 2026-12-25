@@ -26,6 +26,9 @@ Recherche du 24/12/2026. L'app n'a ni serveur ni mesure d'audience : rien ici n'
 
 ## Pour toi (`SmartPicks`)
 Règles pures, testées : une carte par fonction, triées par urgence (95 en retard, 78 semaine vide, 62 fiche de paie, 40 bon à savoir, 20 à découvrir). Une fonction coupée qui sonne n'y passe pas : elle est proposée à part, avec « Activer », une tous les deux jours. Une carte d'information s'efface après ouverture, une carte à traiter reste. Une habitude : trois jours différents, même jour de la semaine, à deux heures près, sur 60 jours.
+Le même choix sert à l'appui long sur l'icône, au widget « Pour toi » (préparé pour trois jours à la fermeture de l'app, 12 h de validité après le dernier moment, aucun montant) et à la ligne « Je finis à quelle heure ? » de Demande-moi.
+Écrans vides (`Starters`) : ce que l'app connaît déjà ouvre le formulaire rempli. Emploi du temps : les cours suivis ces 14 derniers jours, ramenés à la demi-heure.
+« Quoi de neuf » (`News`) : une ligne sur l'Accueil jusqu'à l'ouverture, puis dans Réglages. Changer `News.edition` pour l'annoncer de nouveau.
 
 ## Refusé
 Série de jours à ne pas casser, points, relance « tu nous manques », compte à rebours, retard affiché, comparaison avec d'autres.
@@ -40,3 +43,5 @@ Série de jours à ne pas casser, points, relance « tu nous manques », compte 
 4. Rappel du dimanche à 18 h.
 5. « Pour toi » : cartes qui défilent, appui long « Masquer », « Activer » depuis la carte.
 6. Gestes : retour en glissant partout, périodes, lignes, et leur entente avec le défilement et les cartes. Secouer pour annuler, pluie de pièces.
+7. Widget « Pour toi », Siri (« Ouvre mes frais dans Life Tracker »), recherche de l'iPhone, appui long sur l'icône.
+8. Retoucher l'onglet Outils (recherche), zoom des tuiles (iOS 26), « Quoi de neuf » animé.
