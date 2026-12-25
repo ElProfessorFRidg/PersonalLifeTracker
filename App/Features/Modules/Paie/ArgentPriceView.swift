@@ -3,9 +3,12 @@ import SwiftUI
 // Module price_tag : un prix, retourné en heures de taf, puis payé créneau après créneau sur ton planning.
 
 struct ArgentPriceView: View {
+    /// Prix déjà tapé dans la recherche.
+    var typed: Int? = nil
+
     var body: some View {
         ArgentScreen(title: "Le prix en heures") { (ctx: ArgentContext) in
-            ArgentPriceBody(ctx: ctx)
+            ArgentPriceBody(ctx: ctx, typed: typed)
         }
     }
 }
@@ -19,19 +22,23 @@ private struct ArgentPriceBody: View {
     @AppStorage("plt.price_tag.last") private var lastCents: Int = 5_000
     let ctx: ArgentContext
 
-    @State private var text: String = ""
+    @State private var text: String
     /// Faux : le prix. Vrai : ses heures.
     @State private var showsHours: Bool = false
     @State private var swings: Int = 0
     @State private var savedName: String? = nil
+
+    init(ctx: ArgentContext, typed: Int?) {
+        self.ctx = ctx
+        _text = State(initialValue: typed.map { ArgentParse.text(cents: $0) } ?? "")
+    }
 
     private var isStill: Bool { return reducesMotion || reducesAnimations }
 
     private var cents: Int { return ArgentParse.cents(text).flatMap { $0 > 0 ? $0 : nil } ?? lastCents }
 
     private var netHourlyCents: Int {
-        guard let rate = ctx.job.rate(on: ctx.now, calendar: ctx.calendar) else { return 0 }
-        return PayMath.roundedCents(rate * ctx.config.netRatio)
+        return PriceInHours.netHourlyCents(job: ctx.job, config: ctx.config, now: ctx.now, calendar: ctx.calendar)
     }
 
     private func price(_ cents: Int) -> String {

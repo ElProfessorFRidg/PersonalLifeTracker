@@ -39,6 +39,14 @@ final class QuickWishTests: XCTestCase {
         XCTAssertNil(read("frais 0"))
     }
 
+    func testAPriceAloneAsksForItsHours() {
+        XCTAssertEqual(read("120 €"), .price(cents: 12_000))
+        XCTAssertEqual(read("89,90€"), .price(cents: 8_990))
+        XCTAssertEqual(read("c'est combien d'heures 120 euros ?"), .price(cents: 12_000))
+        XCTAssertNil(read("120"))
+        XCTAssertEqual(read("frais 12 €"), .expense(cents: 1_200, category: nil))
+    }
+
     func testSettingsAnswerToTheirWholeName() {
         XCTAssertEqual(read("sombre"), .theme(.dark))
         XCTAssertEqual(read("Mode clair"), .theme(.light))

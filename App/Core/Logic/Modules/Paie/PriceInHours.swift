@@ -23,6 +23,12 @@ enum PriceInHours {
 
     static let amounts: [Int] = [1_000, 3_000, 6_000, 12_000, 30_000]
 
+    /// Ton heure au net estimé, 0 sans taux.
+    static func netHourlyCents(job: ArgentJob, config: ArgentConfig, now: Date, calendar: Calendar) -> Int {
+        guard let rate = job.rate(on: now, calendar: calendar) else { return 0 }
+        return PayMath.roundedCents(rate * config.netRatio)
+    }
+
     static func minutes(cents: Int, netHourlyCents: Int) -> Int? {
         guard cents > 0, netHourlyCents > 0 else { return nil }
         return Int((Double(cents) * 60 / Double(netHourlyCents)).rounded(.up))

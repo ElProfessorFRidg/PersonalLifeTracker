@@ -6,6 +6,8 @@ enum QuickWish: Equatable {
     case slots([DateInterval])
     /// Catégorie nil : non précisée.
     case expense(cents: Int, category: String?)
+    /// « 120 € » : combien d'heures de taf.
+    case price(cents: Int)
     case theme(ThemeChoice)
     case amounts
     case animations
@@ -52,6 +54,9 @@ enum QuickWish: Equatable {
     private static let expenseWords: Set<String> = ["frais", "depense"]
     private static let linkWords: Set<String> = ["un", "une", "de", "d", "du", "pour", "le", "la", "note", "noter", "ajoute", "ajouter", "euro", "euros", "e", "a"]
 
+    /// « 120 € », « 120 euros en heures » : la devise est écrite, et rien d'autre ne l'accompagne.
+    private static let priceWords: Set<String> = ["combien", "heure", "heures", "taf", "travail", "boulot", "c", "est", "ca", "fait", "en", "prix", "coute", "vaut", "achat", "acheter"]
+
     /// Un seul montant, et rien d'autre que « frais », une catégorie et des petits mots : « repas 8,50 », « frais parking 3 € ».
     private static func expense(_ text: String, categories: [String]) -> QuickWish? {
         let spaced: String = text.replacingOccurrences(of: "€", with: " € ")
@@ -69,7 +74,9 @@ enum QuickWish: Equatable {
         }
         let known: Set<String> = category.map { Set(ModuleCatalog.normalize($0).split(separator: " ").map { String($0) }) } ?? []
         words.removeAll { expenseWords.contains($0) || linkWords.contains($0) || known.contains($0) }
-        return words.isEmpty && (isNamed || category != nil) ? .expense(cents: cents, category: category) : nil
+        if words.isEmpty && (isNamed || category != nil) { return .expense(cents: cents, category: category) }
+        let isMoney: Bool = spaced.contains("€") || spaced.contains("euro")
+        return isMoney && !isNamed && category == nil && words.allSatisfy({ priceWords.contains($0) }) ? .price(cents: cents) : nil
     }
 
     // MARK: Des horaires

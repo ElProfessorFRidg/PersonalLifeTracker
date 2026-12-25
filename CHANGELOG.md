@@ -13,7 +13,7 @@
 - Coût du trajet : touche la puissance de ta voiture, le barème 2026 donne le coût au km. En transports, la moitié remboursée se remplit d'un toucher.
 - Temps annexes : le type et la durée en boutons, un toucher et c'est noté, « Annuler » reprend.
 - Ta fin de semaine : de quand à quand tu es libre, « Libre de samedi 21:00 à lundi 18:00 ».
-- Le prix en heures : tape un prix, l'étiquette se retourne et donne tes heures de taf. Tes prochains créneaux se remplissent un par un jusqu'au jour où c'est payé, et un toucher en fait un objectif d'épargne.
+- Le prix en heures : tape un prix, l'étiquette se retourne et donne tes heures de taf. Tes prochains créneaux se remplissent un par un jusqu'au jour où c'est payé, et un toucher en fait un objectif d'épargne. Marche aussi en tapant « 120 € » dans la recherche.
 - Mode examens : bac général, techno ou pro, brevet, CAP. Touche le tien, les épreuves de 2027 se posent aux dates officielles, puis chaque jour restant a sa case, avec ton taf et tes vacances.
 - Avant de signer : une carte par point du contrat. À droite si c'est écrit, à gauche si ça manque, et les questions à poser se rédigent.
 - Moments de révision : proposés au quart d'heure rond.

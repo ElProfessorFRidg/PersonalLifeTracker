@@ -7,7 +7,7 @@ struct QuickWishCard: View {
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesAmounts: Bool = false
     let wish: QuickWish
     let query: String
-    let shifts: [ShiftFact]
+    let facts: AppFacts
 
     var body: some View {
         content
@@ -20,7 +20,7 @@ struct QuickWishCard: View {
         switch wish {
         case .slots(let slots):
             NavigationLink { PlanningImportView(message: query) } label: {
-                let isPlanned: Bool = QuickWish.isPlanned(slots, shifts: shifts)
+                let isPlanned: Bool = QuickWish.isPlanned(slots, shifts: facts.shifts)
                 face(isPlanned ? "checkmark" : "calendar.badge.plus", tone: .work, title: QuickWish.title(slots, calendar: Calendar.current),
                      detail: isPlanned ? "Déjà au planning" : "Ajouter au planning", opens: true)
             }
@@ -34,6 +34,14 @@ struct QuickWishCard: View {
                 face("creditcard", tone: .work, title: "\(category ?? "Frais"), \(ArgentParse.text(cents: cents)) €", detail: "Noter ce frais", opens: true)
             }
             .buttonStyle(.pltTap)
+        case .price(let cents):
+            NavigationLink {
+                ArgentPriceView(typed: cents)
+                    .onAppear { if !modules.isActive("price_tag") { modules.setEnabled("price_tag", true) } }
+            } label: {
+                face("tag.fill", tone: .work, title: priceTitle(cents), detail: "Voir quand c'est payé", opens: true)
+            }
+            .buttonStyle(.pltTap)
         case .theme(let choice):
             button("circle.lefthalf.filled", title: "Thème \(choice.title.lowercased())", isDone: settings.themeChoice == choice) { settings.themeChoice = choice }
         case .amounts:
@@ -45,6 +53,16 @@ struct QuickWishCard: View {
         case .stop:
             button("stop.fill", title: "Arrêter la session", isDone: false) { AppEntry.shared.action = .stop }
         }
+    }
+
+    /// « 120 €, 11 h 30 de taf », ou le prix seul tant que ton taux manque.
+    private func priceTitle(_ cents: Int) -> String {
+        let now: Date = Date()
+        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: Calendar.current)
+        let hourly: Int = PriceInHours.netHourlyCents(job: job, config: ArgentConfig.load(facts: facts, job: job), now: now, calendar: Calendar.current)
+        let price: String = settings.formatMoney(PayMath.units(fromCents: cents))
+        guard let minutes = PriceInHours.minutes(cents: cents, netHourlyCents: hourly) else { return "\(price) en heures de taf" }
+        return "\(price), \(Formatting.duration(minutes: minutes)) de taf"
     }
 
     private func button(_ symbol: String, title: String, isDone: Bool, action: @escaping () -> Void) -> some View {
