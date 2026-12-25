@@ -42,6 +42,7 @@ private struct ArgentTravelBody: View {
             }
             .pickerStyle(.segmented)
         }, content: {
+            AddHomeButton(places: ctx.facts.places)
             form
         })
     }
@@ -178,6 +179,7 @@ private struct ArgentTrueRateBody: View {
             .pickerStyle(.segmented)
         }, content: {
             if let r = r { ticket(r) }
+            AddHomeButton(places: ctx.facts.places)
             if modules.isActive("travel_cost") && modules.isActive("expenses") {
                 ArgentNote("Un trajet noté aussi dans tes frais compte deux fois.")
             }

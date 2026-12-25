@@ -567,6 +567,8 @@ private struct TravelCalibrationContent: View {
                 Button("Ajouter un lieu") { addsPlace = true }
                     .buttonStyle(.pltPrimary)
                     .sheet(isPresented: $addsPlace) { LieuAjoutView() }
+            } else {
+                AddHomeButton(places: facts.places)
             }
             if let main = routes.first {
                 PLTCard { comparison(main) }

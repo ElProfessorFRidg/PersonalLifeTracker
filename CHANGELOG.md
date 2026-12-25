@@ -12,6 +12,7 @@
 - Siri : « Ouvre mes frais dans Life Tracker », avec le nom de chaque fonction.
 - Retoucher l'onglet Outils ouvre la recherche.
 - « Quoi de neuf » : annoncé une fois sur l'Accueil, puis dans Réglages. Chaque ligne joue le geste ou ouvre la fonction.
+- Coût du trajet, temps de trajet, réveil et vrai taux horaire : « Ajouter mon domicile » quand il manque, il remplit la distance et la durée.
 - Emploi du temps : les cours que l'app t'a déjà vu suivre se posent d'un toucher, il ne manque que la matière.
 - Appui long sur l'icône : en plus de Démarrer et Importer, les deux fonctions les plus utiles sur le moment.
 - L'iPhone peut proposer une fonction aux heures où tu l'ouvres d'habitude.

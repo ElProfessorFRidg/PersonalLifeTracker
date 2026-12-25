@@ -57,6 +57,7 @@ private struct WakeAlarmContent: View {
                 .buttonStyle(.pltPrimary)
             }
             tripCards(alarms)
+            AddHomeButton(places: facts.places)
             settingsCard
         }
         .task(id: scenePhase) {
