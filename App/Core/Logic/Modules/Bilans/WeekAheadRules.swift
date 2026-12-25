@@ -63,6 +63,37 @@ enum WeekAheadRules {
         }.joined(separator: " ")
     }
 
+    /// Le plus long temps libre qui touche la fin de semaine : « Libre de samedi 21:00 à lundi 18:00 ». Nil sans planning, ou sous 12 h.
+    static func free(_ block: [Date], facts: AppFacts, now: Date, calendar: Calendar) -> String? {
+        guard let first = block.first, let last = block.last, let from = calendar.date(byAdding: .day, value: -1, to: first),
+              let to = calendar.date(byAdding: .day, value: 3, to: last) else { return nil }
+        let blockEnd: Date = next(last, calendar)
+        let taken: [ShiftFact] = facts.shifts.filter { $0.end > from && $0.start < to && ($0.activity == .work || $0.activity == .education) }
+            .sorted { $0.start < $1.start }
+        if taken.isEmpty { return nil }
+        // Nil d'un côté : rien de connu avant, ou après.
+        var gaps: [(start: Date?, end: Date?)] = []
+        var cursor: Date? = nil
+        for shift in taken {
+            if cursor.map({ shift.start > $0 }) ?? true { gaps.append((cursor, shift.start)) }
+            cursor = max(cursor ?? shift.end, shift.end)
+        }
+        gaps.append((cursor, nil))
+        func length(_ gap: (start: Date?, end: Date?)) -> TimeInterval {
+            return (gap.end ?? blockEnd).timeIntervalSince(max(now, gap.start ?? first))
+        }
+        let touching = gaps.filter { ($0.start ?? first) < blockEnd && ($0.end ?? blockEnd) > first }
+        guard let best = touching.max(by: { length($0) < length($1) }), length(best) >= 12 * 3600 else { return nil }
+        func moment(_ date: Date) -> String { return "\(weekday(date, calendar)) \(Formatting.clock(date, calendar: calendar))" }
+        let start: Date? = best.start.flatMap { $0 > now ? $0 : nil }
+        switch (start, best.end) {
+        case (let start?, let end?): return "Libre de \(moment(start)) à \(moment(end))"
+        case (let start?, nil): return "Libre dès \(moment(start))"
+        case (nil, let end?): return "Libre jusqu'à \(moment(end))"
+        default: return nil
+        }
+    }
+
     private static func weekday(_ day: Date, _ calendar: Calendar) -> String {
         return DonneesText.weekdays[calendar.component(.weekday, from: day) - 1]
     }

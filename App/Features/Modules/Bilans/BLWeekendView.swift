@@ -28,7 +28,7 @@ struct BLWeekendView: View {
         let planned: Int = plannedMinutes(block, facts)
         FonctionPage(title: "Ta fin de semaine", hero: {
             ReponseHero(label: "Prévu", value: planned == 0 ? "Rien" : Formatting.duration(minutes: planned),
-                        note: remaining(facts))
+                        note: WeekAheadRules.free(block, facts: facts, now: Date(), calendar: calendar))
         }, content: {
             NotificationAccessBanner(onGranted: { schedule(facts) })
             if block.isEmpty {
@@ -46,11 +46,6 @@ struct BLWeekendView: View {
         }, settings: {
             settingsCard
         })
-    }
-
-    private func remaining(_ facts: AppFacts) -> String? {
-        guard let rest = BilansStats.remainingQuota(facts: facts, now: Date(), calendar: Calendar.current) else { return nil }
-        return "Contrat : reste \(Formatting.duration(minutes: rest)) cette semaine, hors créneaux à venir"
     }
 
     /// Un créneau de nuit sur deux jours n'est compté qu'une fois.

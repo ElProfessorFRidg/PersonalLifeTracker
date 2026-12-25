@@ -54,4 +54,19 @@ final class WeekAheadRulesTests: XCTestCase {
         XCTAssertEqual(WeekAheadRules.holiday(day(19), facts: facts([shift(20, 9, 13)]), calendar: cal), "Jeudi : rien de prévu.")
         XCTAssertTrue(WeekAheadRules.holiday(day(19), facts: facts([shift(17, 9, 13)]), calendar: cal).hasSuffix("Pas encore de planning."))
     }
+
+    /// 21 novembre 2026 : un samedi. La phrase dit d'où à où tu es libre.
+    func testTheLongestFreeTimeOfTheWeekend() {
+        let block: [Date] = [day(21), day(22)]
+        func free(_ list: [ShiftFact], now: Date? = nil) -> String? {
+            return WeekAheadRules.free(block, facts: facts(list), now: now ?? day(19, 9), calendar: cal)
+        }
+        XCTAssertNil(free([]))
+        XCTAssertEqual(free([shift(21, 10, 18), shift(23, 18, 21)]), "Libre de samedi 18:00 à lundi 18:00")
+        XCTAssertEqual(free([shift(20, 14, 20), shift(22, 10, 14), shift(24, 9, 12)]), "Libre de dimanche 14:00 à mardi 09:00")
+        XCTAssertEqual(free([shift(21, 8, 12)]), "Libre dès samedi 12:00")
+        XCTAssertEqual(free([shift(23, 8, 12)]), "Libre jusqu'à lundi 08:00")
+        // Déjà libre : l'heure de début ne sert plus.
+        XCTAssertEqual(free([shift(21, 10, 18), shift(23, 18, 21)], now: day(22, 9)), "Libre jusqu'à lundi 18:00")
+    }
 }

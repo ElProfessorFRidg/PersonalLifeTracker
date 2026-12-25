@@ -254,13 +254,6 @@ enum BilansStats {
         return block
     }
 
-    /// Minutes restantes pour atteindre le quota de la semaine après les heures faites. nil sans contrat à heures, ou en congé.
-    static func remainingQuota(facts: AppFacts, now: Date, calendar: Calendar) -> Int? {
-        let week: DateInterval = FactPeriods.week(now, calendar: calendar)
-        guard let target = ContractHoursInputs.target(facts: facts, week: week, now: now, calendar: calendar), !target.isLackExcused else { return nil }
-        return max(0, target.minutes - facts.minutes(in: week, activity: .work, now: now, calendar: calendar))
-    }
-
     // MARK: Équilibre
 
     struct DayBalance: Identifiable, Equatable {
