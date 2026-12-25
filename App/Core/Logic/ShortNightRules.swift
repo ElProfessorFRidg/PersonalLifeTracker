@@ -17,6 +17,14 @@ struct ShortNightResult: Equatable {
     var isShort: Bool { return restMinutes < thresholdMinutes }
 }
 
+/// Quand te coucher et te lever, d'après la reprise.
+struct NightPlan: Equatable {
+    let bed: Date
+    let wake: Date
+    /// 8 h, ou moins quand la nuit est trop courte.
+    let sleepMinutes: Int
+}
+
 /// Règles pures de l'alerte nuit courte (section 33). Foundation seulement.
 /// Ce seuil est distinct du repos minimal légal du pack de convention : il ne dit rien du droit du travail.
 enum ShortNightRules {
@@ -98,6 +106,20 @@ enum ShortNightRules {
         // Pas de notification s'il reste moins qu'une minute avant le début (cas d'un début pris la veille au soir).
         if fire >= result.nextStart { return nil }
         return fire
+    }
+
+    // MARK: Se coucher
+
+    static let wantedSleep: Int = 8 * 60
+    /// Un lever à 10 h ou plus tard ne demande aucune heure de coucher.
+    static let freeWakeHour: Int = 10
+
+    /// `readyMinutes` : se préparer et faire le trajet. Nil quand tu peux dormir comme tu veux.
+    static func plan(_ result: ShortNightResult, readyMinutes: Int, calendar: Calendar) -> NightPlan? {
+        let wake: Date = result.nextStart.addingTimeInterval(-Double(max(0, readyMinutes)) * 60)
+        guard wake > result.lastEnd, calendar.component(.hour, from: wake) < freeWakeHour else { return nil }
+        let bed: Date = max(result.lastEnd, wake.addingTimeInterval(-Double(wantedSleep) * 60))
+        return NightPlan(bed: bed, wake: wake, sleepMinutes: Int(wake.timeIntervalSince(bed)) / 60)
     }
 
     // MARK: Textes

@@ -30,7 +30,7 @@ struct NuitCourteView: View {
         let upcoming: ShortNightResult? = ShortNightRules.nextNight(now: now, slots: list, thresholdMinutes: threshold,
                                                                     calendar: Calendar.current)
         return PLTHeroScreen(title: "Alerte nuit courte") {
-            hero(upcoming)
+            hero(upcoming, facts: facts, now: now)
         } content: {
             if let result = upcoming { hours(result) }
             settingsCard
@@ -40,20 +40,32 @@ struct NuitCourteView: View {
         }
     }
 
+    /// Se préparer et faire le trajet, comme le réveil les compte.
+    private func readyMinutes(_ result: ShortNightResult, facts: AppFacts, now: Date) -> Int {
+        let prep: Int = WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()).prepMinutes
+        let shift: ShiftFact? = ClassDayReader.planned(facts: facts, from: now, days: 14, calendar: Calendar.current).first { $0.start == result.nextStart }
+        return prep + (shift.map { WakeAlarmService.minutes(to: $0, facts: facts) } ?? 0)
+    }
+
     @ViewBuilder
-    private func hero(_ upcoming: ShortNightResult?) -> some View {
+    private func hero(_ upcoming: ShortNightResult?, facts: AppFacts, now: Date) -> some View {
         if let result = upcoming {
+            let calendar: Calendar = Calendar.current
+            let plan: NightPlan? = ShortNightRules.plan(result, readyMinutes: readyMinutes(result, facts: facts, now: now), calendar: calendar)
+            NuitCiel(start: result.lastEnd, end: result.nextStart, plan: plan)
             if result.isShort {
                 Label("Nuit courte", systemImage: "exclamationmark.triangle.fill")
                     .font(.headline)
                     .foregroundStyle(palette.heroOver)
             }
-            if result.restMinutes >= 12 * 60 {
-                PLTHeroFigure("Nuit tranquille")
-                PLTHeroCaption("Plus de 12 h avant de reprendre")
+            if let plan = plan, plan.sleepMinutes >= ShortNightRules.wantedSleep {
+                PLTHeroFigure(Formatting.clock(plan.bed, calendar: calendar))
+                PLTHeroCaption("Au lit, pour 8 h avant de te lever à \(Formatting.clock(plan.wake, calendar: calendar))")
+            } else if let plan = plan {
+                PLTHeroFigure(Formatting.duration(minutes: plan.sleepMinutes))
+                PLTHeroCaption("Pour dormir, au plus. Lever à \(Formatting.clock(plan.wake, calendar: calendar))")
             } else {
-                PLTHeroFigure(Formatting.duration(minutes: result.restMinutes))
-                PLTHeroCaption("Pour dormir, au plus")
+                PLTHeroFigure("Grasse mat permise")
             }
         } else {
             PLTEmptyState(symbol: "moon.zzz", title: "Prochaine nuit inconnue", message: "Aucun créneau ni cours à venir.")
