@@ -121,6 +121,8 @@ struct PlanningShiftSheet: View {
                 hoursPill("Prévu", planned)
             }
         }
+        PlanningDayRuler(start: $start, end: $end, activity: shift.activity, shifts: allShifts, excluding: shift.uid,
+                         marks: isWaiting ? [planned.start, planned.end] + (seen.map { [$0.start, $0.end] } ?? []) : [], latest: isWaiting ? Date() : nil)
         PlanningTimeTiles(start: $start, end: $end)
         if let problem = problem { PLTBanner(kind: .error, title: problem) }
         if !isWaiting && !hasChanges { ShiftPrepGroup(prep: prep, calendar: calendar) }

@@ -196,7 +196,11 @@ struct PlanningShiftEditView: View {
         }
     }
 
-    private var times: some View { PlanningTimeTiles(start: $start, end: $end) }
+    @ViewBuilder
+    private var times: some View {
+        PlanningDayRuler(start: $start, end: $end, activity: activity, shifts: allShifts, excluding: shiftID)
+        PlanningTimeTiles(start: $start, end: $end)
+    }
 
     @ViewBuilder
     private var message: some View {

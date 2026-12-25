@@ -31,7 +31,7 @@
 - Emploi du temps : « Tout ajouter » pose d'un coup les cours que tu as déjà suivis.
 - Fériés de l'année : empilés par jour de la semaine, les ponts en jaune.
 - Le jour J : concert, permis, voyage. Un éphéméride perd ses pages jusqu'au jour, avec ton taf et tes jours libres d'ici là, et l'alerte si tu bosses ce jour-là. Il a son widget, écran d'accueil et écran verrouillé.
-- Session passée : ta journée sur une ligne, tu étires ou déplaces la session au doigt. Elle se cale sur le prévu et sur les autres sessions.
+- Session passée : ta journée sur une ligne, tu étires ou déplaces la session au doigt. Elle se cale sur le prévu et sur les autres sessions. Pareil pour un créneau du planning.
 - Outils : choisis tes favoris en glissant des cartes, à droite tu gardes, à gauche tu passes.
 - Deux jobs, lequel ? Ton job et une offre face à face : la paie, le temps, et ton heure une fois le trajet compté.
 - Ta fin de semaine : le ciel de tes jours, caché par tes créneaux.

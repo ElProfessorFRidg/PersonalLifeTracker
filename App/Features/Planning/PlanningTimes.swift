@@ -56,3 +56,35 @@ struct PlanningTimeTiles: View {
         .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
     }
 }
+
+/// Le créneau au milieu des autres de sa journée : ses bouts s'étirent, son milieu le déplace.
+struct PlanningDayRuler: View {
+    @Environment(\.palette) private var palette
+    @Binding var start: Date
+    @Binding var end: Date
+    let activity: ActivityType
+    let shifts: [PlannedShift]
+    let excluding: UUID?
+    /// Le vu et le prévu d'un créneau à confirmer.
+    var marks: [Date] = []
+    var latest: Date? = nil
+
+    var body: some View {
+        let calendar: Calendar = PlanningSupport.calendar
+        // Un créneau impossible se corrige dans ses cases, pas ici.
+        if end > start && end.timeIntervalSince(start) <= 18 * 3600 {
+            PLTDayRuler(day: start, block: DateInterval(start: start, end: end), tone: activity.tone, others: others(calendar), marks: marks, latest: latest,
+                        calendar: calendar) { (next: DateInterval) in
+                start = next.start
+                end = next.end
+            }
+            .padding(Theme.Spacing.m)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        }
+    }
+
+    private func others(_ calendar: Calendar) -> [PLTDayRuler.Other] {
+        return shifts.filter { (one: PlannedShift) -> Bool in one.uid != excluding && one.end > one.start && calendar.isDate(one.start, inSameDayAs: start) }
+            .map { PLTDayRuler.Other(interval: DateInterval(start: $0.start, end: $0.end), tone: $0.activity.tone) }
+    }
+}
