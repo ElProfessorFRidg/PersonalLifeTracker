@@ -13,7 +13,7 @@ struct NewsView: View {
                     ForEach(edition.items) { (item: NewsItem) in
                         let isFresh: Bool = fresh.contains(item.id)
                         if let id = item.moduleID {
-                            NavigationLink { ModuleScreenHost(moduleID: id) } label: { NewsRow(item: item, isFresh: isFresh) }
+                            NavigationLink { ModuleScreenHost(moduleID: id).modifier(ToolOpening(id: id)) } label: { NewsRow(item: item, isFresh: isFresh) }
                                 .buttonStyle(.pltTap)
                         } else {
                             NewsRow(item: item, isFresh: isFresh)

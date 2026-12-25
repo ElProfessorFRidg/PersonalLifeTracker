@@ -100,7 +100,6 @@ struct SmartContext {
     /// Premier examen à venir.
     var exam: Date? = nil
     /// Terminale : l'examen choisi est un bac général ou techno.
-    var isBac: Bool = false
     var habits: [ToolVisit] = []
     /// Emploi du temps encore vide.
     var needsCourses: Bool = false
@@ -119,7 +118,6 @@ enum SmartPicks {
         let moment: SmartMoment = SmartMoment(facts: facts, now: now, calendar: calendar)
         var all: [SmartPick] = nudges.map { SmartPick($0) }
         all += moment.picks(exam: context.exam)
-        if context.isBac && !context.active.contains("parcoursup"), let choice = moment.parcoursup { all.append(choice) }
         if let night = context.night, let sleep = moment.bedtime(night) { all.append(sleep) }
         if context.needsCourses, let classes = moment.classes { all.append(classes) }
         if spot == .home {
@@ -365,16 +363,10 @@ struct SmartMoment {
             .showing(.day(end))
     }
 
-    /// Le contrat finit bientôt, ou vient de finir, et rien ne le remplace.
     private var jobHunt: SmartPick? {
-        let ends: [Date] = facts.contracts.compactMap { $0.end }
-        guard let end = ends.max(), !facts.contracts.contains(where: { $0.end == nil }) else { return nil }
-        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 99
-        guard (-60...45).contains(days) else { return nil }
-        return SmartPick("job_hunt", key: dayKey(end), title: "Cherche la suite",
-                         reason: days < 0 ? "Contrat fini le \(DonneesText.day(end, calendar: calendar))" : "Ton contrat finit \(days == 0 ? "aujourd'hui" : "dans \(DonneesText.plural(days, "jour", "jours"))")",
-                         score: 54, tone: .work)
-            .showing(.day(end))
+        guard let end = JobHunt.lastEnd(facts.contracts, now: now, calendar: calendar) else { return nil }
+        return SmartPick("job_hunt", key: dayKey(end.date), title: "Cherche la suite", reason: end.reason, score: 54, tone: .work)
+            .showing(.day(end.date))
     }
 
     private var holiday: SmartPick? {
@@ -400,16 +392,6 @@ struct SmartMoment {
                                                       && $0.end > now.addingTimeInterval(600) }) else { return nil }
         return SmartPick("focus", key: key(block.start), title: "C'est l'heure de réviser", reason: "Jusqu'à \(clock(block.end))", score: 84, tone: .study)
             .showing(.time(block.end))
-    }
-
-    /// Les vœux ne pardonnent pas l'oubli : proposé un mois avant l'ouverture, jusqu'à la confirmation.
-    var parcoursup: SmartPick? {
-        guard let step = Parcoursup.next(now: now, calendar: calendar), ["open", "wishes", "confirm"].contains(step.id) else { return nil }
-        let days: Int = Parcoursup.days(to: step, now: now, calendar: calendar)
-        if days > 30 && step.id == "open" { return nil }
-        return SmartPick("parcoursup", key: step.id, title: step.title, reason: days == 0 ? "Aujourd'hui" : (days == 1 ? "Demain" : "Dans \(days) jours"),
-                         score: days <= 7 ? 86 : 58, tone: .study)
-            .showing(.day(step.date))
     }
 
     private func revision(_ exam: Date?) -> SmartPick? {

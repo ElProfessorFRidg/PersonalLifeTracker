@@ -58,7 +58,7 @@ extension ToolRow where Screen == ModuleScreenHost {
     }
 }
 
-/// Ouvrir une fonction sans effet de bord l'active : elle apparaît ensuite dans Outils.
+/// Ouvrir une fonction sans effet de bord l'active : elle apparaît ensuite dans Outils. Une fonction qui sonne attend qu'on la touche.
 struct ToolOpening: ViewModifier {
     @Environment(ModuleStore.self) private var modules
     let id: String
@@ -66,6 +66,16 @@ struct ToolOpening: ViewModifier {
     func body(content: Content) -> some View {
         content.onAppear {
             if !modules.isActive(id) && !ToolSpots.switched.contains(id) { modules.setEnabled(id, true) }
+        }
+        .toolbar {
+            if !modules.isActive(id) && ToolSpots.switched.contains(id) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Activer") {
+                        modules.setEnabled(id, true)
+                        ModulePermissions.ask(for: id)
+                    }
+                }
+            }
         }
     }
 }

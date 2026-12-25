@@ -76,6 +76,26 @@ final class FeatureSuggestionRulesTests: XCTestCase {
         XCTAssertEqual(next(facts)?.reason, "Jeudi 12 novembre, Magasin puis Dépôt")
     }
 
+    func testParcoursupOnlyInABacYear() {
+        func offer(_ isBac: Bool, _ now: Date) -> FeatureSuggestion? {
+            return FeatureSuggestionRules.next(facts: AppFacts(), active: [], answered: [], lastAnswer: nil, isBac: isBac, now: now, calendar: cal)
+        }
+        let december: Date = makeDate(cal, 2026, 12, 25, 10, 0)
+        XCTAssertEqual(offer(true, december), FeatureSuggestion(moduleID: "parcoursup", title: "Te rappeler les dates de Parcoursup ?", reason: "Inscription et vœux ouverts, dans 24 jours"))
+        XCTAssertNil(offer(false, december))
+        XCTAssertNil(offer(true, now))
+        XCTAssertNil(offer(true, makeDate(cal, 2027, 7, 1, 10, 0)))
+    }
+
+    func testAnEndingContractOffersToTrackApplications() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: at(1, 0), end: at(26, 0), weeklyHours: 13)]
+        XCTAssertEqual(next(facts)?.moduleID, "job_hunt")
+        XCTAssertEqual(next(facts)?.reason, "Ton contrat finit dans 10 jours")
+        facts.contracts.append(ContractFact(start: at(27, 0)))
+        XCTAssertNil(next(facts))
+    }
+
     func testSixDaysInARow() {
         var facts: AppFacts = AppFacts()
         facts.shifts = (17...22).map { shift($0, 14, 18) }
@@ -84,7 +104,7 @@ final class FeatureSuggestionRulesTests: XCTestCase {
     }
 
     func testEverySuggestedFunctionExists() {
-        for id in ["wake_alarm", "travel_departure", "short_night", "vacation_mode", "multi_employer", "internship_log", "breaks", "multi_site", "rest_alert", "morning_brief"] {
+        for id in ["parcoursup", "job_hunt", "wake_alarm", "travel_departure", "short_night", "vacation_mode", "multi_employer", "internship_log", "breaks", "multi_site", "rest_alert", "morning_brief"] {
             XCTAssertEqual(ModuleRegistry.definition(for: id)?.isAvailable, true, id)
         }
     }

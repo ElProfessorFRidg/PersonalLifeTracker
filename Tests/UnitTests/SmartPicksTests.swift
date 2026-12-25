@@ -48,11 +48,13 @@ final class SmartPicksTests: XCTestCase {
     func testAnEndingContractSuggestsLookingForTheNextOne() {
         var ending: AppFacts = facts()
         ending.contracts = [ContractFact(start: at(1, 0, month: 1), end: at(28, 0), weeklyHours: 13)]
-        XCTAssertEqual(pick("job_hunt", picks(ending, at: at(18, 15)))?.reason, "Ton contrat finit dans 10 jours")
+        XCTAssertEqual(pick("job_hunt", picks(ending, at: at(18, 15), active: ["job_hunt"]))?.reason, "Ton contrat finit dans 10 jours")
+        // Coupée, elle se propose avec son interrupteur, jamais comme une fonction déjà là.
+        XCTAssertNil(pick("job_hunt", picks(ending, at: at(18, 15))))
         // Un CDI derrière : rien à chercher.
         ending.contracts.append(ContractFact(start: at(29, 0), weeklyHours: 20))
-        XCTAssertNil(pick("job_hunt", picks(ending, at: at(18, 15))))
-        XCTAssertNil(pick("job_hunt", picks(facts(), at: at(18, 15))))
+        XCTAssertNil(pick("job_hunt", picks(ending, at: at(18, 15), active: ["job_hunt"])))
+        XCTAssertNil(pick("job_hunt", picks(facts(), at: at(18, 15), active: ["job_hunt"])))
     }
 
     /// Le dessin de la carte dit le même fait que sa raison.

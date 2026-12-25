@@ -42,6 +42,15 @@ enum JobHunt {
     /// Une semaine sans réponse : c'est le moment de relancer.
     static let wait: Int = 7
 
+    /// Le contrat finit bientôt, ou vient de finir, et rien ne le remplace.
+    static func lastEnd(_ contracts: [ContractFact], now: Date, calendar: Calendar) -> (date: Date, reason: String)? {
+        guard let end = contracts.compactMap({ $0.end }).max(), !contracts.contains(where: { $0.end == nil }) else { return nil }
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 99
+        guard (-60...45).contains(days) else { return nil }
+        if days < 0 { return (end, "Contrat fini le \(DonneesText.day(end, calendar: calendar))") }
+        return (end, "Ton contrat finit \(days == 0 ? "aujourd'hui" : "dans \(DonneesText.plural(days, "jour", "jours"))")")
+    }
+
     static func daysSince(_ date: Date, now: Date, calendar: Calendar) -> Int {
         return max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0)
     }

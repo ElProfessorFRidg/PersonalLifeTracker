@@ -20,9 +20,11 @@ enum FeatureSuggestionRules {
     static let minKm: Double = 1
 
     /// `answered` : fonctions déjà proposées, acceptées ou non.
-    static func next(facts: AppFacts, active: Set<String>, answered: Set<String>, lastAnswer: Date?, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+    static func next(facts: AppFacts, active: Set<String>, answered: Set<String>, lastAnswer: Date?, isBac: Bool = false, now: Date,
+                     calendar: Calendar) -> FeatureSuggestion? {
         if let last = lastAnswer, let ready = calendar.date(byAdding: .day, value: quietDays, to: last), now < ready { return nil }
         let checks: [(String, (AppFacts, Date, Calendar) -> FeatureSuggestion?)] = [
+            ("parcoursup", isBac ? parcoursup : { (_: AppFacts, _: Date, _: Calendar) in nil }), ("job_hunt", jobHunt),
             ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("multi_employer", employers),
             ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("morning_brief", brief)
         ]
@@ -41,6 +43,21 @@ enum FeatureSuggestionRules {
 
     private static func label(_ s: ShiftFact, calendar: Calendar) -> String {
         return "\(DonneesText.capitalized(DonneesText.day(s.start, calendar: calendar))), \(s.activity.title) à \(Formatting.clock(s.start, calendar: calendar))"
+    }
+
+    /// Les vœux ne pardonnent pas l'oubli : proposé un mois avant l'ouverture, jusqu'à la confirmation.
+    private static func parcoursup(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        guard let step = Parcoursup.next(now: now, calendar: calendar), ["open", "wishes", "confirm"].contains(step.id) else { return nil }
+        let days: Int = Parcoursup.days(to: step, now: now, calendar: calendar)
+        if days > 30 && step.id == "open" { return nil }
+        let when: String = days == 0 ? "aujourd'hui" : (days == 1 ? "demain" : "dans \(days) jours")
+        return FeatureSuggestion(moduleID: "parcoursup", title: "Te rappeler les dates de Parcoursup ?", reason: "\(step.title), \(when)")
+    }
+
+    /// Le contrat finit bientôt, ou vient de finir, et rien ne le remplace.
+    private static func jobHunt(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        guard let end = JobHunt.lastEnd(facts.contracts, now: now, calendar: calendar) else { return nil }
+        return FeatureSuggestion(moduleID: "job_hunt", title: "Suivre tes candidatures ?", reason: end.reason)
     }
 
     /// Deux matins qui commencent tôt dans la semaine.

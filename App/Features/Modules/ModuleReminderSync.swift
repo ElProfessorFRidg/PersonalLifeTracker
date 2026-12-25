@@ -15,17 +15,19 @@ enum ModuleReminderSync {
         await LateEndReminder.sync(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled("weekend_preview") { await weekend(facts: facts, now: now, calendar: calendar) }
         if ModuleFlag.isEnabled("recaps") { await recaps(facts: facts, now: now, calendar: calendar) }
-        if ModuleFlag.isEnabled("parcoursup") { await parcoursup(now: now, calendar: calendar) }
-        if ModuleFlag.isEnabled("job_hunt") { await jobHunt(now: now, calendar: calendar) }
+        await parcoursup(now: now, calendar: calendar)
+        await jobHunt(now: now, calendar: calendar)
         if ModuleFlag.isEnabled("holiday_outlook") { await holidays(facts: facts, now: now, calendar: calendar) }
     }
 
     static func parcoursup(now: Date = Date(), calendar: Calendar = Calendar.current) async {
+        guard ModuleFlag.isEnabled("parcoursup") else { return }
         await ModuleReminderScheduler.replace(moduleID: "parcoursup", with: Parcoursup.reminders(data: ParcoursupData.load(), now: now, calendar: calendar),
                                               now: now, calendar: calendar)
     }
 
     static func jobHunt(now: Date = Date(), calendar: Calendar = Calendar.current) async {
+        guard ModuleFlag.isEnabled("job_hunt") else { return }
         await ModuleReminderScheduler.replace(moduleID: "job_hunt", with: JobHunt.reminders(JobHuntData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
     }
 

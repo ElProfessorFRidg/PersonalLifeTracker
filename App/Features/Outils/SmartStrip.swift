@@ -16,8 +16,7 @@ enum SmartPicksReader {
         // Le soir seulement : le trajet se lit alors une fois par minute, jamais en journée.
         let isEvening: Bool = calendar.component(.hour, from: now) >= SmartMoment.bedFromHour
         let night: NightPlan? = isEvening && spot == .home && active.contains("short_night") ? WakeAlarmService.night(facts: facts, now: now, calendar: calendar) : nil
-        let context: SmartContext = SmartContext(active: active, exam: period?.next(after: now), isBac: BacRules.isBac(period),
-                                                 habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""),
+        let context: SmartContext = SmartContext(active: active, exam: period?.next(after: now), habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""),
                                                  needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden), night: night)
         let nudges: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
         return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
@@ -100,7 +99,8 @@ struct SmartStrip: View {
             FeatureSuggestionRules.next(facts: facts.withClassDays(from: now, days: 7, calendar: calendar),
                                         active: Set(ModuleRegistry.all.filter { modules.isActive($0.id) || !$0.isAvailable }.map { $0.id }),
                                         answered: Set(answeredRaw.split(separator: "\n").map { String($0) }),
-                                        lastAnswer: answeredAt > 0 ? Date(timeIntervalSince1970: answeredAt) : nil, now: now, calendar: calendar)
+                                        lastAnswer: answeredAt > 0 ? Date(timeIntervalSince1970: answeredAt) : nil,
+                                        isBac: BacRules.isBac(ExamModeStore().period()), now: now, calendar: calendar)
         }
     }
 
