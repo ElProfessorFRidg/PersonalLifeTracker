@@ -26,6 +26,7 @@
 - Temps de trajet : chacun de tes trajets en point sur une ligne, avec ton temps habituel et celui de Plans.
 - Vérifier ma fiche : chaque ligne payée posée sur l'estimation, l'écart se voit d'un coup.
 - Compteurs de contraintes : dimanches, fériés, soirées et nuits de ton année, mois par mois.
+- Carnet d'échanges : une balance qui penche du côté de celui qui doit des heures.
 - Congés : trois bonnes dates pour poser, d'après tes vrais jours de taf, les fériés et les vacances scolaires. Touche-en une, le congé est déjà rempli.
 - Journée difficile : souffler une minute, une fleur qui s'ouvre et se ferme avec ta respiration.
 - Avant de partir : un sac qui se remplit objet par objet et se ferme quand tout y est, avec des idées différentes pour le taf et les cours.

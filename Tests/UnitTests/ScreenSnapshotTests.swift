@@ -439,6 +439,22 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(open + full)
     }
 
+    func test49Balance() {
+        let page: [ShotResult] = shoot("49-balance", height: 720, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 32) {
+                EchScaleView(balance: EchBalance(owedToMe: 240, iOwe: 720))
+                EchScaleView(balance: EchBalance(owedToMe: 360, iOwe: 0))
+                EchScaleView(balance: EchBalance(owedToMe: 180, iOwe: 180))
+            }.padding(16))
+        }
+        XCTAssertEqual(EchScaleView.blocks(0), 0)
+        XCTAssertEqual(EchScaleView.blocks(120), 1)
+        XCTAssertEqual(EchScaleView.blocks(121), 2)
+        XCTAssertEqual(EchScaleView.tilt(EchBalance(owedToMe: 900, iOwe: 0)), 13)
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test48CompteursAnnee() {
         let page: [ShotResult] = shoot("48-compteurs", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(CTYearGrid(lines: [

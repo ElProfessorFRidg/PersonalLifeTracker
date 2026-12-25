@@ -42,19 +42,13 @@ struct EchSwapView: View {
         }
     }
 
-    /// Ce que tu dois d'abord, ce qu'on te doit ensuite.
     @ViewBuilder
     private var balance: some View {
         let b: EchBalance = EchSwapRules.balance(swaps)
         if swaps.isEmpty {
             ToolHeadline("Aucun échange")
-        } else if b.iOwe > 0 {
-            PLTHeroCaption("Tu dois")
-            PLTHeroFigure(Formatting.duration(minutes: b.iOwe))
-            PLTHeroCaption("On te doit \(Formatting.duration(minutes: b.owedToMe))")
-        } else if b.owedToMe > 0 {
-            PLTHeroCaption("On te doit")
-            PLTHeroFigure(Formatting.duration(minutes: b.owedToMe))
+        } else if b.iOwe > 0 || b.owedToMe > 0 {
+            EchScaleView(balance: b)
         } else {
             ToolHeadline("Rien à rendre")
         }
