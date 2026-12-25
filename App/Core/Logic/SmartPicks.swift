@@ -56,7 +56,7 @@ enum SmartSpot: CaseIterable {
                     "short_night", "rest_alert", "load_forecast", "low_period_alert", "planning_diff", "class_work_tradeoff", "shift_swaps",
                     "delay_log", "departure_checklist", "weekend_preview", "holiday_outlook", "notice_check", "last_minute_offer"]
         case .stats:
-            return ["heatmap", "regularity", "self_compare", "weekly_balance", "day_replay", "true_hourly_rate", "pattern_detection", "month_forecast",
+            return ["trophees", "heatmap", "regularity", "self_compare", "weekly_balance", "day_replay", "true_hourly_rate", "pattern_detection", "month_forecast",
                     "data_trust", "send_hours_reminder"]
         case .pay:
             return ["payslip_check", "pay_date", "pay_period", "month_forecast", "premium_planner", "send_hours_reminder", "pay_reconciliation",
@@ -353,6 +353,7 @@ struct SmartMoment {
         var pool: [SmartPick] = []
         if done.count >= 5 { pool.append(SmartPick("day_replay", key: "neuf", title: "Rejoue une journée", reason: "\(count) en mémoire", score: 20)) }
         if done.count >= 8, worksForMoney { pool.append(SmartPick("true_hourly_rate", key: "neuf", title: "Ton vrai taux horaire", reason: "Trajets compris", score: 20)) }
+        if done.count >= 10 { pool.append(SmartPick("trophees", key: "neuf", title: "Tes trophées", reason: "\(count) déjà comptées", score: 20)) }
         if weeks >= 4 { pool.append(SmartPick("heatmap", key: "neuf", title: "Ton année en carrés", reason: "\(weeks) semaines à voir", score: 20)) }
         if weeks >= 4 { pool.append(SmartPick("regularity", key: "neuf", title: "Es-tu régulier ?", reason: "\(weeks) semaines comparées", score: 20)) }
         if weeks >= 6 { pool.append(SmartPick("pattern_detection", key: "neuf", title: "Tes habitudes de planning", reason: "Sur \(weeks) semaines", score: 20)) }

@@ -7,6 +7,7 @@ enum BilansModules: ModuleGroup {
         "regularity",
         "heatmap",
         "self_compare",
+        "trophees",
         "weekend_preview",
         "weekly_balance",
         "return_recap",
@@ -24,6 +25,7 @@ enum BilansModules: ModuleGroup {
         case "regularity": return AnyView(BLRegularityView())
         case "heatmap": return AnyView(BLHeatmapView())
         case "self_compare": return AnyView(BLSelfCompareView())
+        case "trophees": return AnyView(BLTropheesView())
         case "weekend_preview": return AnyView(BLWeekendView())
         case "weekly_balance": return AnyView(BLBalanceView())
         case "return_recap": return AnyView(BLReturnView())
@@ -55,6 +57,13 @@ enum BilansModules: ModuleGroup {
             if let h = all.first(where: { $0.date > today && $0.date <= soon }) {
                 result.append(ModuleNudge(id: "holiday_outlook-\(Int(h.date.timeIntervalSince1970))", moduleID: "holiday_outlook", priority: 40,
                                           symbol: "flag", title: "Férié : \(h.name)", message: DonneesText.capitalized(Formatting.dayTitle(h.date, calendar: calendar))))
+            }
+        }
+        if active.contains("trophees"), let stored = UserDefaults.standard.string(forKey: Trophees.key), !stored.isEmpty {
+            let new: [Trophee] = Trophees.fresh(Trophees.all(facts: facts, now: now, calendar: calendar), stored: stored)
+            if let first = new.first {
+                result.append(ModuleNudge(id: "trophees-\(new.map { "\($0.id)\($0.level)" }.joined(separator: "-"))", moduleID: "trophees", priority: 45,
+                                          symbol: "trophy.fill", title: new.count > 1 ? "\(new.count) nouveaux trophées" : "Nouveau trophée", message: first.headline))
             }
         }
         if active.contains("place_memos"), let running = facts.running, running.placeID != nil {

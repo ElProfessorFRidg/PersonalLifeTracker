@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 25 décembre
+- Trophées : 13 pin's émaillés gagnés avec tes vraies heures confirmées. Heures de taf, arrivées à l'heure, contrat rempli, fins après 21 h, dimanches, week-ends sans taf… Le bord change de métal à chaque palier, du bronze à l'opale. Touche-en un : il penche sous ton doigt et se retourne, la date est gravée au dos. Chacun se partage en image. Dans Outils, et en bas des stats du mois.
 - « Quoi de neuf » suit chaque bêta : les nouveautés par date, un point sur celles que tu n'as pas lues, et une ligne sur l'Accueil dès qu'il y en a une. AltStore n'affiche plus que ce qui vient de changer.
 - L'Accueil te parle de tes vrais horaires : 197 phrases, « 54 % de tes samedis soir, t'as pas pu sortir », « T'as eu 7 jours de repos ce mois-ci », « La grasse mat, c'est pas pour toi ». Celles du jour et de l'heure passent devant, et chacune ne sort que si tes sessions la rendent vraie. Touche la phrase pour la suivante.
 - Récap du mois et de l'année : une page pour tes samedis et tes dimanches au taf, avec tes jours de repos.

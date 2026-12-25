@@ -76,6 +76,7 @@ enum ModuleIcons {
         "regularity": ("waveform.path.ecg", "Régularité"),
         "heatmap": ("square.grid.3x3.fill", "Carte de l'année"),
         "self_compare": ("chart.bar.doc.horizontal", "Avant et maintenant"),
+        "trophees": ("trophy.fill", "Trophées"),
         "weekend_preview": ("sun.max.fill", "Ta fin de semaine"),
         "weekly_balance": ("circle.lefthalf.filled", "Équilibre"),
         "return_recap": ("arrow.uturn.left.circle", "Retour de congé"),

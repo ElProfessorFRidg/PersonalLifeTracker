@@ -56,10 +56,11 @@ enum ToolLinks {
         "glossary": ["contract_check", "payslip_check", "ask_assistant"],
         "proof_pack": ["contract_journal", "tamper_log", "pay_reconciliation"],
         // Bilans
-        "recaps": ["heatmap", "self_compare", "weekly_balance"],
+        "recaps": ["trophees", "heatmap", "self_compare"],
         "regularity": ["pattern_detection", "self_compare", "heatmap"],
         "heatmap": ["recaps", "self_compare", "regularity"],
         "self_compare": ["heatmap", "weekly_balance", "recaps"],
+        "trophees": ["recaps", "heatmap", "self_compare"],
         "weekend_preview": ["load_forecast", "weekly_balance", "study_slots"],
         "weekly_balance": ["self_compare", "rest_alert", "study_slots"],
         "return_recap": ["leave", "recaps", "load_forecast"],

@@ -34,7 +34,9 @@ private struct NewsRow: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
             Group {
-                if let demo = item.demo {
+                if item.demo == .pin {
+                    TropheeSpinning(kind: .contract, level: 3, size: 56)
+                } else if let demo = item.demo {
                     NewsDemo(demo: demo)
                 } else {
                     Image(systemName: item.symbol)
@@ -121,6 +123,8 @@ private struct NewsDemo: View {
         case .weekend: weekend(&inside, phone: phone, time: time)
         case .picks: picks(&inside, phone: phone, time: time)
         case .fill: fill(&inside, phone: phone, time: time)
+        case .speed: speed(&inside, phone: phone, time: time)
+        case .pin: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
     }
@@ -221,6 +225,19 @@ private struct NewsDemo: View {
             var card: GraphicsContext = context
             card.opacity = Double(out)
             bar(&card, CGRect(x: x - side / 2, y: phone.midY - side * 0.6, width: side, height: side * 1.2), color, radius: 5)
+        }
+    }
+
+    /// Une ligne d'arrivée, deux barres : la nouvelle est là quatre fois plus tôt.
+    private func speed(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let out: Double = Double(1 - ease(time, 0.94, 1))
+        let full: CGFloat = phone.width - 10
+        for (i, end) in [0.28, 0.88].enumerated() {
+            let y: CGFloat = phone.minY + 14 + CGFloat(i) * 20
+            bar(&context, CGRect(x: phone.minX + 5, y: y, width: full, height: 12), palette.accentSoft, radius: 6)
+            var moving: GraphicsContext = context
+            moving.opacity = out
+            bar(&moving, CGRect(x: phone.minX + 5, y: y, width: max(12, full * ease(time, 0.08, end)), height: 12), i == 0 ? palette.work : palette.textSecondary, radius: 6)
         }
     }
 

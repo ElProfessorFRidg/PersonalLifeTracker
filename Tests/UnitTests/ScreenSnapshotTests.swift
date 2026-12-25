@@ -300,6 +300,32 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Les treize pin's à tous leurs paliers, un pin's en grand, puis l'image envoyée.
+    func test32Trophees() {
+        let sheet: [ShotResult] = shoot("32-trophees-pins", height: 1500, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 14) {
+                ForEach(TropheeKind.allCases) { (kind: TropheeKind) in
+                    HStack(spacing: 6) {
+                        ForEach(0...min(5, kind.levels.count), id: \.self) { (level: Int) in TropheePin(kind: kind, level: level == 5 ? kind.levels.count : level, size: 58) }
+                        TropheePin(kind: kind, level: 2, size: 58, engraved: ["12 octobre", "2026"])
+                    }
+                }
+            }.padding())
+        }
+        XCTAssertEqual(sheet.count, 2)
+        assertRendered(sheet)
+        let day: Date = Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: 12)) ?? Date()
+        let trophee: Trophee = Trophee(kind: .contract, count: 13, dates: [day, day, day])
+        let detail: [ShotResult] = shoot("32-trophee-detail", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(TropheeDetailView(trophee: trophee))
+        }
+        assertRendered(detail)
+        let card: [ShotResult] = shoot("32-trophee-image", height: 500, themes: [ShotTheme.dark], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(TropheeCard(trophee: trophee, date: "12 octobre 2026"))
+        }
+        assertRendered(card)
+    }
+
     /// Le widget « Pour toi » : petit, moyen, et sans rien à proposer.
     func test26WidgetPourToi() {
         let picks: [WidgetPick] = [
