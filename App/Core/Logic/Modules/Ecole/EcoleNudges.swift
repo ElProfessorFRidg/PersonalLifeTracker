@@ -17,6 +17,7 @@ enum EcoleNudges {
         if active.contains("school_timetable") { result.append(timetableNudge(snapshot, active, classes, now, calendar)) }
         if active.contains("exam_budget") { result.append(budgetNudge(facts, snapshot, classes, now, calendar)) }
         if active.contains("class_work_tradeoff") { result.append(conflictNudge(facts, snapshot, classes, now, calendar)) }
+        if active.contains("parcoursup") { result.append(Parcoursup.nudge(data: ParcoursupData.load(), now: now, calendar: calendar)) }
         return result.compactMap { $0 }
     }
 

@@ -18,7 +18,8 @@ enum EcoleModules: ModuleGroup {
         "school_timetable",
         "exam_budget",
         "class_work_tradeoff",
-        "bac_grade"
+        "bac_grade",
+        "parcoursup"
     ]
 
     /// Écran d'un module.
@@ -36,6 +37,7 @@ enum EcoleModules: ModuleGroup {
         case "exam_budget": return AnyView(ExamBudgetView())
         case "class_work_tradeoff": return AnyView(ClassWorkView())
         case "bac_grade": return AnyView(BacGradeView())
+        case "parcoursup": return AnyView(ParcoursupView())
         default: return nil
         }
     }

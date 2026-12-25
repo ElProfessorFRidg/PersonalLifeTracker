@@ -165,6 +165,12 @@ enum OutilsValues {
         return OutilsValue(text: inDays(days), caption: "avant l'examen", activity: .education)
     }
 
+    static func parcoursup(now: Date, calendar: Calendar) -> OutilsValue? {
+        return Parcoursup.next(now: now, calendar: calendar).map { (step: ParcoursupStep) in
+            OutilsValue(text: inDays(Parcoursup.days(to: step, now: now, calendar: calendar)), caption: step.countdown, activity: .education)
+        }
+    }
+
     /// La moyenne des notes déjà tapées.
     static func bac(_ grades: BacGrades) -> OutilsValue? {
         let result: BacRules.Result = BacRules.result(BacRules.lines(grades, track: grades.track ?? .general), notes: grades.notes, target: grades.target)

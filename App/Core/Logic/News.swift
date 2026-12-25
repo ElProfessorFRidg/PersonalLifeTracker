@@ -31,6 +31,7 @@ enum News {
     static let editions: [NewsEdition] = [
         NewsEdition(title: "25 décembre", items: [
             NewsItem(id: "bac", title: "Ma note au bac : ce qu'il te faut sur le reste", demo: .grade, moduleID: "bac_grade"),
+            NewsItem(id: "parcoursup", title: "Parcoursup : les dates limites te préviennent", symbol: "signpost.right.fill", moduleID: "parcoursup"),
             NewsItem(id: "price", title: "Un prix, en heures de taf", demo: .tag, moduleID: "price_tag"),
             NewsItem(id: "exams", title: "Bac, brevet, CAP : chaque jour avant l'épreuve", demo: .path, moduleID: "exam_mode"),
             NewsItem(id: "deck", title: "Avant de signer : trie ton contrat en cartes", demo: .cards, moduleID: "contract_check"),

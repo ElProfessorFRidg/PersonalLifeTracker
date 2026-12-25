@@ -384,6 +384,21 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test41Parcoursup() {
+        let old: ParcoursupData = ParcoursupData.load()
+        defer { old.save() }
+        ParcoursupData(wishes: [
+            ParcoursupData.Wish(name: "BUT GEII, Lyon 1", state: .confirmed),
+            ParcoursupData.Wish(name: "BTS Électrotechnique, Villefranche"),
+            ParcoursupData.Wish(name: "BUT Génie mécanique, Grenoble", isApprentice: true)
+        ]).save()
+        let page: [ShotResult] = shoot("41-parcoursup", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ParcoursupView())
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test36Bocal() {
         let sheet: [ShotResult] = shoot("36-bocal", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

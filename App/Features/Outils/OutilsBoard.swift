@@ -118,6 +118,8 @@ final class OutilsCache {
             return OutilsValues.workedHoliday(facts: facts, now: now, calendar: calendar)
         case "exam_mode":
             return OutilsValues.exam(ExamModeStore().period()?.next(after: now), now: now, calendar: calendar)
+        case "parcoursup":
+            return OutilsValues.parcoursup(now: now, calendar: calendar)
         case "bac_grade":
             return OutilsValues.bac(BacGrades.load())
         case "rest_alert":
