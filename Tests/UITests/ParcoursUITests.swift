@@ -178,7 +178,8 @@ final class ParcoursUITests: XCTestCase {
             // Le choix déjà fait ne change rien quand on le retouche.
             if element.isSelected { continue }
             if !reveal(element, in: app) {
-                // Revenir de Plans ou des Réglages laisse parfois l'écran figé : un écran neuf avant d'accuser le bouton.
+                // Une fenêtre d'iOS restée devant, puis un écran neuf avant d'accuser le bouton.
+                if let alert = systemAlert() { refuse(alert) }
                 app = launch(options)
                 Thread.sleep(forTimeInterval: 2)
                 baseline = fingerprint(app)
@@ -200,6 +201,9 @@ final class ParcoursUITests: XCTestCase {
             }
             if app.state != .runningForeground {
                 note("SORT DE L'APP|\(screen)|\(label)")
+                // L'app ouverte (Plans) pose parfois sa propre question, et sa fenêtre resterait devant la nôtre.
+                Thread.sleep(forTimeInterval: 3)
+                if let alert = systemAlert() { refuse(alert) }
                 app = launch(options)
                 continue
             }
@@ -330,6 +334,10 @@ final class ParcoursUITests: XCTestCase {
 
     func testScreenLieux() {
         XCTAssertEqual(crawl("lieux", ["-plt.uitest.demo"]), [], "boutons sans effet")
+    }
+
+    func testScreenDepart() {
+        XCTAssertEqual(crawl("travel_departure", ["-plt.uitest.demo", "-plt.uitest.all"]), [], "boutons sans effet")
     }
 
     func testScreenStats() {
