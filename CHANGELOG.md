@@ -21,6 +21,7 @@
 - Premier jour : Outils propose de lire ton planning, au lieu d'une date de vacances en grand.
 - La neige et les confettis tombent derrière les cartes et les boutons, jamais devant.
 - Plus de trou en haut d'Outils ou des Stats quand rien n'est à proposer.
+- Thème clair : les boutons secondaires se détachent du fond.
 - Le bouton d'un bandeau d'alerte se voit enfin : une pilule, plus un simple texte.
 - Les cinq onglets ont un titre de même taille, « Statistiques » compris.
 - Recherche sans résultat : trois questions du moment, avec leur réponse d'un toucher.

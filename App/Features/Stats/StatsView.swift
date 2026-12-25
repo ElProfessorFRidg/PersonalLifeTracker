@@ -448,9 +448,9 @@ struct StatsView: View {
                        value: Formatting.duration(seconds: r.studySeconds), showsSeparator: period == .week || hasPace)
                 if period == .week {
                     let then: String = offset == 0 ? "la semaine d'avant, au même moment" : "la semaine d'avant"
-                    PLTRow(title: "Écart de taf", subtitle: "\(DonneesText.glued(Formatting.duration(seconds: before.workSeconds))) \(then)",
+                    PLTRow(title: "Écart de taf", subtitle: "\(before.workSeconds == 0 ? "Rien" : DonneesText.glued(Formatting.duration(seconds: before.workSeconds))) \(then)",
                            value: StatsAggregator.signedDuration(seconds: r.workSeconds - before.workSeconds))
-                    PLTRow(title: "Écart de cours", subtitle: "\(DonneesText.glued(Formatting.duration(seconds: before.studySeconds))) \(then)",
+                    PLTRow(title: "Écart de cours", subtitle: "\(before.studySeconds == 0 ? "Rien" : DonneesText.glued(Formatting.duration(seconds: before.studySeconds))) \(then)",
                            value: StatsAggregator.signedDuration(seconds: r.studySeconds - before.studySeconds), showsSeparator: false)
                 } else if hasPace {
                     paceRows(months[0], before: months[1], month: Formatting.formatter("LLLL", calendar: calendar).string(from: earlier))

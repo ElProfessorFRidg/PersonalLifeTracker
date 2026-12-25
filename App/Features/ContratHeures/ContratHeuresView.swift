@@ -209,7 +209,7 @@ private struct ContractHoursBody: View {
                                               targetSeconds: w.quotaMinutes > 0 ? w.quotaMinutes * 60 : nil, isLackExcused: w.isLackExcused,
                                               waitingSeconds: (waiting[w.weekStart] ?? 0) * 60),
                           isFinished: w.isComplete)
-            if let advice = adviceText(w, usualDayMinutes: rep.usualDayMinutes) { PLTHeroCaption(advice) }
+            if let advice = adviceText(w, usualDayMinutes: rep.usualDayMinutes) { PLTHeroCaption(advice).multilineTextAlignment(.center).frame(maxWidth: .infinity) }
         } else {
             ReponseHero(label: employer.name, value: "Contrat terminé", note: contract.endDate.map { "Le \(EmploiFormat.date($0))" })
         }

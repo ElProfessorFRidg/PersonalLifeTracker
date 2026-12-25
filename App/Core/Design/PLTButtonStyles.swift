@@ -8,7 +8,7 @@ private func pltButtonBody(label: AnyView, fill: Color, foreground: Color, palet
         .padding(.vertical, Theme.Spacing.s)
         .frame(maxWidth: .infinity, minHeight: 52)
         .padding(.horizontal, Theme.Spacing.m)
-        .background(enabled ? fill : palette.fill, in: Capsule())
+        .background(enabled ? fill : palette.accentSoft.opacity(0.55), in: Capsule())
         .contentShape(Capsule())
         .scaleEffect(pressed ? 0.95 : 1)
         .opacity(pressed ? 0.85 : 1)

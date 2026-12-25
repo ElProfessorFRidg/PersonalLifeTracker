@@ -70,7 +70,7 @@ enum Theme {
         textTertiary: Color(hex: 0x444B5A),
         accent: Color(hex: 0x15171E),
         accentOn: Color(hex: 0xFFFFFF),
-        accentSoft: Color(hex: 0xD0D6E2),
+        accentSoft: Color(hex: 0xBCC5D6),
         toggleOn: Color(hex: 0x0B7A4D),
         work: Color(hex: 0x0A5F3D),
         workSoft: Color(hex: 0xCDE9DB),
