@@ -59,6 +59,7 @@ enum ModuleKeywords {
         "last_minute_offer": "sms remplacer urgence",
         "exam_mode": "bac partiels revision controle controles examen exam ds devoir note moyenne",
         "exam_budget": "bac partiels revision controle examen exam",
+        "homework": "devoirs devoir maison dm exercice exercices ex a rendre agenda pronote lecon reviser",
         "parcoursup": "voeu voeux orientation formation etudes sup inscription bts but fac prepa",
         "bac_grade": "note notes moyenne coefficient coefficients mention bulletin rattrapage grand oral philo bac",
         "study_slots": "devoirs reviser devoir controle revision revisions",

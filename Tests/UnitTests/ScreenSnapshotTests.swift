@@ -616,6 +616,20 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test63Devoirs() {
+        let calendar: Calendar = PlanningSupport.calendar
+        let today: Date = calendar.startOfDay(for: Date())
+        func item(_ subject: String, _ text: String, _ days: Int, _ minutes: Int, done: Bool = false) -> Homework {
+            return Homework(subject: subject, text: text, due: calendar.date(byAdding: .day, value: days, to: today) ?? today, minutes: minutes, doneAt: done ? Date() : nil)
+        }
+        HomeworkData(items: [item("Maths", "ex 12 et 14 p 45", 1, 45), item("Anglais", "vocabulaire, unité 3", 1, 15), item("Physique-Chimie", "compte rendu du TP", 4, 60),
+                             item("Philo", "lire le texte de Kant", 6, 30), item("SVT", "schéma du cœur", 1, 30, done: true)]).save()
+        defer { HomeworkData().save() }
+        let page: [ShotResult] = shoot("63-devoirs", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(HomeworkView()) }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test62WidgetJourJ() {
         let now: Date = Date()
         let days: [WidgetSnapshot.BigDay] = [("Concert", "music.note", 12), ("Permis", "car.fill", 26), ("Vacances", "airplane", 41)].map {

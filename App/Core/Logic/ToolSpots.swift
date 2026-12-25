@@ -48,6 +48,6 @@ enum ToolSpots {
     static let switched: Set<String> = [
         "morning_brief", "end_of_day_countdown", "departure_checklist", "badge_reminder", "vacation_prep", "travel_departure", "short_night",
         "weekend_preview", "holiday_outlook", "wake_alarm", "send_hours_reminder", "rest_alert", "exam_mode", "vacation_mode", "breaks",
-        "pay_period", "multi_employer", "biometric_lock", "nfc", "backup_signals", "tamper_log", "parcoursup", "job_hunt", "big_day"
+        "pay_period", "multi_employer", "biometric_lock", "nfc", "backup_signals", "tamper_log", "parcoursup", "job_hunt", "big_day", "homework"
     ]
 }

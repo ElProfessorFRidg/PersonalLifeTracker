@@ -19,7 +19,8 @@ enum EcoleModules: ModuleGroup {
         "exam_budget",
         "class_work_tradeoff",
         "bac_grade",
-        "parcoursup"
+        "parcoursup",
+        "homework"
     ]
 
     /// Écran d'un module.
@@ -38,6 +39,7 @@ enum EcoleModules: ModuleGroup {
         case "class_work_tradeoff": return AnyView(ClassWorkView())
         case "bac_grade": return AnyView(BacGradeView())
         case "parcoursup": return AnyView(ParcoursupView())
+        case "homework": return AnyView(HomeworkView())
         default: return nil
         }
     }

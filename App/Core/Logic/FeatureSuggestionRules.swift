@@ -26,7 +26,7 @@ enum FeatureSuggestionRules {
         let checks: [(String, (AppFacts, Date, Calendar) -> FeatureSuggestion?)] = [
             ("parcoursup", isBac ? parcoursup : { (_: AppFacts, _: Date, _: Calendar) in nil }), ("job_hunt", jobHunt),
             ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("big_day", bigDay), ("multi_employer", employers),
-            ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("morning_brief", brief)
+            ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("homework", homework), ("morning_brief", brief)
         ]
         for (id, check) in checks where !active.contains(id) && !answered.contains(id) {
             if let found = check(facts, now, calendar) { return found }
@@ -167,6 +167,12 @@ enum FeatureSuggestionRules {
             }
         }
         return nil
+    }
+
+    /// Des cours arrivent : les devoirs suivent.
+    private static func homework(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        guard let next = upcoming(facts, days: 3, now: now, calendar: calendar).first(where: { $0.activity == .education }) else { return nil }
+        return FeatureSuggestion(moduleID: "homework", title: "Noter tes devoirs ?", reason: label(next, calendar: calendar))
     }
 
     private static func brief(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {

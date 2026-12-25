@@ -30,6 +30,7 @@
 - Assistant : « il me reste combien de congés ? » donne le chiffre, « je pose mes congés quand ? » donne la meilleure date.
 - Emploi du temps : « Tout ajouter » pose d'un coup les cours que tu as déjà suivis.
 - Fériés de l'année : empilés par jour de la semaine, les ponts en jaune.
+- Devoirs : tape « maths ex 12 pour jeudi », ou rien que « ex 12 » en sortant de cours. La matière, le jour et un moment libre viennent de ton emploi du temps et de ton planning. Fini, la copie part en avion en papier. Rappel la veille quand tu as la place, réponse à « j'ai quoi à rendre demain ? ».
 - Le jour J : concert, permis, voyage. Un éphéméride perd ses pages jusqu'au jour, avec ton taf et tes jours libres d'ici là, et l'alerte si tu bosses ce jour-là. Il a son widget, écran d'accueil et écran verrouillé.
 - Session passée : ta journée sur une ligne, tu étires ou déplaces la session au doigt. Elle se cale sur le prévu et sur les autres sessions. Pareil pour un créneau du planning.
 - Outils : choisis tes favoris en glissant des cartes, à droite tu gardes, à gauche tu passes.

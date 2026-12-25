@@ -99,6 +99,7 @@ enum ToolLinks {
         "exam_mode": ["bac_grade", "parcoursup", "study_slots"],
         "study_slots": ["focus", "exam_mode", "weekly_balance"],
         "bac_grade": ["exam_mode", "parcoursup", "study_slots"],
+        "homework": ["school_timetable", "study_slots", "focus"],
         "parcoursup": ["bac_grade", "exam_mode", "school_calendar"],
         "exam_budget": ["exam_mode", "study_slots", "class_work_tradeoff"],
         "class_work_tradeoff": ["school_timetable", "shift_swaps", "availability_planner"],

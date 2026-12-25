@@ -134,6 +134,7 @@ struct AccueilData {
         if hasClasses && active.contains("school_calendar") { coming.breaks = snapshot.breaks }
         coming.zone = snapshot.zone
         if active.contains("exam_mode") { coming.exams = snapshot.examPeriod }
+        if active.contains("homework") { coming.homework = Homeworks.open(HomeworkData.load()) }
         if active.contains("big_day") { coming.bigDays = BigDaysData.load().days }
         coming.contractEnd = facts.contract(on: now, calendar: calendar)?.end
         if active.contains("pay_date"), let rule = ArgentPayDateData.load().rules[job.employerKey] {

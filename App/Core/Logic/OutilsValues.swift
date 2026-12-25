@@ -176,6 +176,12 @@ enum OutilsValues {
         return waiting == 0 ? nil : OutilsValue(text: "\(waiting)", caption: "en attente", activity: .work)
     }
 
+    /// Ce qui reste à rendre, et le plus pressé.
+    static func homework(_ data: HomeworkData, now: Date, calendar: Calendar) -> OutilsValue? {
+        let open: [Homework] = Homeworks.open(data)
+        return open.first.map { OutilsValue(text: Homeworks.count(open.count), caption: "\(Homeworks.dueText($0.due, now: now, calendar: calendar)), \($0.subject.isEmpty ? $0.text : $0.subject)", activity: .education) }
+    }
+
     static func bigDay(_ data: BigDaysData, now: Date, calendar: Calendar) -> OutilsValue? {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }

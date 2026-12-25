@@ -23,6 +23,7 @@ enum UpcomingKind: Int, Equatable {
     case contractEnd
     case clock
     case bigDay
+    case homework
 }
 
 /// Une date à ne pas rater : « Noël, férié », « Demain ».
@@ -56,6 +57,7 @@ struct UpcomingInput {
     var payday: Date? = nil
     var contractEnd: Date? = nil
     var bigDays: [BigDay] = []
+    var homework: [Homework] = []
 }
 
 enum UpcomingRules {
@@ -66,6 +68,7 @@ enum UpcomingRules {
     static let examDays: Int = 14
     static let contractDays: Int = 30
     static let bigDayDays: Int = 14
+    static let homeworkDays: Int = 3
 
     /// Le planning des jours qui viennent seulement : relire deux ans de créneaux pour chaque jour prend du temps.
     private static func near(_ input: UpcomingInput) -> UpcomingInput {
@@ -152,6 +155,10 @@ enum UpcomingRules {
         }
         if let day = i.contractEnd, (0...contractDays).contains(days(to: day, i)) {
             result.append(UpcomingEvent(kind: .contractEnd, day: i.calendar.startOfDay(for: day), title: "Fin de contrat", when: when(day, i)))
+        }
+        // Un jour, une ligne : « 2 devoirs, Maths, Anglais ».
+        for (due, list) in Dictionary(grouping: i.homework, by: { i.calendar.startOfDay(for: $0.due) }) where (0...homeworkDays).contains(days(to: due, i)) {
+            result.append(UpcomingEvent(kind: .homework, day: due, title: Homeworks.count(list.count), detail: Homeworks.names(list), when: when(due, i)))
         }
         for big in i.bigDays where (0...bigDayDays).contains(days(to: big.date, i)) {
             result.append(UpcomingEvent(kind: .bigDay, day: i.calendar.startOfDay(for: big.date), title: big.name, detail: "Le jour J", when: when(big.date, i),

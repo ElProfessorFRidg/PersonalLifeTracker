@@ -18,12 +18,20 @@ enum ModuleReminderSync {
         await parcoursup(now: now, calendar: calendar)
         await jobHunt(now: now, calendar: calendar)
         await bigDay(facts: facts, now: now, calendar: calendar)
+        await homework(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled("holiday_outlook") { await holidays(facts: facts, now: now, calendar: calendar) }
     }
 
     static func parcoursup(now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled("parcoursup") else { return }
         await ModuleReminderScheduler.replace(moduleID: "parcoursup", with: Parcoursup.reminders(data: ParcoursupData.load(), now: now, calendar: calendar),
+                                              now: now, calendar: calendar)
+    }
+
+    static func homework(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
+        guard ModuleFlag.isEnabled("homework") else { return }
+        let classes: [ClassSlot] = ClassDayReader.classes(facts: facts, from: now, days: 8, calendar: calendar)
+        await ModuleReminderScheduler.replace(moduleID: "homework", with: Homeworks.reminders(HomeworkData.load(), shifts: facts.shifts, classes: classes, now: now, calendar: calendar),
                                               now: now, calendar: calendar)
     }
 

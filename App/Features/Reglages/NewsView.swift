@@ -159,6 +159,7 @@ private struct NewsDemo: View {
         case .stretch: stretch(&inside, phone: phone, time: time)
         case .tear: tear(&inside, phone: phone, time: time)
         case .duel: duel(&inside, phone: phone, time: time)
+        case .plane: plane(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -438,6 +439,38 @@ private struct NewsDemo: View {
         falling.rotate(by: .degrees(Double(fall) * -30))
         falling.translateBy(x: -page.maxX, y: -page.minY + fall * 34)
         sheet(&falling, lines: 3)
+    }
+
+    /// La copie se plie et part en avion.
+    private func plane(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let fold: CGFloat = ease(time, 0.3, 0.42)
+        let fly: CGFloat = ease(time, 0.42, 0.8)
+        let back: CGFloat = ease(time, 0.86, 0.98)
+        let sheet: CGRect = CGRect(x: phone.midX - 13, y: phone.midY - 6, width: 26, height: 26)
+        // Celle d'après attend dessous.
+        for index in [1, 0] {
+            var page: GraphicsContext = context
+            if index == 0 {
+                page.opacity = Double(max(1 - fold, back))
+                page.translateBy(x: sheet.midX, y: sheet.midY)
+                page.scaleBy(x: back > 0 ? 1 : 1 - 0.8 * fold, y: back > 0 ? 1 : 1 - 0.6 * fold)
+                page.translateBy(x: -sheet.midX, y: -sheet.midY)
+            }
+            let shape: CGRect = sheet.offsetBy(dx: CGFloat(index) * 2.5, dy: CGFloat(index) * 2.5)
+            bar(&page, shape, index == 0 ? palette.surfaceRaised : palette.fill, radius: 3)
+            if index == 1 { continue }
+            for row in 0..<3 { bar(&page, CGRect(x: shape.minX + 5, y: shape.minY + 6 + CGFloat(row) * 6, width: row == 2 ? 9 : 16, height: 2), palette.study, radius: 1) }
+        }
+        guard fold > 0.5 && back == 0 else { return }
+        let point: CGPoint = CGPoint(x: sheet.midX + 22 * fly, y: sheet.midY - 42 * fly * fly)
+        let wing: Path = Path { (path: inout Path) in
+            path.move(to: CGPoint(x: point.x + 9, y: point.y - 6))
+            path.addLine(to: CGPoint(x: point.x - 9, y: point.y))
+            path.addLine(to: CGPoint(x: point.x - 2, y: point.y + 2))
+            path.addLine(to: CGPoint(x: point.x + 1, y: point.y + 9))
+            path.closeSubpath()
+        }
+        context.fill(wing, with: .color(palette.study))
     }
 
     /// Deux barres partent du milieu, la plus longue gagne.
