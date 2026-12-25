@@ -12,6 +12,7 @@
 - Planning : plusieurs créneaux le même jour se regroupent, le jour ne s'écrit qu'une fois et aujourd'hui ressort.
 - Retards : touche « 15 min », ton heure d'arrivée et ton retard s'affichent. « Prévenir » ouvre le SMS prêt de ton responsable et note le retard.
 - Carte Maintenant et reprise : confirme chaque session sur place, la suivante remonte.
+- Contacts du taf : choisis quelqu'un dans les contacts du téléphone, nom et numéro se posent tout seuls. L'app ne voit que lui.
 - Frais : ce qu'on te doit en haut, soldé d'un toucher, et les catégories en boutons. L'app te le rappelle après deux semaines.
 - Jour de paie : « Pour toi » propose de remplir ton bocal.
 - Date de paie et clôture : touche le jour sur une grille, plus de « + » vingt-cinq fois.

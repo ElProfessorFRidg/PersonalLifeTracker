@@ -10,6 +10,7 @@ struct CTContactsView: View {
     @State private var delay: Int = 10
     @State private var toDelete: CTContact? = nil
     @State private var editedID: UUID? = nil
+    @State private var isPicking: Bool = false
 
     static let store: JSONFileStore<[CTContact]> = JSONFileStore<[CTContact]>(fileName: "module_work_contacts.json")
     private let roles: [String] = ["Responsable", "Collègue", "RH", "Autre"]
@@ -35,6 +36,10 @@ struct CTContactsView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .contactPicker(isPresented: $isPicking) { (picked: PLTPickedContact) in
+            if !picked.name.isEmpty { name = picked.name }
+            if !picked.phone.isEmpty { phone = picked.phone }
+        }
         .onAppear { contacts = CTContactsView.store.load(defaultValue: []) }
         .confirmationDialog("Supprimer ce contact ?",
                             isPresented: Binding<Bool>(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
@@ -83,7 +88,12 @@ struct CTContactsView: View {
 
     private var lateCard: some View {
         PLTCard {
-            PLTStepperRow("Je suis en retard", valueText: "de \(delay) min", value: $delay, in: 5...120, step: 5)
+            Text("J'arrive dans").font(.headline)
+            DOFlowLayout {
+                ForEach(QuoDelayRules.choices(usual: nil), id: \.self) { (minutes: Int) in
+                    DOPill(title: DonneesText.glued(Formatting.duration(minutes: minutes)), isOn: delay == minutes) { delay = minutes }
+                }
+            }
             ForEach(contacts) { c in
                 if let url = ContratDocs.messageURL(phone: c.phone, text: lateText()) {
                     Link("Prévenir \(c.name)", destination: url)
@@ -109,11 +119,13 @@ struct CTContactsView: View {
 
     private func form(_ facts: AppFacts) -> some View {
         CTAddForm(editedID == nil ? "Ajouter un contact" : "Modifier le contact", isOpen: formOpen(facts)) {
+            Button { isPicking = true } label: { Label("Choisir dans mes contacts", systemImage: "person.crop.circle.badge.plus") }
+                .buttonStyle(.pltSecondary)
             PLTTextField("Nom", text: $name).textFieldStyle(.plt)
             if editedID == nil { PLTHints(text: $name, known: strangers) }
             PLTTextField("Téléphone", text: $phone).textFieldStyle(.plt).keyboardType(.phonePad)
-            PLTPickerRow("Rôle", selection: $role) {
-                ForEach(roles, id: \.self) { Text($0).tag($0) }
+            DOFlowLayout {
+                ForEach(roles, id: \.self) { (r: String) in DOPill(title: r, isOn: role == r) { role = r } }
             }
             if !facts.employers.isEmpty {
                 CTEmployerPicker(employers: facts.employers, selection: $employerID)
