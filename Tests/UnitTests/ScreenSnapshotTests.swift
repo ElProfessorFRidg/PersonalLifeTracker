@@ -631,6 +631,23 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test65Pourboires() {
+        defer { TipsData().save() }
+        let page: [ShotResult] = shoot("65-pourboires", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(FactsReader { (facts: AppFacts) in
+                TipsSeed(facts: facts) { TipsView() }
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+        let glass: [ShotResult] = shoot("65b-verre", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            let pieces: [Int] = [2000, 1000, 500, 200, 200, 100, 50, 200, 100, 20, 50, 200, 100, 100, 50]
+            return AnyView(ScrollView { TipGlass(drops: pieces.enumerated().map { TipGlass.Drop(id: $0.offset, piece: $0.element) }).padding(40) })
+        }
+        XCTAssertEqual(glass.count, 2)
+        assertRendered(glass)
+    }
+
     func test64OnSeVoitQuand() {
         let now: Date = Date()
         let calendar: Calendar = PlanningSupport.calendar
@@ -1567,4 +1584,22 @@ final class ScreenSnapshotTests: XCTestCase {
         }
         return (uniform, Double(yellow) / Double(w * h))
     }
+}
+
+/// Des pourboires posés sur les vrais services du jeu de données, avant d'ouvrir l'écran.
+private struct TipsSeed<Content: View>: View {
+    private let content: () -> Content
+
+    init(facts: AppFacts, @ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+        let done: [SessionFact] = facts.sessions.filter { $0.activity == .work && $0.end != nil }
+        let calendar: Calendar = Calendar.current
+        let tips: [Tip] = done.enumerated().map { (index: Int, session: SessionFact) -> Tip in
+            let weekend: Bool = calendar.component(.weekday, from: session.start) == 7
+            return Tip(date: session.end ?? session.start, cents: (weekend ? 2100 : 650) + index % 4 * 120, sessionID: session.id)
+        }
+        TipsData(tips: tips).save()
+    }
+
+    var body: some View { content() }
 }

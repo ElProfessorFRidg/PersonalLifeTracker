@@ -46,6 +46,20 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertNil(said([planned(18, 9, 12)], at(16, 10)))
     }
 
+    func testTipsAreAskedAfterAShiftWhereTheyExist() {
+        func said(_ name: String, active: Set<String> = []) -> SmartPick? {
+            let place: PlaceFact = PlaceFact(name: name)
+            var shift: SessionFact = worked(18, 18, 22)
+            shift.placeID = place.id
+            var all: AppFacts = facts(sessions: [shift])
+            all.places = [place]
+            return SmartPicks.list(spot: .pay, facts: all, nudges: [], context: SmartContext(active: active), now: at(18, 22, 20), calendar: cal).first { $0.moduleID == "tips" }
+        }
+        XCTAssertEqual(said("Bar des Halles")?.reason, "Bar des Halles")
+        XCTAssertNil(said("Supermarché"))
+        XCTAssertNil(said("Bar des Halles", active: ["tips"]))
+    }
+
     func testBedtimeIsSaidInTheEveningOnly() {
         let night: NightPlan = NightPlan(bed: at(18, 22, 45), wake: at(19, 6, 45), sleepMinutes: 480)
         func said(_ now: Date) -> SmartPick? {

@@ -160,6 +160,7 @@ private struct NewsDemo: View {
         case .tear: tear(&inside, phone: phone, time: time)
         case .duel: duel(&inside, phone: phone, time: time)
         case .meet: meet(&inside, phone: phone, time: time)
+        case .glass: glass(&inside, phone: phone, time: time)
         case .homework: homework(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
@@ -501,6 +502,31 @@ private struct NewsDemo: View {
         }
         let height: CGFloat = 32 * lit
         bar(&context, CGRect(x: phone.minX + 5 + 0.58 * width, y: phone.minY + 33 - height / 2, width: 0.42 * width, height: height), palette.success.opacity(0.75), radius: 4)
+    }
+
+    /// Les pièces tombent une par une dans le verre.
+    private func glass(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let gone: CGFloat = 1 - ease(time, 0.92, 0.98)
+        let middle: CGFloat = phone.midX
+        let bottom: CGFloat = phone.maxY - 9
+        let spots: [CGPoint] = [CGPoint(x: -5, y: 6), CGPoint(x: 5, y: 6), CGPoint(x: 0, y: 14), CGPoint(x: -6, y: 21), CGPoint(x: 6, y: 21)]
+        for (index, spot) in spots.enumerated() {
+            let start: Double = 0.08 + Double(index) * 0.13
+            let fallen: CGFloat = ease(time, start, start + 0.14)
+            if fallen <= 0 { continue }
+            let y: CGFloat = phone.minY + (bottom - spot.y - phone.minY) * fallen
+            let coin: CGRect = CGRect(x: middle + spot.x - 5, y: y - 5, width: 10, height: 10)
+            let color: Color = index % 2 == 0 ? palette.warning : palette.textSecondary
+            context.fill(Path(ellipseIn: coin), with: .color(color.opacity(Double(gone))))
+            context.stroke(Path(ellipseIn: coin.insetBy(dx: 2, dy: 2)), with: .color(Color.black.opacity(0.25 * Double(gone))), lineWidth: 0.8)
+        }
+        let glass: Path = Path { (path: inout Path) in
+            path.move(to: CGPoint(x: middle - 17, y: bottom - 34))
+            path.addLine(to: CGPoint(x: middle - 13, y: bottom + 1))
+            path.addLine(to: CGPoint(x: middle + 13, y: bottom + 1))
+            path.addLine(to: CGPoint(x: middle + 17, y: bottom - 34))
+        }
+        context.stroke(glass, with: .color(palette.textPrimary.opacity(0.7)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
     }
 
     /// Une note se tape, le compteur monte.

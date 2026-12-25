@@ -140,7 +140,8 @@ extension ModuleRegistry {
         ModuleDefinition(id: "job_duel", title: "Deux jobs, lequel ?", summary: "Ton job et une offre : la paie, le temps, et ton heure une fois le trajet compté.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "big_day", title: "Le jour J", summary: "Concert, permis, voyage : les jours qui restent, et ton taf d'ici là.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "homework", title: "Devoirs", summary: "Une ligne suffit : la matière, le jour et le bon moment viennent de ton emploi du temps.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "meet_up", title: "On se voit quand ?", summary: "Un code à scanner, et vos moments libres en commun. Rien ne passe par internet.", step: 11, defaultOn: false, requires: [], isAvailable: true)
+        ModuleDefinition(id: "meet_up", title: "On se voit quand ?", summary: "Un code à scanner, et vos moments libres en commun. Rien ne passe par internet.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "tips", title: "Pourboires", summary: "Les pièces du service, et le soir qui rapporte le plus.", step: 11, defaultOn: false, requires: [], isAvailable: true)
     ]
 
     static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6 + extras

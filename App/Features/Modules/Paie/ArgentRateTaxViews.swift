@@ -188,6 +188,8 @@ private struct ArgentTrueRateBody: View {
         let expenses: [ArgentExpense] = modules.isActive("expenses")
             ? ArgentExpenses.besidesTravel(ArgentExpensesData.load().expenses, travelCents: useTravel ? ArgentTravel.monthlyCents(travel, days: 1) : nil) : []
         var total: ArgentEstimate = ArgentEstimate()
+        var tips: Int = 0
+        let given: [Tip] = modules.isActive("tips") ? TipsData.load().tips : []
         var cost: Int = 0
         var days: Int = 0
         var count: Int = 0
@@ -199,9 +201,10 @@ private struct ArgentTrueRateBody: View {
             days += d
             count += ctx.job.sessions.filter { $0.isConfirmed && $0.start >= p.start && $0.start < p.end }.count
             cost += ArgentExpenses.ownCents(expenses, in: p)
+            tips += Tips.total(given, in: p)
             if useTravel { cost += ArgentTravel.monthlyCents(travel, days: d) ?? 0 }
         }
-        return ArgentTrueRate.compute(netCents: total.netCents, costCents: cost, workSeconds: total.seconds - total.unratedSeconds,
+        return ArgentTrueRate.compute(netCents: total.netCents + tips, costCents: cost, workSeconds: total.seconds - total.unratedSeconds,
                                       sessionCount: count, workDays: days,
                                       oneWayMinutes: oneWay, prepMinutes: prepMinutes)
     }
@@ -232,7 +235,7 @@ private struct ArgentTrueRateBody: View {
 
     private func ticket(_ r: ArgentTrueRate) -> some View {
         PLTTicket(resultLabel: "Par heure", result: money.about(r.trueRateCents)) {
-            PLTTicketLine(label: "Net estimé", value: money.about(r.netCents))
+            PLTTicketLine(label: modules.isActive("tips") && !TipsData.load().tips.isEmpty ? "Net et pourboires" : "Net estimé", value: money.about(r.netCents))
             if r.costCents != 0 {
                 PLTTicketLine(label: "Frais et trajets", value: money.text(r.costCents))
             }

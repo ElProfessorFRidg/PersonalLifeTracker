@@ -17,7 +17,8 @@ enum PaieModules: ModuleGroup {
         "pay_reconciliation",
         "expenses",
         "travel_cost",
-        "tax_threshold"
+        "tax_threshold",
+        "tips"
     ]
 
     /// Écran d'un module, nil pour un identifiant d'un autre groupe.
@@ -39,6 +40,7 @@ enum PaieModules: ModuleGroup {
         case "expenses": return AnyView(ArgentExpensesView())
         case "travel_cost": return AnyView(ArgentTravelView())
         case "tax_threshold": return AnyView(ArgentTaxView())
+        case "tips": return AnyView(TipsView())
         default: return nil
         }
     }
@@ -65,6 +67,7 @@ enum PaieModules: ModuleGroup {
         if active.contains("expenses"), let n = ArgentNudges.owed(data: ArgentExpensesData.load(), now: now, calendar: calendar) {
             out.append(n)
         }
+        if active.contains("tips"), let n = Tips.nudge(TipsData.load(), facts: facts, now: now) { out.append(n) }
         if active.contains("tax_threshold"), job.hasRate {
             let year: Int = calendar.component(.year, from: now)
             let data: ArgentTaxData = ArgentTaxData.load()

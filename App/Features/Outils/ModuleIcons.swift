@@ -45,6 +45,7 @@ enum ModuleIcons {
         "payslip_check": ("doc.text.magnifyingglass", "Vérifier ma fiche"),
         "pay_reconciliation": ("arrow.left.arrow.right.circle", "Heures payées"),
         "expenses": ("creditcard.fill", "Frais"),
+        "tips": ("centsign.circle.fill", "Pourboires"),
         "travel_cost": ("fuelpump.fill", "Coût du trajet"),
         "tax_threshold": ("percent", "Seuil fiscal"),
         "blocked_periods": ("nosign", "Périodes bloquées"),

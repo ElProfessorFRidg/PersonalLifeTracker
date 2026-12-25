@@ -84,7 +84,7 @@ enum SmartSpot: CaseIterable {
                     "data_trust", "send_hours_reminder"]
         case .pay:
             return ["payslip_check", "pay_date", "pay_period", "month_forecast", "premium_planner", "send_hours_reminder", "pay_reconciliation",
-                    "tax_threshold", "savings", "price_tag", "extra_time", "expenses", "true_hourly_rate", "travel_cost"]
+                    "tax_threshold", "savings", "price_tag", "extra_time", "expenses", "tips", "true_hourly_rate", "travel_cost"]
         case .contract:
             return ["contract_check", "extra_time", "notice_check", "interview_prep", "job_hunt", "job_duel", "experience_log", "proof_pack", "rest_alert", "employment",
                     "internship_log", "contract_journal", "availability_planner"]
@@ -124,6 +124,8 @@ enum SmartPicks {
         all += moment.picks(exam: context.exam)
         if let night = context.night, let sleep = moment.bedtime(night) { all.append(sleep) }
         if let leave = moment.leave(context.leaveIdeas) { all.append(leave) }
+        // Active, la fonction le demande elle-même.
+        if !context.active.contains("tips"), let tips = moment.tips { all.append(tips) }
         if context.needsCourses, let classes = moment.classes { all.append(classes) }
         if spot == .home {
             if let first = moment.firstPlanning { all.append(first) }
@@ -228,6 +230,14 @@ struct SmartMoment {
         if minutes < 10 { return nil }
         return SmartPick("extra_time", key: last.id.uuidString, title: "\(minutes) min en plus", reason: "Fini à \(clock(end)), prévu \(clock(shift.end))",
                          score: 72, tone: .work)
+            .showing(.time(end))
+    }
+
+    /// Un service vient de finir dans un resto, un bar, un café. « Masquer » le range pour ce lieu.
+    var tips: SmartPick? {
+        guard facts.running == nil, let last = facts.sessions.last(where: { $0.end != nil }), last.activity == .work, let end = last.end,
+              now >= end, now.timeIntervalSince(end) < 3 * 3600, let place = facts.place(last.placeID), Tips.fits(place.name) else { return nil }
+        return SmartPick("tips", key: place.id.uuidString, title: "T'as eu des pourboires ?", reason: place.name, score: 56, tone: .work)
             .showing(.time(end))
     }
 
