@@ -42,6 +42,13 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(ContratWork.roads([]), [])
     }
 
+    func testAgeLoadKeepsTheExtremes() {
+        let spans: [CTWorkSpan] = [CTWorkSpan(start: day(16, 9), end: day(16, 12)), CTWorkSpan(start: day(16, 13), end: day(16, 18)),
+                                   CTWorkSpan(start: day(17, 6), end: day(17, 10))]
+        XCTAssertEqual(ContratWork.ageLoad(spans, calendar: cal), ContratWork.AgeLoad(day: 480, week: 720, rest: 720))
+        XCTAssertEqual(ContratWork.ageLoad([], calendar: cal), ContratWork.AgeLoad())
+    }
+
     func testAgeBandsAndBirthdayChange() {
         let birth: Date = makeDate(cal, 2010, 3, 15, 0, 0)
         XCTAssertEqual(ContratAge.age(birth: birth, on: makeDate(cal, 2026, 3, 14, 12, 0), calendar: cal), 15)

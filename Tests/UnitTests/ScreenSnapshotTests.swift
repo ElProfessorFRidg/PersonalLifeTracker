@@ -780,6 +780,20 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test81SemainesEnBarres() {
+        let page: [ShotResult] = shoot("81-semaines-barres", height: 260, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 24) {
+                    WeekStrip(planned: [0, 240, 0, 300, 0, 420, 0], done: [0, 255, 0, 300, 0, 390, 0], top: 420)
+                    WeekStrip(planned: [240, 0, 240, 0, 0, 0, 0], done: [0, 0, 0, 0, 0, 360, 180], top: 420)
+                }
+                .padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     private var sampleCV: CVSheet {
         var data: CVData = CVData()
         data.name = "Léa Martin"

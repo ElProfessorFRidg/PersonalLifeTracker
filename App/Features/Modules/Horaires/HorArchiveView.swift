@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Semaines d'un mois : prévu et fait. Deux semaines choisies se comparent.
 struct HorArchiveView: View {
+    @Environment(\.palette) private var palette
     @State private var monthOffset: Int = 0
     @State private var picked: [Date] = []
 
@@ -60,15 +61,44 @@ struct HorArchiveView: View {
     }
 
     private func weekList(_ weeks: [Date], facts: AppFacts) -> some View {
-        PLTListGroup {
-            ForEach(weeks, id: \.self) { monday in
-                PLTRow(symbol: picked.contains(monday) ? "checkmark" : "calendar",
-                       title: HorText.week(monday), subtitle: summary(monday, facts: facts),
-                       showsSeparator: monday != weeks.last,
-                       action: { withAnimation(.snappy) { toggle(monday) } })
-                    .accessibilityAddTraits(picked.contains(monday) ? [.isSelected] : [])
+        let drawn: [Date: (planned: [Int], done: [Int])] = Dictionary(uniqueKeysWithValues: weeks.map { ($0, days($0, facts: facts)) })
+        let top: Int = drawn.values.flatMap { $0.planned + $0.done }.max() ?? 1
+        return PLTListGroup {
+            ForEach(weeks, id: \.self) { (monday: Date) in
+                Button { withAnimation(.snappy) { toggle(monday) } } label: {
+                    weekRow(monday, week: drawn[monday] ?? ([], []), top: top, facts: facts)
+                }
+                .buttonStyle(.pltTap)
+                .accessibilityAddTraits(picked.contains(monday) ? [.isSelected] : [])
+                if monday != weeks.last { Divider().padding(.leading, Theme.Spacing.m) }
             }
         }
+    }
+
+    private func weekRow(_ monday: Date, week: (planned: [Int], done: [Int]), top: Int, facts: AppFacts) -> some View {
+        HStack(spacing: Theme.Spacing.m) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(HorText.week(monday)).font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
+                Text(summary(monday, facts: facts)).font(.subheadline.monospacedDigit()).foregroundStyle(palette.textSecondary)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            WeekStrip(planned: week.planned, done: week.done, top: top)
+        }
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.vertical, 12)
+        .background(picked.contains(monday) ? palette.workSoft : Color.clear)
+        .contentShape(Rectangle())
+    }
+
+    /// Prévu et fait, jour par jour.
+    private func days(_ monday: Date, facts: AppFacts) -> (planned: [Int], done: [Int]) {
+        let calendar: Calendar = Calendar.current
+        let planned: [Int] = HorLoadRules.load(shifts: facts.shifts.filter { $0.activity == .work }, monday: monday, calendar: calendar).days
+        let done: [Int] = PlanningRules.days(ofWeekStarting: monday, calendar: calendar).map {
+            facts.minutes(in: FactPeriods.day($0, calendar: calendar), activity: .work, now: Date(), calendar: calendar)
+        }
+        return (planned, done)
     }
 
     private func isEmpty(_ monday: Date, facts: AppFacts) -> Bool {

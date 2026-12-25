@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CTAgeView: View {
+    @Environment(\.palette) private var palette
     /// Saisie par toi, jamais déduite. 0 : pas saisie.
     @AppStorage("plt.age_rules.birth") private var birthStamp: Double = 0
     @State private var isTyping: Bool = false
@@ -78,12 +79,41 @@ struct CTAgeView: View {
         let list: [String] = ContratWork.ageAlerts(spans, band: band, calendar: Calendar.current)
         PLTCard {
             Text("Depuis la semaine dernière").font(.headline)
+            if !spans.isEmpty { loads(ContratWork.ageLoad(spans, calendar: Calendar.current)) }
             if list.isEmpty {
                 CTNote(text: spans.isEmpty ? "Aucune heure à comparer." : "Rien ne dépasse ces repères.")
             }
             ForEach(Array(list.prefix(8).enumerated()), id: \.offset) { item in
                 Text(item.element).font(.subheadline)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func loads(_ load: ContratWork.AgeLoad) -> some View {
+        limit("Plus longue journée", minutes: load.day, maximum: band.dailyMaxMinutes)
+        limit("Plus grosse semaine", minutes: load.week, maximum: band.weeklyMaxMinutes)
+        if let rest = load.rest, rest < 24 * 60 {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Plus petit repos")
+                Spacer(minLength: Theme.Spacing.s)
+                Text("\(Formatting.duration(minutes: rest)) sur \(band.dailyRestMinutes / 60) h").monospacedDigit().foregroundStyle(palette.textSecondary)
+            }
+            .font(.subheadline)
+        }
+    }
+
+    private func limit(_ title: String, minutes: Int, maximum: Int) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                Spacer(minLength: Theme.Spacing.s)
+                Text("\(Formatting.duration(minutes: minutes)) sur \(maximum / 60) h").monospacedDigit().foregroundStyle(palette.textSecondary)
+            }
+            .font(.subheadline)
+            .accessibilityHidden(true)
+            PLTGauge(done: Double(minutes), target: Double(maximum), tone: minutes > maximum ? .danger : .work,
+                     summary: "\(title), \(Formatting.duration(minutes: minutes)) sur \(maximum / 60) h")
         }
     }
 

@@ -234,6 +234,29 @@ enum ContratWork {
         return alerts
     }
 
+    /// La plus longue journée, la plus grosse semaine et le plus petit repos entre deux journées.
+    struct AgeLoad: Equatable {
+        var day: Int = 0
+        var week: Int = 0
+        var rest: Int? = nil
+    }
+
+    static func ageLoad(_ spans: [CTWorkSpan], calendar: Calendar) -> AgeLoad {
+        var perDay: [Date: Int] = [:]
+        var perWeek: [Date: Int] = [:]
+        for span in spans {
+            let m: Int = max(0, Int(span.end.timeIntervalSince(span.start)) / 60)
+            perDay[calendar.startOfDay(for: span.start), default: 0] += m
+            perWeek[FactPeriods.week(span.start, calendar: calendar).start, default: 0] += m
+        }
+        let sorted: [CTWorkSpan] = spans.sorted { $0.start < $1.start }
+        let rests: [Int] = zip(sorted, sorted.dropFirst()).compactMap { (a: CTWorkSpan, b: CTWorkSpan) -> Int? in
+            if calendar.isDate(a.start, inSameDayAs: b.start) { return nil }
+            return max(0, Int(b.start.timeIntervalSince(a.end)) / 60)
+        }
+        return AgeLoad(day: perDay.values.max() ?? 0, week: perWeek.values.max() ?? 0, rest: rests.min())
+    }
+
     /// Vrai si le span recouvre la plage de nuit `from` h à `to` h (qui passe minuit).
     static func touchesNight(_ span: CTWorkSpan, from: Int, to: Int, calendar: Calendar) -> Bool {
         var day: Date = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: span.start)) ?? span.start
