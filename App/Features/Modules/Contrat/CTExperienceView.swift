@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Module experience_log : le CV, rempli avec ce que l'app sait déjà. On touche la feuille pour compléter.
 struct CTExperienceView: View {
-    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @AppStorage(FirstName.key) private var firstName: String = ""
     @AppStorage(FirstName.planningKey) private var planningNames: String = ""
     @State private var data: CVData = CVData.load()
