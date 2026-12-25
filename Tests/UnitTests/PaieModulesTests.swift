@@ -262,6 +262,15 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(days().map { $0.planned.count }, [1, 0])
     }
 
+    /// Barème 2026 (revenus 2025), et sa majoration de 20 % telle qu'imprimée dans la brochure.
+    func testMileageScaleFindsTheCarBack() {
+        XCTAssertEqual(ArgentMileage.powers.map { ArgentMileage.rate(power: $0, isElectric: false) }, [0.529, 0.606, 0.636, 0.665, 0.697])
+        XCTAssertEqual(ArgentMileage.powers.map { ArgentMileage.rate(power: $0, isElectric: true) }, [0.635, 0.727, 0.763, 0.798, 0.836])
+        XCTAssertEqual(ArgentMileage.car(for: 0.763)?.power, 5)
+        XCTAssertEqual(ArgentMileage.car(for: 0.763)?.isElectric, true)
+        XCTAssertNil(ArgentMileage.car(for: 0.5))
+    }
+
     func testSimulatorProposesTheUsualHoursOfTheDay() throws {
         let shift: ShiftFact = ShiftFact(start: d(2026, 12, 19, 18, 0), end: d(2026, 12, 19, 21, 30))
         let usual: [ArgentSimSlot] = ArgentSimulator.usual(weekday: 5, weekStart: d(2026, 12, 21), shifts: [shift], now: d(2026, 12, 22), calendar: cal)

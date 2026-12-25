@@ -79,6 +79,30 @@ enum ArgentExpenses {
     }
 }
 
+/// Barème kilométrique des impôts, voitures, première tranche (jusqu'à 5 000 km par an) : le vrai coût d'un kilomètre quand on ne le connaît pas.
+enum ArgentMileage {
+    static let year: Int = 2026
+    static let checkedOn: String = "25 décembre 2026"
+    static let sourceURL: String = "https://www.economie.gouv.fr/particuliers/bareme-kilometrique"
+    /// Case P.6 de la carte grise. 3 vaut « 3 CV et moins », 7 « 7 CV et plus ».
+    static let powers: [Int] = [3, 4, 5, 6, 7]
+    private static let perKm: [Int: Double] = [3: 0.529, 4: 0.606, 5: 0.636, 6: 0.665, 7: 0.697]
+
+    /// 20 % de plus pour une voiture électrique, au millième comme dans la brochure.
+    static func rate(power: Int, isElectric: Bool) -> Double {
+        let base: Double = perKm[power] ?? 0
+        return isElectric ? (base * 1200).rounded() / 1000 : base
+    }
+
+    /// La voiture qui correspond à un coût enregistré, nil s'il a été tapé à la main.
+    static func car(for costPerKm: Double) -> (power: Int, isElectric: Bool)? {
+        for isElectric in [false, true] {
+            if let power = powers.first(where: { abs(rate(power: $0, isElectric: isElectric) - costPerKm) < 0.0001 }) { return (power, isElectric) }
+        }
+        return nil
+    }
+}
+
 enum ArgentTravel {
     /// Jours distincts avec au moins une session confirmée commencée dans la période.
     static func workDays(_ sessions: [PaySessionInput], in interval: DateInterval, calendar: Calendar) -> Int {

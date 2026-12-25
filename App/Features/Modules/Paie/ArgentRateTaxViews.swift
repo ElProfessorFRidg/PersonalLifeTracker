@@ -11,6 +11,7 @@ struct ArgentTravelView: View {
 }
 
 private struct ArgentTravelBody: View {
+    @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
@@ -21,6 +22,7 @@ private struct ArgentTravelBody: View {
     @State private var passText: String = ""
     @State private var refundText: String = ""
     @State private var minutesText: String = ""
+    @State private var isElectric: Bool = false
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
 
@@ -59,17 +61,53 @@ private struct ArgentTravelBody: View {
         if data.mode == .car {
             ArgentField(label: kmText.isEmpty && known != nil ? "Distance aller en km (estimation)" : "Distance aller en km",
                         text: $kmText, placeholder: known.map { "\($0.km)" })
+            car
             ArgentField(label: "Coût au km", text: $priceText)
+            HStack {
+                Text("Barème \(String(ArgentMileage.year)), à vérifier").font(.footnote).foregroundStyle(palette.textSecondary)
+                Spacer(minLength: Theme.Spacing.s)
+                if let url = URL(string: ArgentMileage.sourceURL) {
+                    Link("Source", destination: url).font(.footnote.weight(.semibold)).frame(minWidth: 44, minHeight: 44)
+                }
+            }
         }
         if data.mode == .transit {
             ArgentField(label: "Abonnement par mois", text: $passText)
         }
     }
 
+    /// Personne ne connaît son coût au km : la puissance de la voiture suffit.
+    private var car: some View {
+        let known: (power: Int, isElectric: Bool)? = ArgentParse.number(priceText, max: 10).flatMap { ArgentMileage.car(for: $0) }
+        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            Text("Ta voiture").font(.subheadline).foregroundStyle(palette.textSecondary)
+            DOFlowLayout {
+                ForEach(ArgentMileage.powers, id: \.self) { (power: Int) in
+                    DOPill(title: "\(power) CV", isOn: known?.power == power) { pick(power, isElectric: isElectric) }
+                }
+                DOPill(title: "Électrique", isOn: isElectric) {
+                    isElectric.toggle()
+                    if let power = known?.power { pick(power, isElectric: isElectric) }
+                }
+            }
+        }
+    }
+
+    private func pick(_ power: Int, isElectric: Bool) {
+        priceText = String(ArgentMileage.rate(power: power, isElectric: isElectric)).replacingOccurrences(of: ".", with: ",")
+        save()
+    }
+
     private var form: some View {
         PLTCard {
             fields
             ArgentField(label: "Remboursement employeur par mois", text: $refundText)
+            if data.mode == .transit, let pass = ArgentParse.cents(passText), pass > 1, refundText.isEmpty {
+                DOPill(title: "La moitié, \(money.text(pass / 2))") {
+                    refundText = ArgentParse.text(cents: pass / 2)
+                    save()
+                }
+            }
             ArgentField(label: minutesText.isEmpty && known != nil ? "Durée aller en minutes (estimation)" : "Durée aller en minutes",
                         text: $minutesText, keyboard: .numberPad, placeholder: known.map { "\($0.minutes)" })
             PLTSaveButton(isChanged: typed != data) { save() }
@@ -82,6 +120,7 @@ private struct ArgentTravelBody: View {
         // Une estimation enregistrée telle quelle reste en grisé : elle suit le mode choisi.
         kmText = data.oneWayKm > 0 && data.oneWayKm != Double(known?.km ?? 0) ? String(data.oneWayKm).replacingOccurrences(of: ".", with: ",") : ""
         priceText = data.costPerKm > 0 ? String(data.costPerKm).replacingOccurrences(of: ".", with: ",") : ""
+        isElectric = ArgentMileage.car(for: data.costPerKm)?.isElectric ?? false
         passText = data.passCents > 0 ? ArgentParse.text(cents: data.passCents) : ""
         refundText = data.refundCents > 0 ? ArgentParse.text(cents: data.refundCents) : ""
         minutesText = data.oneWayMinutes > 0 && data.oneWayMinutes != known?.minutes ? "\(data.oneWayMinutes)" : ""

@@ -8,6 +8,10 @@
 - Fin de journée : un sablier coule de ton arrivée à ta fin prévue. Touche-le ou mets le téléphone la tête en bas, il se retourne et montre le temps déjà fait.
 - Au taf sans créneau prévu : l'app demande à quelle heure tu finis, touche-la et le compte à rebours part.
 - Widget « Bocal d'épargne » : ton objectif se remplit sur l'écran d'accueil. Le pourcentage seulement, jamais le montant.
+- Simulateur : choisis un jour, tes horaires habituels s'affichent avec ce qu'ils rapportent. Un toucher et la semaine se recalcule.
+- Coût du trajet : touche la puissance de ta voiture, le barème 2026 donne le coût au km. En transports, la moitié remboursée se remplit d'un toucher.
+- Temps annexes : le type et la durée en boutons, un toucher et c'est noté, « Annuler » reprend.
+- Moments de révision : proposés au quart d'heure rond.
 - Sessions : choisis un mois, ou glisse en haut pour passer de l'un à l'autre. Ses heures s'affichent en grand, et un jour en deux fois donne son total.
 - Ticket de fin de service : tu finis le taf, il s'imprime sur l'Accueil. Arrivée, départ, pause, heures comptées, net estimé, où en est ta semaine et ton prochain créneau. Un tampon tombe les jours fériés, les dimanches, tous les 50 tafs ou quand tu bats ton record. Détache-le, partage-le en image, ou réimprime n'importe quelle session depuis son détail.
 - Accueil : garde le doigt sur l'anneau et tourne. L'heure, le lieu et ce qui est prévu ou libre s'affichent au centre, avec un cran à chaque heure.

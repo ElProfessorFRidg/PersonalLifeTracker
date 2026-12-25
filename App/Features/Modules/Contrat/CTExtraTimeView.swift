@@ -1,12 +1,15 @@
 import SwiftUI
 
 struct CTExtraTimeView: View {
+    @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var entries: [CTExtraEntry] = []
     @State private var label: String = "Briefing"
     /// nil : ce qui dépasse l'heure prévue, sinon la durée de la dernière fois.
     @State private var minutes: Int? = nil
     /// nil : le jour de la dernière session, tant qu'il n'est pas changé.
     @State private var day: Date? = nil
+    @State private var isCustom: Bool = false
 
     private static let store: JSONFileStore<[CTExtraEntry]> = JSONFileStore<[CTExtraEntry]>(fileName: "module_extra_time.json")
     private let labels: [String] = ["Briefing", "Habillage", "Formation", "Rangement", "Attente"]
@@ -42,16 +45,27 @@ struct CTExtraTimeView: View {
         let chosen: Date = day ?? sessions.last?.start ?? Date()
         let session: SessionFact? = sessions.last { Calendar.current.isDate($0.start, inSameDayAs: chosen) }
         let length: Int = minutes ?? proposed(session, facts)
+        let steps: [Int] = Array(Set([5, 10, 15, 20, 30, 45, 60] + [length])).sorted()
         return PLTCard {
-            PLTPickerRow("Type", selection: $label) {
-                ForEach(labels, id: \.self) { Text($0).tag($0) }
+            DOFlowLayout {
+                ForEach(labels, id: \.self) { (one: String) in DOPill(title: one, isOn: label == one) { label = one } }
             }
-            PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length),
-                          value: Binding<Int>(get: { length }, set: { minutes = $0 }), in: 5...480, step: 5)
             DatePicker("Jour", selection: Binding<Date>(get: { chosen }, set: { day = $0 }), in: ...Date(), displayedComponents: .date)
                 .frame(minHeight: 44)
-            Button("Ajouter au \(Formatting.dayTitle(chosen, calendar: Calendar.current))") { add(session, on: chosen, minutes: length) }
-                .buttonStyle(.pltPrimary)
+            Text("Ajouter").font(.subheadline).foregroundStyle(palette.textSecondary)
+            DOFlowLayout {
+                ForEach(steps, id: \.self) { (one: Int) in
+                    DOPill(title: Formatting.duration(minutes: one)) { add(session, on: chosen, minutes: one) }
+                        .accessibilityLabel("Ajouter \(Formatting.duration(minutes: one)), \(label)")
+                }
+                DOPill(title: "Autre", isOn: isCustom) { withAnimation(.snappy) { isCustom.toggle() } }
+            }
+            if isCustom {
+                PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length),
+                              value: Binding<Int>(get: { length }, set: { minutes = $0 }), in: 5...480, step: 5)
+                Button("Ajouter \(Formatting.duration(minutes: length))") { add(session, on: chosen, minutes: length) }
+                    .buttonStyle(.pltSecondary)
+            }
         }
     }
 
@@ -101,9 +115,20 @@ struct CTExtraTimeView: View {
     private func add(_ session: SessionFact?, on date: Date, minutes length: Int) {
         // « Payé ou non » se reprend de la dernière fois pour ce type de temps.
         let paid: String = entries.last(where: { $0.label == label })?.paid ?? "unknown"
-        entries.append(CTExtraEntry(sessionID: session?.id, date: session?.start ?? date, label: label, minutes: length, paid: paid))
+        let entry: CTExtraEntry = CTExtraEntry(sessionID: session?.id, date: session?.start ?? date, label: label, minutes: length, paid: paid)
+        withAnimation(.snappy) {
+            entries.append(entry)
+            isCustom = false
+        }
         minutes = nil
         CTExtraTimeView.store.save(entries)
+        undoCenter?.register(message: "\(label), \(Formatting.duration(minutes: length)) de plus") {
+            // Relu : l'écran a pu être quitté entre-temps.
+            var fresh: [CTExtraEntry] = CTExtraTimeView.store.load(defaultValue: [])
+            fresh.removeAll { $0.id == entry.id }
+            entries = fresh
+            CTExtraTimeView.store.save(fresh)
+        }
     }
 
     private func paid(_ id: UUID) -> Binding<String> {
