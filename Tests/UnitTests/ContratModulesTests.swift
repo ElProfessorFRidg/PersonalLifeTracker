@@ -40,6 +40,20 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertTrue(ContratWork.touchesNight(CTWorkSpan(start: day(16, 5), end: day(16, 9)), from: 22, to: 6, calendar: cal))
     }
 
+    func testTheChainHoldsAcrossSundayAndBreaksOnRest() {
+        // Du vendredi 13 au jeudi 19 : 7 jours d'affilée. Vendredi 20 libre, samedi 21 prévu.
+        let days: Set<Date> = Set((13...19).map { day($0, 0) } + [day(21, 0)])
+        let weeks: [[ContratWork.ChainDay]] = ContratWork.chain(days, now: day(18, 10), calendar: cal)
+        XCTAssertEqual(weeks.map { $0.count }, [7, 7, 7])
+        XCTAssertEqual(weeks[0].map { $0.isWorked }, [false, false, false, false, true, true, true])
+        XCTAssertFalse(weeks[0][4].holdsPrevious)
+        XCTAssertTrue(weeks[1][0].holdsPrevious)
+        XCTAssertTrue(weeks[1][2].isToday)
+        XCTAssertTrue(weeks[1][3].isAhead && weeks[1][3].isLong)
+        XCTAssertFalse(weeks[1][5].holdsPrevious || weeks[1][5].isLong)
+        XCTAssertFalse(weeks[2].contains { $0.isWorked })
+    }
+
     func testStreakAndShortRest() {
         var spans: [CTWorkSpan] = []
         for d in 16...18 { spans.append(CTWorkSpan(start: day(d, 9), end: day(d, 12))) }

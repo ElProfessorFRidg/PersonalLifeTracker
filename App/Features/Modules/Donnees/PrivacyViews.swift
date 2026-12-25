@@ -23,8 +23,7 @@ struct PrivacyShieldView: View {
                     .frame(minHeight: 44)
             }
             DOMention(text: "Une capture d'écran simple n'est pas masquée.")
-            DOMention(text: "Chercher une adresse envoie le texte tapé à Apple Plans.")
-            DOMention(text: "Calculer un trajet lui envoie le départ et l'arrivée.")
+            DOMention(text: "Adresses et trajets passent par Apple Plans.")
             if failed {
                 PLTBanner(kind: .error, title: "Le mode démo n'a pas pu démarrer", message: "Ferme puis rouvre l'app et réessaie.")
             }

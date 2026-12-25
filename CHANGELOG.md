@@ -16,6 +16,7 @@
 - Le prix en heures : tape un prix, l'étiquette se retourne et donne tes heures de taf. Tes prochains créneaux se remplissent un par un jusqu'au jour où c'est payé, et un toucher en fait un objectif d'épargne. Marche aussi en tapant « 120 € » dans la recherche. Et l'assistant répond à « je dois bosser combien pour 500 € ? ».
 - Mode examens : bac général, techno ou pro, brevet, CAP. Touche le tien, les épreuves de 2027 se posent aux dates officielles, puis chaque jour restant a sa case, avec ton taf et tes vacances.
 - « Ma note au bac » : tape tes notes, chaque case vide affiche celle qu'il te faut pour la mention visée (coefficients 2027, voies générale et techno).
+- Jours d'affilée et repos : trois semaines dessinées en chaîne, un repos la casse. Le repos le plus court est affiché.
 - L'assistant raconte une journée : « j'ai fait quoi hier ? ».
 - Termes expliqués : une liste de mots, un toucher ouvre l'explication. Assistant du jour : le haut ne dit que ce qui mérite un regard.
 - Widget « Examens » : les jours avant ta prochaine épreuve, une case par jour, avec ton taf et les vacances. Il avance tout seul chaque nuit, et va aussi sur l'écran verrouillé.

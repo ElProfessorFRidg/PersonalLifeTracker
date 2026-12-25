@@ -127,6 +127,34 @@ enum ContratWork {
         return Set(spans.map { calendar.startOfDay(for: $0.start) })
     }
 
+    /// Un maillon de la chaîne : semaine passée, celle-ci, la suivante.
+    struct ChainDay: Identifiable, Equatable {
+        var id: Date { return day }
+        let day: Date
+        let isWorked: Bool
+        let isToday: Bool
+        let isAhead: Bool
+        /// Accroché à la veille, elle aussi travaillée.
+        let holdsPrevious: Bool
+        /// Septième jour d'affilée ou plus.
+        let isLong: Bool
+    }
+
+    static func chain(_ days: Set<Date>, now: Date, calendar: Calendar) -> [[ChainDay]] {
+        let today: Date = calendar.startOfDay(for: now)
+        let monday: Date = FactPeriods.week(now, calendar: calendar).start
+        func day(_ offset: Int) -> Date { return calendar.startOfDay(for: calendar.date(byAdding: .day, value: offset, to: monday) ?? monday) }
+        return (-1...1).map { (week: Int) -> [ChainDay] in
+            (0..<7).map { (index: Int) -> ChainDay in
+                let date: Date = day(week * 7 + index)
+                let isWorked: Bool = days.contains(date)
+                return ChainDay(day: date, isWorked: isWorked, isToday: date == today, isAhead: date > today,
+                                holdsPrevious: isWorked && days.contains(day(week * 7 + index - 1)),
+                                isLong: isWorked && streak(around: date, days: days, calendar: calendar) > ContratLaw.maxWorkDaysPerCalendarWeek)
+            }
+        }
+    }
+
     /// Jours travaillés d'affilée qui passent par `day` ou finissent la veille de `day`, prévu compris.
     static func streak(around day: Date, days: Set<Date>, calendar: Calendar) -> Int {
         var anchor: Date = calendar.startOfDay(for: day)

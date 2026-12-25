@@ -17,7 +17,7 @@ struct CTRestView: View {
 
     @ViewBuilder
     private var sources: some View {
-        CTNote(text: "Pas un avis juridique. Repères relevés le \(ContratLaw.checkedOn).")
+        CTNote(text: "À vérifier. Repères relevés le \(ContratLaw.checkedOn).")
         CTSourceLink(source: ContratLaw.weeklyRestSource)
         CTSourceLink(source: ContratLaw.adultSource)
     }
@@ -41,9 +41,19 @@ struct CTRestView: View {
         FonctionPage(title: "Jours d'affilée et repos", hero: {
             ReponseHero(label: "D'affilée, prévu compris", value: DonneesText.plural(streak, "jour", "jours"),
                         note: "\(DonneesText.plural(inWeek, "jour travaillé", "jours travaillés")) cette semaine")
-            PLTSegmentBar(done: min(7, inWeek), total: 7)
         }, content: {
+            if !days.isEmpty { PLTCard { RestChainView(weeks: ContratWork.chain(days, now: now, calendar: calendar)) } }
             streakAlert(inWeek: inWeek, streak: streak)
+            if let rest = ContratWork.shortRests(recent, minimumMinutes: 24 * 60, calendar: calendar).min(by: { $0.minutes < $1.minutes }), short.isEmpty {
+                PLTCard {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Repos le plus court").font(.body.weight(.medium))
+                        Spacer(minLength: Theme.Spacing.s)
+                        Text(Formatting.duration(minutes: rest.minutes)).font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+                    }
+                    CTNote(text: DonneesText.capitalized(DonneesText.dayTitle(rest.restart, calendar: calendar)))
+                }
+            }
             rests(short, isEmpty: spans.isEmpty)
             if spans.isEmpty { HorImportButton() }
             sources
@@ -65,13 +75,74 @@ struct CTRestView: View {
 
     @ViewBuilder
     private func rests(_ short: [(restart: Date, minutes: Int)], isEmpty: Bool) -> some View {
-        if short.isEmpty {
-            CTNote(text: isEmpty ? "Aucune session ni créneau de taf."
-                   : "Toujours au moins \(band.dailyRestMinutes / 60) h de repos depuis 14 jours, planning compris.")
-        }
+        if isEmpty { CTNote(text: "Aucune session ni créneau de taf.") }
         ForEach(short, id: \.restart) { item in
             PLTBanner(kind: .warning, title: "Repos court : \(Formatting.duration(minutes: item.minutes))",
                       message: "Reprise le \(Formatting.dayTitle(item.restart, calendar: Calendar.current)). Repère : \(band.dailyRestMinutes / 60) h, des dérogations existent.")
         }
+    }
+}
+
+/// Trois semaines en chaîne : les jours de taf s'accrochent, un repos la casse.
+private struct RestChainView: View {
+    @Environment(\.palette) private var palette
+    let weeks: [[ContratWork.ChainDay]]
+
+    var body: some View {
+        PLTGrow { (growth: Double) in
+            VStack(spacing: Theme.Spacing.s) {
+                HStack(spacing: 0) {
+                    ForEach(weeks.first ?? []) { (day: ContratWork.ChainDay) in
+                        Text(day.day.formatted(.dateTime.weekday(.narrow).locale(Locale(identifier: "fr_FR"))))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.textSecondary)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .accessibilityHidden(true)
+                ForEach(Array(weeks.enumerated()), id: \.offset) { (row: Int, week: [ContratWork.ChainDay]) in
+                    HStack(spacing: 0) {
+                        ForEach(Array(week.enumerated()), id: \.element.id) { (column: Int, day: ContratWork.ChainDay) in
+                            link(day, isNextHeld: column < 6 && week[column + 1].holdsPrevious, isFirst: column == 0)
+                                .scaleEffect(growth == 1 ? 1 : 0.2)
+                                .opacity(growth)
+                                .pltAnimation(.spring(duration: 0.35, bounce: 0.3).delay(Double(row * 7 + column) * 0.016), value: growth)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func color(_ day: ContratWork.ChainDay) -> Color { return day.isLong ? palette.warning : palette.work }
+
+    private func link(_ day: ContratWork.ChainDay, isNextHeld: Bool, isFirst: Bool) -> some View {
+        let tint: Color = color(day)
+        return ZStack {
+            HStack(spacing: 0) {
+                Rectangle().fill(day.holdsPrevious && !isFirst ? tint : .clear)
+                Rectangle().fill(isNextHeld ? tint : .clear)
+            }
+            .frame(height: 6)
+            .opacity(day.isAhead ? 0.45 : 1)
+            Circle()
+                .fill(day.isWorked ? (day.isAhead ? palette.surfaceRaised : tint) : palette.surfaceRaised)
+                .overlay {
+                    Circle().strokeBorder(day.isWorked ? tint : palette.separator, style: StrokeStyle(lineWidth: day.isWorked ? 2.5 : 1.5, dash: day.isAhead && day.isWorked ? [4, 3] : []))
+                }
+                .frame(width: 36, height: 36)
+            Text(day.day.formatted(.dateTime.day()))
+                .font(.system(size: 14, weight: day.isToday ? .heavy : .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(day.isWorked && !day.isAhead ? palette.background : palette.textPrimary)
+                .opacity(day.isWorked || day.isToday ? 1 : 0.6)
+            if day.isToday {
+                Circle().strokeBorder(palette.textPrimary, lineWidth: 2.5).frame(width: 44, height: 44)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 46)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(DonneesText.dayTitle(day.day, calendar: Calendar.current))
+        .accessibilityValue(day.isWorked ? (day.isAhead ? "Taf prévu" : "Taf") : "Repos")
     }
 }
