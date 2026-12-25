@@ -36,15 +36,22 @@ struct PlaceRow: View {
     let passage: PlacePassage?
     /// Vrai si ta position vient d'être lue dans ce lieu.
     let isHere: Bool
+    /// Heure tirée des positions lues, quand aucun passage n'est noté.
+    let presence: String?
     let monthSeconds: Int
     let isLast: Bool
+
+    private var status: String {
+        let text: String = PlacePassages.text(passage, isHere: isHere, now: Date(), calendar: Calendar.current)
+        return isHere && text == PlacePassages.hereText ? presence ?? text : text
+    }
 
     var body: some View {
         NavigationLink {
             LieuDetailView(place: place)
         } label: {
             PLTRow(symbol: place.type.symbolName, tone: place.type.tone, title: place.name,
-                   subtitle: PlacePassages.text(passage, isHere: isHere, now: Date(), calendar: Calendar.current),
+                   subtitle: status,
                    value: monthSeconds > 0 ? Formatting.duration(seconds: monthSeconds) : nil,
                    showsChevron: true, showsSeparator: !isLast)
         }

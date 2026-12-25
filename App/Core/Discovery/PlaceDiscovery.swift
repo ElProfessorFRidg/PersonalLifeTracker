@@ -36,12 +36,16 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored private var lookups: Set<UUID> = []
     /// Passages dans les lieux enregistrés.
     private var known: PlaceIdentityHistory = PlaceIdentityHistory()
+    /// Où tu es d'après les positions lues par l'app.
+    private(set) var track: PlaceStayTrack = PlaceStayTrack()
+    @ObservationIgnored private var savedTrack: PlaceStayTrack = PlaceStayTrack()
     @ObservationIgnored private var bundledBreaks: [SchoolBreak]? = nil
     @ObservationIgnored private var lastInput: ReadingInput? = nil
     @ObservationIgnored private var lastReading: PlaceReading = PlaceReading()
     private static let knownKey = "plt.discovery.stops.known.v1"
     private static let key = "plt.discovery.stops.v1"
     private static let pendingKey = "plt.discovery.pending.v1"
+    private static let trackKey = "plt.discovery.stay.v1"
 
     init(container: ModelContainer, defaults: UserDefaults = .standard) {
         self.container = container
@@ -55,6 +59,12 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             if let data = defaults.data(forKey: Self.pendingKey) {
                 pending = try JSONDecoder().decode([PendingPlaceVisit].self, from: data)
             }
+            if let data = defaults.data(forKey: Self.trackKey) {
+                track = try JSONDecoder().decode(PlaceStayTrack.self, from: data)
+            } else {
+                track.awayAt = Self.lastExit(in: container.mainContext)
+            }
+            savedTrack = track
             if let data = defaults.data(forKey: Self.knownKey) {
                 known = try JSONDecoder().decode(PlaceIdentityHistory.self, from: data)
             }
@@ -400,11 +410,41 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         return removed
     }
 
+    // MARK: Depuis quand
+
+    /// Chaque position que l'app reçoit déjà, sans en demander une de plus.
+    func note(_ fix: PlaceFix) {
+        guard ModuleStore.isActive("place_discovery", in: defaults) else { return }
+        keep(PlaceStayRules.adding(fix, to: track))
+    }
+
+    /// Sortie d'un lieu enregistré.
+    func noteExit(at date: Date) {
+        guard ModuleStore.isActive("place_discovery", in: defaults) else { return }
+        keep(PlaceStayRules.leaving(at: date, track: track))
+    }
+
+    private func keep(_ new: PlaceStayTrack) {
+        guard new != track else { return }
+        track = new
+        guard PlaceStayRules.isWorthSaving(new, over: savedTrack), let data = try? JSONEncoder().encode(new) else { return }
+        defaults.set(data, forKey: Self.trackKey)
+        savedTrack = new
+    }
+
+    /// Avant la première position suivie, le journal connaît déjà la dernière sortie.
+    private static func lastExit(in context: ModelContext) -> Date? {
+        let kind: String = DetectionEventKind.regionExited.rawValue
+        var query = FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.kindRaw == kind }, sortBy: [SortDescriptor(\DetectionEvent.date, order: .reverse)])
+        query.fetchLimit = 1
+        return (try? context.fetch(query))?.first?.date
+    }
+
     /// Dernière arrivée sans départ. Nil si un arrêt commencé plus tard est déjà fini : tu es reparti.
-    func arrivalInProgress(now: Date = Date()) -> PlaceArrival? {
+    func arrivalInProgress(now: Date = Date(), maxAge: TimeInterval = PlaceHereRules.arrivalMaxAge) -> PlaceArrival? {
         let recent: [PendingPlaceVisit] = pending.filter { (v: PendingPlaceVisit) -> Bool in
             let age: TimeInterval = now.timeIntervalSince(v.arrival)
-            return age >= 0 && age <= PlaceHereRules.arrivalMaxAge
+            return age >= 0 && age <= maxAge
         }
         guard let last = recent.max(by: { (a: PendingPlaceVisit, b: PendingPlaceVisit) -> Bool in return a.arrival < b.arrival }) else { return nil }
         let isLater: (PlaceVisitObservation) -> Bool = { (v: PlaceVisitObservation) -> Bool in return v.arrival > last.arrival }
@@ -473,6 +513,9 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         confirmationError = nil
         defaults.removeObject(forKey: Self.key)
         defaults.removeObject(forKey: Self.pendingKey)
+        track = PlaceStayTrack()
+        savedTrack = track
+        defaults.removeObject(forKey: Self.trackKey)
     }
 
     func confirm(_ candidate: DiscoveredPlace, type: PlaceType, name: String, alsoWorksHere: Bool = false) -> Bool {

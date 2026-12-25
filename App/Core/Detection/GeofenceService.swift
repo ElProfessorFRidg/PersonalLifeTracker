@@ -337,6 +337,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         if isPaused && !hasRunningSession { return }
         guard let uid = UUID(uuidString: identifier), let place = fetchPlace(uid: uid) else { return }
         let dp: DetectionPlace = detectionPlace(place)
+        discovery.noteExit(at: date)
         log(.regionExited, place: dp, detail: "Sortie de la zone", date: date, accuracy: accuracy)
         feed(.exited(place: dp, date: date))
     }
@@ -845,7 +846,12 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         let now: Date = Date()
         let fix = recentFix(from: manager, now: now)
+        let read: PlaceFix? = locations.last.map { (l: CLLocation) -> PlaceFix in
+            return PlaceFix(latitude: l.coordinate.latitude, longitude: l.coordinate.longitude, accuracy: l.horizontalAccuracy,
+                            speed: l.speed, date: l.timestamp)
+        }
         Task { @MainActor [weak self] in
+            if let read { self?.discovery.note(read) }
             self?.handleLocationUpdate(date: now, fix: fix)
         }
     }

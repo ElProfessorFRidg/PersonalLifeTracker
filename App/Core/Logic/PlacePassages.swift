@@ -27,10 +27,13 @@ enum PlacePassages {
         return PlacePassage(start: min(start, v.arrival), end: end)
     }
 
+    /// Présent, sans heure connue.
+    static let hereText: String = "Tu y es"
+
     /// « Tu y es depuis 14:28 », « Hier, 14:28 à 18:03 », « Dim. 20, arrivée à 08:00 ».
     static func text(_ passage: PlacePassage?, isHere: Bool, now: Date, calendar: Calendar) -> String {
         if isHere {
-            guard let p = passage, p.end == nil, now.timeIntervalSince(p.start) <= PlaceHereRules.arrivalMaxAge else { return "Tu y es" }
+            guard let p = passage, p.end == nil, now.timeIntervalSince(p.start) <= PlaceHereRules.arrivalMaxAge else { return hereText }
             let clock: String = Formatting.clock(p.start, calendar: calendar)
             return calendar.isDate(p.start, inSameDayAs: now) ? "Tu y es depuis \(clock)" : "Tu y es depuis hier, \(clock)"
         }

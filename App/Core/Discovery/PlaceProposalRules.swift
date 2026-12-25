@@ -110,11 +110,28 @@ enum PlacePassageText {
 
     /// « Tu y es depuis 14:28 », ou « Arrivée à 14:28 » quand la position n'a pas été relue.
     static func presence(_ here: PlaceHere, now: Date, calendar: Calendar) -> String {
-        guard let since = here.since else { return "Tu y es" }
+        guard let since = here.since else {
+            return here.after.map { "Tu y es, arrivée après \(when($0, now: now, calendar: calendar))" } ?? "Tu y es"
+        }
         let clock: String = Formatting.clock(since, calendar: calendar)
         let isToday: Bool = calendar.isDate(since, inSameDayAs: now)
-        if here.isSeenNow { return isToday ? "Tu y es depuis \(clock)" : "Tu y es depuis hier, \(clock)" }
+        if here.isSeenNow {
+            let time: String = when(since, now: now, calendar: calendar)
+            switch here.clue {
+            case .exact: return "Tu y es depuis \(time)"
+            case .about: return "Tu y es depuis environ \(time)"
+            case .atLeast: return "Tu y es depuis au moins \(time)"
+            }
+        }
         return isToday ? "Arrivée à \(clock)" : "Arrivée hier à \(clock)"
+    }
+
+    /// « 14:28 », « hier, 23:05 », « mercredi 23 décembre, 18:20 ».
+    private static func when(_ date: Date, now: Date, calendar: Calendar) -> String {
+        let clock: String = Formatting.clock(date, calendar: calendar)
+        if calendar.isDate(date, inSameDayAs: now) { return clock }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "hier, \(clock)" }
+        return "\(DonneesText.day(date, calendar: calendar)), \(clock)"
     }
 
     /// « Lun., mar. et jeu., vers 08:15, environ 4 h 00 », « Hier, 14:28 à 18:03 ».

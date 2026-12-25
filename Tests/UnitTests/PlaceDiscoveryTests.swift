@@ -418,6 +418,28 @@ final class PlaceDiscoveryTests: XCTestCase {
         XCTAssertEqual(PlaceHereRules.spot(here(), places: [], suggestions: [], stops: discovery.candidates), .new)
     }
 
+    /// Les positions lues par l'app survivent à une relance, et la dernière sortie du journal sert de départ.
+    @MainActor
+    func testStayIsRememberedAcrossLaunches() throws {
+        let (defaults, name) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let container = try AppModelContainer.make(inMemory: true)
+        let left = now.addingTimeInterval(-4 * 3600)
+        container.mainContext.insert(DetectionEvent(kind: .regionExited, date: left))
+        try container.mainContext.save()
+        let discovery = PlaceDiscovery(container: container, defaults: defaults)
+        XCTAssertEqual(discovery.track, PlaceStayTrack(stay: nil, awayAt: left))
+        let came = left.addingTimeInterval(20 * 60)
+        discovery.note(PlaceFix(latitude: 48.85, longitude: 2.35, accuracy: 20, speed: -1, date: came))
+        let restored = PlaceDiscovery(container: container, defaults: defaults)
+        XCTAssertEqual(restored.track.stay?.since, came)
+        XCTAssertEqual(restored.track.stay?.before, left)
+        restored.noteExit(at: now)
+        XCTAssertNil(PlaceDiscovery(container: container, defaults: defaults).track.stay)
+        restored.clearHistory()
+        XCTAssertEqual(restored.track, PlaceStayTrack())
+    }
+
     /// Un arrêt plus récent est déjà fini : l'arrivée d'avant ne dit plus où tu es.
     @MainActor
     func testArrivalInProgressEndsWhenALaterStopIsOver() throws {

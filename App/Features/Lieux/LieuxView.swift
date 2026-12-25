@@ -95,7 +95,7 @@ struct LieuxView: View {
             if !places.isEmpty {
                 PlacesOverviewMap(items: places.map { PlaceMapItem($0) }, onOpen: { (uid: UUID) in open(uid) })
             }
-            savedPlacesSection(here: offer.herePlace, isAlone: offer.proposals.isEmpty && offer.missing.isEmpty)
+            savedPlacesSection(here: offer.herePlace, presence: offer.here.map { PlacePassageText.presence($0, now: Date(), calendar: Calendar.current) }, isAlone: offer.proposals.isEmpty && offer.missing.isEmpty)
             settingsSection(discoveryActive: discoveryActive, hasIgnored: discoveryActive && (plan.ignoredCount > 0 || offer.spot == .ignored))
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offer.proposals.map { $0.id })
@@ -114,6 +114,9 @@ struct LieuxView: View {
         .navigationDestination(item: $openedPlace) { (place: Place) in LieuDetailView(place: place) }
         .task(id: lookupKey(suggestions, offer: offer)) { await lookUp(suggestions, offer: offer) }
         .onAppear { lookAround() }
+        .onReceive(locator.$state) { (state: LocationOnce.State) in
+            if case .located = state, let fix = locator.fix { geofence.discovery.note(fix) }
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
                 locationDenied = LocationOnce.isDenied()
@@ -134,7 +137,8 @@ struct LieuxView: View {
             let discovery: PlaceDiscovery = geofence.discovery
             // Une session en cours dit déjà où tu es.
             if currentSession == nil {
-                result.here = PlaceHereRules.here(fix: locator.fix, arrival: discovery.arrivalInProgress(now: now), now: now)
+                result.here = PlaceHereRules.here(fix: locator.fix, arrival: discovery.arrivalInProgress(now: now, maxAge: PlaceStayRules.confirmedMaxAge),
+                                                  track: discovery.track, now: now)
             }
             result.spot = result.here.map { (h: PlaceHere) -> PlaceHereSpot in
                 return PlaceHereRules.spot(h, places: zones, suggestions: suggestions, stops: discovery.candidates)
@@ -490,7 +494,7 @@ struct LieuxView: View {
 
     /// `isAlone` : aucun lieu à proposer non plus.
     @ViewBuilder
-    private func savedPlacesSection(here: UUID?, isAlone: Bool) -> some View {
+    private func savedPlacesSection(here: UUID?, presence: String?, isAlone: Bool) -> some View {
         let listed: [Place] = listedPlaces(here: here)
         let now: Date = Date()
         let seconds: [UUID: Int] = Dictionary(listed.map { (p: Place) -> (UUID, Int) in
@@ -517,7 +521,7 @@ struct LieuxView: View {
                     ForEach(listed) { (place: Place) in
                         PlaceRow(place: place,
                                  passage: PlacePassageReader.last(place, events: events[place.uid] ?? [], discovery: geofence.discovery, now: now),
-                                 isHere: place.uid == here, monthSeconds: seconds[place.uid] ?? 0, isLast: place.uid == listed.last?.uid)
+                                 isHere: place.uid == here, presence: presence, monthSeconds: seconds[place.uid] ?? 0, isLast: place.uid == listed.last?.uid)
                     }
                 }
             }

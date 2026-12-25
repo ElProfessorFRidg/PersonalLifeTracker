@@ -27,6 +27,37 @@ struct PlaceHere: Equatable {
     let since: Date?
     /// Position lue à l'instant. Sinon, seule l'arrivée est connue : tu as pu repartir.
     let isSeenNow: Bool
+    var clue: PlaceArrivalClue = .exact
+    /// Sans heure d'arrivée : tu étais encore ailleurs à cette heure-là.
+    var after: Date? = nil
+}
+
+extension PlaceHere {
+    /// Sans visite d'iOS, l'heure vient des positions lues par l'app.
+    func timed(by track: PlaceStayTrack?, now: Date) -> PlaceHere {
+        guard let track = track, since == nil else { return self }
+        var result: PlaceHere = self
+        var limit: Date? = track.awayAt
+        if let stay = track.stay {
+            guard PlaceStayRules.isSame(stay, latitude: latitude, longitude: longitude, accuracy: accuracy) else {
+                limit = max(stay.lastSeen, track.awayAt ?? stay.lastSeen)
+                result.after = PlaceHere.recent(limit, now: now)
+                return result
+            }
+            let clue: PlaceArrivalClue = PlaceStayRules.clue(stay)
+            let age: TimeInterval = now.timeIntervalSince(stay.since)
+            if age >= 0, age <= PlaceStayRules.confirmedMaxAge, clue == .about || age >= PlaceStayRules.minAge {
+                return PlaceHere(latitude: latitude, longitude: longitude, accuracy: accuracy, since: stay.since, isSeenNow: isSeenNow, clue: clue)
+            }
+            limit = stay.before
+        }
+        result.after = PlaceHere.recent(limit, now: now)
+        return result
+    }
+
+    private static func recent(_ date: Date?, now: Date) -> Date? {
+        return date.flatMap { $0 <= now && now.timeIntervalSince($0) <= PlaceHereRules.arrivalMaxAge ? $0 : nil }
+    }
 }
 
 /// Ce que l'app sait de l'endroit où tu es.
@@ -52,14 +83,16 @@ enum PlaceHereRules {
     /// Un planning ou des cours commencent souvent quelques minutes après l'arrivée.
     static let earlyArrival: TimeInterval = 15 * 60
 
-    static func here(fix: PlaceFix?, arrival: PlaceArrival?, now: Date) -> PlaceHere? {
+    static func here(fix: PlaceFix?, arrival: PlaceArrival?, track: PlaceStayTrack? = nil, now: Date) -> PlaceHere? {
         let came: PlaceArrival? = arrival.flatMap { (a: PlaceArrival) -> PlaceArrival? in
             let age: TimeInterval = now.timeIntervalSince(a.date)
-            return age >= 0 && age <= arrivalMaxAge ? a : nil
+            return age >= 0 && age <= PlaceStayRules.confirmedMaxAge && !PlaceStayRules.outdates(a.date, track: track) ? a : nil
         }
         guard let seen = fix, now.timeIntervalSince(seen.date) <= maxAge,
               PlaceDiscoveryRules.validFix(latitude: seen.latitude, longitude: seen.longitude, accuracy: seen.accuracy) else {
-            return came.map { (a: PlaceArrival) -> PlaceHere in
+            // Pas confirmée : au-delà d'un jour, elle ne dit plus rien.
+            return came.flatMap { (a: PlaceArrival) -> PlaceHere? in
+                if now.timeIntervalSince(a.date) > arrivalMaxAge { return nil }
                 return PlaceHere(latitude: a.latitude, longitude: a.longitude, accuracy: a.accuracy, since: a.date, isSeenNow: false)
             }
         }
@@ -74,6 +107,7 @@ enum PlaceHereRules {
         }
         guard seen.accuracy <= maxAccuracy else { return nil }
         return PlaceHere(latitude: seen.latitude, longitude: seen.longitude, accuracy: seen.accuracy, since: nil, isSeenNow: true)
+            .timed(by: track, now: now)
     }
 
     /// Le lieu enregistré où tu es : celui dont la zone te couvre le mieux.
