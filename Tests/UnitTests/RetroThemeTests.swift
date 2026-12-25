@@ -66,7 +66,7 @@ final class RetroThemeTests: XCTestCase {
                 if let box = scene.box {
                     let world: RetroWorld = RetroWorld(bodies: stage.pieces.map { RetroBody(shape: $0.shape, position: SIMD2($0.x, $0.y), angle: $0.angle, size: $0.r) },
                                                        planes: RetroPlane.planes(box, hasLid: true))
-                    XCTAssertLessThan(world.deepest, 4, "\(theme) : \(work) + \(study)")
+                    XCTAssertLessThan(world.deepest, 2.5, "\(theme) : \(work) + \(study)")
                 }
             }
         }

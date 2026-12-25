@@ -82,6 +82,8 @@ final class RetroWorld {
     var gravity: SIMD2<Double> = SIMD2(0, 1800)
     /// Le choc le plus fort du dernier pas, en points par seconde.
     private(set) var knock: Double = 0
+    /// Le plus grand enfoncement vu au dernier pas.
+    private(set) var press: Double = 0
 
     /// Contact dès qu'il reste moins d'un point entre deux pièces.
     private static let margin: Double = 1
@@ -117,6 +119,7 @@ final class RetroWorld {
     func step(_ seconds: Double) {
         knock = 0
         for _ in 0..<4 { substep(seconds / 4) }
+        press = -min(0, contacts.min(by: { $0.distance < $1.distance })?.distance ?? 0)
     }
 
     /// Le plus grand enfoncement d'une pièce dans une autre ou dans un mur.

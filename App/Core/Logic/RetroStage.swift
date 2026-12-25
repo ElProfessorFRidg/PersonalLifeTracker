@@ -76,11 +76,15 @@ final class RetroStage {
 
     /// La pluie est finie : le couvercle se pose.
     static let lidDelay: Double = 2.9
+    /// Au-delà de cet enfoncement, en points, ça se voit.
+    static let tight: Double = 1.5
 
     private var scene: RetroScene = RetroScene()
     private var mode: Mode = .lining
     private var world: RetroWorld = RetroWorld(bodies: [], planes: [])
     private var hasLid: Bool = false
+    /// Un tas coincé sous le couvercle rétrécit un peu, jusqu'à ce que plus rien ne se chevauche.
+    private var squeeze: Double = 1
 
     // MARK: Entrer sur une page
 
@@ -90,6 +94,7 @@ final class RetroStage {
         props = next.props
         age = 0
         hasLid = false
+        squeeze = 1
         var known: [Int: Int] = [:]
         if !next.isRain {
             for (i, piece) in pieces.enumerated() { known[RetroStage.key(piece.activity, piece.rank)] = i }
@@ -186,12 +191,12 @@ final class RetroStage {
             for i in pieces.indices { pieces[i] = RetroPiece(scene.poses[i], rank: pieces[i].rank) }
             release()
             var calm: Int = 0
-            // Une demi-seconde sans rien qui bouge suffit.
-            for frame in 0..<420 where calm < 30 {
+            // Une demi-seconde sans rien qui bouge, une fois le couvercle posé.
+            for _ in 0..<600 where calm < 30 {
                 fall(1.0 / 60)
                 age += 1.0 / 60
-                let isLate: Bool = frame > 60
-                calm = isLate && !pieces.contains(where: { $0.vx * $0.vx + $0.vy * $0.vy > 100 }) ? calm + 1 : 0
+                let isLate: Bool = age > RetroStage.lidDelay + 0.3
+                calm = isLate && world.press < RetroStage.tight && !pieces.contains(where: { $0.vx * $0.vx + $0.vy * $0.vy > 100 }) ? calm + 1 : 0
             }
         }
         for i in pieces.indices {
@@ -282,11 +287,12 @@ final class RetroStage {
             hasLid = true
             world.planes = RetroPlane.planes(box, hasLid: true)
         }
+        if hasLid && age > RetroStage.lidDelay + 0.3 && world.press > RetroStage.tight { squeeze = max(0.82, squeeze - dt * 0.1) }
         world.gravity = down * theme.gravity
         // Le doigt se pose sur ce qu'on voit, pas sur la page retournée.
         let touch: SIMD2<Double>? = finger.map { (f: SIMD2<Double>) -> SIMD2<Double> in SIMD2(f.x, axis.map { $0 - f.y } ?? f.y) }
         for i in world.bodies.indices {
-            world.bodies[i].size += (pieces[i].goal.r - world.bodies[i].size) * min(1, dt * 5)
+            world.bodies[i].size += (pieces[i].goal.r * squeeze - world.bodies[i].size) * min(1, dt * 5)
             if let touch {
                 let d: SIMD2<Double> = world.bodies[i].position - touch
                 let l: Double = max(1, (d * d).sum().squareRoot())

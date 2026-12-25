@@ -40,3 +40,8 @@ L'alerte d'horloge et les autres rappels restent : l'utilisateur les trouve prat
 
 `RetroSeen` servait à la fois pour « ouvert » et « masqué » : un récap regardé une fois disparaissait de l'Accueil, et celui de la semaine n'avait aucune autre entrée. La refonte du dessin n'a donc jamais été proposée à qui avait ouvert l'ancienne version.
 Deux clés maintenant (`plt.recaps.opened`, `plt.recaps.hidden`). À retenir : tout ce qui se montre une fois doit avoir une entrée fixe, et un robot qui ferme puis rouvre (`testRecapCanBeSeenAgain`).
+
+## 2026-12-25 : pièces coincées sous le couvercle des récaps
+
+`RetroStage.settle` s'arrêtait dès que le tas était calme, avant que le couvercle se pose (2,9 s) : une pièce pouvait dépasser du bord, jusqu'à 21 points. Vu en CI sur février seulement (les calculs diffèrent un peu entre Linux et macOS), mais 7 récipients sur 13 étaient touchés en faisant varier la hauteur de l'écran.
+Le tas attend maintenant le couvercle, et rétrécit un peu s'il est trop serré. À retenir : un test de physique se rejoue avec de petites variations, un seul cas qui passe ne prouve rien.
