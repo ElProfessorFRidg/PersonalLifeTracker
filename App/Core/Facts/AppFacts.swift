@@ -29,9 +29,18 @@ struct SessionFact: Identifiable, Equatable {
 
     /// Minutes retenues selon la base de calcul (13.1). Session en cours ou doute non levé : durée exacte.
     func countedMinutes(base: CalculationBase, now: Date, calendar: Calendar) -> Int {
-        let kept = SessionDurations.worked(base: base, start: start, end: end, chosenStart: chosenStart, chosenEnd: chosenEnd,
-                                           unpaid: unpaid, now: now, calendar: calendar)
-        return kept.seconds / 60
+        return countedSeconds(base: base, now: now, calendar: calendar) / 60
+    }
+
+    /// La même chose à la seconde : une somme n'additionne pas des arrondis.
+    func countedSeconds(base: CalculationBase, now: Date, calendar: Calendar) -> Int {
+        return SessionDurations.worked(base: base, start: start, end: end, chosenStart: chosenStart, chosenEnd: chosenEnd,
+                                       unpaid: unpaid, now: now, calendar: calendar).seconds
+    }
+
+    /// Pour les listes (`SessionRules`). Tant qu'elle tourne, une session n'a pas d'heure à choisir.
+    var listItem: SessionListItem {
+        return SessionListItem(id: id, start: start, end: end, activity: activity, isConfirmed: isConfirmed, hasUnresolvedDoubt: end != nil && hasDoubt)
     }
 
     func overlaps(_ interval: DateInterval, now: Date) -> Bool {

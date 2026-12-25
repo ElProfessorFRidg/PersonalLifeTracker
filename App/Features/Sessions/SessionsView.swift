@@ -46,15 +46,14 @@ struct SessionAddRequest: Identifiable {
 }
 
 private struct SessionsKey: Equatable {
-    let ids: [PersistentIdentifier]
+    let facts: AppFacts
     let filter: SessionFilter
     let month: Date?
-    let revision: Int
 }
 
 /// Ce que montre l'écran, calculé une fois par changement.
 private struct SessionsPage {
-    let waiting: [WorkSession]
+    let waiting: [SessionListItem]
     let count: Int
     let groups: [SessionDayGroup]
     let months: [SessionMonth]
@@ -71,7 +70,6 @@ struct SessionsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
 
     @State private var filter: SessionFilter
     /// Nil : tous les mois.
@@ -88,15 +86,9 @@ struct SessionsView: View {
         _filter = State(initialValue: filter)
     }
 
-    private var page: SessionsPage {
-        let key: SessionsKey = SessionsKey(ids: sessions.map { $0.persistentModelID }, filter: filter, month: month, revision: DataRevision.shared.current)
-        return memo(key) { makePage() }
-    }
-
-    private func makePage() -> SessionsPage {
+    private func makePage(_ facts: AppFacts) -> SessionsPage {
         let calendar: Calendar = Calendar.current
-        let items: [SessionListItem] = sessions.map { (s: WorkSession) -> SessionListItem in s.listItem }
-        let waiting: Set<UUID> = Set(items.filter { SessionRules.needsConfirmation($0) }.map { $0.id })
+        let items: [SessionListItem] = facts.sessions.reversed().map { (s: SessionFact) -> SessionListItem in s.listItem }
         let typed: [SessionListItem] = SessionRules.filter(items, by: filter)
         let months: [SessionMonth] = SessionRules.months(typed, calendar: calendar)
         let interval: DateInterval? = months.first(where: { $0.interval.start == month })?.interval
@@ -104,26 +96,39 @@ struct SessionsView: View {
             interval.map { i.start >= $0.start && i.start < $0.end } ?? false
         }
         let shown: Set<UUID> = month == nil ? [] : Set(visible.map { $0.id })
-        let counted: [WorkSession] = sessions.filter { (s: WorkSession) -> Bool in
-            shown.contains(s.uid) && !s.isOngoing && (s.activity != .shopping || filter == .shopping)
+        let counted: [SessionFact] = facts.sessions.filter { (s: SessionFact) -> Bool in
+            shown.contains(s.id) && !s.isRunning && (s.activity != .shopping || filter == .shopping)
         }
-        return SessionsPage(waiting: sessions.filter { waiting.contains($0.uid) }, count: visible.count,
+        return SessionsPage(waiting: items.filter { SessionRules.needsConfirmation($0) }, count: visible.count,
                             groups: filter == .toConfirm ? [] : SessionRules.groupByDay(visible, calendar: calendar), months: months,
-                            seconds: counted.reduce(0) { (sum: Int, s: WorkSession) -> Int in sum + s.worked(base: settings.calculationBase, now: s.startDate).seconds })
+                            seconds: counted.reduce(0) { (sum: Int, s: SessionFact) -> Int in
+                                sum + s.countedSeconds(base: settings.calculationBase, now: s.start, calendar: calendar)
+                            })
     }
 
-    private var waiting: [WorkSession] { return page.waiting }
+    /// Celles d'une même liste, lues ensemble.
+    private func models(_ items: [SessionListItem]) -> [WorkSession] {
+        guard let first = items.map({ $0.start }).min(), let last = items.map({ $0.start }).max() else { return [] }
+        let query: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(
+            predicate: #Predicate<WorkSession> { $0.startDate >= first && $0.startDate <= last }, sortBy: [SortDescriptor(\.startDate, order: .reverse)])
+        let wanted: Set<UUID> = Set(items.map { $0.id })
+        return ((try? context.fetch(query)) ?? []).filter { wanted.contains($0.uid) }
+    }
 
     var body: some View {
+        FactsReader { (facts: AppFacts) in screen(facts) }
+    }
+
+    private func screen(_ facts: AppFacts) -> some View {
         Group {
-            if sessions.isEmpty {
+            if facts.sessions.isEmpty {
                 PLTScreen(title: "Sessions") {
                     PLTEmptyState(symbol: "clock", title: "Aucune session",
                                   actionTitle: "Ajouter une session", action: { addRequest = SessionAddRequest() })
                 }
             } else {
-                let shown: SessionsPage = page
-                let toConfirm: [WorkSession] = shown.waiting
+                let shown: SessionsPage = memo(SessionsKey(facts: facts, filter: filter, month: month)) { makePage(facts) }
+                let toConfirm: [WorkSession] = filter == .toConfirm ? models(shown.waiting) : []
                 PLTHeroScreen(title: "Sessions", tone: heroTone) {
                     HStack(alignment: .center, spacing: Theme.Spacing.s) {
                         figure(shown)
@@ -133,7 +138,7 @@ struct SessionsView: View {
                     .pltPeriodSwipe(canGoBack: step(-1, shown.months) != nil, canGoForward: step(1, shown.months) != nil) { (way: Int) in
                         if let next = step(way, shown.months) { month = next }
                     }
-                    heroButtons(toConfirm)
+                    heroButtons(toConfirm, count: shown.waiting.count, facts: facts)
                 } content: {
                     if let message = errorMessage {
                         PLTBanner(kind: .error, title: message)
@@ -142,7 +147,7 @@ struct SessionsView: View {
                         confirmList(toConfirm)
                     } else {
                         typeFilter
-                        listContent(shown)
+                        listContent(shown, facts: facts)
                     }
                 }
             }
@@ -174,8 +179,9 @@ struct SessionsView: View {
                  : "Tu ne pourras pas la récupérer.")
         }
         .confirmationDialog("Tout confirmer ?", isPresented: $showConfirmAll, titleVisibility: .visible) {
-            ForEach(batches) { (batch: SessionConfirmBatch) in
-                Button(batch.title) { confirmAll(batch) }
+            let all: [SessionConfirmBatch] = showConfirmAll ? batches(facts) : []
+            ForEach(all) { (batch: SessionConfirmBatch) in
+                Button(batch.title) { confirmAll(batch, isReal: all.count > 1, facts: facts) }
             }
             Button("Annuler", role: .cancel) { }
         }
@@ -195,45 +201,45 @@ struct SessionsView: View {
 
     // MARK: Tout confirmer
 
-    /// Une session sans type attend un choix : elle reste dans la liste.
-    private var confirmable: [WorkSession] {
-        return waiting.filter { (s: WorkSession) -> Bool in s.activity != .unknown }
+    private func waiting(_ facts: AppFacts) -> [SessionListItem] {
+        return facts.sessions.map { $0.listItem }.filter { SessionRules.needsConfirmation($0) }
     }
 
-    private var batches: [SessionConfirmBatch] {
-        return SessionConfirmRules.batches(confirmable.map { (s: WorkSession) -> PendingSession in s.pending }, base: settings.calculationBase)
+    /// Une session sans type attend un choix : elle reste dans la liste.
+    private func batches(_ facts: AppFacts) -> [SessionConfirmBatch] {
+        return SessionConfirmRules.batches(models(waiting(facts).filter { $0.activity != .unknown }).map { (s: WorkSession) -> PendingSession in s.pending }, base: settings.calculationBase)
     }
 
     /// Une seule façon de compter, et « Annuler » disponible : un toucher suffit.
-    private func askConfirmAll() {
+    private func askConfirmAll(_ facts: AppFacts) {
         guard SessionControls.isSettled else { return }
-        let all: [SessionConfirmBatch] = batches
+        let all: [SessionConfirmBatch] = batches(facts)
         if all.count == 1, let only = all.first, undoCenter?.isEnabled == true {
-            confirmAll(only)
+            confirmAll(only, isReal: false, facts: facts)
         } else {
             showConfirmAll = true
         }
     }
 
-    private func confirmAll(_ batch: SessionConfirmBatch) {
-        SessionControls.confirmAll(batch, sessions: sessions, isRealChoice: batches.count > 1, context: context,
-                                   undo: undoCenter, report: { errorMessage = $0 })
-        if errorMessage == nil && waiting.isEmpty { filter = .all }
+    private func confirmAll(_ batch: SessionConfirmBatch, isReal: Bool, facts: AppFacts) {
+        let all: [WorkSession] = models(waiting(facts))
+        SessionControls.confirmAll(batch, sessions: all, isRealChoice: isReal, context: context, undo: undoCenter, report: { errorMessage = $0 })
+        if errorMessage == nil && !all.contains(where: { SessionRules.needsConfirmation($0.listItem) }) { filter = .all }
     }
 
     @ViewBuilder
-    private func heroButtons(_ toConfirm: [WorkSession]) -> some View {
+    private func heroButtons(_ toConfirm: [WorkSession], count: Int, facts: AppFacts) -> some View {
         if filter == .toConfirm {
             SessionButtonPair {
-                if confirmable.count > 1 {
-                    Button("Tout confirmer") { askConfirmAll() }
+                if toConfirm.filter({ $0.activity != .unknown }).count > 1 {
+                    Button("Tout confirmer") { askConfirmAll(facts) }
                         .buttonStyle(PLTHeroButtonStyle(tone: heroTone, isPrimary: true))
                 }
                 Button("Tout afficher") { filter = .all }
                     .buttonStyle(PLTHeroButtonStyle(tone: heroTone))
             }
-        } else if !toConfirm.isEmpty {
-            Button("À confirmer (\(toConfirm.count))") { filter = .toConfirm }
+        } else if count > 0 {
+            Button("À confirmer (\(count))") { filter = .toConfirm }
                 .buttonStyle(PLTHeroButtonStyle(tone: heroTone, isPrimary: true))
         }
     }
@@ -322,7 +328,7 @@ struct SessionsView: View {
     // MARK: Liste
 
     @ViewBuilder
-    private func listContent(_ shown: SessionsPage) -> some View {
+    private func listContent(_ shown: SessionsPage, facts: AppFacts) -> some View {
         if shown.count == 0 {
             PLTEmptyState(symbol: "line.3.horizontal.decrease.circle", title: "Rien dans ce filtre", actionTitle: "Tout afficher", action: {
                 filter = .all
@@ -332,9 +338,11 @@ struct SessionsView: View {
             let calendar: Calendar = Calendar.current
             let now: Date = Date()
             let groups: [SessionDayGroup] = shown.groups
-            let lookup: [UUID: WorkSession] = Dictionary(sessions.map { ($0.uid, $0) }, uniquingKeysWith: { (first: WorkSession, _: WorkSession) -> WorkSession in first })
-            ForEach(Array(groups.prefix(shownDays)), id: \.day) { (group: SessionDayGroup) in
-                dayGroup(group, lookup: lookup, now: now, calendar: calendar)
+            // Seuls les jours à l'écran se construisent.
+            LazyVStack(alignment: .leading, spacing: 20) {
+                ForEach(Array(groups.prefix(shownDays)), id: \.day) { (group: SessionDayGroup) in
+                    dayGroup(group, now: now, calendar: calendar)
+                }
             }
             if groups.count > shownDays {
                 Button("Afficher plus") { shownDays += SessionsView.pageDays }
@@ -343,8 +351,9 @@ struct SessionsView: View {
         }
     }
 
-    private func dayGroup(_ group: SessionDayGroup, lookup: [UUID: WorkSession], now: Date, calendar: Calendar) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+    private func dayGroup(_ group: SessionDayGroup, now: Date, calendar: Calendar) -> some View {
+        let lookup: [UUID: WorkSession] = Dictionary(models(group.items).map { ($0.uid, $0) }, uniquingKeysWith: { (first: WorkSession, _: WorkSession) -> WorkSession in first })
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: SessionRules.dayLabel(day: group.day, now: now, calendar: calendar), value: dayTotal(group, lookup: lookup, now: now))
             PLTListGroup {
                 ForEach(group.items, id: \.id) { (entry: SessionListItem) in
