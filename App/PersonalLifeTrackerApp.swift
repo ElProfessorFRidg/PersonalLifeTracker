@@ -48,6 +48,7 @@ struct PersonalLifeTrackerApp: App {
             if let store {
                 RootView()
                     .modifier(SendHoursReminderActivation())
+                    .sharesFacts()
                     .environment(settings)
                     .environment(moduleStore)
                     .environment(store.geofence)

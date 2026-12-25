@@ -29,6 +29,8 @@
 - Gains en direct : le même bocal se remplit pendant ton taf, plein à la fin du créneau.
 - Anciens plannings : seulement les semaines derrière toi, sans les ronds vides.
 - Date de paie et clôture : touche le jour sur une grille, plus de « + » vingt-cinq fois.
+- Tout s'ouvre plus vite : Accueil, Planning, Stats, Paie, Réglages et tes fonctions lisent tes heures une seule fois pour toute l'app.
+- Réglages : l'export s'écrit quand tu le demandes.
 - Recherche : les résultats se calculent bien plus vite à chaque lettre, même avec deux ans d'heures.
 - Planning du mois : garde le doigt sur un jour de taf à venir et pose-le sur un autre, aux mêmes heures. « Annuler » le remet.
 - Équilibre de la semaine : touche une barre, le détail du jour se lit au-dessus.

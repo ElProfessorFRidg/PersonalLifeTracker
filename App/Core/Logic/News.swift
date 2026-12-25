@@ -49,7 +49,7 @@ enum News {
             NewsItem(id: "weekend", title: "Tes samedis et tes dimanches, dans le récap", demo: .weekend, moduleID: "recaps"),
             NewsItem(id: "picks", title: "« Pour toi » : la bonne fonction au bon moment", demo: .picks),
             NewsItem(id: "fill", title: "Les champs se remplissent d'un toucher", demo: .fill),
-            NewsItem(id: "speed", title: "Accueil et Planning plus rapides, même avec deux ans d'heures", demo: .speed)
+            NewsItem(id: "speed", title: "Tout s'ouvre plus vite, même avec deux ans d'heures", demo: .speed)
         ]),
         NewsEdition(title: "24 décembre", items: [
             NewsItem(id: "back", title: "Glisse vers la droite pour revenir", demo: .back),

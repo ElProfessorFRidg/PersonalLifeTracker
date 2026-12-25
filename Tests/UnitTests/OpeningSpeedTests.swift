@@ -26,7 +26,7 @@ final class OpeningSpeedTests: XCTestCase {
         OpeningSpeedTests.retained = [container, geofence]
 
         func open(_ screen: AnyView) -> Double {
-            let root: AnyView = AnyView(NavigationStack { screen }.pltTheme().environment(settings).environment(modules).environment(geofence)
+            let root: AnyView = AnyView(NavigationStack { screen }.pltTheme().sharesFacts().environment(settings).environment(modules).environment(geofence)
                 .environment(UndoCenter()).modelContainer(container))
             let start: Double = CACurrentMediaTime()
             let host: UIHostingController<AnyView> = UIHostingController(rootView: root)
