@@ -103,3 +103,4 @@ Le module `trophees` a fait échouer `ModuleCatalogTests` : il compte les foncti
 - Symptôme : la version envoyée ne compile pas (`NewsItem.Demo` avait deux cas `plane`).
 - Cause : commit fait dans la même commande que la compilation locale, sans attendre son résultat. La vérification de syntaxe ne voit pas les doublons.
 - Règle : compiler le banc local, lire le résultat, puis seulement faire le commit.
+- 2026-12-25 : « heures prévues » recalculées à cinq endroits, et deux règles différentes pendant un service (Stats gardait la fin du créneau, Planning et Paie l'oubliaient). Corrigé avec `ShiftFact.minutesLeft`. Avant d'écrire un nouveau filtre `start > now`, chercher la règle existante, et tester que deux écrans disent le même chiffre.

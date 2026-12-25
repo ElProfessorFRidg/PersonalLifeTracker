@@ -71,7 +71,7 @@ struct PaieMois {
         var projection: PayDetailResult? = nil
         var coming: [PaySessionInput] = []
         if calendar.isDate(monthStart, equalTo: now, toGranularity: .month) {
-            coming = planned(shifts, contract: contract, leaves: leaves, now: now)
+            coming = planned(shifts, contract: contract, leaves: leaves, counted: Set(paidLeave.map { $0.id }), now: now)
             if !coming.isEmpty { projection = detail(inputs + coming) }
         }
 
@@ -137,17 +137,17 @@ struct PaieMois {
         }
     }
 
-    /// Créneaux de taf à venir de cet employeur, ou sans employeur précisé, hors jours sans paie (maladie, sans solde).
-    private static func planned(_ shifts: [PlannedShift], contract: Contract, leaves: [LeaveFact], now: Date) -> [PaySessionInput] {
+    /// Ce qui reste à faire, fin du créneau en cours comprise, sauf un congé payé déjà compté : créneaux de taf de cet employeur, ou sans employeur précisé, hors jours sans paie (maladie, sans solde).
+    private static func planned(_ shifts: [PlannedShift], contract: Contract, leaves: [LeaveFact], counted: Set<UUID>, now: Date) -> [PaySessionInput] {
         let employerUID: UUID? = contract.employer?.uid
         let away: [LeaveFact] = ArgentJob.withoutPay(leaves)
         return shifts
             .filter { (s: PlannedShift) -> Bool in
-                s.activity == .work && s.start > now && s.end > s.start && (s.employerUID == nil || s.employerUID == employerUID)
+                s.activity == .work && s.end > now && s.end > s.start && !counted.contains(s.uid) && (s.employerUID == nil || s.employerUID == employerUID)
                     && !PlanningWeekRules.isOnLeave(ShiftFact(start: s.start, end: s.end, employerID: s.employerUID), leaves: away, calendar: Calendar.current)
             }
             .map { (s: PlannedShift) -> PaySessionInput in
-                PaySessionInput(id: s.uid, start: s.start, end: s.end, isConfirmed: true)
+                PaySessionInput(id: s.uid, start: max(s.start, now), end: s.end, isConfirmed: true)
             }
     }
 }

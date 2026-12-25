@@ -142,7 +142,7 @@ enum PlanningHorizon {
         return PlanningMonthSummary(
             doneMinutes: done.workSeconds / 60,
             waitingMinutes: lines.filter { $0.isWaiting }.reduce(0) { $0 + $1.minutes },
-            upcomingMinutes: lines.filter { $0.state == .plain }.reduce(0) { $0 + $1.minutes })
+            upcomingMinutes: lines.reduce(0) { $0 + $1.minutesLeft(now) })
     }
 
     /// En plus et en moins sur les dernières semaines finies.

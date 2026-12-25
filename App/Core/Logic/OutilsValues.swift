@@ -142,8 +142,8 @@ enum OutilsValues {
     static func monthEnd(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         let month: DateInterval = FactPeriods.month(now, calendar: calendar)
         let left: Int = facts.shifts.filter { (s: ShiftFact) -> Bool in
-            s.activity == .work && s.start > now && s.start < month.end && !PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar)
-        }.reduce(0) { $0 + $1.minutes }
+            s.activity == .work && s.end > now && s.start < month.end && !PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar)
+        }.reduce(0) { $0 + $1.minutesLeft(now) }
         if left == 0 { return nil }
         return OutilsValue(text: "encore \(ContractHoursText.hours(left))", caption: "prévues ce mois", activity: .work)
     }

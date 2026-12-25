@@ -114,8 +114,8 @@ struct AskContext {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
         let ahead: Int = facts.shifts.filter {
-            $0.activity == .work && $0.start >= now && $0.start < week.end && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar)
-        }.reduce(0) { $0 + $1.minutes }
+            $0.activity == .work && $0.end > now && $0.start < week.end && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar)
+        }.reduce(0) { $0 + $1.minutesLeft(now) }
         let basis: String = "\(Formatting.duration(minutes: done)) faites, \(Formatting.duration(minutes: ahead)) prévues."
         guard let target = ContractHoursInputs.target(facts: facts, week: week, now: now, calendar: calendar) else {
             return AskAnswer(text: "Rien à rattraper, t'es en congé cette semaine.", basis: basis, understood: true)
@@ -195,8 +195,8 @@ struct AskContext {
         }
         let p: AskPeriod = AskRules.period(words.filter { $0 != "reste" }, now: now, calendar: calendar)
             ?? AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")
-        let ahead: Int = facts.shifts.filter { $0.activity == kind && $0.start >= now && $0.start >= p.interval.start && $0.start < p.interval.end }
-            .reduce(0) { $0 + $1.minutes }
+        let ahead: Int = facts.shifts.filter { $0.activity == kind && $0.end > now && $0.start >= p.interval.start && $0.start < p.interval.end }
+            .reduce(0) { $0 + $1.minutesLeft(now) }
         let done: Int = facts.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
         let basis: String = "\(Formatting.duration(minutes: done)) faites \(p.label)."
         if ahead == 0 { return AskAnswer(text: "Plus rien de prévu \(p.label).", basis: basis, understood: true) }

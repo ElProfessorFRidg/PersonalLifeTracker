@@ -70,6 +70,26 @@ final class PlanningHorizonTests: XCTestCase {
         XCTAssertEqual(january, PlanningMonthSummary(doneMinutes: 0, waitingMinutes: 0, upcomingMinutes: 240))
     }
 
+    /// 19:15, service de 18 à 21 h en cours : Planning, Stats et les outils gardent tous les 1 h 45 qui restent.
+    func testTheRestOfTheRunningShiftCountsEverywhere() {
+        let during: Date = at(12, 22, 19, 15)
+        var f: AppFacts = AppFacts()
+        f.base = .exact
+        f.contracts = [ContractFact(start: at(11, 2), weeklyHours: 13)]
+        f.shifts = [work(12, 22, 18, 21), work(12, 26, 18, 21)]
+        f.sessions = [SessionFact(start: at(12, 22, 18), end: nil, placeID: shop)]
+        let list: [PlanningWeekSummary] = PlanningHorizon.weeks(from: at(12, 21), count: 1, facts: f, classes: [], visits: { _ in [] }, skipped: [],
+                                                                ignoredConflicts: [], now: during, calendar: utc)
+        XCTAssertEqual(list[0].doneMinutes, 75)
+        XCTAssertEqual(list[0].upcomingMinutes, 105 + 180)
+        XCTAssertEqual(PlanningHorizon.month(of: during, weeks: list, facts: f, now: during, calendar: utc),
+                       PlanningMonthSummary(doneMinutes: 75, waitingMinutes: 0, upcomingMinutes: 285))
+        let days: [Date] = PlanningRules.days(ofWeekStarting: at(12, 21), calendar: utc)
+        XCTAssertEqual(StatsWeekPlan.remaining(days: days, shifts: f.shifts, activity: .work, now: during, calendar: utc).reduce(0, +), 285 * 60)
+        XCTAssertEqual(OutilsValues.monthEnd(facts: f, now: during, calendar: utc)?.text, "encore 4 h 45")
+        XCTAssertEqual(ArgentJob.from(facts: f, now: during, calendar: utc).plannedSessions(after: during).map { $0.start }, [during, at(12, 26, 18)])
+    }
+
     /// Sans contrat, rien n'est « à placer ». Au-delà du contrat non plus.
     func testFreeHoursNeedAContract() {
         var free: AppFacts = facts

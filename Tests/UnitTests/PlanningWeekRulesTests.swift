@@ -231,7 +231,9 @@ final class PlanningWeekRulesTests: XCTestCase {
             shifts: [work(nov16(9, 0), nov16(12, 0)), work(nov17(9, 0), nov17(13, 0)),
                      work(makeDate(utc, 2026, 11, 23, 9, 0), makeDate(utc, 2026, 11, 23, 12, 0))],
             classes: [lesson(nov17(14, 0), nov17(16, 0))], leaves: [], calendar: utc)
-        XCTAssertEqual(PlanningWeekRules.upcomingMinutes(.work, busy: busy, week: week, now: nov16(10, 0)), 240)
+        // 10:00, créneau de 9:00 à 12:00 commencé : il en reste 2 h, plus les 4 h du lendemain.
+        XCTAssertEqual(PlanningWeekRules.upcomingMinutes(.work, busy: busy, week: week, now: nov16(10, 0)), 360)
+        XCTAssertEqual(PlanningWeekRules.upcomingMinutes(.work, busy: busy, week: week, now: nov16(12, 0)), 240)
         XCTAssertEqual(PlanningWeekRules.plannedMinutes(.work, busy: busy, week: week), 420)
         XCTAssertEqual(PlanningWeekRules.plannedMinutes(.education, busy: busy, week: week), 120)
     }

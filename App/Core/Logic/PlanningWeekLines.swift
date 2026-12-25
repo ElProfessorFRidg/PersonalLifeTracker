@@ -40,6 +40,18 @@ struct PlanningWeekLine: Equatable, Identifiable {
     /// Attend une réponse : un toucher la compte comme faite.
     var isWaiting: Bool { return state == .missed || state == .toConfirm }
 
+    /// Ce qui reste à faire sur cette ligne : à venir, ou la fin prévue d'une session en cours.
+    func minutesLeft(_ now: Date) -> Int {
+        let slot: DateInterval?
+        switch state {
+        case .plain: slot = end.map { DateInterval(start: start, end: max(start, $0)) }
+        case .running: slot = planned
+        default: slot = nil
+        }
+        guard let known = slot else { return 0 }
+        return max(0, Int(known.end.timeIntervalSince(max(known.start, now))) / 60)
+    }
+
     /// La durée n'est pas celle des heures affichées : heures arrondies, pause ou écart avec le planning.
     var isRecounted: Bool {
         guard state != .running, let end = end else { return false }

@@ -321,11 +321,11 @@ enum PlanningWeekRules {
 
     // MARK: Totaux
 
-    /// Prévu et pas encore commencé, pour une activité, hors congé.
+    /// Encore à faire pour une activité, hors congé : la fin du créneau en cours compte, comme dans Stats et Mon contrat.
     static func upcomingMinutes(_ activity: ActivityType, busy: [PlanningBusy], week: DateInterval, now: Date) -> Int {
         return busy
-            .filter { $0.activity == activity && $0.start > now && $0.start >= week.start && $0.start < week.end }
-            .reduce(0) { (sum: Int, b: PlanningBusy) -> Int in sum + Int(b.end.timeIntervalSince(b.start)) / 60 }
+            .filter { $0.activity == activity && $0.end > now && $0.start >= week.start && $0.start < week.end }
+            .reduce(0) { (sum: Int, b: PlanningBusy) -> Int in sum + max(0, Int(b.end.timeIntervalSince(max(b.start, now)))) / 60 }
     }
 
     /// Tout ce qui était prévu dans la semaine pour une activité, passé compris, hors congé.

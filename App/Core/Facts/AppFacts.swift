@@ -70,6 +70,9 @@ struct ShiftFact: Identifiable, Equatable {
     var createdAt: Date = Date(timeIntervalSince1970: 0)
 
     var minutes: Int { return max(0, Int(end.timeIntervalSince(start)) / 60) }
+
+    /// Ce qui reste à faire : tout le créneau s'il est à venir, la fin seulement s'il a commencé. Une seule règle, partout.
+    func minutesLeft(_ now: Date) -> Int { return max(0, Int(end.timeIntervalSince(max(start, now))) / 60) }
 }
 
 struct EmployerFact: Identifiable, Equatable {

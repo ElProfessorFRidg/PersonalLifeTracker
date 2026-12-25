@@ -508,6 +508,13 @@ final class PaieModulesTests: XCTestCase {
         func job() -> ArgentJob { return ArgentJob.from(facts: facts, now: d(2026, 11, 20), calendar: cal) }
         XCTAssertEqual(job().paidLeave.map { $0.start }, [d(2026, 11, 19, 9, 0)])
         XCTAssertEqual(job().plannedSessions(after: d(2026, 11, 20)).map { $0.start }, [d(2026, 11, 26, 9, 0)])
+        // Pendant le créneau du 26 : il reste 1 h, comptée une fois.
+        let during: Date = d(2026, 11, 26, 12, 0)
+        XCTAssertTrue(ArgentJob.from(facts: facts, now: during, calendar: cal).plannedSessions(after: during).isEmpty, "congé payé, déjà compté en entier")
+        var working: AppFacts = facts
+        working.leaves = []
+        XCTAssertEqual(ArgentJob.from(facts: working, now: during, calendar: cal).plannedSessions(after: during),
+                       [PaySessionInput(id: facts.shifts[1].id, start: during, end: d(2026, 11, 26, 13, 0))])
         facts.sessions = [SessionFact(start: d(2026, 11, 19, 9, 0), end: d(2026, 11, 19, 13, 0))]
         XCTAssertTrue(job().paidLeave.isEmpty)
         facts.sessions = []

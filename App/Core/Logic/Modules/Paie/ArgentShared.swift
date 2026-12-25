@@ -54,10 +54,12 @@ struct ArgentJob {
         return leaves.filter { $0.kind != LeaveKindChoice.paid.rawValue }
     }
 
-    /// Créneaux prévus qui commencent après `now`, vus comme des sessions (jamais enregistrés).
+    /// Ce qui reste à faire après `now`, vu comme des sessions (jamais enregistrées). La fin du créneau en cours compte.
     func plannedSessions(after now: Date) -> [PaySessionInput] {
-        return shifts.filter { $0.start > now && $0.end > $0.start }.map { (s: ShiftFact) -> PaySessionInput in
-            return PaySessionInput(id: s.id, start: s.start, end: s.end)
+        // Un congé payé d'aujourd'hui est déjà compté en entier.
+        let counted: Set<UUID> = Set(paidLeave.map { $0.id })
+        return shifts.filter { $0.end > now && $0.end > $0.start && !counted.contains($0.id) }.map { (s: ShiftFact) -> PaySessionInput in
+            return PaySessionInput(id: s.id, start: max(s.start, now), end: s.end)
         }
     }
 

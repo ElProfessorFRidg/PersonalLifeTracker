@@ -27,7 +27,8 @@ struct EarningsCurve: Equatable {
         }
         var planned: [Double] = [Double](repeating: 0, count: count)
         for s in job.plannedSessions(after: now) where s.start < interval.end {
-            planned[index(s.start)] += (s.end ?? s.start).timeIntervalSince(s.start)
+            // Ce soir compte à partir de demain sur la courbe : le point d'aujourd'hui est ce qui est gagné, pas plus.
+            planned[min(count - 1, max(index(s.start), current + 1))] += (s.end ?? s.start).timeIntervalSince(s.start)
         }
         var usual: [Double] = [Double](repeating: 0, count: count)
         if forecast.usualNetCents > 0, let week = ArgentUsualWeek.minutes(job: job, base: base, now: now, calendar: calendar) {
