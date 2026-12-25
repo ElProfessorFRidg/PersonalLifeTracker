@@ -32,6 +32,8 @@
 - Fériés de l'année : empilés par jour de la semaine, les ponts en jaune.
 - Devoirs : tape « maths ex 12 pour jeudi », ou rien que « ex 12 » en sortant de cours. La matière, le jour et un moment libre viennent de ton emploi du temps et de ton planning. Fini, la copie part en avion en papier. Rappel la veille quand tu as la place, réponse à « j'ai quoi à rendre demain ? ».
 - Créneaux de révision : ta semaine en colonnes, un toucher sur un trou le réserve, un autre le rend. Ou l'app en place trois, un jour sur deux.
+- Brief du matin : il rappelle aussi ce que tu as à rendre et le jour J.
+- Charge à venir : taf et cours ont chacun leur couleur, et une semaine légère est dite légère.
 - Vrai taux horaire : tes frais de transport ne comptent plus deux fois quand le coût du trajet est rempli.
 - Le jour J : concert, permis, voyage. Un éphéméride perd ses pages jusqu'au jour, avec ton taf et tes jours libres d'ici là, et l'alerte si tu bosses ce jour-là. Il a son widget, écran d'accueil et écran verrouillé.
 - Session passée : ta journée sur une ligne, tu étires ou déplaces la session au doigt. Elle se cale sur le prévu et sur les autres sessions. Pareil pour un créneau du planning.

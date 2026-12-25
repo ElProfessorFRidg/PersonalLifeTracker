@@ -90,6 +90,12 @@ enum HorLoadRules {
         guard let average = average else { return false }
         return Double(total) >= Double(average) * 1.2 && total - average >= 240
     }
+
+    /// Légère : 20 % et 4 h de moins que la moyenne.
+    static func isLight(total: Int, average: Int?) -> Bool {
+        guard let average = average else { return false }
+        return Double(total) <= Double(average) * 0.8 && average - total >= 240
+    }
 }
 
 struct HorLowWeek: Equatable, Identifiable {

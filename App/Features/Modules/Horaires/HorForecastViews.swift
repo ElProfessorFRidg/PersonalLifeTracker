@@ -103,30 +103,34 @@ struct HorLoadView: View {
                 ToolHeadline("Pas de planning")
             } else {
                 PLTHeroFigure(Formatting.duration(minutes: load.total), suffix: "taf et cours")
-                PLTHeroCaption(caption(heavy: heavy, average: average))
+                PLTHeroCaption(caption(heavy: heavy, total: load.total, average: average))
             }
         } content: {
             if load.total == 0 {
                 HorImportButton()
             } else {
-                PLTCard { PLTBarChart(items: bars(load, monday: monday), tone: .neutral) }
+                PLTCard { PLTBarChart(items: bars(load, monday: monday, shifts: facts.shifts)) }
                 days(load, monday: monday)
             }
         }
     }
 
-    private func caption(heavy: Bool, average: Int?) -> String {
-        let state: String = heavy ? "Semaine chargée" : "Semaine dans tes habitudes"
+    private func caption(heavy: Bool, total: Int, average: Int?) -> String {
+        let isLight: Bool = HorLoadRules.isLight(total: total, average: average)
+        let state: String = heavy ? "Semaine chargée" : (isLight ? "Semaine légère" : "Semaine dans tes habitudes")
         return average.map { "\(state), moyenne \(Formatting.duration(minutes: $0))" } ?? state
     }
 
-    private func bars(_ load: HorWeekLoad, monday: Date) -> [PLTBarItem] {
+    private func bars(_ load: HorWeekLoad, monday: Date, shifts: [ShiftFact]) -> [PLTBarItem] {
         let calendar: Calendar = Calendar.current
+        let work: [Int] = HorLoadRules.load(shifts: shifts.filter { $0.activity == .work }, monday: monday, calendar: calendar).days
         let dates: [Date] = PlanningRules.days(ofWeekStarting: monday, calendar: calendar)
         return dates.indices.map { (i: Int) -> PLTBarItem in
             let name: String = HorText.day(dates[i])
+            let parts: [PLTBarItem.Part] = [PLTBarItem.Part(tone: .work, value: Double(work[i])),
+                                            PLTBarItem.Part(tone: .study, value: Double(load.days[i] - work[i]))].filter { $0.value > 0 }
             return PLTBarItem(id: i, label: String(name.prefix(1)).uppercased(), done: Double(load.days[i]),
-                              isCurrent: calendar.isDateInToday(dates[i]), summary: "\(name), \(Formatting.duration(minutes: load.days[i]))")
+                              isCurrent: calendar.isDateInToday(dates[i]), parts: parts, summary: "\(name), \(Formatting.duration(minutes: load.days[i]))")
         }
     }
 

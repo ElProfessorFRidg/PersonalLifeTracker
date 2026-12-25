@@ -58,6 +58,8 @@ enum QuotidienReminders {
         let travel: TravelSettings? = ModuleFlag.isEnabled("travel_departure") ? TravelSettingsStore.shared.settings : nil
         let name: String? = FirstName.shown(typed: UserDefaults.standard.string(forKey: FirstName.key) ?? "",
                                             planning: UserDefaults.standard.string(forKey: FirstName.planningKey) ?? "")
+        let homework: [Homework] = ModuleFlag.isEnabled("homework") ? HomeworkData.load().items : []
+        let bigDays: [BigDay] = ModuleFlag.isEnabled("big_day") ? BigDaysData.load().days : []
         return QuoBriefRules.reminders(facts: facts.withClassDays(from: now, days: 8, calendar: calendar), settings: settings,
                                        title: name.map { "Bonjour \($0)" } ?? "Ta journée",
                                        now: now, calendar: calendar, departure: { (shift: ShiftFact) -> Date? in
@@ -66,7 +68,7 @@ enum QuotidienReminders {
                                                   travelSeconds: HomeTravel.estimate(to: place, arrival: shift.start, places: facts.places,
                                                                                      settings: travel, calendar: calendar).seconds,
                                                   marginMinutes: travel.marginMinutes)
-        })
+        }, extra: { (day: Date) -> String? in QuoBriefRules.special(day: day, homework: homework, bigDays: bigDays, calendar: calendar) })
     }
 
     private static func reminders(for id: String, facts: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {

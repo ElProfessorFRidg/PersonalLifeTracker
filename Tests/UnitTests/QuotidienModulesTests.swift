@@ -47,6 +47,20 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoBriefRules.reminders(facts: facts, settings: QuoBriefSettings(), now: nov16(7, 0), calendar: utc), [])
     }
 
+    func testBriefTellsWhatIsSpecialToday() {
+        let homework: [Homework] = [Homework(subject: "Maths", text: "ex 12", due: nov16(0, 0)),
+                                    Homework(subject: "Anglais", text: "", due: nov16(0, 0), doneAt: nov16(0, 0)),
+                                    Homework(subject: "Histoire", text: "", due: nov(17, 0, 0))]
+        let big: [BigDay] = [BigDay(name: "Concert", date: nov16(0, 0))]
+        XCTAssertEqual(QuoBriefRules.special(day: nov16(0, 0), homework: homework, bigDays: big, calendar: utc), "Jour J : Concert. À rendre : Maths, ex 12.")
+        XCTAssertNil(QuoBriefRules.special(day: nov(18, 0, 0), homework: homework, bigDays: big, calendar: utc))
+        var facts = AppFacts()
+        facts.shifts = [ShiftFact(start: nov16(18, 0), end: nov16(22, 0))]
+        let list = QuoBriefRules.reminders(facts: facts, settings: QuoBriefSettings(), now: nov16(5, 0), calendar: utc,
+                                           extra: { QuoBriefRules.special(day: $0, homework: homework, bigDays: big, calendar: self.utc) })
+        XCTAssertEqual(list.first?.body, "Taf 18:00 à 22:00. Jour J : Concert. À rendre : Maths, ex 12.")
+    }
+
     func testBriefNeverBeforeTheEarliestHour() {
         var facts = AppFacts()
         facts.shifts = [ShiftFact(start: nov16(6, 30), end: nov16(12, 0))]

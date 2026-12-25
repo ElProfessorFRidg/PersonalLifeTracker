@@ -67,6 +67,14 @@ enum QuoBriefRules {
         return QuoText.sentenceCase(parts.joined(separator: ", ")) + "."
     }
 
+    /// Ce que la journée a de particulier : « Jour J : concert. À rendre : maths, ex 12. »
+    static func special(day: Date, homework: [Homework], bigDays: [BigDay], calendar: Calendar) -> String? {
+        let due: [Homework] = homework.filter { $0.doneAt == nil && calendar.isDate($0.due, inSameDayAs: day) }
+        let big: [String] = bigDays.filter { calendar.isDate($0.date, inSameDayAs: day) }.map { "Jour J : \($0.name)." }
+        let parts: [String] = big + (due.isEmpty ? [] : ["À rendre : \(Homeworks.names(due))."])
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
     static func pendingCount(facts: AppFacts) -> Int {
         return facts.sessions.filter { !$0.isConfirmed }.count
     }
@@ -74,11 +82,12 @@ enum QuoBriefRules {
     /// Texte complet. `withPending` : seulement pour le prochain brief, le nombre peut changer ensuite.
     /// `departure` : heure de départ d'un créneau, quand le trajet est suivi.
     static func body(day: Date, facts: AppFacts, settings: QuoBriefSettings, withPending: Bool, calendar: Calendar,
-                     departure: (ShiftFact) -> Date? = { _ in nil }) -> String? {
+                     departure: (ShiftFact) -> Date? = { _ in nil }, extra: (Date) -> String? = { _ in nil }) -> String? {
         guard var text = sentence(day: day, facts: facts, calendar: calendar) else { return nil }
         if let first = shifts(on: day, facts: facts, calendar: calendar).first, let leave = departure(first) {
             text += " Départ à \(Formatting.clock(leave, calendar: calendar))."
         }
+        if let more = extra(day) { text += " \(more)" }
         let pending: Int = pendingCount(facts: facts)
         if settings.showsPending && withPending && pending > 0 {
             text += pending == 1 ? " 1 session à confirmer." : " \(pending) sessions à confirmer."
@@ -104,7 +113,7 @@ enum QuoBriefRules {
 
     /// Briefs des 7 prochains jours où quelque chose est prévu. Rien après le début du premier créneau : ce serait trop tard.
     static func reminders(facts: AppFacts, settings: QuoBriefSettings, title: String = "Ta journée", now: Date, calendar: Calendar,
-                          departure: (ShiftFact) -> Date? = { _ in nil }) -> [ModuleReminder] {
+                          departure: (ShiftFact) -> Date? = { _ in nil }, extra: (Date) -> String? = { _ in nil }) -> [ModuleReminder] {
         var result: [ModuleReminder] = []
         let today: Date = calendar.startOfDay(for: now)
         for offset in 0..<7 {
@@ -112,7 +121,7 @@ enum QuoBriefRules {
                   let date = fireDate(day: day, facts: facts, settings: settings, calendar: calendar), date > now,
                   let first = shifts(on: day, facts: facts, calendar: calendar).first, date <= first.start,
                   let text = body(day: day, facts: facts, settings: settings, withPending: result.isEmpty, calendar: calendar,
-                                  departure: departure)
+                                  departure: departure, extra: extra)
             else { continue }
             result.append(ModuleReminder(key: QuoText.dayKey(day, calendar: calendar), date: date, title: title, body: text))
         }

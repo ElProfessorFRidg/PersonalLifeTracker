@@ -90,6 +90,9 @@ final class HorairesModulesTests: XCTestCase {
         XCTAssertFalse(HorLoadRules.isHeavy(total: 1439, average: 1200, maximum: nil))
         XCTAssertFalse(HorLoadRules.isHeavy(total: 1440, average: nil, maximum: nil))
         XCTAssertTrue(HorLoadRules.isHeavy(total: 601, average: nil, maximum: 600))
+        XCTAssertTrue(HorLoadRules.isLight(total: 360, average: 720))
+        XCTAssertFalse(HorLoadRules.isLight(total: 660, average: 720))
+        XCTAssertFalse(HorLoadRules.isLight(total: 360, average: nil))
     }
 
     /// Un congé retire les heures du créneau prévu ce jour-là, le samedi comme le lundi. Sans créneau, aucun manque annoncé.

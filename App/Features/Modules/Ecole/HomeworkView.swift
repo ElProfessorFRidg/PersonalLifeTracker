@@ -62,7 +62,10 @@ private struct HomeworkBody: View {
         }
         .onChange(of: data) { (_: HomeworkData, value: HomeworkData) in
             value.save()
-            Task { await ModuleReminderSync.homework(facts: facts) }
+            Task {
+                await ModuleReminderSync.homework(facts: facts)
+                await QuotidienReminders.sync("morning_brief", facts: facts)
+            }
         }
         .sheet(item: $edited) { (item: Homework) in
             HomeworkEditSheet(item: item, subjects: Homeworks.subjects(classes: classes, items: data.items)) { (next: Homework) in

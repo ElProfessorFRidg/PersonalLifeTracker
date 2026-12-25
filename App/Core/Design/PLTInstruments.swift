@@ -122,8 +122,15 @@ struct PLTBarItem: Identifiable, Equatable {
     let done: Double
     var planned: Double = 0
     var isCurrent: Bool = false
+    /// Une seule barre, plusieurs couleurs : de bas en haut. Vide : la couleur du graphique.
+    var parts: [Part] = []
     /// Lu par VoiceOver : « lundi, 5 h ».
     let summary: String
+
+    struct Part: Equatable {
+        let tone: PLTTone
+        let value: Double
+    }
 }
 
 /// Barres arrondies : fait en plein, prévu en pointillé au-dessus. Toucher une barre la sélectionne.
@@ -161,7 +168,17 @@ struct PLTBarChart: View {
                         .frame(height: max(6, plannedHeight - 2))
                 }
                 if item.done > 0 {
-                    shape.fill(color).frame(height: max(6, doneHeight))
+                    if item.parts.count > 1 {
+                        VStack(spacing: 0) {
+                            ForEach(Array(item.parts.enumerated().reversed()), id: \.offset) { (_: Int, part: PLTBarItem.Part) in
+                                Rectangle().fill(part.tone.chart(palette))
+                                    .frame(height: max(6, doneHeight) * CGFloat(part.value / max(item.done, 0.01)))
+                            }
+                        }
+                        .clipShape(shape)
+                    } else {
+                        shape.fill(item.parts.first?.tone.chart(palette) ?? color).frame(height: max(6, doneHeight))
+                    }
                 } else if item.planned <= 0 {
                     Capsule().fill(palette.fill).frame(height: 6)
                 }
