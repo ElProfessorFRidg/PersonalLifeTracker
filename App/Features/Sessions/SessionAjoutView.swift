@@ -98,26 +98,39 @@ struct SessionAjoutView: View {
             if selectedPlaceID == nil { selectedPlaceID = usualPlace(for: activity) }
             return
         }
-        let planned: [ShiftFact] = shifts.map { (s: PlannedShift) -> ShiftFact in
-            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID)
-        }
         let off: [DateInterval] = leaves.compactMap { (leave: LeaveEntry) -> DateInterval? in
             let first: Date = calendar.startOfDay(for: leave.startDay)
             guard let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: leave.endDay)), end > first else { return nil }
             return DateInterval(start: first, end: end)
         }
-        if let shift = SessionRules.forgottenShift(shifts: planned, others: others, leaveDays: off, now: now) {
+        if let shift = SessionRules.forgottenShift(shifts: plannedFacts, others: others, leaveDays: off, now: now) {
             show(start: shift.start, end: shift.end)
             activity = shift.activity
             selectedPlaceID = places.contains(where: { $0.uid == shift.placeID }) ? shift.placeID : usualPlace(for: shift.activity)
             return
         }
-        let slot: SessionInterval = SessionRules.lastFreeSlot(before: endTime, duration: 3600, others: others)
-        show(start: slot.start, end: slot.end)
         if let last = allSessions.max(by: { $0.createdAt < $1.createdAt }), last.activity == .work || last.activity == .education {
             activity = last.activity
         }
         selectedPlaceID = usualPlace(for: activity)
+        let slot: SessionInterval = proposals(now: now).first ?? SessionRules.lastFreeSlot(before: endTime, duration: 3600, others: others)
+        show(start: slot.start, end: slot.end)
+    }
+
+    private var plannedFacts: [ShiftFact] {
+        return shifts.map { (s: PlannedShift) -> ShiftFact in
+            ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID)
+        }
+    }
+
+    /// Le planning de ce jour, puis tes horaires habituels à ce lieu.
+    private func proposals(now: Date) -> [SessionInterval] {
+        let seen: [PastSlots.Seen] = allSessions.compactMap { (s: WorkSession) -> PastSlots.Seen? in
+            guard let end = s.endDate else { return nil }
+            return PastSlots.Seen(start: s.startDate, end: end, activity: s.activity, placeID: s.place?.uid)
+        }
+        return PastSlots.propose(day: day, activity: activity, placeID: selectedPlaceID, planned: plannedFacts, sessions: seen,
+                                 others: otherSessions(now: now), now: now, calendar: calendar)
     }
 
     private func show(start: Date, end: Date) {
@@ -246,6 +259,16 @@ struct SessionAjoutView: View {
                     .frame(minHeight: 44)
                 DatePicker(endsNextDay ? "Fin, le lendemain" : "Fin", selection: $endTime, displayedComponents: [.hourAndMinute])
                     .frame(minHeight: 44)
+            }
+            let slots: [SessionInterval] = isSaved ? [] : proposals(now: Date())
+            if !slots.isEmpty {
+                DOFlowLayout {
+                    ForEach(slots, id: \.start) { (slot: SessionInterval) in
+                        DOPill(title: PlanningSupport.range(start: slot.start, end: slot.end),
+                               isOn: slot.start == startDate && slot.end == endDate) { show(start: slot.start, end: slot.end) }
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: startTime)
             }
         }
     }

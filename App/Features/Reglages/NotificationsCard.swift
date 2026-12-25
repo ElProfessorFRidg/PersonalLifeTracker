@@ -128,7 +128,7 @@ struct NotificationsCard: View {
         case .authorized, .ephemeral: return "Autorisées"
         case .provisional: return "En silence"
         case .denied: return "Refusées"
-        case .notDetermined: return "À autoriser"
+        case .notDetermined: return "À donner"
         @unknown default: return "Inconnu"
         }
     }
@@ -138,7 +138,7 @@ struct NotificationsCard: View {
             PLTSectionHeader(title: "Notifications")
             PLTListGroup {
                 PLTRow(symbol: "bell.fill",
-                       title: NotificationGate.allows(status) ? "État" : (status == .notDetermined ? "Autoriser" : "Réglages de l'iPhone"),
+                       title: status == .denied ? "Réglages de l'iPhone" : "Autorisation",
                        value: statusText,
                        showsChevron: true,
                        action: { repair() })
