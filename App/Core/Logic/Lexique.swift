@@ -416,7 +416,7 @@ enum Lexique {
         LexiqueTheme(id: "mois", phrases: [
             "{h} de taf en {m}. Soit {films} films d'affilée.",
             "{h} de taf ce mois-ci. {episodes} épisodes, à peu près.",
-            "{h} en {m}. C'est {trajets} Paris-Marseille en voiture.",
+            "{h} en {m}. C'est {trajets} Paris\u{2011}Marseille en voiture.",
             "{h} de taf en {m}. {matchs} matchs de foot, sans prolongations.",
             "{h} de taf ce mois-ci. {nuits} nuits de 8 heures, en clair.",
             "{h} en {m}. Ton compteur chauffe doucement.",

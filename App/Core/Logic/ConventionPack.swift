@@ -854,3 +854,10 @@ enum PremiumStore {
         return out
     }
 }
+
+enum ConventionPackName {
+    /// Après « selon » : « le Code du travail », pas « Sans convention (Code du travail) ».
+    static func spoken(_ name: String) -> String {
+        return name == "Sans convention (Code du travail)" ? "le Code du travail" : name
+    }
+}

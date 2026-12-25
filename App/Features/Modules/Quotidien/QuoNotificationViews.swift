@@ -34,7 +34,7 @@ struct SmartNotificationsView: View {
     var body: some View {
         let allowed: Int = knownTypes.filter { preferences.allows($0) }.count
         return PLTHeroScreen(title: "Notifications") {
-            PLTHeroFigure("\(allowed)", suffix: "/ \(knownTypes.count) autorisées")
+            PLTHeroFigure("\(allowed)", suffix: "/ \(knownTypes.count) activées")
             if preferences.quietHoursOn {
                 PLTHeroCaption("Silence de \(hourText(preferences.quietStartHour)) à \(hourText(preferences.quietEndHour))")
             }

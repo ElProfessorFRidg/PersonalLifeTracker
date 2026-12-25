@@ -141,7 +141,7 @@ struct PaieReleveView: View {
                        value: Formatting.duration(seconds: st.overtimeSeconds),
                        showsSeparator: false)
             }
-            Text("Estimation selon " + st.packName + ". Ta fiche de paie fait foi.")
+            Text("Estimation selon " + ConventionPackName.spoken(st.packName) + ". Ta fiche de paie fait foi.")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }

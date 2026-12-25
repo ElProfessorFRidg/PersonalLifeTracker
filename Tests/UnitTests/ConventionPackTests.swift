@@ -517,4 +517,12 @@ final class ConventionPackTests: XCTestCase {
         all = PremiumStore.removing(id: "a", from: all)
         XCTAssertEqual(all.map { (p: PayPremium) -> String in p.id }, ["b", "c"])
     }
+
+    /// « Estimation selon le Code du travail ». Sans aucune règle lisible, le Code du travail n'est pas cité : rien n'a été appliqué.
+    func testPackNameReadsWellAfterSelon() {
+        let generic: ConventionPack? = ConventionCatalog.bundled.packs.first(where: { $0.id == ConventionCatalog.genericID })
+        XCTAssertEqual(generic.map { ConventionPackName.spoken($0.name) }, "le Code du travail")
+        XCTAssertEqual(ConventionPackName.spoken(ConventionCatalog.emptyFallback.name), ConventionCatalog.emptyFallback.name)
+        XCTAssertEqual(ConventionPackName.spoken("Commerce alimentaire"), "Commerce alimentaire")
+    }
 }

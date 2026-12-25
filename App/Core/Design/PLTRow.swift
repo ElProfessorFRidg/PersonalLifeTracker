@@ -133,6 +133,8 @@ struct PLTRow: View {
                 // En très grand texte, côte à côte, les deux se couperaient au milieu des mots.
                 if stacked { valueText }
             }
+            // Sinon une valeur plus large que le titre le fait couper en deux (« Fonc-tions »).
+            .layoutPriority(stacked ? 1 : 0)
             // L'écart de la rangée suffit : la place va au titre, pour qu'une date tienne sur une ligne.
             Spacer(minLength: 0)
             if !stacked { valueText }
