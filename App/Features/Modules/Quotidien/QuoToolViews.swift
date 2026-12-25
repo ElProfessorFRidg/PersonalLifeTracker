@@ -127,16 +127,14 @@ private struct BadgeReminderContent: View {
         PLTHeroScreen(title: "Badgeuse") {
             PLTHeroCaption(QuoText.sentenceCase(Formatting.dayTitle(dayStart, calendar: calendar)))
             PLTHeroFigure(Formatting.duration(minutes: appMinutes), suffix: "dans l'app")
+            BadgeReader(time: Formatting.duration(minutes: employerMinutes), isSaved: isSaved, isGuess: !hasEntry) { record() }
             if hasEntry { PLTHeroCaption(QuoBadgeRules.comparison(app: appMinutes, employer: employerMinutes)) }
         } content: {
             if let gap = recurringGap { gapBanner(gap) }
             compareCard
             if !data.entries.isEmpty { historySection }
         } bar: {
-            Button(isSaved ? "Pointage enregistré" : "Enregistrer ce pointage") {
-                data.set(day: dayStart, minutes: employerMinutes)
-                typed = nil
-            }
+            Button(isSaved ? "Pointage enregistré" : "Enregistrer ce pointage") { record() }
             .buttonStyle(.pltPrimary)
             .disabled(isSaved)
         }
@@ -147,6 +145,11 @@ private struct BadgeReminderContent: View {
         }
         // Le sélecteur réécrit l'heure du même jour : seule une autre date efface la saisie.
         .onChange(of: dayStart) { (_: Date, _: Date) in typed = nil }
+    }
+
+    private func record() {
+        data.set(day: dayStart, minutes: employerMinutes)
+        typed = nil
     }
 
     /// Le chiffre affiché est déjà celui noté pour ce jour.

@@ -730,7 +730,7 @@ final class ScreenSnapshotTests: XCTestCase {
         func paper(_ title: String, _ amount: String, _ isOwed: Bool) -> ExpenseSpike.Paper { return ExpenseSpike.Paper(id: title + amount, title: title, amount: amount, isOwed: isOwed) }
         let papers: [ExpenseSpike.Paper] = [paper("Transport", "2,15 €", false), paper("Repas", "9,80 €", false), paper("Tenue", "34,90 €", true),
                                             paper("Repas", "11,20 €", false), paper("Parking", "3,00 €", true)]
-        let page: [ShotResult] = shoot("74-postit-pique", height: 1000, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let page: [ShotResult] = shoot("74-postit-pique", height: 1450, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView { VStack(spacing: 24) {
                 HStack(alignment: .top, spacing: 16) {
                     note("", 0, isShown: false, isHere: true)
@@ -742,6 +742,8 @@ final class ScreenSnapshotTests: XCTestCase {
                 }
                 MemoBlank()
                 ExpenseSpike(papers: papers)
+                BadgeReader(time: "6 h 30", isSaved: false, isGuess: true, save: {})
+                BadgeReader(time: "6 h 15", isSaved: true, isGuess: false, save: {})
             }.padding(16) })
         }
         XCTAssertEqual(page.count, 2)

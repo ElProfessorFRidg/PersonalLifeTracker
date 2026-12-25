@@ -39,6 +39,7 @@ enum News {
             NewsItem(id: "groceries", title: "Courses : ta liste t'attend à l'entrée du magasin", symbol: "cart.fill", moduleID: "shopping_list"),
             NewsItem(id: "postit", title: "Mémos de lieu : un post-it, touche pour le soulever", symbol: "note.text", moduleID: "place_memos"),
             NewsItem(id: "spike", title: "Frais : chaque ticket s'embroche sur le pique-notes", symbol: "pin.fill", moduleID: "expenses"),
+            NewsItem(id: "badge", title: "Badgeuse : pose ton badge sur la borne", symbol: "person.text.rectangle.fill", moduleID: "badge_reminder"),
             NewsItem(id: "flashcards", title: "Fiches : tape, retourne, balaye, retiens", demo: .flip, moduleID: "flashcards"),
             NewsItem(id: "triproad", title: "Coût du trajet : la route se dessine, le prix suit", symbol: "car.fill", moduleID: "travel_cost"),
             NewsItem(id: "askmore", title: "Dis « j'ai fini à 21 h hier », c'est corrigé", demo: .type, moduleID: "ask_assistant"),
