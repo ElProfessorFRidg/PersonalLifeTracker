@@ -6,6 +6,7 @@ struct RoughDayView: View {
     @AppStorage(RoughDayStore.lastDayKey) private var lastDay: Double = 0
     @AppStorage("plt.rough_day.showsCount") private var showsCount: Bool = false
     @State private var days: [RoughDay] = QuoStores.roughDays.load(defaultValue: [])
+    @State private var isBreathing: Bool = false
 
     private var todayIndex: Int? {
         return days.firstIndex(where: { Calendar.current.isDateInToday($0.date) })
@@ -15,6 +16,9 @@ struct RoughDayView: View {
         PLTHeroScreen(title: "Journée difficile") {
             ToolHeadline(todayIndex == nil ? "Journée compliquée ?" : RoughDayStore.word(for: Date(), calendar: Calendar.current))
         } content: {
+            PLTListGroup {
+                PLTRow(symbol: "wind", tone: .study, title: "Souffler une minute", showsChevron: true, showsSeparator: false, action: { isBreathing = true })
+            }
             if let index = todayIndex { markedCard(index) }
             PLTCard {
                 Toggle("Compter ces journées", isOn: $showsCount)
@@ -35,6 +39,7 @@ struct RoughDayView: View {
         .onChange(of: days) { (_: [RoughDay], value: [RoughDay]) in
             QuoStores.roughDays.save(value)
         }
+        .fullScreenCover(isPresented: $isBreathing) { BreathView() }
     }
 
     private func markedCard(_ index: Int) -> some View {

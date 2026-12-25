@@ -318,4 +318,19 @@ final class QuotidienModulesTests: XCTestCase {
             for item in QuoChecklistRules.examples(for: activity) { XCTAssertNotNil(QuoChecklistRules.symbol(for: item), item) }
         }
     }
+
+    func testAMinuteIsSixSmoothBreaths() {
+        XCTAssertEqual(Breath.length, 60)
+        XCTAssertEqual(Breath.moment(0), Breath.Moment(fill: 0, isIn: true, left: 6))
+        XCTAssertEqual(Breath.moment(5)?.fill ?? 0, 1, accuracy: 0.001)
+        XCTAssertEqual(Breath.moment(5)?.isIn, false)
+        XCTAssertEqual(Breath.moment(59.9)?.left, 1)
+        XCTAssertNil(Breath.moment(60))
+        // Jamais de saut : deux images à 1/30 s d'écart restent proches.
+        for step in 0..<1799 {
+            let now: Double = Breath.moment(Double(step) / 30)?.fill ?? 0
+            let next: Double = Breath.moment(Double(step + 1) / 30)?.fill ?? 0
+            XCTAssertLessThan(abs(next - now), 0.03)
+        }
+    }
 }

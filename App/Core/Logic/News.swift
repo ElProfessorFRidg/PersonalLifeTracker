@@ -34,6 +34,7 @@ enum News {
             NewsItem(id: "hire", title: "Entretien d'embauche : entraîne-toi en cartes", demo: .cards, moduleID: "interview_prep"),
             NewsItem(id: "bag", title: "Avant de partir : remplis ton sac d'un toucher", symbol: "backpack.fill", moduleID: "departure_checklist"),
             NewsItem(id: "bed", title: "À quelle heure te coucher pour dormir 8 h", symbol: "moon.zzz.fill", moduleID: "short_night"),
+            NewsItem(id: "breath", title: "Journée difficile ? Souffle une minute", symbol: "wind", moduleID: "rough_day"),
             NewsItem(id: "bac", title: "Ma note au bac : ce qu'il te faut sur le reste", demo: .grade, moduleID: "bac_grade"),
             NewsItem(id: "parcoursup", title: "Parcoursup : les dates limites te préviennent", symbol: "signpost.right.fill", moduleID: "parcoursup"),
             NewsItem(id: "price", title: "Un prix, en heures de taf", demo: .tag, moduleID: "price_tag"),

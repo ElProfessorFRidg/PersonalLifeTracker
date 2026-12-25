@@ -439,6 +439,14 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(open + full)
     }
 
+    func test44Souffle() {
+        let page: [ShotResult] = shoot("44-souffle", height: 852, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(BreathView())
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test36Bocal() {
         let sheet: [ShotResult] = shoot("36-bocal", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {
