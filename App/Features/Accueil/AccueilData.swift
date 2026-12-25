@@ -40,6 +40,8 @@ struct AccueilData {
     /// Le ticket du taf qui vient de finir, nil sinon.
     let ticket: ShiftTicket?
     /// Les 7 prochains jours, et les dates à ne pas rater.
+    /// Les sessions qui peuvent demander une réponse, la plus récente d'abord.
+    let candidates: [NowCandidate]
     let days: [UpcomingDay]
     let events: [UpcomingEvent]
 
@@ -66,6 +68,11 @@ struct AccueilData {
             Lexique.lines(facts: known, now: now, calendar: calendar)
         }
         segments = AccueilRules.dial(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
+        candidates = facts.sessions.reversed().map { (s: SessionFact) -> NowCandidate in
+            NowCandidate(id: s.id, start: s.start, end: s.end, hasUnresolvedDoubt: s.hasDoubt,
+                         needsConfirmation: DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.start, now: now),
+                         isCounted: s.activity == .work || s.activity == .education)
+        }
         summary = AccueilRules.dialSummary(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
         // Le jour, la semaine et le mois : le reste de l'historique ne change aucun de ces totaux.
         let oldest: Date = min(FactPeriods.month(now, calendar: calendar).start, FactPeriods.week(now, calendar: calendar).start)

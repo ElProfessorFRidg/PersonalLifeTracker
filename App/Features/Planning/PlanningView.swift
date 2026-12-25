@@ -42,7 +42,6 @@ private struct PlanningScreen: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(AppSettings.self) private var settings
     @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
-    @Query(sort: \WorkSession.startDate) private var sessions: [WorkSession]
 
     let data: PlanningHorizonData
     let refresh: () -> Void
@@ -313,7 +312,7 @@ private struct PlanningScreen: View {
     }
 
     private func tick(_ lines: [PlanningWeekLine]) {
-        PlanningActions.tickAll(lines, shifts: shifts, sessions: sessions, base: settings.calculationBase, context: context, undo: undoCenter)
+        PlanningActions.tickAll(lines, base: settings.calculationBase, context: context, undo: undoCenter)
         refresh()
     }
 
@@ -372,7 +371,7 @@ private struct PlanningScreen: View {
         let week: Date = summary.week.start
         let items: [PlanningCycleItem] = week > data.now ? data.fill([week]) : []
         let source: Date? = summary.week.end <= data.now || PlanningRows.hasLeave(rows) ? nil
-            : PlanningEditRules.lastFilledWeek(before: week, slots: shifts.filter { $0.activity == .work }.map { $0.planSlot }, calendar: calendar)
+            : PlanningEditRules.lastFilledWeek(before: week, slots: data.facts.shifts.filter { $0.activity == .work }.map { PlanSlot(id: $0.id, start: $0.start, end: $0.end, activity: $0.activity) }, calendar: calendar)
         if !rows.isEmpty && (!items.isEmpty || source != nil) { DODivider() }
         if !items.isEmpty {
             cycleRows(week, items: items)
@@ -415,7 +414,7 @@ private struct PlanningScreen: View {
 
     private func weekMenu(_ summary: PlanningWeekSummary) -> some View {
         let start: Date = summary.week.start
-        let hasShifts: Bool = shifts.contains(where: { $0.start >= summary.week.start && $0.start < summary.week.end })
+        let hasShifts: Bool = data.facts.shifts.contains(where: { $0.start >= summary.week.start && $0.start < summary.week.end })
         return Menu {
             Button("Ajouter un créneau") { route.sheet = .add(max(start, min(data.now, summary.week.end.addingTimeInterval(-1))), isPicked: false) }
             if hasShifts {
@@ -450,7 +449,7 @@ private struct PlanningScreen: View {
     // MARK: Lignes
 
     private func row(_ item: PlanningRow, isFollowing: Bool = false) -> some View {
-        PlanningRowView(row: item, data: data, shifts: shifts, sessions: sessions, isFollowing: isFollowing,
+        PlanningRowView(row: item, data: data, isFollowing: isFollowing,
                         open: { open(item) },
                         tick: { (line: PlanningWeekLine) in tick([line]) })
             .pltSwipeActions(rowActions(item))
@@ -458,11 +457,12 @@ private struct PlanningScreen: View {
 
     /// Un créneau pas encore fait se retire sans ouvrir sa feuille.
     private func rowActions(_ item: PlanningRow) -> [PLTSwipeAction] {
-        guard case .line(let line) = item, line.sessionID == nil, let shift = shifts.first(where: { $0.uid == line.shiftID }) else { return [] }
+        guard case .line(let line) = item, line.sessionID == nil, let id = line.shiftID else { return [] }
         let isPast: Bool = line.isWaiting || line.start <= data.now
         return [
-            PLTSwipeAction(title: isPast ? "Pas venu" : "Absent", symbol: "calendar.badge.minus") { route.absent = shift },
+            PLTSwipeAction(title: isPast ? "Pas venu" : "Absent", symbol: "calendar.badge.minus") { route.absent = PlanningActions.shift(id, context: context) },
             PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) {
+                guard let shift = PlanningActions.shift(id, context: context) else { return }
                 if undoCenter?.isEnabled == true {
                     PlanningActions.delete(shift, context: context, undo: undoCenter)
                 } else {
@@ -483,7 +483,7 @@ private struct PlanningScreen: View {
 
     /// Le créneau s'ouvre en feuille. Un cours de l'emploi du temps ouvre son jour.
     private func open(_ line: PlanningWeekLine) {
-        if let shift = shifts.first(where: { $0.uid == line.shiftID }), line.activity != .education || line.state != .plain {
+        if let shift = line.shiftID.flatMap({ PlanningActions.shift($0, context: context) }), line.activity != .education || line.state != .plain {
             route.sheet = .shift(shift, seen: line.seen, isWaiting: line.isWaiting || line.state == .skipped)
         } else {
             openedDay = calendar.startOfDay(for: line.start)

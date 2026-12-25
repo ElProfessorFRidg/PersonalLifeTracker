@@ -24,7 +24,7 @@ enum FactsBuilder {
             return SessionFact(id: s.uid, activity: s.activity, start: s.startDate, end: s.endDate,
                                chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, source: s.source,
                                isConfirmed: s.isConfirmed, note: s.note, placeID: s.place?.uid, placeName: s.place?.name,
-                               unpaid: unpaid[s.uid] ?? [])
+                               unpaid: unpaid[s.uid] ?? [], hasDoubt: s.hasUnresolvedDoubt)
         }
         f.places = places.map { (p: Place) -> PlaceFact in
             return PlaceFact(id: p.uid, name: p.name, type: p.type, latitude: p.latitude, longitude: p.longitude,

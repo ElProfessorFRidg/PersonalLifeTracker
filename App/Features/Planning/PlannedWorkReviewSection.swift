@@ -6,7 +6,7 @@ struct PlannedWorkReviewSection: View {
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \PlannedShift.start) private var shifts: [PlannedShift]
+    @Query private var shifts: [PlannedShift]
     @Query private var sessions: [WorkSession]
     @Query private var leaves: [LeaveEntry]
     @Query private var places: [Place]
@@ -15,7 +15,15 @@ struct PlannedWorkReviewSection: View {
     @State private var answering: Suggestion?
 
     /// La semaine affichée au planning. Nil sur l'Accueil : la plus récente question des 7 derniers jours, une à la fois.
-    var week: Date? = nil
+    private let week: Date?
+
+    init(week: Date? = nil) {
+        self.week = week
+        // Seulement les jours concernés, avec de la marge : relire deux ans d'heures à chaque passage serait du temps perdu.
+        let since: Date = Calendar.current.startOfDay(for: week ?? Date()).addingTimeInterval(-(week == nil ? 11 : 3) * 86_400)
+        _shifts = Query(filter: #Predicate<PlannedShift> { $0.start > since }, sort: \PlannedShift.start)
+        _sessions = Query(filter: #Predicate<WorkSession> { $0.startDate > since })
+    }
 
     private struct Suggestion: Identifiable {
         let shift: PlannedShift

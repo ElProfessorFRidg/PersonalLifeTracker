@@ -19,7 +19,8 @@ struct AccueilView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query(sort: \WorkSession.startDate, order: .reverse) private var sessions: [WorkSession]
+    /// Seulement ce qui tourne : l'historique est dans la photographie des faits, lue une fois.
+    @Query(filter: #Predicate<WorkSession> { $0.endDate == nil }, sort: \WorkSession.startDate, order: .reverse) private var underway: [WorkSession]
     @Query private var places: [Place]
     @AppStorage(RoughDayStore.lastDayKey) private var roughDay: Double = 0
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
@@ -54,7 +55,7 @@ struct AccueilView: View {
     private var calendar: Calendar { return Calendar.current }
 
     private var running: WorkSession? {
-        return sessions.first(where: { $0.endDate == nil })
+        return underway.first
     }
 
     var body: some View {
@@ -138,7 +139,7 @@ struct AccueilView: View {
     private func page(data: AccueilData, setup: SetupSnapshot) -> some View {
         let live: WorkSession? = running
         let pause: BreakRecord? = modules.isActive("breaks") ? live.flatMap { BreakStore.shared.runningBreak(for: $0.uid) } : nil
-        let isFirstDay: Bool = setup.isShown && sessions.isEmpty
+        let isFirstDay: Bool = setup.isShown && data.facts.sessions.isEmpty
         let tone: PLTTone = pause == nil ? (live?.activity.tone ?? .neutral) : .neutral
         return PLTHeroScreen(title: "Accueil", isRoot: true, tone: tone) {
             AccueilBonjour(input: data.mots(isPaused: pause != nil, isRough: isRough(data.now), isFirstDay: isFirstDay)) { headerButtons }
@@ -162,7 +163,7 @@ struct AccueilView: View {
             }
             Group {
                 if live == nil, let ticket = data.ticket, ticket.id.uuidString != tornTicket {
-                    ShiftTicketCard(ticket: ticket, money: ticketMoney(ticket), session: sessions.first(where: { $0.uid == ticket.id }),
+                    ShiftTicketCard(ticket: ticket, money: ticketMoney(ticket), session: SessionControls.find(ticket.id, in: context),
                                     onTear: { tornTicket = ticket.id.uuidString })
                         .id(ticket.id)
                 }
@@ -170,7 +171,7 @@ struct AccueilView: View {
                 // Un récap qui attend se voit ; déjà ouvert, il se range plus bas.
                 if let offer = data.retro, !offer.isOpened { invite(offer, facts: data.facts) }
                 if !isFirstDay { SmartStrip(spot: .home, saidModules: data.saidModules, offers: true) }
-                if !isFirstDay, !sessions.isEmpty, let first = freshNews.first { newsRow(first) }
+                if !isFirstDay, !data.facts.sessions.isEmpty, let first = freshNews.first { newsRow(first) }
             }
             PlannedWorkReviewSection()
             if !isFirstDay && data.hasUpcoming {
@@ -184,7 +185,7 @@ struct AccueilView: View {
             }
             AccueilNextSection(data: data, isRunning: live != nil)
             if !isFirstDay {
-                AccueilTodaySection(data: data, sessions: today(data.now), onShowAll: { shownSessions = .all })
+                AccueilTodaySection(data: data, sessions: today(data), onShowAll: { shownSessions = .all })
             }
             Group {
                 if let chiffre = data.chiffre { ChiffreDuJourCard(chiffre: chiffre) }
@@ -264,10 +265,10 @@ struct AccueilView: View {
         return modules.isActive("rough_day") && calendar.isDate(Date(timeIntervalSince1970: roughDay), inSameDayAs: now)
     }
 
-    private func today(_ now: Date) -> [WorkSession] {
-        return sessions
-            .filter { DaySummary.overlapsDay(start: $0.startDate, end: $0.endDate, day: now, now: now, calendar: calendar) }
-            .sorted { $0.startDate < $1.startDate }
+    private func today(_ data: AccueilData) -> [WorkSession] {
+        return data.facts.sessions
+            .filter { DaySummary.overlapsDay(start: $0.start, end: $0.end, day: data.now, now: data.now, calendar: calendar) }
+            .compactMap { SessionControls.find($0.id, in: context) }
     }
 
     @ViewBuilder
@@ -286,20 +287,12 @@ struct AccueilView: View {
 
     // MARK: Ce qui attend une réponse
 
-    private func candidates(now: Date) -> [NowCandidate] {
-        return sessions.map { (s: WorkSession) -> NowCandidate in
-            NowCandidate(id: s.uid, start: s.startDate, end: s.endDate, hasUnresolvedDoubt: s.hasUnresolvedDoubt,
-                         needsConfirmation: DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.startDate, now: now),
-                         isCounted: s.activity == .work || s.activity == .education)
-        }
-    }
-
     /// La question si le module est actif, puis une seule liste avec le reste (section 122).
     @ViewBuilder
     private func questions(data: AccueilData, setup: SetupSnapshot, isFirstDay: Bool) -> some View {
-        let all: [NowCandidate] = candidates(now: data.now)
+        let all: [NowCandidate] = data.candidates
         let asked: UUID? = modules.isActive("now_card") ? question(all, now: data.now) : nil
-        let session: WorkSession? = asked.flatMap { (id: UUID) -> WorkSession? in sessions.first(where: { $0.uid == id }) }
+        let session: WorkSession? = asked.flatMap { (id: UUID) -> WorkSession? in SessionControls.find(id, in: context) }
         if let shown = session {
             AccueilQuestionCard(session: shown, base: settings.calculationBase, now: data.now,
                                 report: { errorMessage = $0 },
@@ -308,7 +301,7 @@ struct AccueilView: View {
         }
         let waiting: Int = DaySummary.waiting(candidates: all).filter { $0.id != asked }.count
         // La revue pose les mêmes questions : une seule des deux portes à la fois.
-        let review: Date? = waiting == 0 && session == nil ? reviewWeek(now: data.now) : nil
+        let review: Date? = waiting == 0 && session == nil ? reviewWeek(data) : nil
         AccueilPendingList(setup: isFirstDay ? nil : setup,
                            waitingCount: waiting,
                            hasQuestion: session != nil,
@@ -324,15 +317,16 @@ struct AccueilView: View {
     }
 
     /// Semaine à revoir : celle-ci ou la précédente. Nil si tout est clair.
-    private func reviewWeek(now: Date) -> Date? {
+    private func reviewWeek(_ data: AccueilData) -> Date? {
+        let now: Date = data.now
         guard modules.isActive("weekly_review") else { return nil }
         let week: Date = PlanningRules.weekStart(for: now, calendar: calendar)
         let previous: Date = PlanningRules.shiftWeek(week, by: -1, calendar: calendar)
-        let latest: WorkSession? = sessions.first { (s: WorkSession) -> Bool in
-            guard let end = s.endDate, end > previous else { return false }
-            return WeeklyReviewView.needsReview(s)
+        let latest: SessionFact? = data.facts.sessions.last { (s: SessionFact) -> Bool in
+            guard let end = s.end, end > previous else { return false }
+            return !s.isConfirmed || s.hasDoubt || s.activity == .unknown
         }
-        guard let end = latest?.endDate else { return nil }
+        guard let end = latest?.end else { return nil }
         return end > week ? now : previous
     }
 
@@ -358,7 +352,10 @@ struct AccueilView: View {
 
     /// Une session ne peut pas commencer avant la fin de la précédente, ni il y a plus de 12 h.
     private func earliestStart(now: Date) -> Date {
-        let lastEnd: Date = sessions.compactMap { $0.endDate }.max() ?? Date.distantPast
+        // Au-delà de deux jours, la limite des 12 h suffit.
+        let since: Date = now.addingTimeInterval(-2 * 86_400)
+        let recent: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate > since }))) ?? []
+        let lastEnd: Date = recent.compactMap { $0.endDate }.max() ?? Date.distantPast
         return max(lastEnd, now.addingTimeInterval(-12 * 3600))
     }
 

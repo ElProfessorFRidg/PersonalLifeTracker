@@ -114,8 +114,6 @@ struct PlanningRowView: View {
 
     let row: PlanningRow
     let data: PlanningHorizonData
-    let shifts: [PlannedShift]
-    let sessions: [WorkSession]
     /// Même jour que la ligne du dessus : la date reste lue par VoiceOver, sans s'écrire deux fois.
     var isFollowing: Bool = false
     let open: () -> Void
@@ -141,8 +139,8 @@ struct PlanningRowView: View {
     /// Une session s'ouvre dans son détail, le reste en feuille.
     @ViewBuilder
     private var opening: some View {
-        if case .line(let line) = row, let session = sessions.first(where: { $0.uid == line.sessionID }) {
-            NavigationLink { SessionDetailView(session: session) } label: { label }
+        if case .line(let line) = row, let id = line.sessionID {
+            NavigationLink { SessionByID(id: id) } label: { label }
                 .buttonStyle(.pltRow)
         } else {
             Button(action: open) { label }

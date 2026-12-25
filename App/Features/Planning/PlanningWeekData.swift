@@ -281,15 +281,14 @@ enum PlanningActions {
 
     /// Tout ce qui attend une réponse dans la semaine devient fait : créneaux aux heures vues ou prévues, sessions détectées confirmées.
     /// Un seul « Annuler ».
-    static func tickAll(_ lines: [PlanningWeekLine], shifts: [PlannedShift], sessions: [WorkSession], base: CalculationBase,
-                        context: ModelContext, undo: UndoCenter?) {
+    static func tickAll(_ lines: [PlanningWeekLine], base: CalculationBase, context: ModelContext, undo: UndoCenter?) {
         struct Before {
             let id: UUID
             let start: Date?
             let end: Date?
         }
-        let waiting: [WorkSession] = sessions.filter { (s: WorkSession) -> Bool in
-            lines.contains(where: { $0.state == .toConfirm && $0.sessionID == s.uid })
+        let waiting: [WorkSession] = lines.filter { $0.state == .toConfirm }.compactMap { (line: PlanningWeekLine) -> WorkSession? in
+            line.sessionID.flatMap { SessionControls.find($0, in: context) }
         }
         let before: [Before] = waiting.map { (s: WorkSession) -> Before in Before(id: s.uid, start: s.chosenStart, end: s.chosenEnd) }
         if let batch = SessionConfirmRules.batches(waiting.map { (s: WorkSession) -> PendingSession in s.pending }, base: base).first {
@@ -300,7 +299,7 @@ enum PlanningActions {
         }
         var created: [UUID] = []
         for line in lines where line.state == .missed {
-            guard let shift = shifts.first(where: { $0.uid == line.shiftID }), let hours = line.doneHours,
+            guard let shift = line.shiftID.flatMap({ self.shift($0, context: context) }), let hours = line.doneHours,
                   let id = insertSession(shift, interval: hours, context: context) else { continue }
             created.append(id)
         }

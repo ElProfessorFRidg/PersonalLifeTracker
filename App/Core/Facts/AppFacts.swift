@@ -17,6 +17,8 @@ struct SessionFact: Identifiable, Equatable {
     var placeName: String? = nil
     /// Pauses non payées, retirées des minutes comptées.
     var unpaid: [BreakInterval] = []
+    /// Début ou fin entre deux quarts d'heure, pas encore tranché.
+    var hasDoubt: Bool = false
 
     var isRunning: Bool { return end == nil }
 

@@ -10,6 +10,16 @@ private enum EditedBound: Int, Identifiable {
     var kind: SessionBoundKind { return self == .start ? .start : .end }
 }
 
+/// Le détail d'une session connue par son identifiant : cherchée à l'ouverture, pas à chaque ligne d'une liste.
+struct SessionByID: View {
+    @Environment(\.modelContext) private var context
+    let id: UUID
+
+    var body: some View {
+        if let session = SessionControls.find(id, in: context) { SessionDetailView(session: session) }
+    }
+}
+
 /// Écran `session` : la durée comptée en grand, puis de quoi la corriger. Poussé dans une NavigationStack existante.
 /// Aucun arrondi n'est jamais écrit dans startDate ou endDate : le choix va dans chosenStart et chosenEnd.
 struct SessionDetailView: View {
