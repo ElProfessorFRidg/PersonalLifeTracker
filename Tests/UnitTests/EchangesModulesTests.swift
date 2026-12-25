@@ -72,6 +72,15 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertEqual(EchAvailabilityRules.status(day: at(18, 0), band: morning, busy: [], soft: [], work: [late], calendar: cal), .free)
     }
 
+    /// Tout le jour : pris, puis libre, puis le calcul.
+    func testSweepingARowGoesRound() {
+        let computed: [EchAvailability] = [.free, .rather, .busy]
+        XCTAssertEqual(EchAvailabilityRules.sweep(computed, computed: computed), .busy)
+        XCTAssertEqual(EchAvailabilityRules.sweep([.busy, .busy, .busy], computed: computed), .free)
+        XCTAssertNil(EchAvailabilityRules.sweep([.free, .free, .free], computed: computed))
+        XCTAssertEqual(EchAvailabilityRules.sweep([.free, .free], computed: [.free, .free]), .busy)
+    }
+
     func testOfferTomorrow() {
         let offer = EchOfferParser.read("Tu peux venir demain 14h-19h ?", now: at(16, 8), calendar: cal)
         XCTAssertEqual(offer, EchOffer(day: at(17, 0), startMinutes: 840, endMinutes: 1140))

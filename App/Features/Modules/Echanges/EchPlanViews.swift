@@ -215,6 +215,7 @@ struct EchAvailabilityView: View {
     /// Réponses changées à la main, gardées d'une ouverture à l'autre.
     @State private var overrides: [String: EchAvailability] = [:]
     @State private var calendarRead: Int = 0
+    @State private var sweeps: Int = 0
     private static let overridesKey: String = "plt.availability_planner.overrides"
 
     var body: some View {
@@ -257,13 +258,14 @@ struct EchAvailabilityView: View {
     private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let days: [Date] = EchAvailabilityReader.days(offset: offset, now: Date(), calendar: calendar)
-        let statuses: [[EchAvailability]] = grid(facts, days: days)
+        let computed: [[EchAvailability]] = EchAvailabilityReader.statuses(facts: facts, offset: offset, active: modules.enabledIDs, now: Date(), calendar: calendar)
+        let statuses: [[EchAvailability]] = grid(computed, days: days)
         let free: Int = statuses.flatMap { $0 }.filter { $0 == .free }.count
         return PLTHeroScreen(title: "Mes disponibilités") {
             HorWeekPicker(offset: $offset)
             PLTHeroFigure("\(free)", suffix: free > 1 ? "moments libres" : "moment libre")
         } content: {
-            table(days, statuses: statuses)
+            table(days, statuses: statuses, computed: computed)
                 .id(calendarRead)
             if isChanged(days) {
                 Button("Revenir au calcul") { reset(days) }
@@ -278,9 +280,8 @@ struct EchAvailabilityView: View {
     }
 
     /// Le calcul, puis les réponses changées à la main.
-    private func grid(_ facts: AppFacts, days: [Date]) -> [[EchAvailability]] {
+    private func grid(_ computed: [[EchAvailability]], days: [Date]) -> [[EchAvailability]] {
         let calendar: Calendar = Calendar.current
-        let computed: [[EchAvailability]] = EchAvailabilityReader.statuses(facts: facts, offset: offset, active: modules.enabledIDs, now: Date(), calendar: calendar)
         return zip(days, computed).map { (day: Date, row: [EchAvailability]) -> [EchAvailability] in
             return row.indices.map { (band: Int) -> EchAvailability in
                 overrides[EchAvailabilityRules.key(day: day, band: band, calendar: calendar)] ?? row[band]
@@ -288,42 +289,71 @@ struct EchAvailabilityView: View {
         }
     }
 
-    private func table(_ days: [Date], statuses: [[EchAvailability]]) -> some View {
+    /// Toute une ligne ou toute une colonne, en vague : les cases changent l'une après l'autre.
+    private func sweep(_ cells: [(day: Date, band: Int)], shown: [EchAvailability], computed: [EchAvailability]) {
+        let target: EchAvailability? = EchAvailabilityRules.sweep(shown, computed: computed)
+        for (index, cell) in cells.enumerated() {
+            let key: String = EchAvailabilityRules.key(day: cell.day, band: cell.band, calendar: Calendar.current)
+            withAnimation(.snappy(duration: 0.25).delay(Double(index) * 0.03)) { overrides[key] = target }
+        }
+        sweeps += 1
+        storeOverrides()
+    }
+
+    private func table(_ days: [Date], statuses: [[EchAvailability]], computed: [[EchAvailability]]) -> some View {
         VStack(spacing: Theme.Spacing.s) {
             HStack(spacing: Theme.Spacing.s) {
                 if !typeSize.isAccessibilitySize { Color.clear.frame(width: 44, height: 1) }
                 ForEach(EchAvailabilityRules.bands.indices, id: \.self) { band in
-                    Text(DonneesText.capitalized(EchAvailabilityRules.bands[band].name))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(palette.textSecondary)
-                        .frame(maxWidth: .infinity)
+                    Button {
+                        sweep(days.map { ($0, band) }, shown: statuses.map { $0[band] }, computed: computed.map { $0[band] })
+                    } label: {
+                        Text(DonneesText.capitalized(EchAvailabilityRules.bands[band].name))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(palette.textSecondary)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.pltTap)
+                    .accessibilityLabel("Toute la semaine, \(EchAvailabilityRules.bands[band].name)")
+                    .accessibilityHint("Change les sept réponses")
                 }
             }
-            .accessibilityHidden(true)
             ForEach(statuses.indices, id: \.self) { i in
-                dayRow(days[i], row: statuses[i])
+                dayRow(days[i], row: statuses[i], computed: computed[i])
             }
         }
-        .padding(12)
+        .sensoryFeedback(.impact(weight: .medium), trigger: sweeps)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 12)
         .modifier(PLTGroupBackground(color: palette.surface))
     }
 
-    private func dayRow(_ day: Date, row: [EchAvailability]) -> some View {
+    private func dayRow(_ day: Date, row: [EchAvailability], computed: [EchAvailability]) -> some View {
         // En très grand texte, la date passe au-dessus : dans sa colonne, elle se couperait en deux.
         let layout: AnyLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
             : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
         let date: AnyLayout = typeSize.isAccessibilitySize ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs))
             : AnyLayout(VStackLayout(spacing: 0))
         return layout {
-            date {
-                Text(String(DonneesText.dayTitle(day, calendar: Calendar.current).prefix(3)).uppercased())
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(palette.textSecondary)
-                Text("\(Calendar.current.component(.day, from: day))")
-                    .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+            Button {
+                sweep(row.indices.map { (day, $0) }, shown: row, computed: computed)
+            } label: {
+                date {
+                    Text(String(DonneesText.dayTitle(day, calendar: Calendar.current).prefix(3)).uppercased())
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(palette.textSecondary)
+                    Text("\(Calendar.current.component(.day, from: day))")
+                        .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                }
+                .frame(width: typeSize.isAccessibilitySize ? nil : 44)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .frame(width: typeSize.isAccessibilitySize ? nil : 44)
-            .accessibilityHidden(true)
+            .buttonStyle(.pltTap)
+            .accessibilityLabel("\(DonneesText.dayTitle(day, calendar: Calendar.current)), toute la journée")
+            .accessibilityHint("Change les trois réponses")
             HStack(spacing: Theme.Spacing.s) {
                 ForEach(row.indices, id: \.self) { band in
                     cell(day, band: band, status: row[band])
@@ -334,11 +364,11 @@ struct EchAvailabilityView: View {
 
     private func cell(_ day: Date, band: Int, status: EchAvailability) -> some View {
         Button {
-            overrides[EchAvailabilityRules.key(day: day, band: band, calendar: Calendar.current)] = status.next
+            withAnimation(.snappy(duration: 0.25)) { overrides[EchAvailabilityRules.key(day: day, band: band, calendar: Calendar.current)] = status.next }
             storeOverrides()
         } label: {
             VStack(spacing: Theme.Spacing.xxs) {
-                Image(systemName: symbol(status)).font(.subheadline.weight(.bold))
+                Image(systemName: symbol(status)).font(.subheadline.weight(.bold)).contentTransition(.symbolEffect(.replace))
                 Text(status.title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(ink(status))

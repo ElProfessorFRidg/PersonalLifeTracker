@@ -151,6 +151,12 @@ enum EchAvailabilityRules {
         return .free
     }
 
+    /// Une ligne ou une colonne d'un coup : tout pris d'abord, puis tout libre, puis retour au calcul (nil).
+    static func sweep(_ shown: [EchAvailability], computed: [EchAvailability]) -> EchAvailability? {
+        if shown.contains(where: { $0 != .busy }) { return shown.allSatisfy({ $0 == .free }) && shown != computed ? nil : .busy }
+        return .free
+    }
+
     static func message(days: [Date], statuses: [[EchAvailability]], calendar: Calendar) -> String {
         var lines: [String] = ["Bonjour, voici mes disponibilités :"]
         for (day, row) in zip(days, statuses) {

@@ -107,6 +107,7 @@
 - Pendant un service, Planning et Paie comptent aussi les heures qui restent jusqu'à ta fin prévue, comme Stats et Mon contrat.
 - Plannings proposés : « Comme d'habitude » arrive en premier, tes jours à tes heures. Les autres partent aussi de ton horaire le plus fréquent.
 - Simulateur : il s'ouvre sur ton prochain jour libre et ne propose plus des heures déjà prises.
+- Mes disponibilités : touche un jour, ou « Soir », et toute la ligne ou la colonne change d'un coup.
 
 ### 24 décembre
 - Session passée : elle s'ouvre sur ton planning du jour ou tes horaires habituels à ce lieu, les autres se posent d'un toucher. Rien aujourd'hui ? Elle remonte à ton dernier jour habituel resté sans session.
