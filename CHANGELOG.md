@@ -34,6 +34,7 @@
 - On se voit quand ? Montre ton code, un pote le scanne avec son appareil photo, et vos deux semaines se comparent. Seules les heures prises sont dans le code, rien ne passe par internet.
 - Recherche : tape « maths ex 12 pour jeudi » ou « concert le 12 mars », un toucher et c'est noté.
 - « Pourboires » : touche les pièces et les billets, ils tombent dans un verre. L'app les range avec le bon service, dit combien ça fait de plus par heure, et quel jour rapporte le plus. « pourboire 14 » dans la recherche marche aussi.
+- Ta semaine en fond d'écran : chaque journée de taf est une montagne, plus haute quand elle est longue, avec de la neige sur les grosses. Le soleil se lève derrière ton jour le plus libre. Quatre ciels. Dans Planning, Partager, « En fond d'écran ». Et dans l'app Raccourcis, « Fond d'écran de ma semaine » donne l'image toute seule : à brancher sur une automatisation du dimanche.
 - « Je pars » : ta dernière paie quand un job se termine, avec la prime de fin et les congés pas pris (règles de service-public, à vérifier), le préavis, le message prêt à envoyer. Chaque papier récupéré tombe dans le carton, et quand tout y est il se ferme.
 - Siri : « Note un devoir dans Life Tracker », puis dis-le comme il vient.
 - Siri : « Ajoute un créneau dans Life Tracker », puis « samedi de 14 h à 18 h ». Il relit avant d'ajouter.

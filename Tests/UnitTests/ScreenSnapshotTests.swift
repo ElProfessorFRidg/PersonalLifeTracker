@@ -667,6 +667,35 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(boxes)
     }
 
+    func test67FondsDEcran() {
+        let calendar: Calendar = Calendar.current
+        let monday: Date = PlanningRules.weekStart(for: calendar.date(from: DateComponents(year: 2026, month: 12, day: 28)) ?? Date(), calendar: calendar)
+        func shift(_ day: Int, _ from: Double, _ hours: Double, _ activity: ActivityType) -> ShiftFact {
+            let start: Date = (calendar.date(byAdding: .day, value: day, to: monday) ?? monday).addingTimeInterval(from * 3600)
+            return ShiftFact(start: start, end: start.addingTimeInterval(hours * 3600), activity: activity)
+        }
+        let shifts: [ShiftFact] = [shift(0, 18, 3, .work), shift(1, 8, 8, .education), shift(3, 8, 5, .education), shift(3, 18, 3.5, .work), shift(4, 8, 4, .education),
+                                   shift(5, 9, 4, .work), shift(5, 14, 4, .work)]
+        let relief: WeekRelief = WeekRelief(poster: WeekPoster(shifts: shifts, weekStart: monday, calendar: calendar))
+        let all: [ShotResult] = shoot("67-fonds-d-ecran", height: 900, themes: [ShotTheme.dark], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView {
+                LazyVGrid(columns: [GridItem(.fixed(190)), GridItem(.fixed(190))], spacing: 8) {
+                    ForEach(WallpaperScene.allCases) { (scene: WallpaperScene) in
+                        WeekWallpaper(relief: relief, scene: scene)
+                            .scaleEffect(0.48, anchor: .topLeading)
+                            .frame(width: 187, height: 405, alignment: .topLeading)
+                    }
+                }
+            })
+        }
+        XCTAssertEqual(all.count, 1)
+        assertRendered(all)
+        let page: [ShotResult] = shoot("67b-fond-choix", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(WeekWallpaperView(relief: relief)) }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+        XCTAssertEqual(WeekWallpaperView.render(relief, scene: .dusk)?.size, WeekWallpaper.size)
+    }
+
     func test64OnSeVoitQuand() {
         let now: Date = Date()
         let calendar: Calendar = PlanningSupport.calendar

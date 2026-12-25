@@ -51,6 +51,8 @@ struct PlanningShareSheet: View {
                     }
                     .buttonStyle(.pltPrimary)
                 }
+                NavigationLink { WeekWallpaperView(relief: WeekRelief(poster: poster)) } label: { Label("En fond d'écran", systemImage: "mountain.2.fill") }
+                    .buttonStyle(.pltSecondary)
                 if let file {
                     ShareLink(item: file) {
                         Label("Ajouter à un agenda", systemImage: "calendar.badge.plus")

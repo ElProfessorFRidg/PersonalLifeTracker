@@ -1,6 +1,7 @@
 import Foundation
 import AppIntents
 import SwiftData
+import UniformTypeIdentifiers
 
 /// Conteneur SwiftData partagé entre l'app et les raccourcis : un seul par processus, ouvert à la demande.
 /// Un raccourci lancé à froid n'a aucune vue : il passe par ici, comme l'app (AppModelContainer.make()).
@@ -375,6 +376,36 @@ struct AddShiftIntent: AppIntent {
             let text: String = IntentActions.addShifts(read.slots)
             return .result(dialog: "\(text)")
         }
+    }
+}
+
+enum WallpaperSceneIntent: String, AppEnum {
+    case auto, dawn, day, dusk, night
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Ciel"
+    static var caseDisplayRepresentations: [WallpaperSceneIntent: DisplayRepresentation] = [
+        .auto: "Selon l'heure", .dawn: "Aube", .day: "Jour", .dusk: "Soir", .night: "Nuit"
+    ]
+}
+
+/// L'image de la semaine, à donner à « Définir le fond d'écran » dans une automatisation. Dès le dimanche, c'est la semaine qui vient.
+struct WeekWallpaperIntent: AppIntent {
+    static var title: LocalizedStringResource = "Fond d'écran de ma semaine"
+    static var description: IntentDescription = IntentDescription("Ta semaine dessinée en paysage. À donner à « Définir le fond d'écran ».")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Ciel", default: .auto)
+    var sky: WallpaperSceneIntent
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
+        let now: Date = Date()
+        let calendar: Calendar = PlanningSupport.calendar
+        let facts: AppFacts = try FactsBuilder.load(context: try IntentStore.sharedContainer().mainContext, base: AppSettings().calculationBase)
+        let relief: WeekRelief = WeekRelief(poster: WeekPoster.current(facts: facts, now: now, calendar: calendar))
+        let scene: WallpaperScene = WallpaperScene(rawValue: sky.rawValue) ?? WeekRelief.scene(hour: calendar.component(.hour, from: now))
+        let data: Data = WeekWallpaperView.render(relief, scene: scene)?.pngData() ?? Data()
+        return .result(value: IntentFile(data: data, filename: "Ma semaine.png", type: .png))
     }
 }
 

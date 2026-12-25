@@ -162,6 +162,7 @@ private struct NewsDemo: View {
         case .meet: meet(&inside, phone: phone, time: time)
         case .glass: glass(&inside, phone: phone, time: time)
         case .box: box(&inside, phone: phone, time: time)
+        case .peaks: peaks(&inside, phone: phone, time: time)
         case .homework: homework(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
@@ -528,6 +529,27 @@ private struct NewsDemo: View {
             path.addLine(to: CGPoint(x: middle + 17, y: bottom - 34))
         }
         context.stroke(glass, with: .color(palette.textPrimary.opacity(0.7)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+    }
+
+    /// Les montagnes poussent, le soleil se lève derrière.
+    private func peaks(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let gone: CGFloat = 1 - ease(time, 0.93, 0.98)
+        let sun: CGFloat = ease(time, 0.35, 0.65) * gone
+        let base: CGFloat = phone.maxY - 14
+        context.fill(Path(ellipseIn: CGRect(x: phone.maxX - 20, y: base - 6 - 26 * sun, width: 13, height: 13)), with: .color(palette.warning.opacity(Double(sun))))
+        let tall: [(x: CGFloat, height: CGFloat, tone: Color)] = [(0.52, 30, palette.study), (0.24, 22, palette.work), (0.74, 15, palette.work)]
+        for (index, one) in tall.enumerated() {
+            let height: CGFloat = one.height * ease(time, 0.08 + Double(index) * 0.1, 0.3 + Double(index) * 0.1) * gone
+            let middle: CGFloat = phone.minX + phone.width * one.x
+            let peak: Path = Path { (path: inout Path) in
+                path.move(to: CGPoint(x: middle - 14, y: base))
+                path.addLine(to: CGPoint(x: middle, y: base - height))
+                path.addLine(to: CGPoint(x: middle + 14, y: base))
+                path.closeSubpath()
+            }
+            context.fill(peak, with: .color(one.tone))
+        }
+        bar(&context, CGRect(x: phone.minX, y: base, width: phone.width, height: 14), palette.textSecondary.opacity(0.5), radius: 0)
     }
 
     /// Les papiers tombent dans le carton, il se ferme.
