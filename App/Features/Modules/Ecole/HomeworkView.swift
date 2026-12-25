@@ -57,7 +57,8 @@ private struct HomeworkBody: View {
         }
         .onAppear {
             classes = ClassDayReader.classes(facts: facts, from: now, days: Homeworks.horizonDays, calendar: calendar)
-            data = Homeworks.trimmed(data, now: now)
+            // Un devoir a pu être coché depuis la concentration.
+            data = Homeworks.trimmed(HomeworkData.load(), now: now)
         }
         .onChange(of: data) { (_: HomeworkData, value: HomeworkData) in
             value.save()
@@ -79,19 +80,26 @@ private struct HomeworkBody: View {
     private func moment(_ item: Homework, now: Date) -> some View {
         if let booked = facts.shifts.first(where: { $0.activity == .personal && $0.note == item.title && $0.end > now }) {
             PLTListGroup {
+                focus(item)
                 PLTRow(symbol: "checkmark.circle.fill", title: Homeworks.momentText(DateInterval(start: booked.start, end: booked.end), now: now, calendar: calendar),
                        value: "Réservé", showsSeparator: false)
             }
         } else if let free = Homeworks.moments([item], shifts: facts.shifts, classes: classes, now: now, calendar: calendar)[item.id] {
             PLTListGroup {
+                focus(item)
                 Button { reserve(item, free) } label: {
                     PLTRow(symbol: "clock", title: Homeworks.momentText(free, now: now, calendar: calendar), value: "Réserver", showsSeparator: false)
                 }
                 .buttonStyle(.pltRow)
             }
         } else if Homeworks.daysLeft(item, now: now, calendar: calendar) > 0 {
+            PLTListGroup { focus(item) }
             PLTBanner(kind: .warning, title: "Aucun trou de \(Formatting.duration(minutes: item.minutes)) d'ici là")
         }
+    }
+
+    private func focus(_ item: Homework) -> some View {
+        ToolRow("focus", title: "S'y mettre maintenant", value: Formatting.duration(minutes: item.minutes)) { FocusTimerView(homework: item) }
     }
 
     private func reserve(_ item: Homework, _ free: DateInterval) {

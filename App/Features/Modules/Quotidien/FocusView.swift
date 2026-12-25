@@ -5,6 +5,10 @@ import SwiftUI
 struct FocusTimerView: View {
     @Environment(\.openURL) private var openURL
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    /// Ouvert depuis un devoir : sa durée, son nom, et « C'est fait » au bout.
+    var homework: Homework? = nil
+    /// Le devoir de la séance lancée, gardé quand l'app se ferme.
+    @AppStorage("plt.focus.homework") private var workedID: String = ""
     @AppStorage("plt.focus.endAt") private var endAt: Double = 0
     @AppStorage("plt.focus.minutes") private var minutes: Int = 25
     @AppStorage("plt.focus.species") private var species: Int = 0
@@ -19,6 +23,7 @@ struct FocusTimerView: View {
 
     private var kind: FocusSpecies { return FocusSpecies(rawValue: species) ?? .sunflower }
     /// La plante qui vient de finir reste en grand jusqu'à la suivante.
+    private var worked: Homework? { return workedID.isEmpty ? homework : Homeworks.open(HomeworkData.load()).first(where: { $0.id == workedID }) }
     private var justGrown: FocusPlant? { return endAt > 0 ? plants.first(where: { $0.id == Int(endAt) }) : nil }
 
     var body: some View {
@@ -51,6 +56,9 @@ struct FocusTimerView: View {
         }
         .sensoryFeedback(.success, trigger: wins)
         .task(id: endAt) { await follow() }
+        .onAppear {
+            if let item = homework, endAt <= Date().timeIntervalSince1970 { minutes = item.minutes }
+        }
     }
 
     // MARK: En haut
@@ -62,7 +70,7 @@ struct FocusTimerView: View {
                 .frame(height: 260)
             PLTHeroFigure(Formatting.timer(seconds: left))
                 .accessibilityLabel("Temps restant, \(Formatting.duration(minutes: (left + 59) / 60))")
-            PLTHeroCaption("Fin à \(Formatting.clock(Date(timeIntervalSince1970: endAt), calendar: Calendar.current))")
+            PLTHeroCaption("\(worked.map { $0.title + ", fin" } ?? "Fin") à \(Formatting.clock(Date(timeIntervalSince1970: endAt), calendar: Calendar.current))")
         }
         .frame(maxWidth: .infinity)
     }
@@ -94,10 +102,15 @@ struct FocusTimerView: View {
             .accessibilityHint("Change de plante")
         } else {
             PLTHeroCaption("C'est fini, fais une pause").frame(maxWidth: .infinity)
+            if let item = worked, !workedID.isEmpty {
+                Button("Devoir fait : \(item.title)") { finish(item) }
+                    .buttonStyle(.pltSecondary)
+                    .transition(.opacity)
+            }
         }
         PLTHeroFigure("\(minutes)", suffix: "min")
         Picker("Durée", selection: $minutes) {
-            ForEach(FocusTimerView.choices, id: \.self) { (m: Int) in
+            ForEach(FocusTimerView.choices.contains(minutes) ? FocusTimerView.choices : (FocusTimerView.choices + [minutes]).sorted(), id: \.self) { (m: Int) in
                 Text("\(m)").tag(m)
             }
         }
@@ -182,6 +195,8 @@ struct FocusTimerView: View {
 
     private func start() {
         let end: Date = Date().addingTimeInterval(Double(minutes) * 60)
+        // Relancer dans l'heure continue le même devoir.
+        workedID = homework?.id ?? (Date().timeIntervalSince1970 - endAt < 3600 ? workedID : "")
         endAt = end.timeIntervalSince1970.rounded()
         FocusActivity.start(end: end, minutes: minutes, species: species)
         Task { @MainActor in
@@ -189,6 +204,12 @@ struct FocusTimerView: View {
             if await NotificationGate.status() == .notDetermined { _ = await NotificationGate.repair() }
             schedule()
         }
+    }
+
+    private func finish(_ item: Homework) {
+        withAnimation(.snappy) { workedID = "" }
+        Homeworks.mark(item.id, done: Date())
+        undoCenter?.register(message: "Devoir fait") { Homeworks.mark(item.id, done: nil) }
     }
 
     private func schedule() {

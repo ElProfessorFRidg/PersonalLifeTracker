@@ -201,6 +201,14 @@ enum Homeworks {
 
     // MARK: Ailleurs dans l'app
 
+    /// Depuis un autre écran : coché, ou remis à faire.
+    static func mark(_ id: String, done: Date?) {
+        var data: HomeworkData = HomeworkData.load()
+        guard let index = data.items.firstIndex(where: { $0.id == id }) else { return }
+        data.items[index].doneAt = done
+        data.save()
+    }
+
     static func count(_ count: Int) -> String { return count == 1 ? "1 devoir" : "\(count) devoirs" }
 
     /// Ce soir pour demain, ou ce matin pour aujourd'hui.
