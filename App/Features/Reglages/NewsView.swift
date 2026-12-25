@@ -136,6 +136,10 @@ private struct NewsDemo: View {
         case .path: path(&inside, phone: phone, time: time)
         case .tag: tag(&inside, phone: phone, time: time)
         case .grade: grade(&inside, phone: phone, time: time)
+        case .plane: plane(&inside, phone: phone, time: time)
+        case .bag: bag(&inside, phone: phone, time: time)
+        case .night: night(&inside, phone: phone, time: time)
+        case .breath: breath(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -363,6 +367,94 @@ private struct NewsDemo: View {
             bar(&context, CGRect(x: phone.minX + 6, y: y + 2, width: 13, height: 4), palette.fill)
             bar(&context, CGRect(x: phone.maxX - 17, y: y, width: 11, height: 8), palette.fill)
             bar(&context, CGRect(x: phone.maxX - 17, y: y, width: 11 * filled, height: 8), palette.study)
+        }
+    }
+
+    /// L'avion part, sa ligne se coche.
+    private func plane(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let flown: CGFloat = ease(time, 0.15, 0.6)
+        let start: CGPoint = CGPoint(x: phone.minX + 7, y: phone.minY + 40)
+        let end: CGPoint = CGPoint(x: phone.maxX - 9, y: phone.minY + 16)
+        func spot(_ t: CGFloat) -> CGPoint {
+            let lift: CGFloat = 4 * t * (1 - t) * 10
+            return CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t - lift)
+        }
+        let trail: Path = Path { (path: inout Path) in
+            path.move(to: start)
+            for step in 1...12 { path.addLine(to: spot(flown * CGFloat(step) / 12)) }
+        }
+        context.stroke(trail, with: .color(palette.work), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 3]))
+        let here: CGPoint = spot(flown)
+        let next: CGPoint = spot(min(1, flown + 0.04))
+        var paper: GraphicsContext = context
+        paper.translateBy(x: here.x, y: here.y)
+        paper.rotate(by: .radians(flown >= 1 ? -0.1 : Double(atan2(next.y - here.y, next.x - here.x))))
+        let wings: Path = Path { (path: inout Path) in
+            path.addLines([CGPoint(x: 7, y: 0), CGPoint(x: -6, y: -5), CGPoint(x: -3, y: 0), CGPoint(x: -6, y: 5)])
+            path.closeSubpath()
+        }
+        paper.fill(wings, with: .color(palette.textPrimary))
+        for index in 0..<2 {
+            let y: CGFloat = phone.minY + 50 + CGFloat(index) * 11
+            bar(&context, CGRect(x: phone.minX + 6, y: y, width: 18, height: 5), palette.fill)
+            bar(&context, CGRect(x: phone.maxX - 14, y: y - 1, width: 8, height: 7), index == 0 && time > 0.62 ? palette.work : palette.fill)
+        }
+    }
+
+    /// Les affaires tombent dans le sac, le rabat se ferme.
+    private func bag(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let body: CGRect = CGRect(x: phone.midX - 13, y: phone.midY - 4, width: 26, height: 28)
+        let colors: [Color] = [palette.warning, palette.study, palette.errand]
+        for index in 0..<3 {
+            let from: Double = 0.08 + Double(index) * 0.18
+            let fall: CGFloat = ease(time, from, from + 0.2)
+            if fall <= 0 { continue }
+            let x: CGFloat = phone.midX - 12 + CGFloat(index) * 8
+            let rest: CGFloat = body.minY + 8
+            bar(&context, CGRect(x: x, y: phone.minY - 10 + (rest - phone.minY + 10) * fall, width: 7, height: 11), colors[index])
+        }
+        bar(&context, CGRect(x: body.minX, y: body.minY + 12, width: body.width, height: body.height - 12), palette.work, radius: 6)
+        bar(&context, CGRect(x: body.minX + 6, y: body.minY + 18, width: body.width - 12, height: 6), palette.workSoft)
+        let closed: CGFloat = ease(time, 0.7, 0.82)
+        if closed > 0 { bar(&context, CGRect(x: body.minX, y: body.minY + 12 - 10 * closed, width: body.width, height: 12 * closed), palette.work, radius: 5) }
+    }
+
+    /// La lune traverse, le soleil se lève.
+    private func night(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let middle: CGPoint = CGPoint(x: phone.midX, y: phone.midY + 12)
+        let radius: CGFloat = 16
+        func spot(_ t: CGFloat) -> CGPoint {
+            let angle: CGFloat = .pi * (1 + t)
+            return CGPoint(x: middle.x + radius * cos(angle), y: middle.y + radius * sin(angle))
+        }
+        let walked: CGFloat = ease(time, 0.1, 0.7)
+        for (part, color) in [(CGFloat(1), palette.fill), (walked, palette.study)] {
+            let arc: Path = Path { (path: inout Path) in
+                path.move(to: spot(0))
+                for step in 1...16 { path.addLine(to: spot(part * CGFloat(step) / 16)) }
+            }
+            context.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        for (x, y) in [(CGFloat(-12), CGFloat(-28)), (4, -33), (13, -24)] {
+            var star: GraphicsContext = context
+            star.opacity = Double(1 - ease(time, 0.6, 0.78))
+            star.fill(Path(ellipseIn: CGRect(x: middle.x + x, y: middle.y + y, width: 2.5, height: 2.5)), with: .color(palette.textSecondary))
+        }
+        let here: CGPoint = spot(walked)
+        let isDay: Bool = time > 0.72
+        let size: CGFloat = isDay ? 12 : 9
+        context.fill(Path(ellipseIn: CGRect(x: here.x - size / 2, y: here.y - size / 2, width: size, height: size)), with: .color(isDay ? palette.warning : palette.textPrimary))
+    }
+
+    /// La fleur s'ouvre et se referme.
+    private func breath(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let fill: CGFloat = CGFloat(0.5 - 0.5 * cos(time * 2 * .pi))
+        for index in 0..<8 {
+            let angle: CGFloat = CGFloat(index) * .pi / 4 + fill * 0.7
+            let far: CGFloat = 8 * fill
+            let size: CGFloat = 12 + 5 * fill
+            let middle: CGPoint = CGPoint(x: phone.midX + far * cos(angle), y: phone.midY + far * sin(angle))
+            context.fill(Path(ellipseIn: CGRect(x: middle.x - size / 2, y: middle.y - size / 2, width: size, height: size)), with: .color(palette.study.opacity(0.28)))
         }
     }
 

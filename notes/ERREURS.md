@@ -93,3 +93,8 @@ Le module `trophees` a fait échouer `ModuleCatalogTests` : il compte les foncti
 - Symptôme : sur Parcoursup, une bande vide sous le titre pendant plusieurs secondes.
 - Cause : `withAnimation(.repeatCount(3)) { … }` dans `.onAppear` anime aussi la mise en page qui se pose au même moment (zone sûre, fond).
 - Règle : à l'apparition, changer l'état sans `withAnimation` et poser `.animation(_:value:)` sur le seul dessin qui bouge.
+
+## Un contrôle local en erreur, envoyé quand même
+- Symptôme : build refusé en une minute par `check_tests_integrity.py` (test sans `XCTAssert`).
+- Cause : sortie lue avec `| tail -1`, l'erreur était la ligne d'avant et le code de sortie était perdu.
+- Règle : lire le code de sortie des contrôles, jamais seulement leur dernière ligne.

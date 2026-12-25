@@ -3,7 +3,7 @@ import Foundation
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
     /// Petit dessin animé d'un geste ou d'une nouveauté.
-    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path, tag, grade }
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path, tag, grade, plane, bag, night, breath }
 
     let id: String
     let title: String
@@ -30,11 +30,11 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "25 décembre", items: [
-            NewsItem(id: "jobhunt", title: "Mes candidatures : qui relancer, et quand", symbol: "paperplane.fill", moduleID: "job_hunt"),
+            NewsItem(id: "jobhunt", title: "Mes candidatures : qui relancer, et quand", demo: .plane, moduleID: "job_hunt"),
             NewsItem(id: "hire", title: "Entretien d'embauche : entraîne-toi en cartes", demo: .cards, moduleID: "interview_prep"),
-            NewsItem(id: "bag", title: "Avant de partir : remplis ton sac d'un toucher", symbol: "backpack.fill", moduleID: "departure_checklist"),
-            NewsItem(id: "bed", title: "À quelle heure te coucher pour dormir 8 h", symbol: "moon.zzz.fill", moduleID: "short_night"),
-            NewsItem(id: "breath", title: "Journée difficile ? Souffle une minute", symbol: "wind", moduleID: "rough_day"),
+            NewsItem(id: "bag", title: "Avant de partir : remplis ton sac d'un toucher", demo: .bag, moduleID: "departure_checklist"),
+            NewsItem(id: "bed", title: "À quelle heure te coucher pour dormir 8 h", demo: .night, moduleID: "short_night"),
+            NewsItem(id: "breath", title: "Journée difficile ? Souffle une minute", demo: .breath, moduleID: "rough_day"),
             NewsItem(id: "bac", title: "Ma note au bac : ce qu'il te faut sur le reste", demo: .grade, moduleID: "bac_grade"),
             NewsItem(id: "parcoursup", title: "Parcoursup : les dates limites te préviennent", symbol: "signpost.right.fill", moduleID: "parcoursup"),
             NewsItem(id: "price", title: "Un prix, en heures de taf", demo: .tag, moduleID: "price_tag"),
