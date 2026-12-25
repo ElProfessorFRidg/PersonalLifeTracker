@@ -543,6 +543,7 @@ final class ParcoursUITests: XCTestCase {
         picture(app, "gestes-frais")
         XCTAssertTrue(keep.isEnabled, "le montant écrit n'est pas dans le formulaire")
         swipeBack(app)
+        XCTAssertFalse(app.navigationBars["Frais"].exists, "glisser depuis une ligne du formulaire ne revient pas")
 
         search(app, "sombre")
         let theme: XCUIElement = app.buttons["Thème sombre"]
@@ -568,8 +569,8 @@ final class ParcoursUITests: XCTestCase {
     /// Revenir en glissant, depuis plusieurs endroits et à plusieurs vitesses. Le journal dit lesquels marchent.
     func testSwipeBackFromAnywhere() {
         var worked: [String: Bool] = [:]
-        for plain in [false, true] {
-            let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"] + (plain ? ["-plt.swipe.off", "YES"] : []))
+        for mode in ["fin", "bord", "ios"] {
+            let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"] + ["-plt.swipe.mode", mode])
             let bar: XCUIElement = app.tabBars.firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 30))
             bar.buttons["Outils"].tap()
@@ -583,6 +584,7 @@ final class ParcoursUITests: XCTestCase {
                 ("bord", { drag(CGVector(dx: 0.004, dy: 0.5), CGVector(dx: 0.85, dy: 0.5), .default) }),
                 ("milieu", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .default) }),
                 ("milieu-vite", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .fast) }),
+                ("lent", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .slow) }),
                 ("titre", { drag(CGVector(dx: 0.2, dy: 0.17), CGVector(dx: 0.95, dy: 0.18), .default) }),
                 ("bas", { drag(CGVector(dx: 0.3, dy: 0.8), CGVector(dx: 0.95, dy: 0.8), .fast) }),
                 ("balayage", { app.swipeRight(velocity: .fast) })
@@ -593,22 +595,28 @@ final class ParcoursUITests: XCTestCase {
                 let back: XCUIElement = app.navigationBars.buttons.firstMatch
                 XCTAssertTrue(back.waitForExistence(timeout: 10))
                 Thread.sleep(forTimeInterval: 1.2)
-                if name == "milieu" { picture(app, "retour-\(plain)-avant") }
+                if name == "milieu" { picture(app, "retour-\(mode)-avant") }
                 swipe()
                 Thread.sleep(forTimeInterval: 1.5)
                 let isHome: Bool = door.exists
-                worked["\(plain ? "ios" : "app") \(name)"] = isHome
-                note("GESTES|retour|\(plain ? "geste iOS seul" : "avec nos zones")|\(name)|\(isHome ? "revient" : "ne revient pas")")
+                worked["\(mode) \(name)"] = isHome
+                note("GESTES|retour|\(mode)|\(name)|\(isHome ? "revient" : "ne revient pas")")
                 if !isHome {
-                    picture(app, "retour-\(plain)-\(name)")
+                    picture(app, "retour-\(mode)-\(name)")
                     back.tap()
                     Thread.sleep(forTimeInterval: 1)
                 }
             }
+            // Descendre puis aller un peu de côté reste un défilement.
+            door.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            drag(CGVector(dx: 0.4, dy: 0.7), CGVector(dx: 0.55, dy: 0.3), .default)
+            Thread.sleep(forTimeInterval: 1)
+            note("GESTES|retour|\(mode)|défilement|\(door.exists ? "recule à tort" : "reste")")
             app.terminate()
         }
-        XCTAssertEqual(worked["app milieu"], true, "glisser au milieu ne revient pas")
-        XCTAssertEqual(worked["app bord"], true, "glisser depuis le bord ne revient pas")
+        XCTAssertEqual(worked["fin milieu"], true, "glisser au milieu ne revient pas")
+        XCTAssertEqual(worked["fin bord"], true, "glisser depuis le bord ne revient pas")
     }
 
     /// Aucune demande d'autorisation avant un toucher, au premier lancement comme à chaque étape.

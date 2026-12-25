@@ -25,6 +25,8 @@ struct PlanningCardHeader: View {
             Text(detail)
                 .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
                 .foregroundStyle(isAlert ? palette.warning : palette.textSecondary)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .layoutPriority(1)
         }
         .padding(.leading, 20)
         .padding(.trailing, detail.isEmpty ? 0 : Theme.Spacing.m)

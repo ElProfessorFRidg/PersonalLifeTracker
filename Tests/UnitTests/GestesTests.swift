@@ -19,6 +19,14 @@ final class GestesTests: XCTestCase {
         XCTAssertNil(SwipeRules.step(distance: -80, velocity: 600))
     }
 
+    func testGoingBackNeedsAThirdOfTheScreenOrAFlick() {
+        XCTAssertTrue(SwipeRules.goesBack(distance: 150, velocity: 40, width: 393))
+        XCTAssertFalse(SwipeRules.goesBack(distance: 90, velocity: 40, width: 393))
+        XCTAssertTrue(SwipeRules.goesBack(distance: 60, velocity: 700, width: 393))
+        // Revenu en arrière avant de lever le doigt.
+        XCTAssertFalse(SwipeRules.goesBack(distance: 250, velocity: -400, width: 393))
+    }
+
     func testARowNeverGoesRightAndResistsPastItsButtons() {
         XCTAssertEqual(SwipeRules.offset(base: 0, distance: 40, width: 168), 0)
         XCTAssertEqual(SwipeRules.offset(base: 0, distance: -100, width: 168), -100)
