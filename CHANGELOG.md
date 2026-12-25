@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### 25 décembre
-- « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer.
+- « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer. Malade ? Un toucher note aussi la journée dans ton planning.
 - « Mon CV » (l'ancien « Carnet d'expériences ») : une vraie feuille A4 déjà remplie avec tes contrats, leurs dates et ton bac. Touche un bloc pour le compléter, choisis ta couleur, envoie le PDF.
 - Lieux : « Tu y es depuis 14:28 » s'affiche même quand iOS n'a pas livré la visite. L'app suit elle-même tes arrivées avec les positions qu'elle reçoit déjà : « depuis environ », « depuis au moins » ou « arrivée après », selon ce qu'elle a vraiment vu.
 - « Courses » : tape « lait, 2 baguettes, pâtes », la liste se range par rayon. Coche, ça tombe dans le caddie. Quand tu entres au magasin, la notification d'arrivée te la donne, et à force d'acheter, l'app devine ce qui va manquer. « acheter du lait » marche aussi dans la recherche, et avec Siri.
