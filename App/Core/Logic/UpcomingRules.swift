@@ -22,6 +22,7 @@ enum UpcomingKind: Int, Equatable {
     case payday
     case contractEnd
     case clock
+    case bigDay
 }
 
 /// Une date à ne pas rater : « Noël, férié », « Demain ».
@@ -32,6 +33,8 @@ struct UpcomingEvent: Equatable, Identifiable {
     let title: String
     var detail: String? = nil
     let when: String
+    /// Dessin choisi avec la date, nil quand le genre suffit.
+    var symbol: String? = nil
 
     var id: String { return "\(kind.rawValue)-\(day.timeIntervalSince1970)-\(title)" }
 }
@@ -52,6 +55,7 @@ struct UpcomingInput {
     var exams: ExamPeriod? = nil
     var payday: Date? = nil
     var contractEnd: Date? = nil
+    var bigDays: [BigDay] = []
 }
 
 enum UpcomingRules {
@@ -61,6 +65,7 @@ enum UpcomingRules {
     static let paydayDays: Int = 7
     static let examDays: Int = 14
     static let contractDays: Int = 30
+    static let bigDayDays: Int = 14
 
     /// Le planning des jours qui viennent seulement : relire deux ans de créneaux pour chaque jour prend du temps.
     private static func near(_ input: UpcomingInput) -> UpcomingInput {
@@ -147,6 +152,10 @@ enum UpcomingRules {
         }
         if let day = i.contractEnd, (0...contractDays).contains(days(to: day, i)) {
             result.append(UpcomingEvent(kind: .contractEnd, day: i.calendar.startOfDay(for: day), title: "Fin de contrat", when: when(day, i)))
+        }
+        for big in i.bigDays where (0...bigDayDays).contains(days(to: big.date, i)) {
+            result.append(UpcomingEvent(kind: .bigDay, day: i.calendar.startOfDay(for: big.date), title: big.name, detail: "Le jour J", when: when(big.date, i),
+                                        symbol: BigDays.symbol(big)))
         }
         if let event = clockChange(i) { result.append(event) }
         return result

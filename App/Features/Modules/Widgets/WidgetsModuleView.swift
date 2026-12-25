@@ -187,6 +187,11 @@ struct WidgetsModuleView: View {
                 }
                 .frame(maxWidth: 364)
                 .frame(maxWidth: .infinity)
+                tile("big_day", tone: .neutral, empty: "Le jour J", face: bigDays(now: now, calendar: calendar).map {
+                    WidgetBigDayFace(days: $0, now: now, calendar: calendar, isWide: true)
+                })
+                .frame(maxWidth: 364)
+                .frame(maxWidth: .infinity)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }
@@ -199,6 +204,12 @@ struct WidgetsModuleView: View {
     private func exam(_ facts: AppFacts, now: Date, calendar: Calendar) -> WidgetSnapshot.Exam? {
         if !modules.isActive("exam_mode") { return nil }
         return WidgetSnapshotBuilder.exam(ExamModeStore().period(), facts: facts, school: EcoleSnapshotLoader.load(), now: now, calendar: calendar)
+    }
+
+    private func bigDays(now: Date, calendar: Calendar) -> [WidgetSnapshot.BigDay]? {
+        if !modules.isActive("big_day") { return nil }
+        let days: [WidgetSnapshot.BigDay] = WidgetSnapshotBuilder.bigDays(BigDaysData.load(), now: now, calendar: calendar)
+        return days.isEmpty ? nil : days
     }
 
     /// Un petit widget. Sans rien à montrer, son nom et un plus : un toucher ouvre la fonction qui le remplit.

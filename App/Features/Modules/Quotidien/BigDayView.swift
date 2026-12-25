@@ -54,6 +54,7 @@ private struct BigDayBody: View {
         }
         .onChange(of: data) { (_: BigDaysData, value: BigDaysData) in
             value.save()
+            LiveActivityService.shared?.sync()
             Task { await ModuleReminderSync.bigDay(facts: ctx.facts) }
         }
         .sheet(item: $edited) { (day: BigDay) in

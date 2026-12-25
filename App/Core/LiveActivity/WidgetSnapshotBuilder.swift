@@ -9,7 +9,8 @@ enum WidgetSnapshotBuilder {
     static let earlyArrival: TimeInterval = 90 * 60
 
     static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [], jar: WidgetSnapshot.Jar? = nil,
-                      exam: WidgetSnapshot.Exam? = nil, classes: [ClassSlot] = [], now: Date, calendar: Calendar) -> WidgetSnapshot {
+                      exam: WidgetSnapshot.Exam? = nil, bigDays: [WidgetSnapshot.BigDay]? = nil, classes: [ClassSlot] = [],
+                      now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
             .filter { !$0.isRunning && $0.isConfirmed }
@@ -33,7 +34,7 @@ enum WidgetSnapshotBuilder {
         }
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
                               weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
-                              picks: picks, jar: jar, exam: exam, plan: plan(facts, classes: classes, now: now, calendar: calendar))
+                              picks: picks, jar: jar, exam: exam, bigDays: bigDays, plan: plan(facts, classes: classes, now: now, calendar: calendar))
     }
 
     static let planDays: Int = 14
@@ -60,6 +61,13 @@ enum WidgetSnapshotBuilder {
                                                 now: now, calendar: calendar).filter { $0 != .none }
         if days.isEmpty { return nil }
         return WidgetSnapshot.Exam(name: period.title, firstDay: calendar.startOfDay(for: now), path: days.map { $0.rawValue }.joined())
+    }
+
+    static let maximumBigDays: Int = 6
+
+    static func bigDays(_ data: BigDaysData, now: Date, calendar: Calendar) -> [WidgetSnapshot.BigDay] {
+        return BigDays.ordered(data, now: now, calendar: calendar).filter { BigDays.daysLeft($0, now: now, calendar: calendar) >= 0 }.prefix(maximumBigDays)
+            .map { WidgetSnapshot.BigDay(name: $0.name, symbol: BigDays.symbol($0), date: $0.date) }
     }
 
     /// Le premier objectif pas encore atteint, sinon le premier.

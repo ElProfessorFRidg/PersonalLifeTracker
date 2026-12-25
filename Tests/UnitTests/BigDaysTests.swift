@@ -2,6 +2,14 @@ import XCTest
 @testable import PersonalLifeTracker
 
 /// Le jour J. 2026-11-16 est un lundi.
+private extension BigDay {
+    func moved(to date: Date) -> BigDay {
+        var copy: BigDay = self
+        copy.date = date
+        return copy
+    }
+}
+
 final class BigDaysTests: XCTestCase {
     private var cal: Calendar {
         var c: Calendar = Calendar(identifier: .gregorian)
@@ -71,6 +79,25 @@ final class BigDaysTests: XCTestCase {
         XCTAssertEqual(two.last, at(29))
         XCTAssertEqual(BigDays.grid(big("A", 16), now: now, calendar: cal), [])
         XCTAssertEqual(BigDays.grid(big("A", 60), now: now, calendar: cal), [])
+    }
+
+    /// Le widget compte lui-même : un jour passé disparaît sans ouvrir l'app.
+    func testTheWidgetKeepsCounting() {
+        let data: BigDaysData = BigDaysData(days: [big("Permis", 25), big("Concert", 18), big("Vieux", 2)])
+        var snapshot: WidgetSnapshot = WidgetSnapshotBuilder.build(facts: AppFacts(), moduleEnabled: true, showPlace: false,
+                                                                   bigDays: WidgetSnapshotBuilder.bigDays(data, now: now, calendar: cal), now: now, calendar: cal)
+        XCTAssertEqual(snapshot.bigDays(at: now, calendar: cal).map { $0.name }, ["Concert", "Permis"])
+        XCTAssertEqual(snapshot.bigDays(at: at(18, 23), calendar: cal).map { $0.left(at: at(18, 23), calendar: cal) }, [0, 7])
+        XCTAssertEqual(snapshot.bigDays(at: at(19), calendar: cal).map { $0.symbol }, ["car.fill"])
+        snapshot.bigDays = nil
+        XCTAssertEqual(snapshot.bigDays(at: now, calendar: cal), [])
+    }
+
+    func testTheHomeShowsItTwoWeeksAhead() {
+        let input: UpcomingInput = UpcomingInput(now: now, calendar: cal, bigDays: [big("Concert", 18), big("Loin", 30).moved(to: at(30).addingTimeInterval(86_400)), big("Vieux", 2)])
+        let events: [UpcomingEvent] = UpcomingRules.events(input).filter { $0.kind == .bigDay }
+        XCTAssertEqual(events.map { $0.title }, ["Concert"])
+        XCTAssertEqual(events.first?.symbol, "music.note")
     }
 
     func testTheEveningBefore() {

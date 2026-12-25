@@ -616,6 +616,30 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test62WidgetJourJ() {
+        let now: Date = Date()
+        let days: [WidgetSnapshot.BigDay] = [("Concert", "music.note", 12), ("Permis", "car.fill", 26), ("Vacances", "airplane", 41)].map {
+            WidgetSnapshot.BigDay(name: $0.0, symbol: $0.1, date: now.addingTimeInterval(Double($0.2) * 86_400))
+        }
+        func tile(_ days: [WidgetSnapshot.BigDay], isWide: Bool) -> some View {
+            WidgetBigDayFace(days: days, now: now, calendar: PlanningSupport.calendar, isWide: isWide)
+                .padding(16)
+                .frame(width: isWide ? 338 : 158, height: 158)
+                .background(Theme.dark.heroNeutral, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        let page: [ShotResult] = shoot("62-widget-jour-j", height: 420, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 22) {
+                HStack(spacing: 22) {
+                    tile(days, isWide: false)
+                    tile([WidgetSnapshot.BigDay(name: "Anniversaire de Zoé", symbol: "gift.fill", date: now)], isWide: false)
+                }
+                tile(days, isWide: true)
+            }.padding(.vertical, 30))
+        }
+        XCTAssertEqual(page.count, 1)
+        assertRendered(page)
+    }
+
     func test60Tri() {
         let page: [ShotResult] = shoot("60-tri", height: 844, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ToolSortView(isStudent: true))

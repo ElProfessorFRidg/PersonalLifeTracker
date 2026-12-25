@@ -10,6 +10,7 @@ struct LifeTrackerWidgetsBundle: WidgetBundle {
         PicksWidget()
         JarWidget()
         ExamWidget()
+        BigDayWidget()
         SessionLiveActivityWidget()
         FocusLiveActivityWidget()
         if #available(iOS 18.0, *) {

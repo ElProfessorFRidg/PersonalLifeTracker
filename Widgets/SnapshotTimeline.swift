@@ -75,6 +75,9 @@ struct SnapshotProvider: TimelineProvider {
             jar: WidgetSnapshot.Jar(name: "Permis", share: 0.42, symbol: "€"),
             exam: WidgetSnapshot.Exam(name: "Bac général", firstDay: today,
                                       path: String(repeating: "ffwffwf", count: 5) + "hhhhhhhhhhhhhh" + String(repeating: "ffwfffw", count: 4) + "fee"),
+            bigDays: [("Concert", "music.note", 12), ("Permis", "car.fill", 26), ("Vacances", "airplane", 41)].map { (item: (String, String, Int)) -> WidgetSnapshot.BigDay in
+                WidgetSnapshot.BigDay(name: item.0, symbol: item.1, date: calendar.date(byAdding: .day, value: item.2, to: today) ?? today)
+            },
             plan: [(0, 18, 21, ActivityType.work), (1, 8, 12, .education), (1, 14, 17, .education), (2, 9, 14, .work), (3, 8, 12, .education), (4, 17, 21, .work), (5, 10, 18, .work)]
                 .map { (item: (Int, Int, Int, ActivityType)) -> WidgetSnapshot.Slot in
                     let day: Date = calendar.date(byAdding: .day, value: item.0, to: today) ?? today

@@ -57,6 +57,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var jar: Jar? = nil
     /// Nil : pas d'examen, fonction coupée, ou écrit par une version d'avant.
     var exam: Exam? = nil
+    /// Nil : fonction coupée, ou écrit par une version d'avant.
+    var bigDays: [BigDay]? = nil
     /// Planning d'aujourd'hui aux deux semaines qui viennent, cours compris. Nil : écrit par une version d'avant.
     var plan: [Slot]? = nil
 
