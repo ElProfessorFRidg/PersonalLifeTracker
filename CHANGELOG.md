@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- L'Accueil te parle de tes vrais horaires : 197 phrases, « 54 % de tes samedis soir, t'as pas pu sortir », « T'as eu 7 jours de repos ce mois-ci », « La grasse mat, c'est pas pour toi ». Celles du jour et de l'heure passent devant, et chacune ne sort que si tes sessions la rendent vraie. Touche la phrase pour la suivante.
+- Récap du mois et de l'année : une page pour tes samedis et tes dimanches au taf, avec tes jours de repos.
 - « Pour toi » : l'app propose la bonne fonction au bon moment, avec la raison tirée de tes données. En retard sur ton taf, minutes faites en plus, semaine prochaine vide à scanner, dispos à envoyer, fiche de paie à vérifier, heures à envoyer en fin de mois, férié au taf, examen qui approche, contrat qui finit. Elle retient aussi ce que tu ouvres d'habitude tel jour à telle heure, sur ton téléphone seulement. En haut de l'Accueil et d'Outils, et dans Planning, Stats, Paie, Emploi, Congés et Emploi du temps, chacun avec ce qui le concerne. Appui long sur une carte pour la masquer. Remplace « À savoir » et la suggestion tout en bas de l'Accueil.
 - Les champs se complètent : tes réponses d'avant et ce que l'app sait déjà se posent d'un toucher. Collègues, matières et salles, motifs, tags, employeur, notes de créneau, montants par catégorie, épreuves.
 - Session passée : elle s'ouvre sur ton planning du jour ou tes horaires habituels à ce lieu, les autres se posent d'un toucher. Rien aujourd'hui ? Elle remonte à ton dernier jour habituel resté sans session.

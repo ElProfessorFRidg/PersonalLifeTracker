@@ -195,6 +195,19 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertEqual(text(retro, "jour"), "Contre 2 h le mercredi.")
     }
 
+    /// Octobre 2026 : 5 samedis, 4 dimanches. Taf les samedis 3, 10, 17 et le dimanche 4, cours le lundi 5. Le jeudi 8, un arrêt.
+    func testWeekendPageCountsSaturdaysAndRest() {
+        var f: AppFacts = facts([taf(9, 30, hours: 3), taf(10, 3, hours: 4), taf(10, 4, hours: 4), taf(10, 10, hours: 4), taf(10, 17, hours: 4),
+                                 SessionFact(activity: .education, start: day(10, 5, 8), end: day(10, 5, 12))].sorted { $0.start < $1.start })
+        f.leaves = [LeaveFact(startDay: day(10, 8), endDay: day(10, 8), kind: "sick")]
+        let interval: DateInterval = FactPeriods.month(day(10, 15), calendar: cal)
+        let retro: Retro? = RetroRules.make(.month, interval: interval, facts: f, gross: nil, now: day(11, 16, 12), calendar: cal)
+        XCTAssertEqual(plain(title(retro, "weekend")), "3 samedis sur 5 au taf")
+        // 31 jours, moins 4 de taf, 1 de cours et 1 d'arrêt.
+        XCTAssertEqual(plain(text(retro, "weekend")), "Et **1 dimanche sur 4**.\nT'as eu **25 jours de repos**, sans taf ni cours.")
+        XCTAssertEqual(page(retro, "weekend")?.art, .lines([[RetroStack(.work, 3)], [RetroStack(.work, 1)]], names: ["sam", "dim"], peak: 0))
+    }
+
     /// Taf 40 h, cours 8 h, sur deux jours communs. 14 h à 18 h tous les jours de taf.
     func testShareDuoAndRushHour() {
         let lessons: [SessionFact] = [1, 2].map { SessionFact(activity: .education, start: day(10, $0, 8), end: day(10, $0, 12), placeName: "Lycée") }

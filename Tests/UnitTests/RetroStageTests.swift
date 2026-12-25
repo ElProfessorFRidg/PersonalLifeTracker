@@ -128,6 +128,6 @@ final class RetroStageTests: XCTestCase {
                 if scene.box == nil { XCTAssertEqual(p.y, p.goal.y, accuracy: 1, page.id) }
             }
         }
-        XCTAssertEqual(retro.pages.count, 14)
+        XCTAssertEqual(retro.pages.count, 15)
     }
 }

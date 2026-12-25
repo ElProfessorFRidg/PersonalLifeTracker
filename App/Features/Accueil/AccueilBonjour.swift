@@ -76,10 +76,10 @@ struct AccueilBonjour<Buttons: View>: View {
         .buttonStyle(.pltTap)
     }
 
-    /// Toucher la phrase en donne une autre. Toutes lues : les pièces tombent.
+    /// Toucher la phrase en donne une autre. Toutes lues, ou douze de suite : les pièces tombent.
     private func nextPhrase() {
         turn += 1
-        if turn % max(2, AccueilMots.count(input)) == 0 { NotificationCenter.default.post(name: .pltRain, object: nil) }
+        if turn % max(2, min(12, AccueilMots.count(input))) == 0 { NotificationCenter.default.post(name: .pltRain, object: nil) }
     }
 
     /// Champ laissé vide : le prénom grisé est le bon.
@@ -99,6 +99,7 @@ extension AccueilData {
                          plannedEnd: live.flatMap { DaySummary.plannedEnd(sessionStart: $0.start, activity: $0.activity, shifts: planned, now: now) },
                          idle: idle, next: slots.first(where: { $0.start > now }), doneMinutes: (work.seconds + study.seconds) / 60, weekGap: week.gap,
                          leave: facts.leaves.first(where: { calendar.startOfDay(for: $0.startDay) <= today && calendar.startOfDay(for: $0.endDay) >= today }),
-                         contract: facts.contract(on: now, calendar: calendar), isRough: isRough, isFirstDay: isFirstDay)
+                         contract: facts.contract(on: now, calendar: calendar), isRough: isRough, isFirstDay: isFirstDay,
+                         lexique: lexique)
     }
 }

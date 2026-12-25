@@ -22,6 +22,8 @@ struct MotsInput {
     var contract: ContractFact? = nil
     var isRough: Bool = false
     var isFirstDay: Bool = false
+    /// Phrases tirées de tes habitudes, celles qui tombent bien d'abord.
+    var lexique: [String] = []
 }
 
 enum MotsMoment: Equatable {
@@ -73,14 +75,46 @@ enum AccueilMots {
     static func phrase(_ input: MotsInput, turn: Int = 0) -> String {
         let now: MotsMoment = moment(input)
         if turn == 0, let text = surprise(now, at: input.now, calendar: input.calendar) { return text }
-        let list: [String] = variants(now, now: input.now, calendar: input.calendar)
-        // Une phrase par jour et par moment : elle ne bouge pas d'un passage à l'autre, et ne revient qu'après toutes les autres.
-        return list[(dayNumber(input.now, calendar: input.calendar) + rank(now) + turn) % list.count]
+        let list: [String] = lines(now, input)
+        return list[turn % list.count]
     }
 
-    /// Combien de phrases existent pour ce moment : après la dernière, on a tout vu.
-    static func count(_ input: MotsInput) -> Int {
-        return variants(moment(input), now: input.now, calendar: input.calendar).count
+    /// Combien de phrases existent en ce moment : après la dernière, on a tout vu.
+    static func count(_ input: MotsInput) -> Int { return lines(moment(input), input).count }
+
+    /// Les phrases du moment et celles de tes habitudes, une sur deux. Deux jours sur trois, l'habitude ouvre, si rien ne presse.
+    static func lines(_ now: MotsMoment, _ input: MotsInput) -> [String] {
+        let own: [String] = variants(now, now: input.now, calendar: input.calendar)
+        // Une phrase par jour et par moment : elle ne bouge pas d'un passage à l'autre, et ne revient qu'après toutes les autres.
+        let day: Int = dayNumber(input.now, calendar: input.calendar)
+        let turned: [String] = own.indices.map { own[($0 + day + rank(now)) % own.count] }
+        let habits: [String] = accepts(now) ? input.lexique : []
+        if habits.isEmpty { return turned }
+        let isFirst: Bool = isCalm(now) && day % 3 != 0
+        let pair: (first: [String], second: [String]) = isFirst ? (habits, turned) : (turned, habits)
+        var result: [String] = []
+        for i in 0..<max(habits.count, turned.count) {
+            if i < pair.first.count { result.append(pair.first[i]) }
+            if i < pair.second.count { result.append(pair.second[i]) }
+        }
+        return result
+    }
+
+    /// Un arrêt, une journée difficile ou une arrivée à confirmer : pas de clin d'œil sur le rythme.
+    static func accepts(_ moment: MotsMoment) -> Bool {
+        switch moment {
+        case .rough, .sick, .away, .firstDay, .missed: return false
+        default: return true
+        }
+    }
+
+    /// Rien ne presse : l'habitude peut passer devant.
+    private static func isCalm(_ moment: MotsMoment) -> Bool {
+        switch moment {
+        case .nothing, .free, .tomorrow, .holiday, .done: return true
+        case .later(let minutes, _, _): return minutes >= 120
+        default: return false
+        }
     }
 
     /// Clins d'œil, seulement quand la phrase n'a rien de pressé à dire.

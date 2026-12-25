@@ -35,6 +35,8 @@ struct AccueilData {
     /// Rétro à proposer et chiffre du jour, nil sans le module Bilans.
     let retro: RetroOffer?
     let chiffre: ChiffreDuJour?
+    /// Phrases tirées de tes habitudes, pour le haut de l'écran.
+    let lexique: [String]
     /// Les 7 prochains jours, et les dates à ne pas rater.
     let days: [UpcomingDay]
     let events: [UpcomingEvent]
@@ -49,6 +51,10 @@ struct AccueilData {
         let slots: [AccueilSlot] = AccueilRules.slots(shifts: facts.shifts, classes: classes)
         self.slots = slots
         planned = ClassDayRules.planned(facts.shifts, classes: classes, from: calendar.startOfDay(for: now), calendar: calendar)
+        // Avec les cours de l'emploi du temps : « rien ce matin » doit être vrai.
+        var known: AppFacts = facts
+        known.shifts = planned
+        lexique = Lexique.lines(facts: known, now: now, calendar: calendar)
         segments = AccueilRules.dial(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
         summary = AccueilRules.dialSummary(sessions: facts.sessions, slots: slots, now: now, calendar: calendar)
         let confirmed: [DaySessionInput] = facts.sessions.filter { $0.isConfirmed }.map { (s: SessionFact) -> DaySessionInput in

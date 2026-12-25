@@ -174,7 +174,7 @@ enum RetroPages {
         if let page = month { pages.append(page) }
         if !pages.contains(where: { !$0.choices.isEmpty }), day != nil, let riddle = weekdayRiddle(f) { pages.append(riddle) }
         if let page = day { pages.append(page) }
-        pages += [places(f), duo(f), rushHour(f), record(f), f.kind == .year ? calm(f) : nil, nights(f)].compactMap { $0 }
+        pages += [places(f), duo(f), rushHour(f), record(f), f.kind == .year ? calm(f) : nil, nights(f), weekends(f)].compactMap { $0 }
         if let money = gross {
             pages.append(RetroPage(id: "brut", look: .money, art: .pile(f.main, f.pieces(f.mainMinutes), isGold: true), kicker: "Estimation", big: [money], text: "Brut, sans majoration."))
         }
@@ -397,6 +397,35 @@ enum RetroPages {
                              text: "Avant 8 h. Le plus tôt : **\(clock(first.value))**, le\u{00A0}\(date(first.key, f)).")
         }
         return nil
+    }
+
+    /// Une pièce par samedi et par dimanche au taf, et ce qu'il reste de repos. Rien sans un seul week-end travaillé.
+    static func weekends(_ f: RetroFigures) -> RetroPage? {
+        guard f.isWork, let first = f.facts.confirmed.sessions.first?.start else { return nil }
+        // Avant la première session, et à partir d'aujourd'hui, rien n'est connu.
+        let from: Date = max(f.interval.start, f.calendar.startOfDay(for: first))
+        let to: Date = min(f.interval.end, f.calendar.startOfDay(for: f.now))
+        let days: [Habitudes.Day] = from < to ? Habitudes.days(facts: f.facts, sessions: f.sessions, from: from, to: to, now: f.now, calendar: f.calendar) : []
+        func part(_ weekday: Int) -> Part {
+            var part: Part = Part()
+            for day in days where day.weekday == weekday && day.kind != .unknown { part.add(day.kind.hasWork) }
+            return part
+        }
+        let parts: [Part] = [part(7), part(1)]
+        guard parts.allSatisfy({ $0.total >= habitMinimum }), parts[0].count + parts[1].count > 0 else { return nil }
+        let top: Int = parts[1].percent > parts[0].percent ? 1 : 0
+        func title(_ i: Int) -> String {
+            let name: String = i == 0 ? "samedi" : "dimanche"
+            // Sur un mois, « 3 samedis sur 4 » parle mieux que « 75 % ».
+            if f.kind == .year { return "\(DonneesText.glued("\(parts[i].percent) %")) de tes \(name)s" }
+            return "\(DonneesText.glued(DonneesText.plural(parts[i].count, name, name + "s"))) sur\u{00A0}\(parts[i].total)"
+        }
+        let rests: Int = days.filter { $0.kind == .rest }.count
+        let group: Int = RetroCount.group(parts[0].count + parts[1].count)
+        let other: String = parts[1 - top].count == 0 ? "Et aucun \(top == 0 ? "dimanche" : "samedi")." : "Et **\(title(1 - top))**."
+        return RetroPage(id: "weekend", look: .weekend, art: .lines(parts.map { $0.count == 0 ? [] : [RetroStack(.work, ($0.count + group - 1) / group)] }, names: ["sam", "dim"], peak: top),
+                         title: "\(title(top)) au\u{00A0}taf", unit: group > 1 ? "1\u{00A0}\(f.theme.piece(.work)) = \(group)\u{00A0}jours" : "",
+                         text: "\(other)\(rests >= 2 ? "\nT'as eu **\(DonneesText.glued("\(rests) jours")) de repos**, sans taf ni cours." : "")")
     }
 
     // MARK: Bocal
