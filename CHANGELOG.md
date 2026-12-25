@@ -19,6 +19,7 @@
 - « Ma note au bac » : tape tes notes, chaque case vide affiche celle qu'il te faut pour la mention visée (coefficients 2027, voies générale et techno).
 - Jours d'affilée et repos : trois semaines dessinées en chaîne, un repos la casse. Le repos le plus court est affiché.
 - « Mes candidatures » : une piste où chaque candidature avance, la relance rappelée au bout d'une semaine avec le message prêt, l'entretien et le créneau qu'il gêne.
+- Préparer un entretien : l'embauche, avec huit questions à trier en cartes et tes preuves tirées de tes vraies heures.
 - « Pour toi » : chaque carte dessine son fait, une jauge, une page de calendrier, un cadran ou des barres.
 - L'assistant raconte une journée (« j'ai fait quoi hier ? »), donne les dates du bac et de Parcoursup, et la note à viser.
 - Termes expliqués : une liste de mots, un toucher ouvre l'explication. Assistant du jour : le haut ne dit que ce qui mérite un regard.

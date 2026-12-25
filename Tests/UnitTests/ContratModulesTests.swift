@@ -130,6 +130,23 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(ContratDocs.cddTrialMaxDays(start: makeDate(cal, 2026, 1, 1, 0, 0), end: makeDate(cal, 2026, 12, 31, 0, 0), calendar: cal), 31)
     }
 
+    /// Les preuves d'une embauche viennent des sessions confirmées, et rien d'autre.
+    func testHireFactsComeFromRealHours() {
+        var facts: AppFacts = AppFacts()
+        let base: Date = makeDate(TestCalendar.utc, 2026, 11, 1, 0, 0)
+        facts.sessions = (0..<3).map { (week: Int) -> SessionFact in
+            // Trois dimanches, de 7 h à 11 h.
+            let start: Date = base.addingTimeInterval(Double(week) * 7 * 86_400 + 7 * 3600)
+            return SessionFact(start: start, end: start.addingTimeInterval(4 * 3600))
+        }
+        let now: Date = makeDate(TestCalendar.utc, 2026, 11, 20, 12, 0)
+        let lines: [String] = ContratDocs.interviewFacts(model: .hire, facts: facts, now: now, calendar: TestCalendar.utc)
+        XCTAssertEqual(lines, ["12 heures de travail faites.", "3 débuts avant 8 h.", "3 dimanches travaillés."])
+        facts.sessions = []
+        XCTAssertEqual(ContratDocs.interviewFacts(model: .hire, facts: facts, now: now, calendar: TestCalendar.utc), [])
+        XCTAssertEqual(Set(ContratDocs.hireQuestions.map { $0.id }).count, ContratDocs.hireQuestions.count)
+    }
+
     func testInterviewSaysWhenTheRateIsUnderTheMinimum() {
         func line(_ rate: Double) -> String {
             var facts: AppFacts = AppFacts()

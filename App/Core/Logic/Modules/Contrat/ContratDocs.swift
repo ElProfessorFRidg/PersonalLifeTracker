@@ -149,6 +149,7 @@ enum ContratDocs {
     // MARK: Entretien
 
     enum InterviewModel: String, CaseIterable, Identifiable {
+        case hire
         case raise
         case hours
         case trial
@@ -157,18 +158,20 @@ enum ContratDocs {
 
         var title: String {
             switch self {
+            case .hire: return "Embauche"
             case .raise: return "Augmentation"
             case .hours: return "Changer mes heures"
             case .trial: return "Fin d'essai"
             }
         }
 
-        /// Pour un sélecteur à trois segments : ne doit pas être tronqué.
+        /// Pour un sélecteur à quatre segments : ne doit pas être tronqué.
         var shortTitle: String {
             switch self {
-            case .raise: return "Augmentation"
-            case .hours: return "Mes heures"
-            case .trial: return "Fin d'essai"
+            case .hire: return "Embauche"
+            case .raise: return "Salaire"
+            case .hours: return "Heures"
+            case .trial: return "Essai"
             }
         }
     }
@@ -186,7 +189,39 @@ enum ContratDocs {
         return percent == 0 ? "juste au-dessus du SMIC" : "\(percent)\u{00A0}% au-dessus du SMIC"
     }
 
+    /// Ce qu'on te demandera, du plus sûr au plus délicat.
+    static let hireQuestions: [(id: String, title: String)] = [
+        ("self", "Présente-toi en une minute"),
+        ("why", "Pourquoi ici ?"),
+        ("past", "Raconte ton dernier job"),
+        ("good", "Trois qualités, avec une preuve"),
+        ("bad", "Un point à améliorer"),
+        ("rush", "Un gros coup de rush : tu fais quoi ?"),
+        ("free", "Quand es-tu disponible ?"),
+        ("ask", "Ta question pour eux")
+    ]
+
+    /// Tes preuves pour une embauche : ce que tes heures montrent déjà.
+    static func hireFacts(facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
+        var counts: [TropheeKind: Int] = [:]
+        for one in Trophees.all(facts: facts, now: now, calendar: calendar) { counts[one.kind] = one.count }
+        func line(_ kind: TropheeKind, from least: Int, _ text: (Int) -> String) -> String? {
+            let count: Int = counts[kind] ?? 0
+            return count >= least ? text(count) : nil
+        }
+        return [
+            line(.hours, from: 1) { "\(DonneesText.plural($0, "heure", "heures")) de travail faites." },
+            line(.onTime, from: 5) { "À l'heure \($0) fois." },
+            line(.mornings, from: 3) { "\($0) débuts avant 8 h." },
+            line(.evenings, from: 3) { "\($0) fins après 21 h." },
+            line(.sundays, from: 2) { "\($0) dimanches travaillés." },
+            line(.holidays, from: 2) { "\($0) jours fériés travaillés." },
+            line(.both, from: 3) { "\($0) journées avec cours et travail." }
+        ].compactMap { $0 }
+    }
+
     static func interviewFacts(model: InterviewModel, facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
+        if model == .hire { return hireFacts(facts: facts, now: now, calendar: calendar) }
         var lines: [String] = []
         let contract: ContractFact? = facts.contract(on: now, calendar: calendar)
         if let c = contract {
@@ -200,6 +235,7 @@ enum ContratDocs {
         let average: Int = weekly.reduce(0, +) / 4
         if average > 0 { lines.append("Sur les 4 dernières semaines : \(DonneesText.glued(Formatting.duration(minutes: average))) par semaine en moyenne.") }
         switch model {
+        case .hire: break
         case .raise:
             if let c = contract, let rate = facts.hourlyGross(on: now, contract: c) {
                 lines.append("Taux actuel : \(decimal(rate))\u{00A0}€ brut de l'heure, \(smicText(rate)) (\(decimal(ContratLaw.smicHourlyGross))\u{00A0}€).")
