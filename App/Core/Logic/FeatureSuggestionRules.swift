@@ -25,7 +25,7 @@ enum FeatureSuggestionRules {
         if let last = lastAnswer, let ready = calendar.date(byAdding: .day, value: quietDays, to: last), now < ready { return nil }
         let checks: [(String, (AppFacts, Date, Calendar) -> FeatureSuggestion?)] = [
             ("parcoursup", isBac ? parcoursup : { (_: AppFacts, _: Date, _: Calendar) in nil }), ("job_hunt", jobHunt),
-            ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("multi_employer", employers),
+            ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("big_day", bigDay), ("multi_employer", employers),
             ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("morning_brief", brief)
         ]
         for (id, check) in checks where !active.contains(id) && !answered.contains(id) {
@@ -58,6 +58,14 @@ enum FeatureSuggestionRules {
     private static func jobHunt(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
         guard let end = JobHunt.lastEnd(facts.contracts, now: now, calendar: calendar) else { return nil }
         return FeatureSuggestion(moduleID: "job_hunt", title: "Suivre tes candidatures ?", reason: end.reason)
+    }
+
+    /// Un congé posé dans les deux mois : on compte les jours. La dernière semaine est à `vacation`.
+    private static func bigDay(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        let today: Date = calendar.startOfDay(for: now)
+        guard let start = facts.leaves.filter({ $0.kind != "sick" && $0.startDay > today }).map({ $0.startDay }).min(),
+              let days = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: start)).day, (8...60).contains(days) else { return nil }
+        return FeatureSuggestion(moduleID: "big_day", title: "Compter les jours avant tes congés ?", reason: "Dans \(days) jours")
     }
 
     /// Deux matins qui commencent tôt dans la semaine.

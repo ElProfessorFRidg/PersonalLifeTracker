@@ -137,7 +137,8 @@ extension ModuleRegistry {
         ModuleDefinition(id: "bac_grade", title: "Ma note au bac", summary: "Tes notes, tes coefficients, et ce qu'il te faut sur le reste.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "parcoursup", title: "Parcoursup", summary: "Les dates limites et tes vœux, avec des rappels.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "job_hunt", title: "Mes candidatures", summary: "Où tu as postulé, qui relancer, et tes entretiens.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "job_duel", title: "Deux jobs, lequel ?", summary: "Ton job et une offre : la paie, le temps, et ton heure une fois le trajet compté.", step: 11, defaultOn: false, requires: [], isAvailable: true)
+        ModuleDefinition(id: "job_duel", title: "Deux jobs, lequel ?", summary: "Ton job et une offre : la paie, le temps, et ton heure une fois le trajet compté.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "big_day", title: "Le jour J", summary: "Concert, permis, voyage : les jours qui restent, et ton taf d'ici là.", step: 11, defaultOn: false, requires: [], isAvailable: true)
     ]
 
     static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6 + extras

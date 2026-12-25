@@ -17,7 +17,8 @@ enum QuotidienModules: ModuleGroup {
         "vacation_mode",
         "vacation_prep",
         "travel_calibration",
-        "wake_alarm"
+        "wake_alarm",
+        "big_day"
     ]
 
     /// Écran d'un module, nil tant qu'il n'est pas construit.
@@ -39,6 +40,7 @@ enum QuotidienModules: ModuleGroup {
         case "vacation_prep": return AnyView(VacationPrepView())
         case "travel_calibration": return AnyView(TravelCalibrationView())
         case "wake_alarm": return AnyView(WakeAlarmView())
+        case "big_day": return AnyView(BigDayView())
         default: return nil
         }
     }
@@ -61,6 +63,7 @@ enum QuotidienModules: ModuleGroup {
             let data: QuoPrepData = QuoStores.prep.load(defaultValue: QuoPrepData())
             if let nudge = prepNudge(data: data, active: active, now: now, calendar: calendar) { result.append(nudge) }
         }
+        if active.contains("big_day"), let nudge = BigDays.nudge(BigDaysData.load(), facts: facts, now: now, calendar: calendar) { result.append(nudge) }
         return result
     }
 

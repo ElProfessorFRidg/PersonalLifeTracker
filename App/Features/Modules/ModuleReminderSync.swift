@@ -17,6 +17,7 @@ enum ModuleReminderSync {
         if ModuleFlag.isEnabled("recaps") { await recaps(facts: facts, now: now, calendar: calendar) }
         await parcoursup(now: now, calendar: calendar)
         await jobHunt(now: now, calendar: calendar)
+        await bigDay(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled("holiday_outlook") { await holidays(facts: facts, now: now, calendar: calendar) }
     }
 
@@ -29,6 +30,11 @@ enum ModuleReminderSync {
     static func jobHunt(now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled("job_hunt") else { return }
         await ModuleReminderScheduler.replace(moduleID: "job_hunt", with: JobHunt.reminders(JobHuntData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
+    }
+
+    static func bigDay(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
+        guard ModuleFlag.isEnabled("big_day") else { return }
+        await ModuleReminderScheduler.replace(moduleID: "big_day", with: BigDays.reminders(BigDaysData.load(), facts: facts, now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     private static func syncShortNight(facts: AppFacts, now: Date, calendar: Calendar) async {

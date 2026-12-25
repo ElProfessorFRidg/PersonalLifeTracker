@@ -96,6 +96,15 @@ final class FeatureSuggestionRulesTests: XCTestCase {
         XCTAssertNil(next(facts))
     }
 
+    func testAPlannedLeaveOffersToCountTheDays() {
+        var facts: AppFacts = AppFacts()
+        facts.leaves = [LeaveFact(startDay: at(28, 0), endDay: at(30, 0))]
+        XCTAssertEqual(next(facts)?.moduleID, "big_day")
+        XCTAssertEqual(next(facts)?.reason, "Dans 12 jours")
+        facts.leaves = [LeaveFact(startDay: at(28, 0), endDay: at(30, 0), kind: "sick")]
+        XCTAssertNil(next(facts))
+    }
+
     func testSixDaysInARow() {
         var facts: AppFacts = AppFacts()
         facts.shifts = (17...22).map { shift($0, 14, 18) }
@@ -104,7 +113,7 @@ final class FeatureSuggestionRulesTests: XCTestCase {
     }
 
     func testEverySuggestedFunctionExists() {
-        for id in ["parcoursup", "job_hunt", "wake_alarm", "travel_departure", "short_night", "vacation_mode", "multi_employer", "internship_log", "breaks", "multi_site", "rest_alert", "morning_brief"] {
+        for id in ["parcoursup", "job_hunt", "big_day", "wake_alarm", "travel_departure", "short_night", "vacation_mode", "multi_employer", "internship_log", "breaks", "multi_site", "rest_alert", "morning_brief"] {
             XCTAssertEqual(ModuleRegistry.definition(for: id)?.isAvailable, true, id)
         }
     }

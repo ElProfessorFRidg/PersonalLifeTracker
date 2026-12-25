@@ -176,6 +176,10 @@ enum OutilsValues {
         return waiting == 0 ? nil : OutilsValue(text: "\(waiting)", caption: "en attente", activity: .work)
     }
 
+    static func bigDay(_ data: BigDaysData, now: Date, calendar: Calendar) -> OutilsValue? {
+        return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
+    }
+
     /// La moyenne des notes déjà tapées.
     static func bac(_ grades: BacGrades) -> OutilsValue? {
         let result: BacRules.Result = BacRules.result(BacRules.lines(grades, track: grades.track ?? .general), notes: grades.notes, target: grades.target)

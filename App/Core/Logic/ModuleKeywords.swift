@@ -46,6 +46,7 @@ enum ModuleKeywords {
         "proof_pack": "preuve pdf litige prudhommes email mail patron accident",
         "experience_log": "cv competences",
         "job_hunt": "candidature candidatures postuler postule recherche emploi job boulot embauche entretien relance relancer cv lettre motivation offre",
+        "big_day": "compte rebours attente concert festival permis anniversaire voyage evenement date combien jours avant noel",
         "job_duel": "comparer comparateur comparaison choisir offre proposition deux jobs boulot changer mieux paye salaire trajet",
         "internship_log": "stage apprenti alternance",
         "leave": "cp vacances repos conges maladie arret absence",

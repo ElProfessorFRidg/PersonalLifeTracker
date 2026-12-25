@@ -597,6 +597,25 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test61JourJ() {
+        let calendar: Calendar = PlanningSupport.calendar
+        let now: Date = Date()
+        let target: BigDay = BigDay(name: "Concert", date: calendar.date(byAdding: .day, value: 12, to: calendar.startOfDay(for: now)) ?? now)
+        var facts: AppFacts = AppFacts()
+        for offset in [1, 3, 4, 8, 10] {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: now)) else { continue }
+            facts.shifts.append(ShiftFact(start: day.addingTimeInterval(14 * 3600), end: day.addingTimeInterval(18 * 3600), activity: offset == 4 ? .education : .work))
+        }
+        let page: [ShotResult] = shoot("61-jour-j", height: 560, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 16) {
+                BigDayBlock(name: target.name, symbol: BigDays.symbol(target), left: 12, pages: [12])
+                PLTCard { BigDayGrid(days: BigDays.grid(target, now: now, calendar: calendar), target: target, facts: facts, now: now, calendar: calendar) }
+            }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test60Tri() {
         let page: [ShotResult] = shoot("60-tri", height: 844, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ToolSortView(isStudent: true))
