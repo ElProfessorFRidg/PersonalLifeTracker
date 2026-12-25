@@ -23,12 +23,14 @@ struct QuickWishCard: View {
             }
             .buttonStyle(.pltTap)
         case .expense(let cents, let category):
-            if modules.isActive("expenses") {
-                NavigationLink { ArgentExpensesView(typed: (cents: cents, category: category)) } label: {
-                    face("creditcard", tone: .work, title: "\(category ?? "Frais"), \(ArgentParse.text(cents: cents)) €", detail: "Noter ce frais", opens: true)
-                }
-                .buttonStyle(.pltTap)
+            NavigationLink {
+                ArgentExpensesView(typed: (cents: cents, category: category))
+                    // Noter un frais, c'est se servir de la fonction.
+                    .onAppear { if !modules.isActive("expenses") { modules.setEnabled("expenses", true) } }
+            } label: {
+                face("creditcard", tone: .work, title: "\(category ?? "Frais"), \(ArgentParse.text(cents: cents)) €", detail: "Noter ce frais", opens: true)
             }
+            .buttonStyle(.pltTap)
         case .theme(let choice):
             button("circle.lefthalf.filled", title: "Thème \(choice.title.lowercased())", isDone: settings.themeChoice == choice) { settings.themeChoice = choice }
         case .amounts:
