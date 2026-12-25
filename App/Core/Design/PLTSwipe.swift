@@ -110,6 +110,29 @@ final class BackPan: UIPanGestureRecognizer {
         let isBack: Bool = SwipeRules.goesBack(distance: translation(in: host).x, velocity: real.x, width: host.bounds.width)
         return CGPoint(x: isBack ? max(real.x, 1_000) : min(real.x, 0), y: real.y)
     }
+
+    /// Un bouton déjà enfoncé ne garde pas le doigt qui part franchement de côté. Un défilement ou un appui long, si.
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool {
+        let holds: Bool = other is UIPanGestureRecognizer || other is UILongPressGestureRecognizer
+        SwipeTrace.add("bloqué par \(type(of: other)) ? \(holds)")
+        return holds
+    }
+}
+
+/// À retirer : ce que voient les gestes, pour le robot.
+enum SwipeTrace {
+    static let path: String? = UserDefaults.standard.string(forKey: "plt.swipe.trace")
+
+    static func add(_ text: String) {
+        guard let path = path, let data = (text + "\n").data(using: .utf8) else { return }
+        if let file = FileHandle(forWritingAtPath: path) {
+            file.seekToEndOfFile()
+            file.write(data)
+            file.closeFile()
+        } else {
+            try? data.write(to: URL(fileURLWithPath: path))
+        }
+    }
 }
 
 /// Posé une fois par pile d'écrans : le retour en glissant, partout sur l'écran, et les zones ci-dessus.
@@ -147,11 +170,11 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         let pan: BackPan = BackPan()
         if class_getInstanceVariable(UIGestureRecognizer.self, "_targets") != nil,
            let targets = nav.interactivePopGestureRecognizer?.value(forKey: "targets") {
-            pan.setValue(targets, forKey: "targets")
+            pan.setValue((targets as? NSArray)?.mutableCopy() ?? targets, forKey: "targets")
         } else {
-            pan.addTarget(self, action: #selector(left(_:)))
             popsAtEnd = true
         }
+        pan.addTarget(self, action: #selector(left(_:)))
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
         nav.view.addGestureRecognizer(pan)
@@ -161,11 +184,24 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     /// Au lever du doigt : recule si iOS ne l'a pas déjà fait.
     @objc private func left(_ pan: UIPanGestureRecognizer) {
         guard let nav = nav else { return }
-        if pan.state == .began { leaving = nav.topViewController }
-        guard pan.state == .ended, let screen = leaving else { return }
+        SwipeTrace.add("recul \(pan.state.rawValue) x \(Int(pan.translation(in: nav.view).x)) v \(Int(pan.velocity(in: nav.view).x)) transition \(nav.transitionCoordinator != nil)")
+        guard pan.state == .ended, let screen = leaving, pan.velocity(in: nav.view).x > 0 else { return }
         leaving = nil
-        guard nav.topViewController === screen, nav.transitionCoordinator == nil, nav.presentedViewController == nil else { return }
-        if pan.velocity(in: nav.view).x > 0 { nav.popViewController(animated: true) }
+        // Un geste très court se termine avant que l'animation d'iOS ait commencé : elle est alors annulée.
+        if let running = nav.transitionCoordinator {
+            running.animate(alongsideTransition: nil) { [weak self] (done: UIViewControllerTransitionCoordinatorContext) in
+                SwipeTrace.add("fin, annulée \(done.isCancelled)")
+                if done.isCancelled { DispatchQueue.main.async { self?.pop(screen) } }
+            }
+        } else {
+            DispatchQueue.main.async { [weak self] in self?.pop(screen) }
+        }
+    }
+
+    private func pop(_ screen: UIViewController) {
+        guard let nav = nav, nav.topViewController === screen, nav.transitionCoordinator == nil, nav.presentedViewController == nil else { return }
+        SwipeTrace.add("recul au lever")
+        nav.popViewController(animated: true)
     }
 
     // MARK: Qui prend le geste
@@ -173,7 +209,10 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard let pan = recognizer as? UIPanGestureRecognizer, let host = nav?.view else { return false }
         let velocity: CGPoint = pan.velocity(in: host)
-        guard SwipeRules.isSideways(velocity) else { return false }
+        guard SwipeRules.isSideways(velocity) else {
+            if recognizer === backPan { SwipeTrace.add("pas de côté \(Int(velocity.x)),\(Int(velocity.y)) déplacé \(pan.translation(in: host))") }
+            return false
+        }
         let moved: CGPoint = pan.translation(in: host)
         let now: CGPoint = pan.location(in: host)
         let start: CGPoint = CGPoint(x: now.x - moved.x, y: now.y - moved.y)
@@ -183,7 +222,11 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
             active = area
             return true
         }
-        return canGoBack(velocity.x, area: area, at: start, in: host)
+        let isBack: Bool = canGoBack(velocity.x, area: area, at: start, in: host)
+        // L'animation d'iOS change l'écran du dessus dès le début : on retient celui d'où part le doigt avant.
+        if isBack { leaving = nav?.topViewController }
+        SwipeTrace.add("recul permis \(isBack) v \(Int(velocity.x)) départ \(Int(start.x)),\(Int(start.y)) maintenant \(Int(now.x))")
+        return isBack
     }
 
     private func accepts(_ sense: SwipeSense, _ velocity: CGFloat) -> Bool {

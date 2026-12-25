@@ -568,7 +568,8 @@ final class ParcoursUITests: XCTestCase {
 
     /// Revenir en glissant, depuis plusieurs endroits et à plusieurs vitesses.
     func testSwipeBackFromAnywhere() {
-        let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"])
+        let trace: String = ParcoursUITests.folder.appendingPathComponent("trace.txt").path
+        let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all", "-plt.swipe.trace", trace])
         let bar: XCUIElement = app.tabBars.firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 30))
         bar.buttons["Outils"].tap()
@@ -589,12 +590,15 @@ final class ParcoursUITests: XCTestCase {
             ("ligne", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .default) }),
             ("ligne-vite", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .fast) }),
             ("ligne-lent", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .slow) }),
+            ("ligne-encore", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .default) }),
+            ("ligne-court", { drag(CGVector(dx: 0.3, dy: 0.55), CGVector(dx: 0.75, dy: 0.55), .default) }),
             ("titre", { drag(CGVector(dx: 0.2, dy: 0.17), CGVector(dx: 0.95, dy: 0.18), .default) }),
             ("bas", { drag(CGVector(dx: 0.3, dy: 0.8), CGVector(dx: 0.95, dy: 0.8), .fast) }),
             ("balayage", { app.swipeRight(velocity: .fast) })
         ]
         for (name, swipe) in ways {
             open()
+            SwipeMark.add("== \(name)", trace)
             swipe()
             Thread.sleep(forTimeInterval: 1.5)
             let isHome: Bool = door.exists
@@ -669,5 +673,13 @@ final class ParcoursUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 3)
         picture(app, "premier-lancement")
         XCTAssertNil(systemAlert(), "demande iOS sans toucher")
+    }
+}
+
+/// À retirer avec la trace des gestes.
+private enum SwipeMark {
+    static func add(_ text: String, _ path: String) {
+        let old: String = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+        try? (old + text + "\n").write(toFile: path, atomically: true, encoding: .utf8)
     }
 }
