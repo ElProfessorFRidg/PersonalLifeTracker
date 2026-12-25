@@ -794,6 +794,20 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test82Agenda() {
+        let start: Date = Date(timeIntervalSince1970: 1_797_832_800)
+        func item(_ id: Int, _ title: String, _ hours: Double, _ length: Double, clash: String? = nil, isBlocked: Bool? = false) -> AgendaItem {
+            let from: Date = start.addingTimeInterval(hours * 3_600)
+            return AgendaItem(id: id, title: title, start: from, end: from.addingTimeInterval(length * 3_600), isAllDay: false, clash: clash, isBlocked: isBlocked)
+        }
+        let items: [AgendaItem] = [item(0, "Dentiste", 2, 0.5, clash: "10:00 à 14:00"), item(1, "Handball", 9, 2, isBlocked: true), item(2, "Anniversaire d'Inès", 57, 4)]
+        let page: [ShotResult] = shoot("82-agenda", height: 720, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 16) { AgendaDays(items: items) { _ in } }.padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     private var sampleCV: CVSheet {
         var data: CVData = CVData()
         data.name = "Léa Martin"

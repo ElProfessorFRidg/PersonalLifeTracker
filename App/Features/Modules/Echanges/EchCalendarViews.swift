@@ -84,37 +84,33 @@ struct EchCalendarView: View {
     }
 
     private var agenda: some View {
-        PLTHeroScreen(title: "Agenda perso") {
-            if let next = upcoming.first {
-                PLTHeroCaption("Prochain rendez-vous")
-                PLTHeroFigure(Formatting.clock(next.start, calendar: Calendar.current))
-                PLTHeroCaption("\(DonneesText.dayTitle(next.start, calendar: Calendar.current)), \(next.title)")
-            } else {
-                ToolHeadline("Aucun rendez-vous dans les 5 prochaines semaines")
+        FactsReader { (facts: AppFacts) in
+            let items: [AgendaItem] = upcoming.map { item($0, facts: facts) }
+            let clashes: Int = items.filter { $0.clash != nil }.count
+            PLTHeroScreen(title: "Agenda perso") {
+                if let next = upcoming.first {
+                    PLTHeroCaption("Prochain rendez-vous")
+                    PLTHeroFigure(next.isAllDay ? "Toute la journée" : Formatting.clock(next.start, calendar: Calendar.current))
+                    PLTHeroCaption("\(DonneesText.dayTitle(next.start, calendar: Calendar.current)), \(next.title)")
+                } else {
+                    ToolHeadline("Aucun rendez-vous dans les 5 prochaines semaines")
+                }
+            } content: {
+                if clashes > 0 {
+                    PLTBanner(kind: .warning, title: DonneesText.plural(clashes, "rendez-vous pendant ton taf", "rendez-vous pendant ton taf"))
+                }
+                AgendaDays(items: items) { (chosen: AgendaItem) in
+                    if let event = upcoming.first(where: { $0.id == chosen.id }) { block(event) }
+                }
             }
-        } content: {
-            if !upcoming.isEmpty { eventsList }
         }
     }
 
-    private var eventsList: some View {
-        PLTListGroup {
-            ForEach(upcoming) { event in
-                eventRow(event)
-            }
-        }
-    }
-
-    private func eventRow(_ event: EchLiveEvent) -> some View {
-        let canBlock: Bool = modules.isActive("blocked_periods")
-        let done: Bool = canBlock && EchCalendarRules.isBlocked(block(for: event), in: blocks)
-        let action: (() -> Void)? = canBlock && !done ? { block(event) } : nil
-        return PLTRow(symbol: "calendar", tone: .neutral, title: event.title,
-                      subtitle: "\(DonneesText.dayTitle(event.start, calendar: Calendar.current)), \(HorText.span(event.start, event.end))",
-                      value: canBlock ? (done ? "Bloqué" : "Bloquer") : nil,
-                      showsSeparator: event.id != upcoming.last?.id,
-                      isValuePlaceholder: done,
-                      action: action)
+    private func item(_ event: EchLiveEvent, facts: AppFacts) -> AgendaItem {
+        let shift: ShiftFact? = AgendaItem.clash(start: event.start, end: event.end, isAllDay: event.isAllDay, shifts: facts.shifts)
+        return AgendaItem(id: event.id, title: event.title, start: event.start, end: event.end, isAllDay: event.isAllDay,
+                          clash: shift.map { HorText.span($0.start, $0.end) },
+                          isBlocked: modules.isActive("blocked_periods") ? EchCalendarRules.isBlocked(block(for: event), in: blocks) : nil)
     }
 
     private func block(for event: EchLiveEvent) -> HorBlock {

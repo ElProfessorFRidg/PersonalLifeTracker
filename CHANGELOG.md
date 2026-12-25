@@ -10,6 +10,7 @@
 - « Frais » : chaque dépense s'embroche sur un pique-notes. Ce qu'on te doit reste jaune.
 - « Badgeuse » : une vraie borne. Touche le badge, il se pose, le voyant passe au vert et ton pointage est noté.
 - « Pars maintenant » : quand rien ne presse, l'heure du prochain départ de la semaine, avec sa route, au lieu d'un écran vide.
+- « Agenda perso » : tes rendez-vous jour par jour, et une alerte quand l'un tombe pendant ton taf.
 - « Anciens plannings » : chaque semaine en sept barres, le prévu en contour et le fait en plein. « Règles selon l'âge » : ta plus longue journée, ta plus grosse semaine et ton plus petit repos face aux limites.
 - « Changements de planning » : chaque créneau glisse de l'ancienne heure à la nouvelle (« 1 h plus tôt »), et tu gardes ou remets chaque changement séparément.
 - « Demande de dernière minute » : le message reçu et tes réponses en bulles, comme dans une conversation. Tu lis le texte exact, un toucher l'envoie.

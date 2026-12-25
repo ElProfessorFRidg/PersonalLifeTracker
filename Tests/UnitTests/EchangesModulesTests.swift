@@ -211,4 +211,14 @@ final class EchangesModulesTests: XCTestCase {
         let rescues: [EchSwapRules.Rescue] = EchSwapRules.rescues([item(3, 120, "Karim "), item(1, 240, "karim"), item(2, 300, "Zoé"), item(4, 500, " ")])
         XCTAssertEqual(rescues, [EchSwapRules.Rescue(name: "Karim", count: 2, minutes: 360), EchSwapRules.Rescue(name: "Zoé", count: 1, minutes: 300)])
     }
+
+    func testAgendaSeesAppointmentsDuringWork() {
+        let start: Date = Date(timeIntervalSince1970: 1_790_000_000)
+        let shift: ShiftFact = ShiftFact(start: start, end: start.addingTimeInterval(4 * 3_600))
+        let inside: Date = start.addingTimeInterval(3_600)
+        XCTAssertEqual(AgendaItem.clash(start: inside, end: inside.addingTimeInterval(1_800), isAllDay: false, shifts: [shift])?.id, shift.id)
+        XCTAssertNil(AgendaItem.clash(start: inside, end: inside.addingTimeInterval(1_800), isAllDay: true, shifts: [shift]))
+        XCTAssertNil(AgendaItem.clash(start: shift.end, end: shift.end.addingTimeInterval(1_800), isAllDay: false, shifts: [shift]))
+        XCTAssertNil(AgendaItem.clash(start: inside, end: shift.end, isAllDay: false, shifts: [ShiftFact(start: start, end: shift.end, activity: .education)]))
+    }
 }
