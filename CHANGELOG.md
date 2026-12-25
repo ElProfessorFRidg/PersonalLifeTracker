@@ -15,6 +15,8 @@
 - Premier jour : Outils propose de lire ton planning, au lieu d'une date de vacances en grand.
 - La neige et les confettis tombent derrière les cartes et les boutons, jamais devant.
 - Plus de trou en haut d'Outils ou des Stats quand rien n'est à proposer.
+- Le bouton d'un bandeau d'alerte se voit enfin : une pilule, plus un simple texte.
+- Les cinq onglets ont un titre de même taille, « Statistiques » compris.
 - Les durées rondes s'écrivent « 4 h » partout, au lieu de « 4 h 00 ».
 - « Quoi de neuf » : annoncé une fois sur l'Accueil, puis dans Réglages. Chaque ligne joue le geste ou ouvre la fonction.
 - Fini le taf, rien derrière : « Dis que tu rentres », le message est prêt.

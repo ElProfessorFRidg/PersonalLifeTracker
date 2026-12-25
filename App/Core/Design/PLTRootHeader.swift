@@ -4,6 +4,7 @@ import SwiftUI
 /// À mettre en premier dans le contenu d'un `PLTScreen(title:hidesNavigationBar: true)`.
 struct PLTRootHeader<Trailing: View>: View {
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let eyebrow: String?
     private let title: String
     private let trailing: Trailing
@@ -15,7 +16,7 @@ struct PLTRootHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: Theme.Spacing.s) {
+        HStack(alignment: eyebrow == nil ? .center : .bottom, spacing: Theme.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
                 if let eyebrow = eyebrow {
                     Text(eyebrow)
@@ -24,8 +25,10 @@ struct PLTRootHeader<Trailing: View>: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(.system(.title, design: .rounded).weight(.bold))
+                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
                     .foregroundStyle(palette.textPrimary)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(0.6)
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: Theme.Spacing.s)

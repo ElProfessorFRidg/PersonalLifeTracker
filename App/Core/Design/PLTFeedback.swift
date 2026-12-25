@@ -115,10 +115,19 @@ struct PLTBanner: View {
                         .foregroundStyle(foreground)
                 }
                 if let actionTitle = actionTitle, let action = action {
-                    Button(actionTitle, action: action)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(foreground)
-                        .frame(minHeight: 44, alignment: .leading)
+                    // Une pilule pleine : en simple texte, elle se confondait avec le titre.
+                    Button(action: action) {
+                        Text(actionTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(background)
+                            .multilineTextAlignment(.leading)
+                            .padding(.horizontal, Theme.Spacing.m)
+                            .padding(.vertical, Theme.Spacing.s)
+                            .background(foreground, in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.pltTap)
                 }
             }
             Spacer(minLength: 0)

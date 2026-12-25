@@ -167,7 +167,7 @@ struct StatsView: View {
         let work: StatsWeekPlan = plan(r, activity: .work, now: now)
         let study: StatsWeekPlan = plan(r, activity: .education, now: now)
         let mois: PaieMois? = pay(PaieView.firstOfMonth(r.start < now && now < r.end ? now : r.start), now: now)
-        return PLTHeroScreen(title: "Stats", isRoot: true, tone: tone, hero: {
+        return PLTHeroScreen(title: "Statistiques", isRoot: true, tone: tone, hero: {
             header
             periodNav
             Group {
@@ -212,7 +212,7 @@ struct StatsView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            PLTRootHeader(title: "Stats") {
+            PLTRootHeader(title: "Statistiques") {
                 headerIcons
             }
             Picker("Page", selection: sectionBinding) {
