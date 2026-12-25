@@ -1,5 +1,22 @@
 import Foundation
 
+/// Le fait en dessin, dans le coin de la carte.
+enum SmartGlance: Equatable {
+    /// Une part faite, de 0 à 1.
+    case share(Double)
+    /// Une page de calendrier.
+    case day(Date)
+    /// Une heure sur un cadran.
+    case time(Date)
+    /// Des jours ou des semaines, de 0 à 1.
+    case bars([Double])
+
+    static func bars(of values: [Int]) -> SmartGlance {
+        let top: Double = Double(max(1, values.max() ?? 1))
+        return .bars(values.map { Double(max(0, $0)) / top })
+    }
+}
+
 /// Une fonction qui sert maintenant, et le fait de tes données qui le montre.
 struct SmartPick: Identifiable, Equatable {
     /// Change quand la raison change (un mois, un créneau) : « Masquer » ne cache que celle-là.
@@ -12,6 +29,13 @@ struct SmartPick: Identifiable, Equatable {
     var tone: PLTTone = .neutral
     /// Nil : l'icône de la fonction.
     var symbol: String? = nil
+    var glance: SmartGlance? = nil
+
+    func showing(_ glance: SmartGlance) -> SmartPick {
+        var copy: SmartPick = self
+        copy.glance = glance
+        return copy
+    }
 
     init(_ moduleID: String, key: String, title: String, reason: String, score: Int, tone: PLTTone = .neutral, symbol: String? = nil) {
         self.id = "\(moduleID)-\(key)"
@@ -155,6 +179,7 @@ struct SmartMoment {
               let shift = work.first(where: { $0.start <= now.addingTimeInterval(-180) && $0.start > now.addingTimeInterval(-5400) && $0.end > now }),
               !facts.sessions.contains(where: { $0.end ?? now > shift.start }) else { return nil }
         return SmartPick("delay_log", key: key(shift.start), title: "En retard ?", reason: "Taf à \(clock(shift.start))", score: 95, tone: .work)
+            .showing(.time(shift.start))
     }
 
     /// Au taf sans heure de fin connue : la dire lance le compte à rebours.
@@ -163,6 +188,7 @@ struct SmartMoment {
               QuoCountdownRules.expectedEnd(for: session, facts: facts, calendar: calendar, now: now) == nil else { return nil }
         return SmartPick("end_of_day_countdown", key: session.id.uuidString, title: "Tu finis quand ?", reason: "Au taf depuis \(clock(session.start))",
                          score: 73, tone: .work)
+            .showing(.time(session.start))
     }
 
     /// Une session finie depuis peu, bien après l'heure prévue.
@@ -174,6 +200,7 @@ struct SmartMoment {
         if minutes < 10 { return nil }
         return SmartPick("extra_time", key: last.id.uuidString, title: "\(minutes) min en plus", reason: "Fini à \(clock(end)), prévu \(clock(shift.end))",
                          score: 72, tone: .work)
+            .showing(.time(end))
     }
 
     /// Tu viens de finir, et rien d'autre n'est prévu dans l'heure : le message est prêt.
@@ -183,6 +210,7 @@ struct SmartMoment {
               now >= end, now.timeIntervalSince(end) < 40 * 60,
               !facts.shifts.contains(where: { $0.start > end && $0.start < end.addingTimeInterval(3600) }) else { return nil }
         return SmartPick("going_home", key: last.id.uuidString, title: "Dis que tu rentres", reason: "Fini à \(clock(end))", score: 71)
+            .showing(.time(end))
     }
 
     /// Une longue journée finie se rejoue.
@@ -214,6 +242,7 @@ struct SmartMoment {
         guard weekday >= 4, usesPlanning, minutes(next) == 0, !isAway(next), facts.contract(on: next.start, calendar: calendar) != nil else { return nil }
         return SmartPick("planning_ocr", key: dayKey(next.start), title: "Scanne ta semaine", reason: "Rien de prévu dès \(weekdayDay(next.start))", score: 78,
                          tone: .work)
+            .showing(.day(next.start))
     }
 
     /// Tout est vide : une photo remplit le planning, et le reste suit.
@@ -233,6 +262,7 @@ struct SmartMoment {
         guard let next = nextWeek, next.minutes <= next.quota - 120 else { return nil }
         return SmartPick("availability_planner", key: dayKey(next.week.start), title: "Envoie tes dispos", reason: "\(hours(next.minutes)) prévues sur \(hours(next.quota))",
                          score: 58, tone: .work)
+            .showing(.share(Double(next.minutes) / Double(next.quota)))
     }
 
     /// Bien plus que le contrat, et de plus en plus : le contrat ne correspond plus.
@@ -245,6 +275,7 @@ struct SmartMoment {
         let over: Int = weeks.filter { $0 >= quota + 60 }.count
         if over < 4 { return nil }
         return SmartPick("contract_journal", key: monthKey(now), title: "Souvent au-dessus", reason: "\(over) semaines sur 6 au-delà de \(hours(quota))", score: 48, tone: .work)
+            .showing(.bars(of: weeks.reversed()))
     }
 
     private var balance: SmartPick? {
@@ -253,6 +284,12 @@ struct SmartMoment {
         let total: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar) + facts.minutes(in: week, activity: .education, now: now, calendar: calendar)
         if total < 600 { return nil }
         return SmartPick("weekly_balance", key: dayKey(week.start), title: "Taf, cours, repos", reason: "\(hours(total)) cette semaine", score: 42)
+            .showing(.bars(of: FactPeriods.days(in: week, calendar: calendar).map { dayMinutes($0) }))
+    }
+
+    private func dayMinutes(_ date: Date) -> Int {
+        let span: DateInterval = FactPeriods.day(date, calendar: calendar)
+        return facts.minutes(in: span, activity: .work, now: now, calendar: calendar) + facts.minutes(in: span, activity: .education, now: now, calendar: calendar)
     }
 
     /// Dix heures ou plus prévues le même jour, taf et cours ensemble.
@@ -263,6 +300,7 @@ struct SmartMoment {
             let total: Int = facts.shifts(in: period).filter { $0.activity == .work || $0.activity == .education }.reduce(0) { $0 + $1.minutes }
             if total >= 600 {
                 return SmartPick("load_forecast", key: dayKey(period.start), title: "Grosse journée \(dayWord(period.start))", reason: "\(hours(total)) prévues", score: 52)
+            .showing(.day(period.start))
             }
         }
         return nil
@@ -299,6 +337,7 @@ struct SmartMoment {
         if left.isEmpty { return nil }
         return SmartPick("month_forecast", key: monthKey(now), title: "Ta fin de mois", reason: "\(DonneesText.plural(left.count, "créneau", "créneaux")), \(hours(left.reduce(0) { $0 + $1.minutes }))",
                          score: 45, tone: .work)
+            .showing(.day(month.end.addingTimeInterval(-3600)))
     }
 
     // MARK: Plus loin
@@ -310,6 +349,7 @@ struct SmartMoment {
         // Le module Emploi parle déjà des tout derniers jours.
         if days > 45 { return nil }
         return SmartPick("experience_log", key: dayKey(end), title: "Garde ton expérience", reason: "Contrat fini le \(DonneesText.day(end, calendar: calendar))", score: 55, tone: .work)
+            .showing(.day(end))
     }
 
     private var holiday: SmartPick? {
@@ -318,6 +358,7 @@ struct SmartMoment {
         let name: String = SchoolCalendarRules.holiday(on: shift.start, calendar: calendar)?.name ?? "Férié"
         return SmartPick("premium_planner", key: dayKey(shift.start), title: "\(name) au taf", reason: "\(near(shift.start)), \(hours(shift.minutes))",
                          score: 56, tone: .work, symbol: "flag.fill")
+            .showing(.day(shift.start))
     }
 
     /// « Aujourd'hui », « Demain », sinon « Vendredi 25 ».
@@ -333,6 +374,7 @@ struct SmartMoment {
               let block = facts.shifts.first(where: { $0.activity == .personal && $0.note == StudySlotsRules.reservedNote && $0.start <= now.addingTimeInterval(300)
                                                       && $0.end > now.addingTimeInterval(600) }) else { return nil }
         return SmartPick("focus", key: key(block.start), title: "C'est l'heure de réviser", reason: "Jusqu'à \(clock(block.end))", score: 84, tone: .study)
+            .showing(.time(block.end))
     }
 
     /// Les vœux ne pardonnent pas l'oubli : proposé un mois avant l'ouverture, jusqu'à la confirmation.
@@ -342,6 +384,7 @@ struct SmartMoment {
         if days > 30 && step.id == "open" { return nil }
         return SmartPick("parcoursup", key: step.id, title: step.title, reason: days == 0 ? "Aujourd'hui" : (days == 1 ? "Demain" : "Dans \(days) jours"),
                          score: days <= 7 ? 86 : 58, tone: .study)
+            .showing(.day(step.date))
     }
 
     private func revision(_ exam: Date?) -> SmartPick? {
@@ -350,6 +393,7 @@ struct SmartMoment {
         if days > 21 || days < 1 { return nil }
         return SmartPick("study_slots", key: dayKey(exam), title: "Cale tes révisions", reason: days == 1 ? "Examen demain" : "Examen dans \(days) jours",
                          score: days <= 7 ? 76 : 57, tone: .study)
+            .showing(.day(exam))
     }
 
     /// Des cours détectés, mais pas d'emploi du temps : il se remplit avec eux.

@@ -241,13 +241,17 @@ private struct SmartCard: View {
 
     var body: some View {
         SmartCardShell(tone: pick.tone) {
-            Image(systemName: pick.symbol ?? ModuleIcons.symbol(for: pick.moduleID))
-                .font(.headline)
-                .foregroundStyle(ink)
-                .frame(width: 36, height: 36)
-                .background(palette.surfaceRaised, in: Circle())
-                .modifier(SmartPulse(isOn: pick.score >= 90))
-                .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 0) {
+                Image(systemName: pick.symbol ?? ModuleIcons.symbol(for: pick.moduleID))
+                    .font(.headline)
+                    .foregroundStyle(ink)
+                    .frame(width: 36, height: 36)
+                    .background(palette.surfaceRaised, in: Circle())
+                    .modifier(SmartPulse(isOn: pick.score >= 90))
+                Spacer(minLength: 0)
+                if let glance = pick.glance { SmartGlanceView(glance: glance, ink: ink) }
+            }
+            .accessibilityHidden(true)
             Spacer(minLength: 0)
             Text(pick.title)
                 .font(.system(.headline, design: .rounded))

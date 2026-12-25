@@ -34,6 +34,17 @@ final class SmartPicksTests: XCTestCase {
 
     private func pick(_ id: String, _ list: [SmartPick]) -> SmartPick? { return list.first(where: { $0.moduleID == id }) }
 
+    /// Le dessin de la carte dit le même fait que sa raison.
+    func testTheCardDrawsItsReason() {
+        let running: SessionFact = SessionFact(start: at(18, 14), placeID: shop.id)
+        XCTAssertEqual(pick("end_of_day_countdown", picks(facts(sessions: [running]), at: at(18, 15), active: ["end_of_day_countdown"]))?.glance, .time(at(18, 14)))
+        // 6 h 30 prévues sur 13 h la semaine d'après.
+        let half: AppFacts = facts(shifts: [planned(24, 9, 15), ShiftFact(start: at(25, 9), end: at(25, 9, 30), activity: .work, placeID: shop.id)])
+        XCTAssertEqual(pick("availability_planner", picks(half, at: at(18, 15)))?.glance, .share(0.5))
+        XCTAssertEqual(SmartGlance.bars(of: [0, 300, 600]), .bars([0, 0.5, 1]))
+        XCTAssertEqual(SmartGlance.bars(of: [0, 0]), .bars([0, 0]))
+    }
+
     func testAnUnknownEndIsAskedOnlyWithoutPlanning() {
         let running: SessionFact = SessionFact(start: at(18, 14), placeID: shop.id)
         XCTAssertEqual(pick("end_of_day_countdown", picks(facts(sessions: [running]), at: at(18, 15), active: ["end_of_day_countdown"]))?.reason, "Au taf depuis 14:00")
