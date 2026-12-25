@@ -682,6 +682,29 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test72Fiches() {
+        let cal: Calendar = Calendar.current
+        let today: Date = cal.startOfDay(for: Date())
+        func card(_ front: String, _ back: String, _ box: Int, _ days: Int, _ subject: String = "SVT") -> Flashcard {
+            return Flashcard(subject: subject, front: front, back: back, box: box, due: cal.date(byAdding: .day, value: days, to: today) ?? today)
+        }
+        let cards: [Flashcard] = [card("Mitose", "Une cellule donne deux cellules identiques", 0, -1), card("Allèle", "Une version d'un gène", 1, 0), card("Méiose", "Quatre cellules, deux fois moins de chromosomes", 0, 0),
+                                  card("Ribosome", "Fabrique les protéines", 2, 2), card("to seek", "chercher", 4, 9, "Anglais"), card("ADN", "Porte l'information génétique", 3, 4)]
+        FlashcardData(cards: cards).save()
+        defer { FlashcardData().save() }
+        let page: [ShotResult] = shoot("72-fiches", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(FlashcardsView())
+        }
+        let faces: [ShotResult] = shoot("72-fiches-faces", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 24) {
+                FlashStack(card: cards[0], behind: 3, isTurned: .constant(true)) { (_: Bool) in }
+                FlashFace(angle: 50, card: cards[0]).frame(height: 220)
+            }.padding(16) })
+        }
+        XCTAssertEqual(page.count + faces.count, 4)
+        assertRendered(page + faces)
+    }
+
     func test71RouteEtSac() {
         let page: [ShotResult] = shoot("71-route-sac", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView { VStack(spacing: 24) {

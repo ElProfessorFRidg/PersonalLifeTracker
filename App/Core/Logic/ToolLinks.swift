@@ -99,10 +99,11 @@ enum ToolLinks {
         "voice_corrections": ["ask_assistant", "data_trust", "notes"],
         // Cours
         "school_calendar": ["holiday_outlook", "leave", "exam_budget"],
-        "exam_mode": ["bac_grade", "parcoursup", "study_slots"],
+        "exam_mode": ["bac_grade", "flashcards", "study_slots"],
         "study_slots": ["focus", "exam_mode", "weekly_balance"],
         "bac_grade": ["exam_mode", "parcoursup", "study_slots"],
-        "homework": ["school_timetable", "study_slots", "focus"],
+        "homework": ["flashcards", "study_slots", "focus"],
+        "flashcards": ["homework", "exam_mode", "focus"],
         "parcoursup": ["bac_grade", "exam_mode", "school_calendar"],
         "exam_budget": ["exam_mode", "study_slots", "class_work_tradeoff"],
         "class_work_tradeoff": ["school_timetable", "shift_swaps", "availability_planner"],

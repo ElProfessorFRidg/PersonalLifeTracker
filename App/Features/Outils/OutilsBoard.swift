@@ -123,6 +123,8 @@ final class OutilsCache {
             return OutilsValues.exam(ExamModeStore().period()?.next(after: now), now: now, calendar: calendar)
         case "homework":
             return OutilsValues.homework(HomeworkData.load(), now: now, calendar: calendar)
+        case "flashcards":
+            return OutilsValues.flashcards(FlashcardData.load(), now: now, calendar: calendar)
         case "parcoursup":
             return OutilsValues.parcoursup(now: now, calendar: calendar)
         case "job_hunt":

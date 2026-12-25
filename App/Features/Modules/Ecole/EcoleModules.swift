@@ -20,7 +20,8 @@ enum EcoleModules: ModuleGroup {
         "class_work_tradeoff",
         "bac_grade",
         "parcoursup",
-        "homework"
+        "homework",
+        "flashcards"
     ]
 
     /// Écran d'un module.
@@ -40,6 +41,7 @@ enum EcoleModules: ModuleGroup {
         case "bac_grade": return AnyView(BacGradeView())
         case "parcoursup": return AnyView(ParcoursupView())
         case "homework": return AnyView(HomeworkView())
+        case "flashcards": return AnyView(FlashcardsView())
         default: return nil
         }
     }

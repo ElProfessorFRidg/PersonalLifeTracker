@@ -63,6 +63,7 @@ enum ModuleKeywords {
         "exam_mode": "bac partiels revision controle controles examen exam ds devoir note moyenne",
         "exam_budget": "bac partiels revision controle examen exam",
         "homework": "devoirs devoir maison dm exercice exercices ex a rendre agenda pronote lecon reviser",
+        "flashcards": "fiche fiches carte cartes memoriser apprendre reviser revision vocabulaire vocab definition quizlet anki par coeur",
         "parcoursup": "voeu voeux orientation formation etudes sup inscription bts but fac prepa",
         "bac_grade": "note notes moyenne coefficient coefficients mention bulletin rattrapage grand oral philo bac",
         "study_slots": "devoirs reviser devoir controle revision revisions",

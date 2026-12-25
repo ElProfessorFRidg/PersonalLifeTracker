@@ -72,7 +72,7 @@ enum ModuleCatalog {
         "return_recap": "Congés",
         // Études
         "exam_mode": "Études", "study_slots": "Études", "school_timetable": "Études",
-        "class_work_tradeoff": "Études", "exam_budget": "Études", "bac_grade": "Études", "parcoursup": "Études", "homework": "Études",
+        "class_work_tradeoff": "Études", "exam_budget": "Études", "bac_grade": "Études", "parcoursup": "Études", "homework": "Études", "flashcards": "Études",
         // Trajets
         "travel_departure": "Trajets", "travel_cost": "Trajets", "going_home": "Trajets",
         "travel_calibration": "Trajets", "delay_log": "Trajets", "departure_checklist": "Trajets",

@@ -165,6 +165,7 @@ private struct NewsDemo: View {
         case .peaks: peaks(&inside, phone: phone, time: time)
         case .film: film(&inside, phone: phone, time: time)
         case .homework: homework(&inside, phone: phone, time: time)
+        case .flip: flip(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -576,6 +577,30 @@ private struct NewsDemo: View {
         let dot: CGPoint = CGPoint(x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share)
         context.fill(Path(ellipseIn: CGRect(x: dot.x - 5, y: dot.y - 5, width: 10, height: 10)), with: .color(.white.opacity(gone)))
         context.fill(Path(ellipseIn: CGRect(x: dot.x - 3.5, y: dot.y - 3.5, width: 7, height: 7)), with: .color(Color(hex: 0xFF5A4E).opacity(gone)))
+    }
+
+    /// La fiche se retourne, puis part du bon côté. Celle d'après attend dessous.
+    private func flip(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let turn: CGFloat = ease(time, 0.15, 0.45)
+        let leave: CGFloat = ease(time, 0.62, 0.85)
+        let next: CGFloat = ease(time, 0.88, 0.98)
+        let sheet: CGRect = CGRect(x: phone.midX - 14, y: phone.midY - 11, width: 28, height: 22)
+        for level in [2, 1] {
+            let lift: CGFloat = level == 1 ? next : 0
+            bar(&context, sheet.insetBy(dx: CGFloat(level) * 2 * (1 - lift), dy: 0).offsetBy(dx: 0, dy: CGFloat(level) * 3 * (1 - lift)), level == 1 ? palette.surface : palette.fill, radius: 4)
+        }
+        guard leave < 1 else {
+            bar(&context, CGRect(x: sheet.minX + 7, y: sheet.midY - 1, width: 14, height: 2.5), palette.textPrimary.opacity(Double(next)), radius: 1)
+            return
+        }
+        var page: GraphicsContext = context
+        page.opacity = Double(1 - leave)
+        page.translateBy(x: sheet.midX + leave * 34, y: sheet.midY)
+        page.rotate(by: .degrees(Double(leave) * 22))
+        page.scaleBy(x: max(0.04, abs(1 - 2 * turn)), y: 1)
+        let face: CGRect = CGRect(x: -14, y: -11, width: 28, height: 22)
+        bar(&page, face, turn > 0.5 ? palette.study : palette.surface, radius: 4)
+        bar(&page, CGRect(x: -7, y: -1, width: 14, height: 2.5), turn > 0.5 ? palette.background : palette.textPrimary, radius: 1)
     }
 
     /// Les papiers tombent dans le carton, il se ferme.

@@ -18,8 +18,13 @@ final class ToolSortingTests: XCTestCase {
         XCTAssertEqual(next(seen: Set(ToolSorting.everyday + ToolSorting.school), isStudent: true), [])
     }
 
+    /// Quatre au plus par endroit : au-delà, c'est le rôle d'Outils.
+    func testNoPlaceIsCrowded() {
+        for spot in ToolSpot.allCases { XCTAssertLessThanOrEqual(spot.toolIDs.count, 4, "\(spot)") }
+    }
+
     func testSchoolComesFirstForAStudent() {
-        XCTAssertEqual(Array(next(isStudent: true).prefix(5)), ToolSorting.school)
+        XCTAssertEqual(Array(next(isStudent: true).prefix(ToolSorting.school.count)), ToolSorting.school)
         XCTAssertTrue(Set(next()).isDisjoint(with: ToolSorting.school))
     }
 

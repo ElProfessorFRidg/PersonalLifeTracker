@@ -182,6 +182,11 @@ enum OutilsValues {
         return open.first.map { OutilsValue(text: Homeworks.count(open.count), caption: "\(Homeworks.dueText($0.due, now: now, calendar: calendar)), \($0.subject.isEmpty ? $0.text : $0.subject)", activity: .education) }
     }
 
+    static func flashcards(_ data: FlashcardData, now: Date, calendar: Calendar) -> OutilsValue? {
+        let waiting: Int = Flashcards.waiting(data.cards, now: now, calendar: calendar).count
+        return waiting == 0 ? nil : OutilsValue(text: Flashcards.count(waiting), caption: "à revoir, \(Flashcards.minutes(waiting)) min", activity: .education)
+    }
+
     static func bigDay(_ data: BigDaysData, now: Date, calendar: Calendar) -> OutilsValue? {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }
