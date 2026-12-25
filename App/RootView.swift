@@ -21,6 +21,8 @@ struct RootView: View {
             } else {
                 OnboardingView(onDone: {
                     settings.hasCompletedOnboarding = true
+                    // Tout est neuf pour qui arrive : rien à annoncer.
+                    UserDefaults.standard.set(News.edition, forKey: News.key)
                 })
             }
         }

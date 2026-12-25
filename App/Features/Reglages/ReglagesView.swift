@@ -398,6 +398,10 @@ struct ReglagesView: View {
                         versionTaps += 1
                         if versionTaps % 7 == 0 { NotificationCenter.default.post(name: .pltRain, object: nil) }
                     }
+                NavigationLink { NewsView() } label: {
+                    PLTRow(symbol: "sparkles", title: "Quoi de neuf", showsChevron: true)
+                }
+                .buttonStyle(.pltRow)
                 PLTRow(symbol: "lock.shield.fill",
                        title: "Sans compte ni serveur",
                        showsSeparator: false)

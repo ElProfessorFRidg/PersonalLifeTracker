@@ -11,6 +11,7 @@
 - Nouveau widget « Pour toi » : ce qui sert maintenant, sur l'écran d'accueil ou verrouillé. Un toucher ouvre la fonction. Préparé d'avance pour trois jours, sans aucun montant.
 - Siri : « Ouvre mes frais dans Life Tracker », avec le nom de chaque fonction.
 - Retoucher l'onglet Outils ouvre la recherche.
+- « Quoi de neuf » : annoncé une fois sur l'Accueil, puis dans Réglages. Chaque ligne joue le geste ou ouvre la fonction.
 - Appui long sur l'icône : en plus de Démarrer et Importer, les deux fonctions les plus utiles sur le moment.
 - L'iPhone peut proposer une fonction aux heures où tu l'ouvres d'habitude.
 - Chaque écran porte le même nom que la ligne qui l'ouvre, et le même haut d'écran partout.

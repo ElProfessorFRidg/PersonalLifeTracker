@@ -292,6 +292,14 @@ final class ScreenSnapshotTests: XCTestCase {
         try? context.save()
     }
 
+    func test27QuoiDeNeuf() {
+        let results: [ShotResult] = shoot("27-quoi-de-neuf", height: 950, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(NewsView())
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
+    }
+
     /// Le widget « Pour toi » : petit, moyen, et sans rien à proposer.
     func test26WidgetPourToi() {
         let picks: [WidgetPick] = [

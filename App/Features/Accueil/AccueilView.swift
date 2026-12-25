@@ -13,6 +13,7 @@ struct AccueilView: View {
     @Query private var places: [Place]
     @AppStorage(RoughDayStore.lastDayKey) private var roughDay: Double = 0
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
+    @AppStorage(News.key) private var seenNews: String = ""
     @AppStorage(RetroSeen.openedKey) private var openedRetros: String = ""
     @AppStorage(RetroSeen.hiddenKey) private var hiddenRetros: String = ""
     let onReviewPlaces: () -> Void
@@ -29,6 +30,8 @@ struct AccueilView: View {
     @State private var whySession: WorkSession?
     @State private var correctedSession: WorkSession?
     @State private var isVisible: Bool = false
+    /// Ouvert : la ligne s'en va au retour, pas pendant (l'écran ouvert se refermerait).
+    @State private var hasReadNews: Bool = false
     /// Rétro ouverte en plein écran.
     @State private var shownRetro: Retro?
     /// Change après « Pas maintenant » pour relire les reports.
@@ -101,6 +104,7 @@ struct AccueilView: View {
         }
         .onAppear {
             isVisible = true
+            if hasReadNews { seenNews = News.edition }
             openPendingCorrection()
         }
         .onDisappear { isVisible = false }
@@ -144,6 +148,7 @@ struct AccueilView: View {
                 // Un récap qui attend se voit ; déjà ouvert, il se range plus bas.
                 if let offer = data.retro, !offer.isOpened { invite(offer, facts: data.facts) }
                 if !isFirstDay { SmartStrip(spot: .home, saidModules: data.saidModules, offers: true) }
+                if !isFirstDay && News.isWaiting(seen: seenNews, sessions: sessions.count) { newsRow }
             }
             PlannedWorkReviewSection()
             if !isFirstDay && data.hasUpcoming {
@@ -165,6 +170,17 @@ struct AccueilView: View {
         }
         // Du repos au cadran, puis au chrono : on voit ce qui change.
         .pltAnimation(.smooth(duration: 0.4), value: live?.uid)
+    }
+
+    private var newsRow: some View {
+        NavigationLink { NewsView() } label: {
+            PLTListGroup { PLTRow(symbol: "sparkles", title: "Quoi de neuf", showsChevron: true, showsSeparator: false) }
+        }
+        .buttonStyle(.pltTap)
+        .simultaneousGesture(TapGesture().onEnded { hasReadNews = true })
+        .contextMenu {
+            Button { seenNews = News.edition } label: { Label("Masquer", systemImage: "eye.slash") }
+        }
     }
 
     private func invite(_ offer: RetroOffer, facts: AppFacts) -> some View {
