@@ -85,7 +85,7 @@ struct SchoolTimetableView: View {
             let found: [SchoolCourse] = Starters.classes(facts: facts, known: store.timetable.courses, now: Date(), calendar: calendar)
             if !found.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    PLTSectionHeader(title: "Cours déjà suivis")
+                    PLTSectionHeader(title: "Cours déjà suivis", actionTitle: found.count > 1 ? "Tout ajouter" : nil, action: { addAll(found, facts: facts) })
                     PLTListGroup {
                         ForEach(found.indices, id: \.self) { (index: Int) in
                             let course: SchoolCourse = found[index]
@@ -152,13 +152,27 @@ struct SchoolTimetableView: View {
             message = "Rien à copier : le \(name) a déjà ces cours."
             return
         }
-        change { (t: inout SchoolTimetable) in t.courses += copies }
+        add(copies, undoMessage: "Cours copiés")
         message = "\(DonneesText.plural(copies.count, "cours copié", "cours copiés")) sur le \(name)."
-        let ids: Set<UUID> = Set(copies.map { $0.id })
+    }
+
+    /// La matière se choisit après, en touchant le cours : le lieu en attendant.
+    private func addAll(_ found: [SchoolCourse], facts: AppFacts) {
+        let named: [SchoolCourse] = found.map { (course: SchoolCourse) -> SchoolCourse in
+            var copy: SchoolCourse = course
+            copy.subject = facts.place(course.placeUID)?.name ?? "Cours"
+            return copy
+        }
+        withAnimation { add(named, undoMessage: DonneesText.plural(named.count, "cours ajouté", "cours ajoutés")) }
+    }
+
+    private func add(_ courses: [SchoolCourse], undoMessage: String) {
+        change { (t: inout SchoolTimetable) in t.courses += courses }
+        let ids: Set<UUID> = Set(courses.map { $0.id })
         let timetables: SchoolTimetableStore = store
         let moduleStore: ModuleStore = modules
         let ctx: ModelContext = context
-        undoCenter?.register(message: "Cours copiés") {
+        undoCenter?.register(message: undoMessage) {
             TimetableSync.apply(store: timetables, modules: moduleStore, context: ctx) { (t: inout SchoolTimetable) in
                 t.courses.removeAll { ids.contains($0.id) }
             }
