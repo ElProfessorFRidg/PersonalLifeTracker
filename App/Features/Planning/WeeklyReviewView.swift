@@ -35,6 +35,7 @@ struct WeeklyReviewView: View {
                     .disabled(end > Date())
                     .opacity(end > Date() ? 0.4 : 1)
             }
+            .pltPeriodSwipe(canGoForward: end <= Date()) { (delta: Int) in week = PlanningRules.shiftWeek(week, by: delta, calendar: calendar) }
             if !pending.isEmpty {
                 PLTHeroFigure("\(pending.count)", suffix: pending.count == 1 ? "session à vérifier" : "sessions à vérifier")
             }
@@ -82,6 +83,6 @@ struct WeeklyReviewView: View {
         } ?? start
         let reason = session.activity == .unknown ? "Activité à choisir"
             : (session.hasUnresolvedDoubt ? "Horaires à vérifier" : "Session à confirmer")
-        return "\(date) · \(times)\n\(reason)"
+        return "\(date), \(times)\n\(reason)"
     }
 }

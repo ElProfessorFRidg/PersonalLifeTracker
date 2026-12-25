@@ -423,7 +423,7 @@ private struct AccueilPendingList: View {
                     NavigationLink {
                         WeeklyReviewView(week: week)
                     } label: {
-                        PLTRow(symbol: "checklist", tone: .neutral, title: "Revoir tes sessions", showsChevron: true,
+                        PLTRow(symbol: "calendar.badge.checkmark", tone: .neutral, title: "Revue de la semaine", showsChevron: true,
                                showsSeparator: placeCount > 0)
                     }
                     .buttonStyle(.pltRow)
