@@ -408,7 +408,7 @@ struct StatsView: View {
                     PaieMoisLignes(mois: mois)
                 }
                 PLTTicketLine(label: "Brut estimé", value: money.about(mois.grossCents))
-                PLTTicketLine(label: "Net sur brut", value: "x " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatio)))
+                PLTTicketLine(label: "Net sur brut", value: "× " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatio)))
             }
         }
     }

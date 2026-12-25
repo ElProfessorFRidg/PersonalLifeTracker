@@ -116,7 +116,10 @@ final class PlanningRowsTests: XCTestCase {
         let two: DateInterval = DateInterval(start: at(19, 19, 30), end: at(19, 22, 5))
         XCTAssertEqual(PlanningRows.cellLines([], calendar: utc), [])
         XCTAssertEqual(PlanningRows.cellLines([one], calendar: utc), ["14:00", "18:00"])
-        XCTAssertEqual(PlanningRows.cellLines([one, two], calendar: utc), ["14-18", "19:30-22:05"])
+        // Deux heures avec minutes ne tiennent pas dans une case : le premier créneau, puis le nombre d'autres.
+        XCTAssertEqual(PlanningRows.cellLines([one, two], calendar: utc), ["14-18", "+1"])
+        XCTAssertEqual(PlanningRows.cellLines([two, one], calendar: utc), ["19:30", "+1"])
+        XCTAssertEqual(PlanningRows.cellLines([one, one], calendar: utc), ["14-18", "14-18"])
         XCTAssertEqual(PlanningRows.cellLines([one, two, two], calendar: utc), ["14-18", "+2"])
         var cell: PlanningDayCell = PlanningDayCell(day: at(19))
         cell.state = .waiting

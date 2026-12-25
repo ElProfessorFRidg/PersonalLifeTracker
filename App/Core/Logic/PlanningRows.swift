@@ -160,12 +160,16 @@ enum PlanningRows {
         return minute == 0 ? "\(c.hour ?? 0)" : "\(c.hour ?? 0):\(minute < 10 ? "0" : "")\(minute)"
     }
 
-    /// Deux lignes au plus. Un créneau : début puis fin. Deux : un par ligne. Plus : le premier, puis le nombre d'autres.
+    /// Au-delà, « 14:28-18:03 » devient illisible dans une case.
+    private static let widestLine: Int = 8
+
+    /// Deux lignes au plus. Un créneau : début puis fin. Deux : un par ligne s'ils tiennent. Sinon : le premier, puis le nombre d'autres.
     static func cellLines(_ hours: [DateInterval], calendar: Calendar) -> [String] {
         guard let first = hours.first else { return [] }
         if hours.count == 1 { return [Formatting.clock(first.start, calendar: calendar), Formatting.clock(first.end, calendar: calendar)] }
-        if hours.count == 2 { return hours.map { short($0, calendar: calendar) } }
-        return [short(first, calendar: calendar), "+\(hours.count - 1)"]
+        let lines: [String] = hours.map { short($0, calendar: calendar) }
+        if hours.count == 2 && lines.allSatisfy({ $0.count <= widestLine }) { return lines }
+        return [lines[0].count <= widestLine ? lines[0] : Formatting.clock(first.start, calendar: calendar), "+\(hours.count - 1)"]
     }
 
     /// Lu par VoiceOver : « Samedi 19 décembre, taf 14:00 à 18:00, à confirmer ».

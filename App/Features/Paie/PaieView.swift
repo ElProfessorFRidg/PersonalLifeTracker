@@ -355,7 +355,7 @@ struct PaiePage<Top: View>: View {
                 rulesAndPremiums(d, mois.context)
                 PLTTicketLine(label: "Brut estimé", value: amount(mois.grossCents), isStrong: true)
                 Button { showCalc = true } label: {
-                    PaieTicketLien(label: "Net sur brut", value: "x " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored)))
+                    PaieTicketLien(label: "Net sur brut", value: "× " + PaieFormat.ratioText(PayPreferences.clampedRatio(netRatioStored)))
                 }
                 .buttonStyle(.pltTap)
                 .accessibilityHint("Modifier")
@@ -400,7 +400,7 @@ struct PaiePage<Top: View>: View {
         Button {
             monthRate = PaieMonthRateRequest(contractUID: contract.uid, contractStart: contract.startDate, month: monthStart)
         } label: {
-            PaieTicketLien(label: label, value: "x " + PaieFormat.rateText(rate, settings: settings), warning: smicWarning(rate))
+            PaieTicketLien(label: label, value: "× " + PaieFormat.rateText(rate, settings: settings), warning: smicWarning(rate))
         }
         .buttonStyle(.pltTap)
         .accessibilityHint("Modifier le taux de ce mois")
