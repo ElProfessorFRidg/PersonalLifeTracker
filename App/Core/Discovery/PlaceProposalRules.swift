@@ -117,7 +117,7 @@ enum PlacePassageText {
         return isToday ? "Arrivée à \(clock)" : "Arrivée hier à \(clock)"
     }
 
-    /// « Lun., mar. et jeu., vers 08:15, environ 4 h », « Hier, 14:28 à 18:03 ».
+    /// « Lun., mar. et jeu., vers 08:15, environ 4 h 00 », « Hier, 14:28 à 18:03 ».
     static func habits(arrivals: [Date], visits: [PlaceVisitObservation], now: Date, calendar: Calendar) -> String? {
         guard let first = arrivals.first else { return nil }
         if arrivals.count == 1 {
