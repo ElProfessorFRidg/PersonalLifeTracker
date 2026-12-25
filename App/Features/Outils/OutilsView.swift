@@ -69,7 +69,7 @@ struct OutilsView: View {
             ToolSearchField(placeholder: typeSize.isAccessibilitySize ? "Chercher" : "Chercher un outil, une session, un lieu", query: $query, call: searchCall)
         } content: {
             if isSearching {
-                OutilsSearchResults(query: query, facts: facts, board: board, items: searchItems(facts))
+                OutilsSearchResults(query: query, facts: facts, board: board, items: searchItems(facts), ask: { query = $0 })
             } else {
                 if !isEditing { SmartStrip(spot: .home) }
                 favorites(board, isNew: facts.sessions.isEmpty && facts.shifts.isEmpty)
@@ -388,6 +388,8 @@ private struct OutilsSearchResults: View {
     let facts: AppFacts
     let board: OutilsBoard
     let items: [BLSearchItem]
+    /// Remplace la recherche par une question, qui a sa réponse sur place.
+    let ask: (String) -> Void
 
     var body: some View {
         let ids: Set<String> = Set(board.tools.map { $0.id })
@@ -424,6 +426,9 @@ private struct OutilsSearchResults: View {
         }
         if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil && secret == nil && wish == nil {
             PLTCard { PLTEmptyState(symbol: "magnifyingglass", title: "Aucun résultat") }
+            if modules.isActive("ask_assistant") {
+                DOSuggestions(items: AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current, limit: 3), action: ask)
+            }
         }
     }
 

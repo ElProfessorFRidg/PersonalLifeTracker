@@ -19,6 +19,7 @@ struct AskContext {
 
     /// « je bosse quand », « combien j'ai gagné » : une question, pas le nom d'un écran.
     static func isQuestion(_ text: String) -> Bool {
+        if AskRules.suggestions.contains(text) { return true }
         let words: [String] = DonneesText.words(text)
         let marks: Set<String> = ["je", "j", "combien", "quand", "quel", "quelle", "quels"]
         return words.count >= 2 && words.contains { marks.contains($0) }

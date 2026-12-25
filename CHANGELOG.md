@@ -17,6 +17,7 @@
 - Plus de trou en haut d'Outils ou des Stats quand rien n'est à proposer.
 - Le bouton d'un bandeau d'alerte se voit enfin : une pilule, plus un simple texte.
 - Les cinq onglets ont un titre de même taille, « Statistiques » compris.
+- Recherche sans résultat : trois questions du moment, avec leur réponse d'un toucher.
 - Très grand texte et petit iPhone : plus de mot coupé en deux ni d'heure tronquée dans les listes, les récaps et les titres.
 - Les durées rondes s'écrivent « 4 h » partout, au lieu de « 4 h 00 ».
 - « Quoi de neuf » : annoncé une fois sur l'Accueil, puis dans Réglages. Chaque ligne joue le geste ou ouvre la fonction.

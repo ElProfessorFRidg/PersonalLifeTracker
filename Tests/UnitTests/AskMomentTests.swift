@@ -34,6 +34,12 @@ final class AskMomentTests: XCTestCase {
         }
     }
 
+    /// Touchée dans la recherche des Outils, une question prête a toujours sa réponse sur place.
+    func testEveryReadyQuestionIsReadAsAQuestion() {
+        XCTAssertTrue(AskRules.suggestions.allSatisfy { AskContext.isQuestion($0) })
+        XCTAssertFalse(AskContext.isQuestion("planning"))
+    }
+
     func testSecretWordsAnswerOnlyToTheWholeWord() {
         XCTAssertEqual(SecretWords.reply(to: " Merci ! ")?.text, "Avec plaisir.")
         XCTAssertEqual(SecretWords.reply(to: "café")?.symbol, "cup.and.saucer.fill")
