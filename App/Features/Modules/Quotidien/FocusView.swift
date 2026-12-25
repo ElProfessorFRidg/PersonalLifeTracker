@@ -166,6 +166,7 @@ struct FocusTimerView: View {
             if Task.isCancelled { return }
         }
         plant(at: Date())
+        FocusActivity.end()
         withAnimation(.snappy) { isRunning = false }
     }
 
@@ -182,6 +183,7 @@ struct FocusTimerView: View {
     private func start() {
         let end: Date = Date().addingTimeInterval(Double(minutes) * 60)
         endAt = end.timeIntervalSince1970.rounded()
+        FocusActivity.start(end: end, minutes: minutes, species: species)
         Task { @MainActor in
             // La demande part de ce bouton, pas de l'ouverture de l'écran.
             if await NotificationGate.status() == .notDetermined { _ = await NotificationGate.repair() }
@@ -202,6 +204,7 @@ struct FocusTimerView: View {
     /// Arrêtée avant la fin, la plante garde la taille qu'elle a.
     private func stop() {
         plant(at: Date())
+        FocusActivity.end()
         endAt = 0
         NotificationCoordinator.cancel(moduleID: "focus", key: "fin")
     }

@@ -9,6 +9,7 @@ struct LifeTrackerWidgetsBundle: WidgetBundle {
         PicksWidget()
         JarWidget()
         SessionLiveActivityWidget()
+        FocusLiveActivityWidget()
         if #available(iOS 18.0, *) {
             SessionControl()
         }

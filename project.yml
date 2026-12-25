@@ -52,6 +52,8 @@ targets:
       - path: App/Core/Design/Tones.swift
       - path: App/Core/Logic/CoinJar.swift
       - path: App/Core/Design/CoinJarDrawing.swift
+      - path: App/Core/Logic/FocusGarden.swift
+      - path: App/Core/Design/PlantDrawing.swift
     info:
       path: Widgets/Info.plist
       properties:

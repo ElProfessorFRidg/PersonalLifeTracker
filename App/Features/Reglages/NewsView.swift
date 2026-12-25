@@ -285,11 +285,11 @@ private struct NewsDemo: View {
     /// Une graine devient un tournesol.
     private func plant(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
         let size: CGSize = CGSize(width: phone.width - 6, height: phone.height - 12)
-        let place = PLTPlant.frame(size)
+        let place = PlantCanvas.frame(size)
         var layer: GraphicsContext = context
         layer.translateBy(x: phone.minX + 3, y: phone.minY + 7)
         for part in PlantArt.parts(.sunflower, seed: 3, growth: min(1, time / 0.75)) { PlantCanvas.draw(part, in: layer, origin: place.origin, unit: place.unit) }
-        PLTPlant.pot(in: layer, size: size, species: .sunflower)
+        PlantCanvas.pot(in: layer, size: size, species: .sunflower)
     }
 
     /// Le sable coule, puis le sablier se retourne.
