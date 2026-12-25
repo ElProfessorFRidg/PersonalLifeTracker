@@ -705,6 +705,23 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + faces)
     }
 
+    func test75Equipe() {
+        let cal: Calendar = Calendar.current
+        let day: Date = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date())) ?? Date()
+        func at(_ hour: Double) -> Date { return day.addingTimeInterval(hour * 3600) }
+        func member(_ name: String, _ from: Double, _ to: Double) -> EchMember {
+            var one: EchMember = EchMember(name: name)
+            one.slots = [EchTeamSlot(start: at(from), end: at(to)), EchTeamSlot(start: at(from + 24), end: at(to + 24))]
+            return one
+        }
+        let team: [EchMember] = [member("Karim", 8, 14), member("Zoé", 17.5, 21), member("Inès B.", 9, 17), member("Paul", 12, 15)]
+        let page: [ShotResult] = shoot("75-equipe", height: 620, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { TeamDays(team: team, mine: [ShiftFact(start: at(10), end: at(17.5))]).padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test73Courses() {
         var items: [GroceryItem] = Groceries.read("tomates, 6 bananes, 2 baguettes, lait, yaourts, 500 g de pâtes, eau, éponges, glace vanille, steaks, riz, dentifrice")
         for index in [0, 1, 2, 3, 5, 6, 7, 9] { items[index].isTaken = true }

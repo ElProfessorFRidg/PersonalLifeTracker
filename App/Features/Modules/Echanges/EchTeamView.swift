@@ -29,6 +29,7 @@ struct EchTeamView: View {
         } content: {
             if let feedback = feedback, !isAdding { ToolNote(feedback) }
             if !team.isEmpty {
+                TeamDays(team: team, mine: upcoming)
                 shifts(Array(upcoming.prefix(5)))
                 members
             } else {
