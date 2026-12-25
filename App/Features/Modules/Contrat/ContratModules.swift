@@ -15,7 +15,8 @@ enum ContratModules: ModuleGroup {
         "multi_site",
         "rest_alert",
         "age_rules",
-        "constraint_counters"
+        "constraint_counters",
+        "leaving_job"
     ]
 
     /// Écran d'un module, nil tant qu'il n'est pas construit.
@@ -35,6 +36,7 @@ enum ContratModules: ModuleGroup {
         case "rest_alert": return AnyView(CTRestView())
         case "age_rules": return AnyView(CTAgeView())
         case "constraint_counters": return AnyView(CTCountersView())
+        case "leaving_job": return AnyView(LeavingJobView())
         default: return nil
         }
     }

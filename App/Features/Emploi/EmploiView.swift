@@ -145,7 +145,6 @@ private struct EmployerBlock: View {
     @State private var showFirstContract: Bool = false
     @State private var rateRequest: PaieRateFormRequest? = nil
     @State private var showChecklist: Bool = false
-    @State private var showIndemnity: Bool = false
     @State private var checkedCount: Int = 0
 
     private var calendar: Calendar { return Calendar.current }
@@ -202,9 +201,6 @@ private struct EmployerBlock: View {
             if let c = current {
                 FinContratChecklistSheet(contractUID: c.uid)
             }
-        }
-        .sheet(isPresented: $showIndemnity) {
-            IndemniteInfoSheet()
         }
         .onAppear { refreshChecked() }
     }
@@ -346,18 +342,17 @@ private struct EmployerBlock: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     PLTSectionHeader(title: "Quand ça se termine")
                     PLTListGroup {
-                        PLTRow(symbol: "checklist",
-                               title: "Papiers à demander",
-                               value: "\(checkedCount)/\(ContractRules.endChecklist.count)",
-                               showsChevron: true,
-                               action: { showChecklist = true })
-                        PLTRow(symbol: "eurosign.arrow.circlepath",
-                               tone: .neutral,
-                               title: "Indemnité de fin",
-                               value: "À vérifier",
-                               showsChevron: true,
-                               showsSeparator: showsNext,
-                               action: { showIndemnity = true })
+                        if ArgentJob.from(facts: facts, now: Date(), calendar: calendar).contract?.id == c.uid {
+                            NavigationLink { LeavingJobView() } label: {
+                                PLTRow(symbol: "shippingbox", title: "Dernière paie et papiers", value: "\(checkedCount)/\(ContractRules.endChecklist.count)",
+                                       showsChevron: true, showsSeparator: showsNext)
+                            }
+                            .buttonStyle(.pltRow)
+                        } else {
+                            // Un ancien contrat : il ne reste que ses papiers.
+                            PLTRow(symbol: "checklist", title: "Papiers à demander", value: "\(checkedCount)/\(ContractRules.endChecklist.count)",
+                                   showsChevron: true, showsSeparator: showsNext, action: { showChecklist = true })
+                        }
                         if showsNext {
                             PLTRow(symbol: "arrow.triangle.2.circlepath",
                                    title: "Renouveler le contrat",

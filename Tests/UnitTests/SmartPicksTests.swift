@@ -60,6 +60,18 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertNil(said("Bar des Halles", active: ["tips"]))
     }
 
+    func testTheLastPayIsShownAroundTheEnd() {
+        func said(_ day: Int, _ end: Date?) -> SmartPick? {
+            var all: AppFacts = facts()
+            all.contracts = [ContractFact(kind: .cdd, start: at(1, 0), end: end, weeklyHours: 10)]
+            return SmartPicks.list(spot: .contract, facts: all, nudges: [], context: SmartContext(active: []), now: at(day, 10), calendar: cal).first { $0.moduleID == "leaving_job" }
+        }
+        XCTAssertEqual(said(18, at(30, 0))?.title, "Ta dernière paie")
+        XCTAssertNotNil(said(18, at(10, 0)))
+        XCTAssertNil(said(2, at(30, 0)))
+        XCTAssertNil(said(18, nil))
+    }
+
     func testBedtimeIsSaidInTheEveningOnly() {
         let night: NightPlan = NightPlan(bed: at(18, 22, 45), wake: at(19, 6, 45), sleepMinutes: 480)
         func said(_ now: Date) -> SmartPick? {

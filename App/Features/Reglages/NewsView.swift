@@ -161,6 +161,7 @@ private struct NewsDemo: View {
         case .duel: duel(&inside, phone: phone, time: time)
         case .meet: meet(&inside, phone: phone, time: time)
         case .glass: glass(&inside, phone: phone, time: time)
+        case .box: box(&inside, phone: phone, time: time)
         case .homework: homework(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
@@ -527,6 +528,35 @@ private struct NewsDemo: View {
             path.addLine(to: CGPoint(x: middle + 17, y: bottom - 34))
         }
         context.stroke(glass, with: .color(palette.textPrimary.opacity(0.7)), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+    }
+
+    /// Les papiers tombent dans le carton, il se ferme.
+    private func box(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let gone: Double = Double(1 - ease(time, 0.93, 0.98))
+        let bottom: CGFloat = phone.maxY - 9
+        let frame: CGRect = CGRect(x: phone.midX - 17, y: bottom - 22, width: 34, height: 22)
+        let tones: [Color] = [palette.work, palette.study, palette.errand]
+        for index in 0..<3 {
+            let start: Double = 0.06 + Double(index) * 0.15
+            let fallen: CGFloat = ease(time, start, start + 0.14)
+            let tucked: CGFloat = ease(time, 0.56, 0.64) * 14
+            let end: CGFloat = frame.minY - 12 + CGFloat(index % 2) * 4
+            let y: CGFloat = phone.minY - 18 + (end - phone.minY + 18) * fallen + tucked
+            bar(&context, CGRect(x: frame.minX + 3 + CGFloat(index) * 10, y: y, width: 9, height: 17), tones[index].opacity(0.85 * gone), radius: 2)
+        }
+        bar(&context, frame, Color(hex: 0xC4955F).opacity(gone), radius: 2)
+        let shut: CGFloat = ease(time, 0.64, 0.74)
+        for side in [CGFloat(-1), 1] {
+            let hinge: CGPoint = CGPoint(x: side < 0 ? frame.minX : frame.maxX, y: frame.minY)
+            let angle: CGFloat = (1 - shut) * 2.2
+            let tip: CGPoint = CGPoint(x: hinge.x - side * 16 * cos(angle), y: hinge.y - 16 * sin(angle))
+            let line: Path = Path { (path: inout Path) in
+                path.move(to: hinge)
+                path.addLine(to: tip)
+            }
+            context.stroke(line, with: .color(Color(hex: 0xA97C4C).opacity(gone)), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+        }
+        bar(&context, CGRect(x: phone.midX - 3.5, y: frame.minY - 1, width: 7, height: 11 * ease(time, 0.76, 0.82)), Color(hex: 0xEBD9B4).opacity(gone), radius: 1)
     }
 
     /// Une note se tape, le compteur monte.

@@ -19,6 +19,7 @@ enum ToolLinks {
         "pay_period": ["pay_date", "payslip_check", "month_forecast"],
         "payslip_check": ["pay_reconciliation", "proof_pack", "glossary"],
         "pay_reconciliation": ["payslip_check", "proof_pack", "extra_time"],
+        "leaving_job": ["job_hunt", "experience_log", "proof_pack"],
         "tips": ["true_hourly_rate", "savings", "expenses"],
         "expenses": ["travel_cost", "month_forecast", "true_hourly_rate"],
         "travel_cost": ["expenses", "true_hourly_rate", "travel_calibration"],

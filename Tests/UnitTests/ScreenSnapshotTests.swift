@@ -648,6 +648,25 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(glass)
     }
 
+    func test66JePars() {
+        let page: [ShotResult] = shoot("66-je-pars", height: 2300, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(LeavingJobView()) }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+        let all: [String] = ContractRules.endChecklist.map { $0.id }
+        let boxes: [ShotResult] = shoot("66b-carton", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView {
+                VStack(spacing: 30) {
+                    LeavingBox(checked: [])
+                    LeavingBox(checked: Set(all.prefix(5)))
+                    LeavingBox(checked: Set(all))
+                }
+                .padding(30)
+            })
+        }
+        XCTAssertEqual(boxes.count, 2)
+        assertRendered(boxes)
+    }
+
     func test64OnSeVoitQuand() {
         let now: Date = Date()
         let calendar: Calendar = PlanningSupport.calendar

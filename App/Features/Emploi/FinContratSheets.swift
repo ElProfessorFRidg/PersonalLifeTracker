@@ -62,38 +62,3 @@ struct FinContratChecklistSheet: View {
         EndChecklistStore.save(checked, for: contractUID)
     }
 }
-
-/// Feuille "Indemnité de fin de contrat". Aucun calcul ici : à vérifier sur les sites officiels.
-struct IndemniteInfoSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            PLTScreen(title: "Indemnité de fin de contrat") {
-                PLTBanner(kind: .info,
-                          title: "À vérifier",
-                          message: "Pas toujours due, par exemple pour certains jobs saisonniers ou d'étudiant. L'app ne la calcule pas ici.")
-                PLTListGroup {
-                    source("service-public.fr", address: "https://www.service-public.fr")
-                    source("code.travail.gouv.fr", address: "https://code.travail.gouv.fr")
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func source(_ title: String, address: String) -> some View {
-        if let url = URL(string: address) {
-            Link(destination: url) {
-                PLTRow(symbol: "link", title: title, value: "Ouvrir")
-            }
-            .buttonStyle(.pltRow)
-        }
-    }
-}

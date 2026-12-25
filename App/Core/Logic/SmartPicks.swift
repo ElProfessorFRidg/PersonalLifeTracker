@@ -83,10 +83,10 @@ enum SmartSpot: CaseIterable {
             return ["trophees", "heatmap", "regularity", "self_compare", "weekly_balance", "day_replay", "true_hourly_rate", "pattern_detection", "month_forecast",
                     "data_trust", "send_hours_reminder"]
         case .pay:
-            return ["payslip_check", "pay_date", "pay_period", "month_forecast", "premium_planner", "send_hours_reminder", "pay_reconciliation",
+            return ["payslip_check", "pay_date", "pay_period", "month_forecast", "premium_planner", "send_hours_reminder", "pay_reconciliation", "leaving_job",
                     "tax_threshold", "savings", "price_tag", "extra_time", "expenses", "tips", "true_hourly_rate", "travel_cost"]
         case .contract:
-            return ["contract_check", "extra_time", "notice_check", "interview_prep", "job_hunt", "job_duel", "experience_log", "proof_pack", "rest_alert", "employment",
+            return ["contract_check", "extra_time", "notice_check", "leaving_job", "interview_prep", "job_hunt", "job_duel", "experience_log", "proof_pack", "rest_alert", "employment",
                     "internship_log", "contract_journal", "availability_planner"]
         case .leave: return ["vacation_prep", "vacation_mode", "return_recap", "holiday_outlook", "school_calendar"]
         case .study: return ["homework", "study_slots", "exam_mode", "bac_grade", "parcoursup", "exam_budget", "class_work_tradeoff", "school_timetable", "school_calendar"]
@@ -174,7 +174,7 @@ struct SmartMoment {
     }
 
     func picks(exam: Date?) -> [SmartPick] {
-        let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, jobHunt, holiday, revising, revision(exam),
+        let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, leaving, jobHunt, holiday, revising, revision(exam),
                                    busyDay, replay, balance, freeSaturday, twoPlaces]
         return found.compactMap { $0 }
     }
@@ -399,6 +399,15 @@ struct SmartMoment {
         if days > 45 { return nil }
         return SmartPick("experience_log", key: dayKey(end), title: "Garde ton expérience", reason: "Contrat fini le \(DonneesText.day(end, calendar: calendar))", score: 55, tone: .work)
             .showing(.day(end))
+    }
+
+    /// Le contrat finit ce mois-ci, ou vient de finir : la dernière paie se vérifie.
+    private var leaving: SmartPick? {
+        guard let end = JobHunt.lastEnd(facts.contracts, now: now, calendar: calendar) else { return nil }
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end.date)).day ?? 99
+        guard (-30...20).contains(days) else { return nil }
+        return SmartPick("leaving_job", key: dayKey(end.date), title: "Ta dernière paie", reason: end.reason, score: 57, tone: .work)
+            .showing(.day(end.date))
     }
 
     private var jobHunt: SmartPick? {
