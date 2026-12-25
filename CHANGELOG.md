@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 25 décembre
+- Départ en vacances : une valise, un autocollant par étape faite. Tout collé, l'avion passe.
+- Pauses : une tasse qui se vide pendant que tu souffles. Touche-la pour démarrer ou finir.
 - Plus rapide : l'Accueil, les onglets et le mois du planning ne refont plus un calcul déjà fait.
 - Retards : déjà arrivé, l'app affiche ton heure d'arrivée au lieu de demander dans combien de temps tu arrives.
 - Entretien : la moyenne par semaine ne compte plus les semaines d'avant l'app.

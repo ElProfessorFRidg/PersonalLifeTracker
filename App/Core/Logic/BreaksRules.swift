@@ -48,6 +48,12 @@ enum BreaksRules {
     static let legalReminderThresholdHours: Int = 6
     static let legalReminderBreakMinutes: Int = 20
 
+    /// La tasse de l'écran Pauses : pleine hors pause, vide au bout de vingt minutes.
+    static func cupLevel(start: Date?, now: Date) -> Double {
+        guard let start = start else { return 1 }
+        return min(1, max(0, 1 - now.timeIntervalSince(start) / Double(legalReminderBreakMinutes * 60)))
+    }
+
     /// Texte d'information, toujours marqué "à vérifier".
     static var legalReminderText: String {
         return "Repère général : \(legalReminderBreakMinutes) min de pause dès \(legalReminderThresholdHours) h de travail d'affilée (à vérifier). "

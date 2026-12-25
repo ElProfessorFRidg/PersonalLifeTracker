@@ -210,12 +210,12 @@ struct VacationPrepView: View {
         let steps: [QuoPrepStep] = QuoPrepRules.steps(active: active)
         let left: Int = QuoPrepRules.remaining(data, active: active)
         return PLTHeroScreen(title: "Départ en vacances") {
+            TripSuitcase(steps: steps, done: data.done, onToggle: { (id: String) in toggle(id) })
             if left == 0 {
                 ToolHeadline("T'es prêt, bonnes vacances")
             } else {
                 PLTHeroFigure("\(steps.count - left)", suffix: "/ \(steps.count) étapes")
             }
-            PLTSegmentBar(done: steps.count - left, total: steps.count)
             if let day = data.departure, let text = QuoPrepRules.countdown(day, now: Date(), calendar: Calendar.current) { PLTHeroCaption(text) }
         } content: {
             if data.departure != nil {
@@ -267,12 +267,16 @@ struct VacationPrepView: View {
         data.done.formUnion(QuoPrepRules.alreadyDone(leave: leave, pause: VacationPauseStore().load(), blockedDays: blocked, now: now))
     }
 
+    private func toggle(_ id: String) {
+        if data.done.contains(id) { data.done.remove(id) } else { data.done.insert(id) }
+    }
+
     /// La coche à gauche, le reste de la ligne ouvre l'étape.
     private func stepRow(_ step: QuoPrepStep, isLast: Bool) -> some View {
         let isDone: Bool = data.done.contains(step.id)
         return HStack(spacing: 0) {
             Button {
-                if isDone { data.done.remove(step.id) } else { data.done.insert(step.id) }
+                toggle(step.id)
             } label: {
                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                     .font(.title2)

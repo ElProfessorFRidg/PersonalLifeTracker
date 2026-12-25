@@ -667,6 +667,21 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(boxes)
     }
 
+    func test69TasseEtValise() {
+        let steps: [QuoPrepStep] = QuoPrepRules.all
+        let page: [ShotResult] = shoot("69-tasse-valise", height: 1280, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 24) {
+                BreakCup(start: nil, action: {})
+                BreakCup(start: Date().addingTimeInterval(-11 * 60), action: {})
+                TripSuitcase(steps: steps, done: [], onToggle: { (_: String) in })
+                TripSuitcase(steps: steps, done: ["leave", "employer", "export"], onToggle: { (_: String) in })
+                TripSuitcase(steps: steps, done: Set(steps.map { $0.id }), onToggle: { (_: String) in })
+            }.padding(16) })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test68Film() {
         let places: [PlaceFact] = [PlaceFact(name: "Fac de lettres", latitude: 48.80, longitude: 2.30), PlaceFact(name: "Marché du Canal", latitude: 48.846, longitude: 2.34),
                                    PlaceFact(name: "Supérette du Canal", latitude: 48.822, longitude: 2.40)]

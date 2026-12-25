@@ -12,6 +12,7 @@ struct PausesView: View {
     private let store: BreakStore = BreakStore.shared
 
     @State private var notificationsRefused: Bool = false
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     private static var latestSession: FetchDescriptor<WorkSession> {
         var descriptor: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(sortBy: [SortDescriptor(\WorkSession.startDate, order: .reverse)])
@@ -116,6 +117,9 @@ struct PausesView: View {
     @ViewBuilder
     private var hero: some View {
         if let session = shown {
+            if session.endDate == nil {
+                BreakCup(start: store.runningBreak(for: session.uid)?.start, action: { toggleBreak(session) })
+            }
             if session.endDate == nil, let current = store.runningBreak(for: session.uid) {
                 PLTHeroCaption("En pause, \(SessionDisplay.title(session))")
                 SessionChrono(label: "Durée de la pause", size: 72) { (date: Date) -> Int in
@@ -129,6 +133,15 @@ struct PausesView: View {
             }
         } else {
             PLTHeroFigure("0", suffix: "pause")
+        }
+    }
+
+    private func toggleBreak(_ session: WorkSession) {
+        guard SessionControls.acceptsTap() else { return }
+        if store.runningBreak(for: session.uid) == nil {
+            _ = SessionBreaks.start(session, undo: undoCenter)
+        } else {
+            _ = SessionBreaks.stop(session, undo: undoCenter)
         }
     }
 

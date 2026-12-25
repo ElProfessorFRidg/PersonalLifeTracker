@@ -242,6 +242,19 @@ enum QuoPrepRules {
         QuoPrepStep(id: "state", title: "Vérifier l'état de l'app", moduleID: nil)
     ]
 
+    /// L'autocollant de l'étape sur la valise.
+    static func symbol(_ id: String) -> String {
+        switch id {
+        case "leave": return "beach.umbrella.fill"
+        case "blocked": return "calendar.badge.minus"
+        case "vacation": return "moon.zzz.fill"
+        case "employer": return "envelope.fill"
+        case "planning": return "calendar"
+        case "export": return "square.and.arrow.up"
+        default: return "checkmark.shield.fill"
+        }
+    }
+
     static func steps(active: Set<String>) -> [QuoPrepStep] {
         return all.filter { (s: QuoPrepStep) -> Bool in
             guard let id = s.moduleID else { return true }
