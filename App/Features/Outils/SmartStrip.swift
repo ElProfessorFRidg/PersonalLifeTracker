@@ -13,7 +13,8 @@ enum SmartPicksReader {
                       defaults: UserDefaults = UserDefaults.standard) -> [SmartPick] {
         let hidden: [String] = (defaults.string(forKey: dismissedKey) ?? "").split(separator: "\n").map { String($0) }
         let context: SmartContext = SmartContext(active: active, exam: ExamModeStore().period()?.next(after: now),
-                                                 habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""), hidden: Set(hidden))
+                                                 habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""),
+                                                 needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden))
         let nudges: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
         return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
             .filter { !said.contains($0.moduleID) }

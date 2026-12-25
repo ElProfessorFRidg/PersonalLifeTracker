@@ -159,4 +159,14 @@ final class SmartPicksTests: XCTestCase {
         for i in 0..<300 { raw = ToolHabits.adding("pay", at: at(1, 0).addingTimeInterval(Double(i) * 3600), to: raw) }
         XCTAssertEqual(ToolHabits.decode(raw).count, ToolHabits.memory)
     }
+
+    func testClassesSeenFillAnEmptyTimetable() {
+        var data: AppFacts = AppFacts()
+        data.sessions = [10, 11, 12].map { SessionFact(activity: .education, start: at($0, 8), end: at($0, 12)) }
+        let empty: [SmartPick] = SmartPicks.list(spot: .study, facts: data, nudges: [], context: SmartContext(active: ["school_timetable"], needsCourses: true),
+                                                 now: at(14, 10), calendar: cal)
+        XCTAssertEqual(pick("school_timetable", empty)?.reason, "3 déjà suivis")
+        let filled: [SmartPick] = SmartPicks.list(spot: .study, facts: data, nudges: [], context: SmartContext(active: ["school_timetable"]), now: at(14, 10), calendar: cal)
+        XCTAssertNil(pick("school_timetable", filled))
+    }
 }

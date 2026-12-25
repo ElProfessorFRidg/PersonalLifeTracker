@@ -76,6 +76,8 @@ struct SmartContext {
     /// Premier examen à venir.
     var exam: Date? = nil
     var habits: [ToolVisit] = []
+    /// Emploi du temps encore vide.
+    var needsCourses: Bool = false
     /// Le montant tel que l'app l'affiche, ou masqué.
     var hidden: Set<String> = []
 }
@@ -89,6 +91,7 @@ enum SmartPicks {
         let moment: SmartMoment = SmartMoment(facts: facts, now: now, calendar: calendar)
         var all: [SmartPick] = nudges.map { SmartPick($0) }
         all += moment.picks(exam: context.exam)
+        if context.needsCourses, let classes = moment.classes { all.append(classes) }
         if spot == .home {
             all += ToolHabits.usual(context.habits, active: context.active, now: now, calendar: calendar)
         }
@@ -303,6 +306,13 @@ struct SmartMoment {
         if days > 21 || days < 1 { return nil }
         return SmartPick("study_slots", key: dayKey(exam), title: "Cale tes révisions", reason: days == 1 ? "Examen demain" : "Examen dans \(days) jours",
                          score: days <= 7 ? 76 : 57, tone: .study)
+    }
+
+    /// Des cours détectés, mais pas d'emploi du temps : il se remplit avec eux.
+    var classes: SmartPick? {
+        let count: Int = Starters.classes(facts: facts, known: [], now: now, calendar: calendar).count
+        if count < 2 { return nil }
+        return SmartPick("school_timetable", key: "cours", title: "Pose tes cours", reason: "\(count) déjà suivis", score: 58, tone: .study)
     }
 
     /// Deux lieux de taf dans le mois.
