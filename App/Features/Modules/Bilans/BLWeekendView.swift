@@ -37,7 +37,8 @@ struct BLWeekendView: View {
             } else {
                 PLTListGroup {
                     ForEach(block, id: \.self) { day in
-                        PLTRow(title: DonneesText.capitalized(DonneesText.dayTitle(day, calendar: calendar)), subtitle: detail(day, facts), showsSeparator: day != block.last)
+                        PlanningJourLien(day: day, title: DonneesText.capitalized(DonneesText.dayTitle(day, calendar: calendar)), subtitle: detail(day, facts),
+                                         showsSeparator: day != block.last)
                     }
                 }
                 if facts.shifts.isEmpty { BLImportPlanningLink() }

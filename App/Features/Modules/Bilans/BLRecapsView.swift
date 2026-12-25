@@ -54,7 +54,7 @@ struct BLRecapsView: View {
             let year: DateInterval = FactPeriods.year(interval.start, calendar: Calendar.current)
             if BilansStats.tracked(facts, in: year).count >= RetroRules.yearMinimum { RetroGallery(year: year, facts: all) }
             if isReady {
-                report(lines(r, facts: facts))
+                report(lines(r, facts: facts), longestDay: r.longestDay)
             } else if offset == 0 && waiting == 0 {
                 BLAddSessionButton()
             }
@@ -73,12 +73,16 @@ struct BLRecapsView: View {
     }
 
     @ViewBuilder
-    private func report(_ cards: [(String, String)]) -> some View {
+    private func report(_ cards: [(String, String)], longestDay: Date?) -> some View {
         let details: [(String, String)] = cards.filter { $0.0 != "Taf" && $0.0 != "Jours travaillés" }
         if !details.isEmpty {
             PLTListGroup {
                 ForEach(details, id: \.0) { item in
-                    PLTRow(title: item.0, subtitle: item.1, showsSeparator: item.0 != details.last?.0)
+                    if let day = longestDay, item.0 == BLRecapsLabels.longest {
+                        PlanningJourLien(day: day, title: item.0, subtitle: item.1, showsSeparator: item.0 != details.last?.0)
+                    } else {
+                        PLTRow(title: item.0, subtitle: item.1, showsSeparator: item.0 != details.last?.0)
+                    }
                 }
             }
         }
@@ -102,7 +106,7 @@ struct BLRecapsView: View {
             list.append(("Par rapport à la période d'avant", "\(diff >= 0 ? "+" : "-")\(Formatting.duration(minutes: abs(diff))) de taf"))
         }
         if let day = r.longestDay {
-            list.append(("Journée la plus longue", "\(Formatting.dayTitle(day, calendar: calendar)), \(Formatting.duration(minutes: r.longestDayMinutes))"))
+            list.append((BLRecapsLabels.longest, "\(Formatting.dayTitle(day, calendar: calendar)), \(Formatting.duration(minutes: r.longestDayMinutes))"))
         }
         if let early = r.earliestArrival { list.append(("Arrivée la plus tôt", Formatting.clock(minutesFromMidnight: early))) }
         if r.streak > 1 { list.append(("Plus longue série", "\(r.streak) jours d'affilée")) }
@@ -123,4 +127,8 @@ struct BLRecapsView: View {
     private func schedule(_ facts: AppFacts) {
         Task { await ModuleReminderSync.recaps(facts: facts) }
     }
+}
+
+private enum BLRecapsLabels {
+    static let longest: String = "Journée la plus longue"
 }
