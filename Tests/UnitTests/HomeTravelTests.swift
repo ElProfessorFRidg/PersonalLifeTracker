@@ -92,4 +92,15 @@ final class HomeTravelTests: XCTestCase {
         let decoded: PlaceTravelSetting = try JSONDecoder().decode(PlaceTravelSetting.self, from: old)
         XCTAssertEqual(decoded, PlaceTravelSetting(modeRaw: "driving", notify: true))
     }
+
+    func testTheNextDepartureOfTheWeekIsKnownEarly() {
+        let now: Date = Date(timeIntervalSince1970: 1_800_000_000)
+        func shift(_ hours: Double, _ activity: ActivityType = .work) -> TravelShift {
+            return TravelShift(id: UUID(), start: now.addingTimeInterval(hours * 3600), end: now.addingTimeInterval((hours + 4) * 3600), placeUID: UUID(), activity: activity)
+        }
+        let shifts: [TravelShift] = [shift(60), shift(30), shift(20, .shopping), shift(200)]
+        XCTAssertNil(TravelDepartureRules.nextShift(shifts: shifts, now: now))
+        XCTAssertEqual(TravelDepartureRules.nextShift(shifts: shifts, now: now, hours: TravelDepartureRules.laterHours), shifts[1])
+        XCTAssertNil(TravelDepartureRules.nextShift(shifts: [shifts[3]], now: now, hours: TravelDepartureRules.laterHours))
+    }
 }

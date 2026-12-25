@@ -32,11 +32,32 @@ struct PartirMaintenantCard: View {
             PartirMaintenantContent(facts: facts, shifts: shifts, shift: shift, placeName: place.name,
                                     placeLatitude: place.latitude, placeLongitude: place.longitude,
                                     placeRadius: place.radius, mode: settingsStore.settings.mode(for: place.id), now: now)
+        } else if let shift = TravelDepartureRules.nextShift(shifts: shifts, now: now, hours: TravelDepartureRules.laterHours), let place = facts.place(shift.placeUID) {
+            later(shift, place: place, now: now)
         } else {
-            PLTEmptyState(symbol: "figure.walk", title: "Aucun départ à prévoir",
-                          message: "Rien avec un lieu dans les \(TravelDepartureRules.horizonHours) h.",
+            PLTEmptyState(symbol: "figure.walk", title: "Aucun départ cette semaine",
                           actionTitle: "Voir le planning", action: { showPlanning = true })
         }
+    }
+
+    /// Pas pour tout de suite : l'heure depuis chez toi, sans demander ta position.
+    private func later(_ shift: TravelShift, place: PlaceFact, now: Date) -> some View {
+        let calendar: Calendar = Calendar.current
+        let settings: TravelSettings = settingsStore.settings
+        let mode: TravelMode = settings.mode(for: place.id)
+        let estimate: TravelEstimate = HomeTravel.estimate(to: place.id, arrival: shift.start, places: facts.places, settings: settings, calendar: calendar)
+        let departure: Date = TravelDepartureRules.departure(shiftStart: shift.start, travelSeconds: estimate.seconds, marginMinutes: settings.marginMinutes)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTHeroCaption("\(Homeworks.dueText(departure, now: now, calendar: calendar)), pars vers")
+            PLTHeroFigure(Formatting.clock(departure, calendar: calendar))
+            Text("\(shift.activity == .education ? "Cours" : "Poste") à \(Formatting.clock(shift.start, calendar: calendar)), \(place.name)")
+                .font(.headline.monospacedDigit())
+            PLTRoute(start: Formatting.clock(departure, calendar: calendar), end: Formatting.clock(shift.start, calendar: calendar),
+                     travelMinutes: TravelDepartureRules.minutesCeil(estimate.seconds), marginMinutes: settings.marginMinutes,
+                     progress: 0, isLate: false, traveller: mode.symbolName, destination: shift.activity.symbolName)
+            PLTHeroCaption(HomeTravel.detail(estimate, mode: mode, marginMinutes: settings.marginMinutes))
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

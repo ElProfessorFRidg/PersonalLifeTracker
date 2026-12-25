@@ -82,6 +82,8 @@ enum TravelDepartureRules {
     static let maxWindowMinutes: Int = 180
     /// Seuls les créneaux qui commencent dans les X prochaines heures sont considérés. Origine : mon choix.
     static let horizonHours: Int = 12
+    /// Au-delà, l'écran montre quand même le prochain départ de la semaine, depuis chez toi.
+    static let laterHours: Int = 7 * 24
     /// Durée de trajet par défaut sans position ni réseau. Origine : mon choix.
     static let defaultFallbackTravelMinutes: Int = 20
     static let maxFallbackTravelMinutes: Int = 180
@@ -147,8 +149,8 @@ enum TravelDepartureRules {
 
     /// Prochain créneau avec lieu : le premier qui commence après `now`, dans l'horizon. Nil sinon.
     /// Seuls le travail et les cours comptent.
-    static func nextShift(shifts: [TravelShift], now: Date) -> TravelShift? {
-        let limit: Date = now.addingTimeInterval(Double(horizonHours) * 3600)
+    static func nextShift(shifts: [TravelShift], now: Date, hours: Int = horizonHours) -> TravelShift? {
+        let limit: Date = now.addingTimeInterval(Double(hours) * 3600)
         let candidates: [TravelShift] = shifts.filter { (s: TravelShift) -> Bool in
             let counted: Bool = s.activity == .work || s.activity == .education
             return counted && s.start > now && s.start <= limit
