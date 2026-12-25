@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 25 décembre
+- Plus rapide : l'Accueil, les onglets et le mois du planning ne refont plus un calcul déjà fait.
 - Retards : déjà arrivé, l'app affiche ton heure d'arrivée au lieu de demander dans combien de temps tu arrives.
 - Entretien : la moyenne par semaine ne compte plus les semaines d'avant l'app.
 - Rejouer ma journée : un vrai film. Tes lieux sur un plan, un point qui refait ton trajet, le jour qui tombe, et le jour d'avant d'un glissement.

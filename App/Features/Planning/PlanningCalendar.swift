@@ -126,6 +126,7 @@ struct PlanningMonthView: View {
 
     var body: some View {
         let cells: [PlanningDayCell] = weeks.flatMap { $0 }
+        let hasCarried: Bool = cells.contains(where: { $0.isCarried })
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             PlanningWeekdayHeader()
             ForEach(Array(weeks.enumerated()), id: \.offset) { (row: (offset: Int, element: [PlanningDayCell])) in
@@ -139,14 +140,14 @@ struct PlanningMonthView: View {
                                 }
                             }
                             .modifier(PlanningCarry(cell: cell, text: name(cell)))
-                            .dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in
+                            .modifier(PlanningLanding(isOn: hasCarried && !cell.isPast, drop: { (item: String) -> Bool in
                                 hovered = nil
-                                guard let from = cells.first(where: { items.first == name($0) && $0.isCarried }), move(from.day, cell.day) else { return false }
+                                guard let from = cells.first(where: { $0.isCarried && item == name($0) }), move(from.day, cell.day) else { return false }
                                 landed += 1
                                 return true
-                            } isTargeted: { (isOver: Bool) in
+                            }, hover: { (isOver: Bool) in
                                 if isOver { hovered = cell.day } else if hovered == cell.day { hovered = nil }
-                            }
+                            }))
                             .accessibilityLabel(PlanningRows.spoken(cell, calendar: PlanningSupport.calendar))
                     }
                 }
@@ -200,6 +201,24 @@ private struct PlanningCarry: ViewModifier {
     func body(content: Content) -> some View {
         if cell.isCarried {
             content.draggable(text) { PlanningCellView(cell: cell).frame(width: 56, height: 62) }
+        } else {
+            content
+        }
+    }
+}
+
+/// Un jour passé ne reçoit rien : il n'écoute pas, et le mois s'ouvre plus vite.
+private struct PlanningLanding: ViewModifier {
+    let isOn: Bool
+    let drop: (String) -> Bool
+    let hover: (Bool) -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOn {
+            content.dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in
+                return items.first.map(drop) ?? false
+            } isTargeted: { (isOver: Bool) in hover(isOver) }
         } else {
             content
         }

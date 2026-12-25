@@ -30,13 +30,16 @@ enum WidgetAppGroup {
 
     /// Vide si aucun groupe n'est accessible.
     static func fileURLs(_ item: WidgetChannel.Item) -> [URL] {
-        return names.compactMap { (name: String) -> URL? in
-            #if canImport(Security)
-            return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: name)?.appendingPathComponent(fileName(item, group: name))
-            #else
-            return nil
-            #endif
-        }
+        return folders.map { $0.url.appendingPathComponent(fileName(item, group: $0.name)) }
+    }
+
+    /// Demandé une fois au système : chaque demande prend jusqu'à cent millisecondes, et l'Accueil en a besoin pour s'afficher.
+    private static let folders: [(name: String, url: URL)] = names.compactMap { (name: String) -> (name: String, url: URL)? in
+        #if canImport(Security)
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: name).map { (name: name, url: $0) }
+        #else
+        return nil
+        #endif
     }
 
     /// Lu une fois : la signature ne change pas tant que l'app tourne.

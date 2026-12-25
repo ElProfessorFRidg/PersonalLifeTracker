@@ -20,9 +20,30 @@ enum SmartPicksReader {
                                                  needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden), night: night,
                                                  leaveIdeas: spot == .home && active.contains("leave") ? LeaveIdeasReader.upcoming(facts: facts, now: now, calendar: calendar) : [],
                                                  hasWidget: spot != .home || WidgetReceipt.last() != nil)
-        let nudges: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
+        let nudges: [ModuleNudge] = nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
         return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
             .filter { !said.contains($0.moduleID) }
+    }
+
+    private struct NudgeKey: Equatable {
+        let facts: AppFacts
+        let calendar: Calendar
+        let revision: Int
+        let minute: Int
+    }
+
+    /// Les mêmes messages servent à chaque écran : une lecture par minute, refaite dès qu'une donnée ou un réglage change.
+    private static var shelf: (key: NudgeKey, lists: [Set<String>: [ModuleNudge]])? = nil
+
+    private static func nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> [ModuleNudge] {
+        let key: NudgeKey = NudgeKey(facts: facts, calendar: calendar, revision: DataRevision.shared.current, minute: Int(now.timeIntervalSinceReferenceDate / 60))
+        var lists: [Set<String>: [ModuleNudge]] = [:]
+        if let shelf = shelf, shelf.key == key { lists = shelf.lists }
+        if let known = lists[active] { return known }
+        let fresh: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active, now: now, calendar: calendar)
+        lists[active] = fresh
+        shelf = (key: key, lists: lists)
+        return fresh
     }
 }
 

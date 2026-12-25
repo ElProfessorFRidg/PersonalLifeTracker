@@ -6,9 +6,23 @@ import SwiftData
 enum SeenShifts {
     static let handledKey: String = "plt.planning.seenHandled"
 
+    private struct SettleKey: Equatable {
+        let facts: AppFacts
+        let container: ObjectIdentifier
+        let revision: Int
+        let minute: Int
+    }
+
+    private static var settled: SettleKey? = nil
+
     /// Tout ce qui se règle sans toi, dans l'ordre : les heures vues d'abord, celles du planning seulement à défaut.
     static func settle(facts: AppFacts, in context: ModelContext) {
         if DemoMode.shared.isOn { return }
+        // Rien n'a bougé depuis la dernière fois dans cette minute : passer d'un onglet à l'autre ne relit pas deux ans d'heures.
+        let key: SettleKey = SettleKey(facts: facts, container: ObjectIdentifier(context.container), revision: DataRevision.shared.current,
+                                       minute: Int(Date().timeIntervalSinceReferenceDate / 60))
+        if key == settled { return }
+        settled = key
         _ = PlannedConfirmation().confirmPast(in: context, base: AppSettings().calculationBase)
         sync(facts: facts, in: context)
         PastPlanning.sync(in: context)
