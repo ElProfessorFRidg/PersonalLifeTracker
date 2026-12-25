@@ -68,6 +68,7 @@ enum ModuleIcons {
         "contract_check": ("signature", "Avant de signer"),
         "internship_log": ("text.book.closed.fill", "Stage, alternance"),
         "interview_prep": ("person.wave.2.fill", "Entretien"),
+        "job_hunt": ("paperplane.fill", "Candidatures"),
         "experience_log": ("rosette", "Expériences"),
         "work_contacts": ("person.crop.circle.fill", "Contacts du taf"),
         "extra_time": ("clock.arrow.2.circlepath", "Temps annexes"),

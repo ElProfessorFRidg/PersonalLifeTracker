@@ -8,6 +8,7 @@ enum ContratModules: ModuleGroup {
         "contract_check",
         "internship_log",
         "interview_prep",
+        "job_hunt",
         "experience_log",
         "work_contacts",
         "extra_time",
@@ -26,6 +27,7 @@ enum ContratModules: ModuleGroup {
         case "contract_check": return AnyView(CTContractCheckView())
         case "internship_log": return AnyView(CTInternshipView())
         case "interview_prep": return AnyView(CTInterviewView())
+        case "job_hunt": return AnyView(CTJobHuntView())
         case "experience_log": return AnyView(CTExperienceView())
         case "work_contacts": return AnyView(CTContactsView())
         case "extra_time": return AnyView(CTExtraTimeView())
@@ -47,6 +49,7 @@ enum ContratModules: ModuleGroup {
                                       title: "Contrat terminé le \(DonneesText.day(found.end, calendar: calendar))",
                                       message: "Tu y bosses encore. Renouvelé, ou CDI ?"))
         }
+        if active.contains("job_hunt"), let found = JobHunt.nudge(JobHuntData.load(), now: now, calendar: calendar) { result.append(found) }
         if active.contains("rest_alert") {
             let days: Set<Date> = ContratWork.workedDays(ContratWork.spans(facts: facts, now: now, calendar: calendar), calendar: calendar)
             let count: Int = days.filter { $0 >= week.start && $0 < week.end }.count

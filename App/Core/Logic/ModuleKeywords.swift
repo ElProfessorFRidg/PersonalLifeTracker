@@ -45,6 +45,7 @@ enum ModuleKeywords {
         "short_night": "sommeil dormir reveil dodo coucher fatigue",
         "proof_pack": "preuve pdf litige prudhommes email mail patron accident",
         "experience_log": "cv competences",
+        "job_hunt": "candidature candidatures postuler postule recherche emploi job boulot embauche entretien relance relancer cv lettre motivation offre",
         "internship_log": "stage apprenti alternance",
         "leave": "cp vacances repos conges maladie arret absence",
         "vacation_mode": "conges pause couper",

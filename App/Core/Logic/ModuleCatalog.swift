@@ -61,7 +61,7 @@ enum ModuleCatalog {
         "pay_date": "Paie", "tax_threshold": "Paie", "replacements": "Équipe",
         "contract_journal": "Contrat", "work_contacts": "Équipe", "shift_swaps": "Équipe",
         "team_swaps": "Équipe", "payslip_check": "Paie", "interview_prep": "Contrat",
-        "experience_log": "Contrat", "live_earnings": "Paie", "true_hourly_rate": "Paie",
+        "job_hunt": "Contrat", "experience_log": "Contrat", "live_earnings": "Paie", "true_hourly_rate": "Paie",
         "notice_check": "Contrat", "pay_reconciliation": "Paie", "contract_check": "Contrat",
         "internship_log": "Contrat", "pay_period": "Paie", "extra_time": "Contrat",
         "age_rules": "Contrat", "last_minute_offer": "Équipe", "expenses": "Paie",

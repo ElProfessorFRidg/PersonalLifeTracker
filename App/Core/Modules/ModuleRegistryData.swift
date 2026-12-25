@@ -135,7 +135,8 @@ extension ModuleRegistry {
         ModuleDefinition(id: "trophees", title: "Trophées", summary: "Des pin's à gagner avec tes vraies heures.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "price_tag", title: "Le prix en heures", summary: "Un prix, en heures de taf et en jours de ton planning.", step: 11, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "bac_grade", title: "Ma note au bac", summary: "Tes notes, tes coefficients, et ce qu'il te faut sur le reste.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "parcoursup", title: "Parcoursup", summary: "Les dates limites et tes vœux, avec des rappels.", step: 11, defaultOn: false, requires: [], isAvailable: true)
+        ModuleDefinition(id: "parcoursup", title: "Parcoursup", summary: "Les dates limites et tes vœux, avec des rappels.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "job_hunt", title: "Mes candidatures", summary: "Où tu as postulé, qui relancer, et tes entretiens.", step: 11, defaultOn: false, requires: [], isAvailable: true)
     ]
 
     static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6 + extras

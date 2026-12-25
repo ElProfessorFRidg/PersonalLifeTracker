@@ -34,6 +34,16 @@ final class SmartPicksTests: XCTestCase {
 
     private func pick(_ id: String, _ list: [SmartPick]) -> SmartPick? { return list.first(where: { $0.moduleID == id }) }
 
+    func testAnEndingContractSuggestsLookingForTheNextOne() {
+        var ending: AppFacts = facts()
+        ending.contracts = [ContractFact(start: at(1, 0, month: 1), end: at(28, 0), weeklyHours: 13)]
+        XCTAssertEqual(pick("job_hunt", picks(ending, at: at(18, 15)))?.reason, "Ton contrat finit dans 10 jours")
+        // Un CDI derrière : rien à chercher.
+        ending.contracts.append(ContractFact(start: at(29, 0), weeklyHours: 20))
+        XCTAssertNil(pick("job_hunt", picks(ending, at: at(18, 15))))
+        XCTAssertNil(pick("job_hunt", picks(facts(), at: at(18, 15))))
+    }
+
     /// Le dessin de la carte dit le même fait que sa raison.
     func testTheCardDrawsItsReason() {
         let running: SessionFact = SessionFact(start: at(18, 14), placeID: shop.id)

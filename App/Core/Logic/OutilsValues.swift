@@ -171,6 +171,11 @@ enum OutilsValues {
         }
     }
 
+    static func jobHunt(_ data: JobHuntData) -> OutilsValue? {
+        let waiting: Int = data.applications.filter { JobHunt.isWaiting($0) }.count
+        return waiting == 0 ? nil : OutilsValue(text: "\(waiting)", caption: "en attente", activity: .work)
+    }
+
     /// La moyenne des notes déjà tapées.
     static func bac(_ grades: BacGrades) -> OutilsValue? {
         let result: BacRules.Result = BacRules.result(BacRules.lines(grades, track: grades.track ?? .general), notes: grades.notes, target: grades.target)

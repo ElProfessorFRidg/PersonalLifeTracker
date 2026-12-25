@@ -399,6 +399,23 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test42Candidatures() {
+        let old: JobHuntData = JobHuntData.load()
+        defer { old.save() }
+        let now: Date = Date()
+        JobHuntData(applications: [
+            JobHuntData.Application(name: "Boulangerie Martin", sent: now.addingTimeInterval(-9 * 86_400)),
+            JobHuntData.Application(name: "Librairie du Quai", sent: now.addingTimeInterval(-5 * 86_400), interview: now.addingTimeInterval(86_400), state: .interview),
+            JobHuntData.Application(name: "Cinéma Lumière", sent: now.addingTimeInterval(-86_400)),
+            JobHuntData.Application(name: "Piscine municipale", sent: now.addingTimeInterval(-20 * 86_400), state: .no)
+        ]).save()
+        let page: [ShotResult] = shoot("42-candidatures", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(CTJobHuntView())
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test36Bocal() {
         let sheet: [ShotResult] = shoot("36-bocal", height: 700, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

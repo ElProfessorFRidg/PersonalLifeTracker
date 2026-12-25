@@ -120,6 +120,8 @@ final class OutilsCache {
             return OutilsValues.exam(ExamModeStore().period()?.next(after: now), now: now, calendar: calendar)
         case "parcoursup":
             return OutilsValues.parcoursup(now: now, calendar: calendar)
+        case "job_hunt":
+            return OutilsValues.jobHunt(JobHuntData.load())
         case "bac_grade":
             return OutilsValues.bac(BacGrades.load())
         case "rest_alert":
