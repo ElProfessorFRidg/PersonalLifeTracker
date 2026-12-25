@@ -48,7 +48,39 @@ private struct PLTRise: ViewModifier {
     }
 }
 
+/// La tuile touchée grandit jusqu'à devenir l'écran, et l'écran y retourne. À partir d'iOS 26, où le retour en glissant suit le même mouvement.
+private struct PLTZoom: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
+    let id: String
+    let space: Namespace.ID
+    let isSource: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !reducesMotion, !reducesAnimations {
+            if isSource {
+                content.matchedTransitionSource(id: id, in: space)
+            } else {
+                content.navigationTransition(.zoom(sourceID: id, in: space))
+            }
+        } else {
+            content
+        }
+    }
+}
+
 extension View {
+    /// Sur la tuile.
+    func pltZoomSource(_ id: String, in space: Namespace.ID) -> some View {
+        return modifier(PLTZoom(id: id, space: space, isSource: true))
+    }
+
+    /// Sur l'écran qu'elle ouvre.
+    func pltZoomTarget(_ id: String, in space: Namespace.ID) -> some View {
+        return modifier(PLTZoom(id: id, space: space, isSource: false))
+    }
+
     func pltAnimation<Value: Equatable>(_ animation: Animation = .smooth(duration: 0.35), value: Value) -> some View {
         return modifier(PLTAnimated(animation: animation, value: value))
     }

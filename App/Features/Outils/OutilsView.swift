@@ -38,6 +38,7 @@ struct OutilsView: View {
     @State private var openThemes: Set<String> = []
     @State private var visit: Int = 0
     @State private var cache: OutilsCache = OutilsCache()
+    @Namespace private var zoom
 
     private var isSearching: Bool {
         return !query.trimmingCharacters(in: .whitespaces).isEmpty
@@ -160,7 +161,7 @@ struct OutilsView: View {
     /// La tuile large : le chiffre en grand, dessiné quand il y a un avancement.
     private func featured(_ module: ModuleDefinition, value: OutilsValue) -> some View {
         NavigationLink {
-            ModuleScreenHost(moduleID: module.id)
+            ModuleScreenHost(moduleID: module.id).pltZoomTarget(module.id, in: zoom)
         } label: {
             PLTCard(isNow: true, tone: value.activity?.tone ?? .neutral) {
                 HStack(spacing: Theme.Spacing.s) {
@@ -180,6 +181,7 @@ struct OutilsView: View {
             }
         }
         .buttonStyle(.pltTap)
+        .pltZoomSource(module.id, in: zoom)
         .contextMenu { pinButton(module) }
     }
 
@@ -195,11 +197,12 @@ struct OutilsView: View {
             .accessibilityLabel("Retirer \(ModuleIcons.shortTitle(for: module)) des favoris")
         } else {
             NavigationLink {
-                ModuleScreenHost(moduleID: module.id)
+                ModuleScreenHost(moduleID: module.id).pltZoomTarget(module.id, in: zoom)
             } label: {
                 tileContent(module, value: value)
             }
             .buttonStyle(.pltTap)
+            .pltZoomSource(module.id, in: zoom)
             .contextMenu { pinButton(module) }
         }
     }
