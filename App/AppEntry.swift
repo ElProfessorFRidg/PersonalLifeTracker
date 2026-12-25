@@ -24,6 +24,8 @@ final class AppEntry {
     /// Widget Planning touché.
     var showsPlanning: Bool = false
     var openedModule: OpenedModule?
+    /// Monte à chaque code de planning scanné.
+    private(set) var receivedCodes: Int = 0
     /// Les propositions de l'Accueil, pour l'appui long sur l'icône.
     var suggested: [ToolDoor] = []
     /// Pages du planning reçu.
@@ -35,6 +37,13 @@ final class AppEntry {
 
     /// Photo, PDF, classeur ou fichier de calendrier ouvert « avec » l'app. La copie déposée par iOS est effacée une fois lue.
     func open(_ url: URL) {
+        // Le planning d'un pote, scanné avec l'appareil photo : rangé, puis son écran s'ouvre comme les autres.
+        if let code = MeetCode.find(in: url.absoluteString) {
+            var data: MeetData = MeetData.load()
+            data.receive(code)
+            data.save()
+            receivedCodes += 1
+        }
         // Une ligne du widget « Pour toi ».
         if let id = WidgetLink.moduleID(url) {
             if id == WidgetPlan.link { showsPlanning = true }

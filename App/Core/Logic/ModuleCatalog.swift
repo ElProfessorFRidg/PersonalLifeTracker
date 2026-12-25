@@ -52,7 +52,7 @@ enum ModuleCatalog {
         "planning_ocr": "Planning", "schedule_archive": "Planning", "pattern_detection": "Planning",
         "schedule_rotation": "Planning", "planning_diff": "Planning", "planning_text": "Planning",
         "premium_planner": "Planning", "plan_proposals": "Planning", "weekend_preview": "Planning",
-        "month_forecast": "Planning", "load_forecast": "Planning", "availability_planner": "Planning",
+        "month_forecast": "Planning", "load_forecast": "Planning", "availability_planner": "Planning", "meet_up": "Planning",
         "blocked_periods": "Planning", "calendar_constraints": "Planning", "school_calendar": "Planning",
         "holiday_outlook": "Planning", "share_import": "Planning", "low_period_alert": "Planning",
         // Paie, Contrat, Équipe, Congés

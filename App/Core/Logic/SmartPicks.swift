@@ -76,7 +76,7 @@ enum SmartSpot: CaseIterable {
         switch self {
         case .home: return nil
         case .planning:
-            return ["planning_ocr", "availability_planner", "study_slots", "blocked_periods", "plan_proposals", "schedule_rotation", "premium_planner",
+            return ["planning_ocr", "availability_planner", "meet_up", "study_slots", "blocked_periods", "plan_proposals", "schedule_rotation", "premium_planner",
                     "short_night", "rest_alert", "load_forecast", "low_period_alert", "planning_diff", "class_work_tradeoff", "shift_swaps",
                     "delay_log", "departure_checklist", "weekend_preview", "holiday_outlook", "notice_check", "last_minute_offer"]
         case .stats:
@@ -173,7 +173,7 @@ struct SmartMoment {
 
     func picks(exam: Date?) -> [SmartPick] {
         let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, jobHunt, holiday, revising, revision(exam),
-                                   busyDay, replay, balance, twoPlaces]
+                                   busyDay, replay, balance, freeSaturday, twoPlaces]
         return found.compactMap { $0 }
     }
 
@@ -304,6 +304,17 @@ struct SmartMoment {
         if over < 4 { return nil }
         return SmartPick("contract_journal", key: monthKey(now), title: "Souvent au-dessus", reason: "\(over) semaines sur 6 au-delà de \(hours(quota))", score: 48, tone: .work)
             .showing(.bars(of: weeks.reversed()))
+    }
+
+    /// Du mercredi au samedi midi : la semaine est connue et rien n'est posé samedi soir.
+    private var freeSaturday: SmartPick? {
+        guard weekday >= 3, weekday < 6 || (weekday == 6 && hour < 13), usesPlanning else { return nil }
+        let week: DateInterval = FactPeriods.week(now, calendar: calendar)
+        guard !isAway(week), minutes(week) > 0, let day = calendar.date(byAdding: .day, value: 5, to: week.start),
+              let from = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day), let end = calendar.date(byAdding: .day, value: 1, to: day),
+              !facts.shifts.contains(where: { $0.start < end && $0.end > from }) else { return nil }
+        return SmartPick("meet_up", key: dayKey(day), title: "Samedi soir est libre", reason: "Vois avec qui", score: 36)
+            .showing(.day(day))
     }
 
     private var balance: SmartPick? {

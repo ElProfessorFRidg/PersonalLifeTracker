@@ -61,6 +61,7 @@ enum ModuleIcons {
         "team_swaps": ("person.3.fill", "Équipe"),
         "plan_proposals": ("list.bullet.rectangle", "Plannings proposés"),
         "availability_planner": ("calendar.badge.checkmark", "Mes dispos"),
+        "meet_up": ("qrcode", "On se voit quand ?"),
         "last_minute_offer": ("phone.badge.waveform.fill", "Dernière minute"),
         "calendar_constraints": ("calendar.circle", "Agenda perso"),
         "share_import": ("square.and.arrow.down", "Importer"),

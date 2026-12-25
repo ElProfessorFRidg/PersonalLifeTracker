@@ -15,6 +15,7 @@ enum ModuleKeywords {
         "school_calendar": "zone rentree toussaint noel paques",
         "blocked_periods": "indisponible absence",
         "availability_planner": "dispo dispos indisponible",
+        "meet_up": "pote copain copine ami amis sortir soiree ensemble commun qr code scanner libre rendez-vous",
         "calendar_constraints": "calendrier rendez-vous rdv apple ics google agenda evenement",
         "low_period_alert": "manque heures creux",
         "load_forecast": "fatigue surcharge",

@@ -1,3 +1,4 @@
+import CoreImage
 import XCTest
 import SwiftUI
 import SwiftData
@@ -628,6 +629,44 @@ final class ScreenSnapshotTests: XCTestCase {
         let page: [ShotResult] = shoot("63-devoirs", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(HomeworkView()) }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)
+    }
+
+    func test64OnSeVoitQuand() {
+        let now: Date = Date()
+        let calendar: Calendar = PlanningSupport.calendar
+        let today: Date = calendar.startOfDay(for: now)
+        func friend(_ name: String, _ hours: [(day: Int, from: Double, to: Double)]) -> MeetFriend {
+            let busy: [DateInterval] = hours.map { (one: (day: Int, from: Double, to: Double)) -> DateInterval in
+                let day: Date = today.addingTimeInterval(Double(one.day) * 86_400)
+                return DateInterval(start: day.addingTimeInterval(one.from * 3600), end: day.addingTimeInterval(one.to * 3600))
+            }
+            return MeetFriend(name: name, token: MeetCode.make(name: name, busy: busy, now: now, calendar: calendar) { $0 < today.addingTimeInterval(12.5 * 86_400) }.token)
+        }
+        let lea: [(day: Int, from: Double, to: Double)] = (0..<12).filter { $0 % 7 != 2 }.map { (day: $0, from: Double(9 + $0 % 3), to: Double(17 + $0 % 4)) }
+        MeetData(friends: [friend("Léa", lea), friend("Tom", [(day: 1, from: 8, to: 13), (day: 2, from: 18, to: 24), (day: 4, from: 14, to: 22)])]).save()
+        defer { MeetData().save() }
+        let page: [ShotResult] = shoot("64-on-se-voit-quand", height: 1900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(MeetUpView()) }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
+    /// Le code dessiné avec ses points arrondis se relit comme un code ordinaire.
+    func testCodePlateCanBeScanned() throws {
+        let mine: MeetCode = MeetCode(name: "Léa", firstDay: 2550, days: Array(repeating: UInt32(0x0F0F_A5A5), count: MeetCode.horizon))
+        let dots: [[Bool]] = PLTCodePlate.read(mine.link)
+        XCTAssertGreaterThan(dots.count, 20)
+        let size: CGSize = CGSize(width: 600, height: 600)
+        let image: UIImage = UIGraphicsImageRenderer(size: size).image { (drawing: UIGraphicsImageRendererContext) in
+            UIColor.white.setFill()
+            drawing.fill(CGRect(origin: .zero, size: size))
+            UIColor.black.setFill()
+            drawing.cgContext.addPath(CodeDots(dots: dots, growth: 1).path(in: CGRect(x: 60, y: 60, width: 480, height: 480)).cgPath)
+            drawing.cgContext.fillPath(using: .evenOdd)
+        }
+        let detector: CIDetector = try XCTUnwrap(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))
+        let found: [CIFeature] = detector.features(in: try XCTUnwrap(CIImage(image: image)))
+        let text: String? = found.compactMap { ($0 as? CIQRCodeFeature)?.messageString }.first
+        XCTAssertEqual(MeetCode.find(in: text ?? ""), mine)
     }
 
     func test62WidgetJourJ() {

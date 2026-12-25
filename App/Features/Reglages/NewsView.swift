@@ -159,6 +159,7 @@ private struct NewsDemo: View {
         case .stretch: stretch(&inside, phone: phone, time: time)
         case .tear: tear(&inside, phone: phone, time: time)
         case .duel: duel(&inside, phone: phone, time: time)
+        case .meet: meet(&inside, phone: phone, time: time)
         case .homework: homework(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
@@ -482,6 +483,24 @@ private struct NewsDemo: View {
             bar(&context, CGRect(x: phone.midX - 1 - share.mine * grow, y: y, width: share.mine * grow, height: 7), share.mine > share.offer ? palette.work : palette.workSoft, radius: 3)
             bar(&context, CGRect(x: phone.midX + 1, y: y, width: share.offer * grow, height: 7), share.offer > share.mine ? palette.study : palette.studySoft, radius: 3)
         }
+    }
+
+    /// Deux journées arrivent face à face, le moment libre s'allume.
+    private func meet(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let come: CGFloat = ease(time, 0.08, 0.34) * (1 - ease(time, 0.92, 0.99))
+        let lit: CGFloat = ease(time, 0.42, 0.56) * (1 - ease(time, 0.88, 0.94))
+        let width: CGFloat = phone.width - 10
+        let busy: [[(from: CGFloat, to: CGFloat)]] = [[(0, 0.34), (0.42, 0.5)], [(0.12, 0.56)]]
+        for (index, runs) in busy.enumerated() {
+            let y: CGFloat = phone.minY + 20 + CGFloat(index) * 15
+            let shift: CGFloat = (1 - come) * phone.width * (index == 0 ? -1 : 1)
+            bar(&context, CGRect(x: phone.minX + 5, y: y, width: width, height: 11), palette.fill, radius: 4)
+            for run in runs {
+                bar(&context, CGRect(x: phone.minX + 5 + run.from * width + shift, y: y, width: (run.to - run.from) * width, height: 11), palette.textSecondary.opacity(0.6), radius: 3)
+            }
+        }
+        let height: CGFloat = 32 * lit
+        bar(&context, CGRect(x: phone.minX + 5 + 0.58 * width, y: phone.minY + 33 - height / 2, width: 0.42 * width, height: height), palette.success.opacity(0.75), radius: 4)
     }
 
     /// Une note se tape, le compteur monte.
