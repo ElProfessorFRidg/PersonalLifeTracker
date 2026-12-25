@@ -163,6 +163,7 @@ struct PLTScreen<Content: View>: View {
             if hidesNavigationBar { PLTTopStrip(color: palette.background) }
         }
         .background(palette.background.ignoresSafeArea())
+        .background(SwipeSupport())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(hidesNavigationBar ? .hidden : .automatic, for: .navigationBar)

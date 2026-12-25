@@ -1,0 +1,428 @@
+import Foundation
+
+/// Une fonction qui sert maintenant, et le fait de tes données qui le montre.
+struct SmartPick: Identifiable, Equatable {
+    /// Change quand la raison change (un mois, un créneau) : « Masquer » ne cache que celle-là.
+    let id: String
+    let moduleID: String
+    let title: String
+    let reason: String
+    /// 100 : à traiter maintenant. 70 : utile aujourd'hui. 40 : bon à savoir. 20 : à découvrir.
+    let score: Int
+    var tone: PLTTone = .neutral
+    /// Nil : l'icône de la fonction.
+    var symbol: String? = nil
+
+    init(_ moduleID: String, key: String, title: String, reason: String, score: Int, tone: PLTTone = .neutral, symbol: String? = nil) {
+        self.id = "\(moduleID)-\(key)"
+        self.moduleID = moduleID
+        self.title = title
+        self.reason = reason
+        self.score = score
+        self.tone = tone
+        self.symbol = symbol
+    }
+
+    init(_ nudge: ModuleNudge) {
+        id = nudge.id
+        moduleID = nudge.moduleID
+        title = nudge.title
+        reason = nudge.message
+        score = nudge.priority
+        tone = nudge.tone
+        symbol = nudge.symbol
+    }
+
+    /// Une fois ouverte, elle a servi. À traiter : elle reste tant que ce n'est pas fait.
+    var isInformative: Bool { return score < 60 }
+}
+
+/// Où une proposition s'affiche. Chaque écran ne montre que ce qui le concerne.
+enum SmartSpot: CaseIterable {
+    case home
+    case planning
+    case stats
+    case pay
+    case contract
+    case leave
+    case study
+
+    /// Nil : tout.
+    var moduleIDs: Set<String>? {
+        switch self {
+        case .home: return nil
+        case .planning:
+            return ["planning_ocr", "availability_planner", "study_slots", "blocked_periods", "plan_proposals", "schedule_rotation", "premium_planner",
+                    "short_night", "rest_alert", "load_forecast", "low_period_alert", "planning_diff", "class_work_tradeoff", "shift_swaps",
+                    "delay_log", "departure_checklist", "weekend_preview", "holiday_outlook", "notice_check", "last_minute_offer"]
+        case .stats:
+            return ["heatmap", "regularity", "self_compare", "weekly_balance", "day_replay", "true_hourly_rate", "pattern_detection", "month_forecast",
+                    "data_trust", "send_hours_reminder"]
+        case .pay:
+            return ["payslip_check", "pay_date", "pay_period", "month_forecast", "premium_planner", "send_hours_reminder", "pay_reconciliation",
+                    "tax_threshold", "savings", "extra_time", "expenses", "true_hourly_rate", "travel_cost"]
+        case .contract:
+            return ["contract_check", "extra_time", "notice_check", "interview_prep", "experience_log", "proof_pack", "rest_alert", "employment",
+                    "internship_log", "contract_journal", "availability_planner"]
+        case .leave: return ["vacation_prep", "vacation_mode", "return_recap", "holiday_outlook", "school_calendar"]
+        case .study: return ["study_slots", "exam_mode", "exam_budget", "class_work_tradeoff", "school_timetable", "school_calendar"]
+        }
+    }
+}
+
+/// Ce que l'app sait de toi en plus des sessions et du planning.
+struct SmartContext {
+    var active: Set<String>
+    /// Premier examen à venir.
+    var exam: Date? = nil
+    var habits: [ToolVisit] = []
+    /// Le montant tel que l'app l'affiche, ou masqué.
+    var hidden: Set<String> = []
+}
+
+/// Choisit quoi proposer, quand et pourquoi. Pur : les mêmes données donnent toujours la même liste.
+enum SmartPicks {
+    static let limit: Int = 6
+
+    /// Les messages des fonctions d'abord, puis ce que tes données suggèrent, une seule fois par fonction.
+    static func list(spot: SmartSpot, facts: AppFacts, nudges: [ModuleNudge], context: SmartContext, now: Date, calendar: Calendar) -> [SmartPick] {
+        let moment: SmartMoment = SmartMoment(facts: facts, now: now, calendar: calendar)
+        var all: [SmartPick] = nudges.map { SmartPick($0) }
+        all += moment.picks(exam: context.exam)
+        if spot == .home {
+            all += ToolHabits.usual(context.habits, active: context.active, now: now, calendar: calendar)
+        }
+        if spot == .home || spot == .stats {
+            all += moment.discoveries(seen: Set(context.habits.map { $0.id }), hidden: context.hidden)
+        }
+        let allowed: Set<String>? = spot.moduleIDs
+        var said: Set<String> = []
+        let kept: [SmartPick] = all.filter { (p: SmartPick) -> Bool in
+            if context.hidden.contains(p.id) { return false }
+            if let ids = allowed, !ids.contains(p.moduleID) { return false }
+            // Une fonction coupée qui sonne ou change un calcul se propose ailleurs, avec son interrupteur.
+            return context.active.contains(p.moduleID) || !ToolSpots.switched.contains(p.moduleID)
+        }
+        return kept.enumerated()
+            .sorted { $0.element.score != $1.element.score ? $0.element.score > $1.element.score : $0.offset < $1.offset }
+            .map { $0.element }
+            .filter { said.insert($0.moduleID).inserted }
+    }
+}
+
+/// Le moment, lu une fois : ce qui tourne, ce qui vient de finir, ce qui arrive.
+struct SmartMoment {
+    let facts: AppFacts
+    let now: Date
+    let calendar: Calendar
+
+    private let hour: Int
+    private let day: Int
+    /// 1 lundi, 7 dimanche.
+    private let weekday: Int
+    private let monthDays: Int
+    private let work: [ShiftFact]
+
+    init(facts: AppFacts, now: Date, calendar: Calendar) {
+        self.facts = facts
+        self.now = now
+        self.calendar = calendar
+        hour = calendar.component(.hour, from: now)
+        day = calendar.component(.day, from: now)
+        weekday = (calendar.component(.weekday, from: now) + 5) % 7 + 1
+        monthDays = calendar.range(of: .day, in: .month, for: now)?.count ?? 30
+        work = facts.shifts.filter { $0.activity == .work && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar) }
+    }
+
+    func picks(exam: Date?) -> [SmartPick] {
+        let found: [SmartPick?] = [late, overrun, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, holiday, revision(exam),
+                                   busyDay, replay, balance, twoPlaces]
+        return found.compactMap { $0 }
+    }
+
+    // MARK: Autour d'un créneau
+
+    /// Le taf a commencé et rien ne tourne : tu es en route, ou la détection n'a rien vu.
+    private var late: SmartPick? {
+        guard facts.running == nil,
+              let shift = work.first(where: { $0.start <= now.addingTimeInterval(-180) && $0.start > now.addingTimeInterval(-5400) && $0.end > now }),
+              !facts.sessions.contains(where: { $0.end ?? now > shift.start }) else { return nil }
+        return SmartPick("delay_log", key: key(shift.start), title: "En retard ?", reason: "Taf à \(clock(shift.start))", score: 95, tone: .work)
+    }
+
+    /// Une session finie depuis peu, bien après l'heure prévue.
+    private var overrun: SmartPick? {
+        guard let last = facts.sessions.last(where: { $0.activity == .work && $0.end != nil }), let end = last.end,
+              now.timeIntervalSince(end) < 6 * 3600, now >= end,
+              let shift = work.last(where: { $0.start < end && $0.end > last.start }) else { return nil }
+        let minutes: Int = Int(end.timeIntervalSince(shift.end)) / 60
+        if minutes < 10 { return nil }
+        return SmartPick("extra_time", key: last.id.uuidString, title: "\(minutes) min en plus", reason: "Fini à \(clock(end)), prévu \(clock(shift.end))",
+                         score: 72, tone: .work)
+    }
+
+    /// Une longue journée finie se rejoue.
+    private var replay: SmartPick? {
+        let today: DateInterval = FactPeriods.day(now, calendar: calendar)
+        let done: [SessionFact] = facts.sessions(in: today, now: now).filter { $0.end != nil && ($0.activity == .work || $0.activity == .education) }
+        if facts.running != nil || done.count < 2 || hour < 17 { return nil }
+        return SmartPick("day_replay", key: dayKey(now), title: "Rejoue ta journée", reason: DonneesText.plural(done.count, "session", "sessions"), score: 38)
+    }
+
+    // MARK: La semaine
+
+    private func minutes(_ week: DateInterval) -> Int {
+        return work.filter { $0.start >= week.start && $0.start < week.end }.reduce(0) { $0 + $1.minutes }
+    }
+
+    private var usesPlanning: Bool {
+        let from: Date = calendar.date(byAdding: .day, value: -45, to: now) ?? now
+        return work.contains(where: { $0.start > from && $0.start <= now })
+    }
+
+    private func isAway(_ week: DateInterval) -> Bool {
+        return facts.leaves.contains(where: { $0.startDay <= week.start && $0.endDay >= week.end.addingTimeInterval(-86_400) })
+    }
+
+    /// Du jeudi au dimanche, rien n'est prévu après.
+    private var scanNextWeek: SmartPick? {
+        let next: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
+        guard weekday >= 4, usesPlanning, minutes(next) == 0, !isAway(next), facts.contract(on: next.start, calendar: calendar) != nil else { return nil }
+        return SmartPick("planning_ocr", key: dayKey(next.start), title: "Scanne ta semaine", reason: "Rien de prévu dès \(weekdayDay(next.start))", score: 78,
+                         tone: .work)
+    }
+
+    private var nextWeek: (minutes: Int, quota: Int, week: DateInterval)? {
+        let next: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
+        guard let contract = facts.contract(on: next.start, calendar: calendar), contract.weeklyHours > 0, !isAway(next) else { return nil }
+        let planned: Int = minutes(next)
+        return planned > 0 ? (planned, Int(contract.weeklyHours * 60), next) : nil
+    }
+
+    private var dispos: SmartPick? {
+        guard let next = nextWeek, next.minutes <= next.quota - 120 else { return nil }
+        return SmartPick("availability_planner", key: dayKey(next.week.start), title: "Envoie tes dispos", reason: "\(hours(next.minutes)) prévues sur \(hours(next.quota))",
+                         score: 58, tone: .work)
+    }
+
+    /// Bien plus que le contrat, et de plus en plus : le contrat ne correspond plus.
+    private var tooManyHours: SmartPick? {
+        guard let contract = facts.contract(on: now, calendar: calendar), contract.weeklyHours > 0 else { return nil }
+        let quota: Int = Int(contract.weeklyHours * 60)
+        let weeks: [Int] = (1...6).map { (back: Int) -> Int in
+            facts.minutes(in: FactPeriods.week(now, calendar: calendar, offset: -back), activity: .work, now: now, calendar: calendar)
+        }
+        let over: Int = weeks.filter { $0 >= quota + 60 }.count
+        if over < 4 { return nil }
+        return SmartPick("contract_journal", key: monthKey(now), title: "Souvent au-dessus", reason: "\(over) semaines sur 6 au-delà de \(hours(quota))", score: 48, tone: .work)
+    }
+
+    private var balance: SmartPick? {
+        guard weekday == 7, hour >= 15 else { return nil }
+        let week: DateInterval = FactPeriods.week(now, calendar: calendar)
+        let total: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar) + facts.minutes(in: week, activity: .education, now: now, calendar: calendar)
+        if total < 600 { return nil }
+        return SmartPick("weekly_balance", key: dayKey(week.start), title: "Taf, cours, repos", reason: "\(hours(total)) cette semaine", score: 42)
+    }
+
+    /// Dix heures ou plus prévues le même jour, taf et cours ensemble.
+    private var busyDay: SmartPick? {
+        for offset in 1...6 {
+            guard let date = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
+            let period: DateInterval = FactPeriods.day(date, calendar: calendar)
+            let total: Int = facts.shifts(in: period).filter { $0.activity == .work || $0.activity == .education }.reduce(0) { $0 + $1.minutes }
+            if total >= 600 {
+                return SmartPick("load_forecast", key: dayKey(period.start), title: "Grosse journée \(dayWord(period.start))", reason: "\(hours(total)) prévues", score: 52)
+            }
+        }
+        return nil
+    }
+
+    // MARK: Le mois
+
+    private var worksForMoney: Bool {
+        return facts.contracts.contains(where: { $0.start <= now })
+    }
+
+    /// La fiche du mois d'avant arrive entre le 1er et le 15.
+    private var payslip: SmartPick? {
+        guard day <= 15, worksForMoney else { return nil }
+        let before: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
+        let done: Int = facts.minutes(in: before, activity: .work, now: now, calendar: calendar)
+        if done == 0 { return nil }
+        return SmartPick("payslip_check", key: monthKey(before.start), title: "Vérifie ta fiche \(ofMonth(before.start))", reason: "\(hours(done)) comptées",
+                         score: day <= 10 ? 62 : 50, tone: .work)
+    }
+
+    private var sendHours: SmartPick? {
+        guard day >= monthDays - 1 || day == 1, worksForMoney else { return nil }
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: day == 1 ? -1 : 0)
+        let done: Int = facts.minutes(in: month, activity: .work, now: now, calendar: calendar)
+        if done == 0 { return nil }
+        return SmartPick("proof_pack", key: monthKey(month.start), title: "Tes heures \(ofMonth(month.start))", reason: "\(hours(done)), prêtes à envoyer", score: 60, tone: .work)
+    }
+
+    private var monthEnd: SmartPick? {
+        guard day >= 18, day < monthDays - 1, worksForMoney else { return nil }
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+        let left: [ShiftFact] = work.filter { $0.start > now && $0.start < month.end }
+        if left.isEmpty { return nil }
+        return SmartPick("month_forecast", key: monthKey(now), title: "Ta fin de mois", reason: "Encore \(DonneesText.plural(left.count, "créneau", "créneaux")), \(hours(left.reduce(0) { $0 + $1.minutes }))",
+                         score: 45, tone: .work)
+    }
+
+    // MARK: Plus loin
+
+    private var contractEnd: SmartPick? {
+        let ends: [Date] = facts.contracts.compactMap { $0.end }.filter { $0 > now }
+        guard let end = ends.min(), !facts.contracts.contains(where: { $0.start <= now && $0.end == nil }) else { return nil }
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 99
+        // Le module Emploi parle déjà des tout derniers jours.
+        if days > 45 { return nil }
+        return SmartPick("experience_log", key: dayKey(end), title: "Garde ton expérience", reason: "Contrat fini le \(DonneesText.day(end, calendar: calendar))", score: 55, tone: .work)
+    }
+
+    private var holiday: SmartPick? {
+        let end: Date = calendar.date(byAdding: .day, value: 14, to: now) ?? now
+        guard let shift = work.first(where: { $0.start > now && $0.start < end && SchoolCalendarRules.isPublicHoliday($0.start, calendar: calendar) }) else { return nil }
+        let name: String = SchoolCalendarRules.holiday(on: shift.start, calendar: calendar)?.name ?? "Férié"
+        return SmartPick("premium_planner", key: dayKey(shift.start), title: "\(name) au taf", reason: "\(DonneesText.capitalized(weekdayDay(shift.start))), \(hours(shift.minutes))",
+                         score: 56, tone: .work, symbol: "flag.fill")
+    }
+
+    private func revision(_ exam: Date?) -> SmartPick? {
+        guard let exam = exam, exam > now else { return nil }
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: exam)).day ?? 99
+        if days > 21 || days < 1 { return nil }
+        return SmartPick("study_slots", key: dayKey(exam), title: "Cale tes révisions", reason: days == 1 ? "Examen demain" : "Examen dans \(days) jours",
+                         score: days <= 7 ? 76 : 57, tone: .study)
+    }
+
+    /// Deux lieux de taf dans le mois.
+    private var twoPlaces: SmartPick? {
+        let from: Date = calendar.date(byAdding: .day, value: -30, to: now) ?? now
+        var names: [String] = []
+        for s in facts.sessions where s.activity == .work && s.start >= from {
+            if let name = facts.place(s.placeID)?.name, !names.contains(name) { names.append(name) }
+        }
+        if names.count < 2 { return nil }
+        return SmartPick("travel_cost", key: names.sorted().joined(separator: "+"), title: "Le coût de tes trajets", reason: names.prefix(2).joined(separator: " et "), score: 30)
+    }
+
+    // MARK: À découvrir
+
+    /// Une fonction jamais ouverte par jour, seulement quand il y a de quoi la remplir.
+    func discoveries(seen: Set<String>, hidden: Set<String>) -> [SmartPick] {
+        let done: [SessionFact] = facts.sessions.filter { $0.isConfirmed && $0.end != nil && ($0.activity == .work || $0.activity == .education) }
+        guard let first = done.first else { return [] }
+        let weeks: Int = Int(now.timeIntervalSince(first.start) / 604_800)
+        let count: String = DonneesText.plural(done.count, "session", "sessions")
+        var pool: [SmartPick] = []
+        if done.count >= 5 { pool.append(SmartPick("day_replay", key: "neuf", title: "Rejoue une journée", reason: "\(count) en mémoire", score: 20)) }
+        if done.count >= 8, worksForMoney { pool.append(SmartPick("true_hourly_rate", key: "neuf", title: "Ton vrai taux horaire", reason: "Trajets compris", score: 20)) }
+        if weeks >= 4 { pool.append(SmartPick("heatmap", key: "neuf", title: "Ton année en carrés", reason: "\(weeks) semaines à voir", score: 20)) }
+        if weeks >= 4 { pool.append(SmartPick("regularity", key: "neuf", title: "Es-tu régulier ?", reason: "\(weeks) semaines comparées", score: 20)) }
+        if weeks >= 6 { pool.append(SmartPick("pattern_detection", key: "neuf", title: "Tes habitudes de planning", reason: "Sur \(weeks) semaines", score: 20)) }
+        if weeks >= 8 { pool.append(SmartPick("self_compare", key: "neuf", title: "Toi, avant et maintenant", reason: "Depuis \(DonneesText.months[calendar.component(.month, from: first.start) - 1])", score: 20)) }
+        let fresh: [SmartPick] = pool.filter { !seen.contains($0.moduleID) && !hidden.contains($0.id) }
+        if fresh.isEmpty { return [] }
+        let turn: Int = calendar.ordinality(of: .day, in: .era, for: now) ?? 0
+        return [fresh[turn % fresh.count]]
+    }
+
+    // MARK: Textes
+
+    private func key(_ date: Date) -> String { return String(Int(date.timeIntervalSince1970)) }
+
+    private func dayKey(_ date: Date) -> String {
+        let c: DateComponents = calendar.dateComponents([.year, .month, .day], from: date)
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    private func monthKey(_ date: Date) -> String {
+        let c: DateComponents = calendar.dateComponents([.year, .month], from: date)
+        return "\(c.year ?? 0)-\(c.month ?? 0)"
+    }
+
+    private func clock(_ date: Date) -> String { return Formatting.clock(date, calendar: calendar) }
+
+    private func hours(_ minutes: Int) -> String {
+        return DonneesText.glued(minutes % 60 == 0 ? "\(minutes / 60) h" : Formatting.duration(minutes: minutes))
+    }
+
+    /// « de décembre », « d'avril ».
+    private func ofMonth(_ date: Date) -> String {
+        let name: String = DonneesText.months[max(0, min(11, calendar.component(.month, from: date) - 1))]
+        return "aeiou".contains(name.prefix(1)) ? "d'\(name)" : "de \(name)"
+    }
+
+    /// « lundi 28 ».
+    private func weekdayDay(_ date: Date) -> String {
+        let name: String = DonneesText.weekdays[max(0, min(6, calendar.component(.weekday, from: date) - 1))]
+        let number: Int = calendar.component(.day, from: date)
+        return "\(name) \(number == 1 ? "1er" : String(number))"
+    }
+
+    /// « demain », sinon le jour de la semaine.
+    private func dayWord(_ date: Date) -> String {
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: date).day ?? 0
+        return days == 1 ? "demain" : DonneesText.weekdays[max(0, min(6, calendar.component(.weekday, from: date) - 1))]
+    }
+}
+
+/// Une fonction ouverte, et quand.
+struct ToolVisit: Equatable {
+    let id: String
+    let date: Date
+}
+
+/// Ce que tu ouvres d'habitude à ce moment de la semaine. Gardé sur le téléphone, effacé avec le reste.
+enum ToolHabits {
+    static let key: String = "plt.tools.visits"
+    static let memory: Int = 240
+    /// Trois fois au même moment, sur trois jours différents : c'est une habitude.
+    static let minimum: Int = 3
+    static let window: Int = 2
+
+    static func decode(_ raw: String) -> [ToolVisit] {
+        return raw.split(separator: "\n").compactMap { (line: Substring) -> ToolVisit? in
+            let parts: [Substring] = line.split(separator: "|")
+            guard parts.count == 2, let time = TimeInterval(parts[1]) else { return nil }
+            return ToolVisit(id: String(parts[0]), date: Date(timeIntervalSince1970: time))
+        }
+    }
+
+    /// Rouvrir la même fonction dans les cinq minutes ne compte pas deux fois.
+    static func adding(_ id: String, at now: Date, to raw: String) -> String {
+        var list: [ToolVisit] = decode(raw)
+        if list.contains(where: { $0.id == id && abs(now.timeIntervalSince($0.date)) < 300 }) { return raw }
+        list.append(ToolVisit(id: id, date: now))
+        return list.suffix(memory).map { "\($0.id)|\(Int($0.date.timeIntervalSince1970))" }.joined(separator: "\n")
+    }
+
+    static func record(_ id: String, defaults: UserDefaults = UserDefaults.standard, now: Date = Date()) {
+        defaults.set(adding(id, at: now, to: defaults.string(forKey: key) ?? ""), forKey: key)
+    }
+
+    /// Même jour de la semaine, à deux heures près, depuis deux mois.
+    static func usual(_ visits: [ToolVisit], active: Set<String>, now: Date, calendar: Calendar) -> [SmartPick] {
+        let from: Date = calendar.date(byAdding: .day, value: -60, to: now) ?? now
+        let today: Date = calendar.startOfDay(for: now)
+        let weekday: Int = calendar.component(.weekday, from: now)
+        let hour: Int = calendar.component(.hour, from: now)
+        var days: [String: Set<Date>] = [:]
+        for v in visits where v.date >= from && v.date < today && active.contains(v.id) && calendar.component(.weekday, from: v.date) == weekday {
+            if abs(calendar.component(.hour, from: v.date) - hour) <= window { days[v.id, default: []].insert(calendar.startOfDay(for: v.date)) }
+        }
+        // Déjà ouverte aujourd'hui : c'est fait.
+        let done: Set<String> = Set(visits.filter { $0.date >= today }.map { $0.id })
+        let name: String = DonneesText.weekdays[weekday - 1]
+        return days.filter { $0.value.count >= minimum && !done.contains($0.key) }
+            .sorted { $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key }
+            .prefix(2)
+            .map { (item: (key: String, value: Set<Date>)) -> SmartPick in
+                SmartPick(item.key, key: "habitude-\(Int(today.timeIntervalSince1970))", title: ModuleRegistry.definition(for: item.key)?.title ?? item.key,
+                          reason: "Comme chaque \(name)", score: 64)
+            }
+    }
+}

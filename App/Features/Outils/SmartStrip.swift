@@ -1,0 +1,291 @@
+import SwiftUI
+
+/// « Pour toi » : les fonctions qui servent maintenant, avec le fait qui le dit. Une carte se touche, se garde ou se masque.
+/// Rien à proposer : rien à l'écran.
+struct SmartStrip: View {
+    let spot: SmartSpot
+    var title: String = "Pour toi"
+    /// Fonctions dont l'écran dit déjà la même chose.
+    var saidModules: Set<String> = []
+    /// Propose aussi, en dernier, d'allumer une fonction coupée.
+    var offers: Bool = false
+
+    @AppStorage("plt.nudges.dismissed") private var dismissedRaw: String = ""
+    @AppStorage("plt.features.answered") private var answeredRaw: String = ""
+    @AppStorage("plt.features.answeredAt") private var answeredAt: Double = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(ModuleStore.self) private var modules
+    /// Cartes lues : retirées au retour, pas pendant l'ouverture (l'écran ouvert se refermerait).
+    @State private var opened: [String] = []
+    /// Fonction allumée pendant cette visite : sa carte ouvre son écran.
+    @State private var activated: FeatureSuggestion?
+
+    /// Au-delà, les plus anciens identifiants masqués sont oubliés.
+    static let memory: Int = 200
+
+    var body: some View {
+        FactsReader { (facts: AppFacts) in
+            TimelineView(.periodic(from: Date(), by: 60)) { timeline in
+                strip(facts: facts, now: max(timeline.date, Date()))
+            }
+        }
+    }
+
+    private var dismissed: [String] {
+        return dismissedRaw.split(separator: "\n").map { String($0) }
+    }
+
+    private func picks(_ facts: AppFacts, now: Date) -> [SmartPick] {
+        let calendar: Calendar = Calendar.current
+        let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
+        let known: ExamPeriod? = ExamModeStore().period()
+        let context: SmartContext = SmartContext(active: active, exam: known?.start,
+                                                 habits: ToolHabits.decode(UserDefaults.standard.string(forKey: ToolHabits.key) ?? ""),
+                                                 hidden: Set(dismissed))
+        let nudges: [ModuleNudge] = ModuleScreens.nudges(facts: facts, active: active.subtracting(saidModules), now: now, calendar: calendar)
+        return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
+            .filter { !saidModules.contains($0.moduleID) }
+    }
+
+    private func offer(_ facts: AppFacts, now: Date) -> FeatureSuggestion? {
+        if !offers { return nil }
+        if let done = activated { return done }
+        let calendar: Calendar = Calendar.current
+        return FeatureSuggestionRules.next(facts: facts.withClassDays(from: now, days: 7, calendar: calendar),
+                                           active: Set(ModuleRegistry.all.filter { modules.isActive($0.id) || !$0.isAvailable }.map { $0.id }),
+                                           answered: Set(answeredRaw.split(separator: "\n").map { String($0) }),
+                                           lastAnswer: answeredAt > 0 ? Date(timeIntervalSince1970: answeredAt) : nil, now: now, calendar: calendar)
+    }
+
+    @ViewBuilder
+    private func strip(facts: AppFacts, now: Date) -> some View {
+        let shown: [SmartPick] = Array(picks(facts, now: now).prefix(SmartPicks.limit))
+        let extra: FeatureSuggestion? = offer(facts, now: now)
+        if !shown.isEmpty || extra != nil {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: title)
+                if typeSize.isAccessibilitySize || (shown.count == 1 && extra == nil) {
+                    if !shown.isEmpty { PLTListGroup {
+                        ForEach(shown) { (pick: SmartPick) in
+                            link(pick) {
+                                PLTRow(symbol: pick.symbol ?? ModuleIcons.symbol(for: pick.moduleID), tone: pick.tone, title: pick.title,
+                                       subtitle: pick.reason, showsChevron: true, showsSeparator: pick.id != shown.last?.id)
+                            }
+                        }
+                    } }
+                    if let extra = extra { SmartOfferCard(offer: extra, isOn: activated != nil, turnOn: { turnOn(extra) }, refuse: { remember(extra) }) }
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: Theme.Spacing.s + Theme.Spacing.xs) {
+                            ForEach(shown) { (pick: SmartPick) in
+                                link(pick) { SmartCard(pick: pick) }
+                                    .modifier(SmartCardMotion())
+                            }
+                            if let extra = extra {
+                                SmartOfferCard(offer: extra, isOn: activated != nil, turnOn: { turnOn(extra) }, refuse: { remember(extra) })
+                                    .modifier(SmartCardMotion())
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .scrollTargetLayout()
+                    }
+                    .scrollTargetBehavior(.viewAligned)
+                    .contentMargins(.horizontal, Theme.Spacing.m, for: .scrollContent)
+                    // Les cartes passent sous le bord de l'écran, pas sous celui de la colonne.
+                    .padding(.horizontal, -Theme.Spacing.m)
+                    .scrollClipDisabled()
+                }
+            }
+            .pltAnimation(.snappy(duration: 0.35), value: shown.map { $0.id })
+            .onAppear {
+                if opened.isEmpty { return }
+                for id in opened { dismiss(id) }
+                opened = []
+            }
+        }
+    }
+
+    private func link<Face: View>(_ pick: SmartPick, @ViewBuilder face: () -> Face) -> some View {
+        NavigationLink {
+            ModuleScreenHost(moduleID: pick.moduleID).modifier(ToolOpening(id: pick.moduleID))
+        } label: {
+            face()
+        }
+        .buttonStyle(PLTPressStyle())
+        .simultaneousGesture(TapGesture().onEnded {
+            if pick.isInformative { opened.append(pick.id) }
+        })
+        .contextMenu {
+            Button { dismiss(pick.id) } label: { Label("Masquer", systemImage: "eye.slash") }
+        }
+        .accessibilityAction(named: "Masquer") { dismiss(pick.id) }
+    }
+
+    private func dismiss(_ id: String) {
+        if dismissed.contains(id) { return }
+        dismissedRaw = Array((dismissed + [id]).suffix(SmartStrip.memory)).joined(separator: "\n")
+    }
+
+    private func turnOn(_ offer: FeatureSuggestion) {
+        remember(offer)
+        modules.setEnabled(offer.moduleID, true)
+        ModulePermissions.ask(for: offer.moduleID)
+        activated = offer
+    }
+
+    private func remember(_ offer: FeatureSuggestion) {
+        answeredRaw = (answeredRaw.split(separator: "\n").map { String($0) } + [offer.moduleID]).joined(separator: "\n")
+        answeredAt = Date().timeIntervalSince1970
+    }
+}
+
+/// Une carte s'enfonce un peu sous le doigt.
+struct PLTPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .pltAnimation(.snappy(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
+/// Les cartes qui sortent de l'écran s'effacent un peu : on voit qu'il y en a d'autres.
+private struct SmartCardMotion: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
+
+    func body(content: Content) -> some View {
+        let isStill: Bool = reducesMotion || reducesAnimations
+        content.scrollTransition(.interactive, axis: .horizontal) { (view: EmptyVisualEffect, phase: ScrollTransitionPhase) in
+            let isIn: Bool = isStill || phase.isIdentity
+            return view.scaleEffect(isIn ? 1 : 0.94, anchor: phase.value < 0 ? .trailing : .leading).opacity(isIn ? 1 : 0.6)
+        }
+    }
+}
+
+private struct SmartCardShell<Content: View>: View {
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let tone: PLTTone
+    let content: Content
+
+    init(tone: PLTTone, @ViewBuilder content: () -> Content) {
+        self.tone = tone
+        self.content = content()
+    }
+
+    var body: some View {
+        let shape: RoundedRectangle = RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous)
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) { content }
+            .multilineTextAlignment(.leading)
+            .padding(Theme.Spacing.m)
+            .frame(minHeight: 140, maxHeight: .infinity, alignment: .topLeading)
+            // Deux cartes entières, et le bord de la troisième.
+            .frame(width: typeSize.isAccessibilitySize ? nil : 164, alignment: .leading)
+            .background(tone == .neutral || tone == .accent ? palette.surface : tone.soft(palette), in: shape)
+            .overlay { shape.strokeBorder(palette.edge, lineWidth: 1).allowsHitTesting(false) }
+            .contentShape(shape)
+    }
+}
+
+private struct SmartCard: View {
+    @Environment(\.palette) private var palette
+    let pick: SmartPick
+
+    var body: some View {
+        SmartCardShell(tone: pick.tone) {
+            Image(systemName: pick.symbol ?? ModuleIcons.symbol(for: pick.moduleID))
+                .font(.headline)
+                .foregroundStyle(ink)
+                .frame(width: 36, height: 36)
+                .background(palette.surfaceRaised, in: Circle())
+                .modifier(SmartPulse(isOn: pick.score >= 90))
+                .accessibilityHidden(true)
+            Spacer(minLength: 0)
+            Text(pick.title)
+                .font(.system(.headline, design: .rounded))
+                .foregroundStyle(palette.textPrimary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            Text(pick.reason)
+                .font(.footnote)
+                .foregroundStyle(palette.textSecondary)
+                .lineLimit(3)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var ink: Color {
+        return pick.tone == .neutral || pick.tone == .accent ? palette.textPrimary : pick.tone.color(palette)
+    }
+}
+
+/// Ce qui presse bat doucement.
+private struct SmartPulse: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        content.symbolEffect(.pulse, isActive: isOn && !reducesMotion && !reducesAnimations)
+    }
+}
+
+/// Une fonction coupée qui servirait : l'allumer ici, ou la faire oublier pour de bon.
+private struct SmartOfferCard: View {
+    @Environment(\.palette) private var palette
+    let offer: FeatureSuggestion
+    let isOn: Bool
+    let turnOn: () -> Void
+    let refuse: () -> Void
+
+    var body: some View {
+        if isOn {
+            NavigationLink { ModuleScreenHost(moduleID: offer.moduleID) } label: {
+                SmartCardShell(tone: .work) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(palette.work)
+                        .transition(.scale)
+                    Spacer(minLength: 0)
+                    Text(name).font(.system(.headline, design: .rounded)).foregroundStyle(palette.textPrimary)
+                    Text("Activé").font(.footnote).foregroundStyle(palette.textSecondary)
+                }
+            }
+            .buttonStyle(PLTPressStyle())
+        } else {
+            SmartCardShell(tone: .neutral) {
+                Text(offer.title)
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(offer.reason)
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                HStack(spacing: Theme.Spacing.s) {
+                    pill("Activer", isMain: true, action: turnOn)
+                    pill("Non", isMain: false, action: refuse)
+                }
+            }
+        }
+    }
+
+    private var name: String {
+        return ModuleRegistry.definition(for: offer.moduleID).map { ModuleIcons.shortTitle(for: $0) } ?? offer.moduleID
+    }
+
+    private func pill(_ title: String, isMain: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isMain ? palette.accentOn : palette.accent)
+                .lineLimit(1)
+                .padding(.horizontal, Theme.Spacing.s + Theme.Spacing.xs)
+                .frame(minHeight: 44)
+                .background(isMain ? palette.accent : palette.accentSoft, in: Capsule())
+        }
+        .buttonStyle(PLTPressStyle())
+    }
+}

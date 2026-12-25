@@ -112,6 +112,33 @@ enum OutilsValues {
         return OutilsValue(text: inDays(days), caption: "fin de contrat", activity: .work)
     }
 
+    /// Taf fait et encore prévu ce mois. Nil si plus rien n'est prévu : le total est déjà ailleurs.
+    static func monthEnd(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+        let left: Int = facts.shifts.filter { (s: ShiftFact) -> Bool in
+            s.activity == .work && s.start > now && s.start < month.end && !PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar)
+        }.reduce(0) { $0 + $1.minutes }
+        if left == 0 { return nil }
+        return OutilsValue(text: "encore \(Formatting.duration(minutes: left))", caption: "prévues ce mois", activity: .work)
+    }
+
+    /// Prochain férié où tu travailles, dans le mois qui vient.
+    static func workedHoliday(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
+        let end: Date = calendar.date(byAdding: .day, value: 31, to: now) ?? now
+        guard let shift = facts.shifts.first(where: { (s: ShiftFact) -> Bool in
+            s.activity == .work && s.start > now && s.start < end && SchoolCalendarRules.isPublicHoliday(s.start, calendar: calendar)
+                && !PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar)
+        }) else { return nil }
+        return OutilsValue(text: Formatting.formatter("d MMM", calendar: calendar).string(from: shift.start), caption: "férié au taf", activity: .work)
+    }
+
+    /// Jours avant le premier examen.
+    static func exam(_ start: Date?, now: Date, calendar: Calendar) -> OutilsValue? {
+        guard let start = start, let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: start)).day,
+              (0...90).contains(days) else { return nil }
+        return OutilsValue(text: inDays(days), caption: "avant l'examen", activity: .education)
+    }
+
     private static func inDays(_ days: Int) -> String {
         if days <= 0 { return "Aujourd'hui" }
         return days == 1 ? "Demain" : "\(days) jours"

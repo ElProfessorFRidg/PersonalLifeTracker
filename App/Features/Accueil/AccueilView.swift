@@ -143,6 +143,7 @@ struct AccueilView: View {
                 questions(data: data, setup: setup, isFirstDay: isFirstDay)
                 // Un récap qui attend se voit ; déjà ouvert, il se range plus bas.
                 if let offer = data.retro, !offer.isOpened { invite(offer, facts: data.facts) }
+                if !isFirstDay { SmartStrip(spot: .home, saidModules: data.saidModules, offers: true) }
             }
             PlannedWorkReviewSection()
             if !isFirstDay && data.hasUpcoming {
@@ -160,10 +161,9 @@ struct AccueilView: View {
             }
             Group {
                 if let chiffre = data.chiffre { ChiffreDuJourCard(chiffre: chiffre) }
-                NudgesSection(hiddenModules: data.saidModules)
-                if !isFirstDay { FeatureSuggestionCard() }
             }
         }
+        .overlay { AccueilPluie(facts: data.facts, isVisible: isVisible) }
         // Du repos au cadran, puis au chrono : on voit ce qui change.
         .pltAnimation(.smooth(duration: 0.4), value: live?.uid)
     }

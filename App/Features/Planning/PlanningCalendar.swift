@@ -134,11 +134,7 @@ struct PlanningMonthView: View {
             }
             legend(hasClass: cells.contains(where: { $0.hasClass && !$0.isOutside }), hasBreak: cells.contains(where: { $0.isBreak }))
         }
-        .contentShape(Rectangle())
-        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { (value: DragGesture.Value) in
-            let x: CGFloat = value.translation.width
-            if abs(x) > 60 && abs(x) > abs(value.translation.height) * 2 { step(x < 0 ? 1 : -1) }
-        })
+        .pltPeriodSwipe(move: step)
     }
 
     @ViewBuilder

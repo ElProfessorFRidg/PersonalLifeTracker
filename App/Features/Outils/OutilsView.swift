@@ -63,6 +63,7 @@ struct OutilsView: View {
             if isSearching {
                 OutilsSearchResults(query: query, facts: facts, board: board, items: searchItems(facts))
             } else {
+                if !isEditing { SmartStrip(spot: .home) }
                 favorites(board)
                 recents(board)
                 sections(board)
@@ -282,9 +283,20 @@ struct OutilsView: View {
             }
         } label: {
             HStack(spacing: Theme.Spacing.s) {
-                Text(group.theme)
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text(group.theme)
+                        .font(.headline)
+                        .foregroundStyle(palette.textPrimary)
+                    // Ce qu'il y a dedans se lit sans l'ouvrir.
+                    if !open {
+                        Text(group.modules.prefix(4).map { ModuleIcons.shortTitle(for: $0) }.joined(separator: ", "))
+                            .font(.footnote)
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                            .transition(.opacity)
+                    }
+                }
+                .padding(.vertical, Theme.Spacing.s)
                 Spacer(minLength: Theme.Spacing.s)
                 Text("\(group.modules.count)")
                     .font(.system(.body, design: .rounded).monospacedDigit())

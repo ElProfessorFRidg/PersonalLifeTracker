@@ -36,6 +36,7 @@ struct EmploiView: View {
                 EmploiHero(employer: lead)
             }, content: {
                 EmployerBlock(employer: lead, isLead: true)
+                SmartStrip(spot: .contract)
                 ForEach(employers.filter { $0.uid != lead.uid }) { (employer: Employer) in
                     EmployerBlock(employer: employer, isLead: false)
                 }

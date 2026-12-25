@@ -274,6 +274,9 @@ struct AccueilTodaySection: View {
     let sessions: [WorkSession]
     let onShowAll: () -> Void
 
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+
     var body: some View {
         if sessions.isEmpty {
             // Rien à montrer : pas de titre ni de carte vide, juste l'accès aux autres jours. Ajouter est en haut de l'écran.
@@ -302,10 +305,19 @@ struct AccueilTodaySection: View {
                                    showsSeparator: session.uid != sessions.last?.uid)
                         }
                         .buttonStyle(.plain)
+                        .pltSwipeActions(actions(session))
                     }
                 }
             }
         }
+    }
+
+    /// Supprimer d'ici seulement si « Annuler » peut tout remettre.
+    private func actions(_ session: WorkSession) -> [PLTSwipeAction] {
+        guard let undo = undoCenter, undo.isEnabled, session.endDate != nil else { return [] }
+        return [PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) {
+            SessionControls.delete(session, context: context, undo: undo)
+        }]
     }
 
     private func subtitle(_ session: WorkSession) -> String {

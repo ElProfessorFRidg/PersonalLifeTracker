@@ -14,6 +14,7 @@ struct NoteEditTarget: Identifiable {
 struct NotesView: View {
     private let store: DayNoteStore = DayNoteStore.shared
 
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var query: String = ""
     @State private var target: NoteEditTarget? = nil
 
@@ -52,6 +53,7 @@ struct NotesView: View {
                                            target = NoteEditTarget(id: item.element.id, noteID: item.element.id,
                                                                    day: item.element.day, sessionUID: item.element.sessionUID)
                                        })
+                                .pltSwipeActions([PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) { delete(item.element) }])
                             }
                         }
                     }
@@ -62,6 +64,12 @@ struct NotesView: View {
         .sheet(item: $target) { (t: NoteEditTarget) in
             NoteEditSheet(target: t)
         }
+    }
+
+    private func delete(_ note: DayNote) {
+        guard let removed = store.delete(id: note.id) else { return }
+        let notes: DayNoteStore = store
+        undoCenter?.register(message: "Note supprimée") { notes.restore(removed) }
     }
 
     private func addNote() {

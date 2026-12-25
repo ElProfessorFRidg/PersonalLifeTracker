@@ -275,10 +275,27 @@ struct SessionsView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu { rowMenu(session) }
+                        .pltSwipeActions(rowActions(session))
                     }
                 }
             }
         }
+    }
+
+    private func rowActions(_ session: WorkSession) -> [PLTSwipeAction] {
+        var list: [PLTSwipeAction] = []
+        if session.endDate != nil {
+            list.append(PLTSwipeAction(title: "Dupliquer", symbol: "plus.square.on.square") { addRequest = SessionAddRequest(copied: session) })
+        }
+        list.append(PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) { askDelete(session) })
+        return list
+    }
+
+    /// Sans question quand « Annuler » peut tout remettre.
+    private func askDelete(_ session: WorkSession) {
+        if undoCenter?.isEnabled == true { return delete(session) }
+        pendingDelete = session
+        showDeleteDialog = true
     }
 
     @ViewBuilder

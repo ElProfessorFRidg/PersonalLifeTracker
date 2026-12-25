@@ -77,13 +77,33 @@ struct ToolGroup: View {
     var names: [String: String] = [:]
     var screens: [String: @MainActor () -> AnyView] = [:]
 
+    @Environment(ModuleStore.self) private var modules
+    @Environment(AppSettings.self) private var settings
+
     var body: some View {
+        FactsReader { (facts: AppFacts) in group(values(facts)) }
+    }
+
+    /// Ce que chaque fonction a à dire, quand l'écran parle de maintenant et pas d'un jour ou d'un lieu.
+    private func values(_ facts: AppFacts) -> [String: String] {
+        if !spot.isAboutNow { return [:] }
+        let active: Set<String> = Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
+        let now: Date = Date()
+        var result: [String: String] = [:]
+        for id in spot.toolIDs {
+            result[id] = OutilsCache.value(id, facts: facts, classes: [], active: active, now: now, calendar: Calendar.current,
+                                           money: { settings.privateMoney($0) })?.text
+        }
+        return result
+    }
+
+    private func group(_ values: [String: String]) -> some View {
         let ids: [String] = spot.toolIDs
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if let title = title { PLTSectionHeader(title: title) }
             PLTListGroup {
                 ForEach(ids, id: \.self) { (id: String) in
-                    ToolRow(id, title: names[id], isLast: id == ids.last) {
+                    ToolRow(id, title: names[id], value: values[id], isLast: id == ids.last) {
                         if let screen = screens[id] {
                             screen()
                         } else {

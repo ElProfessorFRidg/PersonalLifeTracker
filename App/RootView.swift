@@ -29,6 +29,7 @@ struct RootView: View {
                 .padding(.bottom, 64 + undoCenter.barHeight)
         }
         .environment(undoCenter)
+        .onReceive(NotificationCenter.default.publisher(for: .pltShake)) { _ in shaken() }
         .onOpenURL { (url: URL) in AppEntry.shared.open(url) }
         .modifier(SaveFailureAlert())
         .modifier(SecurityOverlay())
@@ -72,6 +73,20 @@ struct RootView: View {
             }
         }
     }
+
+    /// Secouer annule la dernière action, même son message parti. Sinon, une surprise sur l'Accueil.
+    private func shaken() {
+        if undoCenter.undoLatest(within: 60) {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        } else {
+            NotificationCenter.default.post(name: .pltRain, object: nil)
+        }
+    }
+}
+
+extension Notification.Name {
+    /// Secoué sans rien à annuler.
+    static let pltRain: Notification.Name = Notification.Name("plt.rain")
 }
 
 enum AppTab: Hashable {
@@ -144,8 +159,15 @@ struct MainTabView: View {
         selection = .accueil
     }
 
+    /// Toucher l'onglet déjà ouvert ramène au début.
+    private var tabChoice: Binding<AppTab> {
+        return Binding<AppTab>(get: { return selection }, set: { (tab: AppTab) in
+            if tab == selection { TabTop.go() } else { selection = tab }
+        })
+    }
+
     private var tabs: some View {
-        TabView(selection: $selection) {
+        TabView(selection: tabChoice) {
             NavigationStack { AccueilView(onReviewPlaces: { selection = .lieux }) }
                 .id(accueilStack)
                 .tabItem { Label("Accueil", systemImage: "house") }

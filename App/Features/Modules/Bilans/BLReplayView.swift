@@ -67,6 +67,7 @@ struct BLReplayView: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Slider(value: $cursor, in: 0...24)
+                .pltKeepsSwipe()
                 .accessibilityLabel("Curseur de lecture")
                 .accessibilityValue(Formatting.clock(hour: cursor))
             HStack(spacing: Theme.Spacing.s) {

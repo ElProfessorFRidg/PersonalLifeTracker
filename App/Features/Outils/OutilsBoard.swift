@@ -67,13 +67,13 @@ final class OutilsCache {
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: ids, from: now, days: 14, calendar: calendar)
         board.nextClass = classes.first(where: { $0.start > now })?.start
         for id in ids {
-            board.values[id] = value(id, facts: facts, classes: classes, active: ids, now: now, calendar: calendar, money: money)
+            board.values[id] = OutilsCache.value(id, facts: facts, classes: classes, active: ids, now: now, calendar: calendar, money: money)
         }
         return board
     }
 
-    private func value(_ id: String, facts: AppFacts, classes: [ClassSlot], active: Set<String>, now: Date, calendar: Calendar,
-                              money: (Double) -> String) -> OutilsValue? {
+    static func value(_ id: String, facts: AppFacts, classes: [ClassSlot], active: Set<String>, now: Date, calendar: Calendar,
+                      money: (Double) -> String) -> OutilsValue? {
         switch id {
         case "contract_hours":
             return OutilsValues.contractHours(facts: facts, now: now, calendar: calendar)
@@ -99,6 +99,12 @@ final class OutilsCache {
             return OutilsValues.contractEnd(facts: facts, now: now, calendar: calendar)
         case "weekly_review":
             return OutilsValues.toConfirm(facts: facts)
+        case "month_forecast":
+            return OutilsValues.monthEnd(facts: facts, now: now, calendar: calendar)
+        case "premium_planner":
+            return OutilsValues.workedHoliday(facts: facts, now: now, calendar: calendar)
+        case "exam_mode":
+            return OutilsValues.exam(ExamModeStore().period()?.start, now: now, calendar: calendar)
         case "data_trust":
             return OutilsValues.trust(facts: facts, now: now, calendar: calendar)
         default:

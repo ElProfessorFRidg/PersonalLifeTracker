@@ -117,6 +117,7 @@ struct CongesView: View {
                           message: "Report possible ou non selon ton entreprise, à vérifier.")
             }
             tiles(balance)
+            SmartStrip(spot: .leave)
             listSection(list: list)
             settingsGroup
         } bar: {

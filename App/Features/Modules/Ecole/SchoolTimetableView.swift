@@ -35,6 +35,7 @@ struct SchoolTimetableView: View {
             if !hasCourses { otherSources }
             upcomingSection(next)
             weekSection
+            if hasCourses { SmartStrip(spot: .study) }
             if hasCourses {
                 Button("Mettre 2 semaines au planning") { sendToPlanning() }
                     .buttonStyle(.pltSecondary)

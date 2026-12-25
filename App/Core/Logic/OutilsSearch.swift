@@ -32,5 +32,6 @@ enum RecentTools {
 
     static func record(_ id: String, defaults: UserDefaults = UserDefaults.standard) {
         defaults.set(added(id, to: defaults.string(forKey: key) ?? ""), forKey: key)
+        ToolHabits.record(id, defaults: defaults)
     }
 }

@@ -16,6 +16,14 @@ enum ToolSpot: CaseIterable {
     case contract
     case timetable
 
+    /// Faux quand l'écran montre un jour, un lieu ou une semaine choisis : une valeur d'aujourd'hui y tromperait.
+    var isAboutNow: Bool {
+        switch self {
+        case .pay, .contract, .timetable, .runningWork: return true
+        case .week, .comingDay, .pastDay, .workPlace, .classPlace, .weekStats, .monthStats, .endedWork: return false
+        }
+    }
+
     /// Fonctions proposées ici, la plus utile d'abord. Le reste vit dans Outils.
     var toolIDs: [String] {
         switch self {

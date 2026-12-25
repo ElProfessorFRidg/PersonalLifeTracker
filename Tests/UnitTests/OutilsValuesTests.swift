@@ -109,6 +109,20 @@ final class OutilsValuesTests: XCTestCase {
         XCTAssertEqual(OutilsValues.contractEnd(facts: facts, now: now, calendar: cal), OutilsValue(text: "13 jours", caption: "fin de contrat", activity: .work))
     }
 
+    func testMonthEndHolidayAndExam() {
+        let now: Date = nov17(20, 0)
+        var facts: AppFacts = workFacts()
+        XCTAssertEqual(OutilsValues.monthEnd(facts: facts, now: now, calendar: cal)?.text, "encore 3 h")
+        XCTAssertNil(OutilsValues.monthEnd(facts: facts, now: nov18(19), calendar: cal))
+        XCTAssertNil(OutilsValues.workedHoliday(facts: facts, now: now, calendar: cal))
+        facts.shifts.append(ShiftFact(start: makeDate(cal, 2026, 12, 25, 8, 0), end: makeDate(cal, 2026, 12, 25, 12, 0)))
+        XCTAssertNil(OutilsValues.workedHoliday(facts: facts, now: now, calendar: cal))
+        XCTAssertEqual(OutilsValues.workedHoliday(facts: facts, now: makeDate(cal, 2026, 12, 1, 8, 0), calendar: cal)?.caption, "férié au taf")
+        XCTAssertEqual(OutilsValues.exam(nov18(9), now: now, calendar: cal)?.text, "Demain")
+        XCTAssertNil(OutilsValues.exam(nil, now: now, calendar: cal))
+        XCTAssertNil(OutilsValues.exam(nov16(9, 0), now: now, calendar: cal))
+    }
+
     func testToConfirm() {
         XCTAssertEqual(OutilsValues.toConfirm(facts: workFacts())?.text, "1")
         XCTAssertNil(OutilsValues.toConfirm(facts: AppFacts()))

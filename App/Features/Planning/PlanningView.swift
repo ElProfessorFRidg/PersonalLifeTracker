@@ -198,7 +198,10 @@ private struct PlanningScreen: View {
         waitingCard(data.waiting, limit: 3)
         ForEach(comingWeeks) { (summary: PlanningWeekSummary) in
             weekCard(summary, hidesWaiting: true)
-            if summary.week.start == data.currentWeek { tallyRow }
+            if summary.week.start == data.currentWeek {
+                tallyRow
+                SmartStrip(spot: .planning)
+            }
         }
     }
 
@@ -412,6 +415,23 @@ private struct PlanningScreen: View {
         PlanningRowView(row: item, data: data, shifts: shifts, sessions: sessions,
                         open: { open(item) },
                         tick: { (line: PlanningWeekLine) in tick([line]) })
+            .pltSwipeActions(rowActions(item))
+    }
+
+    /// Un créneau pas encore fait se retire sans ouvrir sa feuille.
+    private func rowActions(_ item: PlanningRow) -> [PLTSwipeAction] {
+        guard case .line(let line) = item, line.sessionID == nil, let shift = shifts.first(where: { $0.uid == line.shiftID }) else { return [] }
+        let isPast: Bool = line.isWaiting || line.start <= data.now
+        return [
+            PLTSwipeAction(title: isPast ? "Pas venu" : "Absent", symbol: "calendar.badge.minus") { route.absent = shift },
+            PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) {
+                if undoCenter?.isEnabled == true {
+                    PlanningActions.delete(shift, context: context, undo: undoCenter)
+                } else {
+                    route.deleted = shift
+                }
+            }
+        ]
     }
 
     private func open(_ item: PlanningRow) {

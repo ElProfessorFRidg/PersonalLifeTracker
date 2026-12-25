@@ -83,6 +83,12 @@ final class UndoCenter {
         return true
     }
 
+    /// La dernière action, si elle est récente. Faux : rien à annuler.
+    func undoLatest(within seconds: TimeInterval) -> Bool {
+        guard let last = history.first, !last.isUndone, now().timeIntervalSince(last.date) <= seconds else { return false }
+        return undo(recordID: last.id)
+    }
+
     /// Fin du délai : ne ferme que le toast portant cet identifiant (un toast plus récent reste).
     func expire(id: UUID) {
         if current?.id == id { current = nil }

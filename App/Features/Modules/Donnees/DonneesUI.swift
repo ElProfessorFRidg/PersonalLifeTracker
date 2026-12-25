@@ -103,11 +103,14 @@ struct DOPeriodNav: View {
                 .foregroundStyle(palette.textPrimary)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
+                .contentTransition(.numericText())
+                .pltAnimation(.snappy(duration: 0.3), value: title)
                 .accessibilityAddTraits(.isHeader)
             PLTIconButton(systemName: "chevron.right", label: nextLabel) { move(1) }
                 .disabled(!canGoForward)
                 .opacity(canGoForward ? 1 : 0.4)
         }
+        .pltPeriodSwipe(canGoBack: canGoBack, canGoForward: canGoForward, move: move)
     }
 }
 

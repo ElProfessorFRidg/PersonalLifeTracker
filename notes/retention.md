@@ -24,6 +24,9 @@ Recherche du 24/12/2026. L'app n'a ni serveur ni mesure d'audience : rien ici n'
 | Rétro | Semaine (dimanche 18 h à mardi), mois (dernier soir au 3), année (20 décembre au 10 janvier). Grande carte tant qu'il n'est pas ouvert, puis une ligne « Revoir » ; un appui long le masque. Tout le temps dans Stats (semaine, mois) et Bilans (mois, année), dès 3 sessions confirmées, 2 pour la semaine. Avance toute seule (7 s par page, 14 s pour la devinette) comme dans l'app de budget d'Aubin, à sa demande ; jamais avec VoiceOver, le contrôle de sélection, « Réduire les animations » ou un très grand texte. |
 | Rappels | Dimanche et dernier soir du mois, à l'heure où la rétro s'ouvre. Rien à raconter : pas de rappel. |
 
+## Pour toi (`SmartPicks`)
+Règles pures, testées : une carte par fonction, triées par urgence (95 en retard, 78 semaine vide, 62 fiche de paie, 40 bon à savoir, 20 à découvrir). Une fonction coupée qui sonne n'y passe pas : elle est proposée à part, avec « Activer », une tous les deux jours. Une carte d'information s'efface après ouverture, une carte à traiter reste. Une habitude : trois jours différents, même jour de la semaine, à deux heures près, sur 60 jours.
+
 ## Refusé
 Série de jours à ne pas casser, points, relance « tu nous manques », compte à rebours, retard affiché, comparaison avec d'autres.
 
@@ -35,3 +38,5 @@ Série de jours à ne pas casser, points, relance « tu nous manques », compte 
 2. Phrase juste avant, pendant et après une session.
 3. Rétro : passage d'une page à l'autre, appui long, glisser vers le bas, devinette, tas qui suit l'inclinaison du téléphone et s'écarte du doigt, petits chocs dans la main, « Garder mon bocal » puis « Enregistrer l'image », VoiceOver, très grand texte.
 4. Rappel du dimanche à 18 h.
+5. « Pour toi » : cartes qui défilent, appui long « Masquer », « Activer » depuis la carte.
+6. Gestes : retour en glissant partout, périodes, lignes, et leur entente avec le défilement et les cartes. Secouer pour annuler, pluie de pièces.

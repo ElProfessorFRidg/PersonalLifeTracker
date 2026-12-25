@@ -170,11 +170,15 @@ struct StatsView: View {
         return PLTHeroScreen(title: "Stats", isRoot: true, tone: tone, hero: {
             header
             periodNav
-            if section == .week {
-                weekHero(r, work: work, study: study)
-            } else {
-                monthHero(r, mois: mois)
+            Group {
+                if section == .week {
+                    weekHero(r, work: work, study: study)
+                } else {
+                    monthHero(r, mois: mois)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pltPeriodSwipe(canGoForward: offset < 0, move: step)
         }, content: {
             if r.isEmpty && work.remainingSeconds == 0 && study.remainingSeconds == 0 {
                 emptyPeriod
@@ -182,6 +186,7 @@ struct StatsView: View {
                 chart(r, work: work, study: study, now: now)
             }
             if modules.isActive("recaps") && !r.isEmpty { recap }
+            if offset == 0 { SmartStrip(spot: .stats) }
             if let mois = mois, mois.hasPay { payCard(mois) }
             if !r.isEmpty { details(r, before: before, now: now, inputs: confirmed) }
             notes(r)
@@ -274,10 +279,12 @@ struct StatsView: View {
         DOPeriodNav(title: periodTitle,
                     previousLabel: period == .week ? "Semaine précédente" : "Mois précédent",
                     nextLabel: period == .week ? "Semaine suivante" : "Mois suivant",
-                    canGoForward: offset < 0) { (delta: Int) in
-            offset = min(0, offset + delta)
-            revealed = false
-        }
+                    canGoForward: offset < 0, move: step)
+    }
+
+    private func step(_ delta: Int) {
+        offset = min(0, offset + delta)
+        revealed = false
     }
 
     private var periodTitle: String {

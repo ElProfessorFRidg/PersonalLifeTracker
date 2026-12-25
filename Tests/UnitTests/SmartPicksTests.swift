@@ -1,0 +1,162 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class SmartPicksTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.paris
+    private let shop: PlaceFact = PlaceFact(name: "Épicerie", type: .taf, latitude: 48.90, longitude: 2.35)
+    private let market: PlaceFact = PlaceFact(name: "Marché", type: .taf, latitude: 48.91, longitude: 2.36)
+
+    /// Novembre 2026 : le 16 est un lundi.
+    private func at(_ day: Int, _ hour: Int, _ minute: Int = 0, month: Int = 11) -> Date { return makeDate(cal, 2026, month, day, hour, minute) }
+
+    private func facts(sessions: [SessionFact] = [], shifts: [ShiftFact] = [], hours: Double = 13) -> AppFacts {
+        var facts: AppFacts = AppFacts()
+        facts.places = [shop, market]
+        facts.sessions = sessions.sorted { $0.start < $1.start }
+        facts.shifts = shifts.sorted { $0.start < $1.start }
+        facts.contracts = [ContractFact(start: at(1, 0, month: 1), weeklyHours: hours)]
+        return facts
+    }
+
+    private func worked(_ day: Int, _ from: Int, _ to: Int, minute: Int = 0, month: Int = 11, place: PlaceFact? = nil) -> SessionFact {
+        return SessionFact(start: at(day, from, month: month), end: at(day, to, minute, month: month), placeID: (place ?? shop).id)
+    }
+
+    private func planned(_ day: Int, _ from: Int, _ to: Int, month: Int = 11, activity: ActivityType = .work) -> ShiftFact {
+        return ShiftFact(start: at(day, from, month: month), end: at(day, to, month: month), activity: activity, placeID: shop.id)
+    }
+
+    private func picks(_ facts: AppFacts, at now: Date, spot: SmartSpot = .home, nudges: [ModuleNudge] = [], active: Set<String> = [], exam: Date? = nil,
+                       habits: [ToolVisit] = [], hidden: Set<String> = []) -> [SmartPick] {
+        return SmartPicks.list(spot: spot, facts: facts, nudges: nudges,
+                               context: SmartContext(active: active, exam: exam, habits: habits, hidden: hidden), now: now, calendar: cal)
+    }
+
+    private func pick(_ id: String, _ list: [SmartPick]) -> SmartPick? { return list.first(where: { $0.moduleID == id }) }
+
+    func testNothingToSayWithoutData() {
+        XCTAssertEqual(picks(AppFacts(), at: at(18, 15)), [])
+    }
+
+    func testLateOnlyWhileTheShiftRunsWithoutSession() {
+        let shift: ShiftFact = planned(18, 14, 18)
+        XCTAssertNil(pick("delay_log", picks(facts(shifts: [shift]), at: at(18, 14, 1))))
+        XCTAssertEqual(picks(facts(shifts: [shift]), at: at(18, 14, 10)).first?.reason, "Taf à 14:00")
+        // Arrivé : plus rien à dire.
+        let here: SessionFact = SessionFact(start: at(18, 14, 5), end: nil)
+        XCTAssertNil(pick("delay_log", picks(facts(sessions: [here], shifts: [shift]), at: at(18, 14, 10))))
+        XCTAssertNil(pick("delay_log", picks(facts(shifts: [shift]), at: at(18, 16))))
+    }
+
+    func testMinutesAfterThePlannedEnd() {
+        let shift: ShiftFact = planned(18, 14, 18)
+        let long: [SmartPick] = picks(facts(sessions: [worked(18, 14, 18, minute: 25)], shifts: [shift]), at: at(18, 19))
+        XCTAssertEqual(pick("extra_time", long)?.title, "25 min en plus")
+        XCTAssertEqual(pick("extra_time", long)?.reason, "Fini à 18:25, prévu 18:00")
+        XCTAssertNil(pick("extra_time", picks(facts(sessions: [worked(18, 14, 18, minute: 9)], shifts: [shift]), at: at(18, 19))))
+        XCTAssertNil(pick("extra_time", picks(facts(sessions: [worked(18, 14, 18, minute: 25)], shifts: [shift]), at: at(19, 9))))
+    }
+
+    func testScanTheNextWeekFromThursdayWhenItIsEmpty() {
+        let data: AppFacts = facts(shifts: [planned(17, 14, 18)])
+        XCTAssertNil(pick("planning_ocr", picks(data, at: at(18, 12))))
+        XCTAssertEqual(pick("planning_ocr", picks(data, at: at(19, 12)))?.reason, "Rien de prévu dès lundi 23")
+        XCTAssertNil(pick("planning_ocr", picks(facts(shifts: [planned(17, 14, 18), planned(24, 9, 22)]), at: at(19, 12))))
+        // En congé toute la semaine : rien à scanner.
+        var away: AppFacts = data
+        away.leaves = [LeaveFact(startDay: at(23, 0), endDay: at(29, 0))]
+        XCTAssertNil(pick("planning_ocr", picks(away, at: at(19, 12))))
+    }
+
+    func testAvailabilityWhenTheNextWeekIsShort() {
+        let short: AppFacts = facts(shifts: [planned(17, 14, 18), planned(24, 14, 20)])
+        XCTAssertEqual(pick("availability_planner", picks(short, at: at(18, 12)))?.reason, "6\u{00A0}h prévues sur 13\u{00A0}h")
+        let enough: AppFacts = facts(shifts: [planned(24, 8, 20)])
+        XCTAssertNil(pick("availability_planner", picks(enough, at: at(18, 12))))
+    }
+
+    func testPayslipInTheFirstDaysOfTheMonth() {
+        let data: AppFacts = facts(sessions: [worked(12, 10, 14)])
+        let found: SmartPick? = pick("payslip_check", picks(data, at: at(3, 10, month: 12)))
+        XCTAssertEqual(found?.title, "Vérifie ta fiche de novembre")
+        XCTAssertEqual(found?.reason, "4\u{00A0}h comptées")
+        XCTAssertNil(pick("payslip_check", picks(data, at: at(16, 10, month: 12))))
+        XCTAssertNil(pick("payslip_check", picks(data, at: at(3, 10, month: 12), hidden: [found?.id ?? ""])))
+        // Une élision, pas « de avril ».
+        let april: AppFacts = facts(sessions: [worked(12, 10, 14, month: 4)])
+        XCTAssertEqual(pick("payslip_check", picks(april, at: at(3, 10, month: 5)))?.title, "Vérifie ta fiche d'avril")
+    }
+
+    func testWorkOnAHoliday() {
+        let list: [SmartPick] = picks(facts(shifts: [planned(25, 8, 13, month: 12)]), at: at(18, 10, month: 12))
+        XCTAssertEqual(pick("premium_planner", list)?.reason, "Vendredi 25, 5\u{00A0}h")
+        XCTAssertNil(pick("premium_planner", picks(facts(shifts: [planned(24, 8, 13, month: 12)]), at: at(18, 10, month: 12))))
+    }
+
+    func testRevisionGetsUrgentNearTheExam() {
+        XCTAssertNil(pick("study_slots", picks(facts(), at: at(1, 9), exam: at(25, 9))))
+        XCTAssertEqual(pick("study_slots", picks(facts(), at: at(9, 9), exam: at(25, 9)))?.reason, "Examen dans 16 jours")
+        XCTAssertEqual(pick("study_slots", picks(facts(), at: at(24, 9), exam: at(25, 9)))?.reason, "Examen demain")
+        XCTAssertFalse(pick("study_slots", picks(facts(), at: at(20, 9), exam: at(25, 9)))?.isInformative ?? true)
+    }
+
+    /// Un message de la fonction dit mieux la même chose : une seule carte par fonction.
+    func testOneCardPerFeatureSortedByUrgency() {
+        let nudge: ModuleNudge = ModuleNudge(id: "payslip", moduleID: "payslip_check", priority: 90, symbol: "doc", title: "Écart sur ta fiche", message: "3 h")
+        let list: [SmartPick] = picks(facts(sessions: [worked(12, 10, 14)]), at: at(3, 10, month: 12), nudges: [nudge])
+        XCTAssertEqual(list.filter { $0.moduleID == "payslip_check" }.map { $0.title }, ["Écart sur ta fiche"])
+        XCTAssertEqual(list.map { $0.score }, list.map { $0.score }.sorted(by: >))
+    }
+
+    /// Une fonction qui sonne ne se propose pas ici tant qu'elle est coupée.
+    func testSilentUntilTurnedOn() {
+        let nudge: ModuleNudge = ModuleNudge(id: "n", moduleID: "wake_alarm", priority: 90, symbol: "alarm", title: "Réveil", message: "")
+        XCTAssertNil(pick("wake_alarm", picks(facts(), at: at(18, 12), nudges: [nudge])))
+        XCTAssertNotNil(pick("wake_alarm", picks(facts(), at: at(18, 12), nudges: [nudge], active: ["wake_alarm"])))
+    }
+
+    func testEachScreenOnlyShowsWhatConcernsIt() {
+        let data: AppFacts = facts(sessions: [worked(12, 10, 14)], shifts: [planned(1, 8, 13, month: 12), planned(9, 14, 20, month: 12)])
+        for spot in SmartSpot.allCases {
+            guard let ids = spot.moduleIDs else { continue }
+            for id in ids { XCTAssertNotNil(ModuleRegistry.definition(for: id), "\(spot) : \(id)") }
+            for p in picks(data, at: at(3, 10, month: 12), spot: spot) { XCTAssertTrue(ids.contains(p.moduleID), "\(spot) : \(p.moduleID)") }
+        }
+        XCTAssertNotNil(pick("payslip_check", picks(data, at: at(3, 10, month: 12), spot: .pay)))
+        XCTAssertNil(pick("payslip_check", picks(data, at: at(3, 10, month: 12), spot: .planning)))
+    }
+
+    func testDiscoveryIsNewAndChangesEachDay() {
+        let many: [SessionFact] = (1...28).map { worked($0, 10, 14, month: 9) }
+        let data: AppFacts = facts(sessions: many)
+        let now: Date = at(18, 9)
+        let first: [SmartPick] = picks(data, at: now, spot: .stats).filter { $0.score == 20 }
+        XCTAssertEqual(first.count, 1)
+        let next: [SmartPick] = picks(data, at: at(19, 9), spot: .stats).filter { $0.score == 20 }
+        XCTAssertNotEqual(first.first?.moduleID, next.first?.moduleID)
+        // Déjà ouverte : elle n'est plus à découvrir.
+        let id: String = first.first?.moduleID ?? ""
+        let after: [SmartPick] = picks(data, at: now, spot: .stats, habits: [ToolVisit(id: id, date: at(2, 9))]).filter { $0.score == 20 }
+        XCTAssertNotEqual(after.first?.moduleID, id)
+    }
+
+    func testAHabitIsThreeDifferentWeeks() {
+        let sundays: [ToolVisit] = [1, 8, 15].map { ToolVisit(id: "pay", date: at($0, 18)) }
+        let now: Date = at(22, 19)
+        XCTAssertEqual(ToolHabits.usual(sundays, active: ["pay"], now: now, calendar: cal).first?.reason, "Comme chaque dimanche")
+        XCTAssertTrue(ToolHabits.usual(Array(sundays.dropLast()), active: ["pay"], now: now, calendar: cal).isEmpty)
+        XCTAssertTrue(ToolHabits.usual(sundays, active: [], now: now, calendar: cal).isEmpty)
+        XCTAssertTrue(ToolHabits.usual(sundays, active: ["pay"], now: at(22, 9), calendar: cal).isEmpty)
+        XCTAssertTrue(ToolHabits.usual(sundays + [ToolVisit(id: "pay", date: at(22, 12))], active: ["pay"], now: now, calendar: cal).isEmpty)
+    }
+
+    func testVisitsAreKeptWithoutRepeats() {
+        let once: String = ToolHabits.adding("pay", at: at(16, 9), to: "")
+        XCTAssertEqual(ToolHabits.decode(once), [ToolVisit(id: "pay", date: at(16, 9))])
+        XCTAssertEqual(ToolHabits.adding("pay", at: at(16, 9, 3), to: once), once)
+        XCTAssertEqual(ToolHabits.decode(ToolHabits.adding("pay", at: at(16, 10), to: once)).count, 2)
+        var raw: String = ""
+        for i in 0..<300 { raw = ToolHabits.adding("pay", at: at(1, 0).addingTimeInterval(Double(i) * 3600), to: raw) }
+        XCTAssertEqual(ToolHabits.decode(raw).count, ToolHabits.memory)
+    }
+}

@@ -49,5 +49,9 @@ struct UndoToastView: View {
                 .stroke(palette.separator, lineWidth: 1)
         )
         .accessibilityElement(children: .contain)
+        // Un coup vers le bas le range tout de suite.
+        .gesture(DragGesture(minimumDistance: 12).onEnded { (value: DragGesture.Value) in
+            if value.translation.height > 12 { center.expire(id: toast.id) }
+        })
     }
 }
