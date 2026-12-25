@@ -45,3 +45,8 @@ Deux clés maintenant (`plt.recaps.opened`, `plt.recaps.hidden`). À retenir : t
 
 `RetroStage.settle` s'arrêtait dès que le tas était calme, avant que le couvercle se pose (2,9 s) : une pièce pouvait dépasser du bord, jusqu'à 21 points. Vu en CI sur février seulement (les calculs diffèrent un peu entre Linux et macOS), mais 7 récipients sur 13 étaient touchés en faisant varier la hauteur de l'écran.
 Le tas attend maintenant le couvercle, et rétrécit un peu s'il est trop serré. À retenir : un test de physique se rejoue avec de petites variations, un seul cas qui passe ne prouve rien.
+
+## 2026-12-25 : un test appelle un écran hors du fil principal
+
+`NewsTests` appelait `ModuleScreens.hasScreen`, isolé au fil principal, depuis un test ordinaire : aucun test ne s'est compilé, sur les deux lots. L'analyse de syntaxe sous Linux ne le voit pas.
+Le test porte maintenant `@MainActor`. À retenir : un test qui touche `ModuleScreens`, `AppEntry` ou une vue le porte toujours.
