@@ -439,6 +439,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(open + full)
     }
 
+    func test48CompteursAnnee() {
+        let page: [ShotResult] = shoot("48-compteurs", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(CTYearGrid(lines: [
+                CTYearGrid.Line(title: "Dimanches", months: [2, 3, 1, 0, 2, 4, 4, 5, 2, 1, 3, 0]),
+                CTYearGrid.Line(title: "Jours fériés", months: [1, 0, 0, 1, 2, 0, 1, 1, 0, 0, 1, 0]),
+                CTYearGrid.Line(title: "Soirées (après 20 h)", months: [8, 9, 6, 7, 11, 14, 17, 12, 8, 6, 9, 0]),
+                CTYearGrid.Line(title: "Nuits (22 h à 6 h)", months: [0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0])
+            ], current: 10).padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test47FicheComparee() {
         let page: [ShotResult] = shoot("47-fiche-comparee", height: 620, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             let drawn: [ArgentSlipLine] = [

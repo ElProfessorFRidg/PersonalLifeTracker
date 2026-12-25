@@ -33,6 +33,7 @@ enum News {
             NewsItem(id: "trace", title: "Session : ton avance et ton retard, dessinés", demo: .fill),
             NewsItem(id: "tripdots", title: "Temps de trajet : tous tes trajets d'un coup d'œil", symbol: "car.fill", moduleID: "travel_calibration"),
             NewsItem(id: "slip", title: "Fiche de paie : l'écart se voit d'un coup", symbol: "doc.text.magnifyingglass", moduleID: "payslip_check"),
+            NewsItem(id: "yeargrid", title: "Tes dimanches et tes soirées, mois par mois", symbol: "square.grid.3x3.fill", moduleID: "constraint_counters"),
             NewsItem(id: "leaveideas", title: "Congés : quand poser pour souffler plus longtemps", symbol: "sun.max.fill", moduleID: "leave"),
             NewsItem(id: "jobhunt", title: "Mes candidatures : qui relancer, et quand", demo: .plane, moduleID: "job_hunt"),
             NewsItem(id: "hire", title: "Entretien d'embauche : entraîne-toi en cartes", demo: .cards, moduleID: "interview_prep"),

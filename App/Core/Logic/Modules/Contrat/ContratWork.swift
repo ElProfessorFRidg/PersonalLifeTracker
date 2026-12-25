@@ -283,6 +283,15 @@ enum ContratWork {
                         weekends: weekends.count, longestStreak: longestStreak(days: days, calendar: calendar))
     }
 
+    /// Les mêmes compteurs, mois par mois, de janvier à décembre.
+    static func monthly(facts: AppFacts, year: DateInterval, eveningHour: Int, now: Date, calendar: Calendar) -> [Counters] {
+        var work: AppFacts = facts
+        work.sessions = workSessions(facts)
+        return (0..<12).map { (index: Int) -> Counters in
+            counters(facts: work, in: FactPeriods.month(year.start, calendar: calendar, offset: index), eveningHour: eveningHour, now: now, calendar: calendar)
+        }
+    }
+
     // MARK: Déplacements entre sites
 
     struct Transfer: Identifiable, Equatable {

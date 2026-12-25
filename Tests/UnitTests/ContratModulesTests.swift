@@ -98,6 +98,10 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(c.nights, 1)
         XCTAssertEqual(c.weekends, 1)
         XCTAssertEqual(c.longestStreak, 1)
+        facts.sessions.append(work(day(15, 18).addingTimeInterval(21 * 86_400), day(15, 19).addingTimeInterval(21 * 86_400)))
+        let months = ContratWork.monthly(facts: facts, year: FactPeriods.year(day(15, 0), calendar: cal), eveningHour: 20, now: day(28, 0), calendar: cal)
+        XCTAssertEqual(months.map { $0.sundays }, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1])
+        XCTAssertEqual(months.map { $0.holidays }.reduce(0, +), 1)
     }
 
     func testTransfersBetweenSites() {
