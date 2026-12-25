@@ -21,6 +21,18 @@ final class QuickWishTests: XCTestCase {
         XCTAssertEqual(QuickWish.title([slot(21, 14, 18), slot(22, 9, 12)], calendar: cal), "2 créneaux, 7 h")
     }
 
+    func testSiriReadsTheHoursBackBeforeAdding() throws {
+        let now: Date = makeDate(cal, 2026, 11, 18, 12, 0)
+        for said in ["samedi de 14h à 18h", "samedi de 14 heures à 18 heures", "samedi 14h 18h"] {
+            XCTAssertEqual(QuickWish.hours(said, now: now, calendar: cal), [slot(21, 14, 18)], said)
+        }
+        XCTAssertNil(QuickWish.hours("bonjour", now: now, calendar: cal))
+        XCTAssertEqual(IntentDialogs.askShifts([slot(21, 14, 18)], clash: nil, calendar: cal), "Samedi 21 novembre, 14:00 à 18:00. Je l'ajoute ?")
+        let lesson: ShiftFact = ShiftFact(start: slot(21, 15, 16).start, end: slot(21, 15, 16).end, activity: .education)
+        XCTAssertEqual(IntentDialogs.askShifts([slot(21, 14, 18), slot(22, 9, 12)], clash: lesson, calendar: cal), "2 créneaux, 7 h. Tu as déjà cours à 15:00. Je les ajoute ?")
+        XCTAssertEqual(IntentDialogs.shiftsAdded(1), "C'est au planning.")
+    }
+
     func testASlotAlreadyPlannedIsRecognised() {
         let saturday: ShiftFact = ShiftFact(start: slot(21, 14, 18).start, end: slot(21, 14, 18).end)
         XCTAssertTrue(QuickWish.isPlanned([slot(21, 14, 18)], shifts: [saturday]))

@@ -12,6 +12,17 @@ enum IntentDialogs {
         return "C'est noté : \(item.title). \(Homeworks.dueText(item.due, now: now, calendar: calendar))."
     }
 
+    static let noHours: String = "Je n'ai pas compris les horaires. Dis par exemple : samedi de 14 heures à 18 heures."
+    static let alreadyPlanned: String = "C'est déjà à ton planning."
+
+    /// « Samedi 21 novembre, 14:00 à 18:00. Je l'ajoute ? », avec le créneau déjà posé à ce moment-là.
+    static func askShifts(_ slots: [DateInterval], clash: ShiftFact?, calendar: Calendar) -> String {
+        let warning: String = clash.map { " Tu as déjà \($0.activity == .work ? "du taf" : ($0.activity == .education ? "cours" : "quelque chose")) à \(Formatting.clock($0.start, calendar: calendar))." } ?? ""
+        return "\(QuickWish.title(slots, calendar: calendar)).\(warning) \(slots.count == 1 ? "Je l'ajoute" : "Je les ajoute") ?"
+    }
+
+    static func shiftsAdded(_ count: Int) -> String { return count == 1 ? "C'est au planning." : "\(count) créneaux au planning." }
+
     static let nothingRunning: String = "Aucune session en cours, rien à arrêter."
 
     /// "C'est parti, Taf démarré à Supérette du Canal." ou "C'est parti, Taf démarré."

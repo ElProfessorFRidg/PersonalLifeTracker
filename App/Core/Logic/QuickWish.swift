@@ -109,6 +109,11 @@ enum QuickWish: Equatable {
     // MARK: Des horaires
 
     private static func slots(_ query: String, now: Date, calendar: Calendar) -> QuickWish? {
+        return hours(query, now: now, calendar: calendar).map { .slots($0) }
+    }
+
+    /// « samedi 14h 18h » en vraies dates, à venir seulement. Nil dès qu'un bout ne se lit pas.
+    static func hours(_ query: String, now: Date, calendar: Calendar) -> [DateInterval]? {
         let read: PlanningMessageParser.Result = PlanningMessageParser.read(query, week: now, calendar: calendar, now: now, guessesWeek: true)
         let found: [DateInterval] = read.entries.flatMap { (entry: PlanningMessageParser.Entry) -> [DateInterval] in
             entry.ranges.map { (range: ShiftTimeRange) -> DateInterval in
@@ -118,7 +123,7 @@ enum QuickWish: Equatable {
         }
         // Une date passée, c'est une session qu'on cherche.
         if found.isEmpty || !read.skippedLines.isEmpty || found.contains(where: { $0.end <= now }) { return nil }
-        return .slots(found.sorted { $0.start < $1.start })
+        return found.sorted { $0.start < $1.start }
     }
 
     /// Tous déjà notés en taf, à la même heure.

@@ -192,6 +192,43 @@ enum IntentActions {
         }
     }
 
+    struct ReadShifts {
+        let slots: [DateInterval]
+        let question: String
+    }
+
+    struct Refusal: Error {
+        let text: String
+    }
+
+    static func readShifts(_ line: String) -> Result<ReadShifts, Refusal> {
+        let calendar: Calendar = Calendar.current
+        guard let slots = QuickWish.hours(line, now: Date(), calendar: calendar), !slots.isEmpty else { return .failure(Refusal(text: IntentDialogs.noHours)) }
+        do {
+            let facts: AppFacts = try FactsBuilder.load(context: try IntentStore.sharedContainer().mainContext, base: AppSettings().calculationBase)
+            if QuickWish.isPlanned(slots, shifts: facts.shifts) { return .failure(Refusal(text: IntentDialogs.alreadyPlanned)) }
+            let clash: ShiftFact? = facts.shifts.first { (shift: ShiftFact) -> Bool in slots.contains { $0.start < shift.end && shift.start < $0.end } }
+            return .success(ReadShifts(slots: slots, question: IntentDialogs.askShifts(slots, clash: clash, calendar: calendar)))
+        } catch {
+            return .failure(Refusal(text: IntentDialogs.storeUnavailable))
+        }
+    }
+
+    /// Même lieu et même employeur que ton dernier créneau de taf.
+    static func addShifts(_ slots: [DateInterval]) -> String {
+        do {
+            let context: ModelContext = try IntentStore.sharedContainer().mainContext
+            let known: [PlannedShift] = try context.fetch(FetchDescriptor<PlannedShift>(sortBy: [SortDescriptor(\PlannedShift.start, order: .reverse)])).filter { $0.activity == .work }
+            let last: PlannedShift? = known.first { $0.placeUID != nil }
+            let missing: [DateInterval] = slots.filter { (slot: DateInterval) -> Bool in !known.contains { $0.start == slot.start && $0.end == slot.end } }
+            let created: [PlannedShift] = missing.map { PlannedShift(start: $0.start, end: $0.end, activity: .work, placeUID: last?.placeUID, employerUID: last?.employerUID) }
+            PlanningActions.add(created, message: "", context: context, undo: nil)
+            return IntentDialogs.shiftsAdded(created.count)
+        } catch {
+            return IntentDialogs.storeUnavailable
+        }
+    }
+
     static func addHomework(_ line: String) async -> String {
         let now: Date = Date()
         let calendar: Calendar = Calendar.current
@@ -315,6 +352,29 @@ struct AddHomeworkIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let text: String = await IntentActions.addHomework(line)
         return .result(dialog: "\(text)")
+    }
+}
+
+/// « Ajoute un créneau » : le responsable t'appelle, tu le dis à voix haute, l'app relit avant d'ajouter.
+struct AddShiftIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ajouter un créneau de taf"
+    static var description: IntentDescription = IntentDescription("Une phrase suffit : « samedi de 14 h à 18 h ».")
+    static var openAppWhenRun: Bool = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "Horaires", requestValueDialog: IntentDialog("Quel jour, de quelle heure à quelle heure ?"))
+    var line: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        switch IntentActions.readShifts(line) {
+        case .failure(let refusal):
+            return .result(dialog: "\(refusal.text)")
+        case .success(let read):
+            try await requestConfirmation(result: .result(dialog: "\(read.question)"))
+            let text: String = IntentActions.addShifts(read.slots)
+            return .result(dialog: "\(text)")
+        }
     }
 }
 
@@ -445,6 +505,11 @@ struct LifeTrackerShortcuts: AppShortcutsProvider {
                               "Ajoute un devoir dans \(.applicationName)"],
                     shortTitle: "Noter un devoir",
                     systemImageName: "book.closed")
+        AppShortcut(intent: AddShiftIntent(),
+                    phrases: ["Ajoute un créneau dans \(.applicationName)",
+                              "Note un créneau dans \(.applicationName)"],
+                    shortTitle: "Ajouter un créneau",
+                    systemImageName: "calendar.badge.plus")
         AppShortcut(intent: AskIntent(),
                     phrases: ["Demande à \(.applicationName)",
                               "Question pour \(.applicationName)"],
