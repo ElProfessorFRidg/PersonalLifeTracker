@@ -134,6 +134,7 @@ private struct NewsDemo: View {
         case .plant: plant(&inside, phone: phone, time: time)
         case .cards: cards(&inside, phone: phone, time: time)
         case .path: path(&inside, phone: phone, time: time)
+        case .tag: tag(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -310,6 +311,22 @@ private struct NewsDemo: View {
         card(first, 0, first > 0 ? palette.work : palette.textSecondary)
         let x: CGFloat = first < 1 ? first * 14 : -second * 14
         finger(&context, CGPoint(x: phone.midX + x, y: phone.midY + 8), alpha: ease(time, 0.05, 0.15) * (1 - ease(time, 0.82, 0.92)))
+    }
+
+    /// L'étiquette se retourne, puis la barre se remplit.
+    private func tag(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let turn: Double = Double(ease(time, 0.2, 0.45)) * .pi
+        let width: CGFloat = 26 * CGFloat(max(0.06, abs(cos(turn))))
+        let isBack: Bool = turn > .pi / 2
+        bar(&context, CGRect(x: phone.midX - 0.75, y: phone.minY, width: 1.5, height: 14), palette.textSecondary, radius: 0)
+        bar(&context, CGRect(x: phone.midX - width / 2, y: phone.minY + 13, width: width, height: 24), isBack ? palette.accent : palette.accentSoft, radius: 5)
+        bar(&context, CGRect(x: phone.midX - width * 0.3, y: phone.minY + 23, width: width * 0.6, height: 5), isBack ? palette.accentOn : palette.textPrimary)
+        for index in 0..<2 {
+            let from: Double = 0.5 + Double(index) * 0.16
+            let rect: CGRect = CGRect(x: phone.minX + 7, y: phone.minY + 45 + CGFloat(index) * 10, width: 26, height: 5)
+            bar(&context, rect, palette.fill)
+            bar(&context, CGRect(x: rect.minX, y: rect.minY, width: rect.width * ease(time, from, from + 0.15) * (index == 1 ? 0.6 : 1), height: 5), palette.work)
+        }
     }
 
     /// Les jours se posent un à un, jusqu'à l'épreuve.

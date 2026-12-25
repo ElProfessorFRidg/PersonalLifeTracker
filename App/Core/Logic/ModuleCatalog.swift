@@ -65,7 +65,7 @@ enum ModuleCatalog {
         "notice_check": "Contrat", "pay_reconciliation": "Paie", "contract_check": "Contrat",
         "internship_log": "Contrat", "pay_period": "Paie", "extra_time": "Contrat",
         "age_rules": "Contrat", "last_minute_offer": "Équipe", "expenses": "Paie",
-        "savings": "Paie", "breaks": "Contrat", "short_night": "Contrat",
+        "savings": "Paie", "price_tag": "Paie", "breaks": "Contrat", "short_night": "Contrat",
         "rest_alert": "Contrat", "proof_pack": "Contrat", "send_hours_reminder": "Paie",
         "badge_reminder": "Contrat", "multi_site": "Contrat", "constraint_counters": "Contrat",
         "missing_hours": "Paie", "vacation_mode": "Congés", "vacation_prep": "Congés",

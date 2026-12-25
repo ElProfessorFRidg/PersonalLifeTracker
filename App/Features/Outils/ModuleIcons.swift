@@ -36,6 +36,7 @@ enum ModuleIcons {
         "live_earnings": ("bolt.circle.fill", "Gains en direct"),
         "true_hourly_rate": ("divide.circle.fill", "Vrai taux horaire"),
         "pay_date": ("calendar.badge.clock", "Date de paie"),
+        "price_tag": ("tag.fill", "Le prix en heures"),
         "savings": ("target", "Épargne"),
         "pay_period": ("calendar.badge.plus", "Période de paie"),
         "payslip_check": ("doc.text.magnifyingglass", "Vérifier ma fiche"),

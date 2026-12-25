@@ -9,6 +9,7 @@ enum PaieModules: ModuleGroup {
         "live_earnings",
         "true_hourly_rate",
         "pay_date",
+        "price_tag",
         "savings",
         "pay_period",
         "payslip_check",
@@ -28,6 +29,7 @@ enum PaieModules: ModuleGroup {
         case "live_earnings": return AnyView(ArgentLiveView())
         case "true_hourly_rate": return AnyView(ArgentTrueRateView())
         case "pay_date": return AnyView(ArgentPayDateView())
+        case "price_tag": return AnyView(ArgentPriceView())
         case "savings": return AnyView(ArgentSavingsView())
         case "pay_period": return AnyView(ArgentPayPeriodView())
         case "payslip_check": return AnyView(ArgentPayslipView())

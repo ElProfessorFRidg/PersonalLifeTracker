@@ -11,10 +11,11 @@ enum ToolLinks {
         // Argent
         "month_forecast": ["premium_planner", "savings", "pay_date"],
         "premium_planner": ["month_forecast", "simulator", "holiday_outlook"],
-        "live_earnings": ["true_hourly_rate", "month_forecast", "end_of_day_countdown"],
+        "live_earnings": ["price_tag", "true_hourly_rate", "month_forecast"],
         "true_hourly_rate": ["travel_cost", "expenses", "simulator"],
         "pay_date": ["payslip_check", "month_forecast", "savings"],
-        "savings": ["month_forecast", "expenses", "simulator"],
+        "savings": ["price_tag", "month_forecast", "expenses"],
+        "price_tag": ["savings", "true_hourly_rate", "simulator"],
         "pay_period": ["pay_date", "payslip_check", "month_forecast"],
         "payslip_check": ["pay_reconciliation", "proof_pack", "glossary"],
         "pay_reconciliation": ["payslip_check", "proof_pack", "extra_time"],

@@ -132,7 +132,8 @@ extension ModuleRegistry {
     /// Ajoutées hors de la spec.
     static let extras: [ModuleDefinition] = [
         ModuleDefinition(id: "wake_alarm", title: "Réveil automatique", summary: "Un réveil réglé tout seul d'après ton taf et tes cours.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "trophees", title: "Trophées", summary: "Des pin's à gagner avec tes vraies heures.", step: 11, defaultOn: false, requires: [], isAvailable: true)
+        ModuleDefinition(id: "trophees", title: "Trophées", summary: "Des pin's à gagner avec tes vraies heures.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "price_tag", title: "Le prix en heures", summary: "Un prix, en heures de taf et en jours de ton planning.", step: 11, defaultOn: false, requires: ["pay"], isAvailable: true)
     ]
 
     static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6 + extras

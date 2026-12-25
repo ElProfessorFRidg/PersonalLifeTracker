@@ -29,6 +29,7 @@ enum ModuleKeywords {
         "simulator": "si combien argent essai",
         "month_forecast": "argent budget reste loyer courses depenses",
         "expenses": "depense ticket remboursement argent repas panier resto restaurant manger tenue uniforme",
+        "price_tag": "combien cout coute achat acheter etiquette valeur argent temps",
         "savings": "economie argent objectif",
         "missing_hours": "oubli oublie manque",
         "contract_hours": "quota heures sup supplementaires complementaires reste",
