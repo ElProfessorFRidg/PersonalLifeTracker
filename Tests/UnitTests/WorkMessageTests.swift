@@ -36,6 +36,13 @@ final class WorkMessageTests: XCTestCase {
         XCTAssertTrue(message.contains("31,29 € par mois"), message)
     }
 
+    func testAdvanceSaysTheHoursAlreadyDone() {
+        let done: SessionFact = SessionFact(start: at(16, 14), end: at(16, 19))
+        XCTAssertEqual(text(.advance, known([], sessions: [done], now: at(17, 9)), now: at(17, 9)).replacingOccurrences(of: "\u{00A0}", with: " "),
+                       "Salut Karim,\nEst-ce que je pourrais avoir un acompte sur ma paie de décembre ? J'ai déjà fait 5 h ce mois-ci. Merci !")
+        XCTAssertFalse(text(.advance, known([], now: at(17, 9)), now: at(17, 9)).contains("déjà"))
+    }
+
     func testStartedShiftWithASessionIsNotLate() {
         let today: ShiftFact = ShiftFact(start: at(17, 14), end: at(17, 19)), next: ShiftFact = ShiftFact(start: at(18, 9), end: at(18, 12))
         let session: SessionFact = SessionFact(activity: .work, start: at(17, 13, 58), end: nil, placeID: nil)

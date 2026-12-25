@@ -11,6 +11,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
     case moreHours
     case certificate
     case transport
+    case advance
 
     var id: String { return rawValue }
 
@@ -25,6 +26,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .moreHours: return "Plus d'heures"
         case .certificate: return "Attestation"
         case .transport: return "Transport"
+        case .advance: return "Un acompte"
         }
     }
 
@@ -39,6 +41,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .moreHours: return "plus.circle.fill"
         case .certificate: return "doc.text.fill"
         case .transport: return "tram.fill"
+        case .advance: return "eurosign.circle"
         }
     }
 }
@@ -52,6 +55,8 @@ struct WorkMessageFacts: Equatable {
     /// Le mois de paie dont on parle, et les heures notées dedans.
     var month: Date
     var monthMinutes: Int = 0
+    /// Déjà fait ce mois-ci.
+    var doneMinutes: Int = 0
     /// Ton abonnement de transport, et la part que l'employeur doit payer.
     var passCents: Int = 0
     var refundCents: Int = 0
@@ -74,7 +79,8 @@ struct WorkMessageFacts: Equatable {
         }
         let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
         return WorkMessageFacts(shift: shift, emptyWeek: empty, month: month.start,
-                                monthMinutes: facts.minutes(in: month, activity: .work, now: now, calendar: calendar), boss: boss, me: me)
+                                monthMinutes: facts.minutes(in: month, activity: .work, now: now, calendar: calendar),
+                                doneMinutes: facts.minutes(in: FactPeriods.month(now, calendar: calendar), activity: .work, now: now, calendar: calendar), boss: boss, me: me)
     }
 
     /// Le message le plus utile maintenant : en retard à l'heure du créneau, le planning en fin de semaine s'il manque.
@@ -108,6 +114,7 @@ enum WorkMessage {
         case .moreHours: return "Si tu as besoin de monde, je peux faire plus d'heures en ce moment. Dis-moi !"
         case .certificate: return "J'ai besoin d'une attestation de travail. Tu peux me la faire ? Merci !"
         case .transport: return "J'ai un abonnement de transport\(price(facts)) pour venir au taf. Je te l'envoie comment pour la part employeur ?\(share(facts)) Merci !"
+        case .advance: return "Est-ce que je pourrais avoir un acompte sur ma paie \(ofMonth(now, calendar: calendar)) ?\(done(facts)) Merci !"
         }
     }
 
@@ -122,6 +129,7 @@ enum WorkMessage {
         case .moreHours: return "Je suis disponible pour faire plus d'heures en ce moment, si vous avez besoin. Bonne journée."
         case .certificate: return "J'aurais besoin d'une attestation de travail. Pourriez-vous me l'envoyer ? Merci d'avance."
         case .transport: return "J'ai un abonnement de transport\(price(facts)) pour venir travailler. Comment vous l'envoyer pour la prise en charge par l'employeur ?\(share(facts)) Merci d'avance."
+        case .advance: return "Serait-il possible d'avoir un acompte sur ma paie \(ofMonth(now, calendar: calendar)) ?\(done(facts)) Merci d'avance."
         }
     }
 
@@ -160,7 +168,16 @@ enum WorkMessage {
 
     /// « de novembre », « d'octobre ».
     private static func ofMonth(_ facts: WorkMessageFacts, calendar: Calendar) -> String {
-        let name: String = DonneesText.months[max(0, calendar.component(.month, from: facts.month) - 1)]
+        return ofMonth(facts.month, calendar: calendar)
+    }
+
+    /// Un acompte paie des heures déjà faites : elles sont dans le message.
+    private static func done(_ facts: WorkMessageFacts) -> String {
+        return facts.doneMinutes > 0 ? " J'ai déjà fait \(Formatting.duration(minutes: facts.doneMinutes)) ce mois-ci." : ""
+    }
+
+    private static func ofMonth(_ date: Date, calendar: Calendar) -> String {
+        let name: String = DonneesText.months[max(0, calendar.component(.month, from: date) - 1)]
         return "aeiouéâ".contains(name.first ?? "x") ? "d'\(name)" : "de \(name)"
     }
 

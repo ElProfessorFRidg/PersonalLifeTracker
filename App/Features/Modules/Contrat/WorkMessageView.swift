@@ -105,7 +105,7 @@ struct WorkMessageView: View {
             PLTCard { DatePicker("Quel jour ?", selection: $day, in: Date()..., displayedComponents: .date).frame(minHeight: 44) }
         case .sick:
             if let shift = known.shift { sickDay(shift, facts: facts) }
-        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport:
+        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance:
             EmptyView()
         }
     }
