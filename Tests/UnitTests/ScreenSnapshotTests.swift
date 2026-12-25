@@ -597,6 +597,14 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test60Tri() {
+        let page: [ShotResult] = shoot("60-tri", height: 844, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ToolSortView(isStudent: true))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test59Duel() {
         let mine: JobOffer = JobOffer(name: "Supérette du Canal", rateCents: 1_251, weeklyMinutes: 780, days: 4, tripMinutes: 15, weeklyCostCents: 0)
         let offer: JobOffer = JobOffer(name: "Cinéma Lumière", rateCents: 1_340, weeklyMinutes: 900, days: 3, tripMinutes: 40, weeklyCostCents: 900)

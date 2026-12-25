@@ -5,6 +5,8 @@ struct PLTDeck: View {
     struct Card: Identifiable, Equatable {
         let id: String
         let title: String
+        var symbol: String? = nil
+        var detail: String? = nil
     }
 
     @Environment(\.palette) private var palette
@@ -61,11 +63,24 @@ struct PLTDeck: View {
             Text("\(total - cards.count + depth + 1) sur \(total)")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(palette.textSecondary)
+            if let symbol = card.symbol {
+                Image(systemName: symbol)
+                    .font(.largeTitle.weight(.semibold))
+                    .foregroundStyle(palette.accent)
+                    .frame(minHeight: 48)
+                    .accessibilityHidden(true)
+            }
             Text(card.title)
                 .font(.system(.title, design: .rounded).weight(.bold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textPrimary)
                 .minimumScaleFactor(0.7)
+            if let detail = card.detail {
+                Text(detail)
+                    .font(.subheadline)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(palette.textSecondary)
+            }
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, minHeight: 190)

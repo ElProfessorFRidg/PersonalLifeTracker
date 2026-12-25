@@ -72,7 +72,8 @@ struct OutilsView: View {
                 OutilsSearchResults(query: query, facts: facts, board: board, index: searchIndex(facts), ask: { query = $0 })
             } else {
                 if !isEditing { SmartStrip(spot: .home) }
-                favorites(board, isNew: facts.sessions.isEmpty && facts.shifts.isEmpty)
+                favorites(board, isNew: facts.sessions.isEmpty && facts.shifts.isEmpty,
+                          isStudent: board.nextClass != nil || facts.shifts.contains(where: { $0.activity == .education }))
                 recents(board)
                 sections(board)
                 allFeaturesLink
@@ -109,7 +110,7 @@ struct OutilsView: View {
     }
 
     @ViewBuilder
-    private func favorites(_ board: OutilsBoard, isNew: Bool) -> some View {
+    private func favorites(_ board: OutilsBoard, isNew: Bool, isStudent: Bool) -> some View {
         let ids: [String] = PinnedTools.decode(pinnedRaw)
         let featuredID: String? = isEditing ? nil : OutilsValues.featured(pinned: ids, values: board.values, isRunning: board.running != nil,
                                                                          nextClass: board.nextClass, isNew: isNew, now: Date())
@@ -121,6 +122,17 @@ struct OutilsView: View {
         VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Favoris", actionTitle: isEditing ? "Terminé" : "Modifier",
                              action: { withAnimation(motion) { isEditing.toggle() } })
+            if isEditing || (pinned.isEmpty && featuredID == nil) {
+                NavigationLink {
+                    ToolSortView(isStudent: isStudent)
+                } label: {
+                    PLTListGroup {
+                        PLTRow(symbol: "rectangle.stack.fill", title: "Choisir en glissant", showsChevron: true, showsSeparator: false)
+                    }
+                }
+                .buttonStyle(.pltRow)
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
             if pinned.isEmpty && featuredID == nil {
                 PLTListGroup {
                     PLTRow(symbol: "star", title: isEditing ? "Touche un thème puis une fonction" : "Choisir des favoris",
