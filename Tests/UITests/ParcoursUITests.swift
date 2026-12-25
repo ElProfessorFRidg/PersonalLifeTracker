@@ -624,8 +624,6 @@ final class ParcoursUITests: XCTestCase {
             let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.screen", "sessions"])
             let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Démo")).element(boundBy: 2)
             XCTAssertTrue(row.waitForExistence(timeout: 15))
-            let label: String = row.label
-            let count: Int = app.buttons.matching(NSPredicate(format: "label == %@", label)).count
             let middle: CGFloat = row.frame.midY / app.frame.height
             row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
                 .press(forDuration: 0.03, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)), withVelocity: speed, thenHoldForDuration: 0)
@@ -634,10 +632,9 @@ final class ParcoursUITests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: middle)).tap()
             Thread.sleep(forTimeInterval: 1.2)
             picture(app, "ligne-\(name)-supprimer")
-            let left: Int = app.buttons.matching(NSPredicate(format: "label == %@", label)).count
-            let asks: Bool = app.buttons["Supprimer"].exists || app.buttons["Supprimer la session"].exists
-            note("GESTES|ligne|\(name)|\(left < count ? "supprimée" : (asks ? "demande" : "rien"))")
-            XCTAssertTrue(left < count || asks, "le bouton découvert (\(name)) ne fait rien")
+            let isDone: Bool = app.staticTexts["Session supprimée"].exists || app.buttons["Annuler : Session supprimée"].exists
+            note("GESTES|ligne|\(name)|\(isDone ? "supprimée, annulable" : "rien")")
+            XCTAssertTrue(isDone, "le bouton découvert (\(name)) ne fait rien")
             app.terminate()
         }
     }

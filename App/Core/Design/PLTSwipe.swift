@@ -101,6 +101,17 @@ enum SwipeRules {
     }
 }
 
+/// Au lever du doigt, iOS lit la vitesse pour choisir entre reculer et revenir en place, et annule souvent un doigt qui s'arrête.
+/// La règle de l'app décide : un tiers de l'écran suffit.
+final class BackPan: UIPanGestureRecognizer {
+    override func velocity(in view: UIView?) -> CGPoint {
+        let real: CGPoint = super.velocity(in: view)
+        guard state == .ended, let host = self.view else { return real }
+        let isBack: Bool = SwipeRules.goesBack(distance: translation(in: host).x, velocity: real.x, width: host.bounds.width)
+        return CGPoint(x: isBack ? max(real.x, 1_000) : min(real.x, 0), y: real.y)
+    }
+}
+
 /// Posé une fois par pile d'écrans : le retour en glissant, partout sur l'écran, et les zones ci-dessus.
 final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     private weak var nav: UINavigationController?
@@ -133,7 +144,7 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     /// iOS 26 en a un, qui renonce quand le doigt part lentement d'une ligne ou d'un bouton : le nôtre passe devant.
     /// Si iOS ne prête plus son animation, l'écran recule au lever du doigt.
     private func addBack(_ nav: UINavigationController) {
-        let pan: UIPanGestureRecognizer = UIPanGestureRecognizer()
+        let pan: BackPan = BackPan()
         if class_getInstanceVariable(UIGestureRecognizer.self, "_targets") != nil,
            let targets = nav.interactivePopGestureRecognizer?.value(forKey: "targets") {
             pan.setValue(targets, forKey: "targets")
@@ -154,9 +165,7 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         guard pan.state == .ended, let screen = leaving else { return }
         leaving = nil
         guard nav.topViewController === screen, nav.transitionCoordinator == nil, nav.presentedViewController == nil else { return }
-        if SwipeRules.goesBack(distance: pan.translation(in: nav.view).x, velocity: pan.velocity(in: nav.view).x, width: nav.view.bounds.width) {
-            nav.popViewController(animated: true)
-        }
+        if pan.velocity(in: nav.view).x > 0 { nav.popViewController(animated: true) }
     }
 
     // MARK: Qui prend le geste
