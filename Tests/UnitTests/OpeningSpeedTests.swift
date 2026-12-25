@@ -66,6 +66,17 @@ final class OpeningSpeedTests: XCTestCase {
         for line in times { lines.append("\(Int(line.again)) ms, première fois \(Int(line.first)) ms : \(line.name)") }
         let report: String = lines.joined(separator: "\n") + "\n"
         try report.write(to: ScreenSnapshotTests.prepareDirectory().appendingPathComponent("vitesse.txt"), atomically: true, encoding: .utf8)
+        // Où part le temps des plus lents : `profil.txt`, à côté.
+        var profile: String = ""
+        for line in times.prefix(8) {
+            guard let screen = screens.first(where: { $0.name == line.name }) else { continue }
+            let sampler: MainThreadSampler = MainThreadSampler()
+            sampler.start()
+            for _ in 0..<2 { _ = open(screen.make()) }
+            sampler.stop()
+            profile += sampler.report(screen.name)
+        }
+        try profile.write(to: ScreenSnapshotTests.prepareDirectory().appendingPathComponent("profil.txt"), atomically: true, encoding: .utf8)
         defaults.removePersistentDomain(forName: suite)
         for line in times { XCTAssertLessThan(line.again, OpeningSpeedTests.limit, "\(line.name) trop lent à ouvrir") }
     }
