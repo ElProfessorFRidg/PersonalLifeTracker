@@ -120,11 +120,12 @@ struct SmartStrip: View {
         if let done = activated { return done }
         let calendar: Calendar = Calendar.current
         return offerMemo(key(facts, now: now)) {
-            FeatureSuggestionRules.next(facts: facts.withClassDays(from: now, days: 7, calendar: calendar),
-                                        active: Set(ModuleRegistry.all.filter { modules.isActive($0.id) || !$0.isAvailable }.map { $0.id }),
+            let period: ExamPeriod? = ExamModeStore().period()
+            return FeatureSuggestionRules.next(facts: facts.withClassDays(from: now, days: 7, calendar: calendar),
+                                               active: Set(ModuleRegistry.all.filter { modules.isActive($0.id) || !$0.isAvailable }.map { $0.id }),
                                         answered: Set(answeredRaw.split(separator: "\n").map { String($0) }),
                                         lastAnswer: answeredAt > 0 ? Date(timeIntervalSince1970: answeredAt) : nil,
-                                        isBac: BacRules.isBac(ExamModeStore().period()), now: now, calendar: calendar)
+                                        isBac: BacRules.isBac(period), exam: period?.next(after: now), now: now, calendar: calendar)
         }
     }
 

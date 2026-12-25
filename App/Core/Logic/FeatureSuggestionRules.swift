@@ -20,13 +20,14 @@ enum FeatureSuggestionRules {
     static let minKm: Double = 1
 
     /// `answered` : fonctions déjà proposées, acceptées ou non.
-    static func next(facts: AppFacts, active: Set<String>, answered: Set<String>, lastAnswer: Date?, isBac: Bool = false, now: Date,
+    static func next(facts: AppFacts, active: Set<String>, answered: Set<String>, lastAnswer: Date?, isBac: Bool = false, exam: Date? = nil, now: Date,
                      calendar: Calendar) -> FeatureSuggestion? {
         if let last = lastAnswer, let ready = calendar.date(byAdding: .day, value: quietDays, to: last), now < ready { return nil }
         let checks: [(String, (AppFacts, Date, Calendar) -> FeatureSuggestion?)] = [
             ("parcoursup", isBac ? parcoursup : { (_: AppFacts, _: Date, _: Calendar) in nil }), ("job_hunt", jobHunt),
             ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("big_day", bigDay), ("multi_employer", employers),
-            ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("homework", homework), ("morning_brief", brief)
+            ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("shopping_list", groceries),
+            ("flashcards", { (_: AppFacts, now: Date, calendar: Calendar) in flashcards(exam, now: now, calendar: calendar) }), ("homework", homework), ("morning_brief", brief)
         ]
         for (id, check) in checks where !active.contains(id) && !answered.contains(id) {
             if let found = check(facts, now, calendar) { return found }
@@ -167,6 +168,22 @@ enum FeatureSuggestionRules {
             }
         }
         return nil
+    }
+
+    /// Trois passages au magasin dans le mois : la liste a sa place à l'entrée.
+    private static func groceries(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        let from: Date = calendar.date(byAdding: .day, value: -30, to: now) ?? now
+        let visits: [SessionFact] = facts.sessions.filter { $0.activity == .shopping && $0.start >= from && $0.start <= now }
+        guard visits.count >= 3, let last = visits.max(by: { $0.start < $1.start }) else { return nil }
+        let place: String = facts.place(last.placeID).map { ", \($0.name)" } ?? ""
+        return FeatureSuggestion(moduleID: "shopping_list", title: "Ta liste de courses à l'entrée du magasin ?", reason: "\(visits.count) passages en un mois\(place)")
+    }
+
+    /// Un examen dans le mois : il reste le temps de revoir chaque fiche plusieurs fois.
+    private static func flashcards(_ exam: Date?, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        guard let exam = exam, let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: exam)).day,
+              (3...30).contains(days) else { return nil }
+        return FeatureSuggestion(moduleID: "flashcards", title: "Apprendre avec des fiches ?", reason: "Ton examen est dans \(days) jours")
     }
 
     /// Des cours arrivent : les devoirs suivent.
