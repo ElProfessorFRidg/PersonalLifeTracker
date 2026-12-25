@@ -3,7 +3,7 @@ import Foundation
 /// Une nouveauté : son nom, et où elle mène.
 struct NewsItem: Identifiable, Equatable {
     /// Petit dessin animé d'un geste ou d'une nouveauté.
-    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path, tag, grade, plane, bag, night, breath }
+    enum Demo: CaseIterable { case back, row, shake, tab, type, phrase, weekend, picks, fill, pin, speed, poster, dial, ticket, jar, sand, carry, plant, cards, path, tag, grade, plane, bag, night, breath, week, curve, coin }
 
     let id: String
     let title: String
@@ -18,6 +18,12 @@ struct NewsEdition: Identifiable, Equatable {
     var id: String { return title }
     let title: String
     let items: [NewsItem]
+
+    /// Au-delà, la liste se déplie : personne ne lit quarante lignes.
+    static let shown: Int = 6
+
+    var first: ArraySlice<NewsItem> { return items.count <= NewsEdition.shown + 1 ? items[...] : items.prefix(NewsEdition.shown) }
+    var others: ArraySlice<NewsItem> { return items.dropFirst(first.count) }
 }
 
 /// « Quoi de neuf » : annoncé sur l'Accueil tant qu'une nouveauté n'a pas été lue, puis rangé dans Réglages.
@@ -30,21 +36,21 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "25 décembre", items: [
+            NewsItem(id: "planwidget", title: "Nouveau widget : tes sept prochains jours", demo: .week, moduleID: "live_activity_widgets"),
+            NewsItem(id: "leaveideas", title: "Congés : quand poser pour souffler plus longtemps", symbol: "sun.max.fill", moduleID: "leave"),
+            NewsItem(id: "earningscurve", title: "Fin de mois : regarde ta paie monter", demo: .curve, moduleID: "month_forecast"),
+            NewsItem(id: "bittencoin", title: "Ce que le trajet mange sur ton heure", demo: .coin, moduleID: "true_hourly_rate"),
+            NewsItem(id: "weekshape", title: "Ta semaine type, avant et maintenant", symbol: "chart.bar.fill", moduleID: "self_compare"),
+            NewsItem(id: "yearribbon", title: "Toutes tes vacances en un ruban", symbol: "calendar", moduleID: "school_calendar"),
             NewsItem(id: "trace", title: "Session : ton avance et ton retard, dessinés", demo: .fill),
             NewsItem(id: "tripdots", title: "Temps de trajet : tous tes trajets d'un coup d'œil", symbol: "car.fill", moduleID: "travel_calibration"),
             NewsItem(id: "slip", title: "Fiche de paie : l'écart se voit d'un coup", symbol: "doc.text.magnifyingglass", moduleID: "payslip_check"),
             NewsItem(id: "yeargrid", title: "Tes dimanches et tes soirées, mois par mois", symbol: "square.grid.3x3.fill", moduleID: "constraint_counters"),
             NewsItem(id: "scale", title: "Échanges : une balance dit qui doit des heures", symbol: "scalemass.fill", moduleID: "shift_swaps"),
-            NewsItem(id: "weekshape", title: "Ta semaine type, avant et maintenant", symbol: "chart.bar.fill", moduleID: "self_compare"),
-            NewsItem(id: "planwidget", title: "Nouveau widget : tes sept prochains jours", symbol: "calendar", moduleID: "live_activity_widgets"),
-            NewsItem(id: "bittencoin", title: "Ce que le trajet mange sur ton heure", symbol: "eurosign.circle", moduleID: "true_hourly_rate"),
-            NewsItem(id: "earningscurve", title: "Fin de mois : regarde ta paie monter", symbol: "chart.line.uptrend.xyaxis", moduleID: "month_forecast"),
-            NewsItem(id: "yearribbon", title: "Toutes tes vacances en un ruban", symbol: "calendar", moduleID: "school_calendar"),
-            NewsItem(id: "leaveideas", title: "Congés : quand poser pour souffler plus longtemps", symbol: "sun.max.fill", moduleID: "leave"),
             NewsItem(id: "jobhunt", title: "Mes candidatures : qui relancer, et quand", demo: .plane, moduleID: "job_hunt"),
             NewsItem(id: "hire", title: "Entretien d'embauche : entraîne-toi en cartes", demo: .cards, moduleID: "interview_prep"),
             NewsItem(id: "bag", title: "Avant de partir : remplis ton sac d'un toucher", demo: .bag, moduleID: "departure_checklist"),
-            NewsItem(id: "bed", title: "À quelle heure te coucher pour dormir 8 h", demo: .night, moduleID: "short_night"),
+            NewsItem(id: "bed", title: "À quelle heure te coucher pour dormir 8\u{00A0}h", demo: .night, moduleID: "short_night"),
             NewsItem(id: "breath", title: "Journée difficile ? Souffle une minute", demo: .breath, moduleID: "rough_day"),
             NewsItem(id: "bac", title: "Ma note au bac : ce qu'il te faut sur le reste", demo: .grade, moduleID: "bac_grade"),
             NewsItem(id: "parcoursup", title: "Parcoursup : les dates limites te préviennent", symbol: "signpost.right.fill", moduleID: "parcoursup"),

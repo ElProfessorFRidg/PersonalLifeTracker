@@ -31,6 +31,15 @@ final class NewsTests: XCTestCase {
         XCTAssertFalse(old.contains("back"))
     }
 
+    func testALongEditionOpensOnItsFirstLines() {
+        let items: [NewsItem] = (0..<9).map { NewsItem(id: "\($0)", title: "x") }
+        let long: NewsEdition = NewsEdition(title: "Longue", items: items)
+        XCTAssertEqual(long.first.map { $0.id }, ["0", "1", "2", "3", "4", "5"])
+        XCTAssertEqual(long.others.count, 3)
+        // Jamais « 1 autre » : la ligne prend la même place.
+        XCTAssertTrue(NewsEdition(title: "Courte", items: Array(items.prefix(7))).others.isEmpty)
+    }
+
     func testReadingMarksEverything() throws {
         let suite: String = "PLTNews.\(UUID().uuidString)"
         let defaults: UserDefaults = try XCTUnwrap(UserDefaults(suiteName: suite))

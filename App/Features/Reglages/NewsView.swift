@@ -4,25 +4,38 @@ import SwiftUI
 struct NewsView: View {
     /// Pas encore lues à l'ouverture : elles gardent leur point tant que l'écran est là.
     @State private var fresh: Set<String> = Set(News.fresh(stored: News.stored()).map { $0.id })
+    /// Dates dépliées.
+    @State private var opened: Set<String> = []
 
     var body: some View {
         PLTScreen(title: "Quoi de neuf") {
             ForEach(News.editions) { (edition: NewsEdition) in
+                let isOpen: Bool = opened.contains(edition.id)
                 PLTSectionHeader(title: edition.title)
                 LazyVStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
-                    ForEach(edition.items) { (item: NewsItem) in
-                        let isFresh: Bool = fresh.contains(item.id)
-                        if let id = item.moduleID {
-                            NavigationLink { ModuleScreenHost(moduleID: id).modifier(ToolOpening(id: id)) } label: { NewsRow(item: item, isFresh: isFresh) }
-                                .buttonStyle(.pltTap)
-                        } else {
-                            NewsRow(item: item, isFresh: isFresh)
-                        }
+                    ForEach(edition.first) { (item: NewsItem) in line(item) }
+                    if isOpen {
+                        ForEach(edition.others) { (item: NewsItem) in line(item) }
+                    } else if !edition.others.isEmpty {
+                        Button("\(edition.others.count) autres") { opened.insert(edition.id) }
+                            .buttonStyle(.pltSecondary)
                     }
                 }
+                .pltAnimation(.smooth(duration: 0.35), value: isOpen)
             }
         }
         .onAppear { News.markRead() }
+    }
+
+    @ViewBuilder
+    private func line(_ item: NewsItem) -> some View {
+        let isFresh: Bool = fresh.contains(item.id)
+        if let id = item.moduleID {
+            NavigationLink { ModuleScreenHost(moduleID: id).modifier(ToolOpening(id: id)) } label: { NewsRow(item: item, isFresh: isFresh) }
+                .buttonStyle(.pltTap)
+        } else {
+            NewsRow(item: item, isFresh: isFresh)
+        }
     }
 }
 
@@ -140,6 +153,9 @@ private struct NewsDemo: View {
         case .bag: bag(&inside, phone: phone, time: time)
         case .night: night(&inside, phone: phone, time: time)
         case .breath: breath(&inside, phone: phone, time: time)
+        case .week: week(&inside, phone: phone, time: time)
+        case .curve: curve(&inside, phone: phone, time: time)
+        case .coin: coin(&inside, phone: phone, time: time)
         case .pin, .poster: break
         }
         context.stroke(outline, with: .color(palette.textPrimary), lineWidth: 2.5)
@@ -345,6 +361,50 @@ private struct NewsDemo: View {
             let center: CGPoint = CGPoint(x: phone.midX + CGFloat(index / 8 - 2) * step, y: phone.midY + (CGFloat(index % 8) - 3.5) * step)
             let color: Color = index >= count - 3 ? palette.study : (index % 8 == 5 ? palette.work : palette.fill)
             bar(&context, CGRect(x: center.x - grown / 2, y: center.y - grown / 2, width: grown, height: grown), color, radius: 1.5)
+        }
+    }
+
+    /// Les créneaux se posent dans leurs colonnes, jour après jour.
+    private func week(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let out: CGFloat = 1 - ease(time, 0.92, 1)
+        let slots: [(day: Int, top: CGFloat, height: CGFloat, isStudy: Bool)] = [(0, 30, 14, false), (1, 6, 18, true), (2, 12, 22, false), (3, 6, 14, true), (4, 26, 18, false)]
+        for day in 0..<5 { bar(&context, CGRect(x: phone.minX + 4 + CGFloat(day) * 6.6, y: phone.minY + 11, width: 5.4, height: 48), palette.fill, radius: 2) }
+        for slot in slots {
+            let begin: Double = 0.1 + Double(slot.day) * 0.11
+            let shown: CGFloat = ease(time, begin, begin + 0.16) * out
+            bar(&context, CGRect(x: phone.minX + 4 + CGFloat(slot.day) * 6.6, y: phone.minY + 11 + slot.top, width: 5.4, height: slot.height * shown),
+                slot.isStudy ? palette.study : palette.work, radius: 2)
+        }
+    }
+
+    /// La paie monte en marches jusqu'au bout du mois.
+    private func curve(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let points: [CGPoint] = [(0, 0), (0.18, 0.1), (0.32, 0.12), (0.5, 0.42), (0.66, 0.46), (0.82, 0.78), (1, 1)].map { (p: (Double, Double)) -> CGPoint in
+            CGPoint(x: phone.minX + 6 + CGFloat(28 * p.0), y: phone.maxY - 16 - CGFloat(38 * p.1))
+        }
+        let line: Path = Path { (path: inout Path) in path.addLines(points) }
+        let drawn: CGFloat = ease(time, 0.1, 0.7)
+        var layer: GraphicsContext = context
+        layer.opacity = Double(1 - ease(time, 0.92, 1))
+        layer.stroke(line, with: .color(palette.fill), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round, dash: [1, 5]))
+        let part: Path = line.trimmedPath(from: 0, to: drawn)
+        layer.stroke(part, with: .color(palette.work), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+        if let end = part.currentPoint { layer.fill(Path(ellipseIn: CGRect(x: end.x - 4, y: end.y - 4, width: 8, height: 8)), with: .color(palette.work)) }
+    }
+
+    /// Un quartier se détache de la pièce.
+    private func coin(_ context: inout GraphicsContext, phone: CGRect, time: Double) {
+        let away: Double = Double(ease(time, 0.25, 0.45) * (1 - ease(time, 0.85, 0.97)))
+        let middle: CGPoint = CGPoint(x: phone.midX, y: phone.midY)
+        for part in [(from: -10.0, to: 270.0, move: 0.0, color: palette.warning), (from: 270.0, to: 350.0, move: 5.0, color: palette.danger)] {
+            let angle: Double = (part.from + part.to) / 2 * .pi / 180
+            let center: CGPoint = CGPoint(x: middle.x + CGFloat(cos(angle) * part.move * away), y: middle.y + CGFloat(sin(angle) * part.move * away))
+            let slice: Path = Path { (path: inout Path) in
+                path.move(to: center)
+                path.addArc(center: center, radius: 13, startAngle: .degrees(part.from), endAngle: .degrees(part.to), clockwise: false)
+                path.closeSubpath()
+            }
+            context.fill(slice, with: .color(part.color))
         }
     }
 
