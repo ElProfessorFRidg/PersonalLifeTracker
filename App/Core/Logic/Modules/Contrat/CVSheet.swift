@@ -83,15 +83,30 @@ struct CVSheet: Equatable {
 
     /// Peu de lignes : le texte grandit pour remplir la feuille. Beaucoup : il rétrécit un peu, tout tient.
     var textScale: Double {
-        // Hauteurs mesurées au pire : un titre et un lieu peuvent passer sur deux lignes.
-        let job: Double = jobs.reduce(0) { (sum: Double, one: CVEntry) -> Double in
-            let lines: Int = min(3, (one.missions.count + 39) / 40)
-            return sum + 60 + 15 * Double(lines)
+        // La plus grande taille qui tient : en grandissant, les lignes se coupent plus tôt.
+        for step in stride(from: 28, to: 17, by: -1) {
+            let scale: Double = Double(step) / 20
+            if height(at: scale) <= 640 { return scale }
         }
-        let main: Double = 100 + job + 58 * Double(schools.count)
+        return 0.85
+    }
+
+    /// Hauteur du texte sous le bandeau, mesurée sur les captures : une ligne compte 48 caractères à taille normale.
+    private func height(at scale: Double) -> Double {
+        func lines(_ text: String, _ width: Double, atMost limit: Int) -> Double {
+            return Double(min(limit, Int((Double(text.count) * scale / width).rounded(.up))))
+        }
+        let job: Double = jobs.reduce(0) { (sum: Double, one: CVEntry) -> Double in
+            let title: Double = max(1, lines(one.role, 42, atMost: 2))
+            let place: Double = max(1, lines("\(one.place), \(one.period)", 48, atMost: 2))
+            return sum + 19 + 17 * title + 14 * place + 14.5 * lines(one.missions, 48, atMost: 3)
+        }
+        let school: Double = schools.reduce(0) { (sum: Double, one: CVSchool) -> Double in
+            return sum + 31 + 17 * max(1, lines(one.title, 42, atMost: 2))
+        }
         let blocks: [[String]] = [contacts, languages, assets, hobbies]
         let side: Double = blocks.reduce(0) { $0 + 48 + 24 * Double(min(8, max(1, $1.count))) }
-        return min(1.4, max(0.85, 640 / max(main, side)))
+        return scale * max(100 + job + school, side)
     }
 
     /// Ce qui empêche encore de l'envoyer, le plus gênant d'abord. Nil : il est prêt.

@@ -4,6 +4,7 @@ import SwiftUI
 struct TeamBoard: View {
     @Environment(\.palette) private var palette
     @ScaledMetric(relativeTo: .subheadline) private var side: CGFloat = 36
+    @ScaledMetric(relativeTo: .caption) private var letter: CGFloat = 7.4
     let day: TeamDay
     let now: Date
 
@@ -25,6 +26,7 @@ struct TeamBoard: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.fill).frame(height: 6)
                     ForEach(Array(row.slots.enumerated()), id: \.offset) { (_: Int, slot: EchTeamSlot) in
+                        if isTight(slot, width: proxy.size.width) { sideLabel(slot, width: proxy.size.width) }
                         bar(slot, row: row, width: proxy.size.width, growth: growth)
                     }
                     if let mark = nowShare {
@@ -49,7 +51,7 @@ struct TeamBoard: View {
                 // Mesuré sur la barre finie : le texte ne change pas pendant qu'elle pousse.
                 ViewThatFits(in: .horizontal) {
                     Text(HorText.span(slot.start, slot.end))
-                    Text(TeamDay.shortSpan(slot.start, slot.end, calendar: TeamBoard.calendar))
+                    if !isTight(slot, width: width) { Text(TeamDay.shortSpan(slot.start, slot.end, calendar: TeamBoard.calendar)) }
                     Color.clear
                 }
                 .font(.caption.weight(.bold).monospacedDigit())
@@ -61,6 +63,26 @@ struct TeamBoard: View {
             .frame(width: max(8, length * CGFloat(growth)), height: min(side, 52) - 8)
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             .offset(x: from)
+    }
+
+    /// Une barre trop courte pour ses heures : elles se lisent juste à côté.
+    private func isTight(_ slot: EchTeamSlot, width: CGFloat) -> Bool {
+        let length: CGFloat = width * CGFloat(day.share(slot.end) - day.share(slot.start))
+        return CGFloat(TeamDay.shortSpan(slot.start, slot.end, calendar: TeamBoard.calendar).count) * letter + 8 > length
+    }
+
+    private func sideLabel(_ slot: EchTeamSlot, width: CGFloat) -> some View {
+        let from: CGFloat = width * CGFloat(day.share(slot.start))
+        let to: CGFloat = width * CGFloat(day.share(slot.end))
+        let isBefore: Bool = from > width - to
+        return Text(TeamDay.shortSpan(slot.start, slot.end, calendar: TeamBoard.calendar))
+            .font(.caption.weight(.bold).monospacedDigit())
+            .foregroundStyle(palette.textSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .background(palette.surface)
+            .frame(width: max(0, isBefore ? from : width - to), alignment: isBefore ? .trailing : .leading)
+            .offset(x: isBefore ? 0 : to)
     }
 
     private var nowShare: Double? {

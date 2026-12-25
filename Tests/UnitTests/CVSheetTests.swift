@@ -57,7 +57,7 @@ final class CVSheetTests: XCTestCase {
             return CVSheet(data: CVData(), jobs: all, guessedName: nil, guessedSchool: CVSchool(title: "Bac"))
         }
         XCTAssertEqual(sheet(jobs: 1, missions: "").textScale, 1.4)
-        XCTAssertEqual(sheet(jobs: 5, missions: String(repeating: "a", count: 200)).textScale, 0.94, accuracy: 0.01)
+        XCTAssertEqual(sheet(jobs: 5, missions: String(repeating: "a", count: 200)).textScale, 1, accuracy: 0.01)
         XCTAssertGreaterThan(sheet(jobs: 2, missions: "Caisse").textScale, sheet(jobs: 5, missions: "Caisse").textScale)
     }
 
