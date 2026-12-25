@@ -44,6 +44,7 @@ struct ShiftTicketPaper: View {
                 Text(ticket.day).font(.system(.footnote, design: .monospaced)).foregroundStyle(ShiftTicketPaper.faded)
             }
             .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 4)
             rule
             ForEach(ticket.times, id: \.label) { (line: ShiftTicket.Line) in row(line.label, line.value) }
