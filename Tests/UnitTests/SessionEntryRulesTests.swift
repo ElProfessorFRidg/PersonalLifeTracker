@@ -92,4 +92,13 @@ final class SessionEntryRulesTests: XCTestCase {
         XCTAssertEqual(DaySummary.overdueEnd(start: nov16(17, 56), activity: .work, shifts: shifts, now: nov17(1, 0)), nov16(21, 0))
         XCTAssertNil(DaySummary.overdueEnd(start: nov16(17, 56), activity: .education, shifts: shifts, now: nov17(1, 0)))
     }
+
+    /// Pleine hors pause, à moitié à dix minutes, vide à vingt et après.
+    func testTheCupEmptiesInTwentyMinutes() {
+        let start: Date = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(BreaksRules.cupLevel(start: nil, now: start), 1)
+        XCTAssertEqual(BreaksRules.cupLevel(start: start, now: start.addingTimeInterval(600)), 0.5, accuracy: 0.001)
+        XCTAssertEqual(BreaksRules.cupLevel(start: start, now: start.addingTimeInterval(4000)), 0)
+        XCTAssertEqual(BreaksRules.cupLevel(start: start, now: start.addingTimeInterval(-60)), 1)
+    }
 }
