@@ -73,7 +73,7 @@ struct BLHeatmapView: View {
         let calendar: Calendar = Calendar.current
         let shown: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: month)
         let blocks: [CityBlock] = CityMonth.blocks(facts: filtered(facts), month: shown, now: Date(), calendar: calendar)
-        let title: String = ArgentPeriod.monthTitle(shown.start, calendar: calendar)
+        let title: String = DonneesText.capitalized(ArgentPeriod.monthTitle(shown.start, calendar: calendar))
         return PLTCard {
             DOPeriodNav(title: title,
                         previousLabel: "Mois d'avant", nextLabel: "Mois d'après", canGoForward: month < 1) { (delta: Int) in go(to: month + delta) }
@@ -267,14 +267,21 @@ struct BLHeatmapView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// « 11:44 à 15:41 », ou « 11:44, en cours ».
+    private func hours(_ start: Date, _ end: Date?) -> String {
+        let from: String = Formatting.clock(start, calendar: Calendar.current)
+        guard let end = end else { return "\(from), en cours" }
+        return "\(from) à \(Formatting.clock(end, calendar: Calendar.current))"
+    }
+
     /// Chaque ligne du jour ouvre sa session.
     private func sessionLink(_ s: SessionFact, facts: AppFacts) -> some View {
         let minutes: Int = s.countedMinutes(base: facts.base, now: Date(), calendar: Calendar.current)
-        let line: String = "\(s.activity.title) \(Formatting.clock(s.start, calendar: Calendar.current)), \(Formatting.duration(minutes: minutes))"
         return NavigationLink {
             SessionByID(id: s.id)
         } label: {
-            PLTRow(title: line, showsChevron: true, showsSeparator: false)
+            PLTRow(symbol: s.activity.symbolName, tone: s.activity.tone, title: s.placeName ?? s.activity.title, subtitle: hours(s.start, s.end),
+                   value: Formatting.duration(minutes: minutes), showsChevron: true, showsSeparator: false)
         }
         .buttonStyle(.pltRow)
     }
@@ -282,21 +289,29 @@ struct BLHeatmapView: View {
     private func detail(_ day: Date, facts: AppFacts) -> some View {
         let list: [SessionFact] = facts.sessions(in: FactPeriods.day(day, calendar: Calendar.current), now: Date())
         let planned: [ShiftFact] = facts.shifts.filter { $0.end > Date() && Calendar.current.isDate($0.start, inSameDayAs: day) }
-        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        return VStack(alignment: .leading, spacing: 0) {
             Text(DonneesText.capitalized(Formatting.dayTitle(day, calendar: Calendar.current))).font(.headline)
             if list.isEmpty && planned.isEmpty { CTNote(text: "Rien ce jour-là.") }
-            ForEach(list) { s in
-                sessionLink(s, facts: facts)
-            }
-            ForEach(planned) { (shift: ShiftFact) in
-                NavigationLink {
-                    PlanningJourView(day: day)
-                } label: {
-                    PLTRow(title: "\(shift.activity.title) prévu \(Formatting.clock(shift.start, calendar: Calendar.current)) à \(Formatting.clock(shift.end, calendar: Calendar.current))",
-                           showsChevron: true, showsSeparator: false)
+            VStack(spacing: 0) {
+                ForEach(list) { s in
+                    sessionLink(s, facts: facts)
                 }
-                .buttonStyle(.pltRow)
+                ForEach(planned) { (shift: ShiftFact) in
+                    plannedLink(shift, day: day)
+                }
             }
+            // Les lignes ont déjà leur marge : elles s'alignent sur la carte.
+            .padding(.horizontal, -Theme.Spacing.m)
         }
+    }
+
+    private func plannedLink(_ shift: ShiftFact, day: Date) -> some View {
+        return NavigationLink {
+            PlanningJourView(day: day)
+        } label: {
+            PLTRow(symbol: shift.activity.symbolName, tone: shift.activity.tone, title: "\(shift.activity.title) prévu", subtitle: hours(shift.start, shift.end),
+                   value: Formatting.duration(minutes: shift.minutesLeft(Date())), showsChevron: true, showsSeparator: false)
+        }
+        .buttonStyle(.pltRow)
     }
 }

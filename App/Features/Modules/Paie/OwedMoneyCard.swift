@@ -39,6 +39,7 @@ struct OwedMoneyCard: View {
                     .buttonStyle(.pltRow)
                 }
             }
+            .padding(.horizontal, -Theme.Spacing.m)
             CTNote(text: "Estimation. À vérifier")
         }
     }

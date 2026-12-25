@@ -80,7 +80,9 @@ struct CityPoint: Equatable {
 
 /// Le plan de la ville : où se pose chaque parcelle, vue de biais. La largeur commande tout, la hauteur ne bouge pas d'un mois à l'autre.
 struct CityMap: Equatable {
-    static let aspect: Double = 0.77
+    static let aspect: Double = 0.74
+    /// Le plus haut immeuble, en part de la largeur.
+    private static let ceiling: Double = 0.16
     /// Au-delà, l'immeuble ne monte plus : il cacherait ses voisins.
     static let tallest: Int = 600
 
@@ -97,18 +99,18 @@ struct CityMap: Equatable {
     }
 
     /// Demi-largeur et demi-profondeur des murs, rue comprise.
-    var wall: Double { return halfWidth * 0.8 }
-    var depth: Double { return halfDepth * 0.8 }
+    var wall: Double { return halfWidth * 0.7 }
+    var depth: Double { return halfDepth * 0.7 }
 
     func center(_ block: CityBlock) -> CityPoint {
         return CityPoint(x: (Double(rows) + Double(block.column) - Double(block.row)) * halfWidth,
-                         y: width * 0.2 + Double(block.column + block.row + 1) * halfDepth)
+                         y: width * CityMap.ceiling + Double(block.column + block.row + 1) * halfDepth)
     }
 
     /// Un quart d'heure se voit déjà.
     func height(minutes: Int) -> Double {
         if minutes <= 0 { return 0 }
-        return max(width * 0.012, width * 0.2 * Double(min(minutes, CityMap.tallest)) / Double(CityMap.tallest))
+        return max(width * 0.012, width * CityMap.ceiling * Double(min(minutes, CityMap.tallest)) / Double(CityMap.tallest))
     }
 
     /// De l'arrière vers l'avant.

@@ -76,6 +76,8 @@ private struct CityDrawing: View, Animatable {
     var body: some View {
         Canvas { (context: inout GraphicsContext, _: CGSize) in
             for block in CityMap.ordered(blocks) { draw(block, in: &context) }
+            // Par-dessus ses voisins : le jour choisi se voit toujours en entier.
+            if let chosen = blocks.first(where: { $0.day == selected }) { ring(chosen, width: 2.5, in: &context) }
         }
     }
 
@@ -107,11 +109,14 @@ private struct CityDrawing: View, Animatable {
         }
         if !block.isBuilding && block.ground == .tree { trees(at: base, scale: grown, in: &context) }
         if !block.isBuilding && block.ground == .leave { umbrella(at: base, scale: grown, in: &context) }
-        if block.isToday || block.day == selected {
-            let line: CGFloat = block.day == selected ? 2.5 : 1.5
-            context.stroke(outline(base, height: height), with: .color(palette.textPrimary), style: StrokeStyle(lineWidth: line, lineJoin: .round))
-        }
+        if block.isToday { ring(block, width: 1.5, in: &context) }
         if block.isBuilding || block.ground == .empty { number(block, at: base, height: height, in: &context) }
+    }
+
+    private func ring(_ block: CityBlock, width: CGFloat, in context: inout GraphicsContext) {
+        let floors: [Int] = [block.study, block.work, block.planned]
+        let height: Double = floors.reduce(0.0) { (sum: Double, minutes: Int) -> Double in sum + map.height(minutes: minutes) }
+        context.stroke(outline(map.center(block), height: height * share(block)), with: .color(palette.textPrimary), style: StrokeStyle(lineWidth: width, lineJoin: .round))
     }
 
     // MARK: Sol
