@@ -23,7 +23,8 @@ enum AskRules {
         "Je finis à quelle heure ?",
         "Je me lève à quelle heure demain ?", "Je me couche à quelle heure ?",
         "C'est quand la paie ?",
-        "Je suis libre samedi ?"
+        "Je suis libre samedi ?",
+        "Je pose mes congés quand ?"
     ]
 
     static let unknown: AskAnswer = AskAnswer(
@@ -35,6 +36,7 @@ enum AskRules {
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
+                       leave: AskLeave? = nil,
                        pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
@@ -58,7 +60,7 @@ enum AskRules {
                 return AskAnswer(text: story ?? "Rien de noté \(asked.label).", basis: nil, understood: true)
             }
         }
-        if (folded.contains("c est quoi") && !AskContext.namesPlanning(words)) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
+        if (folded.contains("c est quoi") && !AskContext.namesPlanning(words) && !DonneesText.hasStem(words, ["meilleur"])) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }
             return AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)
         }
@@ -71,7 +73,11 @@ enum AskRules {
             return hoursNamed && !asksWhen && !DonneesText.hasStem(words, ["fini", "fin", "termin"]) ? ask.contractHours() : contract(facts: facts, now: now, calendar: calendar)
         }
         if DonneesText.hasStem(words, ["ferie"]) && asksWhen { return ask.nextHoliday() }
-        if DonneesText.hasStem(words, ["conge", "vacance"]) { return leaves(words, facts: facts, now: now, calendar: calendar) }
+        if DonneesText.hasStem(words, ["conge", "vacance"]) {
+            // « Combien de jours avant mes congés » parle des congés notés.
+            if let answer = leave?.answer(words, calendar: calendar) { return answer }
+            return leaves(words, facts: facts, now: now, calendar: calendar, remaining: leave?.remaining)
+        }
         if isMoney {
             if asksWhen { return ask.payday(payday) }
             return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, money: money)
@@ -302,7 +308,8 @@ enum AskRules {
         return "de \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock(s.end, calendar: calendar))"
     }
 
-    private static func leaves(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
+    private static func leaves(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, remaining: String?) -> AskAnswer {
+        let basis: String = remaining.map { "Il te reste \($0) à poser." } ?? "Pour ton solde, ouvre l'outil Congés."
         let today: Date = calendar.startOfDay(for: now)
         if let next = facts.leaves.filter({ $0.endDay >= today }).min(by: { $0.startDay < $1.startDay }) {
             let span: String = "du \(DonneesText.day(next.startDay, calendar: calendar)) au \(DonneesText.day(next.endDay, calendar: calendar))"
@@ -310,10 +317,9 @@ enum AskRules {
             if words.contains("combien"), words.contains("jours") || words.contains("temps"), words.contains("avant"), wait > 0 {
                 return AskAnswer(text: "Dans \(DonneesText.plural(wait, "jour", "jours")) : \(span).", basis: nil, understood: true)
             }
-            return AskAnswer(text: "Ton prochain congé noté : \(span).",
-                             basis: "Pour ton solde, ouvre l'outil Congés.", understood: true)
+            return AskAnswer(text: "Ton prochain congé noté : \(span).", basis: basis, understood: true)
         }
-        return AskAnswer(text: "T'as aucun congé à venir noté.", basis: "Pour ton solde, ouvre l'outil Congés.", understood: true)
+        return AskAnswer(text: "T'as aucun congé à venir noté.", basis: basis, understood: true)
     }
 
     private static func contract(facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {

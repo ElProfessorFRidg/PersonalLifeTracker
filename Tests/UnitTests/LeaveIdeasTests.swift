@@ -74,4 +74,29 @@ final class LeaveIdeasTests: XCTestCase {
         }
         XCTAssertFalse(best(facts, planned: [tuesday]).isEmpty)
     }
+
+    // MARK: Assistant
+
+    private func ask(_ question: String, leave: AskLeave?) -> AskAnswer {
+        return AskRules.answer(question, facts: facts, now: now, calendar: cal, leave: leave, money: { "\($0)" })
+    }
+
+    func testTheAssistantGivesTheBalance() {
+        let leave: AskLeave = AskLeave(remaining: "8 jours", ideas: { [] })
+        for text in ["il me reste combien de congés", "combien de jours de congés j'ai", "mon solde de congés"] {
+            XCTAssertEqual(ask(text, leave: leave).text, "Il te reste 8 jours de congés.", text)
+        }
+        XCTAssertEqual(ask("c'est quand mes vacances", leave: leave).text, "T'as aucun congé à venir noté.")
+        XCTAssertEqual(ask("c'est quand mes vacances", leave: leave).basis, "Il te reste 8 jours à poser.")
+        XCTAssertEqual(ask("il me reste combien de congés", leave: nil).basis, "Pour ton solde, ouvre l'outil Congés.")
+    }
+
+    func testTheAssistantGivesTheBestDate() {
+        let found: [LeaveIdea] = best(facts)
+        let leave: AskLeave = AskLeave(remaining: "8 jours", ideas: { found })
+        for text in ["Je pose mes congés quand ?", "c'est quoi le meilleur moment pour poser mes congés", "je prends mes vacances quand"] {
+            XCTAssertTrue(ask(text, leave: leave).text.hasPrefix("Pose le vendredi 22 janvier : 5 jours de repos pour 1 jour posé"), ask(text, leave: leave).text)
+        }
+        XCTAssertEqual(ask("Je pose mes congés quand ?", leave: AskLeave(remaining: "0 jour", ideas: { [] })).text, "Aucune date ne sort du lot pour l'instant.")
+    }
 }

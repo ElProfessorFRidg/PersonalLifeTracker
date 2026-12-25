@@ -38,26 +38,8 @@ struct LeaveIdeasSection: View {
         let now: Date = Date()
         let follows: Bool = modules.isActive("school_calendar")
         return memo(Key(facts: facts, remaining: remaining, unit: unit, followsSchool: follows, day: calendar.startOfDay(for: now))) {
-            LeaveIdeasSection.ideas(facts: facts, remaining: remaining, unit: unit, followsSchool: follows, now: now, calendar: calendar)
+            LeaveIdeasReader.ideas(facts: facts, remaining: remaining, unit: unit, followsSchool: follows, now: now, calendar: calendar)
         }
-    }
-
-    /// Le planning connu, plus les semaines à venir que le rythme sait déjà remplir.
-    private static func ideas(facts: AppFacts, remaining: Double, unit: LeaveUnit, followsSchool: Bool, now: Date, calendar: Calendar) -> [LeaveIdea] {
-        var planned: [Date] = facts.shifts.filter { $0.activity == .work && $0.start > now }.map { $0.start }
-        let saved: HorRotation = ModuleFlag.isEnabled("schedule_rotation") ? HorStores.rotation.load(defaultValue: HorRotation(anchor: now, weeks: [])) : HorRotation(anchor: now, weeks: [])
-        if let cycle = PlanningCycle.of(shifts: facts.shifts, leaves: facts.leaves, saved: saved, now: now, calendar: calendar) {
-            let first: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: now, calendar: calendar), by: 1, calendar: calendar)
-            let weeks: [Date] = (0..<(LeaveIdeas.horizonDays / 7)).map { PlanningRules.shiftWeek(first, by: $0, calendar: calendar) }.filter { (monday: Date) -> Bool in
-                let end: Date = PlanningRules.shiftWeek(monday, by: 1, calendar: calendar)
-                return !planned.contains { $0 >= monday && $0 < end }
-            }
-            planned += cycle.items(weeks: weeks, shifts: facts.shifts, leaves: facts.leaves, blocks: [], now: now, calendar: calendar)
-                .filter { $0.activity == .work }.map { $0.start }
-        }
-        let school: EcoleSnapshot? = followsSchool ? EcoleSnapshotLoader.load() : nil
-        return LeaveIdeas.best(facts: facts, planned: planned, remaining: remaining, unit: unit,
-                               isSchoolBreak: school.map { SchoolCalendarRules.breakTest(in: $0.breaks, zone: $0.zone, calendar: calendar) }, now: now, calendar: calendar)
     }
 }
 

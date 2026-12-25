@@ -19,6 +19,7 @@ enum AskSource {
                                wake: WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()), travel: { WakeAlarmService.minutes(to: $0, facts: facts) },
                                marginMinutes: TravelSettingsStore.shared.settings.marginMinutes,
                                grades: BacRules.filled(BacGrades.load(), from: ExamModeStore().period()), exam: ExamModeStore().period(),
+                               leave: LeaveIdeasReader.ask(facts: facts, now: now, calendar: calendar),
                                pay: { (interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    if !job.hasRate { return nil }
                                    return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,
