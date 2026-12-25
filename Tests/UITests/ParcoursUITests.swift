@@ -150,7 +150,7 @@ final class ParcoursUITests: XCTestCase {
         var dead: [String] = []
         for button in buttons {
             // L'ordre de l'arbre et celui de la requête diffèrent : le nom et l'état viennent du bouton vraiment touché.
-            let element: XCUIElement = app.buttons.element(boundBy: button.index)
+            var element: XCUIElement = app.buttons.element(boundBy: button.index)
             if !element.exists { continue }
             let label: String = element.label
             if label == "Retour" || label == "Back" { continue }
@@ -161,8 +161,16 @@ final class ParcoursUITests: XCTestCase {
             // Le choix déjà fait ne change rien quand on le retouche.
             if element.isSelected { continue }
             if !reveal(element, in: app) {
-                note("INATTEIGNABLE|\(screen)|\(label)")
-                continue
+                // Revenir de Plans ou des Réglages laisse parfois l'écran figé : un écran neuf avant d'accuser le bouton.
+                app = launch(options)
+                Thread.sleep(forTimeInterval: 2)
+                baseline = fingerprint(app)
+                element = app.buttons.element(boundBy: button.index)
+                if !reveal(element, in: app) {
+                    note("INATTEIGNABLE|\(screen)|\(label)|\(element.exists ? "\(element.frame)" : "disparu")")
+                    picture(app, "inatteignable-\(screen)-\(label)")
+                    continue
+                }
             }
             let before: [UInt8] = look()
             element.tap()

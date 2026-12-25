@@ -24,13 +24,16 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 5
       matrix:
         include:
-          - { part: ecrans, tests: "testFirstLaunchAsksNothingByItself testEveryFeatureTurnsOnFromItsRow testScreenAccueil testScreenPlanning testScreenLieux testScreenStats testScreenOutils testScreenReglages testScreenSessions testScreenSessionAjout testEmptyAccueil testEmptyPlanning testEmptyLieux testEmptyStats testEmptyOutils" }
-          - { part: modules-a, tests: "testModulesA1 testModulesA2 testModulesA3 testModulesA4 testModulesA5" }
-          - { part: modules-b, tests: "testModulesB1 testModulesB2 testModulesB3 testModulesB4 testModulesB5" }
-          - { part: modules-c, tests: "testModulesC1 testModulesC2 testModulesC3 testModulesC4 testModulesC5" }
+          - { part: ecrans, tests: "testFirstLaunchAsksNothingByItself testEveryFeatureTurnsOnFromItsRow testScreenAccueil testScreenPlanning testScreenLieux testScreenStats testScreenOutils" }
+          - { part: ecrans-b, tests: "testScreenReglages testScreenSessions testScreenSessionAjout testEmptyAccueil testEmptyPlanning testEmptyLieux testEmptyStats testEmptyOutils" }
+          - { part: modules-a, tests: "testModulesA1 testModulesA2 testModulesA3" }
+          - { part: modules-b, tests: "testModulesA4 testModulesA5 testModulesB1" }
+          - { part: modules-c, tests: "testModulesB2 testModulesB3 testModulesB4" }
+          - { part: modules-d, tests: "testModulesB5 testModulesC1 testModulesC2" }
+          - { part: modules-e, tests: "testModulesC3 testModulesC4 testModulesC5" }
           - { part: recap, tests: "testRecapPlaysToTheJar testRecapCanBeSeenAgain" }
     steps:
       - name: Check out repository
