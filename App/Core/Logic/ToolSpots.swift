@@ -28,7 +28,7 @@ enum ToolSpot: CaseIterable {
     var toolIDs: [String] {
         switch self {
         case .week: return ["schedule_rotation", "plan_proposals", "availability_planner", "meet_up"]
-        case .comingDay: return ["blocked_periods", "study_slots"]
+        case .comingDay: return ["work_messages", "blocked_periods", "study_slots"]
         case .pastDay: return ["day_replay"]
         case .workPlace: return ["place_memos", "work_contacts", "badge_reminder", "departure_checklist"]
         case .classPlace: return ["place_memos", "departure_checklist"]
@@ -37,7 +37,7 @@ enum ToolSpot: CaseIterable {
         case .monthStats: return ["trophees", "heatmap", "self_compare", "regularity"]
         case .runningWork: return ["end_of_day_countdown", "going_home"]
         case .endedWork: return ["day_replay", "tips", "extra_time"]
-        case .contract: return ["rest_alert", "contract_journal", "work_contacts"]
+        case .contract: return ["rest_alert", "contract_journal", "work_messages", "work_contacts"]
         case .timetable: return ["homework", "flashcards", "study_slots", "exam_mode"]
         }
     }

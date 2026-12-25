@@ -112,7 +112,7 @@ enum ContratDocs {
     }
 
     static func lateMessage(arrival: Date, calendar: Calendar) -> String {
-        return "Je vais arriver vers \(Formatting.clock(arrival, calendar: calendar)), désolé."
+        return "Je vais arriver vers \(Formatting.clock(arrival, calendar: calendar)), pardon pour l'attente."
     }
 
     /// À qui écrire pour un retard : le responsable d'abord, sinon le premier contact avec un numéro.

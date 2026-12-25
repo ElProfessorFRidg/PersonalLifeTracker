@@ -16,7 +16,8 @@ enum ContratModules: ModuleGroup {
         "rest_alert",
         "age_rules",
         "constraint_counters",
-        "leaving_job"
+        "leaving_job",
+        "work_messages"
     ]
 
     /// Écran d'un module, nil tant qu'il n'est pas construit.
@@ -31,6 +32,7 @@ enum ContratModules: ModuleGroup {
         case "job_hunt": return AnyView(CTJobHuntView())
         case "experience_log": return AnyView(CTExperienceView())
         case "work_contacts": return AnyView(CTContactsView())
+        case "work_messages": return AnyView(WorkMessageView())
         case "extra_time": return AnyView(CTExtraTimeView())
         case "multi_site": return AnyView(CTMultiSiteView())
         case "rest_alert": return AnyView(CTRestView())

@@ -1,0 +1,154 @@
+import Foundation
+
+/// Ce qu'on écrit le plus souvent à son responsable.
+enum WorkMessageKind: String, CaseIterable, Identifiable {
+    case late
+    case sick
+    case dayOff
+    case schedule
+    case pay
+    case missingHours
+    case moreHours
+    case certificate
+
+    var id: String { return rawValue }
+
+    var title: String {
+        switch self {
+        case .late: return "En retard"
+        case .sick: return "Malade"
+        case .dayOff: return "Un jour libre"
+        case .schedule: return "Le planning"
+        case .pay: return "Paie pas reçue"
+        case .missingHours: return "Heures manquantes"
+        case .moreHours: return "Plus d'heures"
+        case .certificate: return "Attestation"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .late: return "figure.run"
+        case .sick: return "cross.case.fill"
+        case .dayOff: return "calendar"
+        case .schedule: return "calendar.badge.clock"
+        case .pay: return "eurosign.circle.fill"
+        case .missingHours: return "clock.badge.questionmark"
+        case .moreHours: return "plus.circle.fill"
+        case .certificate: return "doc.text.fill"
+        }
+    }
+}
+
+/// Ce que l'app sait et qui entre dans le message.
+struct WorkMessageFacts: Equatable {
+    /// Le créneau en cours s'il n'est pas commencé, sinon le prochain.
+    var shift: ShiftFact? = nil
+    /// Lundi de la première semaine sans planning.
+    var emptyWeek: Date? = nil
+    /// Le mois de paie dont on parle, et les heures notées dedans.
+    var month: Date
+    var monthMinutes: Int = 0
+    /// Prénom du responsable, et le tien pour signer.
+    var boss: String = ""
+    var me: String = ""
+
+    /// Un créneau commencé depuis moins de deux heures, sans session, est celui où tu es attendu.
+    static func make(facts: AppFacts, boss: String, me: String, now: Date, calendar: Calendar) -> WorkMessageFacts {
+        let work: [ShiftFact] = facts.shifts.filter { $0.activity == .work }.sorted { $0.start < $1.start }
+        let shift: ShiftFact? = work.first { (s: ShiftFact) -> Bool in
+            if s.start > now { return true }
+            return now < min(s.end, s.start.addingTimeInterval(7_200))
+                && !facts.sessions.contains { $0.activity == .work && $0.start < s.end && ($0.end ?? now) > s.start }
+        }
+        let monday: Date = PlanningRules.weekStart(for: now, calendar: calendar)
+        let empty: Date? = (1...2).map { PlanningRules.shiftWeek(monday, by: $0, calendar: calendar) }.first { (week: Date) -> Bool in
+            let end: Date = PlanningRules.shiftWeek(week, by: 1, calendar: calendar)
+            return !work.contains { $0.start >= week && $0.start < end }
+        }
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
+        return WorkMessageFacts(shift: shift, emptyWeek: empty, month: month.start,
+                                monthMinutes: facts.minutes(in: month, activity: .work, now: now, calendar: calendar), boss: boss, me: me)
+    }
+
+    /// Le message le plus utile maintenant : en retard à l'heure du créneau, le planning en fin de semaine s'il manque.
+    func likely(now: Date, calendar: Calendar) -> WorkMessageKind {
+        if let shift = shift, shift.start.timeIntervalSince(now) < 3_600 { return .late }
+        if let shift = shift, shift.start.timeIntervalSince(now) < 8 * 3_600 { return .sick }
+        let weekday: Int = calendar.component(.weekday, from: now)
+        if emptyWeek != nil && (weekday >= 5 || weekday == 1) { return .schedule }
+        return .dayOff
+    }
+}
+
+enum WorkMessage {
+    /// `formal` : vouvoiement et signature. `day` ne sert qu'à « Un jour libre », `delay` qu'au retard.
+    static func text(_ kind: WorkMessageKind, facts: WorkMessageFacts, formal: Bool, delay: Int, day: Date, now: Date, calendar: Calendar) -> String {
+        let hello: String = formal ? "Bonjour," : (facts.boss.isEmpty ? "Salut," : "Salut \(facts.boss),")
+        let body: String = formal ? vous(kind, facts: facts, delay: delay, day: day, now: now, calendar: calendar)
+            : tu(kind, facts: facts, delay: delay, day: day, now: now, calendar: calendar)
+        let sign: String = formal && !facts.me.isEmpty ? "\n\(facts.me)" : ""
+        return "\(hello)\n\(body)\(sign)"
+    }
+
+    private static func tu(_ kind: WorkMessageKind, facts: WorkMessageFacts, delay: Int, day: Date, now: Date, calendar: Calendar) -> String {
+        switch kind {
+        case .late: return "Je vais avoir \(delay) min de retard\(arrival(facts, delay: delay, now: now, calendar: calendar, formal: false)). Pardon pour l'attente !"
+        case .sick: return "Je suis malade, je ne vais pas pouvoir venir\(slot(facts, now: now, calendar: calendar)). Je t'envoie le justificatif dès que je l'ai."
+        case .dayOff: return "Est-ce que je pourrais ne pas travailler \(theDay(day, calendar: calendar)) ? Je peux échanger ou rattraper un autre jour. Merci !"
+        case .schedule: return "Tu aurais le planning\(week(facts, calendar: calendar)) ? C'est pour m'organiser. Merci !"
+        case .pay: return "Je n'ai pas encore reçu ma paie \(ofMonth(facts, calendar: calendar)). Tu peux regarder ? Merci !"
+        case .missingHours: return "Je crois qu'il manque des heures sur ma paie \(ofMonth(facts, calendar: calendar)).\(noted(facts)) On peut regarder ensemble ?"
+        case .moreHours: return "Si tu as besoin de monde, je peux faire plus d'heures en ce moment. Dis-moi !"
+        case .certificate: return "J'ai besoin d'une attestation de travail. Tu peux me la faire ? Merci !"
+        }
+    }
+
+    private static func vous(_ kind: WorkMessageKind, facts: WorkMessageFacts, delay: Int, day: Date, now: Date, calendar: Calendar) -> String {
+        switch kind {
+        case .late: return "Je vais avoir environ \(delay) min de retard\(arrival(facts, delay: delay, now: now, calendar: calendar, formal: true)). Veuillez m'excuser."
+        case .sick: return "Je suis malade et je ne pourrai pas venir\(slot(facts, now: now, calendar: calendar)). Je vous envoie le justificatif dès que je l'ai."
+        case .dayOff: return "Serait-il possible de ne pas travailler \(theDay(day, calendar: calendar)) ? Je peux échanger ou rattraper un autre jour. Merci d'avance."
+        case .schedule: return "Pourriez-vous m'envoyer le planning\(week(facts, calendar: calendar)) ? Merci d'avance."
+        case .pay: return "Je n'ai pas encore reçu ma paie \(ofMonth(facts, calendar: calendar)). Pourriez-vous vérifier ? Merci d'avance."
+        case .missingHours: return "Je pense qu'il manque des heures sur ma paie \(ofMonth(facts, calendar: calendar)).\(noted(facts)) Pourrions-nous vérifier ensemble ?"
+        case .moreHours: return "Je suis disponible pour faire plus d'heures en ce moment, si vous avez besoin. Bonne journée."
+        case .certificate: return "J'aurais besoin d'une attestation de travail. Pourriez-vous me l'envoyer ? Merci d'avance."
+        }
+    }
+
+    /// Déjà en retard : l'arrivée part de maintenant. Sinon : de l'heure du créneau.
+    private static func arrival(_ facts: WorkMessageFacts, delay: Int, now: Date, calendar: Calendar, formal: Bool) -> String {
+        guard let shift = facts.shift, shift.start.timeIntervalSince(now) < 12 * 3_600 else { return "" }
+        let time: String = Formatting.clock(max(shift.start, now).addingTimeInterval(Double(delay) * 60), calendar: calendar)
+        return formal ? " et j'arriverai vers \(time)" : ", j'arrive vers \(time)"
+    }
+
+    private static func slot(_ facts: WorkMessageFacts, now: Date, calendar: Calendar) -> String {
+        guard let shift = facts.shift else { return "" }
+        let hours: String = "de \(Formatting.clock(shift.start, calendar: calendar)) à \(Formatting.clock(shift.end, calendar: calendar))"
+        if calendar.isDate(shift.start, inSameDayAs: now) { return " aujourd'hui \(hours)" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(shift.start, inSameDayAs: tomorrow) { return " demain \(hours)" }
+        return " \(DonneesText.dayTitle(shift.start, calendar: calendar)) \(hours)"
+    }
+
+    private static func theDay(_ day: Date, calendar: Calendar) -> String {
+        return "le \(DonneesText.dayTitle(day, calendar: calendar))"
+    }
+
+    private static func week(_ facts: WorkMessageFacts, calendar: Calendar) -> String {
+        guard let monday = facts.emptyWeek else { return "" }
+        let c: DateComponents = calendar.dateComponents([.day, .month], from: monday)
+        return " de la semaine du \(c.day == 1 ? "1er" : "\(c.day ?? 0)") \(DonneesText.months[max(0, (c.month ?? 1) - 1)])"
+    }
+
+    /// « de novembre », « d'octobre ».
+    private static func ofMonth(_ facts: WorkMessageFacts, calendar: Calendar) -> String {
+        let name: String = DonneesText.months[max(0, calendar.component(.month, from: facts.month) - 1)]
+        return "aeiouéâ".contains(name.first ?? "x") ? "d'\(name)" : "de \(name)"
+    }
+
+    private static func noted(_ facts: WorkMessageFacts) -> String {
+        return facts.monthMinutes > 0 ? " J'ai noté \(Formatting.duration(minutes: facts.monthMinutes))." : ""
+    }
+}

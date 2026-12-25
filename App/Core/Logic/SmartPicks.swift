@@ -78,7 +78,7 @@ enum SmartSpot: CaseIterable {
         case .planning:
             return ["planning_ocr", "availability_planner", "meet_up", "study_slots", "blocked_periods", "plan_proposals", "schedule_rotation", "premium_planner",
                     "short_night", "rest_alert", "load_forecast", "low_period_alert", "planning_diff", "class_work_tradeoff", "shift_swaps",
-                    "delay_log", "departure_checklist", "weekend_preview", "holiday_outlook", "notice_check", "last_minute_offer"]
+                    "delay_log", "departure_checklist", "weekend_preview", "holiday_outlook", "notice_check", "last_minute_offer", "work_messages"]
         case .stats:
             return ["trophees", "heatmap", "regularity", "self_compare", "weekly_balance", "day_replay", "true_hourly_rate", "pattern_detection", "month_forecast",
                     "data_trust", "send_hours_reminder"]
@@ -174,7 +174,7 @@ struct SmartMoment {
     }
 
     func picks(exam: Date?) -> [SmartPick] {
-        let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, leaving, jobHunt, holiday, revising, revision(exam),
+        let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, askPlanning, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, leaving, jobHunt, holiday, revising, revision(exam),
                                    busyDay, replay, balance, freeSaturday, twoPlaces]
         return found.compactMap { $0 }
     }
@@ -281,6 +281,12 @@ struct SmartMoment {
         return SmartPick("planning_ocr", key: dayKey(next.start), title: "Scanne ta semaine", reason: "Rien de prévu dès \(weekdayDay(next.start))", score: 78,
                          tone: .work)
             .showing(.day(next.start))
+    }
+
+    /// Le week-end, toujours rien pour la semaine qui vient : peut-être que le planning n'a pas été donné.
+    private var askPlanning: SmartPick? {
+        guard weekday >= 6, scanNextWeek != nil else { return nil }
+        return SmartPick("work_messages", key: dayKey(FactPeriods.week(now, calendar: calendar, offset: 1).start), title: "Demande ton planning", reason: "Le message est prêt", score: 77, tone: .work)
     }
 
     /// Tout est vide : une photo remplit le planning, et le reste suit.
