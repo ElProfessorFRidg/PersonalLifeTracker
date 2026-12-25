@@ -10,6 +10,7 @@ enum AskMoment {
         var first: [String] = []
         if isWorking { first.append("Je finis à quelle heure ?") }
         if hour >= 17 || hour < 4 { first += ["J'ai quoi demain ?", "Je me lève à quelle heure demain ?"] }
+        if hour >= 20 || hour < 4 { first.append("Je me couche à quelle heure ?") }
         if day > length - 6 || day <= 5 { first += ["C'est quand la paie ?", "Combien je vais gagner ce mois-ci ?"] }
         // Du jeudi au samedi midi, on pense au week-end. Le dimanche, à la semaine d'après.
         if weekday == 5 || weekday == 6 { first.append("Je suis libre samedi ?") }

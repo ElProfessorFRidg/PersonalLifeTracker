@@ -21,7 +21,7 @@ enum AskRules {
         "Combien je vais gagner ce mois-ci ?",
         "J'ai quoi demain ?",
         "Je finis à quelle heure ?",
-        "Je me lève à quelle heure demain ?",
+        "Je me lève à quelle heure demain ?", "Je me couche à quelle heure ?",
         "C'est quand la paie ?",
         "Je suis libre samedi ?"
     ]

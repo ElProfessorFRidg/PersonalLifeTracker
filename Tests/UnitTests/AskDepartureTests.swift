@@ -25,6 +25,21 @@ final class AskDepartureTests: XCTestCase {
         XCTAssertEqual(ask("je dois me lever quand samedi").text, "Rien de prévu samedi 26 décembre.")
     }
 
+    func testBedtimeCountsBackFromTomorrow() {
+        // Taf à 9 h, 30 min de trajet, 45 min pour se préparer : debout à 7 h 45.
+        let answer: AskAnswer = ask("je me couche à quelle heure ?")
+        XCTAssertEqual(answer.text, "Au lit à 23:45 pour dormir 8 h.")
+        XCTAssertEqual(answer.basis, "Taf à 09:00, debout à 07:45.")
+        func night(_ now: Date, _ shifts: [ShiftFact]) -> String {
+            var facts: AppFacts = AppFacts()
+            facts.shifts = shifts
+            return AskRules.answer("à quelle heure je dois dormir", facts: facts, now: now, calendar: cal, wake: WakeAlarmSettings(prepMinutes: 45), travel: { _ in 30 }, money: { "\($0)" }).text
+        }
+        XCTAssertEqual(night(now, []), "Rien de prévu demain, dors tant que tu veux.")
+        XCTAssertEqual(night(now, [shift(24, 14, 18)]), "Taf à 14:00 seulement, dors tant que tu veux.")
+        XCTAssertEqual(night(makeDate(cal, 2026, 12, 24, 1, 45), [shift(24, 9, 13)]), "Dès que tu peux : 6 h de sommeil au plus.")
+    }
+
     func testLeavingTime() {
         XCTAssertEqual(ask("je pars à quelle heure ?").text, "Pars à 13:30 mercredi 23 décembre.")
         XCTAssertFalse(ask("je pars en vacances quand").text.contains("Pars à"))

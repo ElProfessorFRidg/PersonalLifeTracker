@@ -21,7 +21,7 @@
 - « Mes candidatures » : une piste où chaque candidature avance, la relance rappelée au bout d'une semaine avec le message prêt, l'entretien posé dans le planning et le créneau qu'il gêne.
 - Préparer un entretien : l'embauche, avec huit questions à trier en cartes et tes preuves tirées de tes vraies heures.
 - Journal du contrat : une frise avec aujourd'hui dessus, les jours qui restent et tes caps d'heures.
-- Alerte nuit courte : la nuit en dessin, et l'heure où te coucher pour dormir 8 h, trajet et préparation compris.
+- Alerte nuit courte : la nuit en dessin, et l'heure où te coucher pour dormir 8 h, trajet et préparation compris. L'assistant le dit aussi : « je me couche à quelle heure ? »
 - Avant de partir : un sac qui se remplit objet par objet et se ferme quand tout y est, avec des idées différentes pour le taf et les cours.
 - « Pour toi » : chaque carte dessine son fait, une jauge, une page de calendrier, un cadran ou des barres.
 - L'assistant raconte une journée (« j'ai fait quoi hier ? »), donne les dates du bac et de Parcoursup, et la note à viser.
