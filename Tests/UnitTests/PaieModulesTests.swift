@@ -40,6 +40,8 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(p.start, d(2026, 11, 26))
         XCTAssertEqual(p.end, d(2026, 12, 26))
         XCTAssertEqual(ArgentPeriod.rangeText(p, calendar: cal), "du 26 novembre au 25 décembre")
+        let whole: DateInterval = DateInterval(start: makeDate(cal, 2026, 12, 1, 0, 0), end: makeDate(cal, 2027, 1, 1, 0, 0))
+        XCTAssertEqual(ArgentPeriod.rangeText(whole, calendar: cal), "décembre")
         XCTAssertEqual(ArgentPeriod.daysBeforeClosing(p, now: d(2026, 12, 22, 10, 0), calendar: cal), 3)
     }
 

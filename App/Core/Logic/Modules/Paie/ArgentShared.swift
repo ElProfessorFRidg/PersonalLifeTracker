@@ -226,9 +226,13 @@ enum ArgentPeriod {
         return (d == 1 ? "1er" : "\(d)") + " " + name
     }
 
-    /// "du 26 novembre au 25 décembre" (dernier jour inclus).
+    /// "du 26 novembre au 25 décembre" (dernier jour inclus), « novembre » pour un mois entier.
     static func rangeText(_ interval: DateInterval, calendar: Calendar) -> String {
         let last: Date = addDays(-1, to: interval.end, calendar: calendar)
+        if let month = calendar.dateInterval(of: .month, for: interval.start), month == interval {
+            let index: Int = calendar.component(.month, from: interval.start) - 1
+            if HoursStatementBuilder.monthNames.indices.contains(index) { return HoursStatementBuilder.monthNames[index] }
+        }
         return "du " + dayText(interval.start, calendar: calendar) + " au " + dayText(last, calendar: calendar)
     }
 

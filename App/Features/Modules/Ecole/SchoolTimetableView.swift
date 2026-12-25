@@ -32,6 +32,7 @@ struct SchoolTimetableView: View {
             if hasCourses && !places.contains(where: { $0.type == .cours }) {
                 PLTBanner(kind: .info, title: "Où as-tu cours ?", actionTitle: "Ajouter le lieu", action: { addsSchool = true })
             }
+            seenClasses
             if !hasCourses { otherSources }
             upcomingSection(next)
             weekSection
@@ -73,6 +74,27 @@ struct SchoolTimetableView: View {
         ), titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { deletePending() }
             Button("Annuler", role: .cancel) { pendingDelete = nil }
+        }
+    }
+
+    /// Les cours déjà suivis : l'heure, le jour et le lieu sont remplis, il ne manque que la matière.
+    private var seenClasses: some View {
+        FactsReader { (facts: AppFacts) in
+            let found: [SchoolCourse] = Starters.classes(facts: facts, known: store.timetable.courses, now: Date(), calendar: calendar)
+            if !found.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    PLTSectionHeader(title: "Cours déjà suivis")
+                    PLTListGroup {
+                        ForEach(found.indices, id: \.self) { (index: Int) in
+                            let course: SchoolCourse = found[index]
+                            PLTRow(symbol: "plus", tone: .study,
+                                   title: "\(SchoolTimetableView.dayNames[max(0, min(6, course.weekday - 1))]), \(describe(course))",
+                                   subtitle: facts.place(course.placeUID)?.name, showsSeparator: index < found.count - 1,
+                                   action: { editing = CourseDraft(course: course, isNew: true) })
+                        }
+                    }
+                }
+            }
         }
     }
 

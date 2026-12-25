@@ -63,6 +63,29 @@ enum Starters {
         return Array(result.sorted { $0.start < $1.start }.prefix(limit))
     }
 
+    /// Emploi du temps : les cours que l'app t'a vu suivre ces deux dernières semaines, et qui n'y sont pas encore.
+    /// Les heures sont ramenées à la demi-heure : on arrive à 8 h 05 au cours de 8 h.
+    static func classes(facts: AppFacts, known: [SchoolCourse], now: Date, calendar: Calendar) -> [SchoolCourse] {
+        if known.count > 5 { return [] }
+        var result: [SchoolCourse] = []
+        for s in facts.sessions.sorted(by: { $0.start > $1.start }) {
+            guard s.activity == .education, let end = s.end, s.start > now.addingTimeInterval(-14 * 86_400) else { continue }
+            let weekday: Int = (calendar.component(.weekday, from: s.start) + 5) % 7 + 1
+            let start: Int = halfHour(s.start, calendar: calendar)
+            let finish: Int = min(start + max(30, halfHour(minutes: Int(end.timeIntervalSince(s.start)) / 60)), 24 * 60)
+            let isTaken: Bool = (known + result).contains { $0.weekday == weekday && $0.startMinutes < finish && start < $0.endMinutes }
+            if isTaken || finish <= start { continue }
+            result.append(SchoolCourse(subject: "", weekday: weekday, startMinutes: start, endMinutes: finish, placeUID: s.placeID))
+        }
+        return result.sorted { ($0.weekday, $0.startMinutes) < ($1.weekday, $1.startMinutes) }
+    }
+
+    private static func halfHour(_ date: Date, calendar: Calendar) -> Int {
+        return halfHour(minutes: calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date))
+    }
+
+    private static func halfHour(minutes: Int) -> Int { return (minutes + 15) / 30 * 30 }
+
     private static func title(_ date: Date, calendar: Calendar) -> String {
         return DonneesText.capitalized(DonneesText.dayTitle(date, calendar: calendar))
     }

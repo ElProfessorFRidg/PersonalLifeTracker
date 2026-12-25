@@ -100,7 +100,7 @@ enum OutilsValues {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
         let total: Int = HorLoadRules.load(shifts: facts.shifts.filter { $0.activity == .work }, monday: week.start, calendar: calendar).total
         if total == 0 { return nil }
-        return OutilsValue(text: Formatting.duration(minutes: total), caption: "la semaine prochaine", activity: .work)
+        return OutilsValue(text: ContractHoursText.hours(total), caption: "la semaine prochaine", activity: .work)
     }
 
     /// Prochain congé posé, aujourd'hui compris.
