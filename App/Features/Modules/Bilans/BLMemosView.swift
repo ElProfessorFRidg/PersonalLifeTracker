@@ -40,7 +40,7 @@ struct BLMemosView: View {
         let here: UUID? = facts.running?.placeID
         let sorted: [BLMemo] = active.sorted { ($0.placeID == here ? 0 : 1) < ($1.placeID == here ? 0 : 1) }
         if active.isEmpty {
-            CTEmpty(symbol: "note.text", title: "Aucun mémo")
+            CTEmpty(symbol: ModuleIcons.symbol(for: "place_memos"), title: "Aucun mémo")
         } else {
             PLTListGroup {
                 ForEach(sorted) { memo in
