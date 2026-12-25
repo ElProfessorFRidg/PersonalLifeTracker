@@ -107,6 +107,10 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(12, 59), calendar: utc), [])
         XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(13, 0), calendar: utc).map { $0.title },
                        ["Taf prévu, rien de noté"])
+        // Les heures du créneau suivent : « Fait » les note telles quelles.
+        let missed = QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(13, 0), calendar: utc).first?.missed
+        XCTAssertEqual(missed?.shiftID, facts.shifts.first?.id)
+        XCTAssertEqual(missed?.hours.end, facts.shifts.map { $0.end }.max())
         facts.leaves = [LeaveFact(startDay: nov16(0, 0), endDay: nov16(0, 0))]
         XCTAssertEqual(QuoDayStory.unusual(day: nov16(0, 0), facts: facts, thresholdMinutes: 30, now: nov16(13, 0), calendar: utc), [])
     }

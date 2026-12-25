@@ -137,6 +137,13 @@ struct QuoDayFact: Identifiable, Equatable {
     let title: String
     /// Raison chiffrée, toujours donnée.
     let reason: String
+    /// Le créneau resté sans rien, à noter sur place.
+    var missed: QuoMissedShift? = nil
+}
+
+struct QuoMissedShift: Equatable {
+    let shiftID: UUID
+    let hours: DateInterval
 }
 
 /// Une ligne de la journée : ce qui était prévu et ce qui s'est passé, ensemble.
@@ -231,7 +238,8 @@ enum QuoDayStory {
                 let end: String = Formatting.clock(shift.end, calendar: calendar)
                 found.append(QuoDayFact(id: "missing-\(shift.id.uuidString)", sessionID: nil,
                                         title: "\(shift.activity.title) prévu, rien de noté",
-                                        reason: "\(start) à \(end) au planning, aucune session sur ce créneau."))
+                                        reason: "\(start) à \(end) au planning, aucune session sur ce créneau.",
+                                        missed: QuoMissedShift(shiftID: shift.id, hours: DateInterval(start: shift.start, end: shift.end))))
             }
         }
         return found

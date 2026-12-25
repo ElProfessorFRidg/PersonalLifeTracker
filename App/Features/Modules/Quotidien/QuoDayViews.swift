@@ -110,6 +110,7 @@ struct DayAssistantView: View {
     /// Écart minimal en minutes avant de signaler : 60 faible, 30 normal, 15 fort.
     @AppStorage(DayAssistantView.thresholdKey) private var threshold: Int = 30
     @AppStorage(DayAssistantView.normalKey) private var normalRaw: String = ""
+    @AppStorage(PlannedWorkDismissals.key) private var dismissedData: Data = Data()
     @State private var dayOffset: Int = 0
 
     static let thresholdKey: String = "plt.day_assistant.threshold"
@@ -130,8 +131,9 @@ struct DayAssistantView: View {
         let cal: Calendar = Calendar.current
         let now: Date = Date()
         let day: Date = cal.date(byAdding: .day, value: dayOffset, to: now) ?? now
+        let answered: [String: PlannedWorkDismissals.Entry] = PlannedWorkDismissals.decode(dismissedData)
         let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: now, calendar: cal)
-            .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) }
+            .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) && !isAnswered($0, answered) }
         let rows: [QuoDayRow] = QuoDayStory.agenda(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), now: now, calendar: cal)
         let title: String = dayOffset == 0 ? "Aujourd'hui" : QuoText.sentenceCase(Formatting.dayTitle(day, calendar: cal))
         return PLTHeroScreen(title: "Assistant du jour") {
@@ -145,7 +147,7 @@ struct DayAssistantView: View {
             }
         } content: {
             ForEach(odd) { fact in
-                factCard(fact)
+                factCard(fact, day: day)
             }
             if !rows.isEmpty {
                 PLTListGroup {
@@ -157,19 +159,29 @@ struct DayAssistantView: View {
         }
     }
 
-    private func factCard(_ fact: QuoDayFact) -> some View {
+    /// Déjà répondu « J'y étais pas » sur l'Accueil ou au planning.
+    private func isAnswered(_ fact: QuoDayFact, _ answered: [String: PlannedWorkDismissals.Entry]) -> Bool {
+        guard let missed = fact.missed else { return false }
+        return answered[PlannedWorkDismissals.id(shift: missed.shiftID, start: missed.hours.start, end: missed.hours.end)] != nil
+    }
+
+    private func factCard(_ fact: QuoDayFact, day: Date) -> some View {
         PLTCard {
             Text(fact.title)
                 .font(.headline)
             Text(fact.reason)
                 .font(.subheadline)
-            HStack(spacing: Theme.Spacing.l) {
-                Button("C'est normal") { accept(fact.id) }
-                if let id = fact.sessionID {
-                    QuoSessionLink(sessionID: id, title: "Corriger")
-                } else {
-                    NavigationLink("Revoir la semaine") {
-                        WeeklyReviewView(week: Date())
+            if let missed = fact.missed {
+                QuoMissedAnswers(missed: missed) { accept(fact.id) }
+            } else {
+                HStack(spacing: Theme.Spacing.l) {
+                    Button("C'est normal") { accept(fact.id) }
+                    if let id = fact.sessionID {
+                        QuoSessionLink(sessionID: id, title: "Corriger")
+                    } else {
+                        NavigationLink("Revoir la semaine") {
+                            WeeklyReviewView(week: day)
+                        }
                     }
                 }
             }
@@ -193,6 +205,55 @@ struct DayAssistantView: View {
             }
             .pickerStyle(.segmented)
         }
+    }
+}
+
+/// « Tu y étais ? » : les mêmes réponses qu'au planning, sans quitter la journée.
+private struct QuoMissedAnswers: View {
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Query private var shifts: [PlannedShift]
+    @State private var isEditing: Bool = false
+    @State private var asksReason: Bool = false
+    let missed: QuoMissedShift
+    let onNormal: () -> Void
+
+    init(missed: QuoMissedShift, onNormal: @escaping () -> Void) {
+        self.missed = missed
+        self.onNormal = onNormal
+        let id: UUID = missed.shiftID
+        _shifts = Query(filter: #Predicate<PlannedShift> { $0.uid == id })
+    }
+
+    var body: some View {
+        if let shift = shifts.first {
+            DOFlowLayout {
+                PlanningTick(label: PlanningSupport.range(start: missed.hours.start, end: missed.hours.end)) { log(shift) }
+                DOPill(title: "Autres heures") { isEditing = true }
+                // Deux créneaux collés : une absence n'en effacerait qu'un.
+                if shift.end == missed.hours.end {
+                    DOPill(title: "J'y étais pas") { asksReason = true }
+                } else {
+                    DOPill(title: "C'est normal", action: onNormal)
+                }
+            }
+            .sheet(isPresented: $isEditing) {
+                SessionAjoutView(plannedShift: shift, suggestedInterval: missed.hours)
+            }
+            .confirmationDialog("Pourquoi pas ?", isPresented: $asksReason, titleVisibility: .visible) {
+                ForEach(PlanningAbsence.allCases) { (reason: PlanningAbsence) in
+                    Button(reason.rawValue) { PlanningActions.markAbsent(shift, reason: reason, context: context, undo: undoCenter) }
+                }
+                Button("Annuler", role: .cancel) {}
+            }
+        } else {
+            // Un cours de l'emploi du temps : rien à noter à la main.
+            Button("C'est normal", action: onNormal)
+        }
+    }
+
+    private func log(_ shift: PlannedShift) {
+        if !PlanningActions.logSession(shift, interval: missed.hours, context: context, undo: undoCenter) { isEditing = true }
     }
 }
 

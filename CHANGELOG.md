@@ -4,6 +4,7 @@
 
 ### 25 décembre
 - « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer. Malade ? Un toucher note aussi la journée dans ton planning.
+- « Assistant du jour » : un taf prévu sans rien de noté se règle sur place, « Fait », « Autres heures » ou « J'y étais pas ». Une réponse déjà donnée sur l'Accueil n'est plus redemandée.
 - « Carte de l'année » a sa ville du mois : un immeuble par journée, plus haut si tu as fait plus d'heures, vert pour le taf, rose pour les cours, fenêtres allumées si tu as fini tard. Les repos sont des arbres, le prévu est en pointillés, une grue tourne sur aujourd'hui pendant ta session. Touche un immeuble pour lire la journée, glisse pour changer de mois, envoie-la en image.
 - Siri : « Je suis en retard avec Life Tracker » ou « Je suis malade avec Life Tracker » ouvre le message prêt. Rien ne part sans toi.
 - La notification « Ton taf a commencé, tu y es ? » a une réponse de plus : « En retard, prévenir » ouvre « Retards » avec ton heure d'arrivée et le message prêts. Le message se lit et se corrige avant de partir.
