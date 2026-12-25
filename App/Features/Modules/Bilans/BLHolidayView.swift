@@ -31,12 +31,8 @@ struct BLHolidayView: View {
                         note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
         }, content: {
             NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", onGranted: { schedule(facts) })
-            if !coming.isEmpty {
-                PLTSectionHeader(title: String(year))
-                group(coming, facts)
-            }
-            PLTSectionHeader(title: String(year + 1))
-            group(nextYear, facts)
+            if !coming.isEmpty { section(year, coming, facts) }
+            section(year + 1, nextYear, facts)
             if !past.isEmpty {
                 DisclosureGroup("Déjà passés (\(past.count))", isExpanded: $showsPast) {
                     group(past, facts)
@@ -44,6 +40,16 @@ struct BLHolidayView: View {
             }
             CTNote(text: "Hors Alsace-Moselle et outre-mer.")
         })
+    }
+
+    @ViewBuilder
+    private func section(_ year: Int, _ list: [BLHoliday], _ facts: AppFacts) -> some View {
+        let days: [[Bool]] = HolidayWeekView.days(list, calendar: Calendar.current)
+        // Deux ou trois fériés se lisent très bien dans la liste.
+        let isDrawn: Bool = list.count > 3
+        PLTSectionHeader(title: String(year), value: isDrawn ? "\(HolidayWeekView.inWeek(days)) en semaine" : nil)
+        if isDrawn { PLTCard { HolidayWeekView(days: days) } }
+        group(list, facts)
     }
 
     private func countdown(_ date: Date, today: Date) -> String {

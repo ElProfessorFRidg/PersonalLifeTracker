@@ -584,6 +584,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test58Feries() {
+        var cal: Calendar = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
+        let days: [[Bool]] = HolidayWeekView.days(BilansStats.holidays(year: 2027, calendar: cal), calendar: cal)
+        XCTAssertEqual(days.map { $0.count }, [3, 0, 1, 2, 1, 3, 1])
+        XCTAssertEqual(HolidayWeekView.spoken(days), "7 fériés en semaine, 2 ponts possibles")
+        let page: [ShotResult] = shoot("58-feries", height: 220, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(PLTCard { HolidayWeekView(days: days) }.padding(16))
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     func test55Arrivees() {
         let page: [ShotResult] = shoot("55-arrivees", height: 300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 24) {

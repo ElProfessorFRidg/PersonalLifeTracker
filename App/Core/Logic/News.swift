@@ -45,6 +45,7 @@ enum News {
             NewsItem(id: "weekshape", title: "Ta semaine type, avant et maintenant", symbol: "chart.bar.fill", moduleID: "self_compare"),
             NewsItem(id: "route", title: "Pars maintenant : ta route et ta marge, dessinées", symbol: "figure.walk", moduleID: "travel_departure"),
             NewsItem(id: "arrivals", title: "Régularité : chaque arrivée est un point", symbol: "circle.grid.3x3.fill", moduleID: "regularity"),
+            NewsItem(id: "holidayweek", title: "Fériés : ceux que tu perds le week-end", symbol: "flag.fill", moduleID: "holiday_outlook"),
             NewsItem(id: "yearribbon", title: "Toutes tes vacances en un ruban", symbol: "calendar", moduleID: "school_calendar"),
             NewsItem(id: "trace", title: "Session : ton avance et ton retard, dessinés", demo: .fill),
             NewsItem(id: "tripdots", title: "Temps de trajet : tous tes trajets d'un coup d'œil", symbol: "car.fill", moduleID: "travel_calibration"),
