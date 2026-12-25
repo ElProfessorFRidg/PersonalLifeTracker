@@ -543,7 +543,9 @@ final class ParcoursUITests: XCTestCase {
         picture(app, "gestes-frais")
         XCTAssertTrue(keep.isEnabled, "le montant écrit n'est pas dans le formulaire")
         swipeBack(app)
-        XCTAssertFalse(app.navigationBars["Frais"].exists, "glisser depuis une ligne du formulaire ne revient pas")
+        // Le recul peut finir en deux temps quand iOS annule son animation : on attend l'écran d'avant, pas une durée fixe.
+        let isGone: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Frais"])
+        XCTAssertEqual(XCTWaiter.wait(for: [isGone], timeout: 5), .completed, "glisser depuis une ligne du formulaire ne revient pas")
 
         search(app, "sombre")
         let theme: XCUIElement = app.buttons["Thème sombre"]

@@ -59,7 +59,7 @@ Vu en relisant, avant toute bêta. La lecture sait maintenant que le texte est t
 ## 2026-12-25 : revenir en glissant ne marchait pas depuis une ligne
 
 Sur iOS 26, l'app laissait faire le geste du système, « déjà partout sur l'écran ». Il renonce quand le doigt part lentement d'une ligne ou d'un bouton, donc presque partout dans une app de listes. Annoncé dans les nouveautés avant d'avoir été essayé.
-Comparé par le robot à plusieurs endroits et vitesses (`testSwipeBackFromAnywhere`), avec iOS seul et avec nos deux réparations. Notre geste passe maintenant devant sur toutes les versions. À retenir : un geste s'essaie lentement, vite, et sur une ligne, pas seulement dans le vide.
+Comparé par le robot à plusieurs endroits et vitesses (`testSwipeBackFromAnywhere`), avec iOS seul et avec nos deux réparations. Notre geste passe maintenant devant sur toutes les versions. Reste connu : sur une ligne, iOS annule parfois son animation au lever du doigt, l'écran se remet alors en place puis recule tout seul. Les douze essais du robot reviennent tous, l'un d'eux après plus d'une seconde. Pas essayé sur un vrai iPhone. À retenir : un geste s'essaie lentement, vite, et sur une ligne, pas seulement dans le vide.
 
 ## 2026-12-25 : une fête des heures du contrat en double
 
