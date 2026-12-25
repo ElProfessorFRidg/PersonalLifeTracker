@@ -327,7 +327,7 @@ struct SmartMoment {
     /// Un créneau de révision réservé commence ou tourne : le minuteur est la suite.
     private var revising: SmartPick? {
         guard facts.running == nil,
-              let block = facts.shifts.first(where: { $0.source == StudySlotsRules.reservedSource && $0.start <= now.addingTimeInterval(300)
+              let block = facts.shifts.first(where: { $0.activity == .personal && $0.note == StudySlotsRules.reservedNote && $0.start <= now.addingTimeInterval(300)
                                                       && $0.end > now.addingTimeInterval(600) }) else { return nil }
         return SmartPick("focus", key: key(block.start), title: "C'est l'heure de réviser", reason: "Jusqu'à \(clock(block.end))", score: 84, tone: .study)
     }

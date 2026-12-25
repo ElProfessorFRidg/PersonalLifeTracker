@@ -105,9 +105,10 @@ final class SmartPicksTests: XCTestCase {
 
     func testRevisionGetsUrgentNearTheExam() {
         // Un créneau réservé qui commence ouvre le minuteur.
-        let block: ShiftFact = ShiftFact(start: at(9, 15), end: at(9, 17), activity: .personal, source: StudySlotsRules.reservedSource)
+        let block: ShiftFact = ShiftFact(start: at(9, 15), end: at(9, 17), activity: .personal, note: StudySlotsRules.reservedNote)
         XCTAssertEqual(pick("focus", picks(facts(shifts: [block]), at: at(9, 15)))?.reason, "Jusqu'à 17:00")
         XCTAssertNil(pick("focus", picks(facts(shifts: [block]), at: at(9, 14))))
+        XCTAssertNil(pick("focus", picks(facts(shifts: [ShiftFact(start: at(9, 15), end: at(9, 17))]), at: at(9, 15))))
         XCTAssertNil(pick("study_slots", picks(facts(), at: at(1, 9), exam: at(25, 9))))
         XCTAssertEqual(pick("study_slots", picks(facts(), at: at(9, 9), exam: at(25, 9)))?.reason, "Examen dans 16 jours")
         XCTAssertEqual(pick("study_slots", picks(facts(), at: at(24, 9), exam: at(25, 9)))?.reason, "Examen demain")
