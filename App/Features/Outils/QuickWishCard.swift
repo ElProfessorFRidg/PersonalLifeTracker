@@ -38,6 +38,8 @@ struct QuickWishCard: View {
                 face("creditcard", tone: .work, title: "\(category ?? "Frais"), \(ArgentParse.text(cents: cents)) €", detail: "Noter ce frais", opens: true)
             }
             .buttonStyle(.pltTap)
+        case .tip(let cents):
+            noting("centsign.circle.fill", title: "Pourboires, \(settings.formatMoney(PayMath.units(fromCents: cents)))", detail: tipDetail, done: "Dans le verre") { tip(cents) }
         case .price(let cents):
             NavigationLink {
                 ArgentPriceView(typed: cents)
@@ -126,6 +128,28 @@ struct QuickWishCard: View {
             current.save()
             noted = nil
             Task { await ModuleReminderSync.bigDay(facts: facts) }
+        }
+    }
+
+    private var tipDetail: String {
+        let now: Date = Date()
+        guard let session = Tips.session(for: now, facts: facts, now: now, calendar: Calendar.current) else { return "À noter aujourd'hui" }
+        return "À noter pour \(DonneesText.dayTitle(session.start, calendar: Calendar.current))"
+    }
+
+    private func tip(_ cents: Int) {
+        let now: Date = Date()
+        let session: SessionFact? = Tips.session(for: now, facts: facts, now: now, calendar: Calendar.current)
+        let tip: Tip = Tip(date: session?.end ?? now, cents: cents, sessionID: session?.id)
+        var data: TipsData = TipsData.load()
+        data.tips.append(tip)
+        data.save()
+        turnOn("tips")
+        undoCenter?.register(message: "Pourboires notés") {
+            var current: TipsData = TipsData.load()
+            current.tips.removeAll { $0.id == tip.id }
+            current.save()
+            noted = nil
         }
     }
 

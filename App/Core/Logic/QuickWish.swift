@@ -6,6 +6,8 @@ enum QuickWish: Equatable {
     case slots([DateInterval])
     /// Catégorie nil : non précisée.
     case expense(cents: Int, category: String?)
+    /// « pourboire 14 ».
+    case tip(cents: Int)
     /// « 120 € » : combien d'heures de taf.
     case price(cents: Int)
     /// « maths ex 12 pour jeudi ». Date nil : le prochain cours de la matière.
@@ -79,6 +81,7 @@ enum QuickWish: Equatable {
     // MARK: Un frais
 
     private static let expenseWords: Set<String> = ["frais", "depense"]
+    private static let tipWords: Set<String> = ["pourboire", "pourboires", "tip", "tips"]
     private static let linkWords: Set<String> = ["un", "une", "de", "d", "du", "pour", "le", "la", "note", "noter", "ajoute", "ajouter", "euro", "euros", "e", "a"]
 
     /// « 120 € », « 120 euros en heures » : la devise est écrite, et rien d'autre ne l'accompagne.
@@ -99,6 +102,7 @@ enum QuickWish: Equatable {
             let parts: [String] = ModuleCatalog.normalize(name).split(separator: " ").map { String($0) }
             return !parts.isEmpty && parts.allSatisfy { words.contains($0) }
         }
+        if words.contains(where: { tipWords.contains($0) }), words.allSatisfy({ tipWords.contains($0) || linkWords.contains($0) }) { return .tip(cents: cents) }
         let known: Set<String> = category.map { Set(ModuleCatalog.normalize($0).split(separator: " ").map { String($0) }) } ?? []
         words.removeAll { expenseWords.contains($0) || linkWords.contains($0) || known.contains($0) }
         if words.isEmpty && (isNamed || category != nil) { return .expense(cents: cents, category: category) }

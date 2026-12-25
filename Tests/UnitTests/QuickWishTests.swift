@@ -59,6 +59,8 @@ final class QuickWishTests: XCTestCase {
     }
 
     func testAnExpenseNeedsAnAmountAndItsWord() {
+        XCTAssertEqual(read("pourboire 14"), .tip(cents: 1400))
+        XCTAssertEqual(read("14,50 € de pourboires"), .tip(cents: 1450))
         XCTAssertEqual(read("frais 12"), .expense(cents: 1200, category: nil))
         XCTAssertEqual(read("Repas 8,50"), .expense(cents: 850, category: "Repas"))
         XCTAssertEqual(read("3€ parking"), .expense(cents: 300, category: "Parking"))
