@@ -45,18 +45,40 @@ struct EarningsCurveView: View {
     }
 
     private func dates(_ split: Double) -> some View {
-        return HStack(spacing: Theme.Spacing.s) {
-            // Aujourd'hui tout près d'un bord : son nom remplace celui du bord.
-            if split > 0.2 { Text(labels.first) }
-            if split > 0.2 { Spacer(minLength: 0) }
-            Text(labels.today).fontWeight(.semibold).foregroundStyle(palette.textPrimary)
-            if split < 0.8 { Spacer(minLength: 0) }
-            if split < 0.8 { Text(labels.last) }
+        return ZStack {
+            HStack(spacing: 0) {
+                // Aujourd'hui trop près d'un bord : son nom remplace celui du bord.
+                if split > 0.4 { Text(labels.first) }
+                Spacer(minLength: 0)
+                if split < 0.6 { Text(labels.last) }
+            }
+            UnderPoint(x: split, inset: 9) {
+                Text(labels.today).fontWeight(.semibold).foregroundStyle(palette.textPrimary)
+            }
         }
         .font(.footnote)
         .foregroundStyle(palette.textSecondary)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
+    }
+}
+
+/// Pose un mot sous un point de la courbe, sans sortir de la carte.
+private struct UnderPoint: Layout {
+    let x: Double
+    let inset: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let word: CGSize = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: proposal.width ?? word.width, height: word.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let word = subviews.first else { return }
+        let size: CGSize = word.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+        let wanted: CGFloat = bounds.minX + inset + (bounds.width - inset * 2) * CGFloat(x) - size.width / 2
+        let left: CGFloat = max(bounds.minX, min(wanted, bounds.maxX - size.width))
+        word.place(at: CGPoint(x: left, y: bounds.minY), proposal: ProposedViewSize(size))
     }
 }
 

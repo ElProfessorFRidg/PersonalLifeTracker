@@ -315,6 +315,9 @@ final class PaieModulesTests: XCTestCase {
         let made: [PaySessionInput] = ArgentSimulator.sessions(usual, weekStart: d(2026, 12, 21), calendar: cal)
         XCTAssertEqual(made.first?.start, d(2026, 12, 26, 18, 0))
         XCTAssertEqual(made.first?.end, d(2026, 12, 26, 21, 30))
+        // Ce samedi est déjà pris à ces heures : rien à proposer.
+        let taken: ShiftFact = ShiftFact(start: d(2026, 12, 26, 18, 0), end: d(2026, 12, 26, 21, 30))
+        XCTAssertTrue(ArgentSimulator.usual(weekday: 5, weekStart: d(2026, 12, 21), shifts: [shift, taken], now: d(2026, 12, 22), calendar: cal).isEmpty)
         // Un scénario enregistré avant garde ses heures rondes.
         let old: Data = Data(#"{"id":"a","weekday":5,"startHour":14,"hours":3}"#.utf8)
         XCTAssertEqual(try JSONDecoder().decode(ArgentSimSlot.self, from: old).label, "14:00 à 17:00")

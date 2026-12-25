@@ -487,7 +487,12 @@ enum ArgentSimulator {
     /// Tes horaires habituels pour ce jour (0 = lundi), prêts à être ajoutés d'un toucher.
     static func usual(weekday: Int, weekStart: Date, shifts: [ShiftFact], now: Date, calendar: Calendar) -> [ArgentSimSlot] {
         let day: Date = ArgentPeriod.addDays(weekday, to: weekStart, calendar: calendar)
-        return PlanningHabits.hours(for: day, shifts: shifts, now: now, limit: 4, calendar: calendar).map { (one: PlanningHabitHours) -> ArgentSimSlot in
+        // Des heures déjà prises ce jour-là ne rapportent rien de plus.
+        let free: [PlanningHabitHours] = PlanningHabits.hours(for: day, shifts: shifts, now: now, limit: 8, calendar: calendar).filter { (one: PlanningHabitHours) -> Bool in
+            guard let slot = PlanningHabits.interval(one, on: day, calendar: calendar) else { return false }
+            return !shifts.contains(where: { $0.start < slot.end && $0.end > slot.start })
+        }
+        return free.prefix(4).map { (one: PlanningHabitHours) -> ArgentSimSlot in
             ArgentSimSlot(weekday: weekday, startHour: one.startMinutes / 60, hours: one.lengthMinutes / 60,
                           startExtra: one.startMinutes % 60, lengthExtra: one.lengthMinutes % 60)
         }

@@ -49,6 +49,20 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertEqual(first?.minutes, 600)
     }
 
+    /// Tes heures d'abord : lundi 18 h à 21 h et samedi 14 h à 18 h, entières, et le samedi déjà pris laisse sa place.
+    func testTheFirstProposalIsYourUsualWeek() {
+        let habits: [Int: [PlanningHabitHours]] = [0: [PlanningHabitHours(startMinutes: 18 * 60, lengthMinutes: 180)],
+                                                   5: [PlanningHabitHours(startMinutes: 14 * 60, lengthMinutes: 240)]]
+        let request = EchPlanRequest(monday: at(16, 0), targetMinutes: 420, shiftMinutes: 180, startHour: 18, startMinute: 30)
+        let free = EchPlanRules.proposals(request, busy: [], work: [], blocked: [], habits: habits, now: at(15, 8), calendar: cal)
+        XCTAssertEqual(free.first?.name, "Comme d'habitude")
+        XCTAssertEqual(free.first?.slots, [EchBusy(start: at(16, 18), end: at(16, 21)), EchBusy(start: at(21, 14), end: at(21, 18))])
+        XCTAssertEqual(free.first(where: { $0.name == "Début de semaine" })?.slots.first?.start, at(16, 18).addingTimeInterval(1800))
+        let taken = EchPlanRules.proposals(request, busy: [], work: [EchBusy(start: at(21, 9), end: at(21, 12))], blocked: [], habits: habits,
+                                           now: at(15, 8), calendar: cal)
+        XCTAssertEqual(taken.first?.slots, [EchBusy(start: at(16, 18), end: at(16, 21))])
+    }
+
     func testAvailabilityStatus() {
         let morning = EchAvailabilityRules.bands[0]
         let late = EchBusy(start: at(16, 18), end: at(16, 23))

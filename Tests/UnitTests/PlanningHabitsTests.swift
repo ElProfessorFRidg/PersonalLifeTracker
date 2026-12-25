@@ -20,6 +20,14 @@ final class PlanningHabitsTests: XCTestCase {
         return [work(7, 14, 18), work(14, 14, 18), work(8, 8, 13), work(3, 17, 21), work(10, 17, 21), work(17, 17, 21)]
     }
 
+    /// Mardi 17 à 21 h revient le plus. Le samedi n'a que ses heures à lui, le lundi n'en a pas.
+    func testUsualAndOwnHours() {
+        XCTAssertEqual(PlanningHabits.usual(shifts: past, now: now, calendar: utc)?.startMinutes, 17 * 60)
+        XCTAssertNil(PlanningHabits.usual(shifts: [], now: now, calendar: utc))
+        XCTAssertEqual(PlanningHabits.ownHours(for: at(21, 0), shifts: past, now: now, calendar: utc).map { $0.startMinutes }, [14 * 60])
+        XCTAssertTrue(PlanningHabits.ownHours(for: at(23, 0), shifts: past, now: now, calendar: utc).isEmpty)
+    }
+
     /// Pour un samedi, les heures du samedi passent devant celles du mardi, pourtant plus fréquentes.
     func testSameWeekdayComesFirst() {
         let list: [PlanningHabitHours] = PlanningHabits.hours(for: at(21, 0), shifts: past, now: now, calendar: utc)

@@ -87,10 +87,16 @@ private struct ArgentSimulatorBody: View {
         }
     }
 
-    /// Le premier jour encore à venir, une seule fois par semaine affichée.
+    private var busyDays: Set<Int> {
+        return ArgentSimulator.busyDays(job: ctx.job, weekStart: weekStart, now: ctx.now, calendar: ctx.calendar).union(slots.map { $0.weekday })
+    }
+
+    /// Le premier jour à venir où tu ne bosses pas, sinon aujourd'hui.
     private func startToday() {
         let days: Int = ctx.calendar.dateComponents([.day], from: weekStart, to: ctx.calendar.startOfDay(for: ctx.now)).day ?? 0
-        weekday = min(6, max(0, days))
+        let first: Int = min(6, max(0, days))
+        let taken: Set<Int> = busyDays
+        weekday = (first...6).first(where: { !taken.contains($0) }) ?? first
         isCustom = false
     }
 
@@ -99,8 +105,7 @@ private struct ArgentSimulatorBody: View {
         let usual: [ArgentSimSlot] = ArgentSimulator.usual(weekday: weekday, weekStart: weekStart, shifts: ctx.facts.shifts, now: ctx.now, calendar: ctx.calendar)
         let custom: ArgentSimSlot = ArgentSimSlot(weekday: weekday, startHour: startHour, hours: hours)
         return PLTCard {
-            PLTWeekStrip(start: weekStart, calendar: ctx.calendar, busy: ArgentSimulator.busyDays(job: ctx.job, weekStart: weekStart, now: ctx.now, calendar: ctx.calendar)
-                            .union(slots.map { $0.weekday }), day: $weekday)
+            PLTWeekStrip(start: weekStart, calendar: ctx.calendar, busy: busyDays, day: $weekday)
             DOFlowLayout {
                 ForEach(usual.filter { (one: ArgentSimSlot) in !slots.contains { $0.isSameTime(as: one) } }, id: \.label) { (one: ArgentSimSlot) in
                     DOPill(title: "\(one.label), \(gain(one, over: now))") { add(one) }

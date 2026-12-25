@@ -7,9 +7,11 @@ struct EchProposalView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @AppStorage("plt.plan_proposals.hours") private var hours: Int = 0
-    @AppStorage("plt.plan_proposals.length") private var length: Int = 5
-    @AppStorage("plt.plan_proposals.start") private var startHour: Int = 9
-    @AppStorage("plt.plan_proposals.avoidSunday") private var avoidSunday: Bool = true
+    /// 0 : ton horaire habituel.
+    @AppStorage("plt.plan_proposals.length") private var length: Int = 0
+    @AppStorage("plt.plan_proposals.start") private var startHour: Int = 0
+    /// 0 : d'après tes habitudes, 1 : évité, 2 : comme les autres jours.
+    @AppStorage("plt.plan_proposals.sunday") private var sundayChoice: Int = 0
     @State private var offset: Int = 1
     @State private var selected: String? = nil
     @State private var isConfirming: Bool = false
@@ -35,7 +37,7 @@ struct EchProposalView: View {
         let start: Date = targetMonday()
         let quota: Int = Int(facts.contract(on: start, calendar: Calendar.current)?.weeklyHours ?? 0)
         let suggested: Int = suggestion(facts, monday: start, quota: quota)
-        return settingsCard(quota: quota, suggested: suggested, target: hours > 0 ? hours : suggested)
+        return settingsCard(facts, quota: quota, suggested: suggested, target: hours > 0 ? hours : suggested)
     }
 
     @ViewBuilder
@@ -71,7 +73,7 @@ struct EchProposalView: View {
                 ToolHeadline(emptyText(facts, monday: monday, target: target))
             } content: {
                 if let result = result { ToolNote(result) }
-                settingsCard(quota: quota, suggested: suggested, target: target)
+                settingsCard(facts, quota: quota, suggested: suggested, target: target)
             }
         }
     }
@@ -139,9 +141,30 @@ struct EchProposalView: View {
         let range: DateInterval = DateInterval(start: week.start.addingTimeInterval(-86_400), end: week.end.addingTimeInterval(86_400))
         let c: EchConstraints = EchConstraints.make(facts: facts, active: modules.enabledIDs, range: range, calendar: calendar)
         let already: Int = facts.shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
-        let request: EchPlanRequest = EchPlanRequest(monday: monday, targetMinutes: target * 60 - already, shiftMinutes: length * 60,
-                                                     startHour: startHour, avoidedDays: avoidSunday ? [6] : [])
-        return EchPlanRules.proposals(request, busy: c.hard, work: c.work, blocked: c.soft, now: Date(), calendar: calendar)
+        let usual: PlanningHabitHours = usualHours(facts)
+        var request: EchPlanRequest = EchPlanRequest(monday: monday, targetMinutes: target * 60 - already, shiftMinutes: length > 0 ? length * 60 : usual.lengthMinutes,
+                                                     startHour: startHour > 0 ? startHour : usual.startMinutes / 60, avoidedDays: avoids(facts) ? [6] : [])
+        if startHour == 0 { request.startMinute = usual.startMinutes % 60 }
+        var habits: [Int: [PlanningHabitHours]] = [:]
+        for (index, day) in PlanningRules.days(ofWeekStarting: monday, calendar: calendar).enumerated() {
+            habits[index] = PlanningHabits.ownHours(for: day, shifts: facts.shifts, now: Date(), calendar: calendar)
+        }
+        return EchPlanRules.proposals(request, busy: c.hard, work: c.work, blocked: c.soft, habits: habits, now: Date(), calendar: calendar)
+    }
+
+    /// Sans créneau connu : 5 h à partir de 9 h.
+    private func usualHours(_ facts: AppFacts) -> PlanningHabitHours {
+        return PlanningHabits.usual(shifts: facts.shifts, now: Date(), calendar: Calendar.current) ?? PlanningHabitHours(startMinutes: 540, lengthMinutes: 300)
+    }
+
+    /// Tant que tu n'as pas choisi : le dimanche est évité, sauf si tu bosses déjà ce jour-là.
+    private func avoids(_ facts: AppFacts) -> Bool {
+        if sundayChoice > 0 { return sundayChoice == 1 }
+        // Le réglage d'avant, s'il avait été touché.
+        if let old = UserDefaults.standard.object(forKey: "plt.plan_proposals.avoidSunday") as? Bool { return old }
+        let calendar: Calendar = Calendar.current
+        let sunday: Date = PlanningRules.days(ofWeekStarting: targetMonday(), calendar: calendar).last ?? targetMonday()
+        return !PlanningHabits.knows(sunday, shifts: facts.shifts, now: Date(), calendar: calendar)
     }
 
     private func line(_ slot: EchBusy) -> String {
@@ -163,17 +186,21 @@ struct EchProposalView: View {
         return quota > 0 ? "\(target) h (contrat)" : "\(target) h (proposé)"
     }
 
-    private func settingsCard(quota: Int, suggested: Int, target: Int) -> some View {
+    private func settingsCard(_ facts: AppFacts, quota: Int, suggested: Int, target: Int) -> some View {
         // Revenir à la valeur proposée remet le réglage automatique.
         let goal: Binding<Int> = Binding(get: { target }, set: { hours = $0 == suggested ? 0 : $0 })
+        let usual: PlanningHabitHours = usualHours(facts)
+        let long: Binding<Int> = Binding(get: { length > 0 ? length : min(10, max(2, Int((Double(usual.lengthMinutes) / 60).rounded()))) }, set: { length = $0 })
+        let start: Binding<Int> = Binding(get: { startHour > 0 ? startHour : min(20, max(5, usual.startMinutes / 60)) }, set: { startHour = $0 })
+        let sunday: Binding<Bool> = Binding(get: { avoids(facts) }, set: { sundayChoice = $0 ? 1 : 2 })
         return PLTCard {
             PLTStepperRow("Heures visées", valueText: targetText(quota: quota, target: target), value: goal, in: 1...48)
             if quota == 0 {
                 NavigationLink { EmploiView() } label: { Text("Ajouter mon contrat") }
             }
-            PLTStepperRow("Durée d'un créneau", valueText: "\(length) h", value: $length, in: 2...10)
-            PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 5...20)
-            Toggle("Éviter le dimanche", isOn: $avoidSunday)
+            PLTStepperRow("Durée d'un créneau", valueText: "\(long.wrappedValue) h", value: long, in: 2...10)
+            PLTStepperRow("Début", valueText: "\(start.wrappedValue) h", value: start, in: 5...20)
+            Toggle("Éviter le dimanche", isOn: sunday)
             DOMention(text: "\(EchRest.minimumHours) h de repos entre deux journées, à vérifier")
         }
     }

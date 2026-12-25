@@ -105,6 +105,8 @@
 - En très grand texte : plus de mot coupé en deux (Photo, Fichier, jours de « Mes dispos »), plus de complément tronqué, les pictogrammes larges ne touchent plus le titre, et le bouton pour ajouter un lieu devient un « + ».
 - « 7 h 35 » ou « 12 m » ne se coupent plus en fin de ligne.
 - Pendant un service, Planning et Paie comptent aussi les heures qui restent jusqu'à ta fin prévue, comme Stats et Mon contrat.
+- Plannings proposés : « Comme d'habitude » arrive en premier, tes jours à tes heures. Les autres partent aussi de ton horaire le plus fréquent.
+- Simulateur : il s'ouvre sur ton prochain jour libre et ne propose plus des heures déjà prises.
 
 ### 24 décembre
 - Session passée : elle s'ouvre sur ton planning du jour ou tes horaires habituels à ce lieu, les autres se posent d'un toucher. Rien aujourd'hui ? Elle remonte à ton dernier jour habituel resté sans session.

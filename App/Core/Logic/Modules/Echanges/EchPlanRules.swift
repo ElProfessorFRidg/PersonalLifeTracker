@@ -25,6 +25,7 @@ struct EchPlanRequest: Equatable {
     var targetMinutes: Int
     var shiftMinutes: Int
     var startHour: Int
+    var startMinute: Int = 0
     /// 0 = lundi ... 6 = dimanche.
     var avoidedDays: Set<Int> = []
 }
@@ -39,27 +40,32 @@ struct EchProposal: Equatable, Identifiable {
 enum EchPlanRules {
     /// Jusqu'à 3 plannings déterministes. Contraintes jamais violées : pas de chevauchement avec `busy` ou `blocked`,
     /// 11 h entre deux journées de taf, un seul créneau par jour, pas avant `now`.
+    /// `habits` : tes horaires de chaque jour de la semaine. Quand on les connaît, la première proposition est ta semaine à toi.
     static func proposals(_ request: EchPlanRequest, busy: [EchBusy], work: [EchBusy], blocked: [EchBusy],
-                          now: Date, calendar: Calendar) -> [EchProposal] {
+                          habits: [Int: [PlanningHabitHours]] = [:], now: Date, calendar: Calendar) -> [EchProposal] {
         if request.targetMinutes <= 0 || request.shiftMinutes <= 0 { return [] }
+        func fits(_ start: Date, _ end: Date, _ slots: [EchBusy]) -> Bool {
+            if start <= now || (busy + blocked + work).contains(where: { $0.start < end && start < $0.end }) { return false }
+            if work.contains(where: { calendar.isDate($0.start, inSameDayAs: start) }) { return false }
+            return !EchRest.isShort(start: start, end: end, others: work + slots)
+        }
         let strategies: [(String, [Int], Int)] = [
             ("Début de semaine", [0, 1, 2, 3, 4, 5, 6], request.shiftMinutes),
             ("Fin de semaine", [5, 6, 4, 3, 2, 1, 0], request.shiftMinutes),
             ("Réparti", [0, 2, 4, 1, 3, 5, 6], max(120, request.shiftMinutes * 2 / 3))
         ]
         var result: [EchProposal] = []
+        let usual: [EchBusy] = habitual(request, habits: habits, calendar: calendar, fits: fits)
+        if !usual.isEmpty { result.append(EchProposal(name: "Comme d'habitude", slots: usual)) }
         for strategy in strategies {
             var remaining: Int = request.targetMinutes
             var slots: [EchBusy] = []
             for day in strategy.1 where remaining > 0 && !request.avoidedDays.contains(day) {
                 let minutes: Int = min(strategy.2, max(remaining, 120))
                 guard let date = calendar.date(byAdding: .day, value: day, to: request.monday),
-                      let start = calendar.date(bySettingHour: request.startHour, minute: 0, second: 0, of: date) else { continue }
+                      let start = calendar.date(bySettingHour: request.startHour, minute: request.startMinute, second: 0, of: date) else { continue }
                 let end: Date = start.addingTimeInterval(Double(minutes) * 60)
-                if start <= now { continue }
-                if (busy + blocked + work).contains(where: { $0.start < end && start < $0.end }) { continue }
-                if work.contains(where: { calendar.isDate($0.start, inSameDayAs: start) }) { continue }
-                if EchRest.isShort(start: start, end: end, others: work + slots) { continue }
+                if !fits(start, end, slots) { continue }
                 slots.append(EchBusy(start: start, end: end))
                 remaining -= minutes
             }
@@ -69,6 +75,23 @@ enum EchPlanRules {
             }
         }
         return result
+    }
+
+    /// Tes jours, à tes heures, entiers : un créneau habituel ne se coupe pas, quitte à finir une heure au-dessus.
+    private static func habitual(_ request: EchPlanRequest, habits: [Int: [PlanningHabitHours]], calendar: Calendar,
+                                 fits: (Date, Date, [EchBusy]) -> Bool) -> [EchBusy] {
+        var remaining: Int = request.targetMinutes
+        var slots: [EchBusy] = []
+        for day in 0..<7 where remaining > 0 && !request.avoidedDays.contains(day) {
+            guard let date = calendar.date(byAdding: .day, value: day, to: request.monday) else { continue }
+            for hours in habits[day] ?? [] where hours.lengthMinutes <= remaining + 60 {
+                guard let slot = PlanningHabits.interval(hours, on: date, calendar: calendar), fits(slot.start, slot.end, slots) else { continue }
+                slots.append(EchBusy(start: slot.start, end: slot.end))
+                remaining -= hours.lengthMinutes
+                break
+            }
+        }
+        return slots
     }
 }
 

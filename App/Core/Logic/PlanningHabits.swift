@@ -61,6 +61,23 @@ enum PlanningHabits {
         return Array(ranked.prefix(limit))
     }
 
+    /// Ton horaire le plus fréquent, tous jours confondus, le plus récent à égalité.
+    static func usual(shifts: [ShiftFact], now: Date, calendar: Calendar) -> PlanningHabitHours? {
+        let byHours: [String: [Entry]] = Dictionary(grouping: entries(shifts, now: now, calendar: calendar), by: { $0.hours.id })
+        let ranked: [(hours: PlanningHabitHours, count: Int, last: Date)] = byHours.values.compactMap { (list: [Entry]) in
+            guard let latest = list.max(by: { $0.last < $1.last }) else { return nil }
+            return (latest.hours, list.reduce(0) { $0 + $1.weeks.count }, latest.last)
+        }
+        return ranked.max(by: { ($0.count, $0.last) < ($1.count, $1.last) })?.hours
+    }
+
+    /// Tes horaires de ce jour de semaine précis, le plus probable d'abord. Vide si tu ne bosses jamais ce jour-là.
+    static func ownHours(for day: Date, shifts: [ShiftFact], now: Date, calendar: Calendar) -> [PlanningHabitHours] {
+        let weekday: Int = calendar.component(.weekday, from: day)
+        let own: Set<String> = Set(entries(shifts, now: now, calendar: calendar).filter { $0.weekday == weekday }.map { $0.hours.id })
+        return hours(for: day, shifts: shifts, now: now, limit: 12, calendar: calendar).filter { own.contains($0.id) }
+    }
+
     /// Vrai si tu as déjà travaillé ce jour de semaine : l'horaire proposé est alors le tien, pas celui d'un autre jour.
     static func knows(_ day: Date, shifts: [ShiftFact], now: Date, calendar: Calendar) -> Bool {
         let weekday: Int = calendar.component(.weekday, from: day)
