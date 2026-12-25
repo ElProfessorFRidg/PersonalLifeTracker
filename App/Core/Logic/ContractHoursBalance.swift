@@ -333,8 +333,9 @@ enum ContractHoursBalance {
     static func target(contract: HoursContractInput, week: DateInterval, sessions: [HoursSessionInput], leave: HoursLeave = HoursLeave(),
                        now: Date, calendar: Calendar) -> HoursWeekTarget? {
         let isFinished: Bool = week.end <= now
+        // Les semaines d'avant ne changent rien à celle-ci : inutile de refaire tout le contrat.
         let found: ContractHoursReport = report(contract: contract, sessions: sessions, planned: [], leave: leave, today: isFinished ? week.end : max(now, week.start),
-                                                rule: .unknown, calendar: calendar)
+                                                rule: .unknown, trackedSince: week.start, calendar: calendar)
         let monday: Date = weekStart(of: week.start, calendar: calendar)
         guard let balance = found.weeks.first(where: { $0.weekStart == monday }), balance.quotaMinutes > 0 else { return nil }
         if isFinished && !balance.isComparable { return nil }

@@ -1,6 +1,14 @@
 import SwiftUI
 import SwiftData
 
+/// Tout ce dont dépendent les semaines du planning.
+private struct PlanningKey: Equatable {
+    let facts: AppFacts
+    let active: Set<String>
+    let revision: Int
+    let minute: Int
+}
+
 /// Onglet Planning (section 91) : le prochain taf, ce qui attend une réponse, puis les semaines à la suite. Le titre ouvre le mois.
 struct PlanningView: View {
     @Environment(ModuleStore.self) private var modules
@@ -8,11 +16,16 @@ struct PlanningView: View {
     var startsOnMonth: Bool = false
     /// Heure du dernier calcul. Changée au retour sur l'onglet et après une réponse gardée hors de la base.
     @State private var now: Date = Date()
+    /// Un an et demi de semaines : refait seulement quand quelque chose change, pas à chaque passage sur l'onglet.
+    @State private var memo: Memo<PlanningKey, PlanningHorizonData> = Memo()
 
     var body: some View {
         let current: Date = max(now, Date())
+        let active: Set<String> = planningActiveIDs(modules)
         return FactsReader { (facts: AppFacts) in
-            PlanningScreen(data: PlanningHorizonData(facts: facts, active: planningActiveIDs(modules), now: current, calendar: PlanningSupport.calendar),
+            let key: PlanningKey = PlanningKey(facts: facts, active: active, revision: DataRevision.shared.current,
+                                               minute: Int(current.timeIntervalSinceReferenceDate / 60))
+            PlanningScreen(data: memo(key) { PlanningHorizonData(facts: facts, active: active, now: current, calendar: PlanningSupport.calendar) },
                            month: startsOnMonth ? current : nil, refresh: { now = Date() })
         }
         .onAppear { now = Date() }

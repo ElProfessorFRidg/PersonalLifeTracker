@@ -195,7 +195,7 @@ enum AccueilRules {
                                                   employerID: contract.employerID, calendar: calendar)
             let report: ContractHoursReport = ContractHoursBalance.report(contract: ContractHoursInputs.contract(contract), sessions: sessions,
                                                                          planned: parts.planned, leave: parts.leave, today: now, rule: .unknown,
-                                                                         calendar: calendar)
+                                                                         trackedSince: period.start, calendar: calendar)
             if let week = report.current {
                 // Semaine entière de congé : rien n'est attendu.
                 return AccueilWeek(doneMinutes: week.doneMinutes, plannedMinutes: week.plannedRemainingMinutes,

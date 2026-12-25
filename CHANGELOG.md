@@ -11,7 +11,7 @@
 - Notifications : le grand chiffre compte ce que tu as activé, même quand l'iPhone les bloque.
 - Plannings proposés : la date tient sur une ligne, avec les heures dessous et la durée à droite.
 - Une estimation sans convention dit « selon le Code du travail ».
-- Accueil plus rapide quand tu as des mois d'heures : la journée se calcule environ trois fois plus vite, et seulement quand quelque chose a changé. Ouvrir une feuille ou revenir d'un écran ne refait plus rien.
+- Plus rapide quand tu as des mois d'heures : l'Accueil et le Planning se calculent environ quatre fois plus vite, et seulement quand quelque chose a changé. Tes données ne sont plus relues à chaque écran ouvert.
 - En très grand texte : plus de mot coupé en deux (Photo, Fichier, jours de « Mes dispos »), plus de complément tronqué, les pictogrammes larges ne touchent plus le titre, et le bouton pour ajouter un lieu devient un « + ».
 - « 7 h 35 » ou « 12 m » ne se coupent plus en fin de ligne.
 

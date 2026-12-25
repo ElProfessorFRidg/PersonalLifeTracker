@@ -77,3 +77,7 @@ Un envoi `[skip ci]` a changé un fichier de `.github/workflows` pendant que la 
 
 L'écran « Quoi de neuf » n'avait qu'une liste fixe : ouvert une fois, il ne revenait plus jamais. Signalé par Aubin. Il suit maintenant le CHANGELOG par date, et `check_progress.py` refuse un CHANGELOG daté sans l'écran qui va avec.
 Le même jour, les captures en grand texte passées à 3 800 points sont sorties unies : au-delà de 8 192 pixels de haut l'image est vide, et le test ne le disait que dans son rapport. `assertRendered` échoue maintenant sur toute image vide. À retenir : ouvrir les captures après avoir changé leur taille, un test vert ne dit pas qu'il y a quelque chose dessus.
+
+## 2026-12-25 : un nom supprimé, encore appelé ailleurs
+
+`News.edition` retiré, mais `RootView` l'appelait : dix minutes de Mac perdues. L'analyse de syntaxe sous Linux ne voit pas les noms manquants. À retenir : `grep` de chaque nom retiré ou renommé, dans tout le dépôt, avant d'envoyer.

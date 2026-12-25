@@ -21,6 +21,15 @@ enum StatsSection: String, CaseIterable, Identifiable {
     var period: StatsPeriod { return self == .week ? .week : .month }
 }
 
+/// Tout ce dont dépend la paie du mois affiché.
+private struct StatsPayKey: Equatable {
+    let facts: AppFacts
+    let month: Date
+    let netRatio: Double
+    let revision: Int
+    let minute: Int
+}
+
 /// Onglet Statistiques : la semaine en cadran, le mois en net cumulé, et la paie. Les calculs sont dans StatsAggregator,
 /// StatsWeekPlan et PayCalculator.
 struct StatsView: View {
@@ -43,6 +52,8 @@ struct StatsView: View {
     @State private var charted: ActivityType = .work
     @State private var revealed: Bool = false
     @State private var showAdd: Bool = false
+    /// La paie du mois affiché, refaite seulement quand quelque chose change.
+    @State private var payMemo: Memo<StatsPayKey, PaieMois?> = Memo()
 
     private var calendar: Calendar { return Calendar.current }
 
@@ -52,7 +63,8 @@ struct StatsView: View {
         } else {
             // Une session en cours fait avancer les heures : la page suit, minute par minute.
             TimelineView(.periodic(from: Date(), by: 60)) { timeline in
-                hoursPage(now: max(timeline.date, Date()))
+                let now: Date = max(timeline.date, Date())
+                FactsReader { (facts: AppFacts) in hoursPage(now: now, facts: facts) }
             }
             .sheet(isPresented: $showAdd) {
                 SessionAjoutView()
@@ -74,14 +86,11 @@ struct StatsView: View {
         return sessions.last(where: { $0.endDate == nil })?.activity.tone ?? .neutral
     }
 
-    private var inputs: [DaySessionInput] {
-        let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
-        var list: [DaySessionInput] = []
-        for s in sessions where s.isConfirmed {
-            list.append(DaySessionInput(id: s.uid, start: s.startDate, end: s.endDate, activity: s.activity,
-                                        chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, unpaid: unpaid[s.uid] ?? []))
+    private func inputs(_ facts: AppFacts) -> [DaySessionInput] {
+        return facts.sessions.filter { $0.isConfirmed }.map { (s: SessionFact) -> DaySessionInput in
+            DaySessionInput(id: s.id, start: s.start, end: s.end, activity: s.activity, chosenStart: s.chosenStart, chosenEnd: s.chosenEnd,
+                            unpaid: s.unpaid)
         }
-        return list
     }
 
     private var reference: Date {
@@ -158,8 +167,8 @@ struct StatsView: View {
 
     // MARK: Page des heures
 
-    private func hoursPage(now: Date) -> some View {
-        let confirmed: [DaySessionInput] = inputs
+    private func hoursPage(now: Date, facts: AppFacts) -> some View {
+        let confirmed: [DaySessionInput] = inputs(facts)
         let r: StatsResult = aggregate(reference, confirmed, now: now)
         // Semaine en cours : on la compare au même moment de la semaine d'avant, pas à la semaine entière.
         let sameMoment: Date = StatsAggregator.shifted(reference: now, period: period, by: -1, calendar: calendar)
@@ -167,7 +176,9 @@ struct StatsView: View {
         let before: StatsResult = aggregate(StatsAggregator.shifted(reference: reference, period: period, by: -1, calendar: calendar), earlier, now: now)
         let work: StatsWeekPlan = plan(r, activity: .work, now: now)
         let study: StatsWeekPlan = plan(r, activity: .education, now: now)
-        let mois: PaieMois? = pay(PaieView.firstOfMonth(r.start < now && now < r.end ? now : r.start), now: now)
+        let monthStart: Date = PaieView.firstOfMonth(r.start < now && now < r.end ? now : r.start)
+        let mois: PaieMois? = payMemo(StatsPayKey(facts: facts, month: monthStart, netRatio: netRatio, revision: DataRevision.shared.current,
+                                                  minute: Int(now.timeIntervalSinceReferenceDate / 60))) { pay(monthStart, now: now) }
         return PLTHeroScreen(title: "Statistiques", isRoot: true, tone: tone, hero: {
             header
             periodNav

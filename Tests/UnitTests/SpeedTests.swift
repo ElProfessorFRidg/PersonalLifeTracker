@@ -41,6 +41,25 @@ final class SpeedTests: XCTestCase {
         XCTAssertTrue(UpcomingRules.days(big).allSatisfy { $0.workMinutes == 180 })
     }
 
+    /// La semaine calculée seule dit la même chose que dans le contrat entier.
+    func testOneWeekMatchesTheWholeContract() {
+        let start: Date = paris.date(from: DateComponents(year: 2026, month: 2, day: 11))!
+        let end: Date = paris.date(from: DateComponents(year: 2026, month: 11, day: 19))!
+        let now: Date = paris.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 10))!
+        let contract: HoursContractInput = HoursContractInput(weeklyMinutes: 780, start: start, end: end)
+        for offset in 0..<330 where offset % 3 != 0 {
+            let monday: Date = ContractHoursBalance.weekStart(of: paris.date(byAdding: .day, value: offset - 14, to: start)!, calendar: paris)
+            let week: DateInterval = DateInterval(start: monday, end: ContractHoursBalance.addDays(7, to: monday, calendar: paris))
+            let work: Date = monday.addingTimeInterval(Double(offset % 6) * 86_400 + 36_000)
+            let sessions: [HoursSessionInput] = [HoursSessionInput(start: work, end: work.addingTimeInterval(18_000), minutes: 300)]
+            let whole: WeekBalance? = ContractHoursBalance.report(contract: contract, sessions: sessions, planned: [], today: week.end, rule: .unknown,
+                                                                  calendar: paris).weeks.first(where: { $0.weekStart == monday })
+            let expected: HoursWeekTarget? = whole.flatMap { $0.quotaMinutes > 0 && $0.isComparable
+                ? HoursWeekTarget(minutes: $0.quotaMinutes, isLackExcused: $0.isLackExcused) : nil }
+            XCTAssertEqual(ContractHoursBalance.target(contract: contract, week: week, sessions: sessions, now: now, calendar: paris), expected)
+        }
+    }
+
     func testNumbersKeepTheirUnit() {
         XCTAssertEqual(DonneesText.kept("Jeudi 24 décembre, 7 h 35"), "Jeudi 24 décembre, 7\u{00A0}h\u{00A0}35")
         XCTAssertEqual(DonneesText.kept("Détection, à 12 m près"), "Détection, à 12\u{00A0}m près")
