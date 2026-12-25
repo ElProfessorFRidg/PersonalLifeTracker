@@ -301,8 +301,7 @@ struct PaiePage<Top: View>: View {
                       actionTitle: "Choisir", action: { openReview() })
         }
         if r.liveSessionCount > 0 {
-            PLTBanner(kind: .info,
-                      title: "Session en cours comptée jusqu'à maintenant")
+            DOMention(text: "Session en cours comprise.")
         }
         if r.unconfirmedSessionCount > 0 {
             PLTBanner(kind: .info,

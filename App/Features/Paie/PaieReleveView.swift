@@ -85,7 +85,7 @@ struct PaieReleveView: View {
                       actionTitle: "Choisir", action: { openReview() })
         }
         if st.liveSessionCount > 0 {
-            PLTBanner(kind: .info, title: "Session en cours comptée jusqu'à maintenant")
+            DOMention(text: "Session en cours comprise.")
         }
         if st.unconfirmedSessionCount > 0 {
             PLTBanner(kind: .info,
