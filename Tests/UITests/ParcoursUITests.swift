@@ -587,11 +587,13 @@ final class ParcoursUITests: XCTestCase {
         }
         let ways: [(String, () -> Void)] = [
             ("bord", { drag(CGVector(dx: 0.004, dy: 0.5), CGVector(dx: 0.85, dy: 0.5), .default) }),
+            ("bord-encore", { drag(CGVector(dx: 0.004, dy: 0.62), CGVector(dx: 0.7, dy: 0.62), .slow) }),
             ("ligne", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .default) }),
             ("ligne-vite", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .fast) }),
             ("ligne-lent", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .slow) }),
             ("ligne-encore", { drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46), .default) }),
             ("ligne-court", { drag(CGVector(dx: 0.3, dy: 0.55), CGVector(dx: 0.75, dy: 0.55), .default) }),
+            ("ligne-toujours", { drag(CGVector(dx: 0.35, dy: 0.62), CGVector(dx: 0.9, dy: 0.6), .default) }),
             ("titre", { drag(CGVector(dx: 0.2, dy: 0.17), CGVector(dx: 0.95, dy: 0.18), .default) }),
             ("bas", { drag(CGVector(dx: 0.3, dy: 0.8), CGVector(dx: 0.95, dy: 0.8), .fast) }),
             ("balayage", { app.swipeRight(velocity: .fast) })

@@ -113,7 +113,8 @@ final class BackPan: UIPanGestureRecognizer {
 
     /// Un bouton déjà enfoncé ne garde pas le doigt qui part franchement de côté. Un défilement ou un appui long, si.
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool {
-        let holds: Bool = other is UIPanGestureRecognizer || other is UILongPressGestureRecognizer
+        // Le recul d'iOS depuis le bord s'arrête souvent en route : le nôtre fait la même chose et va au bout.
+        let holds: Bool = !(other is UIScreenEdgePanGestureRecognizer) && (other is UIPanGestureRecognizer || other is UILongPressGestureRecognizer)
         SwipeTrace.add("bloqué par \(type(of: other)) ? \(holds)")
         return holds
     }
@@ -179,6 +180,12 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         pan.delegate = self
         nav.view.addGestureRecognizer(pan)
         backPan = pan
+        silenceContentPop(nav)
+    }
+
+    /// iOS 26 suit le même doigt avec son propre recul : s'il finit avant le nôtre, il annule l'animation des deux.
+    private func silenceContentPop(_ nav: UINavigationController) {
+        if #available(iOS 26.0, *), !popsAtEnd, let twin = nav.interactiveContentPopGestureRecognizer, twin.isEnabled { twin.isEnabled = false }
     }
 
     /// Au lever du doigt : recule si iOS ne l'a pas déjà fait.
@@ -224,7 +231,10 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
         }
         let isBack: Bool = canGoBack(velocity.x, area: area, at: start, in: host)
         // L'animation d'iOS change l'écran du dessus dès le début : on retient celui d'où part le doigt avant.
-        if isBack { leaving = nav?.topViewController }
+        if isBack, let nav = nav {
+            leaving = nav.topViewController
+            silenceContentPop(nav)
+        }
         SwipeTrace.add("recul permis \(isBack) v \(Int(velocity.x)) départ \(Int(start.x)),\(Int(start.y)) maintenant \(Int(now.x))")
         return isBack
     }
@@ -258,7 +268,7 @@ final class SwipeDirector: NSObject, UIGestureRecognizerDelegate {
     /// Le défilement et le recul d'iOS attendent que ces gestes renoncent, ce qu'ils font dès le premier mouvement vertical.
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
         if popsAtEnd && recognizer === backPan { return false }
-        if other === areaPan || other === nav?.interactivePopGestureRecognizer { return false }
+        if other === areaPan { return false }
         return other is UIPanGestureRecognizer
     }
 

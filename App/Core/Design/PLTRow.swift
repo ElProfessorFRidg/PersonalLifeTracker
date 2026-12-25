@@ -133,7 +133,8 @@ struct PLTRow: View {
                 // En très grand texte, côte à côte, les deux se couperaient au milieu des mots.
                 if stacked { valueText }
             }
-            Spacer(minLength: Theme.Spacing.s)
+            // L'écart de la rangée suffit : la place va au titre, pour qu'une date tienne sur une ligne.
+            Spacer(minLength: 0)
             if !stacked { valueText }
             if showsChevron {
                 Image(systemName: "chevron.right")
