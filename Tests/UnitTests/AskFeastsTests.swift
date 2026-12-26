@@ -49,4 +49,12 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(ask("Qu'est-ce que j'avais hier ?", facts).text, ask("J'ai fait quoi hier ?", facts).text)
         XCTAssertTrue(ask("plus que combien", facts).understood)
     }
+
+    /// Chaque férié de l'année a son dessin, et tous les dessins servent.
+    func testEveryHolidayHasItsObject() {
+        let names: [String] = [2026, 2027, 2030].flatMap { BilansStats.holidays(year: $0, calendar: cal).map { $0.name } }
+        XCTAssertTrue(names.allSatisfy { FeastKind.named($0) != nil })
+        XCTAssertEqual(Set(names.compactMap { FeastKind.named($0) }), Set(FeastKind.allCases))
+        XCTAssertNil(FeastKind.named("Jour férié"))
+    }
 }

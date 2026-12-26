@@ -945,6 +945,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// Un dessin par jour férié.
+    func test110ObjetsDesFeries() {
+        let shots: [ShotResult] = shoot("110-objets-feries", height: 860, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Theme.Spacing.m) {
+                    ForEach(FeastKind.allCases) { (kind: FeastKind) in FeastObject(kind: kind) }
+                }.padding(Theme.Spacing.m)
+            })
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// L'afficheur et la liste, puis la partie avec son ticket.
     func test108PetitsObjets() {
         let shots: [ShotResult] = shoot("108-objets", height: 1650, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in

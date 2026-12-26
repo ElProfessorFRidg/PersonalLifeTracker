@@ -5,6 +5,7 @@ struct BLHolidayView: View {
         let id: Date
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showsPast: Bool = false
     @State private var pont: Pont? = nil
     /// Gardé tel quel après ta réponse : le rideau reste baissé sous tes yeux.
@@ -32,8 +33,13 @@ struct BLHolidayView: View {
         let nextYear: [BLHoliday] = BilansStats.holidays(year: year + 1, calendar: calendar)
         let next: BLHoliday? = coming.first ?? nextYear.first
         FonctionPage(title: "Fériés de l'année", hero: {
-            ReponseHero(label: next?.name ?? "Prochain férié", value: next.map { countdown($0.date, today: today) } ?? "Aucun",
-                        note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
+            HStack(spacing: Theme.Spacing.s) {
+                ReponseHero(label: next?.name ?? "Prochain férié", value: next.map { countdown($0.date, today: today) } ?? "Aucun",
+                            note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // En très grand texte, le nombre prend toute la largeur.
+                if !typeSize.isAccessibilitySize, let kind = next.flatMap({ FeastKind.named($0.name) }) { FeastObject(kind: kind, side: 124) }
+            }
         }, content: {
             NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", onGranted: { schedule(facts) })
             ForEach(closed ?? []) { (holiday: ClosedHoliday) in ClosedHolidayCard(holiday: holiday) }
