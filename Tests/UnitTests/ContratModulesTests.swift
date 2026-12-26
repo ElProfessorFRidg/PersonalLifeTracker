@@ -195,7 +195,7 @@ final class ContratModulesTests: XCTestCase {
         let now: Date = makeDate(cal, 2026, 11, 11, 15, 0)
         XCTAssertNil(ContratDocs.span(facts: facts, now: now, calendar: cal))
         facts.contracts = [ContractFact(start: makeDate(cal, 2026, 11, 1, 0, 0), end: makeDate(cal, 2026, 11, 21, 0, 0), employerName: "Épicerie")]
-        XCTAssertEqual(ContratDocs.span(facts: facts, now: now, calendar: cal), CTStanding(days: 10, caption: "avant la fin, Épicerie", share: 0.5))
+        XCTAssertEqual(ContratDocs.span(facts: facts, now: now, calendar: cal), CTStanding(days: 10, caption: "avant la fin", share: 0.5))
         facts.contracts[0].end = nil
         XCTAssertEqual(ContratDocs.span(facts: facts, now: now, calendar: cal), CTStanding(days: 10, caption: "chez Épicerie", share: nil))
         // Les mêmes lignes gardent leur numéro, et aucune ne partage celui d'une autre.

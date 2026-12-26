@@ -17,6 +17,7 @@
 - « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive. Déjà payé au SMIC ? Un toucher corrige le taux de l'app aux bonnes dates.
 - « Ton année 2026 » a une page de plus : ta ville, bâtie de janvier à décembre.
 - « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image.
+- Heures du contrat : plus de créneau impossible proposé (« 15 h, soit un créneau »), et les semaines mini et maxi en heures et minutes. Rodage terminé : la suite est proposée.
 
 ### 25 décembre
 - « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer. Malade ? Un toucher note aussi la journée dans ton planning.

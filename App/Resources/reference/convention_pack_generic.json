@@ -30,7 +30,7 @@
     "publicHoliday": {
       "scope": "mayFirstOnly",
       "percent": 100,
-      "source": "Code du travail, article L3133-6 : le 1er mai travaillé donne droit à une indemnité égale au salaire, soit +100 %, dans les établissements qui ne peuvent pas interrompre le travail. Relu sur Légifrance le 2026-12-22.",
+      "source": "Code du travail, article L3133-6 : le 1er mai travaillé donne droit à une indemnité égale au salaire, soit +100 %, dans les établissements qui ne peuvent pas interrompre le travail. Relu sur Légifrance le 22/12/2026.",
       "sourceDate": "2026-12-22"
     },
     "overtime": {
@@ -44,7 +44,7 @@
           "percent": 50
         }
       ],
-      "source": "Code du travail, articles L3121-27 (durée légale de 35 h par semaine) et L3121-36 (majoration de 25 % pour les 8 premières heures au-delà, puis 50 %). Un accord peut fixer un taux plus bas, au moins 10 %. Relu sur Légifrance le 2026-12-22.",
+      "source": "Code du travail, articles L3121-27 (durée légale de 35 h par semaine) et L3121-36 (majoration de 25 % pour les 8 premières heures au-delà, puis 50 %). Un accord peut fixer un taux plus bas, au moins 10 %. Relu sur Légifrance le 22/12/2026.",
       "sourceDate": "2026-12-22"
     },
     "cumulation": "highest",

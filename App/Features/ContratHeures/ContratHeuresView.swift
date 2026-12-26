@@ -458,7 +458,7 @@ private struct ContractHoursBody: View {
             if let d = distribution {
                 PLTTwinFigures(left: (label: "Moyenne", value: ContractHoursText.hours(d.averageMinutes)),
                                right: (label: "Min et max",
-                                       value: "\(ContractHoursText.shortHours(d.minMinutes)) à \(ContractHoursText.hours(d.maxMinutes))"))
+                                       value: "\(ContractHoursText.hours(d.minMinutes)) à \(ContractHoursText.hours(d.maxMinutes))"))
                 Text(overText(d))
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)

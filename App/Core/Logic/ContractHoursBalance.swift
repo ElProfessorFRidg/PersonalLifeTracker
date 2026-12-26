@@ -591,12 +591,12 @@ enum ContractHoursBalance {
     }
 
     /// Créneaux de ta durée habituelle pour faire ce qui manque. Nil s'ils ne tiennent pas dans les jours restants, ou s'ils sont
-    /// trop loin de ton habitude pour être crédibles.
+    /// trop loin de ton habitude pour être crédibles, ou au-delà de 10 h par jour.
     static func usualShifts(missing: Int, days: Int, usualDayMinutes: Int?) -> (count: Int, minutes: Int)? {
         guard let usual = usualDayMinutes, usual > 0, missing > 0 else { return nil }
         let count: Int = max(1, Int((Double(missing) / Double(usual)).rounded()))
         let each: Int = (missing + count - 1) / count
-        if count > days || each * 2 < usual || each * 2 > usual * 3 { return nil }
+        if count > days || each * 2 < usual || each * 2 > usual * 3 || each > max(600, usual) { return nil }
         return (count, each)
     }
 }

@@ -248,6 +248,9 @@ final class ContractHoursBalanceTests: XCTestCase {
     func testUsualDayComesFromTheDaysActuallyWorked() {
         let c: HoursContractInput = contract(start: u(2026, 11, 2))
         let sessions: [HoursSessionInput] = [session(u(2026, 11, 6, 9), hours: 4), session(u(2026, 11, 7, 9), hours: 8), session(u(2026, 11, 13, 9), hours: 5)]
+        // 15 h manquantes pour un seul jour : personne ne pose ça, même avec des journées de 11 h.
+        XCTAssertNil(ContractHoursBalance.usualShifts(missing: 911, days: 2, usualDayMinutes: 684))
+        XCTAssertEqual(ContractHoursBalance.usualShifts(missing: 684, days: 2, usualDayMinutes: 684)?.count, 1)
         XCTAssertEqual(run(c, sessions: sessions, today: u(2026, 11, 18, 12)).usualDayMinutes, 300)
         XCTAssertNil(run(c, sessions: Array(sessions.prefix(2)), today: u(2026, 11, 18, 12)).usualDayMinutes)
     }

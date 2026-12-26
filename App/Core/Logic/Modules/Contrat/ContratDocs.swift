@@ -93,7 +93,7 @@ enum ContratDocs {
         }
         let left: Int = days(today, end)
         let whole: Int = max(1, days(contract.start, end))
-        return CTStanding(days: left, caption: "avant la fin, \(name)", share: min(1, max(0, 1 - Double(left) / Double(whole))))
+        return CTStanding(days: left, caption: "avant la fin", share: min(1, max(0, 1 - Double(left) / Double(whole))))
     }
 
     static func journalText(_ entries: [CTJournalEntry], calendar: Calendar) -> String {

@@ -266,7 +266,7 @@ private struct ArgentReconciliationBody: View {
         if !row.hasData { return ["Pas de données", paid].compactMap { $0 }.joined(separator: ", ") }
         let contract: String? = row.contractMinutes.map { "contrat " + Formatting.duration(minutes: $0) }
         let done: String = "fait " + Formatting.duration(minutes: row.doneMinutes)
-        return DonneesText.capitalized([contract, done, paid ?? "payé à saisir"].compactMap { $0 }.joined(separator: ", "))
+        return DonneesText.capitalized([contract, done, paid].compactMap { $0 }.joined(separator: ", "))
     }
 
     var body: some View {

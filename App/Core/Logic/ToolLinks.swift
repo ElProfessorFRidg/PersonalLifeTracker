@@ -110,6 +110,7 @@ enum ToolLinks {
         "exam_budget": ["exam_mode", "study_slots", "class_work_tradeoff"],
         "class_work_tradeoff": ["school_timetable", "shift_swaps", "availability_planner"],
         // Données
+        "break_in": ["data_trust", "day_replay", "voice_corrections"],
         "data_trust": ["day_replay", "voice_corrections", "backup_signals"],
         "folder_backup": ["icloud", "undo_safety", "privacy_shield"],
         "icloud": ["folder_backup", "undo_safety", "privacy_shield"],
