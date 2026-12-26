@@ -17,6 +17,8 @@ struct AskAnswer: Equatable {
     var source: ContratSource? = nil
     /// La fête dont on parle, dessinée à côté de la réponse.
     var feast: FeastKind? = nil
+    /// Ce qui arrive, dessiné au-dessus de la réponse.
+    var scene: LifeScene? = nil
 }
 
 struct AskPeriod: Equatable {

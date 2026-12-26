@@ -139,6 +139,8 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertFalse(ask("Je suis mort").text.hasPrefix("Courage à toi"))
         XCTAssertFalse(ask("Mon téléphone est mort").text.hasPrefix("Courage à toi"))
         XCTAssertTrue(ask("Je me marie").text.contains("4 jours"))
+        XCTAssertEqual(ask("Mon train est supprimé").scene, .train)
+        XCTAssertEqual(ask("Mon père est décédé").scene, .candle)
         XCTAssertEqual(ask("Mon train est supprimé").message, .late)
         XCTAssertEqual(ask("Grève demain").source?.title, "service-public F21019")
         XCTAssertEqual(ask("J'ai le droit de faire grève ?").source?.title, "service-public F117")
@@ -160,6 +162,7 @@ final class AskFeastsTests: XCTestCase {
     /// Le repos entre deux journées, et les jours d'affilée.
     func testRestIsMeasured() {
         XCTAssertTrue(ask("J'ai fini à minuit et je recommence à 7h").text.hasPrefix("7 h de repos : c'est trop court"))
+        XCTAssertEqual(ask("J'ai fini à minuit et je recommence à 7h").bars.map { $0.value }, [420, 660])
         XCTAssertTrue(ask("Je finis à 22h30 et je reprends à 10h").text.contains("c'est bon"))
         XCTAssertNil(AskReading.correction("J'ai fini à minuit et je recommence à 7h", facts: AppFacts(), now: now, calendar: cal))
         XCTAssertTrue(ask("J'ai bossé 6 jours d'affilée c'est légal").text.hasPrefix("Oui"))

@@ -11,8 +11,8 @@ struct AskWorkday {
 
     private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
     private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
-    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil, page: AppPage? = nil, source: ContratSource? = nil) -> AskAnswer {
-        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, page: page, source: source)
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil, page: AppPage? = nil, source: ContratSource? = nil, bars: [AskBar] = []) -> AskAnswer {
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, page: page, bars: bars, source: source)
     }
     private func official(_ page: String) -> ContratSource { return ContratSource(title: "service-public \(page)", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/\(page)") }
 
@@ -158,8 +158,9 @@ struct AskWorkday {
         let gap: Int = (clocks[1] - clocks[0] + 1440) % 1440
         let length: String = Formatting.duration(minutes: gap)
         let rule: String = "Avant 18 ans : 12 heures. Un accord peut prévoir moins. À vérifier"
-        if gap >= 660 { return reply("\(length) de repos : c'est bon, le minimum est de 11 heures.", rule, "short_night", source: official("F990")) }
-        return reply("\(length) de repos : c'est trop court, le minimum est de 11 heures.", rule, "short_night", source: official("F990"))
+        let bars: [AskBar] = [AskBar(label: "Ton repos", spoken: "Ton repos", value: Double(gap), text: length, isMain: true), AskBar(label: "Minimum", spoken: "Minimum", value: 660, text: "11 h")]
+        if gap >= 660 { return reply("\(length) de repos : c'est bon, le minimum est de 11 heures.", rule, "short_night", source: official("F990"), bars: bars) }
+        return reply("\(length) de repos : c'est trop court, le minimum est de 11 heures.", rule, "short_night", source: official("F990"), bars: bars)
     }
 
     /// « J'ai bossé 6 jours d'affilée, c'est légal ? » : la loi compte du lundi au dimanche.

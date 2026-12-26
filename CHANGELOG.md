@@ -45,6 +45,7 @@
 - Demande-moi répond aux coups durs et aux bonnes nouvelles : décès, mariage, naissance, train supprimé, grève, neige, fièvre. La règle, sa source, et le message déjà écrit.
 - « 1000 brut, combien net ? », « 20 h par semaine, combien par mois ? » : le calcul est fait.
 - « J'ai fini à minuit et je recommence à 7 h » : ton repos est mesuré, avec la règle. Quitter un CDD, bosser pendant un arrêt, les jours d'affilée : Demande-moi répond juste.
+- Un dessin animé avec la réponse : train arrêté, neige, thermomètre, alliances, bougie, landau. Ton repos face au minimum, en barres.
 - « J'ai acheté une lampe 25 € » se note en frais, et ton loyer noté sert à calculer ce qu'il te reste.
 - Les jours de fête, l'Accueil s'anime à l'ouverture : cœurs, pétales, œufs, chauves-souris, feu d'artifice.
 - Chaque fête a son dessin animé, du sapin au feu d'artifice : sur l'Accueil le jour même, dans Fériés de l'année et dans Demande-moi. Touche-le, il recommence.

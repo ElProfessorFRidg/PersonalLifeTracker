@@ -1,5 +1,11 @@
 import Foundation
 
+/// Le dessin qui va avec ce qui arrive.
+enum LifeScene: String, CaseIterable, Identifiable {
+    case train, snow, fever, rings, candle, pram
+    var id: String { return rawValue }
+}
+
 /// Ce qui arrive dans la vraie vie : un deuil, un mariage, un train supprimé, la neige, un rhume. Ce que dit la loi, et le message prêt. Pur.
 struct AskLife {
     let words: [String]
@@ -9,9 +15,9 @@ struct AskLife {
     private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
     private func any(_ list: Set<String>) -> Bool { return !list.isDisjoint(with: words) }
 
-    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil, page: AppPage? = nil, source: String? = nil) -> AskAnswer {
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil, page: AppPage? = nil, source: String? = nil, scene: LifeScene? = nil) -> AskAnswer {
         let known: ContratSource? = source.map { ContratSource(title: "service-public \($0)", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/\($0)") }
-        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, page: page, source: known)
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, page: page, source: known, scene: scene)
     }
 
     func answer() -> AskAnswer? {
@@ -43,19 +49,19 @@ struct AskLife {
         } else {
             text = "Courage à toi. C'est 3 jours payés pour un parent, un frère, une sœur ou ton conjoint."
         }
-        return reply(text, "Ta convention peut en donner plus. À vérifier", "leave", source: "F2278")
+        return reply(text, "Ta convention peut en donner plus. À vérifier", "leave", source: "F2278", scene: .candle)
     }
 
     /// « Je me marie », « j'ai droit à combien de jours pour mon pacs ? »
     private func wedding() -> AskAnswer? {
         guard says("je me marie", "je vais me marier", "mon mariage", "on se marie", "je me pacse", "on se pacse", "mon pacs", "me pacser") else { return nil }
-        return reply("Félicitations ! T'as droit à 4 jours, payés, en plus de tes congés.", "Ta convention peut en donner plus. À vérifier", "leave", source: "F34154")
+        return reply("Félicitations ! T'as droit à 4 jours, payés, en plus de tes congés.", "Ta convention peut en donner plus. À vérifier", "leave", source: "F34154", scene: .rings)
     }
 
     /// « Ma femme accouche », « je suis papa ».
     private func birth() -> AskAnswer? {
         guard has("accouch") || says("je suis papa", "je vais etre papa", "je deviens papa", "mon bebe est ne", "ma fille est nee", "mon fils est ne", "conge de naissance", "conge naissance") else { return nil }
-        return reply("Félicitations ! 3 jours de congé de naissance, payés, puis le congé paternité.", "À vérifier", "leave", source: "F2266")
+        return reply("Félicitations ! 3 jours de congé de naissance, payés, puis le congé paternité.", "À vérifier", "leave", source: "F2266", scene: .pram)
     }
 
     /// « Je peux avoir un jour pour déménager ? »
@@ -104,15 +110,15 @@ struct AskLife {
             return reply("Oui, dès qu'au moins deux salariés demandent la même chose. Sans prévenir avant.", "On peut pas te sanctionner, mais le temps de grève n'est pas payé. À vérifier", "age_rules", source: "F117")
         }
         guard isStrike || isRide && has("supprim", "annul", "rate", "loupe", "manque", "bloque", "panne", "retard"), !words.contains("quand"), !has("prix", "abonnement") else { return nil }
-        if isStrike { return reply("Préviens-les dès que tu sais, le message est prêt.", "Tu risques rien si tu préviens, mais le temps manqué n'est pas payé. À vérifier", "work_messages", message: .late, source: "F21019") }
-        return reply("Préviens-les, le message est prêt.", "Garde la preuve : une capture de l'appli suffit souvent.", "work_messages", message: .late)
+        if isStrike { return reply("Préviens-les dès que tu sais, le message est prêt.", "Tu risques rien si tu préviens, mais le temps manqué n'est pas payé. À vérifier", "work_messages", message: .late, source: "F21019", scene: .train) }
+        return reply("Préviens-les, le message est prêt.", "Garde la preuve : une capture de l'appli suffit souvent.", "work_messages", message: .late, scene: .train)
     }
 
     /// « Il neige, je peux pas venir ».
     private func weather() -> AskAnswer? {
         if says("il neige", "il va neiger", "de la neige"), !has("ven", "aller", "bloqu", "route", "taf", "boulot", "travail", "boss") { return reply("J'ai pas la météo.", nil, "") }
         guard has("neige", "verglas", "tempete", "inondation", "inonde", "orage", "intemperie"), has("ven", "aller", "bloqu", "route", "rouler", "taf", "boulot", "travail", "boss", "coince") else { return nil }
-        return reply("Préviens-les. Si c'est vraiment impossible de venir, c'est pas une faute.", "Le temps manqué n'est pas forcément payé. À vérifier", "work_messages", message: .late, source: "F17047")
+        return reply("Préviens-les. Si c'est vraiment impossible de venir, c'est pas une faute.", "Le temps manqué n'est pas forcément payé. À vérifier", "work_messages", message: .late, source: "F17047", scene: .snow)
     }
 
     // MARK: Pas en forme
@@ -121,7 +127,7 @@ struct AskLife {
     private func unwell() -> AskAnswer? {
         let isIll: Bool = has("fievre", "enrhum", "grippe", "gastro", "covid", "angine", "vomi", "nausee") || says("mal a la gorge", "mal au ventre", "mal a la tete", "une migraine", "mal aux dents")
         guard isIll, !has("vaccin"), !words.contains("combien") else { return nil }
-        return reply("Soigne-toi. Si tu peux pas venir, préviens-les maintenant.", "Un arrêt s'envoie sous 48 h.", "work_messages", message: .sick)
+        return reply("Soigne-toi. Si tu peux pas venir, préviens-les maintenant.", "Un arrêt s'envoie sous 48 h.", "work_messages", message: .sick, scene: .fever)
     }
 
     /// « J'ai un contrôle vendredi, je peux pas bosser ».

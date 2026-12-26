@@ -958,6 +958,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(shots)
     }
 
+    /// Les dessins de Demande-moi pour ce qui arrive.
+    func test113CeQuiArrive() {
+        let shots: [ShotResult] = shoot("113-ce-qui-arrive", height: 620, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Theme.Spacing.m) {
+                    ForEach(LifeScene.allCases) { (scene: LifeScene) in LifeObject(scene: scene) }
+                }.padding(Theme.Spacing.m)
+            })
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// Le haut de l'Accueil trois jours de fête : le dessin à droite de la phrase.
     func test112AccueilDesFetes() {
         let calendar: Calendar = TestCalendar.utc

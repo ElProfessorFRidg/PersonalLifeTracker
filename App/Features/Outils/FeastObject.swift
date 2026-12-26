@@ -324,7 +324,7 @@ private struct FeastDrawing: View, Animatable {
 }
 
 /// Un crayon posé dans un repère : il avance, tourne, et dessine des tracés écrits « M x y L x y Q … C … Z ».
-private struct FeastPen {
+struct FeastPen {
     let context: GraphicsContext
 
     func at(_ x: Double, _ y: Double, turn: Double = 0, scale: Double = 1, stretch: Double = 1, draw: (FeastPen) -> Void) {
@@ -362,6 +362,13 @@ private struct FeastPen {
 
     func bar(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ radius: CGFloat, _ color: UInt32) {
         context.fill(Path(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: radius), with: .color(Color(hex: color)))
+    }
+
+    /// Un anneau, ou un morceau d'anneau : 0 à droite, 90 en bas.
+    func ring(_ x: Double, _ y: Double, _ radius: Double, _ width: CGFloat, _ color: UInt32, from: Double = 0, to: Double = 360) {
+        var arc: Path = Path()
+        arc.addArc(center: CGPoint(x: x, y: y), radius: CGFloat(radius), startAngle: .degrees(from), endAngle: .degrees(to), clockwise: false)
+        context.stroke(arc, with: .color(Color(hex: color)), lineWidth: width)
     }
 
     /// Lit un tracé en coordonnées absolues. `S` reprend la tangente de la courbe d'avant.
