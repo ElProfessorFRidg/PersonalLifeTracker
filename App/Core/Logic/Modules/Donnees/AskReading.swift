@@ -21,7 +21,7 @@ enum AskReading: Equatable {
     }
 
     private static let questions: Set<String> = ["combien", "quand", "quoi", "quel", "quelle", "quels", "quelles", "pourquoi", "comment"]
-    private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session"]
+    private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session", "fait", "debauch", "embauch"]
     private static let edits: Set<String> = ["ajoute", "rajoute", "ajouter", "enleve", "enlever", "retire", "retirer", "supprime", "supprimer", "annule", "annuler", "decale", "decaler"]
     private static let targets: Set<String> = ["minute", "minutes", "min", "mn", "session", "pause", "note", "hier", "matin", "heure", "demi"]
 
@@ -32,6 +32,8 @@ enum AskReading: Equatable {
         guard let first = words.first, words.count >= 2, !words.contains(where: { questions.contains($0) }) else { return false }
         if first == "note" { return text.contains(":") }
         if edits.contains(first) { return words.contains { targets.contains($0) } }
+        // « Fini 21h », « pause de 20 min ce soir ».
+        if ["fini", "termine", "debauche", "pause"].contains(first), text.contains(where: { $0.isNumber }) { return true }
         let folded: String = " " + words.joined(separator: " ")
         if folded.contains(" c etait ") { return true }
         let isPast: Bool = words.contains("hier") || [" j ai ", " j etais ", " je suis reste", " je suis arrive", " je suis parti", " je suis la depuis "].contains { folded.contains($0) }

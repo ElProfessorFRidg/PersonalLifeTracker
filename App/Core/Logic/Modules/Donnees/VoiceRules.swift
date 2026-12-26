@@ -53,6 +53,8 @@ enum VoiceRules {
         if pause != nil {
             for form in [pausePattern, pauseFirstPattern] { text = text.replacingOccurrences(of: form, with: " ", options: .regularExpression) }
         }
+        // « En retard de 10 min » se lit comme « 10 min de retard ».
+        text = text.replacingOccurrences(of: "\\ben (retard|avance) (?:de |d')?((?:\\d{1,3}|une?) ?[a-z' -]*?(?:min(?:utes?)?|mn|h(?:eures?)?(?: ?[0-5]\\d)?))\\b", with: "$2 de $1", options: .regularExpression)
         let words: [String] = DonneesText.words(text)
 
         if let note = noteText(raw) { return addNote(note, words: words, facts: facts, now: now, calendar: calendar) }
@@ -182,6 +184,8 @@ enum VoiceRules {
         guard let s = target(words, facts: facts, now: now, calendar: calendar) else { return .failure("Je trouve aucune session à corriger ce jour-là.") }
         // « Plus tard » que l'heure prévue si elle est connue, sinon que l'heure notée.
         let planned: ShiftFact? = ShiftChain.slot(for: s, in: facts.shifts, now: now)
+        // Sans créneau prévu, l'heure notée compte sans doute déjà le retard.
+        if planned == nil, words.contains("retard") { return .failure("En retard sur quoi ? Dis-moi l'heure où t'es arrivé.") }
         guard let from = isEnd ? (planned?.end ?? s.end) : (planned?.start ?? s.start) else { return .failure("Ta session n'est pas finie. Dis-moi l'heure.") }
         let date: Date = from.addingTimeInterval(TimeInterval(minutes * 60))
         let start: Date = isEnd ? s.start : date
@@ -270,11 +274,16 @@ enum VoiceRules {
     private static func create(from a: Clock, to b: Clock, words: [String], facts: AppFacts, now: Date, calendar: Calendar,
                                pause: Int?) -> VoiceResult {
         let day: Date = namedDay(words, now: now, calendar: calendar) ?? calendar.startOfDay(for: now)
-        let start: Date = at(a.hour * 60 + a.minute, on: day, calendar: calendar)
-        var end: Date = at(b.hour * 60 + b.minute, on: day, calendar: calendar)
+        // « De 5h à 9h ce soir » : 17 h à 21 h.
+        let isLate: Bool = (words.contains("soir") || words.contains("aprem")) && !words.contains("matin") && a.hour < 12 && a.hour > 0 && !a.isPadded && b.hour < 12 && !b.isPadded
+        let first: Int = a.hour * 60 + a.minute + (isLate ? 720 : 0)
+        let typed: Int = b.hour * 60 + b.minute
+        let last: Int = isLate && typed + 720 > first ? typed + 720 : typed
+        let start: Date = at(first, on: day, calendar: calendar)
+        var end: Date = at(last, on: day, calendar: calendar)
         if end <= start {
             let next: Date = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day)) ?? day
-            end = at(b.hour * 60 + b.minute, on: next, calendar: calendar)
+            end = at(last, on: next, calendar: calendar)
         }
         if end > now { return .failure("Cette session finirait dans le futur. Précise le jour, par exemple « hier ».") }
         if !isCredible(start: start, end: end, now: now) { return .failure("Plus de 16 h d'affilée, ça me paraît faux. Vérifie les heures.") }

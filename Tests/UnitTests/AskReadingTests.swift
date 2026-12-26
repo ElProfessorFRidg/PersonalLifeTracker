@@ -21,6 +21,21 @@ final class AskReadingTests: XCTestCase {
         }
     }
 
+    func testCorrectionsInEverydayWords() {
+        func summary(_ text: String) -> String? {
+            guard case .correction(.change(let change)) = read(text) else { return nil }
+            return change.summary
+        }
+        XCTAssertEqual(summary("fini 18h"), "Je mets la fin de ta session de taf du mardi 17 novembre à 18:00 ?")
+        XCTAssertEqual(summary("j'ai débauché à 18h"), "Je mets la fin de ta session de taf du mardi 17 novembre à 18:00 ?")
+        XCTAssertEqual(summary("j'ai fait 14h-19h aujourd'hui"), "Je mets ta session de taf du mardi 17 novembre de 14:00 à 19:00 ?")
+        XCTAssertEqual(summary("pause de 20 min hier"), "J'ajoute une pause de 20 min à ta session du lundi 16 novembre ?")
+        XCTAssertEqual(summary("j'ai bossé de 2h à 6h cet aprem"), "Je mets ta session de taf du mardi 17 novembre de 14:00 à 18:00 ?")
+        // Sans créneau prévu, un retard n'a pas d'heure de départ.
+        XCTAssertNil(summary("je suis arrivé en retard de 10 min"))
+        for text in ["pause", "fini", "j'ai fait combien hier"] { XCTAssertNil(summary(text), text) }
+    }
+
     func testOrdersAndNotesStayWishes() {
         XCTAssertEqual(read("j'ai fini", running: true), .wish(.stop), "Sans heure, c'est maintenant")
         XCTAssertEqual(read("pourboire 14"), .wish(.tip(cents: 1400)))
