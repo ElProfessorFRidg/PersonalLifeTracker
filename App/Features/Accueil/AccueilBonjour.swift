@@ -100,6 +100,7 @@ extension AccueilData {
                          plannedEnd: live.flatMap { DaySummary.plannedEnd(sessionStart: $0.start, activity: $0.activity, shifts: planned, now: now) },
                          idle: idle, next: slots.first(where: { $0.start > now }), doneMinutes: (work.seconds + study.seconds) / 60, weekGap: week.gap,
                          leave: facts.leaves.first(where: { calendar.startOfDay(for: $0.startDay) <= today && calendar.startOfDay(for: $0.endDay) >= today }),
+                         nextLeave: facts.leaves.filter { $0.kind == LeaveKindChoice.paid.rawValue && calendar.startOfDay(for: $0.startDay) > today }.min { $0.startDay < $1.startDay },
                          contract: facts.contract(on: now, calendar: calendar), isRough: isRough, isFirstDay: isFirstDay,
                          lexique: lexique)
     }

@@ -27,6 +27,7 @@
 - En congé ou en arrêt, plus aucun rappel ne parle du taf prévu ce jour-là : ni le résumé du matin, ni « Pars maintenant », ni la liste avant de partir, ni « Ta semaine ». L'Accueil et « Demande-moi » le savent aussi.
 - Recherche et « Demande-moi » : écris « congé du 10 au 15 février », « malade demain » ou « en vacances la semaine prochaine », la feuille s'ouvre avec les bonnes dates. « Kebab 8€50 », « j'ai plus de shampoing », « lait, œufs, pain » « je commence le taf », « fini 21h » et « pause de 20 min ce soir » marchent aussi.
 - Planning collé : « 1ère semaine… 2ème semaine… », « L 9-13 / M - / Me 14-20 » et « off dimanche » après un horaire sont bien lus. Un lundi écrit après un samedi est le lundi suivant.
+- L'Accueil : une autre phrase le soir que le matin, et le dernier taf avant tes congés se fête (« Le taf est derrière toi, place aux congés. »). En congé, plus de « Envoie tes dispos » ni de clin d'œil sur le taf. Ta grosse journée de tous les samedis se dit deux jours avant, pas toute la semaine.
 - Avec un long trajet, le résumé du matin arrive au moins une demi-heure avant de partir.
 - « Le jour J » et « Deux jobs, lequel ? » marchent sans contrat.
 

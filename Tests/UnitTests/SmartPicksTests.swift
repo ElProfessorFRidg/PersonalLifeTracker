@@ -34,6 +34,15 @@ final class SmartPicksTests: XCTestCase {
 
     private func pick(_ id: String, _ list: [SmartPick]) -> SmartPick? { return list.first(where: { $0.moduleID == id }) }
 
+    /// Dix heures tous les samedis : dit le jeudi, pas dès le lundi. Une fois en passant : dit tôt.
+    func testAUsualBigDayIsNotRepeatedAllWeek() {
+        let saturdays: [SessionFact] = [7, 14].map { worked($0, 9, 19) }
+        let next: [ShiftFact] = [planned(21, 9, 19)]
+        XCTAssertNil(pick("load_forecast", picks(facts(sessions: saturdays, shifts: next), at: at(16, 12))))
+        XCTAssertNotNil(pick("load_forecast", picks(facts(sessions: saturdays, shifts: next), at: at(19, 12))))
+        XCTAssertNotNil(pick("load_forecast", picks(facts(sessions: [worked(10, 9, 12)], shifts: next), at: at(16, 12))))
+    }
+
     func testAFreeSaturdayNightIsSaidOnce() {
         func said(_ shifts: [ShiftFact], _ now: Date) -> SmartPick? {
             return SmartPicks.list(spot: .planning, facts: facts(sessions: [worked(10, 9, 12)], shifts: shifts), nudges: [], context: SmartContext(active: []), now: now, calendar: cal)

@@ -169,9 +169,37 @@ final class AccueilMotsTests: XCTestCase {
         XCTAssertEqual(Set(seen).count, 5)
     }
 
+    func testTheEveningHasItsOwnPhraseOnACalmDay() {
+        for offset in 0..<5 {
+            let day: Date = cal.date(byAdding: .day, value: offset, to: nov16(9, 0))!
+            let evening: Date = day.addingTimeInterval(11 * 3600)
+            XCTAssertNotEqual(AccueilMots.phrase(input(day)), AccueilMots.phrase(input(evening)))
+            XCTAssertNotEqual(AccueilMots.phrase(input(evening)), AccueilMots.phrase(input(day.addingTimeInterval(24 * 3600))))
+        }
+    }
+
+    func testTheEveningSpeaksOfTheEvening() {
+        for moment in [MotsMoment.nothing, .tomorrow(at: "17:00", activity: .work), .leave(daysLeft: 1)] {
+            for text in AccueilMots.variants(moment, now: nov16(21, 0), calendar: cal) { XCTAssertFalse(text.lowercased().contains("journée"), text) }
+        }
+    }
+
+    /// Vendredi 20 novembre au soir, congé dès lundi : plus rien avant, c'est déjà les vacances.
+    func testLeaveStartsWithTheLastShift() {
+        var i: MotsInput = input(makeDate(cal, 2026, 11, 20, 21, 30))
+        i.nextLeave = LeaveFact(startDay: makeDate(cal, 2026, 11, 23, 0, 0), endDay: makeDate(cal, 2026, 11, 29, 0, 0), kind: "paid")
+        i.doneMinutes = 240
+        XCTAssertEqual(AccueilMots.moment(i), .leaveAhead(days: 7, from: "lundi"))
+        i.now = makeDate(cal, 2026, 11, 22, 21, 30)
+        XCTAssertEqual(AccueilMots.moment(i), .leaveAhead(days: 7, from: "demain"))
+        i.now = makeDate(cal, 2026, 11, 20, 21, 30)
+        i.next = taf(makeDate(cal, 2026, 11, 21, 9, 0), makeDate(cal, 2026, 11, 21, 13, 0))
+        XCTAssertNotEqual(AccueilMots.moment(i), .leaveAhead(days: 7, from: "lundi"), "Encore un samedi de taf")
+    }
+
     private var everyMoment: [MotsMoment] {
         var list: [MotsMoment] = [.firstDay, .rough, .paused, .started, .running(since: "18:00"), .overdue, .errand(since: "18:00"),
-                                  .missed(from: "18:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .soon(minutes: 45),
+                                  .missed(from: "18:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .leaveAhead(days: 1, from: "demain"), .leaveAhead(days: 9, from: "lundi"), .soon(minutes: 45),
                                   .earlyTomorrow(at: "07:00"), .holiday, .holidayTomorrow(at: nil), .holidayTomorrow(at: "08:00"),
                                   .nothing, .free(days: 12, until: "le 12 septembre"),
                                   .anniversary(years: 2, employer: nil), .fete("Bon réveillon ce soir !", hasShift: true)]

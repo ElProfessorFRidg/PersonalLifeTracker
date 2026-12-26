@@ -19,6 +19,8 @@ struct MotsInput {
     var weekGap: HoursGap? = nil
     /// Congé en cours aujourd'hui.
     var leave: LeaveFact? = nil
+    /// Les prochains congés payés.
+    var nextLeave: LeaveFact? = nil
     var contract: ContractFact? = nil
     var isRough: Bool = false
     var isFirstDay: Bool = false
@@ -41,6 +43,8 @@ enum MotsMoment: Equatable {
     case anniversary(years: Int, employer: String?)
     case sick
     case leave(daysLeft: Int)
+    /// Plus rien à faire avant les congés : `from`, « demain » ou « lundi ».
+    case leaveAhead(days: Int, from: String)
     /// Congé sans solde ou autre : la raison peut être difficile, aucun « profite ».
     case away
     case soon(minutes: Int)
@@ -89,7 +93,7 @@ enum AccueilMots {
         let day: Int = dayNumber(input.now, calendar: input.calendar)
         let turned: [String] = own.indices.map { own[($0 + day + rank(now)) % own.count] }
         let habits: [String] = accepts(now) ? input.lexique : []
-        if habits.isEmpty { return turned }
+        if habits.isEmpty { return tonight(turned, now, input) }
         let isFirst: Bool = isCalm(now) && day % 3 != 0
         let pair: (first: [String], second: [String]) = isFirst ? (habits, turned) : (turned, habits)
         var result: [String] = []
@@ -97,13 +101,19 @@ enum AccueilMots {
             if i < pair.first.count { result.append(pair.first[i]) }
             if i < pair.second.count { result.append(pair.second[i]) }
         }
-        return result
+        return tonight(result, now, input)
     }
 
-    /// Un arrêt, une journée difficile ou une arrivée à confirmer : pas de clin d'œil sur le rythme.
+    /// Un jour calme, la phrase du soir n'est plus celle du matin.
+    private static func tonight(_ list: [String], _ now: MotsMoment, _ input: MotsInput) -> [String] {
+        guard isCalm(now), list.count >= 4, input.calendar.component(.hour, from: input.now) >= 18 else { return list }
+        return Array(list[2...] + list[..<2])
+    }
+
+    /// Un arrêt, une journée difficile ou une arrivée à confirmer : pas de clin d'œil sur le rythme. En congé, on ne parle pas du taf.
     static func accepts(_ moment: MotsMoment) -> Bool {
         switch moment {
-        case .rough, .sick, .away, .firstDay, .missed: return false
+        case .rough, .sick, .away, .firstDay, .missed, .leave, .leaveAhead: return false
         default: return true
         }
     }
@@ -111,7 +121,7 @@ enum AccueilMots {
     /// Rien ne presse : l'habitude peut passer devant.
     private static func isCalm(_ moment: MotsMoment) -> Bool {
         switch moment {
-        case .nothing, .free, .tomorrow, .holiday, .done: return true
+        case .nothing, .free, .tomorrow, .holiday, .done, .leave, .leaveAhead: return true
         case .later(let minutes, _, _): return minutes >= 120
         default: return false
         }
@@ -158,6 +168,7 @@ enum AccueilMots {
             let wait: Int = max(1, Int(slot.start.timeIntervalSince(i.now)) / 60)
             return wait <= soonMinutes ? .soon(minutes: wait) : .later(minutes: rounded(wait), at: clock(slot.start, i), activity: slot.activity)
         }
+        if let ahead = leaveAhead(i, today: today) { return ahead }
         if let slot = i.next, days == 1, i.calendar.component(.hour, from: i.now) >= 20, i.calendar.component(.hour, from: slot.start) < 9 {
             return .earlyTomorrow(at: clock(slot.start, i))
         }
@@ -167,6 +178,16 @@ enum AccueilMots {
         guard let slot = i.next, let wait = days else { return .nothing }
         if wait == 1 { return .tomorrow(at: clock(slot.start, i), activity: slot.activity) }
         return .free(days: wait, until: dayWord(slot.start, days: wait, calendar: i.calendar))
+    }
+
+    /// Le dernier taf est fini et les congés commencent dans trois jours au plus, week-end compris.
+    private static func leaveAhead(_ i: MotsInput, today: Date) -> MotsMoment? {
+        guard let leave = i.nextLeave else { return nil }
+        let first: Date = i.calendar.startOfDay(for: leave.startDay)
+        guard let wait = i.calendar.dateComponents([.day], from: today, to: first).day, (1...3).contains(wait),
+              let length = i.calendar.dateComponents([.day], from: first, to: i.calendar.startOfDay(for: leave.endDay)).day, length >= 0 else { return nil }
+        if let next = i.next, next.start < first { return nil }
+        return .leaveAhead(days: length + 1, from: wait == 1 ? "demain" : DonneesText.weekdays[i.calendar.component(.weekday, from: first) - 1])
     }
 
     private static func runningMoment(_ session: SessionFact, input i: MotsInput) -> MotsMoment {
@@ -186,6 +207,8 @@ enum AccueilMots {
     // MARK: Textes
 
     static func variants(_ moment: MotsMoment, now: Date, calendar: Calendar) -> [String] {
+        // À 21 h, la journée n'est plus « à toi » : la soirée, oui.
+        let isEvening: Bool = calendar.component(.hour, from: now) >= 18
         switch moment {
         case .firstDay:
             return ["Bienvenue. On s'y met quand tu veux.", "Deux ou trois réglages et c'est parti.", "Prends ton temps, rien ne presse."]
@@ -230,9 +253,14 @@ enum AccueilMots {
         case .away:
             return ["Prends le temps qu'il te faut.", "Rien ne presse, tout est gardé ici."]
         case .leave(let daysLeft):
+            if daysLeft <= 1 && isEvening { return ["Dernière soirée de congé, savoure.", "Encore une soirée rien qu'à toi."] }
             if daysLeft <= 1 { return ["Dernier jour de congé, savoure.", "Encore une journée rien qu'à toi."] }
             return ["Encore \(daysLeft) jours de congé, profite.", "Congé en cours. Le taf attendra.", "\(daysLeft) jours rien que pour toi.",
                     "Pense à autre chose, c'est tes congés."]
+        case .leaveAhead(let days, let from):
+            if days < 3 { return ["Congé \(from), ça se savoure.", "Rien \(from), c'est congé.", "Congé \(from). Le réveil peut dormir."] }
+            return ["Congé dès \(from) : \(days) jours rien qu'à toi.", "Le taf est derrière toi, place aux congés.", "\(days) jours de congé, ça commence \(from).",
+                    "Range le badge, c'est les congés."]
         case .soon(let minutes):
             let left: String = hours(minutes)
             return ["C'est dans \(left), t'as tes affaires ?", "Plus que \(left) avant d'y aller.", "Ça approche, encore \(left).",
@@ -254,7 +282,7 @@ enum AccueilMots {
             if let at = at { return ["Férié demain, mais t'es au planning à \(at).", "Demain, c'est férié et ça commence à \(at). Courage."] }
             return ["Demain, c'est férié, profites-en.", "Férié demain, rien ne presse ce soir.", "Rien demain, c'est férié."]
         case .tomorrow(let at, let activity):
-            return ["Rien aujourd'hui, ça reprend demain à \(at).", "Journée à toi, la suite demain à \(at).",
+            return ["Rien \(isEvening ? "ce soir" : "aujourd'hui"), ça reprend demain à \(at).", "\(isEvening ? "Soirée" : "Journée") à toi, la suite demain à \(at).",
                     "Souffle un peu, demain c'est \(at).", "Rien au planning avant \(noun(activity)) de demain."]
         case .free(let days, let until):
             var list: [String] = ["\(days) jours sans rien de prévu.", "Rien au planning avant \(until).", "Ça reprend \(until), d'ici là profite.",
@@ -262,8 +290,8 @@ enum AccueilMots {
             if isWeekend(now, calendar: calendar) { list[0] = "Bon week-end, rien avant \(until)." }
             return list
         case .nothing:
-            var list: [String] = ["Rien de prévu, la journée est à toi.", "Rien au planning, souffle un peu.", "Rien au programme, profite.",
-                                  "Journée tranquille en vue.", "Rien n'est prévu, fais-toi plaisir."]
+            var list: [String] = ["Rien de prévu, la \(isEvening ? "soirée" : "journée") est à toi.", "Rien au planning, souffle un peu.", "Rien au programme, profite.",
+                                  "\(isEvening ? "Soirée" : "Journée") tranquille en vue.", "Rien n'est prévu, fais-toi plaisir."]
             if isWeekend(now, calendar: calendar) { list[3] = "Bon week-end, il est rien qu'à toi." }
             return list
         }

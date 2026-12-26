@@ -303,7 +303,8 @@ struct SmartMoment {
     }
 
     private var dispos: SmartPick? {
-        guard let next = nextWeek, next.minutes <= next.quota - 120 else { return nil }
+        // En congé, on ne parle pas du taf d'après.
+        guard let next = nextWeek, next.minutes <= next.quota - 120, !facts.isDayOff(now, calendar: calendar) else { return nil }
         return SmartPick("availability_planner", key: dayKey(next.week.start), title: "Envoie tes dispos", reason: "\(hours(next.minutes)) prévues sur \(hours(next.quota))",
                          score: 58, tone: .work)
             .showing(.share(Double(next.minutes) / Double(next.quota)))
@@ -347,13 +348,19 @@ struct SmartMoment {
         return facts.minutes(in: span, activity: .work, now: now, calendar: calendar) + facts.minutes(in: span, activity: .education, now: now, calendar: calendar)
     }
 
+    /// Dix heures faites ce jour-là au moins deux fois ces six dernières semaines.
+    private func isUsual(_ date: Date) -> Bool {
+        return (1...6).filter { (week: Int) -> Bool in calendar.date(byAdding: .day, value: -7 * week, to: date).map { dayMinutes($0) >= 570 } ?? false }.count >= 2
+    }
+
     /// Dix heures ou plus prévues le même jour, taf et cours ensemble.
     private var busyDay: SmartPick? {
         for offset in 1...6 {
             guard let date = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
             let period: DateInterval = FactPeriods.day(date, calendar: calendar)
             let total: Int = facts.shifts(in: period).filter { $0.activity == .work || $0.activity == .education }.reduce(0) { $0 + $1.minutes }
-            if total >= 600 {
+            // Ton rythme de tous les samedis : dit deux jours avant, pas toute la semaine.
+            if total >= 600 && (offset <= 2 || !isUsual(period.start)) {
                 return SmartPick("load_forecast", key: dayKey(period.start), title: "Grosse journée \(dayWord(period.start))", reason: "\(hours(total)) prévues", score: 52)
             .showing(.day(period.start))
             }
