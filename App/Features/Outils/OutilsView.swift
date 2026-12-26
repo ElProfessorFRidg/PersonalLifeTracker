@@ -64,17 +64,26 @@ struct OutilsView: View {
         .onAppear { visit += 1 }
     }
 
+    private func isStudent(_ board: OutilsBoard, _ facts: AppFacts) -> Bool {
+        return board.nextClass != nil || facts.shifts.contains(where: { $0.activity == .education })
+    }
+
+    private func examples(_ facts: AppFacts, isStudent: Bool) -> [String] {
+        return PhraseExamples.list(facts: facts, isStudent: isStudent, categories: ArgentExpensesData.load().categories, now: Date(), calendar: Calendar.current)
+    }
+
     private func screen(_ facts: AppFacts, board: OutilsBoard) -> some View {
         PLTHeroScreen(title: "Outils", isRoot: true, tone: board.running?.tone ?? .neutral) {
             titleLine
-            ToolSearchField(placeholder: typeSize.isAccessibilitySize ? "Chercher" : "Outil, session, horaire", query: $query, call: searchCall)
+            ToolSearchField(placeholder: typeSize.isAccessibilitySize ? "Chercher" : "Outil, session, horaire",
+                            examples: typeSize.isAccessibilitySize ? [] : examples(facts, isStudent: isStudent(board, facts)), query: $query, call: searchCall)
         } content: {
             if isSearching {
                 OutilsSearchResults(query: query, facts: facts, board: board, index: searchIndex(facts), hold: hold, ask: { query = $0 })
             } else {
                 if !isEditing { SmartStrip(spot: .home) }
                 favorites(board, isNew: facts.sessions.isEmpty && facts.shifts.isEmpty,
-                          isStudent: board.nextClass != nil || facts.shifts.contains(where: { $0.activity == .education }))
+                          isStudent: isStudent(board, facts))
                 recents(board)
                 sections(board)
                 allFeaturesLink

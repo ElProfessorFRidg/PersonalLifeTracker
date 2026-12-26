@@ -169,18 +169,28 @@ extension View {
 /// Champ de recherche en haut d'écran.
 struct ToolSearchField: View {
     @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
     let placeholder: String
+    /// Des phrases que la recherche comprend : elles passent l'une après l'autre dans le champ vide.
+    var examples: [String] = []
     @Binding var query: String
     /// Change : le clavier s'ouvre.
     var call: Int = 0
     @FocusState private var isTyping: Bool
+    /// 0 : le texte habituel.
+    @State private var turn: Int = 0
+
+    private var isRolling: Bool { return !examples.isEmpty && !reducesMotion && !reducesAnimations }
 
     var body: some View {
         HStack(spacing: Theme.Spacing.s) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(palette.textSecondary)
                 .accessibilityHidden(true)
-            PLTTextField(placeholder, text: $query)
+            PLTTextField(isRolling ? "" : placeholder, text: $query)
+                .accessibilityLabel(placeholder)
+                .overlay(alignment: .leading) { if isRolling && query.isEmpty { rolling } }
                 .focused($isTyping)
                 .onChange(of: call) { (_: Int, _: Int) in isTyping = true }
                 .foregroundStyle(palette.textPrimary)
@@ -204,6 +214,31 @@ struct ToolSearchField: View {
         .frame(minHeight: 52)
         .background(palette.surfaceRaised, in: Capsule())
         .overlay { Capsule().strokeBorder(palette.edge, lineWidth: 1).allowsHitTesting(false) }
+        .task(id: isRolling && query.isEmpty) {
+            guard isRolling, query.isEmpty else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(4))
+                if Task.isCancelled { return }
+                turn = (turn + 1) % (examples.count + 1)
+            }
+        }
+    }
+
+    private var rolling: some View {
+        let text: String = turn == 0 || turn > examples.count ? placeholder : examples[turn - 1]
+        return ZStack(alignment: .leading) {
+            Text(text)
+                .foregroundStyle(palette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .id(text)
+                .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .move(edge: .top).combined(with: .opacity)))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
+        .animation(.spring(duration: 0.5, bounce: 0.1), value: text)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
