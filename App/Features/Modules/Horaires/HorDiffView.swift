@@ -84,6 +84,7 @@ private struct HorDiffContent: View {
             }
         } else if changes.isEmpty {
             PLTHeroScreen(title: "Changements de planning") {
+                TearOffDay(date: Date(), isChecked: true)
                 ToolHeadline("Rien n'a changé")
                 PLTHeroCaption("Depuis le \(HorText.day(known.takenAt))")
             } content: {

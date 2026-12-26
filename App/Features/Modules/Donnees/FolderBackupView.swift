@@ -37,6 +37,7 @@ struct FolderBackupView: View {
 
     var body: some View {
         PLTHeroScreen(title: "Sauvegarde") {
+            PaperFolder(isSafe: hasFolder)
             if hasFolder {
                 PLTHeroCaption("Dernière sauvegarde")
                 ToolHeadline(lastText)
@@ -283,6 +284,7 @@ struct ICloudView: View {
 
     var body: some View {
         PLTHeroScreen(title: "iCloud") {
+            PaperFolder(isSafe: !folderName.isEmpty && lastSuccess > 0)
             ToolHeadline(status)
         } content: {
             PLTListGroup {

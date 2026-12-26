@@ -297,3 +297,120 @@ struct SwapSlots: View {
             .frame(width: 98, height: 108)
     }
 }
+
+// MARK: Éphéméride
+
+/// La page du jour, cochée : rien n'a bougé. Un doigt soulève la feuille.
+struct TearOffDay: View {
+    let date: Date
+    var isChecked: Bool = false
+    @State private var isLifted: Bool = false
+
+    var body: some View {
+        Button { isLifted.toggle() } label: {
+            ZStack {
+                sheet(number: next, isTop: false)
+                sheet(number: date, isTop: true)
+                    .rotation3DEffect(.degrees(isLifted ? 58 : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
+                    .opacity(isLifted ? 0.92 : 1)
+                binding
+                if isChecked {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 34, weight: .bold))
+                        .foregroundStyle(Color.white, Color(hex: 0x2FBE82))
+                        .offset(x: 58, y: 58)
+                }
+            }
+            .pltAnimation(.spring(duration: 0.5, bounce: 0.3), value: isLifted)
+            .frame(width: 190, height: 164)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pltTap)
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(.selection, trigger: isLifted)
+        .accessibilityHidden(true)
+    }
+
+    private var next: Date { return Calendar.current.date(byAdding: .day, value: 1, to: date) ?? date }
+
+    private func sheet(number: Date, isTop: Bool) -> some View {
+        return RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(isTop ? Color(hex: 0xFFFDF7) : Color(hex: 0xE9E4D8))
+            .overlay {
+                VStack(spacing: 0) {
+                    Text(DonneesText.capitalized(DonneesText.weekdays[Calendar.current.component(.weekday, from: number) - 1]))
+                        .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(Color(hex: 0xD9483C))
+                    Text("\(Calendar.current.component(.day, from: number))")
+                        .font(.system(size: 58, weight: .heavy, design: .rounded)).foregroundStyle(Color(hex: 0x24262E))
+                }
+                .padding(.top, 18)
+            }
+            .frame(width: 124, height: 130)
+            .offset(y: 8)
+    }
+
+    private var binding: some View {
+        UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 3, bottomTrailingRadius: 3, topTrailingRadius: 14, style: .continuous)
+            .fill(Color(hex: 0xD9483C))
+            .overlay {
+                HStack(spacing: 44) {
+                    ForEach(0..<2, id: \.self) { (_: Int) in
+                        Circle().fill(Color(hex: 0x8E2A22)).frame(width: 9, height: 9)
+                    }
+                }
+            }
+            .frame(width: 124, height: 24)
+            .offset(y: -57)
+    }
+}
+
+// MARK: Chemise
+
+/// Trois feuilles dans une chemise : rangées quand la copie tourne, à moitié dehors sinon.
+struct PaperFolder: View {
+    let isSafe: Bool
+    @State private var taps: Int = 0
+    private let papers: [Color] = [Color(hex: 0xFFFDF7), Color(hex: 0xDCE9FB), Color(hex: 0xFBE3DF)]
+
+    var body: some View {
+        Button { taps += 1 } label: {
+            ZStack {
+                UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 14, bottomTrailingRadius: 14, topTrailingRadius: 12, style: .continuous)
+                    .fill(Color(hex: 0xD99A2B)).frame(width: 156, height: 108).offset(y: 18)
+                UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 10, style: .continuous)
+                    .fill(Color(hex: 0xD99A2B)).frame(width: 64, height: 22).offset(x: -46, y: -42)
+                ForEach(0..<3, id: \.self) { (index: Int) in paper(index) }
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(hex: 0xF9CE62), Color(hex: 0xEDB03A)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 164, height: 84).offset(y: 32)
+                if isSafe {
+                    Image(systemName: "checkmark").font(.system(size: 26, weight: .heavy)).foregroundStyle(Color(hex: 0x7A5108)).offset(y: 32)
+                }
+            }
+            .modifier(ObjectSway(trigger: taps, angle: 4, anchor: .bottom))
+            .pltAnimation(.spring(duration: 0.6, bounce: 0.25), value: isSafe)
+            .frame(width: 210, height: 168)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pltTap)
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(.impact(weight: .light), trigger: taps)
+        .accessibilityHidden(true)
+    }
+
+    private func paper(_ index: Int) -> some View {
+        let side: CGFloat = CGFloat(index) - 1
+        let height: CGFloat = isSafe ? 2 : -22 - 8 * abs(side - 1)
+        return RoundedRectangle(cornerRadius: 7, style: .continuous).fill(papers[index])
+            .overlay(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Capsule().fill(Color(hex: 0x24262E).opacity(0.35)).frame(width: 44, height: 5)
+                    Capsule().fill(Color(hex: 0x24262E).opacity(0.2)).frame(width: 58, height: 5)
+                    Capsule().fill(Color(hex: 0x24262E).opacity(0.2)).frame(width: 36, height: 5)
+                }
+                .padding(11)
+            }
+            .frame(width: 92, height: 92)
+            .rotationEffect(.degrees(isSafe ? 0 : Double(side) * 11), anchor: .bottom)
+            .offset(x: side * (isSafe ? 6 : 24), y: height)
+    }
+}

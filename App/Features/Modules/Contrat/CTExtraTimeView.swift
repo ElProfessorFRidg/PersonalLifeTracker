@@ -32,6 +32,12 @@ struct CTExtraTimeView: View {
         } content: {
             ForEach(late) { (one: CTOverrun) in overrun(one, facts) }
             list
+            if shown.isEmpty && late.isEmpty {
+                DOSuggestions(items: labels) { (one: String) in
+                    label = one
+                    isAdding = true
+                }
+            }
         } bar: {
             DOAddButton(title: "Noter du temps") { isAdding = true }
         }

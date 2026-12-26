@@ -25,7 +25,7 @@ struct CTCountersView: View {
         let c: ContratWork.Counters = ContratWork.counters(facts: facts, in: year, eveningHour: eveningHour, now: Date(), calendar: Calendar.current)
         let isClose: Bool = sundayLimit > 0 && c.sundays >= max(1, sundayLimit - 2)
         FonctionPage(title: "Compteurs de contraintes", hero: {
-            ReponseHero(label: "Travaillés", value: DonneesText.plural(c.sundays, "dimanche", "dimanches"),
+            ReponseHero(label: "Travaillés", value: top(c),
                         alert: isClose ? "Sur \(sundayLimit) au plus" : nil)
             Picker("Année", selection: $yearOffset) {
                 Text("Cette année").tag(0)
@@ -42,6 +42,17 @@ struct CTCountersView: View {
         }, settings: {
             options
         })
+    }
+
+    /// Les dimanches d'abord. À zéro et sans limite posée, ce qui a vraiment compté.
+    private func top(_ c: ContratWork.Counters) -> String {
+        let others: [(count: Int, text: String)] = [
+            (c.nights, DonneesText.plural(c.nights, "nuit", "nuits")), (c.holidays, DonneesText.plural(c.holidays, "jour férié", "jours fériés")),
+            (c.evenings, DonneesText.plural(c.evenings, "soirée", "soirées"))
+        ]
+        let best: (count: Int, text: String)? = others.max { $0.count < $1.count }
+        if c.sundays == 0, sundayLimit == 0, let best = best, best.count > 0 { return best.text }
+        return DonneesText.plural(c.sundays, "dimanche", "dimanches")
     }
 
     private func lines(_ facts: AppFacts, year: DateInterval) -> [CTYearGrid.Line] {

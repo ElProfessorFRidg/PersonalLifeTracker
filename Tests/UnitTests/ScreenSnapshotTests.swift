@@ -960,7 +960,7 @@ final class ScreenSnapshotTests: XCTestCase {
         }
         XCTAssertEqual(shots.count, 2)
         assertRendered(shots)
-        let scenes: [ShotResult] = shoot("108b-scenes", height: 1500, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let scenes: [ShotResult] = shoot("108b-scenes", height: 1900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             AnyView(ScrollView {
                 VStack(spacing: Theme.Spacing.m) {
                     PiggyBank(savedCents: 0)
@@ -969,6 +969,8 @@ final class ScreenSnapshotTests: XCTestCase {
                     CrewFaces(names: [])
                     CrewFaces(names: ["Lina", "Karim", "Tom"])
                     SwapSlots()
+                    TearOffDay(date: makeDate(TestCalendar.paris, 2026, 12, 26, 10, 0), isChecked: true)
+                    HStack { PaperFolder(isSafe: false); PaperFolder(isSafe: true) }
                 }.padding(Theme.Spacing.m)
             })
         }
