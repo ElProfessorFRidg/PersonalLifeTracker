@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.338",
+          "buildVersion": "338",
+          "marketingVersion": "0.2.338-beta",
+          "date": "2026-12-26T23:56:24Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.338-beta/PersonalLifeTracker-0.2.338-beta.ipa",
+          "size": 16093874,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Écris-le : « ajoute lait pain œufs aux courses », « mon taux passe à 13,20 », « j'ai oublié ma pause hier 30 min », « le wifi du taf c'est azerty12 ».\n- Planning collé : une coupure écrite donne deux services. Lus aussi : plusieurs dates sur une ligne, « février : 2, 3, 5 », « 9h45 pour 10h », « à la même heure ». Un échange ne prend plus les heures du collègue.\n- Demande-moi : pendant l'essai, ton employeur n'a pas de raison à donner (la réponse disait l'inverse). En plus : SMIC et heure limite avant 18 ans, coût d'un retard, repos entre deux heures, inspection du travail, service civique, entretien d'embauche.\n- Demande-moi : « mes prochains créneaux » en donne la liste. Tapé vite, il suit : « jfini a kel h samedi », « jsuis en repo kan », « jai droi a une pose »."
+        },
+        {
           "version": "0.2.337",
           "buildVersion": "337",
           "marketingVersion": "0.2.337-beta",
