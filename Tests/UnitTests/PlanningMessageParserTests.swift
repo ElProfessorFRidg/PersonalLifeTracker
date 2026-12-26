@@ -143,4 +143,19 @@ final class PlanningMessageParserTests: XCTestCase {
         let result = PlanningMessageParser.read("Bonjour,\nsamedi 9h-13h\ndimanche 9h\nBonne soirée", week: now, calendar: calendar, now: now)
         XCTAssertEqual(result.skippedLines, ["dimanche 9h"])
     }
+
+    /// Un « + » seul bloquait la lecture sans fin.
+    func testAPlusSignNeverStopsTheReading() {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2026, 12, 26, 10, 0)
+        func read(_ text: String) -> [String] {
+            return PlanningMessageParser.read(text, week: now, calendar: calendar, now: now, guessesWeek: true).entries.map { (e: PlanningMessageParser.Entry) in
+                "\(calendar.component(.day, from: e.day)) " + e.ranges.map { "\($0.startMinutes / 60)-\($0.endMinutes / 60)" }.joined(separator: " ")
+            }
+        }
+        XCTAssertEqual(read("lundi 9h-12h + 14h-18h"), ["28 9-12 14-18"])
+        XCTAssertEqual(read("lundi + mardi 9h-12h"), ["28 9-12", "29 9-12"])
+        XCTAssertEqual(read("lundi 9h-12h, appelle au +33 6 12 34 56 78"), ["28 9-12"])
+        XCTAssertEqual(read("+"), [])
+    }
 }

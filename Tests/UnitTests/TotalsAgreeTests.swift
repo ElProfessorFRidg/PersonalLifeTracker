@@ -1,19 +1,21 @@
 import XCTest
 @testable import PersonalLifeTracker
 
+/// Un hasard toujours pareil : un échec se rejoue à l'identique.
+struct Dice: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z: UInt64 = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
 /// Des mois inventés, toujours les mêmes : nuits, pauses, changements d'heure, heures choisies. Chaque écran doit dire le même total.
 final class TotalsAgreeTests: XCTestCase {
-
-    private struct Dice: RandomNumberGenerator {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var z: UInt64 = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            return z ^ (z >> 31)
-        }
-    }
 
     private let cal: Calendar = TestCalendar.paris
 

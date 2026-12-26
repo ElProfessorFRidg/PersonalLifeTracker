@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Coller un planning avec un « + » (« lundi 9h-12h + 14h-18h ») bloquait l'app. C'est corrigé, et les deux horaires sont lus.
 - Une session de quelques minutes, arrondie à zéro en heures pleines, n'est plus payée en heure exacte. Une pause à cheval sur minuit est retirée pareil partout. Des milliers de semaines et de mois tirés au hasard donnent maintenant le même total dans Stats, Contrat et Paie. Une nuit prévue du dimanche au lundi se partage entre les deux semaines dans Planning, comme dans Contrat et sur l'Accueil.
 - Arrêt maladie : en notant un congé « Maladie », tu vois ce que la Sécu verse, si tes 150 heures y sont et avant quand envoyer l'arrêt. Un rappel reste dans « Pour toi » les deux premiers jours.
 - « Heures du contrat » : si tu fais en moyenne deux heures de plus que ton contrat pendant douze semaines, la loi dit que ton contrat passe à cette durée. L'app le calcule, le montre semaine par semaine et prépare le message.

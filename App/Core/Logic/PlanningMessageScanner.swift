@@ -134,7 +134,8 @@ struct MessageScanner {
     private mutating func scan() -> [MessageToken] {
         while at < folded.length {
             let before: Int = at
-            if !step() { at = before + 1 }
+            // Un caractère que rien ne lit ne doit jamais arrêter la lecture sur place.
+            if !step() || at <= before { at = before + 1 }
         }
         return withoutChains()
     }
@@ -161,7 +162,9 @@ struct MessageScanner {
 
     private mutating func step() -> Bool {
         let c: Character = Character(folded.substring(with: NSRange(location: at, length: 1)))
-        if c.isNumber || c == "+" { return number() }
+        if c.isNumber { return number() }
+        // « +33 6 … » est un numéro, « 9h-12h + 14h-18h » deux horaires.
+        if c == "+", let m = match(Self.phone) { return skip(m) }
         if c.isLetter { return isWordStart || !(tokens.isEmpty) ? word() : false }
         if c == "=" , let m = match(Self.total) { return skip(m) }
         switch c {
