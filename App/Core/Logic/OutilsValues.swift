@@ -192,6 +192,12 @@ enum OutilsValues {
         return left == 0 ? nil : OutilsValue(text: Groceries.count(left), caption: "à prendre", activity: .shopping)
     }
 
+    /// Au magasin, celle d'ici.
+    static func cards(_ data: WalletCardsData, facts: AppFacts) -> OutilsValue? {
+        if let card = WalletCards.here(data, facts: facts) { return OutilsValue(text: card.name, caption: "prête à scanner", activity: .shopping) }
+        return data.cards.isEmpty ? nil : OutilsValue(text: "\(data.cards.count)", caption: data.cards.count > 1 ? "cartes rangées" : "carte rangée", activity: nil)
+    }
+
     static func bigDay(_ data: BigDaysData, now: Date, calendar: Calendar) -> OutilsValue? {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }

@@ -944,6 +944,27 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// Quatre cartes empilées, puis chaque sorte de code sur sa plaque.
+    func test104MesCartes() {
+        let cards: [WalletCard] = [WalletCard(name: "Monoprix", code: "4006381333931", kind: .ean13, color: 2, uses: 9), WalletCard(name: "Carte étudiante", code: "ETU-20261234", kind: .qr, color: 3, uses: 6),
+                                   WalletCard(name: "Bibliothèque", code: "A40156B", kind: .codabar, color: 1, uses: 3), WalletCard(name: "Fnac", code: "29012345678901234", kind: .code128, color: 6)]
+        WalletCardsData(cards: cards).save()
+        defer { WalletCardsData().save() }
+        let deck: [ShotResult] = shoot("104-mes-cartes", height: 1300, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(WalletCardsView()) }
+        XCTAssertEqual(deck.count, 2)
+        assertRendered(deck)
+        let codes: [ShotResult] = shoot("104b-codes", height: 1500, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView { VStack(spacing: Theme.Spacing.m) { ForEach(cards) { (card: WalletCard) in WalletFlip(card: card) } }.padding(Theme.Spacing.m) })
+        }
+        XCTAssertEqual(codes.count, 2)
+        assertRendered(codes)
+        let form: [ShotResult] = shoot("104c-carte-a-ranger", height: 1300, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(WalletCardForm(facts: AppFacts(), data: WalletCardsData(), card: cards[0]) { (_: WalletCard) in })
+        }
+        XCTAssertEqual(form.count, 2)
+        assertRendered(form)
+    }
+
     /// La balance chargée des deux côtés, des vieux prêts et un remboursement déjà rangé.
     func test100QuiDoitQuoi() {
         let now: Date = Date()

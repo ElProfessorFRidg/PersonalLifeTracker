@@ -20,6 +20,7 @@ struct GroceriesView: View {
         PLTHeroScreen(title: "Courses", tone: .errand) {
             hero
         } content: {
+            WalletHereButton()
             entry
             ForEach(Groceries.sections(data.items)) { (section: Groceries.Section) in aisle(section) }
         } bar: {

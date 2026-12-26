@@ -88,7 +88,7 @@ enum ModuleCatalog {
         "live_activity_widgets": "Confort", "now_card": "Confort", "smart_notifications": "Confort",
         "focus": "Confort", "rough_day": "Confort", "morning_brief": "Confort", "voice_corrections": "Confort",
         "weekly_balance": "Confort", "share_summary": "Confort", "regularity": "Confort",
-        "self_compare": "Confort", "trophees": "Confort", "ask_assistant": "Confort", "glossary": "Confort", "day_assistant": "Confort", "wake_alarm": "Planning", "big_day": "Planning", "driving_licence": "Planning", "appointments": "Planning", "todos": "Planning", "shopping_list": "Confort",
+        "self_compare": "Confort", "trophees": "Confort", "ask_assistant": "Confort", "glossary": "Confort", "day_assistant": "Confort", "wake_alarm": "Planning", "big_day": "Planning", "driving_licence": "Planning", "appointments": "Planning", "todos": "Planning", "shopping_list": "Confort", "wallet_cards": "Confort",
         // Sécurité et données
         "undo_safety": "Sécurité et données", "data_trust": "Sécurité et données",
         "biometric_lock": "Sécurité et données", "icloud": "Sécurité et données",

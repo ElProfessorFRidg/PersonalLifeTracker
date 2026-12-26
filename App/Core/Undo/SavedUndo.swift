@@ -17,6 +17,7 @@ extension ParcoursupData: SavedData {}
 extension FlashcardData: SavedData {}
 extension JobDuelData: SavedData {}
 extension DebtsData: SavedData {}
+extension WalletCardsData: SavedData {}
 extension MeetData: SavedData {}
 
 /// « Annuler » se touche aussi une fois l'écran quitté, ou plus tard dans l'historique :

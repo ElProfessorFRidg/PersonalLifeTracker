@@ -53,6 +53,7 @@ enum ModuleKeywords {
         "job_perks": "droit droits aide aides avantage avantages mutuelle dispense cpf formation caf prime activite visite medicale medecine revision revisions partiels examen etudiant sante",
         "work_messages": "acompte avance augmentation grippe covid message sms texto ecrire prevenir patron chef responsable manager malade maladie arret retard absent absence demander attestation relance accident blessure blesse declaration",
         "shopping_list": "liste course supermarche magasin acheter achat caddie panier manger nourriture bouffe frigo rayon",
+        "wallet_cards": "carte cartes fidelite magasin etudiant etudiante bibliotheque code barre barres qr scanner portefeuille points caisse",
         "todos": "a faire tache taches todo liste rappel rappelle moi pense bete penser oublier choses",
         "appointments": "rendez-vous rdv dentiste medecin docteur coiffeur sport resto agenda perso noter evenement",
         "driving_licence": "permis conduire conduite voiture auto-ecole ecole lecon lecons code route moniteur heures examen accompagnee boite",
