@@ -973,6 +973,27 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(shots)
     }
 
+    /// Les cartes d'une phrase courte, dans la recherche.
+    func test101PhrasesCourtes() {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let place: PlaceFact = PlaceFact(name: "Supérette")
+        let contract: ContractFact = ContractFact(id: UUID(), kind: .cdi, start: now.addingTimeInterval(-90 * 86_400), end: nil, weeklyHours: 15, hourlyGross: nil, trialEnd: nil, employerID: nil, employerName: "Supérette", placeIDs: [])
+        var facts: AppFacts = AppFacts()
+        facts.places = [place]
+        facts.contracts = [contract]
+        let lines: [String] = ["resto vendredi soir", "faut que j'appelle la CAF", "mets 50 de côté pour la moto", "virement reçu 612,40", "je gagne 12,50 de l'heure", "code du casier 4512", "focus 25 min", "en retard de 10 min"]
+        let wishes: [(line: String, wish: QuickWish)] = lines.compactMap { (line: String) in
+            QuickWish.read(line, categories: [], facts: facts, isRunning: false, now: now, calendar: calendar).map { (line, $0) }
+        }
+        XCTAssertEqual(wishes.count, lines.count)
+        let shots: [ShotResult] = shoot("101-phrases-courtes", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 12) { ForEach(wishes.indices, id: \.self) { (index: Int) in QuickWishCard(wish: wishes[index].wish, query: wishes[index].line, facts: facts) } }.padding() })
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// Congé pour un événement de famille : les jours de la loi et le message.
     func test91Famille() {
         let day: Date = Calendar.current.startOfDay(for: Date())
