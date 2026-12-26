@@ -188,7 +188,7 @@ struct AskDays {
 
     /// « J'ai bossé quels jours la semaine dernière ? » : leurs noms, pas le total.
     private func workedDays() -> AskAnswer? {
-        guard says("quels jours", "quel jours", "quelles journees"), has("boss", "travail", "taf"), !says("le plus") else { return nil }
+        guard says("quels jours", "quel jours", "quelles journees", "ai bosse quand", "ai travaille quand", "quand est ce que j ai bosse"), has("boss", "travail", "taf"), !says("le plus") else { return nil }
         let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")
         let done: [Date] = facts.sessions.filter { $0.activity == .work && $0.start >= period.interval.start && $0.start < period.interval.end }.map { calendar.startOfDay(for: $0.start) }
         let planned: [Date] = facts.shifts.filter { $0.activity == .work && $0.start > now && $0.start < period.interval.end && $0.start >= period.interval.start }.map { calendar.startOfDay(for: $0.start) }

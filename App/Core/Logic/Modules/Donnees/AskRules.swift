@@ -371,7 +371,9 @@ enum AskRules {
         let isStudy: Bool = activity(words) == .education
         let kind: ActivityType = isStudy ? .education : .work
         let what: String = isStudy ? "cours" : "taf"
-        let day: Date? = AskContext.nextDay(words, now: now, calendar: calendar)
+        var day: Date? = AskContext.nextDay(words, now: now, calendar: calendar)
+        // Le 4 janvier, « le 1er janvier » est celui de la semaine d'avant, pas celui dans un an.
+        if let far = day, far.timeIntervalSince(now) > 300 * 86_400, let near = AskContext.namedDay(words, now: now, calendar: calendar, future: false), now.timeIntervalSince(near) < 8 * 86_400 { day = near }
         let asksWhere: Bool = words.contains("ou") || Set(facts.places.filter { $0.type.defaultActivity == .work }.map { $0.id }).count > 1
         func place(_ s: ShiftFact) -> String { return asksWhere ? (facts.place(s.placeID).map { ", \($0.name)" } ?? "") : "" }
         if let day = day {
@@ -396,6 +398,15 @@ enum AskRules {
             if list.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
             let lines: [String] = list.map { "\(DonneesText.capitalized(DonneesText.day($0.start, calendar: calendar))) : \(span($0, calendar: calendar))\(place($0))" }
             return AskAnswer(text: lines.joined(separator: "\n"), basis: "D'après ton planning dans l'app.", understood: true)
+        }
+        // « Je bosse en janvier ? » : le mois entier, pas le prochain créneau.
+        let namesMonth: Bool = DonneesText.months.contains { words.contains(DonneesText.fold($0)) }
+        if namesMonth, let p = period(words, now: now, calendar: calendar), p.interval.end > now {
+            let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start > now && $0.start >= p.interval.start && $0.start < p.interval.end }
+            guard let first = list.first else { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
+            let days: Int = Set(list.map { calendar.startOfDay(for: $0.start) }).count
+            return AskAnswer(text: "\(DonneesText.plural(days, "jour", "jours")) de \(what) \(p.label), \(Formatting.duration(minutes: list.reduce(0) { $0 + $1.minutes })).",
+                             basis: "Le premier : \(DonneesText.day(first.start, calendar: calendar)), \(span(first, calendar: calendar)).", understood: true)
         }
         let chained: [ShiftFact] = ShiftChain.merged(facts.shifts)
         if DonneesText.hasStem(words, ["fini", "termin"]), let next = chained.first(where: { $0.start > now && $0.activity == kind }), calendar.isDate(next.start, inSameDayAs: now),

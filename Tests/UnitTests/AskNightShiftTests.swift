@@ -31,6 +31,25 @@ final class AskNightShiftTests: XCTestCase {
         XCTAssertEqual(ask("combien j'ai fait aujourd'hui", now: at(14, 9)), "J'ai aucune heure de taf notée aujourd'hui.")
     }
 
+    /// Les questions posées autour du 1er janvier.
+    func testAroundNewYear() {
+        func ask(_ question: String, _ now: Date) -> String {
+            var facts: AppFacts = AppFacts()
+            facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 1, 10, 0), end: makeDate(cal, 2027, 1, 1, 14, 0)), ShiftFact(start: makeDate(cal, 2027, 1, 5, 17, 0), end: makeDate(cal, 2027, 1, 5, 20, 0))]
+            facts.sessions = facts.shifts.filter { $0.end < now }.map { SessionFact(start: $0.start, end: $0.end) }
+            return AskRules.answer(question, facts: facts, now: now, calendar: cal, money: { "\($0)" }).text
+        }
+        let eve: Date = makeDate(cal, 2026, 12, 31, 12, 0)
+        let after: Date = makeDate(cal, 2027, 1, 4, 9, 0)
+        XCTAssertEqual(ask("je bosse le 1er janvier", eve), "Vendredi 1er janvier : de 10:00 à 14:00.")
+        XCTAssertEqual(ask("je bosse le 1er janvier", after), "Vendredi 1er janvier : de 10:00 à 14:00.")
+        XCTAssertEqual(ask("je bosse en janvier", eve), "2 jours de taf en janvier 2027, 7 h.")
+        XCTAssertEqual(ask("combien de jours avant 2027", eve), "Demain !")
+        XCTAssertEqual(ask("combien de jours avant 2027", makeDate(cal, 2026, 12, 26, 12, 0)), "6 jours. Vendredi 1er janvier.")
+        XCTAssertEqual(ask("j'ai bossé quand la semaine dernière", after), "Vendredi.")
+        XCTAssertEqual(ask("c'est quand le prochain férié", makeDate(cal, 2027, 1, 1, 9, 0)), "Jour de l'an, aujourd'hui. Puis Lundi de Pâques, lundi 29 mars.")
+    }
+
     func testALeaveUnderWaySaysWhenItEnds() {
         var facts: AppFacts = AppFacts()
         facts.leaves = [LeaveFact(startDay: at(11, 0), endDay: at(17, 0))]

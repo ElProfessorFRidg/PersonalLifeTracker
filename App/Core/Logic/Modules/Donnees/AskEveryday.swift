@@ -105,6 +105,11 @@ struct AskEveryday {
         guard words.contains("combien"), words.contains("avant") || words.contains("dans"), words.contains("jours") || words.contains("semaines") || words.contains("temps") || words.contains("dodos"),
               !has("boss", "travail", "taf", "conge", "repos", "paye", "cours") else { return nil }
         let isSummer: Bool = words.contains("ete")
+        // « Combien de jours avant 2027 ? »
+        if let year = words.compactMap({ Int($0) }).first(where: { $0 == calendar.component(.year, from: now) + 1 }), !AskContext.namesDay(" " + folded + " "),
+           let first = calendar.date(from: DateComponents(year: year, month: 1, day: 1)), let left = calendar.dateComponents([.day], from: today, to: first).day {
+            return reply(left == 1 ? "Demain !" : "\(left) jours. \(DonneesText.capitalized(day(first))).")
+        }
         let text: String = " " + folded + " "
         guard isSummer || AskContext.namesDay(text), let date = AskContext.namedDay(isSummer ? ["21", "juin"] : words, now: now, calendar: calendar, future: true) else { return nil }
         let days: Int = calendar.dateComponents([.day], from: today, to: date).day ?? 0
