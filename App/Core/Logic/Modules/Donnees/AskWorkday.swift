@@ -59,12 +59,12 @@ struct AskWorkday {
     /// « Mon CDD finit quand ? », « est-ce que mon CDD va être renouvelé ? »
     private func contractTerm() -> AskAnswer? {
         guard words.contains("cdd") || words.contains("contrat") else { return nil }
-        if has("renouvel", "prolong"), asksRight || words.contains("combien") || words.contains("est") || words.contains("va") {
+        if has("renouvel", "prolong"), asksRight || words.contains("combien") || words.contains("va") || words.contains("sera") {
             return reply("Ton taf décide. Deux fois au plus, 18 mois en tout.", "Sauf si ta convention dit autre chose. À vérifier", page: .employment, source: official("F38"))
         }
         guard words.contains("quand"), has("fini", "termin", "arret", "fin"), !has("essai", "heure", "paie", "paye") else { return nil }
-        guard let one = contract else { return nil }
-        guard let end = one.end else { return reply("Pas de date de fin notée.", "Ajoute-la dans ton contrat si t'es en CDD.", page: .employment) }
+        guard let one = contract, one.end != nil || words.contains("cdd") else { return nil }
+        guard let end = one.end else { return reply("Pas de date de fin notée.", "Ajoute-la dans ton contrat.", page: .employment) }
         let left: Int = SchoolCalendarRules.daysBetween(now, end, calendar: calendar)
         return reply("\(DonneesText.capitalized(DonneesText.day(end, calendar: calendar))).", left > 0 ? "Dans \(DonneesText.plural(left, "jour", "jours"))." : nil, page: .employment)
     }

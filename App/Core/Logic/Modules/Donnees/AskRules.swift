@@ -215,14 +215,18 @@ enum AskRules {
             return isLast ? AskPeriod(interval: FactPeriods.week(now, calendar: calendar, offset: -1), label: "la semaine dernière")
                           : AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")
         }
-        if let day = AskContext.namedDay(words, now: now, calendar: calendar, future: false) {
+        if let day = AskContext.namedDay(words, now: now, calendar: calendar, future: !words.contains("ai") && AskContext.isAhead(words)) {
             return AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: "le \(DonneesText.day(day, calendar: calendar))")
         }
         let year: Int? = words.compactMap { Int($0) }.first(where: { $0 >= 2000 && $0 < 2100 })
         if let index = DonneesText.months.firstIndex(where: { words.contains(DonneesText.fold($0)) }) {
             let current: DateComponents = calendar.dateComponents([.year, .month], from: now)
             var c: DateComponents = DateComponents()
-            c.year = year ?? ((current.year ?? 2026) - (index + 1 > (current.month ?? 1) ? 1 : 0))
+            // « J'ai gagné en février » : le dernier passé. « Je vais gagner » : le prochain. « Je gagne » : le plus proche.
+            let isPast: Bool = !isNext && (isLast || !Set(words).isDisjoint(with: ["ai", "etais", "avais", "gagnais", "bossais"]))
+            let gap: Int = index + 1 - (current.month ?? 1)
+            let shift: Int = gap > 0 ? (isPast || !AskContext.isAhead(words) && !isNext && gap > 6 ? -1 : 0) : (gap < 0 && !isPast && (isNext || AskContext.isAhead(words) || gap < -6) ? 1 : 0)
+            c.year = year ?? (current.year ?? 2026) + shift
             c.month = index + 1
             c.day = 1
             let first: Date = calendar.date(from: c) ?? now
@@ -321,6 +325,12 @@ enum AskRules {
                 ahead += Double(shift.minutes) / 60 * rate
             }
             let done: Double = facts.grossEstimate(in: p.interval, now: now, calendar: calendar) ?? 0
+            // Un mois entier sans planning : les heures du contrat donnent l'ordre de grandeur.
+            let days: Double = p.interval.duration / 86_400
+            if next.isEmpty, p.interval.start > now, (27...32).contains(days), let c = facts.contract(on: p.interval.start, calendar: calendar), c.weeklyHours > 0, let rate = facts.hourlyGross(on: p.interval.start, contract: c) {
+                return AskAnswer(text: "Environ \(amount(c.weeklyHours * rate * 52 / 12)) \(p.label), avec les \(Formatting.duration(minutes: Int((c.weeklyHours * 60).rounded()))) de ton contrat.",
+                                 basis: "Rien au planning pour l'instant. Estimation, sans majoration.", understood: true, moduleID: "month_forecast")
+            }
             if next.isEmpty, p.interval.start > now { return AskAnswer(text: "Rien de prévu en taf \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
             if ahead + done > 0 {
                 return AskAnswer(text: "Environ \(amount(ahead + done)) \(p.label), avec ton planning.",

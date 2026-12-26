@@ -21,7 +21,7 @@ struct AskLife {
     }
 
     func answer() -> AskAnswer? {
-        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam, cannotCome, broke, rent, paper, wrongPlan] {
+        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam, cannotCome, saving, bonuses, bankCard, broke, rent, paper, wrongPlan] {
             if let found = one() { return found }
         }
         return nil
@@ -77,6 +77,24 @@ struct AskLife {
     }
 
     // MARK: Les sous
+
+    /// « Comment économiser ? »
+    private func saving() -> AskAnswer? {
+        guard words.contains("comment"), has("economis", "epargn") || says("mettre de cote", "mettre de l argent de cote") else { return nil }
+        return reply("Mets une somme de côté le jour de la paie, avant le reste. Dis-moi « mets 50 de côté ».", nil, "savings")
+    }
+
+    /// « Combien de primes en décembre ? »
+    private func bonuses() -> AskAnswer? {
+        guard words.contains("primes"), words.contains("combien") || has("prochain"), !has("activite") else { return nil }
+        return reply("Tes dimanches et fériés qui paient plus sont là.", nil, "premium_planner")
+    }
+
+    /// Une carte bancaire n'a rien à faire dans l'app.
+    private func bankCard() -> AskAnswer? {
+        guard says("carte bancaire", "carte bleue", "code de carte", "ma cb"), !has("perdu", "vole") else { return nil }
+        return reply("Je garde pas ça ici, laisse-la dans ton app de banque.")
+    }
 
     /// « J'ai plus d'argent », « je suis à sec ».
     private func broke() -> AskAnswer? {

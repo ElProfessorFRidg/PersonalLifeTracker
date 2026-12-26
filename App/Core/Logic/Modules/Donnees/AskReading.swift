@@ -45,6 +45,8 @@ enum AskReading: Equatable {
     /// « Qu'est-ce que j'ai demain », « j'ai rien samedi ? » : la même question que « j'ai quoi demain ».
     static func turned(_ words: [String]) -> [String] {
         let text: String = words.joined(separator: " ")
+        // « Combien j'aurai en juin ? » : ce que ce mois rapporte.
+        if text.hasPrefix("combien j aurai en ") { return DonneesText.words("combien je vais gagner en") + words.dropFirst(4) }
         for (from, to) in [("qu est ce que j ai de prevu", "j ai quoi"), ("qu est ce qu il y a de prevu", "j ai quoi"), ("qu est ce qui est prevu", "j ai quoi"), ("qu est ce que j ai", "j ai quoi"),
                            ("qu est ce que je fais", "je fais quoi"), ("j ai rien", "j ai quoi"), ("qu est ce que j avais", "j ai fait quoi"), ("j avais quoi", "j ai fait quoi"), ("je fais rien", "je fais quoi")] {
             guard text.hasPrefix(from) else { continue }

@@ -243,4 +243,17 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(ask("J'ai cours et taf le même jour ?", facts).text, "Un seul jour : samedi 30 janvier.")
         XCTAssertFalse(ask("Je suis libre samedi prochain ?", facts).text.hasPrefix("Samedi 23"))
     }
+
+    /// En janvier, « je vais gagner en février » parle du mois qui vient, « j'ai gagné en février » de l'an passé.
+    func testMonthYearFollowsTheVerb() {
+        func label(_ text: String) -> String? { return AskRules.period(DonneesText.words(text), now: now, calendar: cal)?.label }
+        XCTAssertEqual(label("combien je vais gagner en février"), "en février 2027")
+        XCTAssertEqual(label("combien je gagne en février"), "en février 2027")
+        XCTAssertEqual(label("combien j'ai gagné en février"), "en février 2026")
+        XCTAssertEqual(label("combien je gagne en octobre"), "en octobre 2026")
+        XCTAssertEqual(label("combien je vais gagner en octobre"), "en octobre 2027")
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(cal, 2026, 1, 1, 0, 0), end: nil, weeklyHours: 12, hourlyGross: 10, trialEnd: nil, employerID: nil, employerName: nil, placeIDs: [])]
+        XCTAssertEqual(ask("Combien j'aurai en juin ?", facts).text, "Environ 520.0 brut en juin 2027, avec les 12 h de ton contrat.")
+    }
 }

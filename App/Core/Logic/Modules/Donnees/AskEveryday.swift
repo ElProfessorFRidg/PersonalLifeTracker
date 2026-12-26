@@ -49,7 +49,7 @@ struct AskEveryday {
             let left: Int = calendar.dateComponents([.day], from: today, to: next).day ?? 0
             return reply("Je comprends. T'es libre \(left == 1 ? "demain" : day(next)).", nil, "rest_alert")
         }
-        if says("meteo", "quel temps il fait", "quel temps fait il", "combien il fait dehors", "il fait combien dehors", "quel temps il va faire", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
+        if says("meteo", "il fait quel temps", "quel temps il fait", "quel temps fait il", "combien il fait dehors", "il fait combien dehors", "quel temps il va faire", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
         if says("t es une ia", "tu es une ia", "t es un robot", "tu es un robot", "t es chatgpt", "t es humain") { return reply("Non, juste un carnet qui sait lire. Tout reste sur ton téléphone.") }
         if says("mal dormi", "pas dormi", "peu dormi") || !DonneesText.matches(" j ai dormi [2-6] ?h", in: " " + folded).isEmpty { return reply("Aïe. Je regarde quand tes nuits sont trop courtes.", nil, "short_night") }
         if has("chef", "patron", "manager", "boulot", "taf", "collegue"), has("chiant", "relou", "deteste", "saoul", "insupportable", "mechant") || words.contains("con") || words.contains("conne") {
