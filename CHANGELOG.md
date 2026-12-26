@@ -28,6 +28,7 @@
 - Notifications : « Taf 11:30 à 15:00 et 18:30 à 23:00 » au lieu de répéter, le nom du job quand t'en as deux, et le sac du taf rappelé le matin quand tu y vas direct après les cours.
 - Badgeuse : s'ouvre sur ton dernier jour de taf pas encore pointé. Deux jobs, lequel : demande ce que paie l'offre au lieu d'annoncer « pareil ». Un bouton éteint ne laisse plus voir la liste derrière lui.
 - « Demande-moi » connaît l'intérim et le stage : fin de ta mission, renouvellement, refus, essai, IFM, impôts, congés. Et aussi le froid ou la chaleur au taf, « 52 h c'est légal ? », « combien de samedis avant mars ? ».
+- Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
 - Planning dans un message : les SMS d'agence sont lus (« mission du 18/01 au 22/01 de 13h à 20h chez… », adresse, « site Gare »), comme « le 20, 21 et 22 », « off jeudi et 12h-20h vendredi », « Me RH ». « RDV à 7h45 » n'est plus pris pour un horaire.
 - Reprise après un arrêt ou des congés : l'Accueil a le bon mot la veille, le jour et le soir. En arrêt, plus de « Samedi soir est libre ».
 - Intérim : du taf prévu après ta mission ? « Nouvelle mission ? » remplit les dates et le lieu depuis ton planning.

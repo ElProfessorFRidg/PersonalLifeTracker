@@ -180,7 +180,8 @@ struct AskWorkday {
     }
 
     private func imposedExtra() -> AskAnswer? {
-        guard has("impos", "oblig", "forc"), words.contains("sup") || has("supplementaire", "complementaire") || says("plus d heures", "heures en plus") else { return nil }
+        let isStaying: Bool = says("reste plus longtemps", "rester plus longtemps", "reste plus tard", "rester plus tard", "reste apres", "rester apres") && has("oblig", "forc", "impos")
+        guard isStaying || (has("impos", "oblig", "forc") && (words.contains("sup") || has("supplementaire", "complementaire") || says("plus d heures", "heures en plus"))) else { return nil }
         guard let weekly = contract?.weeklyHours, weekly > 0 else { return reply("Ça dépend de ton contrat. Ajoute-le et je te dis.", nil, page: .employment) }
         if weekly >= HorNoticeLaw.fullTimeWeeklyHours { return reply("En principe oui, si on te prévient assez tôt.", "Temps plein. À vérifier", source: official("F2391")) }
         return reply("Oui, si on te prévient 3 jours avant et que ça reste dans la limite de ton contrat.", "Temps partiel. Sinon, tu peux dire non. À vérifier", source: official("F32428"))

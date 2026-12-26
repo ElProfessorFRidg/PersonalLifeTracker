@@ -74,8 +74,19 @@ enum AskMiss {
         func reply(_ text: String, _ moduleID: String) -> AskAnswer { return AskAnswer(text: text, basis: nil, understood: true, moduleID: moduleID) }
         if DonneesText.hasStem(words, ["echang"]), !AskReading.asks(question) { return reply("Choisis le créneau et la personne, le message est prêt.", "shift_swaps") }
         func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
+        func says(_ parts: String...) -> Bool { return parts.contains { text.contains(" \($0) ") } }
+        if says("prochaine pause", "prochaine coupure") { return reply("Elles s'écrivent dans Pauses.", "breaks") }
+        if says("j ai marche"), words.contains("combien") { return reply("Tes pas, je les ai pas. Regarde dans Santé.", "") }
+        if has("tuteur", "stage", "stagiaire"), has("menage", "cafe", "photocopi"), !has("fini", "bon") { return reply("C'est pas l'idée d'un stage. Parles-en à l'école, elle appelle ton tuteur.", "internship_log") }
+        if words.contains("convention"), has("stage"), says("pas signe", "pas de convention", "sans convention", "pas eu de convention", "pas ma convention") { return reply("Sans convention signée, le stage peut pas commencer. Vois ça avec l'école.", "internship_log") }
+        if says("code du travail") { return reply("Le livre des règles du taf, pour tout le monde. Ta convention peut faire mieux.", "") }
+        if has("numero"), says("secu", "securite sociale") { return reply("Il est sur ta carte Vitale et ta fiche de paie.", "") }
+        if words.first == "j", says("j ai chaud", "j ai trop chaud") { return reply("De l'eau, et une pause à l'ombre.", "") }
+        if says("bonjour toi", "salut toi", "coucou toi") { return reply("Salut toi.", "") }
+        if says("je peux prendre un cafe") { return reply("Sur ta pause, oui.", "breaks") }
         // Ce qui se compte se note d'abord : la phrase à écrire est dans la réponse.
         if words.contains("combien") || words.contains("quand") {
+            if has("pourboire") || words.contains("tips") { return reply("Aucun pourboire noté. Dis « pourboire 12 ».", "tips") }
             if has("devoir") { return reply("Aucun devoir noté.", "homework") }
             if text.contains(" pour avoir ") || has("moyenne"), words.contains(where: { $0.count >= 4 && Homeworks.subject($0, among: QuickWish.usualSubjects) != nil }) {
                 return reply("Dis-moi tes notes, « 14 en maths », et je compte.", Grades.moduleID)

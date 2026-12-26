@@ -8,7 +8,8 @@ enum QuickTyping {
     private static let verbs: Set<String> = ["appeler", "acheter", "aller", "envoyer", "imprimer", "ecrire", "amener", "emmener", "annuler", "arroser", "enlever", "apporter", "avoir", "etre", "ouvrir", "eteindre", "aider", "inscrire"]
     /// « Ma rendu » : un participe après « ma », jamais un nom.
     private static let given: Set<String> = ["rendu", "rembourse", "prete", "paye", "donne", "file", "avance", "doit", "vire"]
-    private static let short: [String: String] = ["ajd": "aujourd'hui", "auj": "aujourd'hui", "ajrd": "aujourd'hui", "ajdh": "aujourd'hui", "aujourdhui": "aujourd'hui", "ctrl": "contrôle", "controle": "contrôle", "dmn": "demain", "2main": "demain", "dem1": "demain", "2m1": "demain", "vdr": "vendredi",
+    private static let short: [String: String] = ["jen": "j'en", "dheure": "d'heure", "dheures": "d'heures", "dy": "d'y", "jy": "j'y", "fe": "fait", "jsp": "je sais pas", "chepa": "je sais pas", "ojd": "aujourd'hui", "jvais": "je vais", "mtn": "maintenant", "jsuis": "je suis", "tjr": "toujours", "tjrs": "toujours", "dja": "déjà", "vrmt": "vraiment",
+                                                  "ajd": "aujourd'hui", "auj": "aujourd'hui", "ajrd": "aujourd'hui", "ajdh": "aujourd'hui", "aujourdhui": "aujourd'hui", "ctrl": "contrôle", "controle": "contrôle", "dmn": "demain", "2main": "demain", "dem1": "demain", "2m1": "demain", "vdr": "vendredi",
                                                   "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "kan": "quand", "kand": "quand", "qd": "quand", "kel": "quelle", "kelle": "quelle", "kestu": "qu'est-ce que tu", "tt": "tout", "jme": "je me", "pk": "pourquoi", "pq": "pourquoi", "slmt": "seulement", "cb": "combien", "cmb": "combien", "cbien": "combien", "kombien": "combien", "komb": "combien", "jgagn": "je gagne", "planing": "planning", "plannig": "planning", "pannel": "planning", "conger": "congé", "samdi": "samedi", "dimanch": "dimanche", "bcp": "beaucoup"]
 
     static func fixed(_ line: String) -> String {
@@ -31,6 +32,10 @@ enum QuickTyping {
             } else if word == "pa", index > 0, !after.isEmpty {
                 // « Jpeu pa venir ».
                 out.append("pas")
+            } else if word == "moi", ["ce", "du", "par", "un"].contains(before) {
+                out.append("mois")
+            } else if word == "c", ["quoi", "koi", "quand", "kan", "qd", "combien", "cb", "qui", "ki", "ou", "bon", "mort"].contains(after) {
+                out.append("c'est")
             } else if word == "g", !after.isEmpty, before.last?.isNumber != true {
                 out.append("j'ai")
             } else {

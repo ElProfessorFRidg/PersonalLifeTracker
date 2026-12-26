@@ -107,6 +107,11 @@ enum AskRules {
             let monthly: Int = Subscriptions.monthly(rent) / 100
             if let left = AskNumbers(words: words + ["\(monthly)"], folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer() { return left }
         }
+        // « Combien d'heures pour payer mon loyer ? »
+        if words.contains("loyer"), words.contains("combien"), folded.contains("pour"), DonneesText.hasStem(words, ["heure", "shift", "jour", "creneau", "service", "taf"]) {
+            guard let rent = Subscriptions.open(subscriptions).first(where: { Subscriptions.isRent($0) }) else { return AskAnswer(text: "Dis-moi « loyer 400 par mois », et je compte.", basis: nil, understood: true, moduleID: Subscriptions.moduleID) }
+            return AskPrice.answer(cents: Subscriptions.monthly(rent), isExtra: false, isMonthly: true, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
+        }
         if let aside = AskAsides(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return aside }
         if let life = AskLife(words: words, folded: folded).answer() { return life }
         if let text = Debts.answer(words, data: debts, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Debts.moduleID) }

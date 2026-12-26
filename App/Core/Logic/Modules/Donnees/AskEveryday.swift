@@ -18,9 +18,10 @@ struct AskEveryday {
     private var today: Date { return calendar.startOfDay(for: now) }
 
     func answer() -> AskAnswer? {
+        if ["mes droits", "c est quoi mes droits", "j ai droit a quoi", "a quoi j ai droit", "j ai le droit a quoi", "quels sont mes droits"].contains(folded) { return reply("Mutuelle, visite, formation, révisions : c'est trié pour toi.", nil, "job_perks") }
         // « Combien de jours d'affilée j'ai le droit » : la règle, dans AskTopics.
         if has("droit", "legal", "obligatoire", "interdit", "maximum") || words.contains("max") { return nil }
-        for one in [small, planningChange, countdown, untilNext, unpaid, extraRate, paidBreak, dayToPose, streak, lastSession, onlyStart, rest, goingOut, usualDay] {
+        for one in [small, planningChange, countdown, untilNext, nextOne, unpaid, extraRate, paidBreak, dayToPose, streak, lastSession, onlyStart, rest, goingOut, usualDay] {
             if let found = one() { return found }
         }
         return nil
@@ -32,6 +33,7 @@ struct AskEveryday {
         if ["aide", "help", "aide moi"].contains(folded) || says("tu sais faire quoi", "tu sais faire", "tu peux faire", "tu peux faire quoi", "tu fais quoi", "que sais tu faire") {
             return reply("Tes heures, ton argent, ton planning, tes droits. Demande comme tu parles.")
         }
+        if ["annule tout"].contains(folded) { return reply("Dis-moi quel jour, par exemple : annule samedi.") }
         if folded == "stop" || folded == "tais toi" { return reply("D'accord.") }
         if has("notif", "rappel"), says("pas recu", "pas eu", "pas sonne", "recois pas", "rien recu") { return reply("Vérifie qu'iOS les autorise.", nil, "smart_notifications") }
         if says("marche pas", "bug", "ca bug", "compte pas mes heures", "compte pas", "a pas compte") && !has("jour", "ferie", "paye", "pause", "reveil") { return reply("Le diagnostic te dit ce qui bloque.", page: .diagnostic) }
@@ -44,7 +46,7 @@ struct AskEveryday {
             let index: Int = abs(calendar.dateComponents([.day], from: Date(timeIntervalSinceReferenceDate: 0), to: now).day ?? 0) + calendar.component(.minute, from: now)
             return reply(AskEveryday.jokes[index % AskEveryday.jokes.count])
         }
-        if says("j en ai marre", "j ai la flemme", "la flemme d y aller", "flemme d aller bosser", "la flemme de bosser", "ras le bol", "j en ai ras le bol", "ca me saoule", "ca me soule", "j ai pas envie d y aller", "pas envie d aller bosser", "pas envie de bosser") {
+        if says("j en ai marre", "j ai la flemme", "la flemme d y aller", "flemme d aller bosser", "la flemme de bosser", "ras le bol", "j en ai ras le bol", "ca me saoule", "ca me soule", "j ai pas envie d y aller", "pas envie d aller bosser", "pas envie d y aller", "j en peux plus de ce taf", "j en peux plus du taf", "j en peux plus de ce boulot", "pas envie de bosser") {
             guard let next = nextFreeDay else { return reply("Je comprends. Souffle, ça va passer.") }
             let left: Int = calendar.dateComponents([.day], from: today, to: next).day ?? 0
             return reply("Je comprends. T'es libre \(left == 1 ? "demain" : day(next)).", nil, "rest_alert")
@@ -52,6 +54,8 @@ struct AskEveryday {
         if says("meteo", "il fait quel temps", "quel temps il fait", "quel temps fait il", "combien il fait dehors", "il fait combien dehors", "quel temps il va faire", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
         if says("t es une ia", "tu es une ia", "t es un robot", "tu es un robot", "t es chatgpt", "t es humain") { return reply("Non, juste un carnet qui sait lire. Tout reste sur ton téléphone.") }
         if says("mal dormi", "pas dormi", "peu dormi") || !DonneesText.matches(" j ai dormi [2-6] ?h", in: " " + folded).isEmpty { return reply("Aïe. Je regarde quand tes nuits sont trop courtes.", nil, "short_night") }
+        if says("je mange quoi", "on mange quoi", "quoi manger") { return reply("J'ai pas vue sur ton frigo.") }
+        if says("fait engueuler", "fait crier dessus", "m a engueule", "m a engueulee", "m a crie dessus", "fait gronder", "mal parle", "fait pourrir") { return reply("Aïe. Note ta journée, ça sert si ça recommence.", nil, "rough_day") }
         if has("chef", "patron", "manager", "boulot", "taf", "collegue"), has("chiant", "relou", "deteste", "saoul", "insupportable", "mechant") || words.contains("con") || words.contains("conne") {
             return reply("Aïe. Note ta journée, ça sert si ça recommence.", nil, "rough_day")
         }
@@ -130,6 +134,15 @@ struct AskEveryday {
         let hours: Int = minutes / 60
         let length: String = minutes < 60 ? "\(minutes) min" : (hours < 24 ? Formatting.duration(minutes: minutes) : DonneesText.plural(hours / 24, "jour", "jours") + (hours % 24 == 0 ? "" : " et \(hours % 24) h"))
         return reply("Dans \(length) : \(day(next.start)) à \(Formatting.clock(next.start, calendar: calendar)).", "D'après ton planning dans l'app.")
+    }
+
+    /// « C'est quoi mon prochain shift ? », « prochain taf ».
+    private func nextOne() -> AskAnswer? {
+        guard words.count <= 8, words.contains("prochain") || words.contains("prochaine"), has("shift", "creneau", "service", "taf", "boulot", "vacation", "garde"),
+              !words.contains("combien"), !has("gagn", "paie", "paye", "appel", "rappel", "note", "ajout", "supprim", "annul", "chang", "echang", "envoi", "trajet", "mois", "semaine", "jour", "dimanche", "samedi", "matin", "soir") else { return nil }
+        guard let next = facts.nextShift(after: now, activity: .work) else { return reply("J'ai aucun créneau de taf à venir.") }
+        let spot: String = facts.place(next.placeID).map { ", \($0.name)" } ?? ""
+        return reply("\(DonneesText.capitalized(DonneesText.nearDay(next.start, now: now, calendar: calendar))), de \(Formatting.clock(next.start, calendar: calendar)) à \(Formatting.clock(next.end, calendar: calendar))\(spot).", "D'après ton planning dans l'app.")
     }
 
     /// Demain, dit au moment de se coucher. Après minuit, la nuit est déjà celle d'aujourd'hui.

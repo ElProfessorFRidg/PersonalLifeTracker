@@ -418,7 +418,7 @@ struct AskRights {
         if has("remplac", "echang"), has("collegue", "pote", "quelqu", "copain", "copine", "ami") || words.contains("me") || has("cherch", "trouv"), !has("refus"), !words.contains("qui") {
             return reply("Mettez-vous d'accord, puis demande à ton taf.", "Garde la trace de l'échange dans l'app.", "team_swaps")
         }
-        if says("on me demande de", "on me propose de", "ils me demandent de"), has("rest", "ven", "remplac", "boss") { return reply("Regarde ce que ça te rapporte avant de répondre.", nil, "last_minute_offer") }
+        if says("on me demande de", "on me propose de", "ils me demandent de") || (says("reste plus longtemps", "rester plus longtemps") && has("patron", "chef", "manager", "boss", "veut", "veulent")), has("rest", "ven", "remplac", "boss") { return reply("Regarde ce que ça te rapporte avant de répondre.", nil, "last_minute_offer") }
         return nil
     }
 
