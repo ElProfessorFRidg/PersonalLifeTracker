@@ -624,9 +624,16 @@ final class ScreenSnapshotTests: XCTestCase {
         func item(_ subject: String, _ text: String, _ days: Int, _ minutes: Int, done: Bool = false) -> Homework {
             return Homework(subject: subject, text: text, due: calendar.date(byAdding: .day, value: days, to: today) ?? today, minutes: minutes, doneAt: done ? Date() : nil)
         }
+        defer { HomeworkData().save() }
+        // Un contrôle dans une matière déjà notée : la note à viser passe devant.
+        HomeworkData(items: [item("Maths", "contrôle chapitre 4", 2, 60), item("Anglais", "vocabulaire, unité 3", 3, 15)]).save()
+        GradesData(items: [Grade(subject: "Maths", value: 1200, date: today)]).save()
+        defer { GradesData().save() }
+        let test: [ShotResult] = shoot("63b-devoirs-controle", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(HomeworkView()) }
+        XCTAssertEqual(test.count, 2)
+        assertRendered(test)
         HomeworkData(items: [item("Maths", "ex 12 et 14 p 45", 1, 45), item("Anglais", "vocabulaire, unité 3", 1, 15), item("Physique-Chimie", "compte rendu du TP", 4, 60),
                              item("Philo", "lire le texte de Kant", 6, 30), item("SVT", "schéma du cœur", 1, 30, done: true)]).save()
-        defer { HomeworkData().save() }
         let page: [ShotResult] = shoot("63-devoirs", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(HomeworkView()) }
         XCTAssertEqual(page.count, 2)
         assertRendered(page)

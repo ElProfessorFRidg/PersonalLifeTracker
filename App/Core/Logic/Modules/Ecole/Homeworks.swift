@@ -151,7 +151,8 @@ enum Homeworks {
         let subject: String? = reading.subject ?? currentSubject(classes: classes, now: now)
         if text.isEmpty && subject == nil { return nil }
         return Homework(subject: subject ?? "", text: text,
-                        due: calendar.startOfDay(for: reading.due ?? guessedDue(subject, classes: classes, now: now, calendar: calendar)))
+                        due: calendar.startOfDay(for: reading.due ?? guessedDue(subject, classes: classes, now: now, calendar: calendar)),
+                        minutes: guessedMinutes(line))
     }
 
     // MARK: La pile
@@ -209,6 +210,13 @@ enum Homeworks {
         let hours: String = "\(Formatting.clock(moment.start, calendar: calendar)) à \(Formatting.clock(moment.end, calendar: calendar))"
         let day: String = StudySlotsRules.dayLabel(moment.start, now: now, calendar: calendar)
         return "\(DonneesText.capitalized(day)), \(hours)"
+    }
+
+    /// Un contrôle se révise une heure, un DM en prend une aussi, le reste une demi-heure.
+    static func guessedMinutes(_ text: String) -> Int {
+        let words: [String] = DonneesText.words(text)
+        let long: Set<String> = ["controle", "ds", "partiel", "exam", "examen", "oral", "dm", "expose", "redaction", "dissertation", "dissert", "commentaire"]
+        return long.isDisjoint(with: words) ? usualMinutes : 60
     }
 
     // MARK: Ailleurs dans l'app

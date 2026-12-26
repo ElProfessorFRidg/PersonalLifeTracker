@@ -15,6 +15,7 @@ private struct GradesBody: View {
 
     @State private var data: GradesData = GradesData.load()
     @State private var classes: [ClassSlot] = []
+    @State private var homework: [Homework] = []
     @State private var line: String = ""
     @State private var subject: String? = nil
     @State private var weight: Int? = nil
@@ -47,6 +48,7 @@ private struct GradesBody: View {
         .onAppear {
             classes = ClassDayReader.classes(facts: facts, from: Date(), days: Homeworks.horizonDays, calendar: Calendar.current)
             data = GradesData.load()
+            homework = Homeworks.open(HomeworkData.load())
         }
         .onChange(of: data) { (_: GradesData, value: GradesData) in value.save() }
         .sheet(isPresented: Binding<Bool>(get: { opened != nil }, set: { if !$0 { opened = nil } })) {
@@ -130,11 +132,12 @@ private struct GradesBody: View {
 
     private func row(_ one: Grades.Subject, isLast: Bool) -> some View {
         let target: Int = data.targets[one.name] ?? Grades.usualTarget(one.average)
+        let when: String? = Grades.nextTest(one.name, homework: homework, now: Date(), calendar: Calendar.current).flatMap { Grades.shortDay($0.due, now: Date(), calendar: Calendar.current) }
         return Button { opened = one.name } label: {
             HStack(spacing: Theme.Spacing.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(one.name).font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
-                    Text(Grades.needText(Grades.need(one.items, target: target), target: target, isShort: true))
+                    Text(Grades.needText(Grades.need(one.items, target: target), target: target, isShort: true, when: when))
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(palette.textSecondary)
                 }

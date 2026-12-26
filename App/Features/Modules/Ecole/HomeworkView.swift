@@ -21,7 +21,9 @@ private struct HomeworkBody: View {
     @State private var line: String = ""
     @State private var subject: String? = nil
     @State private var due: Date? = nil
-    @State private var minutes: Int = Homeworks.usualMinutes
+    /// Nil : la durée devinée, une heure pour un contrôle.
+    @State private var minutes: Int? = nil
+    @State private var grades: GradesData = GradesData.load()
     @State private var picksDay: Bool = false
     /// Cochés à l'instant : le trait se tire avant que la ligne parte.
     @State private var struck: Set<String> = []
@@ -60,6 +62,7 @@ private struct HomeworkBody: View {
         .onAppear {
             classes = ClassDayReader.classes(facts: facts, from: now, days: Homeworks.horizonDays, calendar: calendar)
             lessons = AppFacts().withLessons().shifts
+            grades = GradesData.load()
             // Un devoir a pu être coché depuis la concentration.
             data = Homeworks.trimmed(HomeworkData.load(), now: now)
         }
@@ -104,7 +107,10 @@ private struct HomeworkBody: View {
         }
     }
 
+    @ViewBuilder
     private func focus(_ item: Homework) -> some View {
+        // Un contrôle dans une matière déjà notée : la note à viser.
+        if let goal = Grades.goalText(item, data: grades) { ToolRow(Grades.moduleID, title: goal) { GradesView() } }
         ToolRow("focus", title: "S'y mettre maintenant", value: Formatting.duration(minutes: item.minutes)) { FocusTimerView(homework: item) }
     }
 
@@ -178,7 +184,7 @@ private struct HomeworkBody: View {
                 } label: { choice(Homeworks.dueText(next.due, now: now, calendar: calendar), "calendar", isKnown: true) }
                 Menu {
                     ForEach(Homeworks.lengths, id: \.self) { (length: Int) in Button(Formatting.duration(minutes: length)) { minutes = length } }
-                } label: { choice(Formatting.duration(minutes: minutes), "timer", isKnown: true) }
+                } label: { choice(Formatting.duration(minutes: minutes ?? Homeworks.guessedMinutes(line)), "timer", isKnown: true) }
             }
             .buttonStyle(.pltTap)
             .animation(.snappy(duration: 0.2), value: line)
@@ -206,13 +212,13 @@ private struct HomeworkBody: View {
     private func add(_ next: Draft) {
         if next.isEmpty { return }
         withAnimation(.spring(duration: 0.45, bounce: 0.25)) {
-            data.items.append(Homework(subject: next.subject ?? "", text: next.text, due: calendar.startOfDay(for: next.due), minutes: minutes))
+            data.items.append(Homework(subject: next.subject ?? "", text: next.text, due: calendar.startOfDay(for: next.due), minutes: minutes ?? Homeworks.guessedMinutes(line)))
             picksDay = false
         }
         line = ""
         subject = nil
         due = nil
-        minutes = Homeworks.usualMinutes
+        minutes = nil
     }
 
     // MARK: La suite de la pile

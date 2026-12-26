@@ -218,7 +218,7 @@ struct QuickWishCard: View {
     }
 
     private func note(_ subject: String, text: String, due typed: Date?) {
-        let item: Homework = Homework(subject: subject, text: text, due: due(subject, typed, now: Date()))
+        let item: Homework = Homework(subject: subject, text: text, due: due(subject, typed, now: Date()), minutes: Homeworks.guessedMinutes(text))
         var data: HomeworkData = HomeworkData.load()
         data.items.append(item)
         data.save()

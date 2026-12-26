@@ -202,12 +202,12 @@ enum Grades {
         return (2...6).first { at($0) <= 20 }.map { .several(count: $0, at: at($0)) } ?? .never
     }
 
-    /// `isShort` : dans la liste, une seule ligne.
-    static func needText(_ need: Need, target: Int, isShort: Bool = false) -> String {
+    /// `isShort` : dans la liste, une seule ligne. `when` : le jour du prochain contrôle, « jeudi ».
+    static func needText(_ need: Need, target: Int, isShort: Bool = false, when: String? = nil) -> String {
         let goal: String = text(Double(target) / 100)
         switch need {
         case .reached: return isShort ? "\(goal) assuré" : "\(goal) assuré, même avec un 0"
-        case .one(let note): return isShort ? "Un \(text(note)) pour avoir \(goal)" : "\(text(note)) au prochain pour avoir \(goal)"
+        case .one(let note): return isShort ? "Un \(text(note))\(when.map { " " + $0 } ?? "") pour avoir \(goal)" : "\(text(note)) au prochain pour avoir \(goal)"
         case .several(let count, let note): return "\(count) fois \(text(note)) pour avoir \(goal)"
         case .never: return isShort ? "\(goal), trop loin" : "\(goal), c'est trop loin pour l'instant"
         }
@@ -222,11 +222,34 @@ enum Grades {
         let today: Date = calendar.startOfDay(for: now)
         func age(_ date: Date) -> Int { return calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: today).day ?? 0 }
         let past: [Homework] = homework.filter { (one: Homework) -> Bool in
-            return !one.subject.isEmpty && (3...21).contains(age(one.due)) && !tests.isDisjoint(with: DonneesText.words(one.text))
+            return !one.subject.isEmpty && (3...21).contains(age(one.due)) && isTest(one)
                 && !data.items.contains { $0.subject == one.subject && $0.date >= one.due }
         }
         guard let one = past.max(by: { $0.due < $1.due }) else { return nil }
         return ModuleNudge(id: "grades-\(one.id)", moduleID: moduleID, priority: 45, symbol: "chart.xyaxis.line", tone: .study, title: "T'as eu combien en \(one.subject) ?", message: "\(DonneesText.capitalized(one.text)), \(DonneesText.day(one.due, calendar: calendar))")
+    }
+
+    static func isTest(_ item: Homework) -> Bool { return !tests.isDisjoint(with: DonneesText.words(item.text)) }
+
+    /// Le prochain contrôle de la matière noté dans Devoirs.
+    static func nextTest(_ subject: String, homework: [Homework], now: Date, calendar: Calendar) -> Homework? {
+        let today: Date = calendar.startOfDay(for: now)
+        return homework.filter { $0.subject == subject && $0.due >= today && isTest($0) }.min { $0.due < $1.due }
+    }
+
+    /// « Jeudi », dans la semaine qui vient. Au-delà, le jour ne dit plus lequel.
+    static func shortDay(_ date: Date, now: Date, calendar: Calendar) -> String? {
+        let left: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        if left < 0 || left > 6 { return nil }
+        return left == 0 ? "aujourd'hui" : (left == 1 ? "demain" : DonneesText.weekdays[calendar.component(.weekday, from: date) - 1])
+    }
+
+    /// Dans Devoirs, sous un contrôle : la note à viser. Nil sans note de la matière.
+    static func goalText(_ item: Homework, data: GradesData) -> String? {
+        let own: [Grade] = current(data).filter { $0.subject == item.subject }
+        guard isTest(item), let average = average(own) else { return nil }
+        let target: Int = data.targets[item.subject] ?? usualTarget(average)
+        return needText(need(own, target: target), target: target, isShort: true)
     }
 
     // MARK: Dire

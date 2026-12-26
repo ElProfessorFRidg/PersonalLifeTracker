@@ -52,6 +52,20 @@ final class GradesTests: XCTestCase {
         XCTAssertNil(Grades.nudge(homework: [item("contrôle chapitre 4", 5)], data: GradesData(items: [grade("Maths", 12)]), now: now, calendar: cal))
     }
 
+    /// Un contrôle noté dans Devoirs connaît la note à viser, et la moyenne connaît son jour.
+    func testGoesWithHomework() {
+        let cal: Calendar = TestCalendar.paris
+        let test: Homework = Homework(subject: "Maths", text: "contrôle chapitre 4", due: cal.startOfDay(for: now.addingTimeInterval(2 * 86_400)))
+        let data: GradesData = GradesData(items: [grade("Maths", 12)])
+        XCTAssertEqual(Grades.goalText(test, data: data), "Un 14 pour avoir 13")
+        XCTAssertNil(Grades.goalText(Homework(subject: "Maths", text: "ex 12", due: now), data: data))
+        XCTAssertNil(Grades.goalText(Homework(subject: "Anglais", text: "contrôle", due: now), data: data))
+        XCTAssertEqual(Grades.nextTest("Maths", homework: [Homework(subject: "Maths", text: "ex 12", due: now), test], now: now, calendar: cal)?.id, test.id)
+        XCTAssertEqual(Grades.needText(.one(16), target: 1400, isShort: true, when: "jeudi"), "Un 16 jeudi pour avoir 14")
+        XCTAssertEqual(Homeworks.guessedMinutes("contrôle de maths jeudi"), 60)
+        XCTAssertEqual(Homeworks.guessedMinutes("maths ex 12"), Homeworks.usualMinutes)
+    }
+
     /// Les mots de tous les jours, pour noter et pour demander.
     func testEverydayWords() {
         func note(_ line: String) -> String? {
