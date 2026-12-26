@@ -23,7 +23,7 @@ enum NotedActions {
     static func things(for line: String) -> NotedThings {
         let said: String = ModuleCatalog.normalize(line)
         let mayCancel: Bool = PlanChange.isCancel(line) || ["pas", "absent", "malade"].contains { said.contains($0) }
-        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons, debts: DebtsData.load(), subscriptions: SubscriptionsData.load(), classes: mayCancel ? comingClasses() : [])
+        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons, debts: DebtsData.load(), subscriptions: SubscriptionsData.load(), classes: mayCancel ? comingClasses() : [], resolutions: ResolutionsData.load().items)
     }
 
     /// Les cours des deux semaines à venir, vacances et fériés retirés.
@@ -213,6 +213,10 @@ enum NotedActions {
             let before: ResolutionsData = ResolutionsData.load()
             Resolutions.added(one, to: before).save()
             ModuleStore.turnOn(Resolutions.moduleID)
+            return { before.save() }
+        case .tick(let one):
+            let before: ResolutionsData = ResolutionsData.load()
+            Resolutions.marked(one.id, now: Date(), in: before).save()
             return { before.save() }
         case .skipClasses(let classes):
             return skip(classes, context: context, calendar: calendar)

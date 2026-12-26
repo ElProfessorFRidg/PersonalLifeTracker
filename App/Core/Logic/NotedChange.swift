@@ -10,6 +10,8 @@ struct NotedThings: Equatable {
     var subscriptions: SubscriptionsData = SubscriptionsData()
     /// Les cours des deux semaines à venir, sans ceux déjà annulés.
     var classes: [CourseOccurrence] = []
+    /// Celles que tu coches toi-même : sport, lire.
+    var resolutions: [Resolution] = []
 }
 
 /// « J'ai rendu les clés », « le dm de maths c'est fait », « annule la conduite de mardi » : une chose déjà notée est cochée ou enlevée. Pur.
@@ -25,6 +27,8 @@ enum NotedChange: Equatable {
     case code(TillCode)
     /// « Résolution : 2 dimanches par mois ».
     case resolution(Resolution)
+    /// « J'ai fait du sport ».
+    case tick(Resolution)
 
     // MARK: Lire
 
@@ -51,7 +55,10 @@ enum NotedChange: Equatable {
         // « J'ai un dm de maths » n'est pas fini.
         let isFinished: Bool = isTicked || ["fini", "termine", "fait", "rendu", "appris", "revise", "lu"].contains(verb ?? "")
         let left: [Homework] = noted.homework.filter { $0.doneAt == nil }.sorted { $0.due < $1.due }
-        return isFinished ? best(left, words: words, verb: nil, name: { $0.title }).map { .doneHomework($0) } : nil
+        if isFinished, let found = best(left, words: words, verb: nil, name: { $0.title }) { return .doneHomework(found) }
+        // « J'ai fait du sport hier » n'est pas d'aujourd'hui.
+        if words.contains("pas") || words.contains("hier") { return nil }
+        return best(noted.resolutions.filter { $0.kind == .own && $0.start <= now }, words: words, verb: nil, name: { $0.name }).map { .tick($0) }
     }
 
     /// « Mon prof d'anglais est absent jeudi », « pas de maths demain », « pas cours lundi ». Le jour manque : le prochain cours de cette matière.
@@ -129,6 +136,7 @@ enum NotedChange: Equatable {
         case .skipClasses: return "graduationcap"
         case .code: return "circle.grid.3x3.fill"
         case .resolution(let one): return Resolutions.symbol(one.kind)
+        case .tick: return "lightbulb.fill"
         }
     }
 
@@ -139,6 +147,7 @@ enum NotedChange: Equatable {
         case .dropBigDay(let day): return day.name
         case .code(let one): return "\(one.name), \(one.code)"
         case .resolution(let one): return Resolutions.title(one)
+        case .tick(let one): return one.name
         case .dropLesson(let lesson): return "Conduite, \(DonneesText.day(lesson.start, calendar: calendar))"
         case .skipClasses(let list):
             let names: Set<String> = Set(list.map { $0.subject })
@@ -151,7 +160,7 @@ enum NotedChange: Equatable {
 
     func detail(calendar: Calendar) -> String {
         switch self {
-        case .done, .doneHomework: return "C'est fait"
+        case .done, .doneHomework, .tick: return "C'est fait"
         case .dropTodo: return "Enlever de À faire"
         case .code: return "Ajouter à tes codes de caisse"
         case .resolution(let one): return "\(DonneesText.capitalized(Resolutions.rhythm(one.kind))), dès le \(DonneesText.ordinal(Formatting.formatter("d MMMM", calendar: calendar).string(from: one.start)))"
@@ -170,13 +179,14 @@ enum NotedChange: Equatable {
         case .skipClasses(let list): return list.count > 1 ? "Cours annulés" : "Cours annulé"
         case .code: return "Code noté"
         case .resolution: return "Résolution prise"
+        case .tick: return "Noté"
         }
     }
 
     /// Siri relit avant d'enlever. Cocher ne perd rien : c'est fait tout de suite.
     func question(calendar: Calendar) -> String? {
         switch self {
-        case .done, .doneHomework, .code, .resolution: return nil
+        case .done, .doneHomework, .code, .resolution, .tick: return nil
         case .dropTodo, .dropBigDay, .dropLesson: return "J'enlève : \(title(calendar: calendar)) ?"
         case .skipClasses: return "\(title(calendar: calendar)). Je le note ?"
         }

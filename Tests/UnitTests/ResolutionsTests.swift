@@ -119,6 +119,18 @@ final class ResolutionsTests: XCTestCase {
         XCTAssertNil(read("sport demain 18h"))
     }
 
+    func testTickedInAPhrase() {
+        let sport: Resolution = Resolution(kind: .own, target: 2, name: "Sport", start: newYear)
+        let read: Resolution = Resolution(kind: .own, target: 3, name: "Lire", start: newYear)
+        var noted: NotedThings = NotedThings()
+        noted.resolutions = [sport, read, Resolution(kind: .sundays, target: 2, start: newYear)]
+        func said(_ text: String) -> NotedChange? { return NotedChange.read(text, in: noted, now: now, calendar: cal) }
+        for text in ["j'ai fait du sport", "sport fait", "coche sport"] { XCTAssertEqual(said(text), .tick(sport), text) }
+        XCTAssertEqual(said("j'ai lu"), .tick(read))
+        for text in ["j'ai pas fait de sport", "j'ai fait du sport hier", "sport demain 18h", "j'ai fait 4 h de taf"] { XCTAssertNil(said(text), text) }
+        XCTAssertNil(NotedChange.read("sport fait", in: noted, now: makeDate(cal, 2026, 12, 28, 10, 0), calendar: cal), "Pas encore commencée")
+    }
+
     func testTheSameOneIsNotDoubled() {
         let first: ResolutionsData = Resolutions.added(Resolution(kind: .own, target: 2, name: "Sport", start: newYear), to: ResolutionsData())
         let next: ResolutionsData = Resolutions.added(Resolution(kind: .own, target: 3, name: "sport", start: now), to: first)
