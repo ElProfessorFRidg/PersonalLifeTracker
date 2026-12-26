@@ -23,6 +23,7 @@ enum EcoleNudges {
         if active.contains("class_work_tradeoff") { result.append(conflictNudge(facts, snapshot, classes, now, calendar)) }
         if active.contains("parcoursup") { result.append(Parcoursup.nudge(data: ParcoursupData.load(), now: now, calendar: calendar)) }
         if active.contains("homework") { result.append(Homeworks.nudge(data: HomeworkData.load(), now: now, calendar: calendar)) }
+        if active.contains(Grades.moduleID) || active.contains("homework") { result.append(Grades.nudge(homework: HomeworkData.load().items, data: GradesData.load(), now: now, calendar: calendar)) }
         if active.contains("flashcards") {
             let next: Date = tomorrow(now, calendar)
             result.append(Flashcards.nudge(cards: FlashcardData.load().cards, tomorrow: classes.filter { calendar.isDate($0.start, inSameDayAs: next) }.map { $0.subject },

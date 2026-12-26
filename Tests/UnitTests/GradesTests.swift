@@ -42,6 +42,16 @@ final class GradesTests: XCTestCase {
                        "7,5 sur 10 en Philo. Je la note ?")
     }
 
+    /// Après un contrôle noté dans Devoirs, l'app demande la note, une fois.
+    func testAsksAfterATest() {
+        let cal: Calendar = TestCalendar.paris
+        func item(_ text: String, _ days: Int) -> Homework { return Homework(subject: "Maths", text: text, due: cal.startOfDay(for: now.addingTimeInterval(Double(-days) * 86_400))) }
+        XCTAssertEqual(Grades.nudge(homework: [item("contrôle chapitre 4", 5)], data: GradesData(), now: now, calendar: cal)?.title, "T'as eu combien en Maths ?")
+        XCTAssertNil(Grades.nudge(homework: [item("ex 12", 5)], data: GradesData(), now: now, calendar: cal))
+        XCTAssertNil(Grades.nudge(homework: [item("contrôle chapitre 4", 1)], data: GradesData(), now: now, calendar: cal))
+        XCTAssertNil(Grades.nudge(homework: [item("contrôle chapitre 4", 5)], data: GradesData(items: [grade("Maths", 12)]), now: now, calendar: cal))
+    }
+
     func testAverages() {
         let items: [Grade] = [grade("Maths", 10), grade("Maths", 16, weight: 2), grade("Anglais", 8, over: 10)]
         XCTAssertEqual(Grades.average(Array(items.prefix(2))) ?? 0, 14, accuracy: 0.0001)

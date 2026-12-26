@@ -207,6 +207,22 @@ enum Grades {
         }
     }
 
+    // MARK: Demander
+
+    private static let tests: Set<String> = ["controle", "ds", "interro", "eval", "evaluation", "exam", "examen", "partiel", "oral", "test"]
+
+    /// Un contrôle passé depuis trois jours à trois semaines, sans note de cette matière depuis : « T'as eu combien ? ».
+    static func nudge(homework: [Homework], data: GradesData, now: Date, calendar: Calendar) -> ModuleNudge? {
+        let today: Date = calendar.startOfDay(for: now)
+        func age(_ date: Date) -> Int { return calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: today).day ?? 0 }
+        let past: [Homework] = homework.filter { (one: Homework) -> Bool in
+            return !one.subject.isEmpty && (3...21).contains(age(one.due)) && !tests.isDisjoint(with: DonneesText.words(one.text))
+                && !data.items.contains { $0.subject == one.subject && $0.date >= one.due }
+        }
+        guard let one = past.max(by: { $0.due < $1.due }) else { return nil }
+        return ModuleNudge(id: "grades-\(one.id)", moduleID: moduleID, priority: 45, symbol: "chart.xyaxis.line", tone: .study, title: "T'as eu combien en \(one.subject) ?", message: "\(DonneesText.capitalized(one.text)), \(DonneesText.day(one.due, calendar: calendar))")
+    }
+
     // MARK: Dire
 
     /// « 13,45 », « 14 ». Au centième le plus proche, comme les bulletins.
