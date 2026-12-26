@@ -104,6 +104,8 @@ enum ChiffreDuJourRules {
         var totals: [Date: Int] = [:]
         for d in all { totals[calendar.startOfDay(for: d.session.start), default: 0] += d.minutes }
         guard totals.count >= 5, let best = totals.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) else { return nil }
+        // Des journées toutes pareilles n'ont pas de record.
+        if best.value - totals.values.sorted()[totals.count / 2] < 45 { return nil }
         return ChiffreDuJour(id: "record", value: hours(best.value), label: "ta plus longue journée, \(DonneesText.day(best.key, calendar: calendar))",
                              day: best.key)
     }

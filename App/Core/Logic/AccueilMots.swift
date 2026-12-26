@@ -16,6 +16,8 @@ struct MotsInput {
     var next: AccueilSlot? = nil
     /// Taf et cours confirmés aujourd'hui.
     var doneMinutes: Int = 0
+    /// Un premier service déjà fait aujourd'hui. Une matinée de cours n'en est pas un.
+    var isBetweenServices: Bool = false
     var weekGap: HoursGap? = nil
     /// Congé en cours aujourd'hui.
     var leave: LeaveFact? = nil
@@ -55,6 +57,8 @@ enum MotsMoment: Equatable {
     case away
     case soon(minutes: Int)
     case later(minutes: Int, at: String, activity: ActivityType)
+    /// Entre deux services du même jour.
+    case split(minutes: Int, at: String)
     case earlyTomorrow(at: String)
     case done(minutes: Int, gap: HoursGap?)
     /// Le matin, après une nuit de taf.
@@ -195,6 +199,7 @@ enum AccueilMots {
         }
         if let slot = i.next, days == 0 {
             let wait: Int = max(1, Int(slot.start.timeIntervalSince(i.now)) / 60)
+            if wait > soonMinutes, slot.activity == .work, i.isBetweenServices { return .split(minutes: rounded(wait), at: clock(slot.start, i)) }
             return wait <= soonMinutes ? .soon(minutes: wait) : .later(minutes: rounded(wait), at: clock(slot.start, i), activity: slot.activity)
         }
         if let ahead = leaveAhead(i, today: today) { return ahead }
@@ -303,6 +308,12 @@ enum AccueilMots {
                                   "T'as encore \(left), fais un truc pour toi.", "T'es large, c'est à \(at).",
                                   "Pas de stress, il te reste \(left)."]
             if calendar.component(.weekday, from: now) == 2 { list[3] = "Nouvelle semaine, et rien avant \(at)." }
+            return list
+        case .split(let minutes, let at):
+            let left: String = hours(minutes)
+            var list: [String] = ["\(left) de coupure. Mange un truc, pose-toi.", "Premier service plié. Le suivant à \(at).", "Coupure jusqu'à \(at). Tes pieds disent merci.",
+                                  "Mi-temps. Retour sur le terrain à \(at)."]
+            if minutes >= 120 { list.append("\(left) avant le service de \(at). Une sieste, ça passe.") }
             return list
         case .earlyTomorrow(let at):
             return ["Ça commence à \(at) demain, bonne nuit.", "Demain \(at), pense au réveil.", "C'est tôt demain, \(at). Repose-toi."]

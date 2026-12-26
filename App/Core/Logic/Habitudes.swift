@@ -170,6 +170,15 @@ struct Habitudes {
 
     // MARK: Comptes
 
+    /// Un ou deux jours fixes dont le samedi ou le dimanche : bosser le week-end est le job même.
+    var isWeekendJob: Bool {
+        let used: Set<Int> = Set(worked.map { $0.weekday })
+        return used.count <= 2 && (used.contains(7) || used.contains(1))
+    }
+
+    /// Des samedis finis après 2 h : le dimanche commence au taf.
+    var endsOnSundayMorning: Bool { return worked.contains { $0.weekday == 7 && $0.to >= 26 * 60 } }
+
     var hour: Int { return calendar.component(.hour, from: now) }
     var worked: [Day] { return days.filter { $0.kind.hasWork } }
 

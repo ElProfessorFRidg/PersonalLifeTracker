@@ -5,6 +5,7 @@ struct Purse {
     var travel: ArgentTravelData = ArgentTravelData()
     var goals: [ArgentGoal] = []
     var expenses: [ArgentExpense] = []
+    var tips: [Tip] = []
 }
 
 /// « Combien me coûte mon trajet ? », « combien j'ai mis de côté ? » : le chiffre quand l'app l'a. Nil sinon : une autre réponse ouvre la fonction. Pur.
@@ -23,7 +24,7 @@ struct AskPurse {
     private func reply(_ text: String, _ basis: String?, _ moduleID: String) -> AskAnswer { return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID) }
     private var month: DateInterval { return FactPeriods.month(now, calendar: calendar) }
 
-    func answer() -> AskAnswer? { return trip() ?? saved() ?? spent() ?? bestWeekday() ?? bestMonth() }
+    func answer() -> AskAnswer? { return trip() ?? tipped() ?? saved() ?? spent() ?? bestWeekday() ?? bestMonth() }
 
     private func trip() -> AskAnswer? {
         guard has("trajet", "essence", "transport", "navigo"), has("coute", "cout", "depens", "prix") || says("me revient") else { return nil }
@@ -37,6 +38,20 @@ struct AskPurse {
         case .transit: return reply("\(euros(total)) par mois.", purse.travel.refundCents > 0 ? "Remboursement déduit." : nil, "travel_cost")
         case .bike, .walk: return purse.travel.oneWayKm > 0 ? reply("Rien, \(purse.travel.mode == .bike ? "à vélo" : "à pied").", nil, "travel_cost") : nil
         }
+    }
+
+    /// « Combien de pourboires ce mois-ci ? », « mon meilleur jour de pourboires ».
+    private func tipped() -> AskAnswer? {
+        guard has("pourboire") || words.contains("tips"), !purse.tips.isEmpty else { return nil }
+        if has("meilleur") || says("le plus") {
+            let days: [Int?] = Tips.byWeekday(Tips.shifts(purse.tips, facts: facts, now: now), calendar: calendar)
+            guard let best = Tips.bestDay(days), let cents = days[best] else { return reply("Pas encore assez de services pour comparer.", nil, "tips") }
+            return reply("Le \(DonneesText.weekdays[(best + 1) % 7]), \(euros(cents)) de l'heure.", "D'après tes pourboires notés.", "tips")
+        }
+        guard words.contains("combien") || has("total") || folded == "mes pourboires" || folded == "mes tips" else { return nil }
+        let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: month, label: "ce mois-ci")
+        let total: Int = Tips.total(purse.tips, in: period.interval)
+        return reply(total == 0 ? "Rien de noté \(period.label)." : "\(euros(total)) \(period.label).", "D'après tes pourboires notés.", "tips")
     }
 
     private func saved() -> AskAnswer? {

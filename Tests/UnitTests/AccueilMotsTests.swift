@@ -55,6 +55,11 @@ final class AccueilMotsTests: XCTestCase {
         XCTAssertEqual(AccueilMots.moment(i), .later(minutes: 190, at: "18:00", activity: .work))
         i.now = nov16(17, 15)
         XCTAssertEqual(AccueilMots.moment(i), .soon(minutes: 45))
+        // Le midi déjà fait : c'est une coupure.
+        i.isBetweenServices = true
+        XCTAssertEqual(AccueilMots.moment(i), .soon(minutes: 45))
+        i.now = nov16(14, 48)
+        XCTAssertEqual(AccueilMots.moment(i), .split(minutes: 190, at: "18:00"))
     }
 
     func testRunningSessionCountsDownToThePlannedEnd() {
@@ -256,6 +261,7 @@ final class AccueilMotsTests: XCTestCase {
         for minutes in [20, 155] {
             for half in [true, false] { list.append(.remaining(minutes: minutes, end: "21:00", isPastHalf: half)) }
         }
+        list += [.split(minutes: 70, at: "18:30"), .split(minutes: 210, at: "18:30")]
         for activity in [ActivityType.work, ActivityType.education] {
             list.append(.later(minutes: 635, at: "18:00", activity: activity))
             list.append(.tomorrow(at: "18:00", activity: activity))

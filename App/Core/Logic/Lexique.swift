@@ -127,7 +127,7 @@ enum Lexique {
         LexiqueTheme(id: "samedi", phrases: [
             "{p} % de tes samedis au taf. Le week-end, c'est pour les autres.",
             "{n} samedis sur {t} au taf. T'as déjà vu un samedi en vrai ?",
-            "Les courses du samedi, très peu pour toi : {p} % au taf.",
+            "Ton samedi type : {p} % taf, le reste en rattrapage.",
             "Samedi rime avec taf {p} % du temps. Bon, ça rime pas.",
             "{n} de tes {t} derniers samedis au taf. T'assures.",
             "Le samedi, t'es au taf {p} % du temps. Une habitude."
@@ -164,7 +164,7 @@ enum Lexique {
             "{q} % de dimanches sans taf. Le plaid te connaît par cœur."
         ]) { (h: Habitudes) -> Fait? in
             let part: Part = h.share(1)
-            return part.total >= 6 && part.percent <= 10 ? Fait(share(part), h.isDay(1) || h.isEve(1) ? .week : .off) : nil
+            return part.total >= 6 && part.percent <= 10 && !h.endsOnSundayMorning ? Fait(share(part), h.isDay(1) || h.isEve(1) ? .week : .off) : nil
         },
         LexiqueTheme(id: "vendrediSoir", phrases: [
             "{p} % de tes vendredis soir au taf. Le week-end patiente.",
@@ -376,7 +376,7 @@ enum Lexique {
             "{t} week-ends de suite avec du taf. Demande-en un."
         ]) { (h: Habitudes) -> Fait? in
             let row: Int = h.busyWeekendsInARow
-            return row >= 4 && !h.isNextWeekendFree ? Fait(["t": "\(row)"], h.isWeekendTime ? .week : .any) : nil
+            return row >= 4 && !h.isNextWeekendFree && !h.isWeekendJob ? Fait(["t": "\(row)"], h.isWeekendTime ? .week : .any) : nil
         },
         LexiqueTheme(id: "weekendParfois", phrases: [
             "{n} week-ends complets sur {t}. Rares, donc précieux.",

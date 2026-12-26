@@ -166,6 +166,16 @@ final class LexiqueTests: XCTestCase {
         }
     }
 
+    /// Que des nuits de week-end : lui dire de réclamer un week-end, ou de faire la sieste dimanche, tomberait à côté.
+    func testAWeekendNightJobIsNotTold() throws {
+        let sessions: [SessionFact] = (-80..<0).flatMap { (d: Int) -> [SessionFact] in weekday(d) == 6 || weekday(d) == 7 ? [taf(d, 22, 30)] : [] }
+        let shifts: [ShiftFact] = (0..<14).compactMap { (d: Int) -> ShiftFact? in weekday(d) == 6 || weekday(d) == 7 ? shift(d, 22, 30) : nil }
+        let facts: AppFacts = AppFacts(sessions: sessions, shifts: shifts, base: .exact)
+        for offset in 0..<7 {
+            for id in ["weekendJamais", "dimancheLibre"] { XCTAssertNil(fact(id, facts, now: at(offset, 18.5)), "\(id) à J+\(offset)") }
+        }
+    }
+
     func testEveryPhraseIsReachedAndFollowsTheHouseRules() {
         let banned: Set<String> = ["vous", "votre", "vos", "prêt", "prête", "content", "contente", "fatigué", "fatiguée", "seul", "seule", "motivé", "motivée",
                                    "retard", "oublié", "dommage", "enfin", "série"]
