@@ -129,7 +129,7 @@ struct HorNoticeView: View {
             }
             .padding(Theme.Spacing.m)
         } else if let date = receivedDate(monday) {
-            DOMenuRow(title: "Reçu le \(HorText.day(date))") {
+            DOMenuRow(title: "Reçu \(DonneesText.nearDay(date, calendar: Calendar.current))") {
                 Button("Changer la date") { edit(monday, from: date) }
                 Button("Effacer la date", role: .destructive) { save(monday, value: 0) }
             }
@@ -147,7 +147,7 @@ struct HorNoticeView: View {
         let isShort: Bool = notice < days && !isAccepted
         let measure: String = DonneesText.plural(notice, "jour ouvré", "jours ouvrés")
         let subtitle: String = isAccepted ? "Accepté" : (isShort ? "\(measure), sous ton repère de \(days)" : measure)
-        return DOMenuRow(title: "\(DonneesText.capitalized(HorText.day(shift.start))), \(HorText.span(shift.start, shift.end))", subtitle: subtitle) {
+        return DOMenuRow(title: "\(DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current))), \(HorText.span(shift.start, shift.end))", subtitle: subtitle) {
             ShareLink(item: DonneesText.ordinal(HorNoticeRules.draft(shiftStart: shift.start, days: notice, calendar: calendar))) {
                 Label("Envoyer un message", systemImage: "square.and.arrow.up")
             }

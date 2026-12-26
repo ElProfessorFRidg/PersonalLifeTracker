@@ -86,14 +86,14 @@ private struct HorDiffContent: View {
             PLTHeroScreen(title: "Changements de planning") {
                 TearOffDay(date: Date(), isChecked: true)
                 ToolHeadline("Rien n'a changé")
-                PLTHeroCaption("Depuis le \(HorText.day(known.takenAt))")
+                PLTHeroCaption("Depuis \(DonneesText.nearDay(known.takenAt, calendar: Calendar.current))")
             } content: {
                 EmptyView()
             }
         } else {
             PLTHeroScreen(title: "Changements de planning") {
                 PLTHeroFigure("\(changes.count)", suffix: changes.count > 1 ? "changements" : "changement")
-                PLTHeroCaption("Depuis le \(HorText.day(known.takenAt))")
+                PLTHeroCaption("Depuis \(DonneesText.nearDay(known.takenAt, calendar: Calendar.current))")
             } content: {
                 changeList(changes)
             } bar: {

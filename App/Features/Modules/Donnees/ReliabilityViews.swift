@@ -36,7 +36,7 @@ struct TrustReviewList: View {
     private func subtitle(_ session: WorkSession) -> String {
         let calendar: Calendar = session.calendar
         let end: String = session.endDate.map { Formatting.clock($0, calendar: calendar) } ?? "en cours"
-        let when: String = "\(DonneesText.day(session.startDate, calendar: calendar)), \(Formatting.clock(session.startDate, calendar: calendar)) à \(end)"
+        let when: String = "\(DonneesText.capitalized(DonneesText.nearDay(session.startDate, calendar: calendar))), \(Formatting.clock(session.startDate, calendar: calendar)) à \(end)"
         return session.hasUnresolvedDoubt ? "\(when)\nHeure à choisir" : when
     }
 

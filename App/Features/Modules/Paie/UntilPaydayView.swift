@@ -146,7 +146,7 @@ private struct UntilPaydayBody: View {
             PLTSectionHeader(title: "Part avant la paie", value: plan.leaving > 0 ? money.text(plan.leaving) : nil)
             PLTListGroup {
                 ForEach(list.indices, id: \.self) { (index: Int) in
-                    PLTRow(title: list[index].item.name, subtitle: DonneesText.capitalized(DonneesText.day(list[index].date, calendar: ctx.calendar)), value: money.text(list[index].item.cents))
+                    PLTRow(title: list[index].item.name, subtitle: DonneesText.capitalized(DonneesText.nearDay(list[index].date, calendar: ctx.calendar)), value: money.text(list[index].item.cents))
                 }
                 NavigationLink {
                     PLTLazyScreen { SubscriptionsView() }

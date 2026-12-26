@@ -41,7 +41,7 @@ struct HorEndView: View {
         if upcoming.isEmpty {
             ToolHeadline("Aucun créneau à venir")
         } else if let shift = upcoming.first(where: { predicted($0, samples: samples) != nil }), let end = predicted(shift, samples: samples) {
-            PLTHeroCaption(HorText.day(shift.start))
+            PLTHeroCaption(DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current)))
             PLTHeroFigure("≈ \(Formatting.clock(end, calendar: Calendar.current))")
             PLTHeroCaption("Prévu \(Formatting.clock(shift.end, calendar: Calendar.current))")
         } else {
@@ -66,11 +66,11 @@ struct HorEndView: View {
         let planned: String = "Prévu \(Formatting.clock(shift.end, calendar: calendar))"
         guard let p = HorEndRules.predict(close, minimum: minimum) else {
             let missing: String = showsMissing ? ", \(close.count) comparables sur \(minimum)" : ""
-            return PlanningJourLien(day: shift.start, title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: planned + missing, showsSeparator: !isLast)
+            return PlanningJourLien(day: shift.start, title: DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current)), subtitle: planned + missing, showsSeparator: !isLast)
         }
         let end: Date = shift.end.addingTimeInterval(Double(p.deltaMinutes) * 60)
         let trust: String = p.isStable ? "écarts réguliers" : "écarts très variables"
-        return PlanningJourLien(day: shift.start, title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: "\(planned), \(trust)",
+        return PlanningJourLien(day: shift.start, title: DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current)), subtitle: "\(planned), \(trust)",
                                 value: "≈ \(Formatting.clock(end, calendar: calendar))", showsSeparator: !isLast)
     }
 }
@@ -140,7 +140,7 @@ struct HorLoadView: View {
         let busy: [Int] = dates.indices.filter { load.days[$0] > 0 }
         return PLTListGroup {
             ForEach(busy, id: \.self) { (i: Int) in
-                PlanningJourLien(day: dates[i], title: DonneesText.capitalized(HorText.day(dates[i])),
+                PlanningJourLien(day: dates[i], title: DonneesText.capitalized(DonneesText.nearDay(dates[i], calendar: Calendar.current)),
                                  subtitle: load.days[i] >= 600 ? "Journée de 10 h ou plus" : (load.busiest == i ? "La plus remplie" : nil),
                                  value: Formatting.duration(minutes: load.days[i]), showsSeparator: i != busy.last)
             }

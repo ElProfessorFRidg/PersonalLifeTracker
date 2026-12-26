@@ -129,7 +129,7 @@ private struct AppointmentsBody: View {
 
     private func row(_ one: ShiftFact, facts: AppFacts, isLast: Bool) -> some View {
         let clash: ShiftFact? = Appointments.clash(id: one.id, start: one.start, end: one.end, facts: facts, calendar: ctx.calendar)
-        let detail: String = "\(DonneesText.capitalized(DonneesText.day(one.start, calendar: ctx.calendar))), \(Appointments.hours(one.start, one.end, calendar: ctx.calendar))"
+        let detail: String = "\(DonneesText.capitalized(DonneesText.nearDay(one.start, calendar: ctx.calendar))), \(Appointments.hours(one.start, one.end, calendar: ctx.calendar))"
         return Button { edited = AppointmentDraft(id: one.id, name: one.note, start: one.start, minutes: max(15, one.minutes)) } label: {
             PLTRow(symbol: clash == nil ? PersonalMoment.symbol(one.note) : "exclamationmark.triangle.fill", tone: clash == nil ? .accent : .danger, title: one.note,
                    subtitle: clash.map { "\(detail), \(Appointments.clashText($0))" } ?? detail, showsSeparator: !isLast)

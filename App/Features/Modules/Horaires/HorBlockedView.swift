@@ -120,7 +120,7 @@ struct HorBlockedView: View {
 
     /// Rien n'est retiré tout seul : prévenir ou retirer se choisit créneau par créneau.
     private func conflictRow(_ shift: ShiftFact) -> some View {
-        return DOMenuRow(title: DonneesText.capitalized(HorText.day(shift.start)), subtitle: HorText.span(shift.start, shift.end)) {
+        return DOMenuRow(title: DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current)), subtitle: HorText.span(shift.start, shift.end)) {
             if shift.activity == .work {
                 ShareLink(item: DonneesText.ordinal(HorBlockedRules.draft(shift: shift, calendar: Calendar.current))) {
                     Label("Prévenir", systemImage: "square.and.arrow.up")

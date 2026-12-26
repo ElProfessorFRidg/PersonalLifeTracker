@@ -62,7 +62,7 @@ struct EchTeamView: View {
             ToolHeadline("Personne dans ton équipe")
         } else if let shift = next {
             let mates: [String] = EchTeamRules.present(team, start: shift.start, end: shift.end)
-            PLTHeroCaption("\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))")
+            PLTHeroCaption("\(DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current))), \(HorText.span(shift.start, shift.end))")
             if !mates.isEmpty { CrewFaces(names: mates) }
             ToolHeadline(mates.isEmpty ? "Personne de connu" : "Avec \(mates.joined(separator: ", "))")
         } else {
@@ -92,7 +92,7 @@ struct EchTeamView: View {
     private func row(_ shift: ShiftFact) -> some View {
         let mates: [String] = EchTeamRules.present(team, start: shift.start, end: shift.end)
         let free: [String] = EchTeamRules.free(team, on: shift.start, calendar: Calendar.current)
-        let title: String = "\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))"
+        let title: String = "\(DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current))), \(HorText.span(shift.start, shift.end))"
         let with: String = mates.isEmpty ? "Personne de connu" : "Avec \(mates.joined(separator: ", "))"
         let subtitle: String = free.isEmpty ? with : "\(with)\nPeut-être libre : \(free.joined(separator: ", "))"
         DOMenuRow(title: title, subtitle: subtitle) {
