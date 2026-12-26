@@ -396,7 +396,8 @@ struct MessageScanner {
         "boulangerie", "boucherie", "poissonnerie", "fruits", "legumes", "frais", "surgeles", "epicerie", "bazar", "textile", "sav", "comptoir",
         "noel", "paques", "toussaint", "jour", "jours", "date", "lieu", "je", "il", "elle", "on", "nous", "vous", "ils", "elles", "et", "ou", "le", "la", "les", "il", "puis", "sinon",
         "paye", "payee", "payes", "paie", "remuneration", "remunere", "salaire", "taux", "tarif", "tenue", "prime", "brut", "net", "mission", "extra", "dispo", "urgent", "besoin",
-        "adresse", "contact", "pause", "repas", "panier", "transport", "prevoir", "possible", "changement"
+        "adresse", "contact", "pause", "repas", "panier", "transport", "prevoir", "possible", "changement",
+        "du", "de", "des", "au", "aux", "en", "dans", "entre", "vers", "tous", "toutes", "chaque", "non", "oui", "rdv", "rendez-vous", "reprise", "vacances", "permanence", "astreinte", "tot", "tard"
     ]
 
     private mutating func classify(_ m: NSTextCheckingResult, _ raw: String) -> Bool {
@@ -457,6 +458,15 @@ struct MessageScanner {
     /// « Site Gare », « rue des Lilas » : un endroit, pas quelqu'un.
     private static let siteWords: Set<String> = ["site", "gare", "rue", "avenue", "boulevard", "place", "quai", "secteur", "zone", "hall", "entrepot", "depot", "magasin", "agence", "batiment", "client", "des"]
 
+    /// « Aubin et Léa lundi 9h-13h » : deux prénoms, pas « Livraison et mardi ».
+    private func isPairOfNames(_ after: String, from: Int) -> Bool {
+        guard let link = after.range(of: "^\\s*(?:et|&)\\s+(?=[a-z]{2,})", options: .regularExpression) else { return false }
+        let next: Int = from + after.distance(from: after.startIndex, to: link.upperBound)
+        let word: String = String(after[link.upperBound...].prefix { $0.isLetter })
+        return next < line.count && line[next].isUppercase && !Self.known.contains(word) && !Self.restWords.contains(word)
+            && ScheduleTextParser.weekday(ofWord: word) == nil && misspelled(word) == nil
+    }
+
     /// Un mot inconnu avec une majuscule au milieu d'une phrase, ou en tête devant deux-points, un jour ou une heure.
     private func name(_ m: NSTextCheckingResult, _ word: String) -> String? {
         let start: Int = m.range.location
@@ -474,7 +484,7 @@ struct MessageScanner {
                 if words.allSatisfy({ $0.first?.isUppercase == true }) { return String(line[start..<(start + length)]) }
             }
             let isHeading: Bool = after.range(of: "^\\s*(?::|,|-|$|\\d|(?:lun|mar|mer|jeu|ven|sam|dim)(?:di|credi|edi|anche|dredi)?\\b)", options: .regularExpression) != nil
-            return isHeading ? String(line[start..<(start + m.range.length)]) : nil
+            return isHeading || isPairOfNames(after, from: start + m.range.length) ? String(line[start..<(start + m.range.length)]) : nil
         }
         // Une ligne tout en majuscules ne dit rien ; un début de phrase non plus.
         if isUppercase || [".", "!", "?", ":"].contains(before.last) && !(tokens.contains { $0.isDay }) { return nil }

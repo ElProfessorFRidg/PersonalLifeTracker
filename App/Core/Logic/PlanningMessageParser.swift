@@ -160,7 +160,7 @@ enum PlanningMessageParser {
         let month: String = "((?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*)"
         let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
         let day: String = "\\b(?:lun|mar|mer|jeu|ven|sam|dim|demain|apr[eè]s)"
-        let first: String = "\\b(?:d[ée]but|arriv[ée]e|commences?|d[ée]butes?|embauches?|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
+        let first: String = "\\b(?:d[ée]but|arriv[ée]e|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
         let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez|fermeture)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
@@ -168,6 +168,15 @@ enum PlanningMessageParser {
         return [
             ("❌|✖️?|🚫|⛔️?", " repos "),
             ("(?i)\\s+mais\\s+(?=\(weekday)\\b)", ", "),
+            // « Aubin : lundi 9h-13h. Léa : mardi 9h-13h » : une ligne par personne.
+            ("((?i:\(weekday))\\b[^\\n]*?)[ \\t]*[.;,|/]?[ \\t]+(?=\\p{Lu}\\p{Ll}+(?:[ \\t]\\p{Lu}\\p{Ll}*\\.?)?[ \\t]*:[ \\t]*(?i:\(weekday))\\b)", "$1\n"),
+            // « Lundi repos pour Tom, toi 9h-17h » : le repos est le sien.
+            ("((?i:\(weekday)))\\s+(?i:repos|off)\\s+pour\\s+\\p{Lu}\\p{Ll}+\\s*,?\\s*(?:et\\s+)?(?=(?i:toi|tu)\\b)", "$1 "),
+            // « Le magasin sera fermé lundi 18 », « samedi on ferme » : ce jour-là, rien.
+            ("(?i)[^\\n.,;!?]*\\b(?:est|sera|serons|sommes|reste|restera)\\s+(?:exceptionnellement\\s+)?ferm[ée]e?s?\\s+(?:le\\s+)?(\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/])(?:\\s+\(month))?)?)(?=\\s*(?:[.,;!?\\n]|$))", "$1 repos"),
+            ("(?i)(\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/]))?)[^\\n\\d.;]{0,20}\\bon\\s+(?:ferme|est\\s+ferm[ée]s?|sera\\s+ferm[ée]s?)(?!\\p{L})(?!\\s+(?:à|a|vers|plus|t[ôo]t|tard|avec|\\d))", "$1 repos"),
+            // « Tu commences à 10 et tu finis à 18 » : sans « h ».
+            ("(?i)\\b(commences?|d[ée]butes?|embauches?|finis|finit|termines?|d[ée]bauches?)\\s+(à|a|vers)\\s+(\\d{1,2})(?![\\d:/.,]?\\d|\\s?(?:h|:|/|min))", "$1 $2 $3h"),
             // « Ton shift de samedi de 10h à 18h a été annulé » : rien à ajouter.
             ("(?i)(?:\\bde\\s+)?(?<!\\d)\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)(?=[^\\n\\d.,;]{0,25}?(?<!pas )\\b(?:annul[ée]|supprim[ée])e?s?(?!\\p{L}))", " "),
             ("(?im)(?:\\bannulation|^\\W*annul[ée]e?s?)(?!\\p{L})([^\\n\\d.,;]{0,40}\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH]|\\s?[-–])(?:/\\d{1,2}|\\s+\(month))?)?)\\s*:?\\s*(?:de\\s+)?\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)", "annulé$1"),
@@ -520,7 +529,10 @@ enum PlanningMessageParser {
             result.skippedLines.append(line)
         }
         // Le repos d'un collègue n'est pas le tien.
-        let mineFree: [Date] = reader.freed.filter { ScheduleTextParser.nameScore(rowName: $0.owner, variants: names) >= 0.6 }.map { $0.day }
+        // « Tom, lundi 9h-13h, samedi repos » : un seul prénom en tête, on s'adresse à toi.
+        let called: Set<String> = Set(reader.found.flatMap { $0.owners } + reader.freed.map { $0.owner })
+        let isCalled: Bool = called.count == 1 && result.people.isEmpty && !kept.isEmpty
+        let mineFree: [Date] = reader.freed.filter { isCalled || ScheduleTextParser.nameScore(rowName: $0.owner, variants: names) >= 0.6 }.map { $0.day }
         if result.people.isEmpty { result.cancelled = reader.cancelled.union(mineFree).filter { (d: Date) -> Bool in !order.contains(d) }.sorted() }
         if reader.isShifted || reader.namesWeek { result.week = reader.countsWeeks ? reader.base : reader.monday }
         return result
@@ -601,7 +613,7 @@ struct MessageReader {
 
     /// « Planning du 16/11 au 22/11 : lundi 9h-12h » sur une seule ligne : le début dit la semaine, pas sept jours de 9 h à 12 h.
     private static func withoutTitle(_ tokens: [MessageToken]) -> [MessageToken] {
-        guard let index = tokens.firstIndex(where: { $0 == .to || $0 == .link }), index > 0, index + 1 < tokens.count,
+        guard let index = tokens.firstIndex(where: { $0 == .to || $0 == .link }), index > 0, index + 1 < tokens.count, !tokens[..<index].contains(.rest),
               case .date(let day, let month, let year) = tokens[index - 1], case .date(_, let last, _) = tokens[index + 1] else { return tokens }
         let after: Int? = tokens[(index + 2)...].firstIndex { $0 != .comma && $0 != .link && $0 != .word }
         guard let next = after, case .weekday = tokens[next] else { return tokens }
@@ -771,16 +783,22 @@ struct MessageReader {
             state.replaced = []
         }
         if state.excludes || state.restLeads {
+            // « Repos du 18 au 20 » : tous les jours entre les deux.
+            var off: [Date] = [day]
+            if state.isSpan, let first = state.lastDay, first < day {
+                while let next = off.first.flatMap({ calendar.date(byAdding: .day, value: -1, to: $0) }), next > first, off.count < 31 { off.insert(calendar.startOfDay(for: next), at: 0) }
+            }
+            state.isSpan = false
             if state.names.isEmpty {
-                if let heading { freed.append((day: day, owner: heading)) } else { cancelled.insert(day) }
+                if let heading { freed += off.map { (day: $0, owner: heading) } } else { cancelled.formUnion(off) }
             }
             if state.excludes {
-                days.removeAll { $0 == day }
-                state.waiting.removeAll { $0 == day }
+                days.removeAll { off.contains($0) }
+                state.waiting.removeAll { off.contains($0) }
                 // Dite après les heures : ce qui vient d'être lu pour ce jour ne compte pas.
                 if isOpen {
-                    found.removeAll { $0.line == line && $0.day == day }
-                    state.replaced.append(day)
+                    found.removeAll { $0.line == line && off.contains($0.day) }
+                    state.replaced += off
                 }
             }
             return

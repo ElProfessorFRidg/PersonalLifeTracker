@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Messages du chef : « le magasin sera fermé lundi », « congé du 25 au 30 » et « repos du 18 au 20 » enlèvent bien tous ces jours. Deux prénoms sur une même ligne gardent chacun leurs heures.
 - Arrivée ou départ que l'iPhone a raté : quand iOS livre la vraie heure plus tard, elle remplace celle que l'app avait proposée. Et si seule ta sortie a été vue, ta journée est proposée au lieu d'être perdue. Toujours à confirmer. NON TESTÉ sur un vrai iPhone.
 - Demande-moi répond à une vingtaine de questions de plus : « je finis avant 20h quel jour ? », « à quelle heure je peux manger ce soir ? », « on peut me faire venir au dernier moment ? », « on m'a pas donné mon contrat », « donne mes dispos », « ma semaine la plus calme ? ». « Bonne année » et « joyeux Noël » se rendent, avec le dessin de la fête.
 - « J'ai bossé combien ce week-end ? » en semaine parle du week-end passé, et « je suis dispo quand ? » ne propose plus un jour déjà fini.

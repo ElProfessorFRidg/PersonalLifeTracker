@@ -244,4 +244,40 @@ final class PlanningMessageParserTests: XCTestCase {
         // Le lundi écrit après le samedi est le suivant.
         XCTAssertEqual(read("samedi 9h-13h, dimanche off, lundi 14h-18h"), ["9 9-13", "11 14-18"])
     }
+
+    /// Le 13 janvier 2027 est un mercredi. Les heures, puis les jours sans taf.
+    private func reading(_ text: String) -> String {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        let result = PlanningMessageParser.read(text, week: now, calendar: calendar, now: now, guessesWeek: true, names: ["Aubin"])
+        let hours: [String] = result.entries.map { (e: PlanningMessageParser.Entry) in
+            "\(calendar.component(.day, from: e.day)) " + e.ranges.map { "\($0.startMinutes / 60)-\($0.endMinutes / 60)" }.joined(separator: " ")
+        }
+        return (hours + result.cancelled.map { "\(calendar.component(.day, from: $0)) off" }).joined(separator: ", ")
+    }
+
+    func testClosedDaysAreDaysOff() {
+        XCTAssertEqual(reading("Salut tous, le magasin sera fermé lundi 18. Julie tu fais mardi 9h-17h"), "19 9-17, 18 off")
+        XCTAssertEqual(reading("On est fermé jeudi, tu viens vendredi 9h-17h"), "15 9-17, 14 off")
+        XCTAssertEqual(reading("Samedi c'est mort on ferme, prends ta journée"), "16 off")
+        XCTAssertEqual(reading("Samedi on ferme à 20h, tu fais 14h-20h"), "16 14-20")
+    }
+
+    func testStartAndEndSaidWithoutTheLetterH() {
+        XCTAssertEqual(reading("Jeudi tu commences à 10 et tu finis à 18, 1h de pause"), "14 10-18")
+        XCTAssertEqual(reading("Rdv à 8h devant le dépôt demain, fin prévue vers 16h"), "14 8-16")
+    }
+
+    func testDaysOffWrittenAsAPeriod() {
+        XCTAssertEqual(reading("OK pour ton congé du 25 au 28 janvier"), "25 off, 26 off, 27 off, 28 off")
+        XCTAssertEqual(reading("Repos du 18 au 20 janvier, puis jeudi 21 9h-17h"), "21 9-17, 18 off, 19 off, 20 off")
+        XCTAssertEqual(reading("Du 18 au 23 janvier 9h-17h sauf du 20 au 22"), "18 9-17, 19 9-17, 23 9-17, 20 off, 21 off, 22 off")
+    }
+
+    func testEachPersonKeepsTheirHoursOnOneLine() {
+        XCTAssertEqual(reading("Aubin et Léa lundi 9h-13h, Tom mardi 14h-18h"), "18 9-13")
+        XCTAssertEqual(reading("Aubin : lundi 9h-13h, mardi repos. Léa : lundi repos, mardi 9h-13h"), "18 9-13, 19 off")
+        XCTAssertEqual(reading("Lundi repos pour Tom, toi 9h-17h"), "18 9-17")
+        XCTAssertEqual(reading("Tom, lundi 9h-13h, samedi repos"), "18 9-13, 23 off")
+    }
 }
