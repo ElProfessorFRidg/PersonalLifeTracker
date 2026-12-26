@@ -11,6 +11,7 @@ final class SymbolsExistTests: XCTestCase {
     func testEveryNameIsKnownToIOS() {
         XCTAssertEqual(missing(ModuleRegistry.all.map { ModuleIcons.symbol(for: $0.id) }), [])
         XCTAssertEqual(missing(News.editions.flatMap { $0.items.map { $0.symbol } }), [])
+        XCTAssertEqual(missing(Resolution.Kind.allCases.map { Resolutions.symbol($0) }), [])
         XCTAssertEqual(missing(QuoChecklistRules.allSymbols), [])
     }
 }
