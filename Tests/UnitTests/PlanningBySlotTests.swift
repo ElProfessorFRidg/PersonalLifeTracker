@@ -47,4 +47,20 @@ final class PlanningBySlotTests: XCTestCase {
     func testTheSameHoursOnADatedDay() {
         XCTAssertEqual(days(read("Présence le samedi 16 janvier de 7h à 14h ainsi que le dimanche 17 janvier aux mêmes horaires")), ["16 7-14", "17 7-14"])
     }
+
+    /// Le 23 tombe un samedi : c'est la date. Le 18 n'en est pas un : c'est l'heure.
+    func testADateThenAnHour() {
+        XCTAssertEqual(days(read("samedi 23 à 7h-12h")), ["23 7-12"])
+        XCTAssertEqual(days(read("sam. 23 à 7h-12h")), ["23 7-12"])
+        XCTAssertEqual(days(read("dimanche 24 à 6h, 5h de taf")), ["24 6-11"])
+        XCTAssertEqual(days(read("samedi 18 à 22h")), ["16 18-22"])
+        XCTAssertTrue(read("samedi 23 à 7h").entries.isEmpty)
+    }
+
+    func testARestDayThenAWorkDay() {
+        let moved: PlanningMessageParser.Result = read("je te mets de repos dimanche et tu viens lundi 9h-17h à la place")
+        XCTAssertEqual(days(moved), ["18 9-17"])
+        XCTAssertEqual(moved.cancelled.map { calendar.component(.day, from: $0) }, [17])
+        XCTAssertEqual(read("repos dimanche et lundi").cancelled.count, 2)
+    }
 }

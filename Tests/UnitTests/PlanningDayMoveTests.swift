@@ -54,4 +54,13 @@ final class PlanningDayMoveTests: XCTestCase {
         XCTAssertEqual(read("On garde vendredi mais on enlève samedi"), "sans 16")
         XCTAssertEqual(read("Bonsoir, lundi vous êtes attendu à 7h45 au dépôt, fin de mission 15h"), "18 465-900")
     }
+
+    func testSomeoneTakesTheDay() {
+        XCTAssertEqual(read("Tom te remplace samedi"), "sans 16")
+        XCTAssertEqual(read("Prends ton samedi, y a personne"), "sans 16")
+        XCTAssertEqual(read("Tom te remplace samedi 14h-18h et toi tu fais dimanche 10h-14h"), "17 600-840, sans 16")
+        XCTAssertEqual(read("En plus de samedi, tu peux faire dimanche 10h-14h ?"), "17 600-840")
+        XCTAssertEqual(read("Vendredi c'est toi qui fermes à 23h"), "15 1020-1380")
+        XCTAssertEqual(read("Prends ton service samedi à 9h"), "16 540-1080")
+    }
 }

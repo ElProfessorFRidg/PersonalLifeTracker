@@ -35,6 +35,25 @@ enum PlanningLines {
         return result
     }
 
+    private static let dayThenHour: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|(?:lun|mar|mer|jeu|ven|sam|dim)\\.?)\\s+(\\d{1,2})\\s+(?:à|a)\\s+(?=(\\d{1,2})\\s?(?:h|:)\\s?(?:[0-5]\\d)?(\\s?(?:-|–|/|à|jusqu['’]?[àa]?|,|\\()\\s?\\d)?)")
+
+    /// « Samedi 23 à 7h » : le 23 tombe un samedi, c'est la date, pas 23 h. « Samedi 18 à 22h » reste une plage.
+    static func datesFirst(_ text: String, now: Date, calendar: Calendar) -> String {
+        guard let regex = dayThenHour else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let whole = Range(match.range, in: text), let word = Range(match.range(at: 1), in: text), let first = Range(match.range(at: 2), in: text),
+                  let second = Range(match.range(at: 3), in: text), let number = Int(text[first]), let hour = Int(text[second]),
+                  hour < number || match.range(at: 4).location != NSNotFound,
+                  let weekday = DonneesText.weekdays.firstIndex(where: { $0.hasPrefix(DonneesText.fold(String(text[word].prefix(3)))) }) else { continue }
+            let near: [Date] = (-14...45).compactMap { calendar.date(byAdding: .day, value: $0, to: now) }
+            guard near.contains(where: { calendar.component(.day, from: $0) == number && calendar.component(.weekday, from: $0) - 1 == weekday }) else { continue }
+            result.replaceSubrange(whole, with: "\(DonneesText.weekdays[weekday]) \(number) : ")
+        }
+        return result
+    }
+
     private static func matches(_ line: String, _ pattern: String) -> Bool {
         return line.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }

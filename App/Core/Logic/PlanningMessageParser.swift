@@ -116,7 +116,7 @@ enum PlanningMessageParser {
         let start: String = "(\\d{1,2})\\s?h\\s?([0-5]\\d)?"
         let length: String = "(\\d{1,2})\\s?h(?:eures?)?\\s?([0-5]\\d)?"
         let after: String = "(?:à\\s+partir\\s+de|a\\s+partir\\s+de|dès|des)\\s+\(start)(?!\\s?[-–/àa]?\\s?\\d)"
-        return try? NSRegularExpression(pattern: "(?i)(?<![\\d:/–-])\(length)((?:\\s+de\\s+(?:taf|boulot|travail))?\\s+[^\\n\\d]{2,24}?)\\s+\(after)|\(start)\\s+(?:pendant|pour|durant)\\s+\(length)(?!\\s?[-–/àa]?\\s?\\d)")
+        return try? NSRegularExpression(pattern: "(?i)(?<![\\d:/–-])\(length)((?:\\s+de\\s+(?:taf|boulot|travail))?\\s+[^\\n\\d]{2,24}?)\\s+\(after)|\(start)(?:\\s+(?:pendant|pour|durant)\\s+|\\s*,\\s*(?=\\d{1,2}\\s?h(?:eures?)?\\s?(?:[0-5]\\d)?\\s+(?:de|d['’])\\s*(?:taf|boulot|travail|job|service|shift|pr[ée]sence)\\b))\(length)(?!\\s?[-–/àa]?\\s?\\d)")
     }()
 
     /// « 4h samedi à partir de 9h », « samedi 9h pendant 4h » : la fin se calcule.
@@ -210,6 +210,13 @@ enum PlanningMessageParser {
             // « Ton shift de samedi de 10h à 18h a été annulé » : rien à ajouter.
             ("(?i)(?:\\bde\\s+)?(?<!\\d)\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)(?=[^\\n\\d.,;]{0,25}?(?<!pas )\\b(?:annul[ée]|supprim[ée])e?s?(?!\\p{L}))", " "),
             ("(?im)(?:\\bannulation|^\\W*annul[ée]e?s?)(?!\\p{L})([^\\n\\d.,;]{0,40}\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH]|\\s?[-–])(?:/\\d{1,2}|\\s+\(month))?)?)\\s*:?\\s*(?:de\\s+)?\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)", "annulé$1"),
+            // « En plus de samedi, tu peux faire dimanche 10h-14h ? » : le samedi ne change pas.
+            ("(?i)\\ben\\s+plus\\s+(?:de\\s+|du\\s+)(?:ton\\s+)?\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?\\s*,?\\s+(?=[^\\n]*\(weekday))", ""),
+            // « Prends ton samedi », « Tom te remplace samedi » : tu ne viens pas.
+            ("(?i)\\b(?:prends|prend|pose)\\s+(?:ton|ta|votre)\\s+(\(weekday)|(?:journ[ée]e|soir[ée]e)\\s+(?:de\\s+|du\\s+)?\(weekday))(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
+            ("(?i)\\b(?:\\p{L}+|on)\\s+(?:te|vous)\\s+remplace(?:ra|ront|nt)?\\s+(?:le\\s+)?(\(weekday)|demain)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
+            // « Repos dimanche et tu viens lundi 9h-17h » : des heures, donc pas un repos.
+            ("(?i)\\b(repos|off|cong[ée]|(?:viens|viendras|bosses|travailles|taffes)\\s+pas|pas\\s+(?:de\\s+taf|besoin\\s+de\\s+toi))\\s+((?:le\\s+)?\(weekday)(?:\\s*,\\s*\(weekday))*)\\s+et\\s+(?:toi\\s*,?\\s+)?(?:(?:tu\\s+\\p{L}+|viens)\\s+)?(\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?)\\s*:?\\s+(?=(?:de\\s+)?\\d{1,2}\\s?(?:h|:|-))", "$1 $2, tu viens $3 "),
             // « En repos mercredi et jeudi, sinon 10h-18h » : tous les jours sauf ceux-là.
             ("(?im)^[^\\n\\d]{0,20}?\\b(?:repos|off)\\s+(\(weekday)(?:\\s*(?:,|et)\\s*\(weekday))*)\\s*,?\\s*(?:et\\s+)?sinon\\s+([^\\n]+)$", "$2 sauf $1"),
             ("(?i)(?<!\\d)(\(hour)\\s?(?:-|–|/|à|a)\\s?\(hour))\\s+toute\\s+la\\s+semaine(\\s+(?:prochaine|pro|suivante))?\\b", "semaine$2 du lundi au vendredi $1"),
@@ -327,7 +334,7 @@ enum PlanningMessageParser {
             output.isHabit = true
             return output
         }
-        let text: String = withoutOldHours(spelled(PlanningLines.joined(PlanningBySlot.byPerson(PastedTable.flattened(raw)))), known: known, calendar: calendar)
+        let text: String = withoutOldHours(spelled(PlanningLines.datesFirst(PlanningLines.joined(PlanningBySlot.byPerson(PastedTable.flattened(raw))), now: now, calendar: calendar)), known: known, calendar: calendar)
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }
