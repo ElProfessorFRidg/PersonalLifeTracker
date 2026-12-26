@@ -140,9 +140,24 @@ final class EchangesModulesTests: XCTestCase {
     }
 
     func testCSVOvernightAndBadLine() {
-        let result = EchCSVReader.read("date;debut;fin\n17/11/2026;22h;02h", calendar: cal)
+        let result = EchCSVReader.read("date;debut;fin\n17/11/2026;22h;02h\npas une date;9h;12h", calendar: cal)
         XCTAssertEqual(result.events, [EchImported(start: at(17, 22), end: at(18, 2), title: "")])
-        XCTAssertEqual(result.skipped, 1)
+        XCTAssertEqual(result.skipped, 1, "La ligne de titres n'est pas une ligne ratée")
+    }
+
+    /// Pause, durée, total et numéro de semaine ne sont pas des heures de taf.
+    func testColumnsThatCountAreNotShifts() {
+        func hours(_ text: String) -> [String] {
+            return EchCSVReader.read(text, calendar: cal, now: at(16, 9), names: ["Tom"]).events.map { "\(cal.component(.day, from: $0.start)) \(cal.component(.hour, from: $0.start))-\(cal.component(.hour, from: $0.end)) \($0.title)" }
+        }
+        XCTAssertEqual(hours("Date,Début,Fin,Pause,Durée\n18/11/2026,09:00,17:00,00:30,07:30"), ["18 9-17 "])
+        XCTAssertEqual(hours("18/11/2026,09:00,17:00,00:30,07:30"), ["18 9-17 "], "Sans titres, le calcul tombe juste : pause et total")
+        XCTAssertEqual(hours("Date;Jour;Début;Fin;Pause (min);Total heures;Poste\n18/11/2026;Mercredi;09:00;17:00;30;7,5;Caisse"), ["18 9-17 Caisse"])
+        XCTAssertEqual(hours("Semaine;Date;Prise de poste;Fin de poste;Amplitude\n47;18/11/2026;21:00;05:00;08:00"), ["18 21-5 "])
+        XCTAssertEqual(hours("Nom;Prénom;Date;Début;Fin;Total\nGarnier;Tom;18/11/2026;9h00;13h00;4h00\nBenali;Sarah;18/11/2026;13h00;19h00;6h00"), ["18 9-13 "])
+        XCTAssertEqual(hours("Date,Horaire,Heures\n18/11/2026,\"9h-12h, 14h-18h\",\"7,00\""), ["18 9-12 ", "18 14-18 "])
+        XCTAssertEqual(hours("Subject,Start Date,Start Time,End Date,End Time\nCaisse,18/11/2026,9:00 AM,18/11/2026,5:00 PM"), ["18 9-17 Caisse"])
+        XCTAssertEqual(hours("Date;Début;Fin\n18/11/2026;9;17"), ["18 9-17 "])
     }
 
     /// Export d'un tableur : nom en premier, jour écrit, heures dans une ou deux cases, secondes d'Excel.

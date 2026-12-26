@@ -139,7 +139,7 @@ enum PlanningMessageParser {
     private static let halfDayPattern: NSRegularExpression? = try? NSRegularExpression(pattern: "(?i)(?<![\\d:])(\\d{1,2})(?::([0-5]\\d))?\\s?([ap])\\.?m\\b\\.?")
 
     /// « 9:00 AM - 5:00 PM » : l'heure sur vingt-quatre.
-    private static func halfDays(_ text: String) -> String {
+    static func halfDays(_ text: String) -> String {
         guard let regex = halfDayPattern else { return text }
         var result: String = text
         for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {

@@ -175,3 +175,7 @@ Deux fichiers de réponses ajoutés à « Demande-moi » prenaient la place de t
 ## 2026-12-26 : un créneau annulé était ajouté
 
 « Votre shift du samedi 16 janvier de 10:00 à 18:00 a été annulé » se lisait comme un créneau à ajouter. Les tests ne couvraient « annulé » que sans heures. À retenir : pour chaque mot qui enlève quelque chose, tester aussi la phrase avec des heures dedans.
+
+## 2026-12-26 : la pause et le total d'un tableau devenaient un créneau
+
+Un export « Date, Début, Fin, Pause, Durée » donnait 9 h-17 h et aussi 0 h 30-7 h 30. Le test ne contenait que les colonnes utiles. À retenir : pour un fichier reçu, essayer les colonnes qu'on n'attend pas (pause, total, semaine, matricule).

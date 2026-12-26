@@ -43,13 +43,18 @@ enum EchCSVReader {
         var result: EchICSReader.Result = EchICSReader.Result()
         var owners: [Bool] = []
         var people: [String] = []
-        var nameColumn: Int? = nil
-        for line in text.split(whereSeparator: \.isNewline) {
-            let fields: [String] = line.split(omittingEmptySubsequences: false, whereSeparator: { $0 == ";" || $0 == "," || $0 == "\t" })
-                .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"")) }
-            if nameColumn == nil && people.isEmpty {
-                nameColumn = fields.firstIndex { nameHeaders.contains(DonneesText.fold($0)) }
+        var nameColumns: [Int] = []
+        var ignored: Set<Int> = []
+        // « 7,5 » reste entier dans un fichier à points-virgules.
+        let separator: Character = [";", "\t"].first { text.contains($0) } ?? ","
+        for line in PlanningMessageParser.halfDays(text).split(whereSeparator: \.isNewline) {
+            var fields: [String] = split(line, separator)
+            if people.isEmpty, nameColumns.isEmpty, ignored.isEmpty, let titles = titles(fields) {
+                nameColumns = titles.names
+                ignored = titles.ignored
+                if titles.isWhole { continue }
             }
+            for index in fields.indices where ignored.contains(index) { fields[index] = "" }
             // « 28/12/2026 09:00 » dans une seule case : le jour, puis l'heure.
             let parts: [String] = fields.flatMap { (field: String) -> [String] in
                 return DonneesText.matches("^(\\d{1,4}[-/.]\\d{1,2}[-/.]\\d{1,4})[ T]+(\\d{1,2}[:h].*)$", in: field).first.map { [$0[1], $0[2]] } ?? [field]
@@ -68,12 +73,15 @@ enum EchCSVReader {
                 result.skipped += 1
                 continue
             }
-            let who: String = nameColumn.flatMap { fields.indices.contains($0) ? fields[$0] : nil } ?? ""
+            let who: String = nameColumns.compactMap { fields.indices.contains($0) && !fields[$0].isEmpty ? fields[$0] : nil }.joined(separator: " ")
             let isMine: Bool = others.contains { ScheduleTextParser.nameScore(rowName: $0, variants: names) >= 0.8 }
+            let label: String = others.first { (other: String) -> Bool in
+                other.contains(where: { $0.isLetter }) && !DonneesText.weekdays.contains(DonneesText.fold(other)) && !["repos", "true", "false", "vrai", "faux", "non", "oui"].contains(DonneesText.fold(other)) && !(nameColumns.contains { fields.indices.contains($0) && fields[$0] == other })
+            } ?? ""
             for r in ranges {
                 result.events.append(EchImported(start: ScheduleTextParser.date(day: day, minutes: r.startMinutes, calendar: calendar),
                                                  end: ScheduleTextParser.date(day: day, minutes: r.endMinutes, calendar: calendar),
-                                                 title: others.first ?? ""))
+                                                 title: label))
                 owners.append(isMine)
                 people.append(who)
             }
@@ -97,15 +105,51 @@ enum EchCSVReader {
     private static let nameHeaders: Set<String> = ["nom", "prenom", "nom prenom", "prenom nom", "nom et prenom", "salarie", "employe", "collaborateur",
                                                    "collaboratrice", "equipier", "agent", "personne", "qui", "name", "employee"]
 
+    /// Ce qui se compte et n'est pas une heure de la journée.
+    private static let countHeaders: [String] = ["pause", "break", "duree", "total", "amplitude", "semaine", "taux", "montant", "ecart", "nb", "nombre", "heures travaillees", "heures effectuees", "heures payees", "duration", "week", "matricule", "code"]
+    private static let otherHeaders: [String] = ["date", "jour", "debut", "fin", "arrivee", "depart", "prise de poste", "heure", "horaire", "poste", "start", "end", "matin", "apres-midi", "lieu", "site", "commentaire", "subject", "description"]
+
+    /// La ligne de titres : où sont les noms, et les colonnes qui ne disent pas quand tu bosses. nil si ce n'en est pas une.
+    private static func titles(_ fields: [String]) -> (names: [Int], ignored: Set<Int>, isWhole: Bool)? {
+        let folded: [String] = fields.map { DonneesText.fold($0).trimmingCharacters(in: .whitespaces) }
+        if folded.contains(where: { $0.contains(where: { $0.isNumber }) }) { return nil }
+        let names: [Int] = folded.indices.filter { nameHeaders.contains(folded[$0]) }
+        let counts: Set<Int> = Set(folded.indices.filter { (index: Int) -> Bool in countHeaders.contains { folded[index].hasPrefix($0) } })
+        let others: Int = folded.filter { (title: String) -> Bool in otherHeaders.contains { title.hasPrefix($0) } }.count
+        if names.isEmpty && counts.isEmpty && others == 0 { return nil }
+        return (names, counts, names.count + counts.count + others >= 2)
+    }
+
+    /// Les cases d'une ligne. Entre guillemets, le séparateur est du texte.
+    private static func split(_ line: Substring, _ separator: Character) -> [String] {
+        var fields: [String] = []
+        var field: String = ""
+        var isQuoted: Bool = false
+        for one in line {
+            if one == "\"" {
+                isQuoted.toggle()
+            } else if one == separator && !isQuoted {
+                fields.append(field)
+                field = ""
+            } else {
+                field.append(one)
+            }
+        }
+        return (fields + [field]).map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
     /// Heures de la ligne, deux par deux ou « 9h-12h » dans une seule case. Les cases lues sont retirées.
     private static func hours(_ fields: inout [String]) -> [ShiftTimeRange] {
         var ranges: [ShiftTimeRange] = []
         var pending: Int? = nil
         var rest: [String] = []
+        // « 3 » est une heure si les autres sont écrites pareil, pas à côté de « 09:00 ».
+        let isWritten: Bool = fields.contains { !DonneesText.matches("^\\d{1,2} ?[:hH]", in: $0).isEmpty }
         for field in fields {
             // « 09:00:00 » d'Excel.
             let clock: String = field.replacingOccurrences(of: "^(\\d{1,2}:\\d{2}):00$", with: "$1", options: .regularExpression)
-            if let minutes = ScheduleTextParser.parseClockInput(clock), clock.contains(where: { !$0.isNumber }) || pending != nil || clock.count <= 2 {
+            let isBare: Bool = isWritten && !clock.isEmpty && clock.allSatisfy { $0.isNumber || $0 == "," || $0 == "." }
+            if !isBare, let minutes = ScheduleTextParser.parseClockInput(clock), clock.contains(where: { !$0.isNumber }) || pending != nil || clock.count <= 2 {
                 if let from = pending {
                     pending = nil
                     if from != minutes { ranges.append(ShiftTimeRange(startMinutes: from, endMinutes: minutes > from ? minutes : minutes + 1440, crossesMidnight: minutes < from)) }
@@ -118,6 +162,11 @@ enum EchCSVReader {
             if read.isEmpty { rest.append(field) } else { ranges += read }
         }
         fields = rest
+        // « 09:00 ; 17:00 ; 00:30 ; 07:30 » sans titres : la pause et le total, pas une nuit.
+        if ranges.count == 2 {
+            let worked: Int = ranges[0].endMinutes - ranges[0].startMinutes
+            if ranges[1].startMinutes <= 180, ranges[1].startMinutes + ranges[1].endMinutes == worked { ranges.removeLast() }
+        }
         return ranges
     }
 
