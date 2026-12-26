@@ -27,7 +27,7 @@ struct AskNumbers {
     }
 
     func answer() -> AskAnswer? {
-        for one in [rights, worth, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
+        for one in [rights, ifIWork, worth, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
             if let found = one() { return found }
         }
         return nil
@@ -58,6 +58,17 @@ struct AskNumbers {
         if says("quoi de neuf") { return reply("Les nouveautés sont dans les Réglages.", nil, page: .settings) }
         if says("fini mes heures") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
         return nil
+    }
+
+    /// « Combien je vais toucher si je bosse samedi ? » : tes heures prévues ce jour-là, sinon une journée habituelle.
+    private func ifIWork() -> AskAnswer? {
+        guard words.contains("si"), words.contains("combien"), has("gagn", "touch", "paye", "rapport"), has("boss", "travail", "taf", "viens", "vais"), let rate = rate, !folded.contains(where: { $0.isNumber }),
+              let day = AskContext.nextDay(words, now: now, calendar: calendar) else { return nil }
+        let planned: Int = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }.reduce(0) { $0 + $1.minutes }
+        let past: [Int] = worked.filter { $0.end != nil }.suffix(20).map { minutes($0) }.sorted()
+        let length: Int = planned > 0 ? planned : (past.isEmpty ? 0 : past[past.count / 2])
+        guard length > 0 else { return nil }
+        return reply("Environ \(pay(rate * Double(length) / 60)) \(DonneesText.day(day, calendar: calendar)), pour \(hours(length)).", planned > 0 ? "D'après ton planning, sans majoration." : "Ta journée habituelle, sans majoration.", "simulator")
     }
 
     /// « Combien je gagne en 3h ? », « 8h de taf ça fait combien ? »
@@ -203,7 +214,7 @@ struct AskNumbers {
 
     /// « Combien d'heures j'ai fait en tout ? »
     private func everything() -> AskAnswer? {
-        guard words.contains("combien"), words.contains("ai"), says("en tout", "au total", "depuis le debut"), !words.contains("cours"),
+        guard words.contains("combien"), words.contains("ai"), says("en tout", "au total", "depuis le debut", "depuis que je bosse", "depuis que je travaille", "depuis que je suis ici", "depuis que je suis la"), !words.contains("cours"),
               AskRules.period(words, now: now, calendar: calendar) == nil, let first = worked.map({ $0.start }).min() else { return nil }
         let since: String = "depuis le \(DonneesText.day(first, calendar: calendar)) \(calendar.component(.year, from: first))"
         if has("gagn", "touch") {
@@ -243,6 +254,7 @@ enum AskShort {
         let bare: [String] = words.filter { !["et", "ce", "le", "ma", "mon", "la", "alors", "du", "coup", "pour"].contains($0) }
         guard !bare.isEmpty, bare.count <= 3 else { return nil }
         if bare == ["resume", "semaine"] || bare == ["bilan", "semaine"] { return "combien j'ai bossé cette semaine" }
+        if bare == ["resume", "mois"] || bare == ["bilan", "mois"] { return "combien j'ai bossé ce mois" }
         if bare == ["semaine"], words.contains("ma") { return "j'ai quoi cette semaine" }
         if bare == ["week", "end"] || bare == ["weekend"] { return "j'ai quoi ce week-end" }
         if bare == ["programme"] || bare == ["quoi", "programme"] { return "mon programme" }

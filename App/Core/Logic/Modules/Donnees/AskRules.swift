@@ -70,6 +70,7 @@ enum AskRules {
         if let right = AskRights(words: words, folded: folded, facts: facts, birth: birth, now: now, calendar: calendar).answer() { return right }
         if let day = AskWorkday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return day }
         if let days = AskDays(words: words, folded: folded, facts: facts, classes: classes, school: school, knowsHomework: homework != nil, now: now, calendar: calendar).answer() { return days }
+        if let near = AskNear(words: words, folded: folded, facts: facts, knowsTeam: team != nil, hasGrades: !Grades.current(marks).isEmpty, now: now, calendar: calendar).answer() { return near }
         if let common = AskEveryday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return common }
         let number: AskAnswer? = withoutActuallyEscaping(money) { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskNumbers(words: words, folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer()

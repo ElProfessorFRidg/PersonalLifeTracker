@@ -186,6 +186,7 @@ struct AskEveryday {
     /// « C'est quoi mon prochain jour de repos ? », « mon dernier jour de repos ? »
     private func rest() -> AskAnswer? {
         if says("jours off", "jours libres", "jours de repos"), !has("prochain") { return restDays() }
+        if words.contains("dispo"), words.contains("semaine"), words.contains("quand") || has("quel") { return restDays() }
         guard says("jour de repos", "jour libre", "jour off", "repos", "jour de conge") || has("repose"), !has("combien") else { return nil }
         if says("dernier jour", "dernier repos") {
             let days: Set<Date> = Set(facts.sessions.filter { $0.activity == .work }.map { calendar.startOfDay(for: $0.start) })

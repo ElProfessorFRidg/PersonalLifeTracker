@@ -121,6 +121,51 @@ final class AskFreeDaysTests: XCTestCase {
         XCTAssertEqual(ask("Combien je gagne par jour ?").text, "Environ 50 € brut, pour 5 h.")
     }
 
+    func testClockOfAPastDay() {
+        XCTAssertEqual(ask("J'ai fini à quelle heure samedi ?").text, "18:00.")
+        XCTAssertEqual(ask("Je suis arrivé à quelle heure mardi 5 ?").text, "14:00.")
+        XCTAssertEqual(ask("J'ai commencé à quelle heure hier ?").text, "Rien de noté en taf mardi 12 janvier.")
+    }
+
+    func testWhatIfIWork() {
+        XCTAssertEqual(ask("Combien je vais toucher si je bosse samedi ?").text, "Environ 80 € brut samedi 16 janvier, pour 8 h.")
+        XCTAssertEqual(ask("Combien je gagne si je bosse dimanche ?").text, "Environ 60 € brut dimanche 17 janvier, pour 6 h.")
+    }
+
+    func testFreeWeekendEndAndHoliday() {
+        XCTAssertEqual(ask("Quel est mon prochain week-end libre ?").text, "Aucun d'ici mercredi 20 janvier.")
+        XCTAssertEqual(ask("Je finis dans combien de temps ?").text, "Rien de prévu en taf aujourd'hui.")
+        XCTAssertEqual(ask("Est-ce que demain est férié ?").text, "Non.")
+        XCTAssertEqual(ask("Le 1er mai est férié ?").text, "Oui : Fête du Travail.")
+        XCTAssertTrue(ask("Je suis dispo quand la semaine prochaine ?").text.contains("jours libres"))
+        XCTAssertEqual(ask("Combien de fois j'ai été en retard ?").moduleID, "delay_log")
+        XCTAssertEqual(ask("Est-ce que j'ai oublié de noter des heures ?").moduleID, "missing_hours")
+        XCTAssertEqual(ask("Combien d'heures entre deux shifts ?").moduleID, "short_night")
+        XCTAssertEqual(ask("Combien coûte un repas au taf ?").moduleID, "expenses")
+        XCTAssertTrue(ask("Combien j'ai gagné depuis que je bosse ici ?").text.contains("depuis le mardi 5 janvier"))
+    }
+
+    func testUsualWeek() {
+        var facts: AppFacts = AppFacts()
+        for week in 0..<5 {
+            let monday: Date = calendar.date(byAdding: .day, value: -7 * week, to: makeDate(calendar, 2027, 1, 12, 0, 0)) ?? now
+            facts.sessions.append(SessionFact(activity: .work, start: monday.addingTimeInterval(14 * 3_600 + Double(week) * 60), end: monday.addingTimeInterval(18 * 3_600)))
+        }
+        facts.sessions.append(SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 9, 8, 0), end: makeDate(calendar, 2027, 1, 9, 12, 0)))
+        let answer: AskAnswer = AskRules.answer("C'est quoi ma semaine type ?", facts: facts, now: now, calendar: calendar) { (value: Double) -> String in "\(Int(value)) €" }
+        XCTAssertEqual(answer.text, "Mardi : 14:00 à 18:00", "le samedi isolé ne compte pas")
+    }
+
+    func testPointsToTheRightTool() {
+        for (question, id) in [("Qui peut me remplacer samedi ?", "team_swaps"), ("Y a qui aujourd'hui ?", "team_swaps"), ("Mon patron me doit combien ?", "pay"), ("Combien il me reste à la fin du mois ?", "month_forecast"),
+                               ("Combien me coûte mon trajet ?", "travel_cost"), ("Quand j'aurai assez pour ma moto ?", "savings"), ("Faut que j'achète quoi ?", "shopping_list"), ("C'est quoi mon code de vestiaire ?", "place_memos"),
+                               ("J'ai combien de moyenne en maths ?", "grades"), ("J'ai quoi comme devoirs ?", "homework"), ("C'est quoi ma semaine type ?", "pattern_detection")] {
+            XCTAssertEqual(ask(question).moduleID, id, question)
+        }
+        XCTAssertEqual(ask("On est quelle semaine ?").text, "Semaine 2.")
+        XCTAssertTrue(ask("Résume mon mois").understood)
+    }
+
     func testMovingHolidaysAndSchool() {
         XCTAssertTrue(ask("Je bosse à Pâques ?").text.contains("28 mars"))
         XCTAssertTrue(ask("Je bosse le lundi de Pâques ?").text.contains("29 mars"))

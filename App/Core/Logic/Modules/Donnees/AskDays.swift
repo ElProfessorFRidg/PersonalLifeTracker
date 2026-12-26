@@ -136,7 +136,8 @@ struct AskDays {
     // MARK: L'école
 
     private func exam() -> AskAnswer? {
-        guard !knowsHomework, has("controle", "interro", "devoir", "partiel") || words.contains("ds") || words.contains("dm"), words.contains("quand") || has("prochain") else { return nil }
+        guard !knowsHomework, has("controle", "interro", "devoir", "partiel") || words.contains("ds") || words.contains("dm"), words.contains("quand") || has("prochain") || has("devoir") && words.contains("quoi") else { return nil }
+        if !words.contains("quand"), !has("prochain") { return reply("Écris « maths ex 12 pour lundi », et je les garde.", nil, "homework") }
         return reply("Écris-le ici, « contrôle de maths le 25 », et je te le rappelle.", nil, "homework")
     }
 
