@@ -186,6 +186,9 @@ enum Todos {
 
         var name: [String] = text.split(separator: " ").map { String($0) }
         let loose: Set<String> = ["le", "la", "à", "a", "pour", "avant", "de", "du", "et", "vers", "au", "dès"]
+        // « Rappelle-moi demain d'appeler la banque » : le lien reste tout seul devant.
+        if name.count > 1, name[0].lowercased() == "de" { name.removeFirst() }
+        if let first = name.first, first.lowercased().hasPrefix("d'"), first.count > 4 { name[0] = String(first.dropFirst(2)) }
         while name.count > 1, let last = name.last, loose.contains(last.lowercased()) { name.removeLast() }
         item.text = DonneesText.capitalized(name.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,;:.")))
         return item.text.isEmpty ? nil : item

@@ -291,7 +291,9 @@ enum QuickWish: Equatable {
         let things: [String] = words.filter { !toldWords.contains($0) }
         // « Mcdo 11,50 » : des centimes disent assez que c'est un prix.
         let isSurelyPaid: Bool = things.count == 1 && !paidWords.isDisjoint(with: things)
-        if isMoney || isSurelyPaid || cents % 100 != 0 && spaced.contains(where: { $0 == "," || $0 == "." }), category == nil, !things.isEmpty, !words.contains("combien"),
+        // « Resto 15 » est un prix, « resto 20 » peut être ce soir à 20 h.
+        let isEarly: Bool = things.count == 1 && !["resto", "restaurant", "cine", "cinema"].filter({ things.contains($0) }).isEmpty && cents != 1200 && !(17...23).contains(cents / 100)
+        if isMoney || isSurelyPaid || isEarly || cents % 100 != 0 && spaced.contains(where: { $0 == "," || $0 == "." }), category == nil, !things.isEmpty, !words.contains("combien"),
            let kind = bought.first(where: { (item: (category: String, words: Set<String>)) -> Bool in isOne(things, of: item.words) })?.category {
             return .expense(cents: cents, category: kind)
         }

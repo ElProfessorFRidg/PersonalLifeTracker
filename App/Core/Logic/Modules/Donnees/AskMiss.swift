@@ -17,6 +17,8 @@ enum AskMiss {
         if has("salaire", "taux"), says("a augmente", "a change", "a monte", "a ete augmente") { return reply("Dis-moi le nouveau, « je gagne 12,80 de l'heure ».", page: .employment) }
         let isDated: Bool = words.contains { (word: String) -> Bool in Int(word) != nil || DonneesText.months.contains { DonneesText.fold($0) == word } }
         if words.contains("contrat"), isDated, has("termine", "fini", "arrete", "prolong", "renouvel") { return reply("Mets la date dans ton contrat.", page: .employment) }
+        if says("pas pris de pause", "pas eu de pause", "pas fait de pause", "sans pause") { return reply("Tes pauses se corrigent ici.", "breaks") }
+        if says("j ai rendu", "j ai rembourse"), words.contains(where: { Int($0) != nil }) { return reply("Je n'ai aucune dette notée avec cette personne.", Debts.moduleID) }
         if words.first == "objectif", words.contains(where: { Int($0) != nil }) { return reply("Pose-le dans Épargne, je te donne la date.", "savings") }
         let isBoss: Bool = has("chef", "patron", "manager", "responsable", "gerant")
         if isBoss, words.first == "appelle" || words.first == "appeler" || words.first == "telephone" { return reply("Son numéro est ici.", "work_contacts") }

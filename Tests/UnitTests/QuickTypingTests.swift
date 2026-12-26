@@ -233,6 +233,29 @@ final class QuickTypingTests: XCTestCase {
         if case .moment? = read("maths lundi") { XCTFail("Un jour ne suffit pas") }
     }
 
+    func testSomeoneElseTakesIt() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 18, 0)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 16, 14, 0), end: makeDate(cal, 2027, 1, 16, 18, 0), activity: .work)]
+        func plan(_ text: String) -> PlanChange? { return PlanChange.read(text, facts: facts, now: now, calendar: cal) }
+        for text in ["karim prend mon samedi", "Léa récupère mon samedi", "karim fait mon samedi"] {
+            XCTAssertEqual(plan(text)?.shifts.count, 1, text)
+            XCTAssertNil(plan(text)?.moved, text)
+        }
+        XCTAssertNil(plan("je prends mon samedi"))
+        XCTAssertNil(plan("karim prend mon samedi ?"))
+        func todo(_ text: String) -> String? { return Todos.read(text, now: now, calendar: cal)?.text }
+        XCTAssertEqual(todo("rappelle moi demain d'appeler la banque"), "Appeler la banque")
+        XCTAssertEqual(todo("rappelle-moi vendredi de rendre les clés"), "Rendre les clés")
+        XCTAssertEqual(todo("rappelle moi de payer le loyer"), "Payer le loyer")
+        func ask(_ text: String) -> String { return AskRules.answer(text, facts: facts, now: now, calendar: cal, money: { "\($0)" }).text }
+        XCTAssertEqual(ask("repos mardi prochain"), "Rien de prévu mardi 19 janvier, c'est repos.")
+        XCTAssertEqual(ask("repos samedi"), "Tu bosses samedi 16 janvier.")
+        XCTAssertEqual(ask("samedi 14h30"), "Et tu finis quand ? Dis « samedi 14h 18h ».")
+        XCTAssertEqual(ask("demain matin 8h"), "Et tu finis quand ? Dis « demain 8h 12h ».")
+    }
+
     func testPricesMemosAndTonight() {
         XCTAssertEqual(read("essence 45"), .expense(cents: 4500, category: "Transport"))
         XCTAssertEqual(read("courses 32"), .expense(cents: 3200, category: "Courses"))

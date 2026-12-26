@@ -20,7 +20,7 @@ struct AskEveryday {
     func answer() -> AskAnswer? {
         // « Combien de jours d'affilée j'ai le droit » : la règle, dans AskTopics.
         if has("droit", "legal", "obligatoire", "interdit", "maximum") || words.contains("max") { return nil }
-        for one in [small, planningChange, countdown, untilNext, unpaid, extraRate, paidBreak, dayToPose, streak, rest, goingOut, usualDay] {
+        for one in [small, planningChange, countdown, untilNext, unpaid, extraRate, paidBreak, dayToPose, streak, onlyStart, rest, goingOut, usualDay] {
             if let found = one() { return found }
         }
         return nil
@@ -195,6 +195,17 @@ struct AskEveryday {
         return (1..<21).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.first { $0 < last && !isBusy($0) }
     }
 
+    /// « Demain matin 8h » : une heure seule, on ne sait pas quand ça finit.
+    private func onlyStart() -> AskAnswer? {
+        if words.count <= 4, words.filter({ !DonneesText.matches("^\\d{1,2}h?(?:\\d{2})?$", in: $0).isEmpty }).count == 1, let date = AskContext.nextDay(words, now: now, calendar: calendar),
+           words.allSatisfy({ (word: String) -> Bool in Int(word.replacingOccurrences(of: "h", with: "")) != nil || word == "h" || DonneesText.weekdays.contains(word) || ["demain", "matin", "soir", "aprem", "a", "taf", "boulot", "boss"].contains(word) }) {
+            let name: String = calendar.isDate(date, inSameDayAs: calendar.date(byAdding: .day, value: 1, to: now) ?? now) ? "demain" : DonneesText.weekdays[calendar.component(.weekday, from: date) - 1]
+            let hour: Int = words.lazy.compactMap { (word: String) -> Int? in word.first?.isNumber == true ? Int(word.prefix { $0.isNumber }) : nil }.first ?? 8
+            return reply("Et tu finis quand ? Dis « \(name) \(hour)h \((hour + 4) % 24)h ».")
+        }
+        return nil
+    }
+
     /// « C'est quoi mon prochain jour de repos ? », « mon dernier jour de repos ? »
     private func rest() -> AskAnswer? {
         if says("jours off", "jours libres", "jours de repos"), !has("prochain") { return restDays() }
@@ -205,6 +216,11 @@ struct AskEveryday {
             guard let oldest = days.min() else { return nil }
             let free: Date? = (1..<60).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }.first { $0 > oldest && !days.contains($0) }
             return free.map { reply("\(DonneesText.capitalized(day($0))).", "Aucune heure de taf notée ce jour-là.", "rest_alert") }
+        }
+        // « Repos mardi prochain » parle de ce mardi, pas du prochain jour libre.
+        if words.first == "repos" || words.first == "off", let date = AskContext.nextDay(words, now: now, calendar: calendar) {
+            let isBusy: Bool = facts.shifts.contains { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: date) }
+            return isBusy ? reply("Tu bosses \(day(date)).", "Si t'es libéré, dis « je bosse pas \(DonneesText.weekdays[calendar.component(.weekday, from: date) - 1]) ».", "rest_alert") : reply("Rien de prévu \(day(date)), c'est repos.", nil, "rest_alert")
         }
         if has("prochain") || words.contains("quand") {
             guard let next = nextFreeDay else { return ask.free() }

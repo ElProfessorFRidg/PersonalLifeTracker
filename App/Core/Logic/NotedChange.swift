@@ -67,7 +67,8 @@ enum NotedChange: Equatable {
         let words: [String] = DonneesText.words(line)
         let text: String = " " + words.joined(separator: " ") + " "
         let isAway: Bool = DonneesText.hasStem(words, ["prof"]) && DonneesText.hasStem(words, ["absent", "malade"])
-        let isOff: Bool = isAway || PlanChange.isCancel(line) || [" pas cours ", " pas de ", " pas d "].contains { text.contains($0) }
+        let isClosed: Bool = DonneesText.hasStem(words, ["ferme"]) && !Set(words).isDisjoint(with: ["ecole", "lycee", "fac", "bahut", "college", "iut", "bts"])
+        let isOff: Bool = isAway || isClosed || PlanChange.isCancel(line) || [" pas cours ", " pas de ", " pas d "].contains { text.contains($0) }
             || DonneesText.matches(" (?:ai|a|as|avons) pas ([a-z]{3,})", in: text).contains { $0.count > 1 && Homeworks.subject($0[1], among: noted.classes.map { $0.subject }) != nil }
         // « Ma prof de maths était absente hier », « si le prof est absent » : rien à enlever.
         guard isOff, Set(words).isDisjoint(with: ["si", "hier", "etait", "devoir", "devoirs", "dm", "controle", "interro", "exo", "rappelle", "taf", "boulot", "travail", "bosse"]) else { return nil }
@@ -83,7 +84,7 @@ enum NotedChange: Equatable {
             return .skipClasses(day == nil ? own.filter { calendar.isDate($0.start, inSameDayAs: first.start) } : own)
         }
         // Tout le jour, seulement si aucune matière n'est dite.
-        guard day != nil, text.contains(" cours "), said.isEmpty, !isAway, !ahead.isEmpty else { return nil }
+        guard day != nil, isClosed || text.contains(" cours "), isClosed || said.isEmpty, !isAway, !ahead.isEmpty else { return nil }
         return .skipClasses(ahead)
     }
 

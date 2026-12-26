@@ -20,7 +20,12 @@ struct PlanChange: Equatable {
     /// « Annule le concert du 5 mars » : rien à noter, même si le créneau n'est pas trouvé.
     static func isCancel(_ line: String) -> Bool {
         let text: String = " " + DonneesText.words(line).joined(separator: " ") + " "
-        return cancels.contains { text.contains($0) }
+        return cancels.contains { text.contains($0) } || isTaken(text)
+    }
+
+    /// « Karim prend mon samedi », « Léa fait mon mardi soir » : quelqu'un d'autre y va.
+    private static func isTaken(_ text: String) -> Bool {
+        return !text.hasPrefix(" je ") && !DonneesText.matches(" (?:prend|prends|fait|recupere|reprend) mon (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) ", in: text).isEmpty
     }
 
     static func read(_ line: String, facts: AppFacts, now: Date, calendar: Calendar) -> PlanChange? {
@@ -36,7 +41,7 @@ struct PlanChange: Equatable {
         let old: [String]? = DonneesText.matches(" au lieu de (?:de )?(\\d{1,2})h(\\d{2})?(?: (?:a |et )?(\\d{1,2})h(\\d{2})?)? ", in: said).first
         let text: String = old.map { said.replacingOccurrences(of: $0[0], with: " ") } ?? said
 
-        if cancels.contains(where: { text.contains($0) }) {
+        if cancels.contains(where: { text.contains($0) }) || isTaken(text) {
             // « Annule tous les foots » : toute la série.
             if text.contains(" tous les ") || text.contains(" toutes les "), AskContext.nextDay(words, now: now, calendar: calendar) == nil {
                 let all: [ShiftFact] = series(words, facts: facts, now: now)
