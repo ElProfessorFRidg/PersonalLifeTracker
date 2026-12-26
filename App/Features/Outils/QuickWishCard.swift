@@ -8,6 +8,8 @@ struct QuickWishCard: View {
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesAmounts: Bool = false
     /// Le vœu noté à l'instant : un deuxième toucher n'en note pas un autre.
     @State private var noted: QuickWish? = nil
+    /// La feuille du congé, dates déjà remplies.
+    @State private var isPosing: Bool = false
     let wish: QuickWish
     let query: String
     let facts: AppFacts
@@ -58,6 +60,14 @@ struct QuickWishCard: View {
             noting("cart.fill", title: Groceries.summary(items), detail: "Ajouter aux courses", done: "Dans ta liste") { shop(items) }
         case .bigDay(let name, let date):
             noting(BigDays.guess(name), title: name, detail: bigDayDetail(date), done: "Le compte à rebours est lancé") { note(name, date: date) }
+        case .leave(let leave):
+            Button { isPosing = true } label: {
+                let isNoted: Bool = facts.isDayOff(leave.first, calendar: Calendar.current) && facts.isDayOff(leave.last, calendar: Calendar.current)
+                face(isNoted ? "checkmark" : (leave.kind.isIllness ? "cross.case.fill" : "sun.max.fill"), tone: .neutral, title: leave.title(calendar: Calendar.current),
+                     detail: isNoted ? "Déjà noté" : (leave.kind.isIllness ? "Noter cet arrêt" : "Poser ce congé"), opens: true)
+            }
+            .buttonStyle(.pltTap)
+            .sheet(isPresented: $isPosing) { CongesEditSheet(entry: nil, defaultDay: leave.first, defaultEnd: leave.last, kind: leave.kind) }
         case .theme(let choice):
             button("circle.lefthalf.filled", title: "Thème \(choice.title.lowercased())", isDone: settings.themeChoice == choice) { settings.themeChoice = choice }
         case .amounts:

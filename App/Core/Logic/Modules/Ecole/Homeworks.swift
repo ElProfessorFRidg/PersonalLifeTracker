@@ -49,7 +49,7 @@ enum Homeworks {
             result.due = found.date
             rest.removeSubrange(found.range)
         }
-        let words: [Substring] = rest.split(whereSeparator: { $0 == " " || $0 == ":" || $0 == "," })
+        let words: [Substring] = rest.split(whereSeparator: { $0 == " " || $0 == ":" || $0 == "," || $0 == "'" || $0 == "\u{2019}" })
         // La matière ouvre la ligne : « révise les maths » garde sa phrase entière.
         if let first = words.first, let subject = subject(String(first), among: subjects) {
             result.subject = subject

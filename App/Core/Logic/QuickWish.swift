@@ -18,6 +18,8 @@ enum QuickWish: Equatable {
     case groceries([GroceryItem])
     /// « concert le 12 mars ».
     case bigDay(name: String, date: Date)
+    /// « congé du 10 au 15 février ».
+    case leave(LeaveWish)
     case theme(ThemeChoice)
     case amounts
     /// La semaine en paysage.
@@ -33,6 +35,7 @@ enum QuickWish: Equatable {
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
+        if let leave = LeaveWish.read(query, now: now, calendar: calendar) { return .leave(leave) }
         if let wish = flashcard(query) { return wish }
         if let items = Groceries.typed(query) { return .groceries(items) }
         if !query.contains("?"), let wish = homework(query, subjects: subjects, now: now, calendar: calendar) { return wish }
@@ -92,8 +95,9 @@ enum QuickWish: Equatable {
         case "masquer", "masquer les montants", "cacher les montants", "montants", "afficher les montants": return .amounts
         case "fond d'ecran", "fond ecran", "fonds d'ecran", "wallpaper", "fond": return .wallpaper
         case "animation", "animations", "reduire les animations": return .animations
-        case "demarrer", "commencer", "je commence", "j'arrive", "start", "pointer": return isRunning ? nil : .start
-        case "arreter", "stop", "j'ai fini", "je pars", "fini": return isRunning ? .stop : nil
+        case "demarrer", "commencer", "je commence", "j'arrive", "start", "pointer", "je commence le taf", "je commence a bosser", "je suis au taf", "je suis arrive", "je suis arrivee", "lance une session",
+             "lancer une session", "demarre une session", "demarrer une session", "c'est parti": return isRunning ? nil : .start
+        case "arreter", "stop", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session": return isRunning ? .stop : nil
         default: return nil
         }
     }
@@ -104,12 +108,23 @@ enum QuickWish: Equatable {
     private static let tipWords: Set<String> = ["pourboire", "pourboires", "tip", "tips"]
     private static let linkWords: Set<String> = ["un", "une", "de", "d", "du", "pour", "le", "la", "note", "noter", "ajoute", "ajouter", "euro", "euros", "e", "a"]
 
+    /// Ce qu'on raconte autour d'un montant : « j'ai eu 15 € de tips », « j'ai payé 12 € de kebab ».
+    private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "mis", "au", "en", "aujourd", "hui"]
+    /// Ce qu'on achète, rangé dans une catégorie de l'app.
+    private static let bought: [(category: String, words: Set<String>)] = [
+        ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "bouffe", "cantine", "boulangerie"]),
+        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "bolt", "trottinette"]),
+        ("Tenue", ["pantalon", "chaussures", "chemise", "tablier"]),
+    ]
+
     /// « 120 € », « 120 euros en heures » : la devise est écrite, et rien d'autre ne l'accompagne.
     private static let priceWords: Set<String> = ["combien", "heure", "heures", "taf", "travail", "boulot", "c", "est", "ca", "fait", "en", "prix", "coute", "vaut", "achat", "acheter"]
 
     /// Un seul montant, et rien d'autre que « frais », une catégorie et des petits mots : « repas 8,50 », « frais parking 3 € ».
     private static func expense(_ text: String, categories: [String]) -> QuickWish? {
-        let spaced: String = text.replacingOccurrences(of: "€", with: " € ")
+        // « 8€50 » et « 25 balles » sont des euros.
+        let spaced: String = text.replacingOccurrences(of: "(\\d)\\s*€\\s*(\\d{2})(?!\\d)", with: "$1,$2€", options: .regularExpression)
+            .replacingOccurrences(of: "\\bballes?\\b", with: "€", options: .regularExpression).replacingOccurrences(of: "€", with: " € ")
         guard let pattern = try? NSRegularExpression(pattern: "(?<![\\d.,])(\\d{1,4}(?:[.,]\\d{1,2})?)(?=\\s*(?:€|e|euros?)?(?:\\s|$))"),
               let found = pattern.matches(in: spaced, range: NSRange(spaced.startIndex..., in: spaced)).first,
               let range = Range(found.range(at: 1), in: spaced),
@@ -122,11 +137,16 @@ enum QuickWish: Equatable {
             let parts: [String] = ModuleCatalog.normalize(name).split(separator: " ").map { String($0) }
             return !parts.isEmpty && parts.allSatisfy { words.contains($0) }
         }
-        if words.contains(where: { tipWords.contains($0) }), words.allSatisfy({ tipWords.contains($0) || linkWords.contains($0) }) { return .tip(cents: cents) }
+        if words.contains(where: { tipWords.contains($0) }), words.allSatisfy({ tipWords.contains($0) || linkWords.contains($0) || toldWords.contains($0) }) { return .tip(cents: cents) }
         let known: Set<String> = category.map { Set(ModuleCatalog.normalize($0).split(separator: " ").map { String($0) }) } ?? []
         words.removeAll { expenseWords.contains($0) || linkWords.contains($0) || known.contains($0) }
         if words.isEmpty && (isNamed || category != nil) { return .expense(cents: cents, category: category) }
         let isMoney: Bool = spaced.contains("€") || spaced.contains("euro")
+        let things: [String] = words.filter { !toldWords.contains($0) }
+        if isMoney, category == nil, !things.isEmpty, !words.contains("combien"),
+           let kind = bought.first(where: { (item: (category: String, words: Set<String>)) -> Bool in things.allSatisfy { item.words.contains($0) } })?.category, categories.contains(kind) {
+            return .expense(cents: cents, category: kind)
+        }
         return isMoney && !isNamed && category == nil && words.allSatisfy({ priceWords.contains($0) }) ? .price(cents: cents) : nil
     }
 

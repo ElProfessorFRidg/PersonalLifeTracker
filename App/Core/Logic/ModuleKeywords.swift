@@ -95,7 +95,7 @@ enum ModuleKeywords {
         "smart_notifications": "rappel alerte silence notif notifs notification",
         "morning_brief": "reveil jour resume",
         "voice_corrections": "siri dicter micro",
-        "focus": "focus concentration pomodoro timer chrono reviser",
+        "focus": "focus concentration pomodoro timer minuteur chrono reviser",
         "ask_assistant": "question combien chat",
         "glossary": "definition smic brut net lexique",
         "share_summary": "envoyer export message excel mail email partager patron",

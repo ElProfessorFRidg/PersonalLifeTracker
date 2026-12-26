@@ -52,7 +52,7 @@ enum BigDays {
     /// « concert de Zoé le 12 mars », « permis 14/01 ». Seulement ce qui s'attend, avec un jour et un mois : le reste peut parler du planning.
     static func read(_ line: String, now: Date, calendar: Calendar) -> (name: String, date: Date)? {
         let pattern: String = "(^|\\s)(le\\s+)?((lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\s+)?\\d{1,2}(er)?(\\s+(\(monthNames))|\\s*/\\s*\\d{1,2})(?=$|[\\s,.])"
-        guard let range = line.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else { return nil }
+        guard let range = line.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else { return later(line, now: now, calendar: calendar) }
         let part: String = ModuleCatalog.normalize(String(line[range]))
         let numbers: [Int] = part.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
         let named: Int? = monthKeys.firstIndex { part.hasSuffix($0) }.map { $0 + 1 }
@@ -70,6 +70,16 @@ enum BigDays {
             return (DonneesText.capitalized(name), date)
         }
         return nil
+    }
+
+    /// « permis dans 3 semaines ».
+    private static func later(_ line: String, now: Date, calendar: Calendar) -> (name: String, date: Date)? {
+        guard let found = DonneesText.matches("(?i)^\\s*(\\S.*?)\\s+dans\\s+(\\d{1,3})\\s+(jours?|semaines?|mois)\\s*$", in: line).first, let count = Int(found[2]), count > 0 else { return nil }
+        let name: String = found[1]
+        let unit: String = found[3].lowercased()
+        guard name.count >= 3, name.count <= 40, name.rangeOfCharacter(from: .decimalDigits) == nil, guess(name) != "star.fill",
+              let date = calendar.date(byAdding: unit == "mois" ? .month : .day, value: unit.hasPrefix("semaine") ? count * 7 : count, to: calendar.startOfDay(for: now)) else { return nil }
+        return (DonneesText.capitalized(name), date)
     }
 
     static func daysLeft(_ day: BigDay, now: Date, calendar: Calendar) -> Int {

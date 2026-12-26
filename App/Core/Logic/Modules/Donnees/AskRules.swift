@@ -105,7 +105,7 @@ enum AskRules {
         }
         if let special = ask.special() { return special }
         let past: Bool = (words.contains("ai") || words.contains("etais")) && !words.contains("demain")
-        let topic: Bool = DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "cours", "fac", "etudi", "revis", "fini", "termin", "commenc"])
+        let topic: Bool = words.contains("cours") || DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "fac", "etudi", "revis", "fini", "termin", "commenc"])
         let isFollowUp: Bool = ask.onlyNamesAPeriod
         if words.contains("combien") || (hoursNamed && !asksWhen) || (past && topic) || isFollowUp {
             // « Combien j'ai mangé » : aucun mot connu, donc pas de réponse à côté.

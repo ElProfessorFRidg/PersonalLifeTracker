@@ -215,10 +215,26 @@ enum Groceries {
     /// « acheter du lait et du pain », « courses : riz » : ce qui suit va dans la liste. Un prix ou un horaire parle d'autre chose.
     static func typed(_ query: String) -> [GroceryItem]? {
         let opening: String = "(?i)^\\s*(?:(?:r?acheter|r?achète|il faut|il manque|plus de|liste de courses)\\s*:?\\s+|courses?\\s*:\\s*)(\\S.*)$"
-        guard !query.contains("€"), !query.contains("?"), let rest = DonneesText.matches(opening, in: query).first?[1] else { return nil }
+        if query.contains("€") || query.contains("?") { return nil }
+        guard let rest = DonneesText.matches(opening, in: query).first?[1] else { return told(query) }
         let items: [GroceryItem] = read(rest)
         let isFood: Bool = items.allSatisfy { (item: GroceryItem) -> Bool in item.name.contains(where: { $0.isLetter }) && item.name.count <= 40 }
         return items.isEmpty || !isFood || DonneesText.matches("(?i)\\b\\d{1,2}\\s*h\\b", in: rest).first != nil ? nil : items
+    }
+
+    /// « ajoute du pain à ma liste », « j'ai plus de shampoing », « lait, œufs, pain ». Sans le mot liste, chaque article doit être connu : « j'ai plus de temps » n'en est pas un.
+    private static func told(_ query: String) -> [GroceryItem]? {
+        let listed: String = "(?i)^\\s*(?:r?ajouter?|rajoute|mets|mettre|note)\\s+(\\S.*?)\\s+(?:à|a|dans|sur)\\s+(?:ma|la)\\s+liste(?:\\s+de\\s+courses?)?\\s*$"
+        if let rest = DonneesText.matches(listed, in: query).first?[1] {
+            let items: [GroceryItem] = read(rest)
+            return items.isEmpty ? nil : items
+        }
+        let missing: String = "(?i)^\\s*(?:j['’]ai|on a|y a|il y a)\\s+plus\\s+(?:de\\s+|d['’]\\s*)(\\S.*)$"
+        let rest: String? = DonneesText.matches(missing, in: query).first?[1]
+        let items: [GroceryItem] = read(rest ?? query)
+        // Une énumération sans verbe : deux articles au moins.
+        if items.isEmpty || (rest == nil && items.count < 2) { return nil }
+        return items.allSatisfy { $0.name.count <= 25 && aisle($0.name) != .other } ? items : nil
     }
 
     /// Le texte à envoyer : une ligne par article, dans l'ordre des rayons.
