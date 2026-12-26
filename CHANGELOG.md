@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Demande-moi donne le chiffre : prix du trajet, épargne, frais du mois, jour qui paie le mieux, et « je peux m'acheter un truc à 40 € ? ».
 - Jusqu'à la paie : dis « il me reste 140 € sur mon compte », l'app enlève les abonnements et les frais qui partent, et te dit combien dépenser par jour. Si ça coince : qui relancer, l'acompte à demander.
 - Mes abonnements : « Spotify 5,99 par mois », le total en heures de taf dans un seau percé, un rappel avant qu'un essai devienne payant ou qu'une année reparte, et le message pour résilier. « Fin de mois » les enlève tout seul.
 - Mes cartes : scanne ta carte de fidélité, d'étudiant ou de bibliothèque une fois, ou prends-la sur une photo, et elle reste dans l'app. Dans un magasin suivi, la bonne s'affiche toute seule. Touche-la : l'écran passe à fond pour la caisse. La notification d'arrivée l'annonce, et la toucher ouvre ta liste ou ta carte. Son nom la trouve aussi dans la recherche de l'iPhone.

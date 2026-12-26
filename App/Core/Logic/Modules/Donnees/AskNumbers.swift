@@ -126,7 +126,7 @@ struct AskNumbers {
     // MARK: Les records
 
     private func record() -> AskAnswer? {
-        let isRecord: Bool = has("record") || ((words.contains("plus") || has("pire", "meilleur")) && has("grosse", "gros", "longue", "chargee", "pire", "meilleur"))
+        let isRecord: Bool = has("record") || ((words.contains("plus") || has("pire", "meilleur")) && has("grosse", "gros", "long", "chargee", "pire", "meilleur"))
         guard isRecord, !has("affile", "suite", "conge", "vacance", "pose", "repos", "pont", "date", "moment") else { return nil }
         let list: [SessionFact] = worked
         if list.isEmpty { return nil }
@@ -196,7 +196,7 @@ struct AskNumbers {
 
     /// « Je finis à quelle heure d'habitude ? » : l'heure du milieu, un soir raté ne la bouge pas.
     private func usualHours() -> AskAnswer? {
-        guard has("habitude", "generalement", "normalement", "souvent") || says("en general", "en moyenne"), words.contains("heure") else { return nil }
+        guard has("habitude", "generalement", "normalement", "souvent") || says("en general", "en moyenne"), words.contains("heure") || words.contains("quand") else { return nil }
         let isEnd: Bool = has("fini", "termin", "sort", "debauch")
         guard isEnd || has("commenc", "arriv", "embauch", "debut") else { return nil }
         let from: Date = calendar.date(byAdding: .month, value: -3, to: now) ?? now

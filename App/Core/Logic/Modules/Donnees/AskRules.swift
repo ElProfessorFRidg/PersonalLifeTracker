@@ -49,8 +49,8 @@ enum AskRules {
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
-                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, birth: Date? = nil,
-                       pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: (Double) -> String) -> AskAnswer {
+                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil,
+                       pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: @escaping (Double) -> String) -> AskAnswer {
         let asked: [String] = DonneesText.words(question)
         if asked.isEmpty { return unknown }
         let words: [String] = AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked
@@ -70,6 +70,7 @@ enum AskRules {
         if let text = Debts.answer(words, data: debts, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Debts.moduleID) }
         if let text = UntilPayday.answer(words, plan: budget, calendar: calendar, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: UntilPayday.moduleID) }
         if let text = Subscriptions.answer(words, data: subscriptions, now: now, calendar: calendar, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Subscriptions.moduleID) }
+        if let text = AskPurse(words: words, folded: folded, purse: purse, facts: facts, now: now, calendar: calendar, money: money).answer() { return text }
         if let right = AskRights(words: words, folded: folded, facts: facts, birth: birth, now: now, calendar: calendar).answer() { return right }
         if let day = AskWorkday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return day }
         if let days = AskDays(words: words, folded: folded, facts: facts, classes: classes, school: school, knowsHomework: homework != nil, now: now, calendar: calendar).answer() { return days }

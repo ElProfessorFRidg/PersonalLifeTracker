@@ -16,7 +16,7 @@ struct AskNear {
     private var today: Date { return calendar.startOfDay(for: now) }
 
     func answer() -> AskAnswer? {
-        for one in [clock, ending, freeWeekend, holiday, tracked, usualWeek, weekNumber, team, money, things] {
+        for one in [clock, beforeWork, nextLongDay, inARow, busiestWeek, ending, freeWeekend, holiday, tracked, usualWeek, weekNumber, team, money, things] {
             if let found = one() { return found }
         }
         return nil
@@ -40,6 +40,41 @@ struct AskNear {
         if !isEnd { return reply("\(Formatting.clock(first.start, calendar: calendar)).", DonneesText.capitalized(DonneesText.day(day, calendar: calendar)), "day_replay") }
         guard let end = last.end else { return reply("Pas encore fini, d'après tes heures.") }
         return reply("\(Formatting.clock(end, calendar: calendar)).", DonneesText.capitalized(DonneesText.day(day, calendar: calendar)), "day_replay")
+    }
+
+    /// « J'ai le temps de manger avant le taf ? » : l'heure du prochain créneau et ce qu'il reste d'ici là.
+    private func beforeWork() -> AskAnswer? {
+        guard says("le temps de", "le temps pour"), words.contains("avant"), has("taf", "boss", "travail", "boulot", "job", "bouger", "partir") else { return nil }
+        guard let next = facts.shifts.filter({ $0.activity == .work && $0.start > now }).min(by: { $0.start < $1.start }) else { return reply("Oui, rien de prévu en taf.", "D'après ton planning dans l'app.") }
+        let start: String = Formatting.clock(next.start, calendar: calendar)
+        if !calendar.isDate(next.start, inSameDayAs: now) { return reply("Large. Tu reprends \(DonneesText.day(next.start, calendar: calendar)) à \(start).", "D'après ton planning dans l'app.") }
+        return reply("Tu commences à \(start), dans \(Formatting.duration(minutes: max(1, Int((next.start.timeIntervalSince(now) / 60).rounded())))).", "Trajet à enlever.", "travel_departure")
+    }
+
+    /// Une longue journée : 7 h de taf ou plus.
+    private func nextLongDay() -> AskAnswer? {
+        guard has("prochain"), has("long", "gross"), has("journee", "shift", "creneau"), !has("semaine", "mois") else { return nil }
+        let coming: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start > now }
+        let days: [Date: Int] = coming.reduce(into: [:]) { (sum: inout [Date: Int], one: ShiftFact) in sum[calendar.startOfDay(for: one.start), default: 0] += one.minutes }
+        guard let day = days.filter({ $0.value >= 420 }).keys.min(), let minutes = days[day] else { return reply("Aucune journée de 7 h ou plus en vue.", "D'après ton planning dans l'app.") }
+        return reply("\(DonneesText.capitalized(DonneesText.day(day, calendar: calendar))), \(Formatting.duration(minutes: minutes)).", "D'après ton planning dans l'app.")
+    }
+
+    /// « Combien d'heures d'affilée samedi ? » : le plus long créneau du jour, sans confondre avec les jours d'affilée.
+    private func inARow() -> AskAnswer? {
+        guard says("d affilee"), words.contains("heures"), !words.contains("jours"), facts.shifts.contains(where: { $0.activity == .work }) else { return nil }
+        guard let day = AskContext.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) else { return nil }
+        guard let best = facts.shifts.filter({ $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }).max(by: { $0.minutes < $1.minutes }) else { return reply("Rien de prévu en taf \(DonneesText.day(day, calendar: calendar)).", "D'après ton planning dans l'app.") }
+        return reply("\(Formatting.duration(minutes: best.minutes)), \(AskRules.span(best, calendar: calendar)).", DonneesText.capitalized(DonneesText.day(day, calendar: calendar)))
+    }
+
+    /// « Quelle semaine je bosse le plus ? » : celles du planning à venir.
+    private func busiestWeek() -> AskAnswer? {
+        guard says("quelle semaine"), says("le plus", "la plus chargee"), !words.contains("ai") else { return nil }
+        let coming: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= today }
+        let weeks: [Date: Int] = coming.reduce(into: [:]) { (sum: inout [Date: Int], one: ShiftFact) in sum[FactPeriods.week(one.start, calendar: calendar).start, default: 0] += one.minutes }
+        guard let best = weeks.max(by: { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }) else { return reply("Rien de prévu en taf.", "D'après ton planning dans l'app.") }
+        return reply("Celle du \(DonneesText.day(best.key, calendar: calendar)) : \(Formatting.duration(minutes: best.value)).", "D'après ton planning dans l'app.")
     }
 
     /// « Je finis dans combien de temps ? » : la fin du créneau en cours, sinon du prochain aujourd'hui.
