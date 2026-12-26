@@ -188,19 +188,24 @@ struct AskView: View {
     private func suggestions(_ facts: AppFacts) -> some View {
         // Pas comprise : ce qui y ressemble, avant tout le reste.
         let isLost: Bool = exchanges.first?.answer.map { !$0.understood } ?? false
-        let next: [String] = exchanges.first.map { isLost ? AskMoment.closest(to: $0.question) : AskMoment.next(after: $0.question) } ?? []
+        let follow: String? = isLost ? nil : exchanges.first.flatMap { AskChain.next($0.question) }
+        let chained: [String] = follow.map { [$0] } ?? []
+        let near: [String] = exchanges.first.map { isLost ? AskMoment.closest(to: $0.question) : AskMoment.next(after: $0.question) } ?? []
         let ready: [String] = AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current)
         // Tes habituelles d'abord : elles se reposent d'un toucher.
         let mine: [String] = isLost ? [] : history.usual(now: Date())
         let known: Set<String> = Set(mine.map { AskHistory.key($0) })
-        let items: [String] = Array((mine + (next + ready.filter { !next.contains($0) }).filter { !known.contains(AskHistory.key($0)) }).prefix(7))
+        let others: [String] = (near + ready.filter { !near.contains($0) }).filter { !known.contains(AskHistory.key($0)) }
+        let items: [String] = Array((chained + mine + others).prefix(7))
         let asked: Set<String> = Set(exchanges.map { $0.question })
         return DOSuggestions(items: items.filter { !asked.contains($0) }) { ask($0, facts: facts) }
     }
 
     private func ask(_ text: String, facts: AppFacts) {
-        let clean: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if clean.isEmpty { return }
+        let typed: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if typed.isEmpty { return }
+        // « Et dimanche ? » reprend la question d'avant.
+        let clean: String = AskChain.whole(typed, after: exchanges.first?.question)
         let reading: AskReading = AskReading.read(clean, facts: facts, categories: ArgentExpensesData.load().categories,
                                                   subjects: SchoolTimetableStore.shared.timetable.courses.map { $0.subject }.filter { !$0.isEmpty } + NotedActions.gradeSubjects(), noted: NotedActions.things(for: clean), now: Date(), calendar: Calendar.current)
         let answer: AskAnswer? = reading == .question ? AskSource.answer(clean, facts: facts, settings: settings) : nil

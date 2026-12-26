@@ -38,6 +38,7 @@ enum News {
         NewsEdition(title: "26 décembre", items: [
             NewsItem(id: "tillcodes", title: "Codes de caisse : retrouvés d'un mot, appris au pavé", symbol: "circle.grid.3x3.fill", moduleID: "till_codes"),
             NewsItem(id: "livingobjects", title: "Tirelire, cadenas, réveil : touche-les pour voir", symbol: "hand.tap.fill", moduleID: "savings"),
+            NewsItem(id: "askchain", title: "« Et dimanche ? » : Demande-moi suit la discussion", symbol: "bubble.left.and.bubble.right.fill", moduleID: "ask_assistant"),
             NewsItem(id: "lifehappens", title: "Grève, neige, deuil : tes droits, le message prêt", symbol: "cross.case.fill", moduleID: "ask_assistant"),
             NewsItem(id: "feastobjects", title: "Chaque fête a son dessin, et l'Accueil s'anime", symbol: "sparkles", moduleID: "holiday_outlook"),
             NewsItem(id: "feasts", title: "« Le prochain pont ? » : la date et le jour à poser", symbol: "party.popper", moduleID: "ask_assistant"),
