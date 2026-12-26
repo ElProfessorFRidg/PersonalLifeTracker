@@ -87,6 +87,7 @@ struct AccueilData {
         self.work = work
         self.study = study
         idle = AccueilRules.idle(slots: slots, sessions: facts.sessions, workSeconds: work.seconds, studySeconds: study.seconds,
+                                 tracksClasses: AccueilRules.tracksClasses(facts, now: now),
                                  now: now, calendar: calendar)
         var current: AccueilWeek = AccueilRules.week(facts: facts, confirmed: confirmed, now: now, calendar: calendar)
         let monday: Date = PlanningRules.weekStart(for: now, calendar: calendar)

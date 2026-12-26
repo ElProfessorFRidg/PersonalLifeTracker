@@ -87,6 +87,8 @@ struct AccueilDial: View {
         case .missed(let slot, _):
             slotLink((title: "\(slot.activity.title) prévu, pas démarré", figure: Formatting.clock(slot.start, calendar: data.calendar),
                       caption: "\(data.name(slot)), jusqu'à \(Formatting.clock(slot.end, calendar: data.calendar))"), slot: slot)
+        case .inClass(let slot):
+            slotLink((title: slot.label.isEmpty ? "Cours en ce moment" : slot.label, figure: Formatting.clock(slot.end, calendar: data.calendar), caption: "fin du cours"), slot: slot)
         case .next(let slot):
             slotLink(AccueilRules.centerText(slot, name: data.name(slot), now: data.now, calendar: data.calendar), slot: slot)
         case .total(let activity, let seconds):
@@ -191,6 +193,14 @@ struct AccueilIdleButtons: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var isOptional: Bool {
+        switch data.idle {
+        case .inClass: return true
+        case .next: return data.isRestDay
+        case .missed, .total, .nothing: return false
+        }
+    }
+
     var body: some View {
         if case .missed(let slot, let from) = data.idle {
             VStack(spacing: 12) {
@@ -207,7 +217,7 @@ struct AccueilIdleButtons: View {
                     }
                 }
             }
-        } else if data.isRestDay, case .next = data.idle {
+        } else if isOptional {
             // Pas de taf aujourd'hui : démarrer reste possible, sans être l'action du jour. La feuille propose la dernière fois.
             Button {
                 actions.openSheet(nil)

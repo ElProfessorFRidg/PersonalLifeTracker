@@ -33,6 +33,21 @@ final class AccueilRulesTests: XCTestCase {
         XCTAssertEqual(idle([slot], [], now: nov16(19, 12)), .missed(slot, from: nov16(18, 0)))
     }
 
+    /// Sans lieu de cours ni cours notés, un cours ne demande rien. Le taf, si.
+    func testAClassNobodyTracksAsksNothing() {
+        let lesson: AccueilSlot = AccueilSlot(start: nov16(8, 0), end: nov16(10, 0), activity: .education, label: "Maths")
+        let shift: AccueilSlot = work(nov16(9, 0), nov16(12, 0))
+        func seen(_ slots: [AccueilSlot], tracks: Bool) -> AccueilIdle {
+            return AccueilRules.idle(slots: slots, sessions: [], workSeconds: 0, studySeconds: 0, tracksClasses: tracks, now: nov16(9, 30), calendar: cal)
+        }
+        XCTAssertEqual(seen([lesson], tracks: false), .inClass(lesson))
+        XCTAssertEqual(seen([lesson], tracks: true), .missed(lesson, from: nov16(8, 0)))
+        XCTAssertEqual(seen([lesson, shift], tracks: false), .missed(shift, from: nov16(9, 0)))
+        XCTAssertFalse(AccueilRules.tracksClasses(AppFacts(), now: nov16(9, 0)))
+        XCTAssertTrue(AccueilRules.tracksClasses(AppFacts(places: [PlaceFact(name: "Lycée", type: .cours)]), now: nov16(9, 0)))
+        XCTAssertTrue(AccueilRules.tracksClasses(AppFacts(sessions: [SessionFact(activity: .education, start: nov16(8, 0), end: nov16(9, 0))]), now: nov16(9, 0)))
+    }
+
     /// Une course finie à 18:20 : le taf ne peut pas partir de 18:00 sans compter 20 min deux fois.
     func testMissedShiftStartsAfterTheLastSession() {
         let slot: AccueilSlot = work(nov16(18, 0), nov16(21, 0))

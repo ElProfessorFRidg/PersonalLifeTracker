@@ -18,6 +18,8 @@ struct AccueilSlot: Equatable {
 enum AccueilIdle: Equatable {
     /// Prévu, commencé, mais pas démarré. `from` : l'heure de début sans recouvrir une session déjà notée.
     case missed(AccueilSlot, from: Date)
+    /// Un cours en ce moment, chez quelqu'un qui ne compte pas ses cours : rien à démarrer.
+    case inClass(AccueilSlot)
     case next(AccueilSlot)
     case total(ActivityType, seconds: Int)
     case nothing
@@ -82,12 +84,20 @@ enum AccueilRules {
 
     // MARK: Centre du cadran
 
-    static func idle(slots: [AccueilSlot], sessions: [SessionFact], workSeconds: Int, studySeconds: Int,
+    /// Un lieu de cours, ou des cours notés depuis un mois. Sinon, demander « T'y es ? » à chaque cours ne sert à rien.
+    static func tracksClasses(_ facts: AppFacts, now: Date) -> Bool {
+        return facts.places.contains { $0.type == .cours } || facts.sessions.contains { $0.activity == .education && now.timeIntervalSince($0.start) < 30 * 86_400 }
+    }
+
+    static func idle(slots: [AccueilSlot], sessions: [SessionFact], workSeconds: Int, studySeconds: Int, tracksClasses: Bool = true,
                      now: Date, calendar: Calendar) -> AccueilIdle {
         let lastEnd: Date? = sessions.compactMap { $0.end }.filter { $0 <= now }.max()
-        if let slot = slots.first(where: { $0.start <= now && $0.end > now && !isCovered($0, sessions: sessions, now: now) }) {
+        let open: [AccueilSlot] = slots.filter { $0.start <= now && $0.end > now && !isCovered($0, sessions: sessions, now: now) }
+        // Du taf au même moment : c'est lui qui se démarre.
+        if let slot = open.first(where: { $0.activity != .education || tracksClasses }) {
             return .missed(slot, from: max(slot.start, lastEnd ?? slot.start))
         }
+        if let slot = open.first { return .inClass(slot) }
         var total: AccueilIdle? = nil
         if workSeconds >= 60 {
             total = .total(.work, seconds: workSeconds)

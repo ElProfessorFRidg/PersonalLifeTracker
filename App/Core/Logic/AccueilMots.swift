@@ -60,6 +60,8 @@ enum MotsMoment: Equatable {
     /// Le matin, après une nuit de taf.
     case nightDone
     case contractOver(minutes: Int)
+    /// En cours, sans rien à démarrer.
+    case inClass(until: String)
     case debut(NewJobDay)
     case holiday
     /// Férié demain : `at`, l'heure du taf ou des cours s'il y en a quand même.
@@ -173,6 +175,7 @@ enum AccueilMots {
         let today: Date = i.calendar.startOfDay(for: i.now)
         if let leave = i.leave, !leave.isPaid { return leave.isIllness ? .sick : .away }
         if i.leave?.kind == LeaveKindChoice.family.rawValue { return .away }
+        if i.leave == nil, case .inClass(let slot) = i.idle { return .inClass(until: clock(slot.end, i)) }
         if i.leave == nil, case .missed(_, let from) = i.idle { return .missed(from: clock(from, i)) }
 
         let days: Int? = i.next.flatMap { i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: $0.start)).day }
@@ -270,6 +273,8 @@ enum AccueilMots {
         case .missed(let from):
             return ["T'y es ? Lance le compteur.", "Si t'y es, un toucher et c'est parti.", "Dis-moi si t'y es, je compte depuis \(from).",
                     "T'as commencé ? Je rattrape l'heure."]
+        case .inClass(let until):
+            return ["Fin du cours à \(until), courage.", "Range ton tel, ça finit à \(until).", "Encore un peu, ça sonne à \(until).", "En cours jusqu'à \(until). Prends des notes."]
         case .fete(let text, let hasShift):
             return [hasShift ? "\(text) Et courage pour tout à l'heure." : text]
         case .anniversary(let years, let employer):

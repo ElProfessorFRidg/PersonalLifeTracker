@@ -16,6 +16,8 @@
 - Les rappels tranquilles (rétro, week-end, jour J, conduite, abonnement) attendent la fin de ton service au lieu de sonner à 18 h pile.
 - Demande-moi autour du 1er janvier : le jour de la semaine passée au lieu de celui dans un an, « je bosse en janvier » compte les jours, « avant 2027 » compte les jours.
 - Paie et relevé d'heures : le 1er du mois, ils s'ouvrent sur le mois qui vient de finir au lieu d'un mois vide.
+- Pendant un cours que tu ne comptes pas, l'Accueil dit à quelle heure il finit au lieu de demander « T'y es ? ».
+- De nouvelles phrases pour ceux qui bossent de nuit, et plus de « grasse mat » mal placée.
 - Nouveau taf : l'Accueil a un mot pour la veille, le premier jour et le soir. Contrat fini : pareil, et il oublie tes anciennes habitudes.
 - Nuits de taf : « Bonne nuit, même s'il fait jour » le matin, et deux nuits de suite ne font plus « 16 h prévues ».
 - En congé ou en arrêt, l'Accueil range les chiffres du taf.
