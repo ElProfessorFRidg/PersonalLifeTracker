@@ -3,7 +3,8 @@ import SwiftUI
 /// Semaines d'un mois : prévu et fait. Deux semaines choisies se comparent.
 struct HorArchiveView: View {
     @Environment(\.palette) private var palette
-    @State private var monthOffset: Int = 0
+    /// Nil : le dernier mois rempli.
+    @State private var chosenOffset: Int? = nil
     @State private var picked: [Date] = []
 
     var body: some View {
@@ -34,24 +35,33 @@ struct HorArchiveView: View {
 
     private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
-        let month: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: monthOffset)
         // La semaine en cours se lit dans Planning : ici, ce qui est derrière toi.
         let current: Date = PlanningRules.weekStart(for: Date(), calendar: calendar)
+        let last: Int? = HorArchiveRules.lastMonth(facts: facts, before: current, now: Date(), calendar: calendar)
+        let monthOffset: Int = chosenOffset ?? last ?? 0
+        let month: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: monthOffset)
         let weeks: [Date] = mondays(month).filter { $0 < current && !isEmpty($0, facts: facts) }
         let total: Int = facts.minutes(in: month, activity: .work, now: Date(), calendar: calendar)
         return PLTHeroScreen(title: "Anciens plannings") {
             DOPeriodNav(title: DonneesText.capitalized(monthTitle(month.start)), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
                         canGoForward: monthOffset < 0, move: { (step: Int) in
-                monthOffset += step
+                chosenOffset = monthOffset + step
                 picked = []
             })
             if weeks.isEmpty {
-                ToolHeadline("Rien ce mois-ci")
+                ToolHeadline(last == nil ? "Rien derrière toi" : "Rien ce mois-ci")
             } else {
                 PLTHeroFigure(Formatting.duration(minutes: total), suffix: "de taf fait")
             }
         } content: {
-            if facts.shifts.isEmpty && total == 0 { HorImportButton() }
+            if let last = last {
+                // Un mois vide mène au dernier qui ne l'est pas.
+                if weeks.isEmpty, last != monthOffset {
+                    Button(DonneesText.capitalized(monthTitle(FactPeriods.month(Date(), calendar: calendar, offset: last).start))) { withAnimation(.snappy) { chosenOffset = last } }.buttonStyle(.pltSecondary)
+                }
+            } else {
+                HorImportButton()
+            }
             if !weeks.isEmpty { weekList(weeks, facts: facts) }
             if picked.count == 2 { comparison(facts) }
             ForEach(picked, id: \.self) { monday in

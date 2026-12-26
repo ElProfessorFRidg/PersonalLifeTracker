@@ -300,4 +300,24 @@ final class HorairesModulesTests: XCTestCase {
         let kept: HorSnapshot = HorDiffRules.accepting(changes[0], in: old)
         XCTAssertEqual(HorDiffRules.changes(previous: kept, current: new, now: now, calendar: calendar), [changes[1]])
     }
+
+    /// Anciens plannings s'ouvre sur le dernier mois rempli, pas sur un début de mois vide.
+    func testArchiveOpensOnTheLastFilledMonth() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 5, 12, 0)
+        let monday: Date = makeDate(cal, 2027, 1, 4, 0, 0)
+        func last(_ days: [Date]) -> Int? {
+            var facts: AppFacts = AppFacts()
+            facts.shifts = days.map { ShiftFact(start: $0, end: $0.addingTimeInterval(3600)) }
+            return HorArchiveRules.lastMonth(facts: facts, before: monday, now: now, calendar: cal)
+        }
+        XCTAssertNil(last([]))
+        XCTAssertNil(last([makeDate(cal, 2027, 1, 6, 9, 0)]), "Un créneau à venir n'est pas un ancien planning")
+        XCTAssertEqual(last([makeDate(cal, 2027, 1, 2, 9, 0)]), 0)
+        XCTAssertEqual(last([makeDate(cal, 2026, 12, 19, 9, 0), makeDate(cal, 2027, 1, 6, 9, 0)]), -1)
+        XCTAssertEqual(last([makeDate(cal, 2025, 11, 3, 9, 0)]), -14)
+        var worked: AppFacts = AppFacts()
+        worked.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2026, 10, 3, 9, 0), end: makeDate(cal, 2026, 10, 3, 12, 0), placeID: nil)]
+        XCTAssertEqual(HorArchiveRules.lastMonth(facts: worked, before: monday, now: now, calendar: cal), -3)
+    }
 }

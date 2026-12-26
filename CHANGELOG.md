@@ -8,6 +8,7 @@
 - « Envoie mon planning » ouvre l'affiche de ta semaine, prête à partager.
 - Une tâche, un devoir, une leçon ou un rendez-vous ajouté sonne tout de suite : plus besoin de toucher « Activer » avant.
 - « Foot tous les mardis et jeudis 18h 20h » se note chaque semaine, dans tes rendez-vous et plus jamais en taf.
+- Anciens plannings s'ouvre sur ton dernier mois rempli.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.
 - « J'arrête le foot » ou « annule tous les foots » enlève toutes les fois à venir. Dans Mes rendez-vous, ce qui revient se replie.
 - « Fac lundi 8h 12h », « repas de famille dimanche » ou « jeux avec Tom samedi » ne comptent plus comme des heures de taf.
