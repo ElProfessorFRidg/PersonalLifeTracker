@@ -4,6 +4,7 @@ import Foundation
 enum WorkMessageKind: String, CaseIterable, Identifiable {
     case late
     case sick
+    case accident
     case dayOff
     case schedule
     case pay
@@ -33,6 +34,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .internship: return "Stage payé"
         case .minimum: return "Taux sous le SMIC"
         case .raiseHours: return "Contrat à ajuster"
+        case .accident: return "Accident au taf"
         }
     }
 
@@ -51,6 +53,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .internship: return "graduationcap.fill"
         case .minimum: return "arrow.up.right.circle.fill"
         case .raiseHours: return "arrow.up.forward.circle.fill"
+        case .accident: return "bandage.fill"
         }
     }
 }
@@ -78,6 +81,10 @@ struct WorkMessageFacts: Equatable {
     /// Ta moyenne sur douze semaines et la durée du contrat. Zéro sans dépassement.
     var averageMinutes: Int = 0
     var contractMinutes: Int = 0
+    /// Un accident vient d'être noté. Et le dernier taf depuis hier : l'heure s'il tourne encore, sinon le jour.
+    var hasAccident: Bool = false
+    var lastWork: Date? = nil
+    var isWorking: Bool = false
     /// Prénom du responsable, et le tien pour signer.
     var boss: String = ""
     var me: String = ""
@@ -96,13 +103,20 @@ struct WorkMessageFacts: Equatable {
             return !work.contains { $0.start >= week && $0.start < end }
         }
         let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
-        return WorkMessageFacts(shift: shift, emptyWeek: empty, month: month.start,
-                                monthMinutes: facts.minutes(in: month, activity: .work, now: now, calendar: calendar),
-                                doneMinutes: facts.minutes(in: FactPeriods.month(now, calendar: calendar), activity: .work, now: now, calendar: calendar), boss: boss, me: me)
+        let eve: Date = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) ?? now
+        let last: SessionFact? = facts.sessions.last { $0.activity == .work && $0.start >= eve && $0.start <= now }
+        let hurt: Bool = facts.leaves.contains { $0.kind == LeaveKindChoice.accident.rawValue && $0.startDay >= eve && $0.startDay <= now }
+        var result: WorkMessageFacts = WorkMessageFacts(shift: shift, emptyWeek: empty, month: month.start,
+                                                        monthMinutes: facts.minutes(in: month, activity: .work, now: now, calendar: calendar),
+                                                        doneMinutes: facts.minutes(in: FactPeriods.month(now, calendar: calendar), activity: .work, now: now, calendar: calendar),
+                                                        boss: boss, me: me)
+        (result.hasAccident, result.lastWork, result.isWorking) = (hurt, last?.start, last?.isRunning ?? false)
+        return result
     }
 
     /// Le message le plus utile maintenant : en retard à l'heure du créneau, le planning en fin de semaine s'il manque.
     func likely(now: Date, calendar: Calendar) -> WorkMessageKind {
+        if hasAccident { return .accident }
         if let shift = shift, shift.start.timeIntervalSince(now) < 3_600 { return .late }
         if let shift = shift, shift.start.timeIntervalSince(now) < 8 * 3_600 { return .sick }
         let weekday: Int = calendar.component(.weekday, from: now)
@@ -136,6 +150,7 @@ enum WorkMessage {
         case .internship: return "Vu la durée de mon stage, la gratification est obligatoire\(minimum(facts)). Tu sais quand elle est versée ? Merci !"
         case .minimum: return "Mon taux est à \(euros(facts.rateCents)) brut de l'heure, alors que le SMIC est à \(euros(facts.smicCents)). Tu peux regarder ?\(catchUp(facts)) Merci !"
         case .raiseHours: return "\(regular(facts)) Mon contrat devrait passer à cette durée. Tu peux préparer l'avenant ? Merci !"
+        case .accident: return "J'ai eu un accident au taf\(moment(facts, now: now, calendar: calendar)). Tu peux le déclarer à la Sécu ? C'est à faire sous 48 h. Je t'envoie le certificat du médecin dès que je l'ai."
         }
     }
 
@@ -154,6 +169,7 @@ enum WorkMessage {
         case .internship: return "Vu la durée de mon stage, la gratification est obligatoire\(minimum(facts)). Pourriez-vous me dire quand elle est versée ? Merci d'avance."
         case .minimum: return "Mon taux est à \(euros(facts.rateCents)) brut de l'heure, alors que le SMIC est à \(euros(facts.smicCents)). Pourriez-vous le corriger ?\(catchUp(facts)) Merci d'avance."
         case .raiseHours: return "\(regular(facts)) D'après l'article L3123-13 du Code du travail, mon contrat devrait passer à cette durée. Pourriez-vous préparer l'avenant ? Merci d'avance."
+        case .accident: return "J'ai eu un accident au travail\(moment(facts, now: now, calendar: calendar)). Pourriez-vous le déclarer à la Sécurité sociale sous 48 h ? Je vous envoie le certificat médical dès que je l'ai."
         }
     }
 
@@ -165,6 +181,12 @@ enum WorkMessage {
     private static func regular(_ facts: WorkMessageFacts) -> String {
         if facts.averageMinutes == 0 { return "Je fais régulièrement plus d'heures que mon contrat." }
         return "Sur les douze dernières semaines, j'ai fait \(Formatting.duration(minutes: facts.averageMinutes)) par semaine en moyenne, pour un contrat de \(Formatting.duration(minutes: facts.contractMinutes))."
+    }
+
+    private static func moment(_ facts: WorkMessageFacts, now: Date, calendar: Calendar) -> String {
+        guard let last = facts.lastWork else { return "" }
+        if facts.isWorking { return " aujourd'hui vers \(Formatting.clock(now, calendar: calendar))" }
+        return calendar.isDate(last, inSameDayAs: now) ? " aujourd'hui" : " hier"
     }
 
     private static func catchUp(_ facts: WorkMessageFacts) -> String {

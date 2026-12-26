@@ -372,7 +372,7 @@ enum RetroPages {
             found = (count, from, to)
         }
         guard let best = found else { return nil }
-        let isSick: Bool = f.facts.leaves.contains(where: { $0.kind == "sick" && $0.startDay <= best.to && $0.endDay >= best.from })
+        let isSick: Bool = f.facts.leaves.contains(where: { $0.isIllness && $0.startDay <= best.to && $0.endDay >= best.from })
         if isSick { return nil }
         return RetroPage(id: "calme", look: .calm, art: .sleepers(f.main, best.count), title: "\(DonneesText.glued("\(best.count) jours")) sans \(f.isWork ? "taf" : "cours")",
                          text: "Du **\(date(best.from, f))** au **\(date(best.to, f))**.\nTa plus longue coupure.")

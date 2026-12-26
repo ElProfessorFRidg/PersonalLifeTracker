@@ -30,11 +30,12 @@ enum LeaveUnit: String, CaseIterable, Equatable {
     }
 }
 
-/// Nature d'un congé (LeaveEntry.kindRaw : paid, unpaid, sick, other). Seul un congé payé consomme le solde.
+/// Nature d'un congé (LeaveEntry.kindRaw : paid, unpaid, sick, accident, other). Seul un congé payé consomme le solde.
 enum LeaveKindChoice: String, CaseIterable, Equatable {
     case paid
     case unpaid
     case sick
+    case accident
     case other
 
     var title: String {
@@ -42,6 +43,7 @@ enum LeaveKindChoice: String, CaseIterable, Equatable {
         case .paid: return "Congé payé"
         case .unpaid: return "Sans solde"
         case .sick: return "Maladie"
+        case .accident: return "Accident du taf"
         case .other: return "Autre"
         }
     }
@@ -49,9 +51,12 @@ enum LeaveKindChoice: String, CaseIterable, Equatable {
     var consumesBalance: Bool {
         switch self {
         case .paid: return true
-        case .unpaid, .sick, .other: return false
+        case .unpaid, .sick, .accident, .other: return false
         }
     }
+
+    /// Un arrêt de travail, pas une pause : la Sécu paie.
+    var isIllness: Bool { return self == .sick || self == .accident }
 
     /// Valeur brute inconnue : "other", sans jamais planter.
     static func from(raw: String) -> LeaveKindChoice {

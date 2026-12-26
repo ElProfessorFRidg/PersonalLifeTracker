@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// Un congé (section 91) : de `startDay` à `endDay` inclus (débuts de jour).
-/// `kindRaw` : paid, unpaid, sick ou other.
+/// `kindRaw` : paid, unpaid, sick, accident ou other.
 @Model
 final class LeaveEntry {
     var uid: UUID = UUID()

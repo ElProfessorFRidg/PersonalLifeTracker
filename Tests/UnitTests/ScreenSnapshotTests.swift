@@ -769,6 +769,27 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// Un accident : payé tout de suite, plus au bout de 28 jours, et le message pour prévenir.
+    func test88Accident() {
+        let short: SickPay = SickPay(dayCount: 5, paidDays: 5, dayCents: 1_389, workedMinutes: 0, lostMinutes: 540, lostCents: 11_259,
+                                     sendBy: Date().addingTimeInterval(86_400), hasTopUp: false, isAccident: true)
+        let long: SickPay = SickPay(dayCount: 40, paidDays: 40, dayCents: 1_389, workedMinutes: 0, lostMinutes: 4_680, lostCents: 97_578,
+                                    sendBy: Date().addingTimeInterval(86_400), hasTopUp: true, isAccident: true, lateDays: 12, lateCents: 1_829)
+        let page: [ShotResult] = shoot("88-accident", height: 1000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    SickPayCard(pay: short)
+                    SickPayCard(pay: long)
+                }.padding(16)
+            })
+        }
+        let message: [ShotResult] = shoot("88-accident-message", height: 1000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(WorkMessageView(kind: .accident))
+        }
+        XCTAssertEqual(page.count + message.count, 4)
+        assertRendered(page + message)
+    }
+
     /// Dix minutes se voient autant qu'il faut, et une très longue rallonge laisse voir le créneau prévu.
     func testOverrunShareStaysReadable() {
         XCTAssertEqual(OverrunBar.share(planned: 480, extra: 10), 0.17, accuracy: 0.001)

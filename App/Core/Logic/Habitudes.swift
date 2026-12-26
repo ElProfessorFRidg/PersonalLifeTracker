@@ -127,7 +127,7 @@ struct Habitudes {
         } else {
             monthDelta = nil
         }
-        hasSickLeave = facts.leaves.contains(where: { $0.kind == "sick" && $0.endDay >= start && $0.startDay <= today })
+        hasSickLeave = facts.leaves.contains(where: { $0.isIllness && $0.endDay >= start && $0.startDay <= today })
     }
 
     /// Un jour après l'autre, `to` exclu.

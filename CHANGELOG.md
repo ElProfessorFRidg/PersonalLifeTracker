@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 26 décembre
+- Accident au taf : dans Message au taf, le texte prêt pour prévenir sous 24 h, avec l'heure si tu es en train de bosser. L'arrêt se note comme « Accident du taf » : payé dès le premier jour, 60 % puis 80 %, avec les plafonds en baisse depuis le 1er novembre 2026.
+- Les phrases à pourcentage se lisent mieux (« 67 % du temps, tu finis avant 17 h »).
 - Coller un planning avec un « + » (« lundi 9h-12h + 14h-18h ») bloquait l'app. C'est corrigé, et les deux horaires sont lus.
 - Une session de quelques minutes, arrondie à zéro en heures pleines, n'est plus payée en heure exacte. Une pause à cheval sur minuit est retirée pareil partout. Des milliers de semaines et de mois tirés au hasard donnent maintenant le même total dans Stats, Contrat et Paie. Une nuit prévue du dimanche au lundi se partage entre les deux semaines dans Planning, comme dans Contrat et sur l'Accueil.
 - Arrêt maladie : en notant un congé « Maladie », tu vois ce que la Sécu verse, si tes 150 heures y sont et avant quand envoyer l'arrêt. Un rappel reste dans « Pour toi » les deux premiers jours.

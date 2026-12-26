@@ -276,7 +276,7 @@ enum Trophees {
         }
         var busy: Set<Int> = known.union((unsure + planned).map { number(calendar.startOfDay(for: $0)) })
         // Malade, ce n'est pas une pause.
-        for leave in facts.leaves where leave.kind == "sick" && leave.endDay >= leave.startDay {
+        for leave in facts.leaves where leave.isIllness && leave.endDay >= leave.startDay {
             busy.formUnion(number(calendar.startOfDay(for: leave.startDay))...number(calendar.startOfDay(for: leave.endDay)))
         }
         func date(_ n: Int) -> Date { return calendar.date(byAdding: .day, value: n - first.number, to: first.day) ?? first.day }

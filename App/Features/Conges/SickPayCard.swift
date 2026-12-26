@@ -4,6 +4,7 @@ import SwiftUI
 struct SickPaySection: View {
     let from: Date
     let to: Date
+    var isAccident: Bool = false
 
     var body: some View {
         FactsReader { (facts: AppFacts) in card(facts, now: Date(), calendar: Calendar.current) }
@@ -12,13 +13,14 @@ struct SickPaySection: View {
     @ViewBuilder
     private func card(_ facts: AppFacts, now: Date, calendar: Calendar) -> some View {
         let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
-        if let pay = SickPay.of(from: from, to: to, facts: facts, job: job, config: ArgentConfig.load(facts: facts, job: job), now: now, calendar: calendar) {
+        if let pay = SickPay.of(from: from, to: to, isAccident: isAccident, facts: facts, job: job, config: ArgentConfig.load(facts: facts, job: job), now: now,
+                                calendar: calendar) {
             SickPayCard(pay: pay)
         }
     }
 }
 
-/// Ton arrêt en jours : les trois premiers sans rien, puis ce que la Sécu verse.
+/// Ton arrêt en jours : ceux sans rien, puis ce que la Sécu verse.
 struct SickPayCard: View {
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
@@ -31,22 +33,23 @@ struct SickPayCard: View {
         PLTCard {
             Text("Versé par la Sécu").font(.headline)
             if pay.dayCents > 0 {
-                Text(pay.paidDays > 0 ? money.about(pay.totalCents) : "Rien les 3 premiers jours")
+                Text(pay.paidDays > 0 ? money.about(pay.totalCents) : pay.isAccident ? "Payé dès demain" : "Rien les 3 premiers jours")
                     .font(.system(pay.paidDays > 0 ? .largeTitle : .title3, design: .rounded).weight(.bold).monospacedDigit())
                     .contentTransition(.numericText(value: Double(pay.totalCents)))
                     .animation(.snappy, value: pay.totalCents)
             }
             SickDays(count: pay.dayCount, paid: pay.paidDays)
             if pay.dayCents > 0 {
-                line("Par jour, dès le 4e", money.about(pay.dayCents))
+                line(pay.isAccident ? "Par jour" : "Par jour, dès le 4e", money.about(pay.dayCents))
+                if pay.lateDays > 0 { line("Dès le 29e jour", money.about(pay.lateCents)) }
             }
-            line("150 h en 3 mois", pay.hasHours ? "C'est bon" : Formatting.duration(minutes: pay.workedMinutes))
+            if !pay.isAccident { line("150 h en 3 mois", pay.hasHours ? "C'est bon" : Formatting.duration(minutes: pay.workedMinutes)) }
             if pay.lostMinutes > 0 {
                 line("Prévu ces jours-là", pay.lostCents > 0 ? money.about(pay.lostCents) : Formatting.duration(minutes: pay.lostMinutes))
             }
-            line("Dernier jour d'envoi", DonneesText.day(pay.sendBy, calendar: Calendar.current))
+            line(pay.isAccident ? "À dire à ton taf avant" : "Dernier jour d'envoi", DonneesText.day(pay.sendBy, calendar: Calendar.current))
             CTNote(text: pay.hasTopUp ? "Montants bruts. Après un an, ton employeur complète aussi. À vérifier" : "Montants bruts. Estimation, à vérifier")
-            CTSourceLink(source: SickPay.source)
+            CTSourceLink(source: pay.isAccident ? SickPay.accidentSource : SickPay.source)
         }
     }
 

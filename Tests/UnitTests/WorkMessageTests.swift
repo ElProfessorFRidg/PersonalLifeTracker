@@ -146,4 +146,22 @@ final class WorkMessageTests: XCTestCase {
         PayPreferences.followInternship(false, defaults: defaults)
         XCTAssertEqual(PayPreferences.netRatio(defaults: defaults), 0.82)
     }
+
+    /// L'heure pendant le taf, le jour après, et le sujet passe devant une fois l'arrêt noté.
+    func testAccidentSaysWhen() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2026, 12, 26, 15, 20)
+        var facts: AppFacts = AppFacts()
+        func read(_ at: Date) -> WorkMessageFacts { return WorkMessageFacts.make(facts: facts, boss: "", me: "", now: at, calendar: cal) }
+        func say(_ at: Date) -> String { return WorkMessage.text(.accident, facts: read(at), formal: false, delay: 0, day: at, now: at, calendar: cal) }
+        XCTAssertTrue(say(now).contains("J'ai eu un accident au taf. Tu peux"))
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2026, 12, 26, 14, 0), end: nil)]
+        XCTAssertTrue(say(now).contains("au taf aujourd'hui vers 15:20."))
+        facts.sessions[0].end = makeDate(cal, 2026, 12, 26, 15, 30)
+        XCTAssertTrue(say(makeDate(cal, 2026, 12, 26, 18, 0)).contains("au taf aujourd'hui."))
+        XCTAssertTrue(say(makeDate(cal, 2026, 12, 27, 9, 0)).contains("au taf hier."))
+        XCTAssertNotEqual(read(now).likely(now: now, calendar: cal), .accident)
+        facts.leaves = [LeaveFact(startDay: makeDate(cal, 2026, 12, 26, 0, 0), endDay: makeDate(cal, 2026, 12, 28, 0, 0), kind: "accident")]
+        XCTAssertEqual(read(now).likely(now: now, calendar: cal), .accident)
+    }
 }

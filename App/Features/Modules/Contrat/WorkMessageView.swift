@@ -4,7 +4,8 @@ import SwiftUI
 /// La maladie déjà notée : combien de jours, et ce que la Sécu verse.
 private struct SickLeaveRoute: Identifiable {
     let id: UUID = UUID()
-    let entry: LeaveEntry
+    let entry: LeaveEntry?
+    var kind: LeaveKindChoice = .sick
 }
 
 /// Module work_messages : le message au responsable, déjà écrit avec tes horaires. Le texte se change dans la bulle.
@@ -46,7 +47,7 @@ struct WorkMessageView: View {
             typed = nil
             kind = wanted
         }
-        .sheet(item: $sick) { (route: SickLeaveRoute) in CongesEditSheet(entry: route.entry, defaultDay: Date()) }
+        .sheet(item: $sick) { (route: SickLeaveRoute) in CongesEditSheet(entry: route.entry, defaultDay: Date(), kind: route.kind) }
         .onAppear {
             if given == nil { travel = ArgentTravelData.load() }
             contacts = CTContactsView.store.load(defaultValue: []).filter { !ContratDocs.dialable($0.phone).isEmpty }
@@ -133,6 +134,11 @@ struct WorkMessageView: View {
             PLTCard { DatePicker("Quel jour ?", selection: $day, in: Date()..., displayedComponents: .date).frame(minHeight: 44) }
         case .sick:
             if let shift = known.shift { sickDay(shift, facts: facts) }
+        case .accident:
+            PLTListGroup {
+                PLTRow(symbol: known.hasAccident ? "checkmark" : "bandage.fill", title: known.hasAccident ? "Accident noté" : "Noter mon arrêt", showsChevron: true,
+                       showsSeparator: false) { openAccident() }
+            }
         case .minimum:
             if known.smicCents > 0 {
                 PLTListGroup {
@@ -143,6 +149,14 @@ struct WorkMessageView: View {
         case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance, .internship, .raiseHours:
             EmptyView()
         }
+    }
+
+    /// L'arrêt déjà noté, sinon un neuf : dates et montant de la Sécu dans la même feuille.
+    private func openAccident() {
+        let found: [LeaveEntry] = (try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? []
+        let limit: Date = Date().addingTimeInterval(-3 * 86_400)
+        let last: LeaveEntry? = found.filter { $0.kindRaw == LeaveKindChoice.accident.rawValue && $0.endDay >= limit }.max { $0.startDay < $1.startDay }
+        sick = SickLeaveRoute(entry: last, kind: .accident)
     }
 
     /// Le taux noté ici était en retard, pas la paie : il est corrigé à chaque hausse du SMIC.
@@ -170,8 +184,7 @@ struct WorkMessageView: View {
             if PlanningWeekRules.isOnLeave(shift, leaves: facts.leaves, calendar: calendar) {
                 PLTRow(symbol: "checkmark", title: "Noté malade, \(title)", showsChevron: true, showsSeparator: false) {
                     let found: [LeaveEntry] = (try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? []
-                    sick = found.first { $0.kindRaw == LeaveKindChoice.sick.rawValue
-                        && PlanningRules.leaveCovers(day: shift.start, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }.map { SickLeaveRoute(entry: $0) }
+                    sick = found.first { PlanningRules.leaveCovers(day: shift.start, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }.map { (e: LeaveEntry) -> SickLeaveRoute in SickLeaveRoute(entry: e) }
                 }
             } else {
                 PLTRow(symbol: "cross.case.fill", title: "Me noter malade, \(title)", showsSeparator: false) {

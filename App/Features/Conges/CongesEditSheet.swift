@@ -20,13 +20,13 @@ struct CongesEditSheet: View {
     @State private var showDelete: Bool = false
     @State private var isClosed: Bool = false
 
-    init(entry: LeaveEntry?, defaultDay: Date, defaultEnd: Date? = nil, employerUID: UUID? = nil) {
+    init(entry: LeaveEntry?, defaultDay: Date, defaultEnd: Date? = nil, employerUID: UUID? = nil, kind: LeaveKindChoice = .paid) {
         self.entryID = entry?.uid
         self.params = LeaveParameters.load(from: UserDefaults.standard)
         let day: Date = Calendar.current.startOfDay(for: defaultDay)
         _startDay = State(initialValue: entry?.startDay ?? day)
         _endDay = State(initialValue: entry?.endDay ?? defaultEnd.map { Calendar.current.startOfDay(for: $0) } ?? day)
-        _kind = State(initialValue: LeaveKindChoice.from(raw: entry?.kindRaw ?? "paid"))
+        _kind = State(initialValue: entry.map { LeaveKindChoice.from(raw: $0.kindRaw) } ?? kind)
         _note = State(initialValue: entry?.note ?? "")
         _employerUID = State(initialValue: entry?.employerUID ?? employerUID)
     }
@@ -73,9 +73,9 @@ struct CongesEditSheet: View {
             ForEach(Array(found.enumerated()), id: \.offset) { item in
                 PLTBanner(kind: LeaveRules.blocks(item.element, kind: kind) ? .error : .warning, title: item.element.message)
             }
-            if kind == .sick && dayCount > 0 {
+            if kind.isIllness && dayCount > 0 {
                 // Le calcul suit les dates choisies, avant même d'enregistrer.
-                SickPaySection(from: startDay, to: endDay)
+                SickPaySection(from: startDay, to: endDay, isAccident: kind == .accident)
             }
             if entryID != nil {
                 Button("Supprimer ce congé", role: .destructive) { showDelete = true }

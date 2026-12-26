@@ -64,7 +64,7 @@ enum FeatureSuggestionRules {
     /// Un congé posé dans les deux mois : on compte les jours. La dernière semaine est à `vacation`.
     private static func bigDay(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
         let today: Date = calendar.startOfDay(for: now)
-        guard let start = facts.leaves.filter({ $0.kind != "sick" && $0.startDay > today }).map({ $0.startDay }).min(),
+        guard let start = facts.leaves.filter({ !$0.isIllness && $0.startDay > today }).map({ $0.startDay }).min(),
               let days = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: start)).day, (8...60).contains(days) else { return nil }
         return FeatureSuggestion(moduleID: "big_day", title: "Compter les jours avant tes congés ?", reason: "Dans \(days) jours")
     }
@@ -106,7 +106,7 @@ enum FeatureSuggestionRules {
     private static func vacation(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
         let today: Date = calendar.startOfDay(for: now)
         let soon: Date = calendar.date(byAdding: .day, value: 7, to: today) ?? today
-        guard let leave = facts.leaves.first(where: { $0.kind != "sick" && $0.endDay > today && $0.startDay <= soon
+        guard let leave = facts.leaves.first(where: { !$0.isIllness && $0.endDay > today && $0.startDay <= soon
             && (calendar.dateComponents([.day], from: $0.startDay, to: $0.endDay).day ?? 0) >= 2 }) else { return nil }
         return FeatureSuggestion(moduleID: "vacation_mode", title: "Mettre le suivi en pause pendant ton congé ?",
                                  reason: "Du \(DonneesText.day(leave.startDay, calendar: calendar)) au \(DonneesText.day(leave.endDay, calendar: calendar))")

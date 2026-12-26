@@ -92,4 +92,51 @@ final class SickPayTests: XCTestCase {
         XCTAssertEqual(SickPay.nudge(mine, now: makeDate(cal, 2026, 12, 23, 10, 0), calendar: cal)?.title, "Envoie ton arrêt aujourd'hui")
         XCTAssertNil(SickPay.nudge(mine, now: makeDate(cal, 2026, 12, 24, 10, 0), calendar: cal))
     }
+
+    private func hurt(_ facts: AppFacts, _ from: Date, _ to: Date) throws -> SickPay {
+        let now: Date = from.addingTimeInterval(9 * 3600)
+        return try XCTUnwrap(SickPay.of(from: from, to: to, isAccident: true, facts: facts, job: ArgentJob.from(facts: facts, now: now, calendar: cal),
+                                        config: ArgentConfig(), now: now, calendar: cal))
+    }
+
+    /// Service-public F175 : 1 800 € le mois d'avant donnent 59,17 € par jour, 60 % puis 80 % sans dépasser le net d'une journée (46,75 €).
+    func testAnAccidentIsPaidFromTheFirstDay() throws {
+        var mine: AppFacts = facts(weeks: 0, start: makeDate(cal, 2026, 11, 16, 0, 0))
+        mine.contracts[0].weeklyHours = 35
+        mine.contracts[0].hourlyGross = 1_800 * 12 / 52 / 35
+        let short: SickPay = try hurt(mine, makeDate(cal, 2026, 12, 7, 0, 0), makeDate(cal, 2026, 12, 9, 0, 0))
+        XCTAssertEqual(short.paidDays, 3)
+        XCTAssertEqual(short.dayCents, 3_550, accuracy: 2)
+        XCTAssertEqual(short.totalCents, short.dayCents * 3)
+        XCTAssertEqual(short.sendBy, makeDate(cal, 2026, 12, 8, 0, 0))
+        let long: SickPay = try hurt(mine, makeDate(cal, 2026, 12, 1, 0, 0), makeDate(cal, 2026, 12, 30, 0, 0))
+        XCTAssertEqual(long.lateDays, 2)
+        XCTAssertEqual(long.lateCents, 4_674, accuracy: 3)
+        XCTAssertEqual(long.totalCents, 28 * long.dayCents + 2 * long.lateCents)
+    }
+
+    /// Les plafonds officiels : 240,49 € avant novembre 2026, puis 65,17 € et 86,90 €, puis 66,31 € et 88,41 € en 2027.
+    func testTheAccidentCeilingDroppedInNovember() throws {
+        var rich: AppFacts = facts(weeks: 0)
+        rich.contracts[0].weeklyHours = 35
+        rich.contracts[0].hourlyGross = 200
+        func day(_ y: Int, _ m: Int) throws -> [Int] {
+            let one: SickPay = try hurt(rich, makeDate(cal, y, m, 5, 0, 0), makeDate(cal, y, m, 5, 0, 0))
+            return [one.dayCents, one.lateCents]
+        }
+        XCTAssertEqual(try day(2026, 10), [24_049, 32_066])
+        XCTAssertEqual(try day(2026, 11), [6_517, 8_690])
+        XCTAssertEqual(try day(2027, 1), [6_631, 8_841])
+    }
+
+    /// Le jour où tu travaillais encore reste payé par l'employeur.
+    func testTheDayOfTheAccidentIsPaidByTheBoss() throws {
+        let mine: AppFacts = facts()
+        let from: Date = makeDate(cal, 2026, 12, 19, 0, 0)
+        XCTAssertEqual(try hurt(mine, from, makeDate(cal, 2026, 12, 22, 0, 0)).paidDays, 3)
+        var noted: AppFacts = mine
+        noted.leaves = [LeaveFact(startDay: from, endDay: makeDate(cal, 2026, 12, 22, 0, 0), kind: "accident")]
+        XCTAssertEqual(SickPay.nudge(noted, now: makeDate(cal, 2026, 12, 19, 18, 0), calendar: cal)?.moduleID, "work_messages")
+        XCTAssertNil(SickPay.nudge(noted, now: makeDate(cal, 2026, 12, 21, 8, 0), calendar: cal))
+    }
 }
