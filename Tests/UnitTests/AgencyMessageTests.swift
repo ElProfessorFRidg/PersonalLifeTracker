@@ -42,4 +42,26 @@ final class AgencyMessageTests: XCTestCase {
     func testANameAfterASentenceIsStillAName() {
         XCTAssertEqual(read("Léa samedi 9h-13h. Tom 14h-18h").first, "16 9.0-13.0")
     }
+
+    /// Un créneau annulé, même avec ses heures, ne s'ajoute jamais.
+    func testACancelledShiftIsNeverAdded() {
+        XCTAssertEqual(read("Votre shift du samedi 16 janvier de 10:00 à 18:00 a été annulé"), ["16 repos"])
+        XCTAssertEqual(read("Annulation du shift de samedi 10h-18h"), ["16 repos"])
+        XCTAssertEqual(read("Samedi 10h-18h annulé, dimanche 9h-13h"), ["17 9.0-13.0", "16 repos"])
+        XCTAssertEqual(read("ton samedi 9h-13h est annulé mais dimanche 9h-13h"), ["17 9.0-13.0", "16 repos"])
+        XCTAssertEqual(read("lundi matin 8h-12h annulé"), ["18 repos"])
+    }
+
+    func testRosterCodesAndLetters() {
+        XCTAssertEqual(read("18/01 M 19/01 M 20/01 R 21/01 S (M = 6h-14h, S = 14h-22h, R = repos)"), ["18 6.0-14.0", "19 6.0-14.0", "21 14.0-22.0", "20 repos"])
+        XCTAssertEqual(read("S03 : Lu 18 9-13 14-18 / Ma 19 Repos / Me 20 9-13 14-18"), ["18 9.0-13.0 14.0-18.0", "20 9.0-13.0 14.0-18.0", "19 repos"])
+        XCTAssertEqual(read("L 9-13 M 9-13 M repos J 9-13").count, 4)
+    }
+
+    func testOtherWaysToSayIt() {
+        XCTAssertEqual(read("week-end du 23/24 : 10h-19h les deux jours"), ["23 10.0-19.0", "24 10.0-19.0"])
+        XCTAssertEqual(read("Dimanche ouverture 8h30, fermeture 13h"), ["17 8.5-13.0"])
+        XCTAssertEqual(read("RDV à 9h samedi pour l'inventaire jusqu'à 14h"), ["16 9.0-14.0"])
+        XCTAssertEqual(read("T'es en repos mercredi et jeudi, sinon 10h-18h toute la semaine prochaine"), ["18 10.0-18.0", "19 10.0-18.0", "22 10.0-18.0", "20 repos", "21 repos"])
+    }
 }

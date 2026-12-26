@@ -171,3 +171,7 @@ La date de paie de l'Accueil lisait encore `job`, devenu la variable d'une boucl
 ## 2026-12-26 : de nouvelles réponses devant les anciennes, tests partiels
 
 Deux fichiers de réponses ajoutés à « Demande-moi » prenaient la place de trois anciennes réponses. Le comparateur de questions l'avait montré pour l'une, et seuls les tests du nouveau fichier avaient été lancés. À retenir : après toute nouvelle réponse, lancer tous les tests `Ask*`, pas ceux du fichier ajouté.
+
+## 2026-12-26 : un créneau annulé était ajouté
+
+« Votre shift du samedi 16 janvier de 10:00 à 18:00 a été annulé » se lisait comme un créneau à ajouter. Les tests ne couvraient « annulé » que sans heures. À retenir : pour chaque mot qui enlève quelque chose, tester aussi la phrase avec des heures dedans.

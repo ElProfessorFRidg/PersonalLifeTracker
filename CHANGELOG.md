@@ -32,6 +32,8 @@
 - Nouvel An : le compte à rebours à 23 h, un mot si tu bosses à minuit, et ton année entière en chiffre du jour le 31 et le 1er. Passé minuit, l'Accueil t'envoie dormir.
 - Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
+- Correction : « ton shift de samedi 10h-18h a été annulé » ajoutait le créneau au lieu de l'enlever.
+- Planning dans un message : codes d'équipe (« 18/01 M, M = 6h-14h »), « Lu 18 9-13 14-18 », « week-end du 23/24 », « ouverture 8h30, fermeture 13h », « repos mercredi, sinon 10h-18h ».
 - Planning dans un message : les SMS d'agence sont lus (« mission du 18/01 au 22/01 de 13h à 20h chez… », adresse, « site Gare »), comme « le 20, 21 et 22 », « off jeudi et 12h-20h vendredi », « Me RH ». « RDV à 7h45 » n'est plus pris pour un horaire.
 - Reprise après un arrêt ou des congés : l'Accueil a le bon mot la veille, le jour et le soir. En arrêt, plus de « Samedi soir est libre ».
 - Intérim : du taf prévu après ta mission ? « Nouvelle mission ? » remplit les dates et le lieu depuis ton planning.

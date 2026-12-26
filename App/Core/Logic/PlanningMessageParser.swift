@@ -36,12 +36,50 @@ enum PlanningMessageParser {
     /// `guessesWeek` : la semaine affichée n'a pas été choisie, « lundi » écrit un mercredi veut dire lundi prochain.
     /// `known` : créneaux déjà notés, pour « mêmes horaires que la semaine dernière ».
     /// « 2main », « dmain », « ajd » : le jour écrit en SMS.
-    private static func spelled(_ raw: String) -> String {
+    static func spelled(_ raw: String) -> String {
         var text: String = raw
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
-        return rangesInWords(dayList(halfDays(lengths(columns(text)))))
+        return rangesInWords(dayList(halfDays(lengths(columns(weekEnds(legend(text)))))))
+    }
+
+    private static let legendPattern: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?<![\\p{L}\\d])([A-Z][A-Z\\d]?)\\s*=\\s*((?:de\\s+)?\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?\\s?(?:-|–|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)?(?:\\d{2})?|repos|off)(?![\\p{L}\\d])\\s*[,;]?")
+
+    /// « 18/01 M, 19/01 S (M = 6h-14h, S = 14h-22h) » : chaque code devient ses heures.
+    private static func legend(_ text: String) -> String {
+        guard let regex = legendPattern else { return text }
+        let found: [NSTextCheckingResult] = regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        if found.isEmpty { return text }
+        var hours: [(code: String, text: String)] = []
+        var rest: String = text
+        for match in found.reversed() {
+            guard let whole = Range(match.range, in: text), let code = Range(match.range(at: 1), in: text), let said = Range(match.range(at: 2), in: text) else { continue }
+            hours.append((code: String(text[code]), text: String(text[said])))
+            rest.removeSubrange(whole)
+        }
+        rest = rest.replacingOccurrences(of: "\\(\\s*\\)", with: "", options: .regularExpression)
+        // Un code suit un jour ou une date : un « M » seul reste un mardi.
+        let before: String = "((?i:\\d{1,2}/\\d{1,2}|(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?(?:\\s+\\d{1,2})?)\\s*:?\\s*)"
+        return hours.reduce(rest) { (line: String, one: (code: String, text: String)) -> String in
+            line.replacingOccurrences(of: before + one.code + "(?![\\p{L}\\d])", with: "$1" + one.text, options: .regularExpression)
+        }
+    }
+
+    private static let weekEndPattern: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?i)\\b(?:we|week[- ]?end)\\s+(?:du|des)\\s+(\\d{1,2})\\s*(-|/|&|au|et)\\s*(\\d{1,2})(?!\\s*(?:/|h|:\\d|\\d|janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c))")
+
+    /// « Week-end du 23/24 » : deux jours, pas le 23 d'un mois 24.
+    private static func weekEnds(_ text: String) -> String {
+        guard let regex = weekEndPattern else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let whole = Range(match.range, in: text), let first = Range(match.range(at: 1), in: text).flatMap({ Int(text[$0]) }), let link = Range(match.range(at: 2), in: text),
+                  let last = Range(match.range(at: 3), in: text).flatMap({ Int(text[$0]) }), last == first + 1, text[link] != "/" || last > 12 else { continue }
+            result.replaceSubrange(whole, with: "les \(first) et \(last)")
+        }
+        return result
     }
 
     private static let lengthPattern: NSRegularExpression? = {
@@ -121,12 +159,19 @@ enum PlanningMessageParser {
         let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
         let day: String = "\\b(?:lun|mar|mer|jeu|ven|sam|dim|demain|apr[eè]s)"
         let first: String = "\\b(?:d[ée]but|arriv[ée]e|commences?|d[ée]butes?|embauches?|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
-        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez)\\b"
+        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez|fermeture)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
         return [
             ("❌|✖️?|🚫|⛔️?", " repos "),
+            ("(?i)\\s+mais\\s+(?=\(weekday)\\b)", ", "),
+            // « Ton shift de samedi de 10h à 18h a été annulé » : rien à ajouter.
+            ("(?i)(?:\\bde\\s+)?(?<!\\d)\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)(?=[^\\n\\d.,;]{0,25}?(?<!pas )\\b(?:annul[ée]|supprim[ée])e?s?(?!\\p{L}))", " "),
+            ("(?im)(?:\\bannulation|^\\W*annul[ée]e?s?)(?!\\p{L})([^\\n\\d.,;]{0,40}\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH]|\\s?[-–])(?:/\\d{1,2}|\\s+\(month))?)?)\\s*:?\\s*(?:de\\s+)?\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)", "annulé$1"),
+            // « En repos mercredi et jeudi, sinon 10h-18h » : tous les jours sauf ceux-là.
+            ("(?im)^[^\\n\\d]{0,20}?\\b(?:repos|off)\\s+(\(weekday)(?:\\s*(?:,|et)\\s*\(weekday))*)\\s*,?\\s*(?:et\\s+)?sinon\\s+([^\\n]+)$", "$2 sauf $1"),
+            ("(?i)(?<!\\d)(\(hour)\\s?(?:-|–|/|à|a)\\s?\(hour))\\s+toute\\s+la\\s+semaine(\\s+(?:prochaine|pro|suivante))?\\b", "semaine$2 du lundi au vendredi $1"),
             ("(?i)\\b(?:tu\\s+)?(?:peux\\s+)?te\\s+repose[sr]?\\b", "repos"),
             // « 19/01 9h00 17h00 20/01 9h00 17h00 » : une date, une ligne.
             ("(?i)(?<=\\dh|\\dh\\d\\d|:\\d\\d|repos|off)(?:[ \\t]*[;,|])?[ \\t]+(?=\\d{1,2}/(?:0?[1-9]|1[0-2])(?:/\\d{2,4})?[ \\t]*:?[ \\t]*(?:\\d{1,2}\\s?(?:h|:)|repos\\b|off\\b))", "\n"),
@@ -154,6 +199,8 @@ enum PlanningMessageParser {
             // « Samedi à 9h ? Tu fais jusqu'à 17h ».
             // « Demain 7h pile, on finit vers 15h ».
             ("(?i)(\\b(?:\(weekday)|demain|aujourd'hui)[^\\n\\d]{0,12}?)\(time)((?:(?!\(day))[^\\n\\d]){1,25}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1$2-$4$3"),
+            // « RDV à 9h samedi, jusqu'à 14h » : le seul jour de la ligne.
+            ("(?im)^((?:(?!\(day))[^\\n\\d])*?)\\bà\\s+\(time)([^\\n\\d]{1,40}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1 $3 $2-$4"),
             ("(?i)\\bà\\s+\(time)((?:(?!\(day))[^\\n\\d]){1,30}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1-$3 $2"),
             // « Mardi même horaire » : idem.
             ("(?i)(\(weekday))\\s*:?\\s*(?:aux\\s+|les\\s+)?m[eê]mes?\\s+(?:horaires?|heures?)\\b(?!\\s+que)", "$1 idem"),
@@ -173,7 +220,7 @@ enum PlanningMessageParser {
 
     private static let letterDay: NSRegularExpression? = try? NSRegularExpression(
         // « S2 : » est la semaine 2, pas un samedi. « M - » est un repos.
-        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off|rh|cp|cong[ée]s?)\\b)|([-–—xX])(?=\\s*(?:[/,;|]|$)))")
+        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=(?:\\d{1,2}(?:/\\d{1,2})?\\s+)?(?:\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off|rh|cp|cong[ée]s?)\\b))|([-–—xX])(?=\\s*(?:[/,;|]|$)))")
 
     /// « L 9h-12h M 9h-12h M repos J 14h-18h » sur une seule ligne : chaque lettre devient son jour. Une lettre par ligne est déjà lue.
     private static func lettersInLine(_ raw: String) -> String {
@@ -348,7 +395,9 @@ enum PlanningMessageParser {
         let today: Date = calendar.startOfDay(for: now)
         // « 1ère semaine » ne parle pas d'une semaine déjà entamée.
         if reader.countsWeeks { return reader.found.contains { $0.day < today } }
-        return !reader.found.isEmpty && reader.found.allSatisfy { $0.day < today }
+        // « Lundi 8h-12h annulé » : le lundi qui vient, pas celui d'hier.
+        if reader.found.isEmpty { return !reader.cancelled.isEmpty && reader.cancelled.allSatisfy { $0 < today } }
+        return reader.found.allSatisfy { $0.day < today }
     }
 
     private static func result(_ reader: MessageReader, lines: [String], names: [String]) -> Result {
