@@ -1,0 +1,2 @@
+ECRAN|reglages|26 boutons
+DEMANDE IOS|reglages|Autorisation, À donner|“Life Tracker” Would Like to Send You Notifications

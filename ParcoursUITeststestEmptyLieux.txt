@@ -1,0 +1,2 @@
+ECRAN|lieux|6 boutons
+DEMANDE IOS|lieux|Autoriser la localisation|Allow “Life Tracker” to use your location?
