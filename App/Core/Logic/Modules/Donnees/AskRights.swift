@@ -7,6 +7,8 @@ struct AskRights {
     let folded: String
     let facts: AppFacts
     var birth: Date? = nil
+    /// Part du brut gardée en net, en pour cent.
+    var netRatio: Double? = nil
     let now: Date
     let calendar: Calendar
 
@@ -35,10 +37,42 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [payslip, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
+        for one in [payslip, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
+    }
+
+    // MARK: Ce qu'on te doit au quotidien
+
+    /// « Je peux m'asseoir ? »
+    private func seat() -> AskAnswer? {
+        guard has("asseoir", "assoir", "assis", "chaise", "siege", "tabouret") || says("rester debout", "reste debout", "tout le temps debout", "toute la journee debout"), !words.contains("social"), asksRight || has("debout") || words.contains("dois") else { return nil }
+        return AskAnswer(text: "Ton taf doit mettre un siège à ton poste ou juste à côté, même si tu bosses debout.", basis: "Ça ne donne pas le droit d'être assis toute la journée. À vérifier", understood: true, moduleID: "",
+                         source: ContratSource(title: "Code du travail, R4225-5", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018532161"))
+    }
+
+    /// « Navigo remboursé ? » : la moitié de l'abonnement, sauf petit temps partiel.
+    private func transitShare() -> AskAnswer? {
+        guard has("rembours", "prend en charge", "pris en charge"), has("transport", "navigo", "abonnement", "bus", "metro", "train", "tram"), !has("netflix", "salle", "sport") else { return nil }
+        return AskAnswer(text: TransitRefund.isReduced(weekly) ? "Oui, une part de ton abonnement : la moitié, réduite selon tes heures." : "Oui, la moitié de ton abonnement au moins.",
+                         basis: "Un abonnement, pas des tickets. À vérifier", understood: true, moduleID: "travel_cost", source: TransitRefund.source)
+    }
+
+    /// « Je bosse 6 h, j'ai une pause ? »
+    private func sixHours() -> AskAnswer? {
+        guard words.contains("pause"), has("boss", "travail", "taf"), !words.contains("fait"), !words.contains("pris"), !says("je suis en pause"),
+              let found = DonneesText.matches(" (\\d{1,2}) ?(?:h|heures?)(?: ?([0-5]\\d))? ", in: " " + folded + " ").first, found.count > 2, let hours = Int(found[1]), hours <= 12, !says("a \(found[1])", "de \(found[1])", "jusqu a \(found[1])") else { return nil }
+        let isYoung: Bool = age.map { $0 < 18 } ?? false
+        let isDue: Bool = hours * 60 + (Int(found[2]) ?? 0) >= (isYoung ? 270 : 360)
+        return reply(isDue ? "Oui, \(isYoung ? 30 : 20) minutes au moins." : "Pas obligatoire.", isYoung ? "Avant 18 ans, dès 4 h 30. À vérifier" : "Dès 6 h de taf. À vérifier", "breaks")
+    }
+
+    /// « Pourquoi mon net est plus bas ? » : les cotisations, avec ta part à toi.
+    private func deductions() -> AskAnswer? {
+        guard words.contains("net") || words.contains("brut") || has("cotisation"), says("pourquoi", "enleve", "enlevent", "retire", "prend combien", "perd combien", "combien de cotisations", "difference entre"), !words.contains("erreur") else { return nil }
+        let share: String = netRatio.map { "Environ \(Int((100 - $0).rounded())) % du brut part en cotisations." } ?? "Une partie du brut part en cotisations."
+        return reply(share, "Retraite, santé, chômage. Estimation, d'après ton réglage.", "pay")
     }
 
     // MARK: La paie
@@ -278,7 +312,7 @@ struct AskRights {
 
     private func badBoss() -> AskAnswer? {
         let isPerson: Bool = has("patron", "chef", "manager", "responsable", "collegue", "gerant")
-        guard has("harcel", "humili", "insult") || (isPerson && has("crie", "hurle", "engueul", "menace", "rabaiss")) else { return nil }
+        guard has("harcel", "humili", "insult") || says("me parle mal", "me parlent mal", "me manque de respect") || (isPerson && has("crie", "hurle", "engueul", "menace", "rabaiss")) else { return nil }
         return reply("C'est pas normal. Note ce qui se passe, avec les dates, et parles-en à quelqu'un de confiance.",
                      "Si ça se répète, c'est interdit : médecin du travail ou inspection du travail. À vérifier", "notes", source: "F2354")
     }

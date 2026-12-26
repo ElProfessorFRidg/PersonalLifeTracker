@@ -49,6 +49,24 @@ final class AskRightsTests: XCTestCase {
         XCTAssertEqual(back.basis, "Après : vacances d'hiver.")
     }
 
+    /// S'asseoir, le Navigo, la pause d'une journée de 6 h, les cotisations.
+    func testEverydayRights() {
+        XCTAssertTrue(ask("Je peux m'asseoir ?").text.hasPrefix("Ton taf doit mettre un siège"))
+        XCTAssertNotNil(ask("J'ai le droit d'être assis à la caisse ?").source)
+        XCTAssertEqual(ask("Navigo remboursé ?", hours: 35).text, "Oui, la moitié de ton abonnement au moins.")
+        XCTAssertTrue(ask("Mon transport est remboursé ?", hours: 12).text.contains("réduite selon tes heures"))
+        XCTAssertEqual(ask("Je bosse 6h, j'ai une pause ?").text, "Oui, 20 minutes au moins.")
+        XCTAssertEqual(ask("Je bosse 5h, j'ai droit à une pause ?").text, "Pas obligatoire.")
+        XCTAssertEqual(ask("J'ai 17 ans, je bosse 5h, j'ai une pause ?").text, "Oui, 30 minutes au moins.")
+        XCTAssertEqual(ask("On me parle mal").moduleID, "notes")
+        XCTAssertEqual(ask("Pourquoi mon net est plus bas ?").moduleID, "pay")
+        XCTAssertEqual(ask("Je veux partir").moduleID, "leaving_job")
+        XCTAssertEqual(ask("Je veux changer de job").moduleID, "job_hunt")
+        XCTAssertTrue(ask("Je veux une augmentation").text.hasPrefix("Payé au SMIC"))
+        XCTAssertTrue(ask("aide au logement").text.contains("caf.fr"))
+        XCTAssertEqual(ask("20 min de pause").moduleID, "breaks")
+    }
+
     func testNightDependsOnAge() {
         XCTAssertEqual(ask("J'ai 17 ans, je peux bosser la nuit ?").text, "Non, pas entre 22 h et 6 h.")
         XCTAssertEqual(ask("J'ai 15 ans, je peux bosser la nuit ?").text, "Non, pas entre 20 h et 6 h.")

@@ -146,7 +146,7 @@ struct AskWorkday {
     }
 
     private func raise() -> AskAnswer? {
-        guard words.contains("augmentation"), words.contains("quand") || asksRight || has("demander"), !folded.contains(where: { $0.isNumber }) else { return nil }
+        guard words.contains("augmentation"), words.contains("quand") || asksRight || has("demander") || words.contains("veux") || words.contains("voudrais"), !folded.contains(where: { $0.isNumber }) else { return nil }
         return reply("Payé au SMIC, tu montes avec lui le 1er janvier. Sinon, ça se demande.", "À vérifier", source: ContratSource(title: "service-public F2300", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2300"))
     }
 }

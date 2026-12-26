@@ -77,7 +77,7 @@ enum AskRules {
         if let text = UntilPayday.answer(words, plan: budget, calendar: calendar, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: UntilPayday.moduleID) }
         if let text = Subscriptions.answer(words, data: subscriptions, now: now, calendar: calendar, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Subscriptions.moduleID) }
         if let text = AskPurse(words: words, folded: folded, purse: purse, facts: facts, now: now, calendar: calendar, money: money).answer() { return text }
-        if let right = AskRights(words: words, folded: folded, facts: facts, birth: birth, now: now, calendar: calendar).answer() { return right }
+        if let right = AskRights(words: words, folded: folded, facts: facts, birth: birth, netRatio: netRatio, now: now, calendar: calendar).answer() { return right }
         if let day = AskWorkday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return day }
         if let days = AskDays(words: words, folded: folded, facts: facts, classes: classes, school: school, knowsHomework: homework != nil, now: now, calendar: calendar).answer() { return days }
         if let near = AskNear(words: words, folded: folded, facts: facts, knowsTeam: team != nil, hasGrades: !Grades.current(marks).isEmpty, now: now, calendar: calendar).answer() { return near }

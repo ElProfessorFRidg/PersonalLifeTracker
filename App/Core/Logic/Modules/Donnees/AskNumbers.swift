@@ -49,7 +49,7 @@ struct AskNumbers {
                 ? reply("10 % de tout ce que t'as gagné, à la fin du contrat.", "Pas pour un job de vacances, ni si tu refuses un CDI. À vérifier", "leaving_job")
                 : reply("Non, elle va avec un CDD ou l'intérim.", "À vérifier", "leaving_job")
         }
-        if words.contains("apl") || words.contains("bourse") { return reply("Ça dépend de tes revenus : la simulation officielle est sur \(words.contains("apl") ? "caf.fr" : "messervices.etudiant.gouv.fr").", nil) }
+        if words.contains("apl") || words.contains("bourse") || says("aide au logement", "aides au logement") { return reply("Ça dépend de tes revenus : la simulation officielle est sur \(!words.contains("bourse") ? "caf.fr" : "messervices.etudiant.gouv.fr").", nil) }
         if has("dispo", "disponibilite"), has("envoy", "donner", "transmet") { return reply("Tes créneaux libres sont prêts à envoyer.", nil, "availability_planner") }
         if says("vacances scolaires", "les vacances de noel", "les vacances de fevrier", "les vacances de paques", "les vacances de la toussaint", "les grandes vacances") {
             return reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar")
