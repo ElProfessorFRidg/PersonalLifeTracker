@@ -102,7 +102,7 @@ struct AskContext {
         if DonneesText.hasStem(words, ["moyenne"]) { return average() }
         if words.contains("sup") || DonneesText.hasStem(words, ["supplementaire", "complementaire"]) { return overtime() }
         if folded.contains("derniere fois") { return last() }
-        if words.contains("libre") || words.contains("libres") || words.contains("repos") || words.contains("off") { return free() }
+        if words.contains("libre") || words.contains("libres") || words.contains("repos") || words.contains("off") || words.contains("tranquille") { return free() }
         if words.contains("combien"), words.contains("jours") || words.contains("sessions") || words.contains("fois") { return count() }
         if Self.namesPlanning(words) { return AskRules.planning(words + (words.contains("planning") ? [] : ["planning"]), facts: facts, now: now, calendar: calendar) }
         return nil

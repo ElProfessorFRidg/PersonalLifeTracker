@@ -36,6 +36,10 @@ struct AskNumbers {
     // MARK: Ce que l'app sait dire en une ligne
 
     private func rights() -> AskAnswer? {
+        if words.contains("smic"), words.contains("net"), let ratio = netRatio, let gross = SmicReference.hourlyGross(on: now, calendar: calendar) {
+            let amount: Double = NSDecimalNumber(decimal: gross).doubleValue
+            return reply("Le SMIC : environ \(money(amount * ratio / 100)) net de l'heure.", "\(money(amount)) brut. Estimation, à vérifier", "pay")
+        }
         if words.contains("964") || words.contains("964h") || (has("etudiant", "etudiante") && has("heure") && has("peux", "droit", "limite", "max")) {
             return reply("Pas de limite spéciale, sauf si t'as un titre de séjour étudiant : 964 h par an.", "À vérifier", "age_rules")
         }

@@ -128,9 +128,9 @@ struct AskTopics {
                 return reply(value, "À vérifier", "pay")
             }
             let gap: Double = mine - least
-            if abs(gap) < 0.005 { return reply(words.contains("plus") ? "Non, pile au SMIC." : "Oui, pile au SMIC.", "\(euros(least)) brut de l'heure. À vérifier", "pay") }
+            if abs(gap) < 0.005 { return reply(words.contains("plus") || has("sous", "moins", "dessous") ? "Non, pile au SMIC." : "Oui, pile au SMIC.", "\(euros(least)) brut de l'heure. À vérifier", "pay") }
             let isMore: Bool = words.contains("plus")
-            return reply(gap > 0 ? "\(isMore ? "Oui" : "Non"), \(euros(gap)) de plus par heure." : "T'es \(euros(-gap)) en dessous.", "\(value) Moins possible avant 18 ans ou en alternance. À vérifier", "pay")
+            return reply(gap > 0 ? "\(isMore ? "Oui" : "Non"), \(euros(gap)) de plus par heure." : "\(isMore ? "Non, t'es" : "T'es") \(euros(-gap)) en dessous.", "\(value) Moins possible avant 18 ans ou en alternance. À vérifier", "pay")
         }
         if has("acompte", "avance") && !says("en avance", "a l avance", "d avance") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .advance) }
         if says("plus d heures"), has("avoir", "veux", "voudrais", "demander", "comment") { return reply("Demande-les, le message est prêt.", nil, "work_messages", message: .moreHours) }
@@ -177,6 +177,7 @@ struct AskTopics {
         if has("resum", "bilan", "stat", "recap", "retro") || says("montre moi mon annee", "montre moi mon mois", "montre moi ma semaine"), has("semaine", "mois", "annee"), !has("combien", "partag", "envoy", "export") {
             return reply("Ton récap est prêt.", nil, "recaps")
         }
+        if says("mes stats", "mes statistiques", "mes recaps", "mes bilans"), !has("combien", "partag", "envoy", "export") { return reply("Tes chiffres sont là.", nil, "recaps") }
         if has("prenom"), has("change", "modifi", "mettre", "comment") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
         if has("icone") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
         if has("import", "scann") || words.contains("photo"), has("planning", "horaire", "import", "scann") { return reply("Une photo, un fichier ou un message suffit.", nil, nil, page: .planningImport) }

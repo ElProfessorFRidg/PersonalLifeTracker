@@ -10,8 +10,8 @@ struct AskEveryday {
 
     private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
     private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
-    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil) -> AskAnswer {
-        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message)
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil, page: AppPage? = nil) -> AskAnswer {
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, page: page)
     }
     private func day(_ date: Date) -> String { return DonneesText.day(date, calendar: calendar) }
     private var ask: AskContext { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar) }
@@ -29,9 +29,12 @@ struct AskEveryday {
     // MARK: Trois mots
 
     private func small() -> AskAnswer? {
-        if ["aide", "help", "aide moi"].contains(folded) || says("tu sais faire quoi", "tu peux faire quoi", "tu fais quoi", "que sais tu faire") {
+        if ["aide", "help", "aide moi"].contains(folded) || says("tu sais faire quoi", "tu sais faire", "tu peux faire", "tu peux faire quoi", "tu fais quoi", "que sais tu faire") {
             return reply("Tes heures, ton argent, ton planning, tes droits. Demande comme tu parles.")
         }
+        if folded == "stop" || folded == "tais toi" { return reply("D'accord.") }
+        if has("notif", "rappel"), says("pas recu", "pas eu", "pas sonne", "recois pas", "rien recu") { return reply("Vérifie qu'iOS les autorise.", nil, "smart_notifications") }
+        if says("marche pas", "bug", "ca bug", "compte pas mes heures", "compte pas", "a pas compte") && !has("jour", "ferie", "paye", "pause", "reveil") { return reply("Le diagnostic te dit ce qui bloque.", page: .diagnostic) }
         if says("quelle heure il est", "il est quelle heure", "quelle heure est il") { return reply("\(Formatting.clock(now, calendar: calendar)).") }
         if says("on est quel jour", "quel jour on est", "quel jour sommes nous", "on est le combien", "quelle date on est") { return reply("\(DonneesText.capitalized(day(now))).") }
         if says("blague", "blagues", "fais moi rire", "une vanne") {
@@ -120,7 +123,7 @@ struct AskEveryday {
     // MARK: L'argent
 
     private func unpaid() -> AskAnswer? {
-        guard says("paie pas", "paye pas", "payes pas", "paient pas", "pas paye", "pas payee", "pas ete paye", "pas ete payee", "pas recu ma paie", "pas recu mon salaire"), !has("pause", "ferie", "conge", "trajet") else { return nil }
+        guard says("paie est pas", "paie n est pas", "salaire est pas", "salaire n est pas", "paie pas", "paye pas", "payes pas", "paient pas", "pas paye", "pas payee", "pas ete paye", "pas ete payee", "pas recu ma paie", "pas recu mon salaire"), !has("pause", "ferie", "conge", "trajet") else { return nil }
         return reply("Réclame par écrit, le message est prêt. Tes heures notées font preuve.", nil, "work_messages", message: .pay)
     }
 

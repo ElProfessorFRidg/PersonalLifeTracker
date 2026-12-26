@@ -86,7 +86,8 @@ struct AskNear {
 
     /// « Combien de temps entre mes deux tafs demain ? »
     private func gap() -> AskAnswer? {
-        guard says("entre mes"), words.contains("combien"), has("taf", "shift", "creneau", "service", "boulot", "job"), let day = AskContext.nextDay(words, now: now, calendar: calendar) ?? Optional(today) else { return nil }
+        let asksGap: Bool = says("entre mes") && has("taf", "shift", "creneau", "service", "boulot", "job") || says("de trou") && !has("cours")
+        guard asksGap, words.contains("combien"), let day = AskContext.nextDay(words, now: now, calendar: calendar) ?? Optional(today) else { return nil }
         let list: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }.sorted { $0.start < $1.start }
         let name: String = DonneesText.day(day, calendar: calendar)
         guard list.count > 1 else { return reply(list.isEmpty ? "Rien de prévu en taf \(name)." : "Un seul créneau \(name).", "D'après ton planning dans l'app.") }

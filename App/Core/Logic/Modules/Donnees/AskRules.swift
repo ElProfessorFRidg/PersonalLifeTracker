@@ -63,10 +63,10 @@ enum AskRules {
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
         let isLeftover: Bool = DonneesText.hasStem(words, ["rest"]) && DonneesText.hasStem(words, ["loyer", "apres"])
-        if !isLeftover, let price = AskPrice.cents(in: question) ?? AskPrice.bare(folded), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) {
+        if !isLeftover, let price = AskPrice.cents(in: question) ?? AskPrice.bare(folded), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) || AskPrice.isGoal(words) {
             let asksCan: Bool = words.contains("peux") && !DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"])
             if asksCan, let text = UntilPayday.afford(price, plan: budget, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: "Estimation, d'après ton solde noté.", understood: true, moduleID: UntilPayday.moduleID) }
-            return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
+            return AskPrice.answer(cents: price, isExtra: folded.contains("de plus") || folded.contains("en plus"), isMonthly: folded.contains("par mois") && AskPrice.isGoal(words), facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
         if let text = WalletCards.answer(words, data: cards) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: WalletCards.moduleID) }
         if let text = TillCodes.answer(words, data: codes) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: TillCodes.moduleID) }
@@ -139,7 +139,8 @@ enum AskRules {
         }
         if isMoney {
             // « Je suis payé le 25 ? » demande la date, pas un montant.
-            if asksWhen || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
+            let namesPeriod: Bool = words.contains("combien") && !words.contains("quand") && (words.contains("semaine") || words.contains("mois"))
+            if asksWhen && !namesPeriod || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
             return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),
@@ -156,7 +157,13 @@ enum AskRules {
             return hours(words, facts: facts, now: now, calendar: calendar)
         }
         if topic || (asksWhen && words.contains("creneau")) {
-            return planning(words, facts: facts, now: now, calendar: calendar)
+            let answer: AskAnswer = planning(words, facts: facts, now: now, calendar: calendar)
+            // « Demain je finis à 21h », rien au planning : la phrase qui le note.
+            if answer.text.hasPrefix("Rien de prévu en taf"), !AskReading.asks(question), !question.contains("?"),
+               let said = words.first(where: { DonneesText.weekdays.contains($0) || $0 == "demain" }) {
+                return AskAnswer(text: answer.text + " Si tu bosses, dis « \(said) 14h 18h ».", basis: answer.basis, understood: true)
+            }
+            return answer
         }
         return AskMiss.answer(words, question: question, now: now, calendar: calendar) ?? unknown
     }
@@ -225,6 +232,9 @@ enum AskRules {
     }
 
     private static func defaultPeriod(_ words: [String], now: Date, calendar: Calendar) -> AskPeriod {
+        if words.contains("demain"), let day = AskContext.nextDay(words, now: now, calendar: calendar) {
+            return AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: words.contains("apres") ? "après-demain" : "demain")
+        }
         return period(words, now: now, calendar: calendar)
             ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
     }
@@ -271,7 +281,11 @@ enum AskRules {
 
     private static func earned(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?,
                                pay: ((DateInterval, Bool) -> ArgentEstimate?)?, money: (Double) -> String) -> AskAnswer {
-        let p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
+        var p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
+        // « Combien je gagne samedi » parle du samedi qui vient, « j'ai gagné samedi » du dernier.
+        if !words.contains("ai"), !words.contains("dernier"), let day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) {
+            p = AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: DonneesText.day(day, calendar: calendar))
+        }
         // Le même montant que l'écran Paie, majorations et primes comprises.
         let isAhead: Bool = p.interval.end > now && (AskContext.isAhead(words) || p.interval.start > now)
         if let found = pay?(p.interval, isAhead), found.netCents > 0 {
@@ -291,6 +305,7 @@ enum AskRules {
                 ahead += Double(shift.minutes) / 60 * rate
             }
             let done: Double = facts.grossEstimate(in: p.interval, now: now, calendar: calendar) ?? 0
+            if next.isEmpty, p.interval.start > now { return AskAnswer(text: "Rien de prévu en taf \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
             if ahead + done > 0 {
                 return AskAnswer(text: "Environ \(amount(ahead + done)) \(p.label), avec ton planning.",
                                  basis: "Tes heures notées plus \(DonneesText.plural(next.count, "créneau prévu", "créneaux prévus")), sans majoration ni prime.", understood: true)

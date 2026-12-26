@@ -18,6 +18,27 @@ enum AskMiss {
         let isDated: Bool = words.contains { (word: String) -> Bool in Int(word) != nil || DonneesText.months.contains { DonneesText.fold($0) == word } }
         if words.contains("contrat"), isDated, has("termine", "fini", "arrete", "prolong", "renouvel") { return reply("Mets la date dans ton contrat.", page: .employment) }
         if words.first == "objectif", words.contains(where: { Int($0) != nil }) { return reply("Pose-le dans Épargne, je te donne la date.", "savings") }
+        let isBoss: Bool = has("chef", "patron", "manager", "responsable", "gerant")
+        if isBoss, words.first == "appelle" || words.first == "appeler" || words.first == "telephone" { return reply("Son numéro est ici.", "work_contacts") }
+        if isBoss || says("au taf", "au boulot"), says("un message", "un sms", "un mail", "ecris"), has("envoi", "envoy", "ecri", "prepar") { return reply("Choisis ce que tu veux dire, il est déjà écrit.", "work_messages") }
+        if says("dans les transports", "dans les bouchons", "dans les embouteillages", "dans le metro", "dans le bus", "dans le train", "dans le rer"), has("bloqu", "coinc") {
+            return AskAnswer(text: "Préviens-les, le message est prêt.", basis: nil, understood: true, moduleID: "work_messages", message: .late)
+        }
+        if says("efface tout", "tout effacer", "supprime tout", "tout supprimer", "supprime mes donnees", "efface mes donnees") { return reply("C'est tout en bas des Réglages.", page: .settings) }
+        if says("compare ma fiche", "verifie ma fiche", "analyse ma fiche", "scanne ma fiche", "lis ma fiche") { return reply("Prends-la en photo, je la compare à tes heures.", "payslip_check") }
+        if says("moins d heures"), has("veux", "voudrais", "aimerais") { return reply("Ça se demande par écrit, et ça change ton contrat.", "work_messages") }
+        if words.first == "je", says("je pose", "je prends", "je veux poser"), says("une semaine", "deux semaines", "quelques jours", "des conges") { return reply("Quels jours ? Dis « congé du 8 au 14 février ».", "leave") }
+        if says("je passe a", "je suis passe a", "je suis passee a"), says("par semaine", "la semaine"), isDated || DonneesText.matches("\\d{1,2} ?h", in: question).count == 1 { return reply("Change-le dans ton contrat, avec sa date.", page: .employment) }
+        if says("j ai demenage", "je demenage") { return reply("Ta nouvelle adresse se met dans Lieux.", page: .places) }
+        if has("adresse", "demenag"), has("change", "nouvel", "demenag") { return reply("Déplace-le dans Lieux.", page: .places) }
+        if says("je suis ou") { return reply("Regarde dans Lieux.", page: .places) }
+        if words.first == "silence" || says("mode silencieux", "chut") { return reply("Choisis tes heures de silence.", "smart_notifications") }
+        if says("mets en pause", "met en pause", "mets l app en pause", "arrete le suivi", "coupe le suivi") { return reply("Le mode vacances coupe tout le suivi.", "vacation_mode") }
+        if says("j ai perdu") {
+            if words.contains("carte"), !has("identite", "etudiant", "fidelite", "cantine", "vitale") { return reply("Ta carte bancaire ? Bloque-la tout de suite dans l'app de ta banque.") }
+            if has("etudiant") { return reply("Ta scolarité t'en refait une.") }
+            if has("badge", "cles", "clef", "clefs", "tenue", "uniforme") { return reply("Préviens ton responsable, même le soir.", "work_messages") }
+        }
         if has("badg"), has("rappel") { return reply("Allume la Badgeuse, elle sonne à l'heure.", "badge_reminder") }
         if says("plus tard", "plus tot"), says("j ai fini", "j ai commence", "je suis parti", "je suis arrive") {
             return reply("Dis-moi l'heure, « j'ai \(says("j ai commence", "je suis arrive") ? "commencé à 9h" : "fini à 19h") hier ».")
@@ -43,7 +64,7 @@ enum AskMiss {
             if text.contains(" de cote ") || has("epargn", "economi") || has("mettre", "mette") && text.contains(" par mois ") { return reply("Aucun objectif noté. Dis « mets 50 de côté ».", "savings") }
             if has("coute", "cout"), words.contains(where: { QuickWish.category(naming: $0) == "Transport" }) { return reply("Note ton trajet et son prix, je compte.", "travel_cost") }
             if has("depens") { return reply("Aucun frais noté. Dis « repas 8,50 ».", "expenses") }
-            if words.contains("quand"), words.contains("voir"), !has("medecin", "docteur", "dentiste") { return reply("Échangez vos plannings, je trouve le trou commun.", "meet_up") }
+            if words.contains("quand"), words.contains("voir") || has("revoi", "revoir") || words.contains("vois"), !has("medecin", "docteur", "dentiste") { return reply("Échangez vos plannings, je trouve le trou commun.", "meet_up") }
         }
         if text == " mes notes " || text == " mes notes en cours " { return reply("Dis-moi « 14 en maths », je compte la suite.", Grades.moduleID) }
         if has("stage"), words.contains(where: { $0.contains(where: { $0.isNumber }) }) || DonneesText.months.contains(where: { words.contains(DonneesText.fold($0)) }) { return reply("Tes dates de stage vont dans son carnet.", "internship_log") }

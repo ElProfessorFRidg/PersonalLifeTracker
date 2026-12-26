@@ -19,16 +19,27 @@ enum AskPrice {
         return Int(found[1]).map { $0 * 100 }
     }
 
-    /// `netRatio` en pour cent. Sans lui, le calcul se fait au brut et le dit.
-    static func answer(cents: Int, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?, money: (Double) -> String) -> AskAnswer {
+    /// « Je veux gagner 300 € de plus », « il me manque 50 euros » : une somme à aller chercher.
+    static func isGoal(_ words: [String]) -> Bool {
+        return words.contains("manque") || DonneesText.hasStem(words, ["gagner"]) && DonneesText.hasStem(words, ["veux", "voudrais", "aimerais", "besoin"])
+    }
+
+    /// `netRatio` en pour cent. Sans lui, le calcul se fait au brut et le dit. `isExtra` : en plus de ce qui est déjà au planning. `isMonthly` : à refaire chaque mois.
+    static func answer(cents: Int, isExtra: Bool = false, isMonthly: Bool = false, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?, money: (Double) -> String) -> AskAnswer {
         guard let contract = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: contract), rate > 0 else {
             return AskAnswer(text: "Je connais pas ton taux horaire. Ajoute-le dans ton contrat et je te réponds.", basis: nil, understood: true)
         }
         let hourly: Int = Int((rate * (netRatio ?? 100)).rounded())
         guard let plan = PriceInHours.plan(cents: cents, netHourlyCents: hourly, shifts: facts.shifts, now: now) else { return AskRules.unknown }
         let basis: String = "Estimation au \(netRatio == nil ? "brut" : "net"), \(money(Double(hourly) / 100)) de l'heure."
-        var text: String = "\(money(Double(cents) / 100)), c'est \(Formatting.duration(minutes: plan.minutes)) de taf."
-        if let paidAt = plan.paidAt {
+        // « 24 h », pas « 23 h 59 ».
+        func about(_ minutes: Int) -> String { return Formatting.duration(minutes: minutes < 60 ? minutes : (minutes + 4) / 5 * 5) }
+        if isMonthly {
+            return AskAnswer(text: "\(money(Double(cents) / 100)) par mois, c'est \(about(plan.minutes)) de taf, soit \(about(plan.minutes * 12 / 52)) par semaine.", basis: basis, understood: true, moduleID: "simulator")
+        }
+        if isExtra { return AskAnswer(text: "\(money(Double(cents) / 100)) de plus, c'est \(about(plan.minutes)) de taf en plus.", basis: basis, understood: true, moduleID: "simulator") }
+        var text: String = "\(money(Double(cents) / 100)), c'est \(about(plan.minutes)) de taf."
+        if let paidAt = plan.paidAt.map({ Date(timeIntervalSince1970: ($0.timeIntervalSince1970 / 300).rounded(.up) * 300) }) {
             text += " Avec ton planning, c'est fait \(DonneesText.day(paidAt, calendar: calendar)) à \(Formatting.clock(paidAt, calendar: calendar))."
         } else if !plan.slices.isEmpty {
             text += " Ton planning en couvre \(Formatting.duration(minutes: plan.minutes - plan.missingMinutes))."

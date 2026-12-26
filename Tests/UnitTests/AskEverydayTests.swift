@@ -170,4 +170,55 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertEqual(ask("j'ai dormi 5h").moduleID, "short_night")
         XCTAssertEqual(ask("combien il fait dehors").text, "J'ai pas la météo.")
     }
+
+    func testMoneyToGoAndGet() {
+        XCTAssertEqual(ask("je veux gagner 250 euros de plus").text, "250 € de plus, c'est 20 h de taf en plus.")
+        XCTAssertEqual(ask("je veux gagner 325 euros par mois").text, "325 € par mois, c'est 26 h de taf, soit 6 h par semaine.")
+        XCTAssertTrue(ask("il me manque 50 euros").text.hasPrefix("50 €, c'est 4 h de taf."))
+        XCTAssertEqual(ask("j'ai besoin de gagner 299 euros").text.prefix(22), "299 €, c'est 24 h de t", "Jamais 23 h 56")
+    }
+
+    func testEarningsOfADayToCome() {
+        XCTAssertEqual(ask("combien je gagne samedi").text, "Environ 112 € brut samedi 16 janvier, avec ton planning.")
+        XCTAssertEqual(ask("combien j'ai gagné samedi").text, "Environ 100 € brut samedi 9 janvier.")
+        XCTAssertEqual(ask("combien je gagne demain").text, "Rien de prévu en taf demain.")
+        XCTAssertEqual(ask("combien je gagne la semaine prochaine").text, "Environ 62 € brut la semaine prochaine, avec ton planning.")
+        XCTAssertEqual(ask("combien d'heures je bosse demain").text, "Rien de prévu en taf demain.")
+    }
+
+    func testATypedShiftWithoutItsHours() {
+        XCTAssertEqual(ask("demain je finis à 21h").text, "Rien de prévu en taf mercredi 13 janvier. Si tu bosses, dis « demain 14h 18h ».")
+        XCTAssertEqual(ask("je bosse demain ?").text, "Rien de prévu en taf mercredi 13 janvier.")
+        XCTAssertEqual(ask("quel jour je suis tranquille").understood, true)
+        XCTAssertTrue(ask("j'ai perdu ma carte").text.contains("banque"))
+        XCTAssertEqual(ask("j'ai perdu mon badge").moduleID, "work_messages")
+    }
+
+    func testWhatYouTellYourBoss() {
+        XCTAssertEqual(ask("appelle mon chef").moduleID, "work_contacts")
+        XCTAssertEqual(ask("envoie un message à mon chef").moduleID, "work_messages")
+        XCTAssertEqual(ask("je suis bloqué dans les transports").message, .late)
+        XCTAssertEqual(ask("ma paie est pas arrivée").message, .pay)
+        XCTAssertEqual(ask("compare ma fiche").moduleID, "payslip_check")
+        XCTAssertEqual(ask("je pose une semaine en février").moduleID, "leave")
+        XCTAssertEqual(ask("efface tout").page, .settings)
+    }
+
+    func testTheAppItself() {
+        XCTAssertEqual(ask("ça marche pas").page, .diagnostic)
+        XCTAssertEqual(ask("pourquoi l'app compte pas mes heures").page, .diagnostic)
+        XCTAssertNotEqual(ask("mon réveil marche pas").page, .diagnostic)
+        XCTAssertEqual(ask("mes stats").moduleID, "recaps")
+        XCTAssertEqual(ask("je passe à 25h par semaine").page, .employment)
+        XCTAssertEqual(ask("j'ai déménagé").page, .places)
+        XCTAssertEqual(ask("trouve moi un créneau pour réviser").moduleID, "study_slots")
+        XCTAssertEqual(ask("mets en pause").moduleID, "vacation_mode")
+        XCTAssertEqual(ask("j'ai pas reçu de notif").moduleID, "smart_notifications")
+    }
+
+    func testNeverYesWhenItIsNo() {
+        XCTAssertTrue(ask("je suis sous le smic ?").text.hasPrefix(facts.contracts[0].hourlyGross ?? 0 < 12.51 ? "T'es" : "Non"))
+        let net: AskAnswer = AskRules.answer("combien le smic net", facts: facts, now: now, calendar: cal, netRatio: 80, money: { "\($0)" })
+        XCTAssertTrue(net.text.contains("net de l'heure"), net.text)
+    }
 }

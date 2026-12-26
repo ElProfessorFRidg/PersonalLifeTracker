@@ -171,7 +171,7 @@ enum Subscriptions {
     private static let tail: Set<String> = ["a", "au", "pour", "de", "d", "coute", "est", "fait", "me", "m", "renouvele", "le", "la", "et", "en", "chaque", "tous", "toutes", "les", "du", "mon", "abonnement", "abo", "gratuit", "gratuite", "puis", "apres", "jusqu", "€", "euro", "euros", "eur", "mensuel", "annuel", "se", "part", "prelevement", "preleve", "je", "suis", "c"]
     private static let stops: [String] = ["j ai resilie", "je resilie", "j ai annule mon abonnement", "j ai arrete mon abonnement", "je me suis desabonne de", "je me suis desabonnee de", "je suis desabonne de", "je me desabonne de", "resilie"]
     /// Ces mots parlent d'autre chose qu'un abonnement.
-    private static let others: Set<String> = ["gagne", "touche", "salaire", "taf", "travail", "bosse", "heure", "heures", "cote", "dois", "doit", "doivent", "loyer", "epargne", "mets", "economise", "essence", "smic", "rappelle", "rappel", "poche", "bourse", "aide", "apl"]
+    private static let others: Set<String> = ["gagne", "gagner", "touche", "salaire", "taf", "travail", "bosse", "heure", "heures", "cote", "dois", "doit", "doivent", "loyer", "epargne", "mets", "economise", "essence", "smic", "rappelle", "rappel", "poche", "bourse", "aide", "apl"]
 
     /// `isHome` : dans l'écran, « Spotify 5,99 » suffit. Ailleurs, la phrase doit parler d'un abonnement.
     static func read(_ line: String, in data: SubscriptionsData, isHome: Bool = false, now: Date, calendar: Calendar) -> SubscriptionWish? {
