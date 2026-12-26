@@ -149,38 +149,69 @@ struct PlanningRowView: View {
     }
 
     private var label: some View {
-        let layout: AnyLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Theme.Spacing.s + Theme.Spacing.xxs))
-        return layout {
-            state
-            Text(dayText)
-                .font(.subheadline.weight(isToday ? .bold : .regular).monospacedDigit())
-                .foregroundStyle(dayColor)
-                .frame(width: typeSize.isAccessibilitySize ? nil : dayWidth, alignment: .leading)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(0.8)
-            texts
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let trailing = trailing {
-                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: Theme.Spacing.xxs) {
-                    Text(trailing)
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
-                    if let gap = HoursGap.short(shiftGap) {
-                        Text(gap)
-                            .font(.footnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle((shiftGap ?? 0) > 0 ? palette.warning : palette.textPrimary)
-                            .accessibilityLabel(HoursGap.spoken(shiftGap) ?? "")
+        Group {
+            if typeSize.isAccessibilitySize {
+                // Grand texte : l'état, le jour et la durée sur une ligne, les heures dessous en pleine largeur.
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .center, spacing: Theme.Spacing.s) {
+                            state
+                            dayLabel.fixedSize()
+                            Spacer(minLength: Theme.Spacing.s)
+                            figures
+                        }
+                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                            HStack(alignment: .center, spacing: Theme.Spacing.s) {
+                                state
+                                dayLabel
+                            }
+                            figures
+                        }
                     }
+                    texts
                 }
-                .fixedSize()
+            } else {
+                HStack(alignment: .center, spacing: Theme.Spacing.s + Theme.Spacing.xxs) {
+                    state
+                    dayLabel
+                        .frame(width: dayWidth, alignment: .leading)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    texts
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    figures
+                }
             }
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var dayLabel: some View {
+        Text(dayText)
+            .font(.subheadline.weight(isToday ? .bold : .regular).monospacedDigit())
+            .foregroundStyle(dayColor)
+    }
+
+    /// La durée, puis l'écart avec le planning.
+    @ViewBuilder
+    private var figures: some View {
+        if let trailing = trailing {
+            VStack(alignment: .trailing, spacing: Theme.Spacing.xxs) {
+                Text(trailing)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+                if let gap = HoursGap.short(shiftGap) {
+                    Text(gap)
+                        .font(.footnote.weight(.semibold).monospacedDigit())
+                        .foregroundStyle((shiftGap ?? 0) > 0 ? palette.warning : palette.textPrimary)
+                        .accessibilityLabel(HoursGap.spoken(shiftGap) ?? "")
+                }
+            }
+            .fixedSize()
+        }
     }
 
     private var isToday: Bool { return calendar.isDate(row.day, inSameDayAs: data.now) }
