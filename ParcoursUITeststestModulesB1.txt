@@ -1,0 +1,10 @@
+ECRAN|notes|7 boutons
+ECRAN|detection_help|6 boutons
+ECRAN|focus|12 boutons
+ECRAN|shift_swaps|7 boutons
+ECRAN|tamper_log|5 boutons
+ECRAN|low_period_alert|8 boutons
+ECRAN|school_timetable|9 boutons
+ECRAN|bac_grade|19 boutons
+ECRAN|todos|4 boutons
+DESACTIVE|todos|Ajouter

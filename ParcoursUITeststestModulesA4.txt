@@ -1,0 +1,12 @@
+ECRAN|pay|22 boutons
+DESACTIVE|pay|Mois suivant
+ECRAN|place_calibration|1 boutons
+ECRAN|savings|9 boutons
+ECRAN|share_summary|11 boutons
+DESACTIVE|share_summary|Période suivante
+ECRAN|experience_log|21 boutons
+DESACTIVE|experience_log|Envoyer mon CV
+ECRAN|class_work_tradeoff|5 boutons
+ECRAN|age_rules|4 boutons
+ECRAN|trophees|29 boutons
+ECRAN|driving_licence|17 boutons

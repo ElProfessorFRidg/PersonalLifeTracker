@@ -1,0 +1,12 @@
+ECRAN|school_calendar|13 boutons
+ECRAN|battery_recovery|9 boutons
+DEMANDE IOS|battery_recovery|Autoriser la localisation|Allow “Life Tracker” to use your location?
+DEMANDE IOS|battery_recovery|Notifications, À régler. Pas autorisées. Je ne peux pas te demander de confirmer une arrivée.|“Life Tracker” Would Like to Send You Notifications
+ECRAN|send_hours_reminder|6 boutons
+ECRAN|proof_pack|7 boutons
+ECRAN|planning_diff|3 boutons
+ECRAN|weekend_preview|7 boutons
+ECRAN|last_minute_offer|6 boutons
+ECRAN|price_tag|10 boutons
+ECRAN|appointments|8 boutons
+DESACTIVE|appointments|Ajouter le rendez-vous
