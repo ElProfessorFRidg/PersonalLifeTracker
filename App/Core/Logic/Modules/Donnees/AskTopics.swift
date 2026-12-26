@@ -124,12 +124,13 @@ struct AskTopics {
         if words.contains("smic"), !says("c est quoi"), let floor = SmicReference.hourlyGross(on: now, calendar: calendar) {
             let least: Double = NSDecimalNumber(decimal: floor).doubleValue
             let value: String = "Le SMIC : \(euros(least)) brut de l'heure."
-            guard words.contains("suis") || words.contains("mon"), let one = contract, let mine = facts.hourlyGross(on: now, contract: one) else {
+            guard words.contains("suis") || words.contains("mon") || words.contains("gagne") || words.contains("je"), let one = contract, let mine = facts.hourlyGross(on: now, contract: one) else {
                 return reply(value, "À vérifier", "pay")
             }
             let gap: Double = mine - least
-            if abs(gap) < 0.005 { return reply("Oui, pile au SMIC.", "\(euros(least)) brut de l'heure. À vérifier", "pay") }
-            return reply(gap > 0 ? "Non, \(euros(gap)) de plus par heure." : "T'es \(euros(-gap)) en dessous.", "\(value) Moins possible avant 18 ans ou en alternance. À vérifier", "pay")
+            if abs(gap) < 0.005 { return reply(words.contains("plus") ? "Non, pile au SMIC." : "Oui, pile au SMIC.", "\(euros(least)) brut de l'heure. À vérifier", "pay") }
+            let isMore: Bool = words.contains("plus")
+            return reply(gap > 0 ? "\(isMore ? "Oui" : "Non"), \(euros(gap)) de plus par heure." : "T'es \(euros(-gap)) en dessous.", "\(value) Moins possible avant 18 ans ou en alternance. À vérifier", "pay")
         }
         if has("acompte", "avance") && !says("en avance", "a l avance", "d avance") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .advance) }
         if says("plus d heures"), has("avoir", "veux", "voudrais", "demander", "comment") { return reply("Demande-les, le message est prêt.", nil, "work_messages", message: .moreHours) }

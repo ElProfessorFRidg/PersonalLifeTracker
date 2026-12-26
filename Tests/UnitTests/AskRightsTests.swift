@@ -79,6 +79,58 @@ final class AskRightsTests: XCTestCase {
 }
 
 /// Les heures de nuit et le contrat, à part : ils lisent les sessions.
+/// Tes jours : libres, ouvertures, fermetures, cours compris.
+final class AskFreeDaysTests: XCTestCase {
+    private let calendar: Calendar = TestCalendar.paris
+    private var now: Date { return makeDate(calendar, 2027, 1, 13, 15, 0) }
+
+    private func shift(_ day: Int, _ from: Int, _ to: Int) -> ShiftFact {
+        return ShiftFact(start: makeDate(calendar, 2027, 1, day, from, 0), end: makeDate(calendar, 2027, 1, day, to, 0), activity: .work)
+    }
+
+    private func ask(_ question: String, classes: [ClassSlot] = [], school: SchoolBreak? = nil) -> AskAnswer {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(calendar, 2026, 9, 1, 0, 0), end: nil, weeklyHours: 12, hourlyGross: 10, trialEnd: nil, employerID: nil, employerName: "Supérette", placeIDs: [])]
+        facts.shifts = [shift(14, 8, 12), shift(16, 14, 22), shift(19, 8, 12), shift(20, 12, 16)]
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 5, 14, 0), end: makeDate(calendar, 2027, 1, 5, 18, 0)),
+                          SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 9, 12, 0), end: makeDate(calendar, 2027, 1, 9, 18, 0))]
+        return AskRules.answer(question, facts: facts, now: now, calendar: calendar, classes: classes, school: school) { (value: Double) -> String in "\(Int(value)) €" }
+    }
+
+    func testTwoFreeDaysInARow() {
+        XCTAssertEqual(ask("Quand est-ce que j'ai deux jours de repos d'affilée ?").text, "Du dimanche 17 janvier au lundi 18 janvier, 2 jours libres.")
+        XCTAssertEqual(ask("Quand j'ai 3 jours libres d'affilée ?").text, "Pas 3 jours libres d'affilée d'ici mercredi 20 janvier.")
+        let lesson: ClassSlot = ClassSlot(subject: "Maths", start: makeDate(calendar, 2027, 1, 18, 9, 0), end: makeDate(calendar, 2027, 1, 18, 10, 0), placeUID: nil)
+        XCTAssertTrue(ask("Quand est-ce que j'ai deux jours de repos d'affilée ?", classes: [lesson]).text.hasPrefix("Pas 2"), "un cours occupe la journée")
+    }
+
+    func testLazyMorning() {
+        XCTAssertEqual(ask("Je peux faire la grasse mat demain ?").text, "Non. Taf à 08:00.")
+        XCTAssertEqual(ask("Je peux faire la grasse mat samedi ?").text, "Oui. Taf à 14:00.")
+        XCTAssertEqual(ask("C'est quand ma prochaine grasse mat ?").text, "Vendredi 15 janvier.")
+    }
+
+    func testOpeningAndClosing() {
+        XCTAssertTrue(ask("Je fais l'ouverture demain ?").text.hasPrefix("Oui, jeudi 14 janvier"))
+        XCTAssertTrue(ask("Je fais la fermeture demain ?").text.hasPrefix("Non, jeudi 14 janvier"))
+        XCTAssertTrue(ask("C'est quand ma prochaine fermeture ?").text.hasPrefix("Samedi 16 janvier"))
+    }
+
+    func testWorkedDaysAndPayPerDay() {
+        XCTAssertEqual(ask("J'ai travaillé quels jours la semaine dernière ?").text, "Mardi, samedi.")
+        XCTAssertEqual(ask("Combien je gagne par jour ?").text, "Environ 50 € brut, pour 5 h.")
+    }
+
+    func testMovingHolidaysAndSchool() {
+        XCTAssertTrue(ask("Je bosse à Pâques ?").text.contains("28 mars"))
+        XCTAssertTrue(ask("Je bosse le lundi de Pâques ?").text.contains("29 mars"))
+        let winter: SchoolBreak = SchoolBreak(id: "h", name: "Vacances d'hiver", zone: "A", startDay: "2027-02-13", endDay: "2027-02-28")
+        XCTAssertEqual(ask("C'est quand les prochaines vacances ?", school: winter).text, "Samedi 13 février, dans 31 jours.")
+        XCTAssertFalse(ask("C'est quand les prochaines vacances ?").text.contains("février"))
+        XCTAssertEqual(ask("C'est quand mon prochain contrôle ?").moduleID, "homework")
+    }
+}
+
 /// La vie au taf : chaque question a sa réponse, et les phrases voisines gardent la leur.
 final class AskWorkdayTests: XCTestCase {
     private let calendar: Calendar = TestCalendar.paris

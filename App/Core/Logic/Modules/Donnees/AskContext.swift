@@ -33,12 +33,21 @@ struct AskContext {
     private static let named: [(String, Int, Int)] = [("noel", 12, 25), ("saint sylvestre", 12, 31), ("nouvel an", 12, 31), ("jour de l an", 1, 1),
                                                      ("14 juillet", 7, 14), ("toussaint", 11, 1), ("assomption", 8, 15), ("armistice", 11, 11)]
 
-    static func namesDay(_ text: String) -> Bool { return named.contains { text.contains(" \($0.0) ") } }
+    static func namesDay(_ text: String) -> Bool { return named.contains { text.contains(" \($0.0) ") } || moving.contains { text.contains(" \($0.0) ") } }
+
+    /// Les fêtes qui bougent, comptées depuis Pâques.
+    private static let moving: [(String, Int)] = [("lundi de paques", 1), ("paques", 0), ("ascension", 39), ("pentecote", 50)]
 
     /// « à Noël », « le 26 », « le 30 décembre ». Le jour le plus proche, devant ou derrière.
     static func namedDay(_ words: [String], now: Date, calendar: Calendar, future: Bool) -> Date? {
         let text: String = " " + words.joined(separator: " ") + " "
         for item in named where text.contains(" \(item.0) ") { return nearest(day: item.2, month: item.1, now: now, calendar: calendar, future: future) }
+        if let offset = AskContext.moving.first(where: { text.contains(" \($0.0) ") })?.1 {
+            let today: Date = calendar.startOfDay(for: now)
+            let year: Int = calendar.component(.year, from: now)
+            let days: [Date] = (-1...1).compactMap { calendar.date(byAdding: .day, value: offset, to: SchoolCalendarRules.easterSunday(year: year + $0, calendar: calendar)) }
+            return future ? days.first { $0 >= today } : days.last { $0 <= today }
+        }
         for (index, word) in words.enumerated() {
             let digits: String = word.hasSuffix("er") ? String(word.dropLast(2)) : word
             guard let day = Int(digits), (1...31).contains(day) else { continue }
