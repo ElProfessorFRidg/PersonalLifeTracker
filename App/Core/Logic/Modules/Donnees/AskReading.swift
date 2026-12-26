@@ -22,6 +22,8 @@ enum AskReading: Equatable {
         }
         // « Note : code du casier 4512 » est un mémo, pas la note d'une session.
         guard isTold(text) || QuickTyping.isDoneToday(text, now: now, calendar: calendar), JobSaying.memo(text) == nil else { return nil }
+        // « J'ai fini à minuit et je recommence à 7h » demande si le repos est assez long.
+        if DonneesText.hasStem(DonneesText.words(text), ["recommence", "reprend", "rebosse", "retravaill"]) { return nil }
         let result: VoiceResult = VoiceRules.parse(text, facts: facts, now: now, calendar: calendar)
         if case .failure = result { return nil }
         return result

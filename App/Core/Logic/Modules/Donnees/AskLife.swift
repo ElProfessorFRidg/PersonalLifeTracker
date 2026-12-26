@@ -9,13 +9,13 @@ struct AskLife {
     private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
     private func any(_ list: Set<String>) -> Bool { return !list.isDisjoint(with: words) }
 
-    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "leave", message: WorkMessageKind? = nil, source: String? = nil) -> AskAnswer {
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil, page: AppPage? = nil, source: String? = nil) -> AskAnswer {
         let known: ContratSource? = source.map { ContratSource(title: "service-public \($0)", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/\($0)") }
-        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, source: known)
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, page: page, source: known)
     }
 
     func answer() -> AskAnswer? {
-        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam] {
+        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam, broke, rent, paper, wrongPlan] {
             if let found = one() { return found }
         }
         return nil
@@ -43,25 +43,53 @@ struct AskLife {
         } else {
             text = "Courage à toi. C'est 3 jours payés pour un parent, un frère, une sœur ou ton conjoint."
         }
-        return reply(text, "Ta convention peut en donner plus. À vérifier", source: "F2278")
+        return reply(text, "Ta convention peut en donner plus. À vérifier", "leave", source: "F2278")
     }
 
     /// « Je me marie », « j'ai droit à combien de jours pour mon pacs ? »
     private func wedding() -> AskAnswer? {
         guard says("je me marie", "je vais me marier", "mon mariage", "on se marie", "je me pacse", "on se pacse", "mon pacs", "me pacser") else { return nil }
-        return reply("Félicitations ! T'as droit à 4 jours, payés, en plus de tes congés.", "Ta convention peut en donner plus. À vérifier", source: "F34154")
+        return reply("Félicitations ! T'as droit à 4 jours, payés, en plus de tes congés.", "Ta convention peut en donner plus. À vérifier", "leave", source: "F34154")
     }
 
     /// « Ma femme accouche », « je suis papa ».
     private func birth() -> AskAnswer? {
         guard has("accouch") || says("je suis papa", "je vais etre papa", "je deviens papa", "mon bebe est ne", "ma fille est nee", "mon fils est ne", "conge de naissance", "conge naissance") else { return nil }
-        return reply("Félicitations ! 3 jours de congé de naissance, payés, puis le congé paternité.", "À vérifier", source: "F2266")
+        return reply("Félicitations ! 3 jours de congé de naissance, payés, puis le congé paternité.", "À vérifier", "leave", source: "F2266")
     }
 
     /// « Je peux avoir un jour pour déménager ? »
     private func moving() -> AskAnswer? {
         guard has("demenag"), has("jour", "conge", "absen"), has("droit", "avoir", "prendre", "peux", "combien", "pose") else { return nil }
         return reply("La loi ne le prévoit pas. Ta convention, parfois : un ou deux jours payés.", "Sinon, demande un jour libre. À vérifier", "work_messages", message: .dayOff, source: "F33902")
+    }
+
+    // MARK: Les sous
+
+    /// « J'ai plus d'argent », « je suis à sec ».
+    private func broke() -> AskAnswer? {
+        guard says("j ai plus d argent", "plus un rond", "plus de sous", "j ai plus rien sur mon compte", "je suis a sec", "je suis fauche", "je suis fauchee", "je suis en galere d argent") else { return nil }
+        return reply("Demande un acompte : la moitié de ta paie du mois, après 15 jours de taf.", "Une fois par mois, on peut pas te le refuser si t'es payé au mois. À vérifier", "work_messages", message: .advance)
+    }
+
+    /// « Mon loyer est de 400 euros », « j'ai payé mon loyer ».
+    private func rent() -> AskAnswer? {
+        guard words.contains("loyer"), !has("rest", "apres", "combien", "quand") else { return nil }
+        if words.contains(where: { $0.contains { $0.isNumber } }) { return reply("Dis-moi « loyer 400 par mois », il est compté tout seul.", nil, "subscriptions") }
+        return reply("Ton loyer se note dans tes abonnements, une fois pour toutes.", nil, "subscriptions")
+    }
+
+    /// « Fais-moi un PDF de mes heures ».
+    private func paper() -> AskAnswer? {
+        guard words.contains("pdf") || has("imprim"), !has("cv", "fiche", "bulletin", "contrat") else { return nil }
+        if has("planning", "semaine", "horaire") { return reply("Ta semaine est prête à partager, puis Imprimer.", page: .shareWeek) }
+        return reply("Choisis la période, ton PDF est prêt à envoyer.", nil, "proof_pack")
+    }
+
+    /// « Mon planning est faux ».
+    private func wrongPlan() -> AskAnswer? {
+        guard has("planning", "horaires"), has("faux", "fausse", "erreur", "mauvais", "incorrect"), !has("paie", "paye") else { return nil }
+        return reply("Redis-moi le bon créneau, comme « samedi 14h 18h », ou touche-le dans Planning.")
     }
 
     // MARK: Pour venir

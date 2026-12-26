@@ -156,4 +156,24 @@ final class AskFeastsTests: XCTestCase {
         facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(cal, 2026, 1, 1, 0, 0), end: nil, weeklyHours: 12, hourlyGross: 12, trialEnd: nil, employerID: nil, employerName: nil, placeIDs: [])]
         XCTAssertTrue(ask("Si je bosse 20h par semaine je gagne combien par mois ?", facts).text.hasPrefix("Environ 1040"))
     }
+
+    /// Le repos entre deux journées, et les jours d'affilée.
+    func testRestIsMeasured() {
+        XCTAssertTrue(ask("J'ai fini à minuit et je recommence à 7h").text.hasPrefix("7 h de repos : c'est trop court"))
+        XCTAssertTrue(ask("Je finis à 22h30 et je reprends à 10h").text.contains("c'est bon"))
+        XCTAssertNil(AskReading.correction("J'ai fini à minuit et je recommence à 7h", facts: AppFacts(), now: now, calendar: cal))
+        XCTAssertTrue(ask("J'ai bossé 6 jours d'affilée c'est légal").text.hasPrefix("Oui"))
+        XCTAssertTrue(ask("C'est légal 9 jours de suite ?").text.hasPrefix("Seulement si"))
+        XCTAssertTrue(ask("14 jours de suite c'est légal ?").text.hasPrefix("Non"))
+    }
+
+    /// Les sous, le papier, le planning faux.
+    func testEverydayTroubles() {
+        XCTAssertEqual(ask("J'ai plus d'argent").message, .advance)
+        XCTAssertEqual(ask("Fais-moi un PDF de mes heures").moduleID, "proof_pack")
+        XCTAssertEqual(ask("Imprime mon planning").page, .shareWeek)
+        XCTAssertEqual(ask("J'ai payé mon loyer").moduleID, "subscriptions")
+        XCTAssertTrue(ask("Mon planning est faux").text.contains("samedi 14h 18h"))
+        XCTAssertEqual(ask("Je peux arriver plus tard demain ?").message, .schedule)
+    }
 }

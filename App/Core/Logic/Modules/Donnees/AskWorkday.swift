@@ -21,7 +21,7 @@ struct AskWorkday {
     private var asksRight: Bool { return words.contains("peux") || words.contains("peut") || words.contains("peuvent") || words.contains("puis") || has("droit", "interdit", "autoris", "legal", "oblige", "obligatoire", "normal") }
 
     func answer() -> AskAnswer? {
-        for one in [missingHours, fewerHours, tillGap, sickOuting, workOnLeave, clothes, phone, readMessages, makeUpHours, calledAtRest, imposedExtra, leavingEmpty, scheduleNotice, smoke, dressing, closed, standing, signing, summerJob, eating, raise] {
+        for one in [missingHours, fewerHours, tillGap, sickOuting, workOnLeave, clothes, phone, readMessages, makeUpHours, calledAtRest, shortRest, daysInRow, arriveLate, imposedExtra, leavingEmpty, scheduleNotice, smoke, dressing, closed, standing, signing, summerJob, eating, raise] {
             if let found = one() { return found }
         }
         return nil
@@ -81,9 +81,41 @@ struct AskWorkday {
 
     private func calledAtRest() -> AskAnswer? {
         guard has("appel", "ecrire", "contacter", "joindre", "joignable", "repondre", "deranger"),
-              says("pendant mon repos", "jour de repos", "jours de repos", "pendant mes conges", "pendant mes vacances", "en repos", "en conge", "en conges", "en dehors du taf", "apres le taf", "hors du taf", "le soir"),
-              asksRight || words.contains("dois"), words.contains("on") || words.contains("dois") || isWork else { return nil }
+              says("pendant mon repos", "jour de repos", "jours de repos", "pendant mes conges", "pendant mes vacances", "en repos", "en conge", "en conges", "mon jour off", "mes jours off", "jour off", "en off", "en dehors du taf", "apres le taf", "hors du taf", "le soir"),
+              asksRight || words.contains("dois") || says("on m appelle", "on m ecrit", "ils m appellent", "ils m ecrivent"), words.contains("on") || words.contains("ils") || words.contains("dois") || isWork else { return nil }
         return reply("On peut t'écrire, mais t'as pas à répondre.", "Sauf astreinte, prévue et compensée. À vérifier", source: official("F20873"))
+    }
+
+    /// « J'ai fini à minuit et je recommence à 7h » : le trou entre les deux, face aux 11 heures.
+    private func shortRest() -> AskAnswer? {
+        guard has("recommence", "reprend", "rebosse", "retravaill"), has("fini", "termin", "ferme", "debauch") else { return nil }
+        let text: String = (" " + folded + " ").replacingOccurrences(of: " minuit ", with: " 0h ").replacingOccurrences(of: " midi ", with: " 12h ")
+        let clocks: [Int] = DonneesText.matches(" ([01]?\\d|2[0-4]) ?(?:h|heures?)(?: ?([0-5]\\d))? ", in: text.replacingOccurrences(of: " ", with: "  ")).compactMap { (one: [String]) -> Int? in
+            guard one.count > 2, let hour = Int(one[1]) else { return nil }
+            return (hour % 24) * 60 + (Int(one[2]) ?? 0)
+        }
+        guard clocks.count == 2, clocks[0] != clocks[1] else { return nil }
+        let gap: Int = (clocks[1] - clocks[0] + 1440) % 1440
+        let length: String = Formatting.duration(minutes: gap)
+        let rule: String = "Avant 18 ans : 12 heures. Un accord peut prévoir moins. À vérifier"
+        if gap >= 660 { return reply("\(length) de repos : c'est bon, le minimum est de 11 heures.", rule, "short_night", source: official("F990")) }
+        return reply("\(length) de repos : c'est trop court, le minimum est de 11 heures.", rule, "short_night", source: official("F990"))
+    }
+
+    /// « J'ai bossé 6 jours d'affilée, c'est légal ? » : la loi compte du lundi au dimanche.
+    private func daysInRow() -> AskAnswer? {
+        guard says("d affilee", "de suite", "a la suite"), words.contains("jours"), asksRight,
+              let count = zip(words, words.dropFirst()).first(where: { $0.1 == "jours" }).flatMap({ Int($0.0) }), (2...31).contains(count) else { return nil }
+        let rule: String = "Du lundi au dimanche. Avant 18 ans : deux jours de repos de suite. À vérifier"
+        if count <= 6 { return reply("Oui. Un jour de repos par semaine au moins.", rule, "rest_alert", source: official("F2327")) }
+        if count <= 12 { return reply("Seulement si t'as eu un jour de repos dans chaque semaine.", rule, "rest_alert", source: official("F2327")) }
+        return reply("Non. Il te faut un jour de repos dans chaque semaine.", rule, "rest_alert", source: official("F2327"))
+    }
+
+    /// « Je peux arriver plus tard demain ? »
+    private func arriveLate() -> AskAnswer? {
+        guard says("arriver plus tard", "commencer plus tard", "venir plus tard"), words.contains("peux") || words.contains("puis") || words.contains("pourrais") else { return nil }
+        return reply("Demande avant, pas le matin même.", nil, "work_messages", message: .schedule)
     }
 
     private func imposedExtra() -> AskAnswer? {

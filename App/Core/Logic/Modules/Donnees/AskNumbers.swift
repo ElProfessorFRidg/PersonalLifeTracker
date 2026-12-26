@@ -219,7 +219,7 @@ struct AskNumbers {
             return reply("Environ \(pay(one.weeklyHours * rate * weeks)), avec les \(hours(Int((one.weeklyHours * 60).rounded()))) de ton contrat.", "Sans majoration ni heures en plus. Estimation", "pay")
         }
         // « Je gagne combien par jour ? » : ta journée moyenne, à ton taux.
-        if says("par jour", "par journee", "en une journee"), has("gagn", "touch"), !words.contains("ai"), let one = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: one) {
+        if says("par jour", "par journee", "en une journee", "une journee de taf", "une journee de travail"), has("gagn", "touch", "vaut", "rapport", "paye"), !words.contains("ai"), let one = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: one) {
             let since: Date = calendar.date(byAdding: .month, value: -2, to: now) ?? now
             let recent: [SessionFact] = worked.filter { $0.start >= since && $0.end != nil }
             let count: Int = Set(recent.map { calendar.startOfDay(for: $0.start) }).count
