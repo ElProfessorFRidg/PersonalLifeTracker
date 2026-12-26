@@ -53,7 +53,8 @@ enum MissedShiftRules {
         return activity == .education ? "Tes cours ont commencé" : "Ton taf a commencé"
     }
 
-    static func body(_ shift: ShiftFact, calendar: Calendar) -> String {
-        return "Prévu à \(Formatting.clock(shift.start, calendar: calendar)), je ne te vois pas. Tu y es ?"
+    /// `job` : son nom, quand t'en as deux.
+    static func body(_ shift: ShiftFact, job: String? = nil, calendar: Calendar) -> String {
+        return "\(job.map { "\($0), prévu" } ?? "Prévu") à \(Formatting.clock(shift.start, calendar: calendar)), je ne te vois pas. Tu y es ?"
     }
 }

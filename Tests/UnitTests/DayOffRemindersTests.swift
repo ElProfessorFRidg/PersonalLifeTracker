@@ -16,7 +16,7 @@ final class DayOffRemindersTests: XCTestCase {
     private var now: Date { return makeDate(cal, 2027, 1, 7, 8, 0) }
 
     func testTheWeekendSaysLeave() {
-        XCTAssertEqual(WeekAheadRules.weekend(facts: facts(off: false), selected: [6, 7], hour: 18, now: now, calendar: cal)?.body, "Samedi : Taf 10:00 à 18:00. Dimanche : rien de prévu.")
+        XCTAssertEqual(WeekAheadRules.weekend(facts: facts(off: false), selected: [6, 7], hour: 18, now: now, calendar: cal)?.body, "Samedi : taf 10:00 à 18:00. Dimanche : rien de prévu.")
         XCTAssertEqual(WeekAheadRules.weekend(facts: facts(off: true), selected: [6, 7], hour: 18, now: now, calendar: cal)?.body, "Samedi : en congé. Dimanche : en congé.")
     }
 

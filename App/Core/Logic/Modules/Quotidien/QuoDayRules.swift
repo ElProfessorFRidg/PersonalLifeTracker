@@ -60,12 +60,7 @@ enum QuoBriefRules {
     static func sentence(day: Date, facts: AppFacts, calendar: Calendar) -> String? {
         let list: [ShiftFact] = shifts(on: day, facts: facts, calendar: calendar)
         if list.isEmpty { return nil }
-        let parts: [String] = list.map { (s: ShiftFact) -> String in
-            let start: String = Formatting.clock(s.start, calendar: calendar)
-            let end: String = Formatting.clock(s.end, calendar: calendar)
-            return "\(AskContext.name(s)) \(start) à \(end)"
-        }
-        return QuoText.sentenceCase(parts.joined(separator: ", ")) + "."
+        return QuoText.sentenceCase(DayLine.text(list, facts: facts, calendar: calendar)) + "."
     }
 
     /// Ce que la journée a de particulier : « Jour J : concert. À rendre : maths, ex 12. »

@@ -185,6 +185,39 @@ final class QuotidienModulesTests: XCTestCase {
         XCTAssertEqual(QuoChecklistRules.reminders(list: list, facts: facts, now: nov16(6, 0), calendar: utc).map { $0.date }, [nov16(8, 0)])
     }
 
+    /// Taf juste après les cours : le sac se prépare le matin. Trois heures après, tu repasses chez toi.
+    func testTheWorkBagIsPackedBeforeSchool() {
+        var list = QuoChecklist()
+        list.workItems = ["Badge"]
+        var facts = AppFacts()
+        let school: ShiftFact = ShiftFact(start: nov16(8, 0), end: nov16(17, 0), activity: .education)
+        facts.shifts = [school, ShiftFact(start: nov16(17, 30), end: nov16(21, 0))]
+        let morning: [ModuleReminder] = QuoChecklistRules.reminders(list: list, facts: facts, now: nov16(5, 0), calendar: utc)
+        XCTAssertEqual(morning.map { $0.date }, [nov16(7, 0)])
+        XCTAssertEqual(morning.first?.body, "Pour le taf de 17:30 : Badge.")
+        XCTAssertEqual(QuoChecklistRules.due(list: list, facts: facts, now: nov16(7, 10), calendar: utc)?.start, nov16(17, 30))
+        XCTAssertNil(QuoChecklistRules.due(list: list, facts: facts, now: nov16(6, 30), calendar: utc))
+        list.studyItems = ["Stylos"]
+        XCTAssertEqual(QuoChecklistRules.reminders(list: list, facts: facts, now: nov16(5, 0), calendar: utc).map { $0.body }, ["Stylos. Pour le taf : Badge."])
+        list.studyItems = []
+        facts.shifts = [school, ShiftFact(start: nov16(20, 0), end: nov16(23, 0))]
+        XCTAssertEqual(QuoChecklistRules.reminders(list: list, facts: facts, now: nov16(5, 0), calendar: utc).map { $0.date }, [nov16(19, 0)])
+    }
+
+    /// Le même nom ne se répète pas, et deux jobs portent chacun le leur.
+    func testDayLineIsShortAndNamesTheJob() {
+        var facts = AppFacts()
+        let bakery = PlaceFact(name: "Boulangerie", type: .taf)
+        facts.places = [taf, bakery]
+        facts.shifts = [ShiftFact(start: nov16(11, 30), end: nov16(15, 0), placeID: taf.id), ShiftFact(start: nov16(18, 30), end: nov16(23, 0), placeID: taf.id)]
+        XCTAssertEqual(QuoBriefRules.sentence(day: nov16(0, 0), facts: facts, calendar: utc), "Taf 11:30 à 15:00 et 18:30 à 23:00.")
+        XCTAssertNil(DayLine.job(facts.shifts[0], facts: facts))
+        facts.shifts.append(ShiftFact(start: nov17(6, 0), end: nov17(10, 0), placeID: bakery.id))
+        XCTAssertEqual(QuoBriefRules.sentence(day: nov17(0, 0), facts: facts, calendar: utc), "Boulangerie 06:00 à 10:00.")
+        XCTAssertEqual(MissedShiftRules.body(facts.shifts[2], job: DayLine.job(facts.shifts[2], facts: facts), calendar: utc),
+                       "Boulangerie, prévu à 06:00, je ne te vois pas. Tu y es ?")
+    }
+
     // MARK: Badgeuse
 
     func testBadgeComparisonAndRecurringGap() {

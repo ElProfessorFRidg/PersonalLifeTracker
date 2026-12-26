@@ -27,7 +27,7 @@ final class WeekAheadRulesTests: XCTestCase {
     func testWeekendReminderSaysWhatIsPlanned() {
         let r: ModuleReminder? = WeekAheadRules.weekend(facts: facts([shift(21, 10, 18)]), selected: [6, 7], hour: 18, now: day(16, 9), calendar: cal)
         XCTAssertEqual(r?.date, day(20, 18))
-        XCTAssertEqual(r?.body, "Samedi : Taf 10:00 à 18:00. Dimanche : rien de prévu.")
+        XCTAssertEqual(r?.body, "Samedi : taf 10:00 à 18:00. Dimanche : rien de prévu.")
     }
 
     func testDuringTheWeekendTheNextOneIsScheduled() {
@@ -35,7 +35,7 @@ final class WeekAheadRulesTests: XCTestCase {
         for now in [day(20, 19), day(21, 12), day(22, 12)] {
             let r: ModuleReminder? = WeekAheadRules.weekend(facts: list, selected: [6, 7], hour: 18, now: now, calendar: cal)
             XCTAssertEqual(r?.date, day(27, 18), "\(now)")
-            XCTAssertEqual(r?.body, "Samedi : Taf 09:00 à 13:00. Dimanche : rien de prévu.")
+            XCTAssertEqual(r?.body, "Samedi : taf 09:00 à 13:00. Dimanche : rien de prévu.")
         }
         XCTAssertNil(WeekAheadRules.weekend(facts: list, selected: [], hour: 18, now: day(16), calendar: cal))
     }
@@ -50,7 +50,7 @@ final class WeekAheadRulesTests: XCTestCase {
     }
 
     func testHolidaySaysIfYouWork() {
-        XCTAssertEqual(WeekAheadRules.holiday(day(19), facts: facts([shift(19, 9, 13)]), calendar: cal), "Jeudi : Taf 09:00 à 13:00.")
+        XCTAssertEqual(WeekAheadRules.holiday(day(19), facts: facts([shift(19, 9, 13)]), calendar: cal), "Jeudi : taf 09:00 à 13:00.")
         XCTAssertEqual(WeekAheadRules.holiday(day(19), facts: facts([shift(20, 9, 13)]), calendar: cal), "Jeudi : rien de prévu.")
         XCTAssertTrue(WeekAheadRules.holiday(day(19), facts: facts([shift(17, 9, 13)]), calendar: cal).hasSuffix("Pas encore de planning."))
     }

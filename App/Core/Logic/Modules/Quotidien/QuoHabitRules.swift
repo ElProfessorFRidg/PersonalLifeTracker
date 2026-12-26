@@ -79,21 +79,52 @@ enum QuoChecklistRules {
         return nil
     }
 
+    /// Moins de deux heures entre les deux : tu ne repasses pas chez toi.
+    private static let directGap: TimeInterval = 2 * 3600
+
+    /// Quand tu quittes la maison pour ce créneau : avant les cours qui le précèdent.
+    private static func leaving(for shift: ShiftFact, in shifts: [ShiftFact]) -> Date {
+        var start: Date = shift.start
+        for one in shifts.reversed() where one.start < start && one.activity != shift.activity && (one.activity == .work || one.activity == .education) {
+            if one.end <= start, start.timeIntervalSince(one.end) < directGap { start = one.start }
+        }
+        return start
+    }
+
+    /// Le sac à faire maintenant : celui du taf aussi, le matin avant les cours.
+    static func due(list: QuoChecklist, facts: AppFacts, now: Date, calendar: Calendar) -> ShiftFact? {
+        let shifts: [ShiftFact] = ShiftChain.merged(facts.withoutLeaveShifts(calendar: calendar).shifts)
+        return shifts.first { (s: ShiftFact) -> Bool in
+            if s.start <= now || s.start > now.addingTimeInterval(86_400) || list.items(for: s.activity).isEmpty { return false }
+            let left: TimeInterval = leaving(for: s, in: shifts).timeIntervalSince(now)
+            return left > 0 && left <= Double(list.leadMinutes) * 60 && !list.isComplete(s.activity, day: QuoText.dayKey(s.start, calendar: calendar))
+        }
+    }
+
     /// Un rappel avant chaque prochain créneau dont la liste n'est pas vide, un seul par jour et par activité.
     static func reminders(list: QuoChecklist, facts: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {
         if !list.remindersOn { return [] }
         var seen: Set<String> = []
         var result: [ModuleReminder] = []
-        for s in ShiftChain.merged(facts.withoutLeaveShifts(calendar: calendar).shifts) where s.start > now {
+        let shifts: [ShiftFact] = ShiftChain.merged(facts.withoutLeaveShifts(calendar: calendar).shifts)
+        for s in shifts where s.start > now {
             let items: [String] = list.items(for: s.activity)
             let day: String = QuoText.dayKey(s.start, calendar: calendar)
             let key: String = "\(day)-\(s.activity.rawValue)"
             if items.isEmpty || seen.contains(key) || list.isComplete(s.activity, day: day) { continue }
             seen.insert(key)
-            let date: Date = s.start.addingTimeInterval(-Double(list.leadMinutes) * 60)
+            // Le taf juste après les cours : le sac se fait le matin, pas en classe.
+            let first: Date = leaving(for: s, in: shifts)
+            let date: Date = first.addingTimeInterval(-Double(list.leadMinutes) * 60)
             if date <= now { continue }
-            result.append(ModuleReminder(key: key, date: date, title: "Check rapide avant de partir ?",
-                                         body: items.joined(separator: ", ") + "."))
+            let names: String = items.joined(separator: ", ")
+            if let twin = result.firstIndex(where: { $0.date == date }) {
+                let old: ModuleReminder = result[twin]
+                result[twin] = ModuleReminder(key: old.key, date: old.date, title: old.title, body: old.body + " Pour \(s.activity == .work ? "le taf" : "les cours") : \(names).")
+                continue
+            }
+            let after: String = first == s.start ? "" : "Pour \(s.activity == .work ? "le taf" : "les cours") de \(Formatting.clock(s.start, calendar: calendar)) : "
+            result.append(ModuleReminder(key: key, date: date, title: "Check rapide avant de partir ?", body: "\(after)\(names)."))
             if result.count == 5 { break }
         }
         return result

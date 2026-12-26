@@ -105,10 +105,7 @@ enum QuotidienModules: ModuleGroup {
     }
 
     static func checklistNudge(list: QuoChecklist, facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
-        guard let shift = facts.withoutLeaveShifts(calendar: calendar).nextShift(after: now), facts.running == nil,
-              shift.start.timeIntervalSince(now) <= Double(list.leadMinutes) * 60 else { return nil }
-        let day: String = QuoText.dayKey(shift.start, calendar: calendar)
-        if list.items(for: shift.activity).isEmpty || list.isComplete(shift.activity, day: day) { return nil }
+        guard facts.running == nil, let shift = QuoChecklistRules.due(list: list, facts: facts.withClassDays(from: now, days: 1, calendar: calendar), now: now, calendar: calendar) else { return nil }
         return ModuleNudge(id: "departure_checklist-\(shift.id.uuidString)", moduleID: "departure_checklist", priority: 70, symbol: "checklist",
                            title: "Check rapide avant de partir ?", message: list.items(for: shift.activity).joined(separator: ", "))
     }

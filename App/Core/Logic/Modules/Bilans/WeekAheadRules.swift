@@ -53,14 +53,13 @@ enum WeekAheadRules {
         return facts.shifts.contains { $0.start >= day } || facts.isDayOff(day, calendar: calendar) ? text : "\(DonneesText.capitalized(DonneesText.day(day, calendar: calendar))). Pas encore de planning."
     }
 
-    /// « Samedi : Taf 10:00 à 18:00. Dimanche : rien de prévu. »
+    /// « Samedi : taf 10:00 à 18:00. Dimanche : rien de prévu. »
     static func days(_ block: [Date], facts: AppFacts, calendar: Calendar) -> String {
         let known: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts
         return block.map { (day: Date) -> String in
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
-            let list: [String] = known.filter { $0.start >= interval.start && $0.start < interval.end }.sorted { $0.start < $1.start }
-                .map { "\($0.activity.title) \(Formatting.clock($0.start, calendar: calendar)) à \(Formatting.clock($0.end, calendar: calendar))" }
-            return "\(DonneesText.capitalized(weekday(day, calendar))) : \(list.isEmpty ? (facts.isDayOff(day, calendar: calendar) ? "en congé" : "rien de prévu") : list.joined(separator: ", "))."
+            let list: [ShiftFact] = known.filter { $0.start >= interval.start && $0.start < interval.end }
+            return "\(DonneesText.capitalized(weekday(day, calendar))) : \(list.isEmpty ? (facts.isDayOff(day, calendar: calendar) ? "en congé" : "rien de prévu") : DayLine.text(list, facts: facts, calendar: calendar))."
         }.joined(separator: " ")
     }
 

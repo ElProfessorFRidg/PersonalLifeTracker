@@ -35,16 +35,16 @@ enum MissedShiftReminder {
         if hasSchool { shifts += ClassDayRules.shifts(ClassDayReader.classes(facts: facts, from: now, days: 8, calendar: calendar)) }
         let list: [MissedShift] = MissedShiftRules.pending(shifts: shifts, sessions: facts.sessions, leaves: facts.leaves,
                                                            tracksClasses: hasSchool, now: now, calendar: calendar)
-        await ModuleReminderScheduler.replace(moduleID: moduleID, with: list.map { reminder($0, calendar: calendar) }, now: now, calendar: calendar)
+        await ModuleReminderScheduler.replace(moduleID: moduleID, with: list.map { reminder($0, facts: facts, calendar: calendar) }, now: now, calendar: calendar)
     }
 
-    private static func reminder(_ missed: MissedShift, calendar: Calendar) -> ModuleReminder {
+    private static func reminder(_ missed: MissedShift, facts: AppFacts, calendar: Calendar) -> ModuleReminder {
         let shift: ShiftFact = missed.shift
         var info: [String: String] = [uidKey: shift.id.uuidString, activityKey: shift.activity.rawValue,
                                       startKey: "\(shift.start.timeIntervalSince1970)", endKey: "\(shift.end.timeIntervalSince1970)"]
         if let place = shift.placeID { info[placeKey] = place.uuidString }
         return ModuleReminder(key: "\(shift.activity.rawValue)-\(Int(shift.start.timeIntervalSince1970))", date: missed.date,
-                              title: MissedShiftRules.title(shift.activity), body: MissedShiftRules.body(shift, calendar: calendar),
+                              title: MissedShiftRules.title(shift.activity), body: MissedShiftRules.body(shift, job: DayLine.job(shift, facts: facts), calendar: calendar),
                               category: shift.activity == .work ? workCategory : category, info: info)
     }
 
