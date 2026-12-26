@@ -1,0 +1,13 @@
+ECRAN|pattern_detection|9 boutons
+DESACTIVE|pattern_detection|Rien à ajouter
+ECRAN|breaks|8 boutons
+DEMANDE IOS|breaks|Un rappel|“Life Tracker” Would Like to Send You Notifications
+ECRAN|vacation_mode|7 boutons
+ECRAN|rest_alert|6 boutons
+ECRAN|delay_log|16 boutons
+ECRAN|backup_signals|9 boutons
+ECRAN|glossary|28 boutons
+ECRAN|tips|15 boutons
+DESACTIVE|tips|Verre à pourboires, 0,00 €
+DESACTIVE|tips|Garder
+ECRAN|resolutions|11 boutons

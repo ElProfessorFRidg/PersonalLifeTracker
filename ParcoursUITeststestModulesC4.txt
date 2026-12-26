@@ -1,0 +1,9 @@
+ECRAN|schedule_archive|8 boutons
+DESACTIVE|schedule_archive|Mois suivant
+ECRAN|short_night|6 boutons
+ECRAN|work_contacts|7 boutons
+ECRAN|share_import|7 boutons
+ECRAN|pay_reconciliation|9 boutons
+ECRAN|folder_backup|6 boutons
+ECRAN|multi_site|5 boutons
+ECRAN|leaving_job|16 boutons
