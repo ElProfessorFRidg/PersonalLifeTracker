@@ -1,0 +1,85 @@
+import Foundation
+
+/// Ce qu'on tape vite : « jdois », « ma rendu », « ctrl maths », « ajd ». Remis au propre avant d'être lu. Pur.
+enum QuickTyping {
+    private static let glued: Set<String> = ["dois", "peux", "veux", "vais", "suis", "bosse", "bossais", "travaille", "commence", "finis", "fini", "gagne", "fais", "prends", "pars", "rentre", "reprends", "rends", "mets",
+                                             "note", "touche", "depense", "tiens", "reste", "perds", "sais", "sors", "passe", "pose"]
+    private static let gluedVowel: Set<String> = ["ai", "arrete", "arrive", "annule", "ajoute", "echange", "avais", "etais", "irai", "aurai", "oublie", "embauche"]
+    private static let verbs: Set<String> = ["appeler", "acheter", "aller", "envoyer", "imprimer", "ecrire", "amener", "emmener", "annuler", "arroser", "enlever", "apporter", "avoir", "etre", "ouvrir", "eteindre", "aider", "inscrire"]
+    /// « Ma rendu » : un participe après « ma », jamais un nom.
+    private static let given: Set<String> = ["rendu", "rembourse", "prete", "paye", "donne", "file", "avance", "doit", "vire"]
+    private static let short: [String: String] = ["ajd": "aujourd'hui", "auj": "aujourd'hui", "ajrd": "aujourd'hui", "ajdh": "aujourd'hui", "aujourdhui": "aujourd'hui", "ctrl": "contrôle", "controle": "contrôle", "dmn": "demain", "2main": "demain",
+                                                  "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "cb": "combien", "cmb": "combien", "bcp": "beaucoup"]
+
+    static func fixed(_ line: String) -> String {
+        let parts: [String] = line.components(separatedBy: " ")
+        var out: [String] = []
+        for (index, part) in parts.enumerated() {
+            let word: String = DonneesText.fold(part)
+            let before: String = index > 0 ? DonneesText.fold(parts[index - 1]) : ""
+            let after: String = index + 1 < parts.count ? DonneesText.fold(parts[index + 1]) : ""
+            if let long = short[word], !(word == "cb" && index > 0) {
+                out.append(long)
+            } else if word.hasPrefix("j"), glued.contains(String(word.dropFirst())) {
+                out.append("je " + part.dropFirst())
+            } else if word.hasPrefix("j"), gluedVowel.contains(String(word.dropFirst())) {
+                out.append("j'" + part.dropFirst())
+            } else if word.hasPrefix("d"), verbs.contains(String(word.dropFirst())) {
+                out.append("d'" + part.dropFirst())
+            } else if word == "ma", index > 0, !["de", "sur", "avec", "a", "pour", "dans", "c'est", "et", "sous", "avant", "apres"].contains(before), given.contains(after) {
+                out.append("m'a")
+            } else if word == "g", !after.isEmpty, before.last?.isNumber != true {
+                out.append("j'ai")
+            } else {
+                out.append(part)
+            }
+        }
+        return out.joined(separator: " ")
+    }
+
+    /// Le jour à venir que dit la phrase : aujourd'hui, demain, samedi, le 14.
+    static func day(_ words: [String], now: Date, calendar: Calendar) -> Date? {
+        let today: Date = calendar.startOfDay(for: now)
+        if let index = words.firstIndex(of: "demain") { return calendar.date(byAdding: .day, value: index > 0 && words[index - 1] == "apres" ? 2 : 1, to: today) }
+        if words.contains("aujourd") || words.contains("aujourdhui") { return today }
+        return AskContext.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true)
+    }
+
+    // MARK: Une seule heure
+
+    /// « Taf demain 14h » : la fin manque, elle vient de tes journées d'avant. Nil sans trois journées notées, ou si ce jour a déjà du taf.
+    static func workStart(_ line: String, facts: AppFacts, now: Date, calendar: Calendar) -> DateInterval? {
+        guard isStartOnly(line) else { return nil }
+        let words: [String] = DonneesText.words(line)
+        guard DonneesText.hasStem(words, ["taf", "boss", "travail", "boulot", "embauch", "commenc", "shift"]), !DonneesText.hasStem(words, ["fini", "termin", "sort", "debauch", "arret", "rappel", "avant", "apres", "jusqu", "depuis"]),
+              words.count <= 9, !AskReading.asks(line), !AskReading.isTold(line) else { return nil }
+        guard let day = day(words, now: now, calendar: calendar),
+              !facts.shifts.contains(where: { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }) else { return nil }
+        guard let time = times(line).first, let hour = Int(time[1]), hour < 24, let minute = Int(time[2].isEmpty ? "0" : time[2]), minute < 60,
+              let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day), start > now else { return nil }
+        let from: Date = calendar.date(byAdding: .day, value: -90, to: now) ?? now
+        let done: [(weekday: Int, minutes: Int)] = facts.sessions.compactMap { (one: SessionFact) -> (weekday: Int, minutes: Int)? in
+            guard one.activity == .work, one.start >= from, let end = one.end else { return nil }
+            return (weekday: calendar.component(.weekday, from: one.start), minutes: Int(end.timeIntervalSince(one.start) / 60))
+        }
+        let same: [Int] = done.filter { $0.weekday == calendar.component(.weekday, from: day) }.map { $0.minutes }
+        let sample: [Int] = same.count >= 3 ? same : done.map { $0.minutes }
+        guard sample.count >= 3, let middle = QuoText.median(sample) else { return nil }
+        let minutes: Int = min(10 * 60, max(60, (middle + 7) / 15 * 15))
+        return calendar.date(byAdding: .minute, value: minutes, to: start).map { DateInterval(start: start, end: $0) }
+    }
+
+    /// « Aujourd'hui 14h 18h », dit le soir : c'est fait, pas à venir.
+    static func isDoneToday(_ line: String, now: Date, calendar: Calendar) -> Bool {
+        let words: [String] = DonneesText.words(line)
+        guard !line.contains("?"), words.contains("aujourd") || words.contains("matin"), !words.contains("demain"), !DonneesText.hasStem(words, ["cours", "conge", "absent"]) else { return false }
+        let found: [Int] = times(line).compactMap { (one: [String]) -> Int? in Int(one[1]).map { $0 * 60 + (Int(one[2]) ?? 0) } }
+        guard found.count == 2, found[0] < found[1] else { return false }
+        return found[1] <= calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+    }
+
+    /// Une seule heure écrite, et sa fin nulle part.
+    static func isStartOnly(_ line: String) -> Bool { return !line.contains("?") && times(line).count == 1 }
+
+    private static func times(_ line: String) -> [[String]] { return DonneesText.matches("(?<!\\d)(\\d{1,2}) ?(?:h|:)(\\d{2})?(?!\\d)", in: DonneesText.fold(line)) }
+}

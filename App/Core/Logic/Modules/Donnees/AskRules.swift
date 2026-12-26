@@ -46,11 +46,12 @@ enum AskRules {
 
     /// `netRatio` : part du brut gardée en net, en pour cent. `payday` : prochain jour de paie réglé dans l'app.
     /// `classes` : cours des prochains jours, matière et salle. `pay` : la paie d'une période, avec ou sans le planning à venir.
-    static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
+    static func answer(_ typed: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
                        leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil,
                        pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: @escaping (Double) -> String) -> AskAnswer {
+        let question: String = QuickTyping.fixed(typed)
         let asked: [String] = DonneesText.words(question)
         if asked.isEmpty { return unknown }
         let words: [String] = AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked
@@ -150,7 +151,7 @@ enum AskRules {
         if topic || (asksWhen && words.contains("creneau")) {
             return planning(words, facts: facts, now: now, calendar: calendar)
         }
-        return unknown
+        return AskMiss.answer(words, question: question, now: now, calendar: calendar) ?? unknown
     }
 
     static func activity(_ words: [String]) -> ActivityType {

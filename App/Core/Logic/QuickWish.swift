@@ -62,7 +62,8 @@ enum QuickWish: Equatable {
 
     /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
     /// `subjects` : les matières de l'emploi du temps, en plus des plus courantes.
-    static func read(_ query: String, categories: [String], subjects: [String] = [], facts: AppFacts = AppFacts(), noted: NotedThings = NotedThings(), isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+    static func read(_ typed: String, categories: [String], subjects: [String] = [], facts: AppFacts = AppFacts(), noted: NotedThings = NotedThings(), isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+        let query: String = QuickTyping.fixed(typed)
         let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
@@ -77,6 +78,7 @@ enum QuickWish: Equatable {
         if let cents = JobSaying.paid(clean), !query.contains("?") { return .paid(cents: cents) }
         if let text = JobSaying.memo(query) { return .memo(text) }
         if let time = TimeWish.read(query, jobs: facts.jobNames, now: now, calendar: calendar) { return .time(time) }
+        if let slot = QuickTyping.workStart(query, facts: facts, now: now, calendar: calendar) { return .slots([slot]) }
         let todo: Todo? = Todos.typed(query, now: now, calendar: calendar)
         // « Rappelle-moi d'annuler mon abonnement » se note, « annule la conduite » s'enlève.
         if todo == nil || PlanChange.isCancel(query) && !Todos.isAsked(query, hasMoment: false),
@@ -219,8 +221,8 @@ enum QuickWish: Equatable {
     private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "mis", "au", "en", "aujourd", "hui"]
     /// Ce qu'on achète, rangé dans une catégorie de l'app.
     private static let bought: [(category: String, words: Set<String>)] = [
-        ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "mange", "bouffe", "cantine", "boulangerie"]),
-        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "bolt", "trottinette"]),
+        ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "mange", "bouffe", "cantine", "boulangerie", "grec", "sushi", "sushis", "snack", "crepe", "boisson", "gouter", "macdo", "kfc", "panini", "wrap", "salade", "glace", "biere", "verre"]),
+        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "bolt", "trottinette", "plein", "blablacar", "tgv", "ter", "velib", "peage"]),
         ("Tenue", ["pantalon", "chaussures", "chemise", "tablier"]),
     ]
 
@@ -250,7 +252,8 @@ enum QuickWish: Equatable {
         if words.isEmpty && (isNamed || category != nil) { return .expense(cents: cents, category: category) }
         let isMoney: Bool = spaced.contains("€") || spaced.contains("euro")
         let things: [String] = words.filter { !toldWords.contains($0) }
-        if isMoney, category == nil, !things.isEmpty, !words.contains("combien"),
+        // « Mcdo 11,50 » : des centimes disent assez que c'est un prix.
+        if isMoney || cents % 100 != 0 && spaced.contains(where: { $0 == "," || $0 == "." }), category == nil, !things.isEmpty, !words.contains("combien"),
            let kind = bought.first(where: { (item: (category: String, words: Set<String>)) -> Bool in things.allSatisfy { item.words.contains($0) } })?.category, categories.contains(kind) {
             return .expense(cents: cents, category: kind)
         }
@@ -316,7 +319,7 @@ enum QuickWish: Equatable {
 
     /// Ce que l'import relit : la phrase, ou les créneaux écrits en clair quand elle ne dit pas les heures.
     static func message(_ query: String, slots: [DateInterval], calendar: Calendar) -> String {
-        if query.rangeOfCharacter(from: .decimalDigits) != nil { return query }
+        if query.rangeOfCharacter(from: .decimalDigits) != nil, QuickTyping.fixed(query) == query, !QuickTyping.isStartOnly(query) { return query }
         let day: DateFormatter = Formatting.formatter("dd/MM/yyyy", calendar: calendar)
         return slots.map { "\(day.string(from: $0.start)) \(Formatting.clock($0.start, calendar: calendar)) - \(Formatting.clock($0.end, calendar: calendar))" }.joined(separator: "\n")
     }

@@ -13,14 +13,15 @@ enum AskReading: Equatable {
     }
 
     /// Une phrase au passé dont la correction se lit entièrement. « J'ai fini » tout seul arrête la session, « samedi 14h 18h » va au planning.
-    static func correction(_ text: String, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult? {
+    static func correction(_ typed: String, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult? {
+        let text: String = QuickTyping.fixed(typed)
         if JobSaying.isForgotten(text) {
             guard let shift = JobSaying.forgottenShift(facts, now: now, calendar: calendar) else { return nil }
             return .change(VoiceChange(sessionID: nil, action: .create(start: shift.start, end: shift.end, activity: .work),
                                        summary: "J'ajoute \(DonneesText.day(shift.start, calendar: calendar)), \(AskRules.span(shift, calendar: calendar)) ?"))
         }
         // « Note : code du casier 4512 » est un mémo, pas la note d'une session.
-        guard isTold(text), JobSaying.memo(text) == nil else { return nil }
+        guard isTold(text) || QuickTyping.isDoneToday(text, now: now, calendar: calendar), JobSaying.memo(text) == nil else { return nil }
         let result: VoiceResult = VoiceRules.parse(text, facts: facts, now: now, calendar: calendar)
         if case .failure = result { return nil }
         return result

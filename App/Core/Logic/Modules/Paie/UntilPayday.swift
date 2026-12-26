@@ -97,7 +97,7 @@ enum UntilPayday {
 
     // MARK: Lire
 
-    private static let balanceWords: Set<String> = ["il", "me", "reste", "sur", "mon", "le", "compte", "courant", "bancaire", "en", "a", "la", "ma", "banque", "solde", "j", "ai", "est", "de", "du", "euro", "euros", "balles", "encore",
+    private static let balanceWords: Set<String> = ["il", "je", "suis", "me", "reste", "sur", "mon", "le", "compte", "courant", "bancaire", "en", "a", "la", "ma", "banque", "solde", "j", "ai", "est", "de", "du", "euro", "euros", "balles", "encore",
                                                     "plus", "que", "qu", "environ", "a", "peu", "pres", "maintenant", "la", "jusqu", "paie", "paye", "pour", "finir", "mois", "ce", "matin", "soir", "aujourd", "hui", "e", "y", "ya", "juste", "tout"]
 
     /// « Il me reste 140 € sur mon compte », « j'ai 80 € en banque », « solde 210,50 ».
@@ -108,8 +108,8 @@ enum UntilPayday {
         let isAccount: Bool = !words.isDisjoint(with: ["compte", "banque", "solde", "bancaire"])
         let isMoney: Bool = text.contains("€") || !words.isDisjoint(with: ["euro", "euros", "balles"])
         // Un seul mot de trop (rendre, livret, crédit, ans) et ce n'est plus ton solde.
-        guard isAccount || isMoney && text.contains(" il me reste "), words.isSubset(of: balanceWords), isMoney || text.contains(" solde ") || text.contains(" compte est a ") || text.contains(" compte a ") || text.contains(" sur mon compte ") || text.contains(" en banque ") else { return nil }
-        guard isAccount && words.contains("solde") || text.contains(" il me reste ") || text.contains(" j ai ") || text.contains(" compte est a ") || text.contains(" compte a ") else { return nil }
+        guard isAccount || isMoney && text.contains(" il me reste "), words.isSubset(of: balanceWords), isMoney || text.contains(" solde ") || text.contains(" compte est a ") || text.contains(" je suis a ") || text.contains(" compte a ") || text.contains(" sur mon compte ") || text.contains(" en banque ") else { return nil }
+        guard isAccount && words.contains("solde") || text.contains(" il me reste ") || text.contains(" j ai ") || text.contains(" je suis a ") || text.contains(" compte est a ") || text.contains(" compte a ") else { return nil }
         let found: [[String]] = DonneesText.matches("(?<![\\d.,])(\\d{1,3}(?: \\d{3})|\\d{1,6})(?:[.,](\\d{1,2}))? ?(?:€|euros?|balles)?(\\d{2})?(?![\\d])", in: text)
         guard found.count == 1, let one = found.first, one.count > 3, let whole = Int(one[1].replacingOccurrences(of: " ", with: "")) else { return nil }
         let part: String = one[2].isEmpty ? one[3] : one[2]

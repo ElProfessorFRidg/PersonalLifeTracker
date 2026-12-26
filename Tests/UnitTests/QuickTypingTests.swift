@@ -1,0 +1,74 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Tapé vite, sans apostrophe ni euro : ça doit se lire pareil.
+final class QuickTypingTests: XCTestCase {
+    private let calendar: Calendar = TestCalendar.paris
+    private var now: Date { return makeDate(calendar, 2027, 1, 13, 18, 0) }
+
+    private func read(_ text: String, facts: AppFacts = AppFacts()) -> QuickWish? {
+        return QuickWish.read(text, categories: ArgentExpensesData.defaultCategories, facts: facts, isRunning: false, now: now, calendar: calendar)
+    }
+
+    private func worked(_ days: [Int], hours: Int = 5) -> AppFacts {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = days.map { SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, $0, 9, 0), end: makeDate(calendar, 2027, 1, $0, 9 + hours, 0), placeID: nil) }
+        return facts
+    }
+
+    func testMissingApostrophesComeBack() {
+        for (typed, wanted) in [("jdois 20 balles a lea", "je dois 20 balles a lea"), ("lea ma rendu 10€", "lea m'a rendu 10€"), ("jarrete spotify", "j'arrete spotify"), ("chuis malade", "je suis malade"),
+                                ("rappelle moi dappeler mamie", "rappelle moi d'appeler mamie"), ("ctrl maths vendredi", "contrôle maths vendredi"), ("g fini", "j'ai fini"), ("ajd 14h 18h", "aujourd'hui 14h 18h")] {
+            XCTAssertEqual(QuickTyping.fixed(typed), wanted)
+        }
+        for line in ["200 g de farine", "jus d'orange", "ma mère", "donner 10 €", "jeudi 14h 18h", "déplacer samedi", "Julie me doit 5 €"] {
+            XCTAssertEqual(QuickTyping.fixed(line), line)
+        }
+    }
+
+    func testMyPayIsNotAVerb() {
+        XCTAssertEqual(QuickTyping.fixed("ma paye tombe quand"), "ma paye tombe quand")
+        XCTAssertEqual(QuickTyping.fixed("ma file"), "ma file")
+        XCTAssertEqual(QuickTyping.fixed("lea ma paye un verre"), "lea m'a paye un verre")
+    }
+
+    func testAPurchaseNeedsNoEuroSign() {
+        XCTAssertEqual(read("kebab 9€"), .expense(cents: 900, category: "Repas"))
+        XCTAssertEqual(read("mcdo 11,50"), .expense(cents: 1_150, category: "Repas"))
+        XCTAssertEqual(read("essence 40 balles"), .expense(cents: 4_000, category: "Transport"))
+        XCTAssertNil(read("bus 14"))
+        XCTAssertEqual(read("jsuis a 12€ sur mon compte"), .balance(cents: 1_200))
+    }
+
+    func testOneHourIsEnough() {
+        let facts: AppFacts = worked([2, 5, 6, 9])
+        let slot: DateInterval = DateInterval(start: makeDate(calendar, 2027, 1, 14, 14, 0), end: makeDate(calendar, 2027, 1, 14, 19, 0))
+        XCTAssertEqual(read("taf demain 14h", facts: facts), .slots([slot]))
+        XCTAssertEqual(read("jbosse demain à 14h", facts: facts), .slots([slot]))
+        XCTAssertEqual(QuickWish.message("taf demain 14h", slots: [slot], calendar: calendar), "14/01/2027 14:00 - 19:00")
+        XCTAssertNil(read("taf demain 14h", facts: worked([2, 5])), "trop peu de journées pour deviner la fin")
+        XCTAssertNil(read("je bosse demain à 14h ?", facts: facts))
+        XCTAssertNotEqual(read("je finis le taf demain à 14h", facts: facts), .slots([slot]))
+        var full: AppFacts = facts
+        full.shifts = [ShiftFact(start: slot.start, end: slot.end, activity: .work)]
+        XCTAssertNil(read("taf demain 14h", facts: full))
+    }
+
+    func testHoursAlreadyDoneTodayAreNoted() {
+        func isChange(_ text: String) -> Bool {
+            if case .change? = AskReading.correction(text, facts: AppFacts(), now: now, calendar: calendar) { return true }
+            return false
+        }
+        XCTAssertTrue(isChange("ajd 9h 13h"))
+        XCTAssertTrue(isChange("ce matin 9h 12h30"))
+        XCTAssertFalse(isChange("ajd 19h 22h"), "pas encore fait")
+        XCTAssertFalse(isChange("ajd 9h 13h ?"))
+    }
+
+    func testAMissIsNamed() {
+        func ask(_ text: String) -> String { return AskRules.answer(text, facts: AppFacts(), now: now, calendar: calendar, money: { "\($0)" }).text }
+        XCTAssertEqual(ask("annule vendredi"), "Rien à enlever vendredi 15 janvier.")
+        XCTAssertEqual(ask("jarrete spotify"), "Pas trouvé dans tes abonnements.")
+        XCTAssertEqual(ask("lea ma rendu 10€"), "Rien de noté à ce nom.")
+    }
+}
