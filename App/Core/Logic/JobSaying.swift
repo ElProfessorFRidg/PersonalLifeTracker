@@ -12,7 +12,9 @@ enum JobSaying {
         let words: [String] = DonneesText.words(text)
         let set: Set<String> = Set(words)
         guard words.count <= 12, !set.isDisjoint(with: payDeeds), set.isDisjoint(with: ["pourboire", "pourboires", "tips", "tip", "heure", "avance", "acompte", "pas", "prime"]) else { return nil }
-        guard !set.isDisjoint(with: payWords) || set.contains("touche") && (set.contains("mois") || set.contains("taf")) else { return nil }
+        // « J'ai touché 612 euros », et rien d'autre.
+        let isBareTouch: Bool = words.allSatisfy { (word: String) -> Bool in ["j", "ai", "touche", "euros", "euro", "balles", "€"].contains(word) || word.contains { $0.isNumber } }
+        guard !set.isDisjoint(with: payWords) || set.contains("touche") && (set.contains("mois") || set.contains("taf") || isBareTouch) else { return nil }
         let found: [[String]] = DonneesText.matches("(?<![\\d.,])(\\d{1,2} \\d{3}|\\d{2,5})(?:[.,](\\d{1,2}))?(?![\\d.,/h])", in: text)
         guard found.count == 1, let cents = ArgentParse.cents(found[0][0].replacingOccurrences(of: " ", with: "")), (2_000...1_500_000).contains(cents) else { return nil }
         return cents

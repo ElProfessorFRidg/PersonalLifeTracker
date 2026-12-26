@@ -37,6 +37,11 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertEqual(read("mcdo 11,50"), .expense(cents: 1_150, category: "Repas"))
         XCTAssertEqual(read("essence 40 balles"), .expense(cents: 4_000, category: "Transport"))
         XCTAssertNil(read("bus 14"))
+        XCTAssertEqual(read("2 pizzas 24€"), .expense(cents: 2_400, category: "Repas"))
+        XCTAssertEqual(read("courses 32,40"), .expense(cents: 3_240, category: "Courses"))
+        XCTAssertEqual(read("cadeau maman 25€"), .expense(cents: 2_500, category: "Cadeau"))
+        XCTAssertEqual(read("loyer 420€"), .expense(cents: 42_000, category: "Loyer"))
+        XCTAssertNil(read("iphone 800€"))
         XCTAssertEqual(read("jsuis a 12€ sur mon compte"), .balance(cents: 1_200))
     }
 
@@ -63,6 +68,25 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertTrue(isChange("ce matin 9h 12h30"))
         XCTAssertFalse(isChange("ajd 19h 22h"), "pas encore fait")
         XCTAssertFalse(isChange("ajd 9h 13h ?"))
+    }
+
+    func testTheOldHoursAreNotASecondShift() {
+        let new: DateInterval = DateInterval(start: makeDate(calendar, 2027, 1, 16, 14, 0), end: makeDate(calendar, 2027, 1, 16, 18, 0))
+        for line in ["samedi 14h 18h au lieu de 13h 17h", "samedi 14h-18h au lieu de 13h-17h", "samedi 14h 18h à la place de 13h 17h"] {
+            XCTAssertEqual(read(line), .slots([new]), line)
+        }
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 16, 13, 0), end: makeDate(calendar, 2027, 1, 16, 17, 0), activity: .work)]
+        func moved(_ text: String) -> DateInterval? {
+            if case .plan(let change)? = read(text, facts: facts) { return change.moved }
+            return nil
+        }
+        XCTAssertEqual(moved("samedi 14h 18h au lieu de 13h 17h"), new)
+        XCTAssertEqual(moved("samedi 12h au lieu de 13h")?.start, makeDate(calendar, 2027, 1, 16, 12, 0))
+        XCTAssertEqual(moved("samedi 12h au lieu de 13h")?.end, makeDate(calendar, 2027, 1, 16, 17, 0))
+        XCTAssertEqual(moved("samedi 19h au lieu de 17h")?.end, makeDate(calendar, 2027, 1, 16, 19, 0))
+        let message: PlanningMessageParser.Result = PlanningMessageParser.read("Salut, samedi 14h-18h au lieu de 13h-17h\nDimanche 10h-14h", week: now, calendar: calendar, now: now, guessesWeek: true)
+        XCTAssertEqual(message.entries.flatMap { $0.ranges }.count, 2)
     }
 
     func testAMissIsNamed() {

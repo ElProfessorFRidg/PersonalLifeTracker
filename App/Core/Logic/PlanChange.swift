@@ -31,16 +31,19 @@ struct PlanChange: Equatable {
             .replacingOccurrences(of: "(\\d{1,2}) ?(?:heures?|h)\\b", with: "$1h", options: .regularExpression)
         let words: [String] = clock.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { String($0) }
         guard words.count >= 2, excluded.isDisjoint(with: words) else { return nil }
-        let text: String = " " + words.joined(separator: " ") + " "
+        let said: String = " " + words.joined(separator: " ") + " "
+        // « Samedi 14h 18h au lieu de 13h 17h » : ce qui suit est l'ancien horaire.
+        let old: [String]? = DonneesText.matches(" au lieu de (?:de )?(\\d{1,2})h(\\d{2})?(?: (?:a |et )?(\\d{1,2})h(\\d{2})?)? ", in: said).first
+        let text: String = old.map { said.replacingOccurrences(of: $0[0], with: " ") } ?? said
 
         if cancels.contains(where: { text.contains($0) }) {
             let found: [ShiftFact] = targets(text, facts: facts, now: now, calendar: calendar)
             return found.isEmpty ? nil : PlanChange(shifts: found, moved: nil)
         }
         let isSlide: Bool = slides.contains { text.contains($0) }
-        let setsStart: Bool = DonneesText.hasStem(words, ["commenc", "debut", "embauch"])
-        let setsEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "debauch"])
-        let isNews: Bool = words.contains("finalement") || text.contains(" en fait ") || text.contains(" plutot ")
+        var setsStart: Bool = DonneesText.hasStem(words, ["commenc", "debut", "embauch"])
+        var setsEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "debauch"])
+        let isNews: Bool = words.contains("finalement") || text.contains(" en fait ") || text.contains(" plutot ") || old != nil
         guard isSlide || setsStart || setsEnd || isNews else { return nil }
 
         // Le jour d'arrivée s'enlève d'abord : « décale samedi à dimanche » parle du créneau de samedi.
@@ -52,6 +55,14 @@ struct PlanChange: Equatable {
             rest = text.replacingOccurrences(of: found[0], with: " ")
         }
         let pool: [ShiftFact] = targets(rest, facts: facts, now: now, calendar: calendar)
+        // « Samedi 11h au lieu de 10h » : l'ancienne heure dit laquelle bouge.
+        if let old = old, old.count > 3, old[3].isEmpty, !setsStart, !setsEnd, let hour = Int(old[1]) {
+            let before: Int = hour * 60 + (Int(old[2]) ?? 0)
+            func minutes(_ date: Date) -> Int { return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date) }
+            setsStart = pool.contains { minutes($0.start) == before }
+            setsEnd = !setsStart && pool.contains { minutes($0.end) == before }
+            if !setsStart && !setsEnd { return nil }
+        }
         guard let one = setsEnd && !setsStart ? pool.last : pool.first else { return nil }
         guard let new = interval(one, text: rest, newDay: newDay, isSlide: isSlide, setsStart: setsStart, setsEnd: setsEnd, calendar: calendar) else { return nil }
         if new == DateInterval(start: one.start, end: one.end) || new.end <= now { return nil }

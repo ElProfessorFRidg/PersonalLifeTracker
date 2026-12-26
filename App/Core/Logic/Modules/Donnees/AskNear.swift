@@ -16,7 +16,7 @@ struct AskNear {
     private var today: Date { return calendar.startOfDay(for: now) }
 
     func answer() -> AskAnswer? {
-        for one in [clock, beforeWork, nextLongDay, inARow, busiestWeek, ending, freeWeekend, holiday, tracked, usualWeek, weekNumber, team, money, things] {
+        for one in [clock, resume, beforeWork, nextLongDay, inARow, busiestWeek, ending, freeWeekend, holiday, tracked, usualWeek, weekNumber, team, money, things] {
             if let found = one() { return found }
         }
         return nil
@@ -40,6 +40,13 @@ struct AskNear {
         if !isEnd { return reply("\(Formatting.clock(first.start, calendar: calendar)).", DonneesText.capitalized(DonneesText.day(day, calendar: calendar)), "day_replay") }
         guard let end = last.end else { return reply("Pas encore fini, d'après tes heures.") }
         return reply("\(Formatting.clock(end, calendar: calendar)).", DonneesText.capitalized(DonneesText.day(day, calendar: calendar)), "day_replay")
+    }
+
+    /// « Je reprends quand ? »
+    private func resume() -> AskAnswer? {
+        guard says("je reprends", "je recommence", "ca reprend"), words.contains("quand") || says("quel jour", "quelle heure"), !has("cours", "ecole", "lycee", "fac") else { return nil }
+        guard let next = facts.shifts.filter({ $0.activity == .work && $0.start > now }).min(by: { $0.start < $1.start }) else { return reply("Rien de prévu en taf.", "D'après ton planning dans l'app.") }
+        return reply("\(DonneesText.capitalized(DonneesText.day(next.start, calendar: calendar))) à \(Formatting.clock(next.start, calendar: calendar)).", "D'après ton planning dans l'app.")
     }
 
     /// « J'ai le temps de manger avant le taf ? » : l'heure du prochain créneau et ce qu'il reste d'ici là.

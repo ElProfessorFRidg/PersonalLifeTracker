@@ -108,7 +108,7 @@ enum PlanningMessageParser {
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
-        let text: String = spelled(raw)
+        let text: String = withoutOldHours(spelled(raw))
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }
@@ -143,6 +143,13 @@ enum PlanningMessageParser {
             output.skippedLines = output.skippedLines.map { shown[$0] ?? $0 }
         }
         return output
+    }
+
+    /// « Samedi 14h-18h au lieu de 13h-17h » : l'ancienne plage n'est pas un deuxième créneau.
+    private static func withoutOldHours(_ text: String) -> String {
+        let time: String = "\\d{1,2}[ \\t]*(?:h|:)?[ \\t]*(?:[0-5]\\d)?"
+        return text.replacingOccurrences(of: "(?:au lieu d[eu]s?|[àa] la place d[eu]s?|plut[oô]t que|et pas|et non)[ \\t]+(?:de[ \\t]+)?\(time)[ \\t]*(?:-|–|/|à|a|[ \\t])[ \\t]*\(time)(?![ \\t]*[-–àa/][ \\t]*\\d)",
+                                         with: " ", options: [.regularExpression, .caseInsensitive])
     }
 
     private static func split(_ text: String) -> [String] {

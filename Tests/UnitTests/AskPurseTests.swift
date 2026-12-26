@@ -44,6 +44,7 @@ final class AskPurseTests: XCTestCase {
         XCTAssertEqual(ask("J'ai le temps de manger avant le taf ?", facts: facts).text, "Oui, rien de prévu en taf.")
         facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 14, 9, 0), end: makeDate(calendar, 2027, 1, 14, 12, 0), activity: .work)]
         XCTAssertEqual(ask("J'ai le temps de manger avant le taf ?", facts: facts).text, "Large. Tu reprends jeudi 14 janvier à 09:00.")
+        XCTAssertEqual(ask("jreprends quand", facts: facts).text, "Jeudi 14 janvier à 09:00.")
         facts.shifts.append(ShiftFact(start: makeDate(calendar, 2027, 1, 13, 19, 30), end: makeDate(calendar, 2027, 1, 13, 22, 0), activity: .work))
         XCTAssertEqual(ask("J'ai le temps de manger avant le taf ?", facts: facts).text, "Tu commences à 19:30, dans 1 h 30.")
     }

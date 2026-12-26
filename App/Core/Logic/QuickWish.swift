@@ -224,7 +224,19 @@ enum QuickWish: Equatable {
         ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "mange", "bouffe", "cantine", "boulangerie", "grec", "sushi", "sushis", "snack", "crepe", "boisson", "gouter", "macdo", "kfc", "panini", "wrap", "salade", "glace", "biere", "verre"]),
         ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "bolt", "trottinette", "plein", "blablacar", "tgv", "ter", "velib", "peage"]),
         ("Tenue", ["pantalon", "chaussures", "chemise", "tablier"]),
+        ("Courses", ["courses", "carrefour", "lidl", "leclerc", "auchan", "monoprix", "intermarche", "aldi", "franprix", "supermarche"]),
+        ("Sorties", ["cinema", "cine", "bar", "boite", "soiree", "concert", "bowling", "billard", "laser", "escape", "musee"]),
+        ("Santé", ["pharmacie", "medecin", "medicament", "medicaments", "doliprane", "ordonnance"]),
+        ("Vêtements", ["vetements", "vetement", "jean", "baskets", "sweat", "veste", "vinted", "zara"]),
+        ("Cadeau", ["cadeau", "cadeaux"]), ("Loyer", ["loyer"]), ("Coiffeur", ["coiffeur", "coiffeuse"])
     ]
+
+    /// « Kebab », « 2 pizzas », « cadeau maman » : la chose achetée, et au plus un mot pour dire pour qui.
+    private static func isOne(_ things: [String], of words: Set<String>) -> Bool {
+        func knows(_ word: String) -> Bool { return words.contains(word) || word.hasSuffix("s") && words.contains(String(word.dropLast())) }
+        if words.contains("cadeau"), things.count == 2, let first = things.first { return knows(first) }
+        return things.allSatisfy(knows)
+    }
 
     /// « 120 € », « 120 euros en heures » : la devise est écrite, et rien d'autre ne l'accompagne.
     private static let priceWords: Set<String> = ["combien", "heure", "heures", "taf", "travail", "boulot", "c", "est", "ca", "fait", "en", "prix", "coute", "vaut", "achat", "acheter"]
@@ -234,6 +246,8 @@ enum QuickWish: Equatable {
         // « 8€50 » et « 25 balles » sont des euros.
         let spaced: String = text.replacingOccurrences(of: "(\\d)\\s*(?:€|euros?)\\s*(\\d{2})(?!\\d)", with: "$1,$2€", options: .regularExpression)
             .replacingOccurrences(of: "\\bballes?\\b", with: "€", options: .regularExpression).replacingOccurrences(of: "€", with: " € ")
+            // « 2 pizzas 24 € » : le nombre d'avant compte les pizzas.
+            .replacingOccurrences(of: "^\\s*\\d{1,2}\\s+(?=[a-z]{3,}.*\\d)", with: "", options: .regularExpression)
         guard let pattern = try? NSRegularExpression(pattern: "(?<![\\d.,])(\\d{1,4}(?:[.,]\\d{1,2})?)(?=\\s*(?:€|e|euros?)?(?:\\s|$))"),
               let found = pattern.matches(in: spaced, range: NSRange(spaced.startIndex..., in: spaced)).first,
               let range = Range(found.range(at: 1), in: spaced),
@@ -254,7 +268,7 @@ enum QuickWish: Equatable {
         let things: [String] = words.filter { !toldWords.contains($0) }
         // « Mcdo 11,50 » : des centimes disent assez que c'est un prix.
         if isMoney || cents % 100 != 0 && spaced.contains(where: { $0 == "," || $0 == "." }), category == nil, !things.isEmpty, !words.contains("combien"),
-           let kind = bought.first(where: { (item: (category: String, words: Set<String>)) -> Bool in things.allSatisfy { item.words.contains($0) } })?.category, categories.contains(kind) {
+           let kind = bought.first(where: { (item: (category: String, words: Set<String>)) -> Bool in isOne(things, of: item.words) })?.category {
             return .expense(cents: cents, category: kind)
         }
         return isMoney && !isNamed && category == nil && words.allSatisfy({ priceWords.contains($0) }) ? .price(cents: cents) : nil

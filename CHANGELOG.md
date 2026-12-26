@@ -4,6 +4,8 @@
 
 ### 26 décembre
 - Écris comme tu parles : « jdois 20 balles a lea », « mcdo 11,50 », « ctrl maths vendredi », « ajd 9h 13h ». « Taf demain 14h » suffit, la fin vient de tes journées d'habitude.
+- « Samedi 14h-18h au lieu de 13h-17h » corrige le créneau, au lieu d'en ajouter un deuxième. Aussi dans un message collé.
+- « Courses 32,40 », « loyer 420 € », « 2 pizzas 24 € » : la catégorie se choisit toute seule.
 - Nouveau widget « Jusqu'à la paie » : une pièce par jour qui reste, creuse si le compte sera à sec. Jamais un montant.
 - « Repas 8,50 » se note en un toucher, et te dit ce qu'il reste par jour jusqu'à la paie.
 - Demande-moi donne le chiffre : prix du trajet, épargne, frais du mois, jour qui paie le mieux, et « je peux m'acheter un truc à 40 € ? ».

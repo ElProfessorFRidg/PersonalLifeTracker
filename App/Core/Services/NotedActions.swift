@@ -67,6 +67,8 @@ enum NotedActions {
         let one: ArgentExpense = ArgentExpense(date: now, cents: cents, category: category)
         var data: ArgentExpensesData = ArgentExpensesData.load()
         data.expenses.append(one)
+        // « Loyer 420 € » : la catégorie arrive avec son premier frais.
+        if !data.categories.contains(category) { data.categories.append(category) }
         store.save(data)
         return {
             var after: ArgentExpensesData = ArgentExpensesData.load()
