@@ -94,4 +94,21 @@ final class AskStraightTests: XCTestCase {
         XCTAssertEqual(ask("j'ai oublié ma pause").moduleID, "breaks")
         XCTAssertEqual(ask("mon dernier jour de taf avant les vacances").moduleID, "school_calendar")
     }
+
+    /// Le message « j'ai pas compris » cite tes prochains créneaux : ils doivent sortir.
+    func testTheNextShiftsAreListed() {
+        for text in ["c'est quoi mes prochains créneaux", "mes prochains shifts", "c'est quoi mes prochains jours de taf"] {
+            XCTAssertEqual(ask(text).text, "Samedi 16 janvier : de 14:00 à 18:00\nMardi 19 janvier : de 14:00 à 18:00", text)
+        }
+        XCTAssertEqual(ask("mes 1 prochains créneaux").basis, "Et 1 après.")
+        XCTAssertEqual(ask("salut ça va ?").text, ask("ça va").text)
+    }
+
+    func testFastTypingReadsTheSame() {
+        for (fast, clean) in [("jfini a kel h samedi", "je finis à quelle heure samedi"), ("jbosse dm1 ?", "je bosse demain ?"), ("jsuis en repo kan", "je suis en repos quand"),
+                              ("jai droi a une pose", "j'ai droit à une pause"), ("jsuis malad jfai koi", "je suis malade je fais quoi"), ("g oublier de pointer hier", "j'ai oublié de pointer hier"),
+                              ("cest koi mes prochain creno", "c'est quoi mon prochain créneau")] {
+            XCTAssertEqual(ask(fast).text, ask(clean).text, fast)
+        }
+    }
 }

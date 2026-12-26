@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Demande-moi : « mes prochains créneaux » en donne la liste. Tapé vite, il suit : « jfini a kel h samedi », « jsuis en repo kan », « jai droi a une pose ».
 - Quoi de neuf : au-delà des six premières, les nouveautés d'une grosse date sont rangées par thème.
 - Planning, Sessions, Accueil : une course de 25 min n'affiche plus « 0 min ».
 - Demande-moi compte tes week-ends libres du mois, donne ton dernier jour de taf avant les vacances et ton mois le plus bossé.

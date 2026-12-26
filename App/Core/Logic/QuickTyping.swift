@@ -10,7 +10,10 @@ enum QuickTyping {
     private static let given: Set<String> = ["rendu", "rembourse", "prete", "paye", "donne", "file", "avance", "doit", "vire"]
     private static let short: [String: String] = ["jen": "j'en", "dheure": "d'heure", "dheures": "d'heures", "dy": "d'y", "jy": "j'y", "fe": "fait", "jsp": "je sais pas", "chepa": "je sais pas", "ojd": "aujourd'hui", "jvais": "je vais", "mtn": "maintenant", "jsuis": "je suis", "tjr": "toujours", "tjrs": "toujours", "dja": "déjà", "vrmt": "vraiment",
                                                   "ajd": "aujourd'hui", "auj": "aujourd'hui", "ajrd": "aujourd'hui", "ajdh": "aujourd'hui", "aujourdhui": "aujourd'hui", "ctrl": "contrôle", "controle": "contrôle", "dmn": "demain", "2main": "demain", "dem1": "demain", "2m1": "demain", "vdr": "vendredi",
-                                                  "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "kan": "quand", "kand": "quand", "qd": "quand", "kel": "quelle", "kelle": "quelle", "kestu": "qu'est-ce que tu", "tt": "tout", "jme": "je me", "pk": "pourquoi", "pq": "pourquoi", "slmt": "seulement", "cb": "combien", "cmb": "combien", "cbien": "combien", "kombien": "combien", "komb": "combien", "jgagn": "je gagne", "planing": "planning", "plannig": "planning", "pannel": "planning", "conger": "congé", "samdi": "samedi", "dimanch": "dimanche", "bcp": "beaucoup"]
+                                                  "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "kan": "quand", "kand": "quand", "qd": "quand", "kel": "quelle", "kelle": "quelle", "kestu": "qu'est-ce que tu", "tt": "tout", "jme": "je me", "pk": "pourquoi", "pq": "pourquoi", "slmt": "seulement", "cb": "combien", "cmb": "combien", "cbien": "combien", "kombien": "combien", "komb": "combien", "jgagn": "je gagne", "planing": "planning", "plannig": "planning", "pannel": "planning", "conger": "congé", "samdi": "samedi", "dimanch": "dimanche",
+                                                  "dm1": "demain", "d1": "demain", "repo": "repos", "anule": "annule", "anuler": "annuler", "rapel": "rappelle", "rapele": "rappelle", "rapelle": "rappelle", "malad": "malade", "slt": "salut", "jss": "je suis",
+                                                  "cest": "c'est", "creno": "créneau", "crenau": "créneau", "crenaux": "créneaux", "droi": "droit", "tps": "temps", "semene": "semaine", "orer": "horaire", "orere": "horaire", "orers": "horaires",
+                                                  "jfai": "je fais", "jdoi": "je dois", "apeler": "appeler", "dapeler": "d'appeler", "vien": "viens", "bcp": "beaucoup"]
 
     static func fixed(_ line: String) -> String {
         let parts: [String] = line.components(separatedBy: " ")
@@ -29,6 +32,15 @@ enum QuickTyping {
                 out.append("d'" + part.dropFirst())
             } else if word == "ma", index > 0, !["de", "sur", "avec", "a", "pour", "dans", "c'est", "et", "sous", "avant", "apres"].contains(before), given.contains(after) {
                 out.append("m'a")
+            } else if word == "h", ["quel", "quelle", "kel", "kelle"].contains(before) {
+                out.append("heure")
+            } else if word == "sa", after == "va" {
+                out.append("ça")
+            } else if word == "pose", before == "une" {
+                // « J'ai droit à une pose ».
+                out.append("pause")
+            } else if word == "oublier", ["ai", "j'ai", "jai", "g"].contains(before) {
+                out.append("oublié")
             } else if word == "pa", index > 0, !after.isEmpty {
                 // « Jpeu pa venir ».
                 out.append("pas")

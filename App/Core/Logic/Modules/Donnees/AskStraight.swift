@@ -16,7 +16,7 @@ struct AskStraight {
     }
 
     func answer() -> AskAnswer? {
-        for one in [tillTheEnd, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
+        for one in [tillTheEnd, nextOnes, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
             if let found = one() { return found }
         }
         return nil
@@ -36,6 +36,17 @@ struct AskStraight {
         let time: String = left == 0 ? "C'est aujourd'hui" : left < 14 ? DonneesText.plural(left, "jour", "jours") : "\(left / 7) semaines"
         if coming.isEmpty || left == 0 { return reply("\(time)\(left == 0 ? "" : ", jusqu'au \(day)").", "Rien au planning d'ici là.", page: .employment) }
         return reply("\(time), et \(Formatting.duration(minutes: coming.reduce(0) { $0 + $1.minutes })) de taf notées.", "Jusqu'au \(day). \(DonneesText.plural(coming.count, "créneau", "créneaux")) au planning.", page: .employment)
+    }
+
+    /// « C'est quoi mes prochains créneaux ? », « mes 3 prochains shifts », « mes prochains jours de taf ».
+    private func nextOnes() -> AskAnswer? {
+        guard words.count <= 9, words.contains("prochains") || words.contains("prochaines"), !words.contains("combien"),
+              has("shift", "creneau", "service", "garde", "vacation") || says("jours de taf", "jours de boulot", "jours de travail"), !has("cours", "gagn", "pay", "envoi", "partag", "supprim", "annul", "chang") else { return nil }
+        let ahead: [ShiftFact] = ShiftChain.merged(facts.withoutLeaveShifts(calendar: calendar).shifts).filter { $0.activity == .work && $0.start > now }.sorted { $0.start < $1.start }
+        if ahead.isEmpty { return reply("Aucun créneau à venir.", "D'après ton planning dans l'app.") }
+        let wanted: Int = words.compactMap { Int($0) }.first(where: { (1...9).contains($0) }) ?? 5
+        let lines: [String] = ahead.prefix(wanted).map { "\(DonneesText.capitalized(DonneesText.day($0.start, calendar: calendar))) : \(AskRules.span($0, calendar: calendar))" }
+        return reply(lines.joined(separator: "\n"), ahead.count > wanted ? "Et \(ahead.count - wanted) après." : "D'après ton planning dans l'app.")
     }
 
     /// « Je gagne combien par heure en comptant les trajets ? »

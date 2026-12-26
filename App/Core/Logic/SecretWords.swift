@@ -26,6 +26,11 @@ enum SecretWords {
     static func reply(to query: String) -> Reply? {
         let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: " ").replacingOccurrences(of: "'", with: " ")
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
-        return replies.first(where: { $0.words.contains { $0.replacingOccurrences(of: "'", with: " ") == clean } })?.reply
+        func find(_ said: String) -> Reply? { return replies.first(where: { $0.words.contains { $0.replacingOccurrences(of: "'", with: " ") == said } })?.reply }
+        if let found = find(clean) { return found }
+        // « Salut, ça va ? » : la réponse à la question, pas au bonjour.
+        let parts: [String] = clean.components(separatedBy: CharacterSet(charactersIn: " ,")).filter { !$0.isEmpty }
+        guard parts.count > 1, find(parts[0]) == find("salut") else { return nil }
+        return find(parts.dropFirst().joined(separator: " "))
     }
 }
