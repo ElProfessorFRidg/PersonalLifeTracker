@@ -26,7 +26,8 @@ struct WidgetCityFace: View {
             case .small:
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-                    town
+                    // La ville a ses propres bords vides : elle peut mordre sur la marge.
+                    town.padding(.horizontal, -10)
                 }
             case .medium:
                 HStack(spacing: Theme.Spacing.s) {

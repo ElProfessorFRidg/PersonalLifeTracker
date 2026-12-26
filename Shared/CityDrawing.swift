@@ -87,7 +87,8 @@ struct CityDrawing: View, Animatable {
     private func number(_ block: CityBlock, at base: CityPoint, height: Double, in context: inout GraphicsContext) {
         // Trop petit pour être lu : un petit widget garde des toits nus.
         if map.halfWidth < 14 { return }
-        let isSolid: Bool = block.built > 0 && block.planned == 0
+        // Pas encore bâti : le numéro est au sol, le blanc ne s'y lirait pas.
+        let isSolid: Bool = block.built > 0 && block.planned == 0 && height > 0
         let ink: Color = isSolid ? Color.white : palette.textSecondary
         let size: CGFloat = CGFloat(max(9, map.halfWidth * 0.34))
         let text: Text = Text("\(block.number)").font(.system(size: size, weight: .bold, design: .rounded)).foregroundStyle(ink)
