@@ -20,6 +20,12 @@ enum PlanningAdjust {
             isStart = old == from
             isEnd = old == to || folded.range(of: "\\bde (?:plus|moins)\\b", options: .regularExpression) != nil
         }
+        // « Décale demain à 16h » : tout le créneau bouge, sa durée reste.
+        if !isStart && !isEnd, folded.range(of: "\\b(?:decal|repouss|avanc)", options: .regularExpression) != nil, moved(folded) == nil {
+            let times: [Int] = clocks(folded)
+            guard times.count == 1, times[0] != from, times[0] < 1440 else { return nil }
+            return (day, ShiftTimeRange(startMinutes: times[0], endMinutes: times[0] + to - from, crossesMidnight: times[0] + to - from > 1440))
+        }
         guard isStart != isEnd else { return nil }
         var start: Int = from
         var end: Int = to

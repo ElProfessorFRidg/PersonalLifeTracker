@@ -113,4 +113,33 @@ final class AgencyMessageTests: XCTestCase {
         XCTAssertEqual(hours("tu peux venir samedi matin ?"), [], "Une question n'est pas un planning")
         XCTAssertEqual(hours("samedi soir on mange chez mamie"), [], "Jamais bossé le soir : rien à deviner")
     }
+
+    // MARK: Ce qui remplace
+
+    func testReplacedHoursAreNotASecondShift() {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        let known: [DateInterval] = [DateInterval(start: makeDate(calendar, 2027, 1, 16, 14, 0), end: makeDate(calendar, 2027, 1, 16, 18, 0))]
+        func hours(_ text: String) -> [String] {
+            return PlanningMessageParser.read(text, week: now, calendar: calendar, now: now, guessesWeek: true, known: known).entries.map { (entry: PlanningMessageParser.Entry) -> String in
+                "\(calendar.component(.day, from: entry.day)) " + entry.ranges.map { "\($0.startMinutes / 60)-\($0.endMinutes / 60)" }.joined(separator: " ")
+            }
+        }
+        for text in ["ton 14h-18h de samedi devient 10h-14h", "ton shift de samedi passe de 14h-18h à 10h-14h", "samedi c'est plus 14h-18h mais 10h-14h", "14h-18h samedi remplacé par 10h-14h", "samedi 10h-14h au lieu de 14h-18h"] {
+            XCTAssertEqual(hours(text), ["16 10-14"], text)
+        }
+        XCTAssertEqual(hours("décale samedi de 14h à 16h"), ["16 16-20"], "Le créneau bouge, sa durée reste")
+        XCTAssertEqual(hours("samedi 9h-12h et 14h-18h"), ["16 9-12 14-18"], "Une coupure garde ses deux moitiés")
+    }
+
+    /// Une annonce d'extra dit aussi le tarif : ni une heure, ni le nom de quelqu'un.
+    func testARateIsNotAnHour() {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        for text in ["Extra vendredi 19h-minuit. Rémunération 12,50€/h. Tenue noire", "Extra vendredi 19h-minuit, 12.50€ de l'heure", "Dispo vendredi 19h-minuit ? Payé 13 €/h"] {
+            let found = PlanningMessageParser.read(text, week: now, calendar: calendar, now: now, guessesWeek: true)
+            XCTAssertEqual(found.entries.map { "\(calendar.component(.day, from: $0.day)) \($0.ranges.map { "\($0.startMinutes / 60)-\($0.endMinutes / 60)" })" }, ["15 [\"19-24\"]"], text)
+            XCTAssertEqual(found.people, [], text)
+        }
+    }
 }

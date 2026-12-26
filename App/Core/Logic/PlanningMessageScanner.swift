@@ -394,7 +394,9 @@ struct MessageScanner {
         "nuit", "coupure", "ok", "planning", "horaires", "horaire", "semaine", "semaines", "travail", "taf", "poste", "equipe", "voici", "voila",
         "rappel", "info", "attention", "note", "nb", "ps", "total", "heures", "fin", "debut", "vaisselle", "terrasse", "vestiaire", "manutention",
         "boulangerie", "boucherie", "poissonnerie", "fruits", "legumes", "frais", "surgeles", "epicerie", "bazar", "textile", "sav", "comptoir",
-        "noel", "paques", "toussaint", "jour", "jours", "date", "lieu", "je", "il", "elle", "on", "nous", "vous", "ils", "elles", "et", "ou", "le", "la", "les", "il", "puis", "sinon"
+        "noel", "paques", "toussaint", "jour", "jours", "date", "lieu", "je", "il", "elle", "on", "nous", "vous", "ils", "elles", "et", "ou", "le", "la", "les", "il", "puis", "sinon",
+        "paye", "payee", "payes", "paie", "remuneration", "remunere", "salaire", "taux", "tarif", "tenue", "prime", "brut", "net", "mission", "extra", "dispo", "urgent", "besoin",
+        "adresse", "contact", "pause", "repas", "panier", "transport", "prevoir", "possible", "changement"
     ]
 
     private mutating func classify(_ m: NSTextCheckingResult, _ raw: String) -> Bool {

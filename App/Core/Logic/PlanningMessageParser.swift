@@ -313,6 +313,23 @@ enum PlanningMessageParser {
     /// « Samedi 14h-18h au lieu de 13h-17h » : l'ancienne plage n'est pas un deuxième créneau.
     private static func withoutOldHours(_ text: String) -> String {
         let time: String = "\\d{1,2}[ \\t]*(?:h|:)?[ \\t]*(?:[0-5]\\d)?"
+        let whole: String = "(?:de[ \\t]+)?\(time)[ \\t]*(?:-|–|/|à|a)[ \\t]*\(time)"
+        let verbs: String = "(?:devien\\w*|deviendr\\w*|pass(?:e|ent|era)|remplac\\w*|chang\\w*|d[ée]cal\\w*|d[ée]plac\\w*)"
+        var text: String = text
+        for old in [
+            // « 12,50 €/h » : un tarif, pas une heure.
+            "(?<![\\d.,])\\d{1,4}(?:[.,]\\d{1,2})?[ \\t\u{00A0}\u{202F}]*(?:€|euros?\\b|eur\\b)(?:\\d{2})?(?:[ \\t]*(?:/|par[ \\t]|de[ \\t]l['’])[ \\t]*h(?:eure)?\\b)?",
+            // « Ton 14h-18h de samedi devient 10h-14h ».
+            "\(whole)(?=[^\\d\\n]{0,25}\\b\(verbs)\\b[^\\d\\n]{0,10}\(whole))",
+            // « Samedi passe de 14h-18h à 10h-14h ».
+            "(?<=\\b(?:passe|passent|change|décale|decale|décalé|decale|déplacé|deplace)\\s)de[ \\t]+\(whole)(?=[ \\t]*[àa][ \\t]+\(whole))",
+            // « C'est plus 14h-18h mais 10h-14h ».
+            "\\b(?:plus|pas)[ \\t]+\(whole)(?=[ \\t,]*mais[^\\d\\n]{0,15}\(whole))",
+            // « Décale demain de 14h à 16h » : l'ancien début, puis le nouveau.
+            "(?<=\\b(?:décale|decale|décaler|decaler|décalé|repousse|repoussé|avance|avancé|avancer|repousser)\\b[^\\d\\n]{0,20})\\bde[ \\t]+\(time)(?=[ \\t]*[àa][ \\t]+\(time)(?![ \\t]*[-–àa/][ \\t]*\\d))"
+        ] {
+            text = text.replacingOccurrences(of: old, with: " ", options: [.regularExpression, .caseInsensitive])
+        }
         return text.replacingOccurrences(of: "(?:au lieu d[eu]s?|[àa] la place d[eu]s?|plut[oô]t que|et pas|et non)[ \\t]+(?:de[ \\t]+)?\(time)[ \\t]*(?:-|–|/|à|a|[ \\t])[ \\t]*\(time)(?![ \\t]*[-–àa/][ \\t]*\\d)",
                                          with: " ", options: [.regularExpression, .caseInsensitive])
     }
