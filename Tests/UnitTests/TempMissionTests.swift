@@ -50,6 +50,13 @@ final class TempMissionTests: XCTestCase {
         XCTAssertEqual(free.endDate, at(16))
     }
 
+    func testAShortMissionDoesNotEndSoonOnItsFirstDay() {
+        func status(_ day: Int) -> ContractStatus { return ContractRules.status(start: at(4), end: at(8), trialEnd: nil, now: at(day, 10), calendar: cal) }
+        XCTAssertEqual(status(4), .ongoing)
+        XCTAssertEqual(status(6), .endingSoon)
+        XCTAssertEqual(status(9), .ended)
+    }
+
     /// Même agence, autre endroit : c'est un premier jour, chez celui où tu vas.
     func testEachMissionHasItsFirstDay() {
         XCTAssertEqual(NewJobDay.of(facts, now: at(3, 18), calendar: cal), .eve(at: "07:00", place: "Entrepôt"))

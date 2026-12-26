@@ -203,7 +203,8 @@ enum ContractRules {
         if today < calendar.startOfDay(for: start) { return .upcoming }
         if let end = end, today > calendar.startOfDay(for: end) { return .ended }
         if let trialEnd = trialEnd, today <= calendar.startOfDay(for: trialEnd) { return .trial }
-        if let end = end, daysBetween(now, end, calendar: calendar) <= endingSoonDays { return .endingSoon }
+        // Une mission d'une semaine n'est pas « bientôt terminée » dès son premier jour.
+        if let end = end, daysBetween(now, end, calendar: calendar) <= min(endingSoonDays, max(1, daysBetween(start, end, calendar: calendar) / 2)) { return .endingSoon }
         return .ongoing
     }
 
