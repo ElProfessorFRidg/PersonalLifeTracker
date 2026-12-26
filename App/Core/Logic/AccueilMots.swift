@@ -142,6 +142,13 @@ enum AccueilMots {
         return nil
     }
 
+    /// Le dessin du jour. Rien quand la journée est dure, ou pendant un arrêt ou un congé pour un proche.
+    static func feast(_ i: MotsInput) -> FeastKind? {
+        if i.isRough { return nil }
+        if let leave = i.leave, LeaveKindChoice(rawValue: leave.kind)?.isDelicate == true { return nil }
+        return FeastKind.today(i.now, calendar: i.calendar)
+    }
+
     static func moment(_ i: MotsInput) -> MotsMoment {
         if let session = i.running { return runningMoment(session, input: i) }
         if i.isRough { return .rough }
@@ -344,8 +351,17 @@ enum AccueilMots {
         case (12, 25): return "Joyeux Noël !"
         case (12, 31): return "Bonne fin d'année !"
         case (1, 1): return "Bonne année \(c.year ?? 0) !"
-        default: return nil
+        case (2, 14): return "Bonne Saint-Valentin !"
+        case (5, 1): return "Bon 1er mai ! Même le taf a sa fête."
+        case (7, 14): return (c.hour ?? 0) < 21 ? "Bon 14 juillet ! Feu d'artifice ce soir." : "Bon 14 juillet !"
+        case (10, 31): return "Joyeux Halloween !"
+        default: break
         }
+        guard let year = c.year else { return nil }
+        let today: Date = calendar.startOfDay(for: now)
+        if today == FeastKind.easter(year, calendar: calendar) { return "Joyeuses Pâques !" }
+        if today == FeastKind.mothersDay(year, calendar: calendar) { return "Aujourd'hui, c'est la fête des mères." }
+        return today == FeastKind.fathersDay(year, calendar: calendar) ? "Aujourd'hui, c'est la fête des pères." : nil
     }
 
     /// Années pleines dans le contrat, seulement le jour anniversaire.

@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// « Les 7 prochains jours » : taf et cours en barres, férié et congé en pastille, puis les dates à ne pas rater. Toucher un jour l'ouvre.
@@ -160,9 +161,12 @@ struct AccueilDaysCard: View {
 struct AccueilFete: View {
     let now: Date
     let calendar: Calendar
+    /// Journée dure : rien ne tombe.
+    var isQuiet: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
+    @Environment(\.modelContext) private var context
     @State private var start: Date?
     @MainActor private static var hasPlayed: Bool = false
     private static let seconds: Double = 8
@@ -179,7 +183,7 @@ struct AccueilFete: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task {
-            if AccueilFete.hasPlayed || reducesMotion || reducesAnimations || Fete.of(now, calendar: calendar) == nil { return }
+            if isQuiet || AccueilFete.hasPlayed || reducesMotion || reducesAnimations || Fete.of(now, calendar: calendar) == nil || isAway { return }
             // L'écran d'abord, la fête ensuite : elle ne ralentit pas l'ouverture.
             try? await Task.sleep(for: .seconds(1))
             if Task.isCancelled || AccueilFete.hasPlayed { return }
@@ -188,6 +192,14 @@ struct AccueilFete: View {
             try? await Task.sleep(for: .seconds(AccueilFete.seconds))
             start = nil
         }
+    }
+
+    /// En arrêt, ou en congé pour un proche.
+    private var isAway: Bool {
+        let from: Date = calendar.startOfDay(for: now)
+        let until: Date = now
+        let found: [LeaveEntry] = (try? context.fetch(FetchDescriptor<LeaveEntry>(predicate: #Predicate { $0.startDay <= until && $0.endDay >= from }))) ?? []
+        return found.contains { LeaveKindChoice(rawValue: $0.kindRaw)?.isDelicate == true }
     }
 }
 

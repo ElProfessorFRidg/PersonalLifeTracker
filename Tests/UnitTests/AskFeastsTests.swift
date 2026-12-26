@@ -115,4 +115,19 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(address.page, .places, address.text)
         XCTAssertEqual(ask("Motive-moi").text, "Rien de prévu en taf. Profite.")
     }
+
+    /// Chaque fête du calendrier a son mot sur l'Accueil.
+    func testFeastsAreGreeted() {
+        func said(_ m: Int, _ d: Int) -> String { return AccueilMots.phrase(MotsInput(now: makeDate(cal, 2027, m, d, 10, 0), calendar: cal)) }
+        XCTAssertEqual(said(2, 14), "Bonne Saint-Valentin !")
+        XCTAssertTrue(said(3, 28).hasPrefix("Joyeuses Pâques !"), said(3, 28))
+        XCTAssertEqual(said(5, 30), "Aujourd'hui, c'est la fête des mères.")
+        XCTAssertEqual(said(6, 20), "Aujourd'hui, c'est la fête des pères.")
+        XCTAssertTrue(said(7, 14).hasPrefix("Bon 14 juillet"))
+        XCTAssertTrue(said(10, 31).hasPrefix("Joyeux Halloween !"), said(10, 31))
+        var hard: MotsInput = MotsInput(now: makeDate(cal, 2027, 2, 14, 10, 0), calendar: cal)
+        XCTAssertEqual(AccueilMots.feast(hard), .heart)
+        hard.isRough = true
+        XCTAssertNil(AccueilMots.feast(hard))
+    }
 }

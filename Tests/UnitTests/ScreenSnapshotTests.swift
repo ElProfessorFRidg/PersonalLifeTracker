@@ -958,6 +958,23 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(shots)
     }
 
+    /// Le haut de l'Accueil trois jours de fête : le dessin à droite de la phrase.
+    func test112AccueilDesFetes() {
+        let calendar: Calendar = TestCalendar.utc
+        let days: [MotsInput] = [(12, 25), (7, 14), (5, 30)].map { MotsInput(now: makeDate(calendar, 2027, $0.0, $0.1, 10, 0), calendar: calendar) }
+        let shots: [ShotResult] = shoot("112-accueil-fetes", height: 760, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView {
+                VStack(alignment: .leading, spacing: 40) {
+                    AccueilBonjour(input: days[0]) { EmptyView() }
+                    AccueilBonjour(input: days[1]) { EmptyView() }
+                    AccueilBonjour(input: days[2]) { EmptyView() }
+                }.padding()
+            })
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// Ce qui tombe sur l'Accueil un jour de fête, arrêté au même instant.
     func test111CeQuiTombe() {
         let shots: [ShotResult] = shoot("111-ce-qui-tombe", height: 1400, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in

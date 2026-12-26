@@ -109,7 +109,7 @@ struct AccueilView: View {
     /// Feuilles de la carte Maintenant, rappels du quotidien, et ouverture d'une session demandée par une notification.
     private func routed<Screen: View>(_ screen: Screen) -> some View {
         screen
-        .environment(\.pltBackdrop, AnyView(AccueilFete(now: Date(), calendar: calendar)))
+        .environment(\.pltBackdrop, AnyView(AccueilFete(now: Date(), calendar: calendar, isQuiet: isRough(Date()))))
         .background { QuotidienSync() }
         // Démarrer et arrêter se sentent sans regarder l'écran.
         .sensoryFeedback(trigger: running?.uid) { (_: UUID?, new: UUID?) -> SensoryFeedback? in

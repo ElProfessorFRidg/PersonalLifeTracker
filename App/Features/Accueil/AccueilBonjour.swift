@@ -51,7 +51,7 @@ struct AccueilBonjour<Buttons: View>: View {
                     .onTapGesture { nextPhrase() }
                     .sensoryFeedback(.selection, trigger: turn)
                 // Le jour d'une fête, son dessin.
-                if let feast = FeastKind.today(input.now, calendar: input.calendar), !typeSize.isAccessibilitySize {
+                if let feast = AccueilMots.feast(input), !typeSize.isAccessibilitySize {
                     Spacer(minLength: 0)
                     FeastObject(kind: feast, side: 88)
                 }
