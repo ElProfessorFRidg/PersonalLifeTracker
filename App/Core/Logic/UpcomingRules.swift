@@ -251,15 +251,18 @@ enum UpcomingRules {
 }
 
 /// Petite fête dessinée sur l'Accueil, les jours où tout le monde fait la fête.
-enum Fete: Equatable {
-    case snow
-    case confetti
+enum Fete: CaseIterable {
+    case snow, confetti, hearts, petals, eggs, bats, fireworks
 
     static func of(_ now: Date, calendar: Calendar) -> Fete? {
-        let c: DateComponents = calendar.dateComponents([.month, .day], from: now)
-        switch (c.month ?? 0, c.day ?? 0) {
-        case (12, 24), (12, 25): return .snow
-        case (1, 1): return .confetti
+        switch FeastKind.today(now, calendar: calendar) {
+        case .tree: return .snow
+        case .newYear: return .confetti
+        case .heart: return .hearts
+        case .bouquet, .mayDay: return .petals
+        case .easter: return .eggs
+        case .pumpkin: return .bats
+        case .fireworks: return .fireworks
         default: return nil
         }
     }

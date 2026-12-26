@@ -958,6 +958,17 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(shots)
     }
 
+    /// Ce qui tombe sur l'Accueil un jour de fête, arrêté au même instant.
+    func test111CeQuiTombe() {
+        let shots: [ShotResult] = shoot("111-ce-qui-tombe", height: 1400, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Theme.Spacing.s) {
+                ForEach(Fete.allCases, id: \.self) { (fete: Fete) in FeteFrame(fete: fete, time: 2.6).frame(height: 330).clipped() }
+            }.padding(Theme.Spacing.s))
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// L'afficheur et la liste, puis la partie avec son ticket.
     func test108PetitsObjets() {
         let shots: [ShotResult] = shoot("108-objets", height: 1650, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in

@@ -42,6 +42,7 @@
 - Trois mots suffisent : « casier 42 », « paie 620 euros », « j'ai mis 100 sur mon livret », « j'ai dépensé 12 euros ».
 - Demande-moi sait aussi pour une accusation, une fouille du sac, un planning reçu trop tard ou un exam pendant le taf, avec le lien officiel.
 - « Combien je gagne par mois ? » compte ton contrat, plus le mois en cours.
+- Les jours de fête, l'Accueil s'anime à l'ouverture : cœurs, pétales, œufs, chauves-souris, feu d'artifice.
 - Chaque fête a son dessin animé, du sapin au feu d'artifice : sur l'Accueil le jour même, dans Fériés de l'année et dans Demande-moi. Touche-le, il recommence.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.

@@ -120,5 +120,12 @@ final class UpcomingRulesTests: XCTestCase {
         XCTAssertEqual(Fete.of(makeDate(cal, 2026, 12, 25, 23, 59), calendar: cal), .snow)
         XCTAssertEqual(Fete.of(makeDate(cal, 2027, 1, 1, 0, 0), calendar: cal), .confetti)
         XCTAssertNil(Fete.of(makeDate(cal, 2026, 12, 26, 0, 0), calendar: cal))
+        XCTAssertEqual(Fete.of(makeDate(cal, 2027, 2, 14, 12, 0), calendar: cal), .hearts)
+        XCTAssertEqual(Fete.of(makeDate(cal, 2027, 3, 28, 12, 0), calendar: cal), .eggs)
+        XCTAssertEqual(Fete.of(makeDate(cal, 2027, 5, 1, 12, 0), calendar: cal), .petals)
+        XCTAssertEqual(Fete.of(makeDate(cal, 2027, 7, 14, 12, 0), calendar: cal), .fireworks)
+        XCTAssertEqual(Fete.of(makeDate(cal, 2027, 10, 31, 12, 0), calendar: cal), .bats)
+        // Un 11 novembre se respecte, sans rien qui tombe.
+        XCTAssertNil(Fete.of(makeDate(cal, 2027, 11, 11, 12, 0), calendar: cal))
     }
 }
