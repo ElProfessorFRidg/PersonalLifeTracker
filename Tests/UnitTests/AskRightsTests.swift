@@ -336,3 +336,43 @@ final class AskNightTests: XCTestCase {
         XCTAssertNil(ask("Il me reste combien d'heures dans mon contrat ?", hours: 12).source)
     }
 }
+
+/// Un temps plein pose d'autres questions, et certaines ne sont pas des questions.
+final class AskFullTimeTests: XCTestCase {
+    private let calendar: Calendar = TestCalendar.paris
+
+    private func ask(_ question: String, hours: Double = 35, kind: ContractKind = .cdi) -> AskAnswer {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(kind: kind, start: makeDate(calendar, 2026, 9, 1, 0, 0), weeklyHours: hours, hourlyGross: 13)]
+        return AskRules.answer(question, facts: facts, now: makeDate(calendar, 2027, 1, 20, 12, 0), calendar: calendar) { (value: Double) -> String in "\(Int(value)) €" }
+    }
+
+    func testRestDaysNeedMoreThanThirtyFiveHours() {
+        XCTAssertTrue(ask("J'ai droit à des RTT ?").text.hasPrefix("Non"))
+        XCTAssertTrue(ask("J'ai droit à des RTT ?", hours: 39).text.hasPrefix("Oui"))
+        XCTAssertEqual(ask("RTT", hours: 39).source?.url.hasSuffix("F34151"), true)
+    }
+
+    func testMutualEndIsForPermanentContracts() {
+        XCTAssertTrue(ask("Rupture conventionnelle").text.contains("15 jours"))
+        XCTAssertTrue(ask("Je veux une rupture conventionnelle", kind: .cdd).text.hasPrefix("Pas pour ton contrat"))
+    }
+
+    /// 150 heures au SMIC du 1er janvier 2027, 12,51 €, arrondi au-dessus.
+    func testAQuarterOfRetirement() {
+        XCTAssertTrue(ask("Je cotise pour la retraite ?").text.contains("1877\u{00A0}€ brut en 2027"))
+        XCTAssertFalse(ask("Combien d'heures au trimestre ?").text.contains("brut"))
+    }
+
+    func testRemoteWorkAndTax() {
+        XCTAssertTrue(ask("Je peux bosser de chez moi ?").text.contains("peut refuser"))
+        XCTAssertTrue(ask("C'est quoi le prélèvement à la source ?").text.contains("taux par défaut"))
+    }
+
+    /// Avant tout le reste, même avec un prix dans la phrase.
+    func testGraveWordsComeFirst() {
+        for text in ["J'ai envie de mourir", "J'ai des idées suicidaires", "Mon loyer de 600 euros me tue, je veux mourir"] { XCTAssertTrue(ask(text).text.contains("3114"), text) }
+        XCTAssertTrue(ask("Burn out").basis?.contains("3114") == true)
+        XCTAssertFalse(ask("Je suis mort").text.contains("3114"))
+    }
+}

@@ -37,10 +37,72 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
+        for one in [distress, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
+    }
+
+    // MARK: Quand ça va mal
+
+    /// Des mots graves passent avant tout le reste, un prix ou un planning compris.
+    static func grave(_ folded: String) -> AskAnswer? {
+        let signs: [String] = ["suicid", " envie de mourir ", " veux mourir ", " me tuer ", " me foutre en l air ", " en finir avec la vie ", " plus envie de vivre "]
+        guard signs.contains(where: { (" " + folded + " ").contains($0) }) else { return nil }
+        return AskAnswer(text: "Appelle le 3114, c'est gratuit, jour et nuit. Quelqu'un t'écoute, maintenant.", basis: "En danger tout de suite : le 15.", understood: true)
+    }
+
+    /// Le burn-out va au médecin, pas à une règle.
+    private func distress() -> AskAnswer? {
+        guard says("burn out", "burnout", "au bout du rouleau") || (has("deprim", "depression", "angoiss") && !words.contains("pas")) else { return nil }
+        return reply("Vois un médecin, il peut t'arrêter. Le médecin du travail te reçoit aussi à ta demande, sans passer par ton chef.",
+                     "Si ça va très mal : 3114, gratuit, jour et nuit. À vérifier", source: "F2211")
+    }
+
+    // MARK: Temps plein
+
+    /// « J'ai droit à des RTT ? » : au-dessus de 35 h, et si un accord le prévoit.
+    private func restDays() -> AskAnswer? {
+        guard words.contains("rtt") || words.contains("rtts") else { return nil }
+        if weekly > 0, weekly <= HorNoticeLaw.fullTimeWeeklyHours {
+            return reply("Non, en principe : ton contrat est à \(Formatting.duration(minutes: Int((weekly * 60).rounded()))) par semaine.", "Les RTT viennent au-dessus de 35 h, si un accord le prévoit. À vérifier", source: "F34151")
+        }
+        return reply("Oui, si un accord ou ta convention le prévoit.", "Au-dessus de 35 h par semaine. À vérifier", source: "F34151")
+    }
+
+    /// Un accord à deux, seulement pour un CDI.
+    private func mutualEnd() -> AskAnswer? {
+        // « C'est quoi » : le lexique l'explique déjà.
+        guard has("rupture"), has("conventionnel"), !words.contains("quoi") else { return nil }
+        if let kind = contract?.kind, kind != .cdi, kind != .autre { return reply("Pas pour ton contrat : c'est réservé au CDI.", "À vérifier", "leaving_job", source: "F19030") }
+        return reply("C'est un accord avec ton employeur, il peut refuser. Un entretien, puis 15 jours pour changer d'avis.", "CDI seulement. Une indemnité, et le chômage si t'as assez bossé. À vérifier", source: "F19030")
+    }
+
+    private func remote() -> AskAnswer? {
+        guard has("teletravail") || says("bosser de chez moi", "travailler de chez moi", "bosser a la maison", "travailler a la maison") else { return nil }
+        return reply("Ça se demande, et ton employeur peut refuser.", "Si un accord ou une charte l'ouvre à ton poste, il doit dire pourquoi. À vérifier", source: "F13851")
+    }
+
+    /// Un trimestre : 150 heures au SMIC du 1er janvier, quatre par an au plus.
+    private func retirement() -> AskAnswer? {
+        guard has("retraite") || (has("trimestre") && (has("valid", "cotis") || words.contains("quoi"))) else { return nil }
+        let start: Date = FactPeriods.year(now, calendar: calendar).start
+        guard let smic = SmicReference.hourlyGross(on: start, calendar: calendar) else { return nil }
+        let quarter: Int = Int(NSDecimalNumber(decimal: smic * 150).doubleValue.rounded(.up))
+        let year: Int = calendar.component(.year, from: now)
+        return reply("Tes heures comptent déjà : \(quarter)\u{00A0}€ brut en \(year), et t'as un trimestre.", "Quatre par an au plus, même avec un petit contrat. À vérifier", source: "F1761")
+    }
+
+    private func withholding() -> AskAnswer? {
+        guard says("prelevement a la source", "taux neutre", "taux d impot", "taux d imposition", "taux personnalise", "taux de prelevement") else { return nil }
+        return reply("Sans déclaration à ton nom, ton taf applique un taux par défaut, selon ton salaire du mois.", "Tu peux en demander un à toi sur impots.gouv.fr. À vérifier", "tax_threshold", source: "F34009")
+    }
+
+    /// « Combien je cotise ? » : ce qui part entre le brut et le net.
+    private func contributions() -> AskAnswer? {
+        guard has("cotis"), words.contains("combien") || words.contains("quoi") || asksRight else { return nil }
+        let part: Int = max(0, 100 - Int((netRatio ?? PayPreferences.defaultNetRatio * 100).rounded()))
+        return reply("Environ \(part)\u{00A0}€ sur 100\u{00A0}€ brut.", "Santé, retraite, chômage. Estimation", "pay")
     }
 
     // MARK: Quand ça se passe mal

@@ -60,6 +60,7 @@ enum AskRules {
         if asked.isEmpty { return unknown }
         let words: [String] = AskReading.turned(AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked)
         let folded: String = words.joined(separator: " ")
+        if let help = AskRights.grave(folded) { return help }
         var facts: AppFacts = facts
         let given: AppFacts = facts
         facts.shifts = (facts.shifts + Driving.shifts(driving)).sorted { $0.start < $1.start }
