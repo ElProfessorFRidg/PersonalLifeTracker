@@ -34,11 +34,14 @@ struct TrustReasonsList: View {
 struct DataTrustView: View {
     @Query(FetchDescriptor<DetectionEvent>.trust) private var events: [DetectionEvent]
     @State private var showsMonth: Bool = false
+    /// Les fichiers réparés récemment, dont l'original est gardé.
+    @State private var damaged: [URL] = []
 
     var body: some View {
         FactsReader { facts in
             content(facts)
         }
+        .task { damaged = JSONRepair.recentCopies(in: JSONFileStore<Int>.defaultDirectory(), now: Date()) }
     }
 
     private var interval: DateInterval {
@@ -60,6 +63,9 @@ struct DataTrustView: View {
                 ToolHeadline("Aucune session terminée")
             }
         } content: {
+            if !damaged.isEmpty {
+                PLTBanner(kind: .warning, title: "\(DonneesText.plural(damaged.count, "fichier abîmé réparé", "fichiers abîmés réparés"))", message: "L'original est gardé dans l'app.")
+            }
             if let report = report {
                 if !report.reasons.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {

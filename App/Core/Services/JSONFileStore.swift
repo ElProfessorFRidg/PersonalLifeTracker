@@ -15,13 +15,17 @@ struct JSONFileStore<Value: Codable> {
         return found.first ?? FileManager.default.temporaryDirectory
     }
 
-    /// Lit le fichier. Fichier absent ou illisible : la valeur par défaut (on n'invente rien).
+    /// Le fichier d'origine quand il ne se relit pas en entier : le prochain enregistrement ne l'efface pas.
+    var damagedURL: URL { return url.appendingPathExtension(JSONRepair.copyExtension) }
+
+    /// Lit le fichier. Absent : la valeur par défaut. Abîmé : tout ce qui se lit encore, et l'original gardé à côté.
     func load(defaultValue: Value) -> Value {
         guard let data = try? Data(contentsOf: url) else { return defaultValue }
         if let decoded = try? JSONDecoder().decode(Value.self, from: data) {
             return decoded
         }
-        return defaultValue
+        if (try? Data(contentsOf: damagedURL)) != data { try? data.write(to: damagedURL, options: [.atomic]) }
+        return JSONRepair.value(from: data, defaultValue: defaultValue) ?? defaultValue
     }
 
     /// Écrit le fichier (le dossier est créé au besoin). Renvoie faux en cas d'échec.
