@@ -20,6 +20,8 @@
 - Neuf écrans ont leur objet, qui bouge avec l'état et répond au doigt : cadenas, pancarte de porte, réveil qui dort, soleil en vacances, tirelire, nuage, portefeuille, équipe, échange.
 - « Je veux gagner 300 € de plus » : combien d'heures ça fait. « Combien je gagne samedi » parle du samedi qui vient, « demain je finis à 21h » te dit comment le noter.
 - « Ça marche pas », « j'ai perdu mon badge », « appelle mon chef », « mes stats » : la réponse ou le bon écran. « Je suis sous le SMIC » ne répond plus oui quand c'est non.
+- « Essence 45 », « courses 32 », « ciné 20h », « mémo prendre mon badge » : notés tels quels.
+- Une correction qui ne passe pas dit pourquoi : « C'est déjà noté comme ça. »
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.

@@ -147,6 +147,8 @@ struct PersonalMoment: Equatable {
         // « Resto vendredi soir » : une heure habituelle, à changer ensuite.
         let isLoose: Bool = times.isEmpty
         if isLoose, let part = days.compactMap({ usualTimes[$0] }).first, names.contains(where: { kind($0) != nil }) { times = [part] }
+        // « Ciné 20h », sans jour : ce soir, si l'heure n'est pas passée.
+        if days.isEmpty, let hour = times.first, isSure(names.joined(separator: " ")), calendar.startOfDay(for: now).addingTimeInterval(Double(hour) * 60) > now { days = ["aujourd'hui"] }
         guard !days.isEmpty, times.count == 1 || times.count == 2 else { return nil }
         // « 10h de sommeil », « 3h avec Léa » : une durée, pas une heure.
         if !isLoose, times.count == 1, times[0] < 360 || text.range(of: "\\d(?:h|h\\d{2}) d(?:e |')", options: [.regularExpression, .caseInsensitive]) != nil { return nil }

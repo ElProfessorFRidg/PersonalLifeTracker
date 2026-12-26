@@ -241,7 +241,7 @@ enum QuickWish: Equatable {
 
     private static let bought: [(category: String, words: Set<String>)] = [
         ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "mange", "bouffe", "cantine", "boulangerie", "grec", "sushi", "sushis", "snack", "crepe", "boisson", "gouter", "macdo", "kfc", "panini", "wrap", "salade", "glace", "biere", "verre"]),
-        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "bolt", "trottinette", "plein", "blablacar", "tgv", "ter", "velib", "peage"]),
+        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "gasoil", "bolt", "trottinette", "plein", "blablacar", "tgv", "ter", "velib", "peage"]),
         ("Tenue", ["pantalon", "chaussures", "chemise", "tablier"]),
         ("Courses", ["courses", "carrefour", "lidl", "leclerc", "auchan", "monoprix", "intermarche", "aldi", "franprix", "supermarche"]),
         ("Sorties", ["cinema", "cine", "bar", "boite", "soiree", "concert", "bowling", "billard", "laser", "escape", "musee"]),
@@ -249,6 +249,9 @@ enum QuickWish: Equatable {
         ("Vêtements", ["vetements", "vetement", "jean", "baskets", "sweat", "veste", "vinted", "zara"]),
         ("Cadeau", ["cadeau", "cadeaux"]), ("Loyer", ["loyer"]), ("Coiffeur", ["coiffeur", "coiffeuse"])
     ]
+
+    /// « Essence 45 », « courses 32 » : devant ces mots, un nombre est toujours un prix. « Ciné 20 » peut être une heure.
+    private static let paidWords: Set<String> = ["essence", "plein", "gasoil", "courses", "carrefour", "lidl", "leclerc", "auchan", "aldi", "intermarche", "kebab", "mcdo", "macdo", "kfc", "pizza", "grec", "pharmacie", "vinted", "zara", "uber"]
 
     /// « Kebab », « 2 pizzas », « cadeau maman » : la chose achetée, et au plus un mot pour dire pour qui.
     private static func isOne(_ things: [String], of words: Set<String>) -> Bool {
@@ -286,7 +289,8 @@ enum QuickWish: Equatable {
         let isMoney: Bool = spaced.contains("€") || spaced.contains("euro")
         let things: [String] = words.filter { !toldWords.contains($0) }
         // « Mcdo 11,50 » : des centimes disent assez que c'est un prix.
-        if isMoney || cents % 100 != 0 && spaced.contains(where: { $0 == "," || $0 == "." }), category == nil, !things.isEmpty, !words.contains("combien"),
+        let isSurelyPaid: Bool = things.count == 1 && !paidWords.isDisjoint(with: things)
+        if isMoney || isSurelyPaid || cents % 100 != 0 && spaced.contains(where: { $0 == "," || $0 == "." }), category == nil, !things.isEmpty, !words.contains("combien"),
            let kind = bought.first(where: { (item: (category: String, words: Set<String>)) -> Bool in isOne(things, of: item.words) })?.category {
             return .expense(cents: cents, category: kind)
         }

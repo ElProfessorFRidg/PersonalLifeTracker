@@ -53,6 +53,10 @@ enum JobSaying {
     static func memo(_ query: String) -> String? {
         let text: String = query.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "^(?:note|noter|ajoute)\\s*:?\\s+(?:le\\s+|la\\s+|que\\s+)?", with: "", options: [.regularExpression, .caseInsensitive])
         if let found = wifi(text) { return found }
+        // « Mémo pour le taf : prendre mon badge » : c'est demandé, le reste se garde tel quel.
+        if let found = DonneesText.matches("(?i)^(?:m[ée]mo|pense[- ]b[êe]te)\\s*:?\\s+(?:pour (?:le|la|mon|ma) (?:magasin|taf|boulot|travail|boite)\\s*:?\\s+)?(?!de |du |des )(.{3,80})$", in: text).first, found.count > 1, !text.contains("?") {
+            return DonneesText.capitalized(found[1].trimmingCharacters(in: .whitespaces))
+        }
         let words: [String] = DonneesText.words(text)
         let set: Set<String> = Set(words)
         guard words.count >= 2, words.count <= 9, text.count <= 80, !set.isDisjoint(with: ["code", "digicode", "casier", "cadenas", "alarme"]),

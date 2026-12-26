@@ -232,4 +232,29 @@ final class QuickTypingTests: XCTestCase {
         guard case .slots? = read("lundi 8h 10h") else { return XCTFail("Sans nom, c'est du taf") }
         if case .moment? = read("maths lundi") { XCTFail("Un jour ne suffit pas") }
     }
+
+    func testPricesMemosAndTonight() {
+        XCTAssertEqual(read("essence 45"), .expense(cents: 4500, category: "Transport"))
+        XCTAssertEqual(read("courses 32"), .expense(cents: 3200, category: "Courses"))
+        if case .expense? = read("ciné 20") { XCTFail("Peut être une heure") }
+        XCTAssertEqual(read("mémo prendre mon badge"), .memo("Prendre mon badge"))
+        XCTAssertEqual(read("mémo pour le taf : prendre mon badge"), .memo("Prendre mon badge"))
+        XCTAssertNil(read("mémo de lieu"), "Le nom de l'écran")
+        let morning: Date = makeDate(calendar, 2027, 1, 13, 10, 0)
+        guard case .moment(let film)? = QuickWish.read("ciné 20h", categories: [], isRunning: false, now: morning, calendar: calendar) else { return XCTFail("Ce soir") }
+        XCTAssertEqual(film.start, makeDate(calendar, 2027, 1, 13, 20, 0))
+        if case .moment? = QuickWish.read("ciné 9h", categories: [], isRunning: false, now: morning, calendar: calendar) { XCTFail("L'heure est passée") }
+    }
+
+    func testACorrectionThatFailsSaysWhy() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 12, 14, 0), end: makeDate(calendar, 2027, 1, 12, 18, 0))]
+        let evening: Date = makeDate(calendar, 2027, 1, 13, 20, 0)
+        func ask(_ text: String) -> AskAnswer { return AskRules.answer(text, facts: facts, now: evening, calendar: calendar, money: { "\($0)" }) }
+        XCTAssertEqual(ask("hier 14h 18h").text, "C'est déjà noté comme ça.")
+        XCTAssertEqual(ask("supprime ma session de lundi").moduleID, "voice_corrections")
+        XCTAssertEqual(ask("j'ai fini").text, "Aucune session en cours.")
+        XCTAssertEqual(ask("mémos de lieu").moduleID, "place_memos")
+        XCTAssertFalse(ask("patate douce").understood)
+    }
 }

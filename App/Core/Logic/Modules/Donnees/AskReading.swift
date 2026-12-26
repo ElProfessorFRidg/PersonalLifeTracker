@@ -27,6 +27,14 @@ enum AskReading: Equatable {
         return result
     }
 
+    /// Une correction qui ne passe pas dit pourquoi : « C'est déjà noté comme ça. »
+    static func refusal(_ text: String, facts: AppFacts, now: Date, calendar: Calendar) -> String? {
+        let words: [String] = DonneesText.words(text)
+        guard isTold(text), text.contains(where: { $0.isNumber }) || words.contains("session"), JobSaying.memo(text) == nil,
+              case .failure(let why) = VoiceRules.parse(text, facts: facts, now: now, calendar: calendar) else { return nil }
+        return why
+    }
+
     private static let questions: Set<String> = ["combien", "quand", "quoi", "quel", "quelle", "quels", "quelles", "pourquoi", "comment"]
     private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session", "fait", "debauch", "embauch"]
     private static let edits: Set<String> = ["ajoute", "rajoute", "ajouter", "enleve", "enlever", "retire", "retirer", "supprime", "supprimer", "annule", "annuler", "decale", "decaler"]

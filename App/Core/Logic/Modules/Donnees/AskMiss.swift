@@ -34,6 +34,9 @@ enum AskMiss {
         if says("je suis ou") { return reply("Regarde dans Lieux.", page: .places) }
         if words.first == "silence" || says("mode silencieux", "chut") { return reply("Choisis tes heures de silence.", "smart_notifications") }
         if says("mets en pause", "met en pause", "mets l app en pause", "arrete le suivi", "coupe le suivi") { return reply("Le mode vacances coupe tout le suivi.", "vacation_mode") }
+        if ["j ai fini", "fini", "je pars", "je m en vais", "j ai termine", "je debauche", "termine"].contains(text.trimmingCharacters(in: .whitespaces)) { return reply("Aucune session en cours.") }
+        if has("pourboire", "tips"), words.contains("hier") || words.contains(where: { DonneesText.weekdays.contains($0) }) { return reply("Le jour se choisit dans Pourboires.", "tips") }
+        if says("mot de passe", "code wifi", "code du wifi"), has("wifi", "wi") { return reply("Note-le, « wifi du taf : azerty12 ».", "place_memos") }
         if says("j ai perdu") {
             if words.contains("carte"), !has("identite", "etudiant", "fidelite", "cantine", "vitale") { return reply("Ta carte bancaire ? Bloque-la tout de suite dans l'app de ta banque.") }
             if has("etudiant") { return reply("Ta scolarité t'en refait une.") }
@@ -82,6 +85,10 @@ enum AskMiss {
         }
         if text.contains(" m a rendu ") || text.contains(" m a rembourse ") || text.contains(" j ai rembourse ") { return reply("Rien de noté à ce nom.", Debts.moduleID) }
         if text.contains(" j arrete ") || DonneesText.hasStem(words, ["resili"]), !DonneesText.hasStem(words, ["taf", "boulot", "job", "travail", "cours"]) { return reply("Pas trouvé dans tes abonnements.", Subscriptions.moduleID) }
+        // « Mémos de lieu » : le nom d'un écran.
+        if words.count <= 3, !AskReading.asks(question), !question.contains(where: { $0.isNumber }), let screen = ModuleCatalog.ranked(query: question).first(where: { $0.isAvailable }) {
+            return reply("\(screen.title), c'est ici.", screen.id)
+        }
         return nil
     }
 }
