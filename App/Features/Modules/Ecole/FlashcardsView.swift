@@ -178,10 +178,8 @@ private struct FlashcardsBody: View {
         if fresh.isEmpty { return }
         let ids: Set<String> = Set(fresh.map { $0.id })
         undoCenter?.register(message: fresh.count == 1 ? "Fiche ajoutée" : "\(Flashcards.count(fresh.count)) ajoutées") {
-            withAnimation(.snappy) {
-                queue.removeAll { ids.contains($0) }
-                data.cards.removeAll { ids.contains($0.id) }
-            }
+            withAnimation(.snappy) { queue.removeAll { ids.contains($0) } }
+            $data.undo { (all: inout FlashcardData) in all.cards.removeAll { ids.contains($0.id) } }
         }
     }
 
@@ -229,8 +227,8 @@ private struct FlashcardsBody: View {
             _ = data.cards.remove(at: index)
         }
         undoCenter?.register(message: "Fiche supprimée") {
+            $data.undo { $0.cards.insert(card, at: min(index, $0.cards.count)) }
             withAnimation(.snappy) {
-                data.cards.insert(card, at: min(index, data.cards.count))
                 if let place = place { queue.insert(card.id, at: min(place, queue.count)) }
             }
         }

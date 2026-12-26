@@ -164,7 +164,7 @@ struct ParcoursupView: View {
         guard let index = data.wishes.firstIndex(where: { $0.id == wish.id }) else { return }
         withAnimation(.snappy) { _ = data.wishes.remove(at: index) }
         undoCenter?.register(message: "Vœu supprimé") {
-            withAnimation(.snappy) { data.wishes.insert(wish, at: min(index, data.wishes.count)) }
+            $data.undo { $0.wishes.insert(wish, at: min(index, $0.wishes.count)) }
         }
     }
 }

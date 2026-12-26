@@ -209,7 +209,7 @@ struct CTJobHuntView: View {
         guard let index = data.applications.firstIndex(where: { $0.id == one.id }) else { return }
         withAnimation(.snappy) { _ = data.applications.remove(at: index) }
         undoCenter?.register(message: "Candidature supprimée") {
-            withAnimation(.snappy) { data.applications.insert(one, at: min(index, data.applications.count)) }
+            $data.undo { $0.applications.insert(one, at: min(index, $0.applications.count)) }
         }
     }
 

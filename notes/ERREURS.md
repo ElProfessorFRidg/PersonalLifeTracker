@@ -110,3 +110,8 @@ Le module `trophees` a fait échouer `ModuleCatalogTests` : il compte les foncti
 - 2026-12-25 : `Palette.dark` écrit de mémoire dans `CityView` (c'est `Theme.dark`) : build Mac perdu, les vues ne se compilent pas sur le banc local. Règle : avant d'envoyer une vue, chercher par grep chaque nom de l'app utilisé pour la première fois.
 - 2026-12-26 : un « + » dans un message collé bloquait l'app sans fin (`MessageScanner` : un signe envoyé vers la lecture des nombres, qui rendait « lu » sans avancer). Aucun test n'avait de « + ». Règle : une boucle de lecture vérifie qu'elle a avancé, et chaque lecteur de texte passe quelques minutes sur des textes abîmés au hasard avant d'être cru solide.
 - 2026-12-26 : `hold` utilisé dans `OutilsSearchResults` alors qu'il était déclaré dans `OutilsView` : build Mac perdu, une vue ne se compile pas sur le banc local. Règle : le contrôle avant envoi cherche maintenant un état utilisé dans un autre type du même fichier sans y être déclaré.
+
+## 2026-12-26 : « Annuler » sans effet une fois l'écran quitté
+
+La bannière d'annulation et l'historique restent après la fermeture d'un écran, mais une quinzaine d'écrans n'enregistrent leurs données que dans `.onChange(of: data)`, qui ne se déclenche plus sur une vue fermée. Trouvé en relisant le code, pas sur un iPhone.
+`$data.undo { … }` (`App/Core/Undo/SavedUndo.swift`) relit le fichier, le modifie et l'enregistre. À retenir : une action d'annulation enregistre elle-même, et ne remet que ce que l'action a touché (`ItemRevert`).

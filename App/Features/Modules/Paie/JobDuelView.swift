@@ -100,7 +100,7 @@ private struct JobDuelBody: View {
         withAnimation(.snappy) { data = JobDuelData() }
         version += 1
         undoCenter?.register(message: "Remis à zéro") {
-            data = old
+            $data.undo { $0 = old }
             version += 1
         }
     }

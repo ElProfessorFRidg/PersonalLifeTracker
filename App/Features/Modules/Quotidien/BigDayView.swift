@@ -158,7 +158,7 @@ private struct BigDayBody: View {
         guard let index = data.days.firstIndex(where: { $0.id == day.id }) else { return }
         withAnimation(.snappy) { _ = data.days.remove(at: index) }
         undoCenter?.register(message: "\(day.name) supprimé") {
-            withAnimation(.snappy) { data.days.insert(day, at: min(index, data.days.count)) }
+            $data.undo { $0.days.insert(day, at: min(index, $0.days.count)) }
         }
     }
 

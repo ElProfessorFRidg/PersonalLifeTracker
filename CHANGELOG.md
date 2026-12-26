@@ -9,6 +9,7 @@
 - « Rappelle-moi d'acheter du pain » va aux courses, « exam d'anglais le 25 » dans les devoirs, et « du lundi au vendredi 9h-17h » écrit un mardi garde les jours qui restent.
 - Nouvelle fonction « Qui doit quoi » : écris « Paul me doit 15 € », « je dois 10 à Tom » ou « pizza 45 € à partager avec Paul et Léa ». Une balance penche du côté le plus lourd, le message pour relancer est déjà écrit, et « Paul m'a remboursé » range tout. Aussi dans la recherche, « Demande-moi » et Siri.
 - Une phrase suffit aussi pour : « resto vendredi soir », « faut que j'appelle la CAF », « mets 50 de côté pour la moto », « focus 25 min », « en retard de 10 min », « RTT vendredi », « mercredi j'y vais pas ».
+- « Annuler » marche aussi une fois l'écran quitté, ou depuis l'historique (à faire, courses, devoirs, notes, retards, candidatures…).
 - Demande-moi sait dire si ton chef peut changer ton planning, dans combien de temps tu bosses, et combien de semaines avant l'été.
 - Devoirs : un contrôle montre la note à viser, compte une heure de révision, et « Mes moyennes » connaît son jour.
 - Outils : la barre de recherche fait défiler des phrases qu'elle comprend, avec tes jours et tes créneaux.

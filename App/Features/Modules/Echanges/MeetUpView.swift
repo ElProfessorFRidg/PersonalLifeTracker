@@ -134,7 +134,7 @@ private struct MeetUpBody: View {
     private func remove(_ friend: MeetFriend) {
         change { $0.friends.removeAll { $0.id == friend.id } }
         undoCenter?.register(message: "\(friend.name.isEmpty ? "Code" : friend.name) retiré") {
-            change { $0.friends.append(friend) }
+            $data.undo { $0.friends.append(friend) }
         }
     }
 

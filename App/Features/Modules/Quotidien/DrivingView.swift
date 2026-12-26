@@ -274,7 +274,7 @@ private struct DrivingBody: View {
         }
         if isNew {
             undoCenter?.register(message: "Leçon ajoutée") {
-                withAnimation(.snappy) { data.lessons.removeAll { $0.id == lesson.id } }
+                $data.undo { (all: inout DrivingData) in all.lessons.removeAll { $0.id == lesson.id } }
             }
         }
     }
@@ -282,7 +282,7 @@ private struct DrivingBody: View {
     private func remove(_ lesson: DrivingLesson) {
         withAnimation(.snappy) { data.lessons.removeAll { $0.id == lesson.id } }
         undoCenter?.register(message: "Leçon supprimée") {
-            withAnimation(.snappy) { data.lessons.append(lesson) }
+            $data.undo { $0.lessons.append(lesson) }
         }
     }
 }

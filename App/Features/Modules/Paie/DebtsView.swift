@@ -145,7 +145,8 @@ private struct DebtsBody: View {
         line = ""
         if case .settle = wish {
             settledCount += 1
-            undoCenter?.register(message: "C'est noté") { withAnimation(.snappy) { data = before } }
+            let after: DebtsData = data
+            undoCenter?.register(message: "C'est noté") { $data.undo { $0.items = ItemRevert.items(before: before.items, after: after.items, now: $0.items) } }
         }
     }
 
@@ -222,11 +223,12 @@ private struct DebtsBody: View {
         guard SessionControls.acceptsTap() else { return }
         let before: DebtsData = data
         withAnimation(.spring(duration: 0.5, bounce: 0.3)) { data = Debts.applied(.settle(name: person.name, cents: cents, isMine: !person.isOwed), to: data, now: Date()) }
+        let after: DebtsData = data
         settledCount += 1
         // La dernière dette part : ça se fête.
         if Debts.people(data).isEmpty { NotificationCenter.default.post(name: .pltRain, object: nil) }
         undoCenter?.register(message: person.isOwed ? "\(person.name) t'a remboursé" : "T'as remboursé \(Debts.inside(person.name))") {
-            withAnimation(.snappy) { data = before }
+            $data.undo { $0.items = ItemRevert.items(before: before.items, after: after.items, now: $0.items) }
         }
     }
 
@@ -302,8 +304,8 @@ private struct DebtSheet: View {
     }
 
     private func remove(_ debt: Debt) {
-        let before: DebtsData = data
-        withAnimation(.snappy) { data.items.removeAll { $0.id == debt.id } }
-        undoCenter?.register(message: "Supprimé") { withAnimation(.snappy) { data = before } }
+        guard let index = data.items.firstIndex(where: { $0.id == debt.id }) else { return }
+        withAnimation(.snappy) { _ = data.items.remove(at: index) }
+        undoCenter?.register(message: "Supprimé") { $data.undo { $0.items.insert(debt, at: min(index, $0.items.count)) } }
     }
 }

@@ -573,7 +573,7 @@ private struct DepartureChecklistContent: View {
         let before: [String] = list.items(for: kind)
         list.setItems(before.filter { $0 != item }, for: kind)
         undoCenter?.register(message: "\(item) retiré de la liste.") {
-            list.setItems(before, for: kind)
+            $list.undo(in: QuoStores.checklist) { $0.setItems(before, for: kind) }
         }
     }
 }

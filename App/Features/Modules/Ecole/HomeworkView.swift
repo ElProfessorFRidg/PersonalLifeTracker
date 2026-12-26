@@ -289,7 +289,12 @@ private struct HomeworkBody: View {
         guard SessionControls.acceptsTap(), let index = data.items.firstIndex(where: { $0.id == item.id }) else { return }
         flights += 1
         withAnimation(.spring(duration: 0.45, bounce: 0.2)) { data.items[index].doneAt = Date() }
-        undoCenter?.register(message: "Devoir fait") { reopen(item) }
+        undoCenter?.register(message: "Devoir fait") {
+            $data.undo { (all: inout HomeworkData) in
+                guard let index = all.items.firstIndex(where: { $0.id == item.id }) else { return }
+                all.items[index].doneAt = nil
+            }
+        }
     }
 
     /// Le trait d'abord, puis la ligne rejoint « Faits ».
@@ -312,7 +317,7 @@ private struct HomeworkBody: View {
         guard let index = data.items.firstIndex(where: { $0.id == item.id }) else { return }
         withAnimation(.snappy) { _ = data.items.remove(at: index) }
         undoCenter?.register(message: "Devoir supprimé") {
-            withAnimation(.snappy) { data.items.insert(item, at: min(index, data.items.count)) }
+            $data.undo { $0.items.insert(item, at: min(index, $0.items.count)) }
         }
     }
 }

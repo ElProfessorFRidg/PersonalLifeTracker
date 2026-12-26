@@ -188,7 +188,18 @@ private struct TodosBody: View {
         let before: TodosData = data
         throwCount += 1
         withAnimation(.spring(duration: 0.45, bounce: 0.2)) { data = Todos.finish(item.id, in: data, now: Date(), calendar: calendar) }
-        undoCenter?.register(message: "C'est fait") { withAnimation(.snappy) { data = before } }
+        restore(before, message: "C'est fait")
+    }
+
+    /// La chose revient, et la boulette de papier repart de la corbeille.
+    private func restore(_ before: TodosData, message: String) {
+        let after: TodosData = data
+        undoCenter?.register(message: message) {
+            $data.undo { (all: inout TodosData) in
+                all.items = ItemRevert.items(before: before.items, after: after.items, now: all.items)
+                if after.tosses.count > before.tosses.count, !all.tosses.isEmpty { all.tosses.removeLast() }
+            }
+        }
     }
 
     /// La coche d'abord, puis la feuille s'envole.
@@ -200,7 +211,7 @@ private struct TodosBody: View {
             let before: TodosData = data
             throwCount += 1
             withAnimation(.snappy) { data = Todos.finish(item.id, in: data, now: Date(), calendar: calendar) }
-            undoCenter?.register(message: "C'est fait") { withAnimation(.snappy) { data = before } }
+            restore(before, message: "C'est fait")
         }
     }
 
@@ -216,8 +227,10 @@ private struct TodosBody: View {
         guard let index = data.items.firstIndex(where: { $0.id == item.id }) else { return }
         withAnimation(.snappy) { data.items[index] = next }
         undoCenter?.register(message: message) {
-            guard let index = data.items.firstIndex(where: { $0.id == item.id }) else { return }
-            withAnimation(.snappy) { data.items[index] = item }
+            $data.undo { (all: inout TodosData) in
+                guard let index = all.items.firstIndex(where: { $0.id == item.id }) else { return }
+                all.items[index] = item
+            }
         }
     }
 
@@ -225,7 +238,7 @@ private struct TodosBody: View {
         guard let index = data.items.firstIndex(where: { $0.id == item.id }) else { return }
         withAnimation(.snappy) { _ = data.items.remove(at: index) }
         undoCenter?.register(message: "Supprimé") {
-            withAnimation(.snappy) { data.items.insert(item, at: min(index, data.items.count)) }
+            $data.undo { $0.items.insert(item, at: min(index, $0.items.count)) }
         }
     }
 }

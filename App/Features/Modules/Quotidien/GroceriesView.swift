@@ -162,7 +162,7 @@ struct GroceriesView: View {
         guard let index = data.items.firstIndex(where: { $0.id == item.id }) else { return }
         withAnimation(.snappy) { _ = data.items.remove(at: index) }
         undoCenter?.register(message: "\(item.name) retiré") {
-            withAnimation(.snappy) { data.items.insert(item, at: min(index, data.items.count)) }
+            $data.undo { $0.items.insert(item, at: min(index, $0.items.count)) }
         }
     }
 
@@ -180,7 +180,11 @@ struct GroceriesView: View {
         withAnimation(.snappy) { data = next }
         if next.items.isEmpty { NotificationCenter.default.post(name: .pltRain, object: nil) }
         undoCenter?.register(message: "\(Groceries.count(before.items.count - next.items.count)) payé\(before.items.count - next.items.count == 1 ? "" : "s")") {
-            withAnimation(.snappy) { data = before }
+            $data.undo { (all: inout GroceryData) in
+                let items: [GroceryItem] = ItemRevert.items(before: before.items, after: next.items, now: all.items)
+                all = before
+                all.items = items
+            }
         }
     }
 }

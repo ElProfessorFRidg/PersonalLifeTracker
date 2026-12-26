@@ -194,7 +194,7 @@ private struct GradesBody: View {
                 DOPill(title: "\(data.termName) \(last + 1)", isOn: false) {
                     let before: Int = data.term
                     withAnimation(.snappy) { data.term = last + 1 }
-                    undoCenter?.register(message: "\(data.termName) \(last + 1)") { withAnimation(.snappy) { data.term = before } }
+                    undoCenter?.register(message: "\(data.termName) \(last + 1)") { $data.undo { $0.term = before } }
                 }
             }
             DOPill(title: data.isSemester ? "Passer en trimestres" : "Passer en semestres") { withAnimation(.snappy) { data.isSemester.toggle() } }
@@ -278,7 +278,7 @@ private struct GradeSubjectSheet: View {
         guard let index = data.items.firstIndex(where: { $0.id == item.id }) else { return }
         withAnimation(.snappy) { _ = data.items.remove(at: index) }
         undoCenter?.register(message: "Note supprimée") {
-            withAnimation(.snappy) { data.items.insert(item, at: min(index, data.items.count)) }
+            $data.undo { $0.items.insert(item, at: min(index, $0.items.count)) }
         }
     }
 }

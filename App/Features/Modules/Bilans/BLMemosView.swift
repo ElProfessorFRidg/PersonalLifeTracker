@@ -118,7 +118,7 @@ struct BLMemosView: View {
             for i in all.indices where all[i].id == memo.id { all[i].archived = true }
         }
         undoCenter?.register(message: "Mémo enlevé") {
-            change { (all: inout [BLMemo]) in
+            $memos.undo(in: BLMemosView.store) { (all: inout [BLMemo]) in
                 for i in all.indices where all[i].id == memo.id { all[i].archived = false }
             }
         }
@@ -127,6 +127,6 @@ struct BLMemosView: View {
     private func remove(_ memo: BLMemo) {
         guard let index = memos.firstIndex(where: { $0.id == memo.id }) else { return }
         change { $0.remove(at: index) }
-        undoCenter?.register(message: "Mémo supprimé") { change { $0.insert(memo, at: min(index, $0.count)) } }
+        undoCenter?.register(message: "Mémo supprimé") { $memos.undo(in: BLMemosView.store) { $0.insert(memo, at: min(index, $0.count)) } }
     }
 }

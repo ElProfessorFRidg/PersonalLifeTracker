@@ -86,7 +86,7 @@ struct RoughDayView: View {
         let removed: RoughDay = days.remove(at: index)
         lastDay = 0
         undoCenter?.register(message: "Journée démarquée.") {
-            days.append(removed)
+            $days.undo(in: QuoStores.roughDays) { $0.append(removed) }
             lastDay = removed.date.timeIntervalSince1970
         }
     }
@@ -211,7 +211,7 @@ private struct BadgeReminderContent: View {
     private func remove(_ entry: QuoEmployerHours) {
         data.entries.removeAll(where: { $0.day == entry.day })
         undoCenter?.register(message: "Pointage supprimé.") {
-            data.set(day: entry.day, minutes: entry.minutes)
+            $data.undo(in: QuoStores.badge) { $0.set(day: entry.day, minutes: entry.minutes) }
         }
     }
 
@@ -509,7 +509,7 @@ private struct DelayLogContent: View {
         guard let index = delays.firstIndex(where: { $0.id == delay.id }) else { return }
         delays.remove(at: index)
         undoCenter?.register(message: "Retard supprimé.") {
-            delays.insert(delay, at: min(index, delays.count))
+            $delays.undo(in: QuoStores.delays) { $0.insert(delay, at: min(index, $0.count)) }
         }
     }
 }
