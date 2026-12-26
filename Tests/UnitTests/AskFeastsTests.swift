@@ -268,4 +268,14 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(ask("Ils ont changé mon planning").page, .planningImport)
         XCTAssertTrue(ask("Je remplace Emma samedi").text.hasPrefix("À quelle heure ? Dis « samedi"))
     }
+
+    func testAskingForADayOff() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 16, 14, 0), end: makeDate(cal, 2027, 1, 16, 18, 0), activity: .work)]
+        for one in ["Je veux mon samedi", "Demande mon samedi", "Je veux pas bosser samedi", "Je peux avoir mon samedi ?"] {
+            XCTAssertEqual(ask(one, facts).message, .dayOff, one)
+        }
+        XCTAssertTrue(ask("Je veux mon dimanche", facts).text.hasPrefix("Pas besoin"))
+        XCTAssertEqual(ask("Je veux des congés du 3 au 10 août", facts).message, .leave)
+    }
 }

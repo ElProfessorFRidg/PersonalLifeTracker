@@ -163,8 +163,11 @@ struct AskEveryday {
 
     /// « Je peux poser le 20 ? » : ce qu'il y a ce jour-là, et le message.
     private func dayToPose() -> AskAnswer? {
-        guard words.contains("poser") || words.contains("pose") || words.contains("prendre") || words.contains("demander"),
-              has("conge", "repos") || words.contains("jour") || words.contains("poser") || onlyAsksForADay, !words.contains("combien"), !words.contains("quand"),
+        // « Je veux mon samedi », « demande mon dimanche », « je veux pas bosser vendredi ».
+        let wants: Bool = says("veux pas bosser", "voudrais pas bosser", "veux pas travailler", "ne pas bosser", "ne pas travailler")
+            || onlyAsksForADay && words.contains("mon") && (words.contains("veux") || words.contains("voudrais") || words.contains("avoir") || words.contains("demande"))
+        guard wants || words.contains("poser") || words.contains("pose") || words.contains("prendre") || words.contains("demander"),
+              wants || has("conge", "repos") || words.contains("jour") || words.contains("poser") || onlyAsksForADay, !words.contains("combien"), !words.contains("quand"),
               let target = AskContext.nextDay(words, now: now, calendar: calendar) else { return nil }
         if facts.isDayOff(target, calendar: calendar) { return reply("T'es déjà en congé \(day(target)).", nil, "leave") }
         let work: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: target) }
@@ -174,7 +177,7 @@ struct AskEveryday {
 
     /// « Je peux prendre mon vendredi ? » : rien d'autre dans la phrase, sinon « prendre le train jeudi » y passerait.
     private var onlyAsksForADay: Bool {
-        let small: Set<String> = ["je", "peux", "pourrais", "on", "peut", "prendre", "demander", "mon", "ma", "le", "la", "journee", "de", "du", "demain", "apres"]
+        let small: Set<String> = ["je", "peux", "pourrais", "on", "peut", "prendre", "demander", "mon", "ma", "le", "la", "journee", "de", "du", "demain", "apres", "veux", "voudrais", "avoir", "demande"]
         return words.allSatisfy { small.contains($0) || DonneesText.weekdays.contains($0) || Int($0) != nil }
     }
 
