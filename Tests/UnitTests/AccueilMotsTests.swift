@@ -302,7 +302,10 @@ final class AccueilMotsTests: XCTestCase {
                                   .missed(from: "18:00"), .inClass(until: "10:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .leaveAhead(days: 1, from: "demain"), .leaveAhead(days: 9, from: "lundi"), .soon(minutes: 45),
                                   .earlyTomorrow(at: "07:00"), .holiday, .holidayTomorrow(at: nil), .holidayTomorrow(at: "08:00"),
                                   .nothing, .nightDone, .debut(.done), .debut(.eve(at: "17:00", place: "Boulangerie du Lac")), .debut(.today(at: "17:00", minutes: 300, place: "Boulangerie du Lac")),
-                                  .debut(.today(at: "17:00", minutes: 40, place: nil)), .contractOver(minutes: 85 * 60, isEarly: false), .classesOver(isLastOfWeek: true), .classesOver(isLastOfWeek: false), .lastService(at: "18:00", isRunning: true), .lastService(at: "18:00", isRunning: false), .contractOver(minutes: 60, isEarly: false), .free(days: 12, until: "le 12 septembre"),
+                                  .debut(.today(at: "17:00", minutes: 40, place: nil)), .comeback(.eve(at: "17:00", wasIll: true)), .comeback(.eve(at: "17:00", wasIll: false)),
+                                  .comeback(.today(at: "17:00", minutes: 300, wasIll: true)), .comeback(.today(at: "17:00", minutes: 300, wasIll: false)),
+                                  .comeback(.today(at: "17:00", minutes: 40, wasIll: true)), .comeback(.today(at: "17:00", minutes: 40, wasIll: false)),
+                                  .comeback(.done(wasIll: true)), .comeback(.done(wasIll: false)), .contractOver(minutes: 85 * 60, isEarly: false), .classesOver(isLastOfWeek: true), .classesOver(isLastOfWeek: false), .lastService(at: "18:00", isRunning: true), .lastService(at: "18:00", isRunning: false), .contractOver(minutes: 60, isEarly: false), .free(days: 12, until: "le 12 septembre"),
                                   .anniversary(years: 2, employer: nil), .fete("Bon réveillon ce soir !", hasShift: true)]
         for minutes in [20, 155] {
             for half in [true, false] { list.append(.remaining(minutes: minutes, end: "21:00", isPastHalf: half)) }

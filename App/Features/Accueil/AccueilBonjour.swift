@@ -114,6 +114,7 @@ extension AccueilData {
                          finished: FinishedContract.last(facts, now: now, calendar: calendar) ?? FinishedContract.afterLastService(facts, now: now, calendar: calendar),
                          lastService: FinishedContract.lastService(facts, now: now, calendar: calendar),
                          debut: NewJobDay.of(facts, now: now, calendar: calendar),
+                         comeback: LeaveReturn.of(facts, now: now, calendar: calendar),
                          lexique: lexique)
     }
 }

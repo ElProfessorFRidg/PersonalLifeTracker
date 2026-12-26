@@ -36,6 +36,8 @@ struct MotsInput {
     var lastService: ShiftFact? = nil
     /// La veille, le jour ou le soir du premier créneau d'un nouveau taf.
     var debut: NewJobDay? = nil
+    /// La reprise après un arrêt ou des congés.
+    var comeback: LeaveReturn? = nil
     /// Phrases tirées de tes habitudes, celles qui tombent bien d'abord.
     var lexique: [String] = []
 }
@@ -74,6 +76,7 @@ enum MotsMoment: Equatable {
     /// En cours, sans rien à démarrer.
     case inClass(until: String)
     case debut(NewJobDay)
+    case comeback(LeaveReturn)
     /// Cours du jour finis, que l'app les compte ou non.
     case classesOver(isLastOfWeek: Bool)
     case holiday
@@ -145,7 +148,7 @@ enum AccueilMots {
     /// Un arrêt, une journée difficile ou une arrivée à confirmer : pas de clin d'œil sur le rythme. En congé, on ne parle pas du taf.
     static func accepts(_ moment: MotsMoment) -> Bool {
         switch moment {
-        case .rough, .sick, .away, .firstDay, .missed, .leave, .leaveAhead, .nightDone, .debut: return false
+        case .rough, .sick, .away, .firstDay, .missed, .leave, .leaveAhead, .nightDone, .debut, .comeback: return false
         default: return true
         }
     }
@@ -195,6 +198,7 @@ enum AccueilMots {
         let tomorrow: Date = i.calendar.date(byAdding: .day, value: 1, to: today) ?? today
         let isHolidayTomorrow: Bool = SchoolCalendarRules.isPublicHoliday(tomorrow, calendar: i.calendar)
         if i.leave == nil, let debut = i.debut { return .debut(debut) }
+        if i.leave == nil, let back = i.comeback { return .comeback(back) }
         if let fete = fete(i.now, calendar: i.calendar) {
             let hasShift: Bool = days == 0 && i.leave == nil
             return .fete(isHolidayTomorrow && !hasShift && days != 1 ? "\(fete) Demain, c'est férié." : fete, hasShift: hasShift)
@@ -336,6 +340,7 @@ enum AccueilMots {
             return ["Nuit finie. Volets fermés, téléphone loin.", "T'as fait ta nuit, va dormir tranquille.", "Les autres se lèvent, toi tu vas te coucher.",
                     "Bonne nuit, même s'il fait jour."]
         case .debut(let day): return day.lines
+        case .comeback(let day): return day.lines
         case .lastService(let at, let isRunning):
             if isRunning { return ["Dernier service. À \(at), c'est plié.", "La dernière ligne droite, jusqu'à \(at).", "Le tout dernier. Fin à \(at), et bravo."] }
             return ["Dernier service du contrat, à \(at).", "Le tout dernier service, à \(at). Savoure.", "Encore un, à \(at), et c'est fini."]

@@ -346,6 +346,9 @@ struct SmartMoment {
     private var freeSaturday: SmartPick? {
         guard weekday >= 3, weekday < 6 || (weekday == 6 && hour < 13), usesPlanning else { return nil }
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
+        let today: Date = calendar.startOfDay(for: now)
+        // En arrêt, on ne propose pas de sortir.
+        if facts.leaves.contains(where: { $0.isIllness && calendar.startOfDay(for: $0.startDay) <= today && calendar.startOfDay(for: $0.endDay) >= today }) { return nil }
         guard !isAway(week), minutes(week) > 0, let day = calendar.date(byAdding: .day, value: 5, to: week.start),
               let from = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day), let end = calendar.date(byAdding: .day, value: 1, to: day),
               !facts.shifts.contains(where: { $0.start < end && $0.end > from }) else { return nil }
