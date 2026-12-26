@@ -985,7 +985,7 @@ final class ScreenSnapshotTests: XCTestCase {
                     SwapSlots()
                     TearOffDay(date: makeDate(TestCalendar.paris, 2026, 12, 26, 10, 0), isChecked: true)
                     HStack { PaperFolder(isSafe: false); PaperFolder(isSafe: true) }
-                    ForEach(TravelMode.allCases) { (mode: TravelMode) in TripRoad(mode: mode) }
+                    ForEach(TravelMode.allCases) { (mode: TravelMode) in TouchRoad(mode: mode) }
                 }.padding(Theme.Spacing.m)
             })
         }

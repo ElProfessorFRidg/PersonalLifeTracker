@@ -123,3 +123,7 @@ La bannière d'annulation et l'historique restent après la fermeture d'un écra
 ## 2026-12-26 : un rappel qui ne sonnait jamais
 
 Dans `TodosView`, `HomeworkView`, `DrivingView`, `BigDayView`, `AppointmentsView`, `CTJobHuntView` et `SubscriptionsView`, ajouter une chose sans toucher « Activer » l'enregistrait, mais sa fonction restait éteinte : aucun rappel n'était programmé. Trouvé en corrigeant `ToolSpotsTests` (une fonction de `ModulePermissions.reminderIDs` doit être dans `ToolSpots.switched`). Règle : un écran qui ajoute une chose à rappeler appelle `ModuleStore.turnOn` ou `ModulePermissions.use` d'abord.
+
+## 2026-12-26 : deux fichiers du même nom
+
+`App/Features/Outils/TripRoad.swift` créé alors que `App/Features/Modules/Paie/TripRoad.swift` existait : build Mac refusé (« filename used twice »). Règle : avant de créer un fichier ou un type, chercher son nom dans tout le dépôt.

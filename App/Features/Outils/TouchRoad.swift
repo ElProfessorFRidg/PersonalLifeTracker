@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// La route du trajet : ton véhicule la parcourt à l'ouverture, et la refait dans l'autre sens sous le doigt. Muette pour VoiceOver.
-struct TripRoad: View {
+struct TouchRoad: View {
     let mode: TravelMode
     @State private var isThere: Bool = false
     @State private var taps: Int = 0

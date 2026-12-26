@@ -542,7 +542,7 @@ private struct TravelCalibrationContent: View {
             } else {
                 ToolHeadline("Pas encore de trajet mesuré")
             }
-            TripRoad(mode: TravelSettingsStore.shared.settings.mode(for: routes.first?.toID ?? UUID()))
+            TouchRoad(mode: TravelSettingsStore.shared.settings.mode(for: routes.first?.toID ?? UUID()))
         } content: {
             if facts.places.count < 2 {
                 Button("Ajouter un lieu") { addsPlace = true }
