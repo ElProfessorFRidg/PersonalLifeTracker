@@ -194,7 +194,7 @@ struct AskTopics {
 
     private func records() -> AskAnswer? {
         let done: [SessionFact] = facts.sessions.filter { $0.activity == .work && $0.start <= now }
-        if folded.contains("week end") || folded.contains("weekend"), folded.contains("combien de week") {
+        if folded.contains("week end") || folded.contains("weekend"), folded.contains("combien de week"), !words.contains("avant") {
             let period: AskPeriod = AskRules.period(words.filter { !["week", "end", "ends", "weekend", "weekends"].contains($0) }, now: now, calendar: calendar)
                 ?? AskPeriod(interval: FactPeriods.year(now, calendar: calendar), label: "cette année")
             let mine: [SessionFact] = done.filter { $0.start >= period.interval.start && $0.start < period.interval.end && [1, 7].contains(calendar.component(.weekday, from: $0.start)) }

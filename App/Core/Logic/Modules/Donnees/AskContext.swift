@@ -30,8 +30,9 @@ struct AskContext {
 
     // MARK: Jours et périodes nommés
 
-    private static let named: [(String, Int, Int)] = [("noel", 12, 25), ("saint sylvestre", 12, 31), ("nouvel an", 12, 31), ("jour de l an", 1, 1),
-                                                     ("14 juillet", 7, 14), ("toussaint", 11, 1), ("assomption", 8, 15), ("armistice", 11, 11)]
+    private static let named: [(String, Int, Int)] = [("reveillon de noel", 12, 24), ("noel", 12, 25), ("saint sylvestre", 12, 31), ("nouvel an", 12, 31), ("jour de l an", 1, 1),
+                                                     ("14 juillet", 7, 14), ("toussaint", 11, 1), ("assomption", 8, 15), ("armistice", 11, 11), ("fete nationale", 7, 14),
+                                                     ("saint valentin", 2, 14), ("st valentin", 2, 14), ("halloween", 10, 31), ("fete de la musique", 6, 21)]
 
     static func namesDay(_ text: String) -> Bool { return named.contains { text.contains(" \($0.0) ") } || moving.contains { text.contains(" \($0.0) ") } }
 

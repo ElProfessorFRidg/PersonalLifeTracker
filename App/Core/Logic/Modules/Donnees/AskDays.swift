@@ -23,7 +23,7 @@ struct AskDays {
     private func plus(_ days: Int, _ date: Date) -> Date { return calendar.date(byAdding: .day, value: days, to: date) ?? date }
 
     func answer() -> AskAnswer? {
-        for one in [freeRun, lazyMorning, openingOrClosing, workedDays, breaksTaken, schoolBreak, exam, studyTime] {
+        for one in [freeRun, lazyMorning, openingOrClosing, workedDays, breaksTaken, holesThatDay, daysOffThisMonth, weekendsBeforeBreak, schoolBreak, exam, studyTime] {
             if let found = one() { return found }
         }
         return nil
@@ -155,6 +155,52 @@ struct AskDays {
         guard !knowsHomework, has("controle", "interro", "devoir", "partiel") || words.contains("ds") || words.contains("dm"), words.contains("quand") || has("prochain") || has("devoir") && words.contains("quoi") else { return nil }
         if !words.contains("quand"), !has("prochain") { return reply("Écris « maths ex 12 pour lundi », et je les garde.", nil, "homework") }
         return reply("Écris-le ici, « contrôle de maths le 25 », et je te le rappelle.", nil, "homework")
+    }
+
+    /// « J'ai un trou demain ? » : entre le premier et le dernier créneau du jour, taf et cours.
+    private func holesThatDay() -> AskAnswer? {
+        guard says("un trou", "des trous", "de trou", "mes trous"), !words.contains("combien"), let date = AskContext.nextDay(words, now: now, calendar: calendar) else { return nil }
+        let list: [(start: Date, end: Date, isClass: Bool)] = busy(date)
+        guard let first = list.first else { return reply("Rien de prévu \(day(date)).", AskDays.basis) }
+        var end: Date = first.end
+        var holes: [String] = []
+        for one in list.dropFirst() {
+            let minutes: Int = Int((one.start.timeIntervalSince(end) / 60).rounded())
+            if minutes >= 20 { holes.append("de \(Formatting.clock(end, calendar: calendar)) à \(Formatting.clock(one.start, calendar: calendar)), \(Formatting.duration(minutes: minutes))") }
+            end = max(end, one.end)
+        }
+        let name: String = day(date)
+        return holes.isEmpty ? reply("Aucun trou \(name).", AskDays.basis) : reply("\(DonneesText.capitalized(name)) : \(holes.joined(separator: ", puis ")).", AskDays.basis, "study_slots")
+    }
+
+    /// « J'ai combien de jours off en janvier ? » : compté jusqu'au dernier jour connu du planning.
+    private func daysOffThisMonth() -> AskAnswer? {
+        guard says("jours off", "jours libres", "jours de repos"), !has("prochain", "affile", "change", "echang") || says("mois prochain"), words.contains("combien"),
+              let period = AskRules.period(words, now: now, calendar: calendar), period.interval.duration > 8 * 86_400, period.interval.duration < 32 * 86_400 else { return nil }
+        let known: Date = max(plus(1, today), facts.shifts.filter { $0.activity != .personal }.map { plus(1, calendar.startOfDay(for: $0.start)) }.max() ?? today)
+        let end: Date = min(period.interval.end, known)
+        guard end > period.interval.start else { return reply("Ton planning va pas jusque-là.", AskDays.basis) }
+        let worked: Set<Date> = Set(facts.sessions.filter { $0.activity != .personal }.map { calendar.startOfDay(for: $0.start) })
+        // Avant ta première heure notée, un jour vide ne dit rien.
+        let first: Date = max(calendar.startOfDay(for: period.interval.start), worked.min() ?? today)
+        guard first < end else { return reply("Rien de noté \(period.label).") }
+        var free: Int = 0
+        var date: Date = first
+        while date < end {
+            if !worked.contains(date) && busy(date).isEmpty { free += 1 }
+            date = plus(1, date)
+        }
+        let text: String = "\(DonneesText.plural(free, "jour libre", "jours libres")) \(period.label)"
+        return reply(end < period.interval.end ? "\(text), jusqu'au \(day(plus(-1, end)))." : "\(text).", "D'après tes heures et ton planning.", "rest_alert")
+    }
+
+    /// « Combien de week-ends avant les vacances ? »
+    private func weekendsBeforeBreak() -> AskAnswer? {
+        guard words.contains("combien"), words.contains("avant"), has("vacance"), says("week end", "week ends", "weekend", "weekends") else { return nil }
+        guard let school = school, let start = SchoolCalendarRules.parseDay(school.startDay, calendar: calendar), start > today else { return reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar") }
+        // Celui où elles commencent est déjà en vacances.
+        let count: Int = stride(from: 0, to: calendar.dateComponents([.day], from: today, to: start).day ?? 0, by: 1).filter { calendar.component(.weekday, from: plus($0, today)) == 7 }.count
+        return reply(count == 0 ? "Aucun : c'est \(day(start))." : "\(DonneesText.plural(count, "week-end", "week-ends")).", "\(school.name), le \(day(start)).", "school_calendar")
     }
 
     /// « C'est quand les vacances ? » : celles que t'as notées d'abord, sinon les scolaires.

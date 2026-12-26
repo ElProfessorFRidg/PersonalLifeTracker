@@ -190,7 +190,12 @@ struct AskRights {
     /// « C'est payé double un férié ? »
     private func holidayPay() -> AskAnswer? {
         let isMay: Bool = says("1er mai", "1 mai", "premier mai")
-        guard has("ferie") || isMay, has("paye", "major", "double"), !words.contains("combien"), !words.contains("quand") else { return nil }
+        let isNamed: Bool = has("ferie") || isMay || AskContext.namesDay(" " + folded + " ")
+        if words.contains("solidarite") || words.contains("pentecote") && has("paye") {
+            return reply(words.contains("solidarite") ? "7 heures de taf par an, sans paie en plus. Ton taf choisit le jour." : "Pas toujours : c'est souvent la journée de solidarité, travaillée sans paie en plus.",
+                         "À temps partiel, c'est réduit selon ton contrat. À vérifier", "holiday_outlook", source: "F39809")
+        }
+        guard isNamed, has("paye", "major", "double"), !words.contains("combien"), !words.contains("quand") else { return nil }
         if has("ferme", "chome") || says("pas bosse", "pas travaille", "bosse pas", "travaille pas") {
             return reply("Si c'est un jour où tu bosses d'habitude, oui.", "Dès trois mois de contrat, et tout de suite le 1er mai. À vérifier", "holiday_outlook", source: "F2405")
         }

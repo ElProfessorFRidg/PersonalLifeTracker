@@ -79,4 +79,28 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(ask("C'est quand le prochain pont ?").feast, .bridge)
         XCTAssertNil(ask("Combien j'ai bossé cette semaine ?").feast)
     }
+
+    /// Une fête nommée est un jour comme un autre pour les questions de taf.
+    func testWorkOnAFeast() {
+        XCTAssertEqual(ask("Je bosse à la Saint-Valentin ?").text, "Rien de prévu en taf dimanche 14 février.")
+        XCTAssertEqual(ask("Je bosse à Halloween ?").text, "Rien de prévu en taf dimanche 31 octobre.")
+        let pentecost: AskAnswer = ask("Le lundi de Pentecôte est payé ?")
+        XCTAssertEqual(pentecost.text, "Pas toujours : c'est souvent la journée de solidarité, travaillée sans paie en plus.")
+        XCTAssertEqual(pentecost.source?.title, "service-public F39809")
+        XCTAssertTrue(ask("C'est quoi la journée de solidarité ?").text.hasPrefix("7 heures"))
+        XCTAssertEqual(ask("Noël c'est payé double ?").text, "Le 1er mai, oui, double. Les autres, c'est ta convention qui décide.")
+    }
+
+    /// Mardi 12 travaillé, samedi 16 en deux morceaux : les jours libres du mois et le trou du samedi.
+    func testDaysOffAndHoles() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 12, 14, 0), end: makeDate(cal, 2027, 1, 12, 18, 0))]
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 16, 9, 0), end: makeDate(cal, 2027, 1, 16, 12, 0), activity: .work),
+                        ShiftFact(start: makeDate(cal, 2027, 1, 16, 14, 30), end: makeDate(cal, 2027, 1, 16, 18, 0), activity: .work)]
+        XCTAssertEqual(ask("J'ai combien de jours off en janvier ?", facts).text, "3 jours libres en janvier 2027, jusqu'au samedi 16 janvier.")
+        XCTAssertEqual(ask("Combien de jours libres le mois prochain ?", facts).text, "Ton planning va pas jusque-là.")
+        XCTAssertEqual(ask("J'ai un trou samedi ?", facts).text, "Samedi 16 janvier : de 12:00 à 14:30, 2 h 30.")
+        XCTAssertEqual(ask("J'ai un trou demain ?", facts).text, "Rien de prévu jeudi 14 janvier.")
+        XCTAssertEqual(ask("Combien de week-ends avant les vacances ?", facts).moduleID, "school_calendar")
+    }
 }
