@@ -59,7 +59,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "departure_checklist", title: "Check avant de partir", summary: "Ta liste à cocher avant le taf ou les cours.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "voice_corrections", title: "Corrections à la voix", summary: "Dicte « J'ai fini à 21 h 30 hier », je corrige après ton accord.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "weekly_balance", title: "Équilibre de la semaine", summary: "Ce que ta semaine laisse de temps libre.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "share_summary", title: "Résumé partageable", summary: "Envoie tes heures de la semaine ou du mois depuis Stats.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "share_summary", title: "Partager mes heures", summary: "Tes heures de la semaine ou du mois dans un message prêt à envoyer.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "proof_pack", title: "Dossier justificatif", summary: "Un PDF de tes heures sur une période, prêt à envoyer.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "shift_swaps", title: "Carnet d'échanges de créneaux", summary: "Note qui doit quel créneau à qui.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "end_of_day_countdown", title: "Compte à rebours de fin de journée", summary: "Combien de temps il te reste avant la fin.", step: 11, defaultOn: false, requires: [], isAvailable: true),

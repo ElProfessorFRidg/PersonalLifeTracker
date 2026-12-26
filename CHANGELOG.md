@@ -27,6 +27,7 @@
 - « Demande-moi » pour l'alternance (salaire selon ton âge et ton année, jours de CFA payés, semaine école ou entreprise, rupture), l'intérim, la bourse et les allocs de tes parents.
 - Notifications : « Taf 11:30 à 15:00 et 18:30 à 23:00 » au lieu de répéter, le nom du job quand t'en as deux, et le sac du taf rappelé le matin quand tu y vas direct après les cours.
 - Badgeuse : s'ouvre sur ton dernier jour de taf pas encore pointé. Deux jobs, lequel : demande ce que paie l'offre au lieu d'annoncer « pareil ». Un bouton éteint ne laisse plus voir la liste derrière lui.
+- « Partager mes heures » a son écran : semaine ou mois, avec ou sans les horaires, un job ou tous, et le message part au patron. Le rappel mensuel l'ouvre directement.
 - Récap de fin de contrat : ta saison, ton CDD ou ta mission racontés en entier, dans une valise qui se remplit de tee-shirts. Sur l'Accueil dès le dernier service, puis dans Bilans.
 - « Demande-moi » : partir avant la fin d'un CDD, revenir la saison d'après, être logé, paie pas arrivée, délai pour réclamer, « j'ai fait 45 h, combien en plus ? ».
 - Après les cours, l'Accueil dit « Cours finis » au lieu de « Journée à toi », et ne parle plus de grasse mat à qui a cours à 8 h.

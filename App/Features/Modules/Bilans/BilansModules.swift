@@ -4,6 +4,7 @@ import SwiftUI
 enum BilansModules: ModuleGroup {
     static let ids: [String] = [
         "recaps",
+        "share_summary",
         "regularity",
         "heatmap",
         "self_compare",
@@ -23,6 +24,7 @@ enum BilansModules: ModuleGroup {
     static func screen(for id: String) -> AnyView? {
         switch id {
         case "recaps": return AnyView(BLRecapsView())
+        case "share_summary": return AnyView(BLShareHoursView())
         case "regularity": return AnyView(BLRegularityView())
         case "heatmap": return AnyView(BLHeatmapView())
         case "self_compare": return AnyView(BLSelfCompareView())

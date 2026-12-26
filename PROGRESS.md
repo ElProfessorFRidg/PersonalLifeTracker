@@ -204,7 +204,7 @@ Les workflows `_build-test.yml` et `pull-request.yml` permettent à la branche d
 | module:departure_checklist | Check avant de partir | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:voice_corrections | Corrections à la voix | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:weekly_balance | Équilibre de la semaine | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
-| module:share_summary | Résumé partageable | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
+| module:share_summary | Partager mes heures | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:proof_pack | Dossier justificatif | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:shift_swaps | Carnet d'échanges de créneaux | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |
 | module:end_of_day_countdown | Compte à rebours de fin de journée | 11 | CODÉ NON TESTÉ |  | Écran et logique livrés (refonte V2). La suite de tests passe en CI, sans preuve attachée à ce module. Jamais vérifié sur iPhone. |

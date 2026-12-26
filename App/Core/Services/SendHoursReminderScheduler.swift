@@ -71,8 +71,9 @@ struct SendHoursReminderScheduler {
                                                                      settings: settings, calendar: calendar)
         for (index, date) in dates.enumerated() {
             let content: UNMutableNotificationContent = UNMutableNotificationContent()
-            content.title = SendHoursReminderRules.title
+            content.title = SendHoursReminderRules.title(for: date, calendar: calendar)
             content.body = SendHoursReminderRules.body
+            content.userInfo = ["module": "share_summary"]
             content.sound = UNNotificationSound.default
             let comps: DateComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let trigger: UNCalendarNotificationTrigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)

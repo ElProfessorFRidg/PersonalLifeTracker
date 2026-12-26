@@ -21,9 +21,14 @@ struct SendHoursReminderSettings: Equatable {
 
 /// Calcul des prochaines dates du rappel. Logique pure (Foundation).
 enum SendHoursReminderRules {
-    static let title: String = "Rappel d'envoi des heures"
+    /// « Tes heures de décembre ». Les premiers jours d'un mois, c'est encore celui d'avant.
+    static func title(for date: Date, calendar: Calendar) -> String {
+        let suggested: (isMonth: Bool, offset: Int) = HoursMessage.suggested(now: date, sendsMonthly: true, calendar: calendar)
+        return "Tes heures \(HoursMessage.name(FactPeriods.month(date, calendar: calendar, offset: suggested.offset), isMonth: true, calendar: calendar))"
+    }
+
     /// Texte fixe : le total n'est pas connu au moment où iOS déclenche la notification, donc aucun chiffre.
-    static let body: String = "C'est le moment d'envoyer tes heures."
+    static let body: String = "Le message est écrit, il reste à l'envoyer."
 
     /// Date du rappel pour le mois qui contient `monthReference`, nil si le calendrier ne sait pas la construire.
     static func fireDate(inMonthOf monthReference: Date, settings: SendHoursReminderSettings, calendar: Calendar) -> Date? {

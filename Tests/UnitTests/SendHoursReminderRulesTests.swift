@@ -79,7 +79,7 @@ final class SendHoursReminderRulesTests: XCTestCase {
     func testBodyHasNoNumberAndNoEmDash() {
         XCTAssertNil(SendHoursReminderRules.body.rangeOfCharacter(from: CharacterSet.decimalDigits))
         XCTAssertFalse(SendHoursReminderRules.body.contains("\u{2014}"))
-        XCTAssertEqual(SendHoursReminderRules.body, "C'est le moment d'envoyer tes heures.")
+        XCTAssertEqual(SendHoursReminderRules.body, "Le message est écrit, il reste à l'envoyer.")
     }
 
     func testStoredSettingsDefaultAndRoundTrip() {

@@ -275,13 +275,7 @@ private struct ArgentLiveBody: View {
         } else if let next = ctx.facts.nextShift(after: ctx.now, activity: .work), worth(next) > 0 {
             // Rien en cours : ce que le prochain créneau va remplir.
             FonctionPage(title: "Gains en direct", hero: {
-                if hidden {
-                    Button { revealed.toggle() } label: { nextHero(next) }
-                        .buttonStyle(.pltTap)
-                        .accessibilityHint(revealed ? "" : "Afficher le montant")
-                } else {
-                    nextHero(next)
-                }
+                tappable(nextHero(next))
             }, content: {
                 PLTCoinJar(savedCents: 0, targetCents: worth(next), symbol: settings.currency.symbol)
                     .frame(width: 190)
@@ -296,7 +290,7 @@ private struct ArgentLiveBody: View {
         }
     }
 
-    private func nextHero(_ next: ShiftFact) -> some View {
+    private func nextHero(_ next: ShiftFact) -> ReponseHero {
         return ReponseHero(label: "Ton prochain taf", value: ArgentMoney(settings: settings, hidden: hidden && !revealed).about(worth(next)),
                            note: "\(DonneesText.capitalized(DonneesText.nearDay(next.start, calendar: ctx.calendar))), \(Formatting.clock(next.start, calendar: ctx.calendar)) à \(Formatting.clock(next.end, calendar: ctx.calendar))")
     }
@@ -335,14 +329,20 @@ private struct ArgentLiveBody: View {
         let cents: Int = (showsGross ? gain?.grossCents : gain?.netCents) ?? 0
         let since: String = "En cours depuis " + Formatting.timer(seconds: max(0, Int(now.timeIntervalSince(start))))
         let rate: Int = ctx.job.rate(on: now, calendar: ctx.calendar).map { PayMath.roundedCents($0) } ?? 0
-        return Button {
-            revealed.toggle()
-        } label: {
-            ReponseHero(label: cents > 0 ? "Gagné depuis le début" : "Premiers centimes dans un instant",
-                        value: cents > 0 ? money.about(cents) : money.text(rate),
-                        note: cents > 0 ? since : "Brut par heure. " + since)
+        return tappable(ReponseHero(label: cents > 0 ? "Gagné depuis le début" : "Premiers centimes dans un instant",
+                                    value: cents > 0 ? money.about(cents) : money.text(rate),
+                                    note: cents > 0 ? since : "Brut par heure. " + since))
+    }
+
+    /// Un montant masqué se montre au toucher. Déjà visible, il n'y a rien à toucher.
+    @ViewBuilder
+    private func tappable(_ hero: ReponseHero) -> some View {
+        if hidden {
+            Button { revealed.toggle() } label: { hero }
+                .buttonStyle(.pltTap)
+                .accessibilityHint(revealed ? "" : "Afficher le montant")
+        } else {
+            hero
         }
-        .buttonStyle(.pltTap)
-        .accessibilityHint(masked ? "Afficher le montant" : "")
     }
 }
