@@ -86,4 +86,16 @@ final class JobFactsTests: XCTestCase {
         let value: OutilsValue? = OutilsValues.pay(facts: known, jobs: jobs.map { (job: $0, config: config) }, now: now, calendar: cal, money: { "\(Int($0.rounded()))" })
         XCTAssertEqual(value?.text, "≈ 66")
     }
+
+    /// Le trajet estimé va au taf où tu vas vraiment, pas au premier de la liste.
+    func testTheCommuteGoesToTheUsualJob() {
+        var known: AppFacts = facts()
+        known.places = [PlaceFact(name: "Maison", type: .domicile, latitude: 48.90, longitude: 2.35),
+                        PlaceFact(id: bakeryPlace, name: "Boulangerie", type: .taf, latitude: 48.99, longitude: 2.35),
+                        PlaceFact(id: shopPlace, name: "Monop", type: .taf, latitude: 48.91, longitude: 2.35)]
+        known.sessions.append(SessionFact(start: makeDate(cal, 2027, 1, 12, 17, 0), end: makeDate(cal, 2027, 1, 12, 20, 0), placeID: shopPlace))
+        XCTAssertEqual(ArgentTravel.estimate(facts: known, mode: .car)?.km, 1)
+        known.sessions = []
+        XCTAssertEqual(ArgentTravel.estimate(facts: known, mode: .car)?.km, 13)
+    }
 }

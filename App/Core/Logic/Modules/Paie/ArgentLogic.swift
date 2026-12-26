@@ -164,11 +164,23 @@ enum ArgentTravel {
         return (max(1, Int(km.rounded())), max(1, Int((km / speed * 60).rounded())))
     }
 
-    /// La même estimation entre ta Maison et ton Taf enregistrés.
+    /// La même estimation entre ta Maison et ton Taf enregistrés. Plusieurs tafs : celui où tu vas le plus en ce moment.
     static func estimate(facts: AppFacts, mode: ArgentTravelMode) -> (km: Int, minutes: Int)? {
-        guard let home = facts.places.first(where: { $0.type == .domicile }), let work = facts.places.first(where: { $0.type == .taf }),
+        guard let home = facts.places.first(where: { $0.type == .domicile }), let work = usualWork(facts),
               home.latitude != 0, work.latitude != 0 else { return nil }
         return estimate(straightKm: straightKm(lat1: home.latitude, lon1: home.longitude, lat2: work.latitude, lon2: work.longitude), mode: mode)
+    }
+
+    private static func usualWork(_ facts: AppFacts) -> PlaceFact? {
+        let work: [PlaceFact] = facts.places.filter { $0.type == .taf }
+        if work.count < 2 { return work.first }
+        var visits: [UUID: Int] = [:]
+        for s in facts.sessions.suffix(60) where s.activity == .work { if let place = s.placeID { visits[place, default: 0] += 1 } }
+        return work.enumerated().max { (a, b) -> Bool in
+            let left: Int = visits[a.element.id] ?? 0
+            let right: Int = visits[b.element.id] ?? 0
+            return left != right ? left < right : a.offset > b.offset
+        }?.element
     }
 
     /// Distance à vol d'oiseau en km (la route est plus longue).
