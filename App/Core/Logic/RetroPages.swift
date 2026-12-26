@@ -38,6 +38,8 @@ struct RetroPage: Identifiable, Equatable {
     var text: String = ""
     /// Devinette : la bonne réponse est racontée par la page suivante.
     var choices: [RetroChoice] = []
+    /// La ville de l'année, à la place des pièces.
+    var city: [CityDistrict] = []
 
     /// Dernière page : le bocal à garder.
     var isJar: Bool {
@@ -178,8 +180,19 @@ enum RetroPages {
         if let money = gross {
             pages.append(RetroPage(id: "brut", look: .money, art: .pile(f.main, f.pieces(f.mainMinutes), isGold: true), kicker: "Estimation", big: [money], text: "Brut, sans majoration."))
         }
+        if f.kind == .year, let page = city(f) { pages.append(page) }
         pages.append(jarPage(f, ending))
         return pages
+    }
+
+    /// Douze quartiers, un par mois. Sur un seul mois, ce n'est pas une ville.
+    static func city(_ f: RetroFigures) -> RetroPage? {
+        let districts: [CityDistrict] = CityMonth.districts(facts: f.facts, year: f.interval, now: f.now, calendar: f.calendar)
+        if districts.filter({ $0.work + $0.study > 0 }).count < 2 { return nil }
+        let built: Int = districts.reduce(0) { $0 + $1.blocks.filter { $0.built > 0 }.count }
+        return RetroPage(id: "ville", look: .city, art: .columns([], peak: nil, unfinished: nil, isLeading: true),
+                         kicker: "Un jour, un immeuble", title: "Ta ville de \(f.calendar.component(.year, from: f.interval.start))",
+                         text: "**\(DonneesText.plural(built, "immeuble", "immeubles"))** sortis de terre.", city: districts)
     }
 
     // MARK: Début et total

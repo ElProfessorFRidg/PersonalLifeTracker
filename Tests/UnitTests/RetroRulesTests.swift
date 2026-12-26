@@ -182,6 +182,15 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertEqual(ids.filter { $0 == "devine" }.count, 1)
     }
 
+    /// La ville vient juste avant le bocal, et seulement si deux mois ont servi.
+    func testTheYearEndsInItsCity() {
+        let retro: Retro? = year((1...3).map { taf(9, $0, hours: 2) } + (1...4).map { taf(10, $0, hours: 2) })
+        XCTAssertEqual(retro?.pages.suffix(2).map { $0.id }, ["ville", "bocal"])
+        XCTAssertEqual(page(retro, "ville")?.city.count, 12)
+        XCTAssertEqual(text(retro, "ville"), "**7 immeubles** sortis de terre.")
+        XCTAssertNil(page(year((1...7).map { taf(10, $0, hours: 2) }), "ville"))
+    }
+
     /// Deux mois seulement : la devinette porte sur le jour de la semaine, juste avant sa page.
     func testRiddleFallsBackOnTheWeekday() {
         // Lundis 5, 12, 19 octobre : 4 h. Mardis 6 et 13 : 3 h. Mercredi 7 : 2 h. Lundis 2, 9, 16, 23 novembre : 4 h.

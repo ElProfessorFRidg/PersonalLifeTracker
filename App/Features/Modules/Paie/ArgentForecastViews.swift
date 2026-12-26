@@ -84,7 +84,7 @@ private struct ArgentForecastBody: View {
         PLTTicket(resultLabel: "Reste estimé", result: money.about(f.likelyCents)) {
             PLTTicketLine(label: f.isMonthly ? "Salaire du mois (net)" : "Déjà fait (net)", value: money.about(f.realisedNetCents))
             if f.usualNetCents < f.toComeNetCents || (f.toComeNetCents == 0 && !f.isMonthly) {
-                PLTTicketLine(label: f.isMonthly ? "Heures en plus, d'après le planning (net)" : "À faire, d'après le planning (net)", value: money.about(f.toComeNetCents - f.usualNetCents))
+                PLTTicketLine(label: f.isMonthly ? "Heures en plus prévues (net)" : "Prévu au planning (net)", value: money.about(f.toComeNetCents - f.usualNetCents))
             }
             if f.usualNetCents > 0 {
                 PLTTicketLine(label: "À faire, d'après tes jours habituels (net)", value: money.about(f.usualNetCents))

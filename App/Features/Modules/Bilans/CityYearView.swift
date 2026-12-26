@@ -20,6 +20,8 @@ struct CityYearGrid: View, Animatable {
     let ink: Color
     let faded: Color
     var plot: Color? = nil
+    var columns: Int = 3
+    var showsHours: Bool = true
     var growth: Double
     var open: ((Date) -> Void)? = nil
 
@@ -30,9 +32,9 @@ struct CityYearGrid: View, Animatable {
 
     var body: some View {
         Grid(horizontalSpacing: Theme.Spacing.s, verticalSpacing: Theme.Spacing.m) {
-            ForEach(0..<4, id: \.self) { (row: Int) in
+            ForEach(0..<(12 / columns), id: \.self) { (row: Int) in
                 GridRow {
-                    ForEach(districts.dropFirst(row * 3).prefix(3)) { (one: CityDistrict) in
+                    ForEach(districts.dropFirst(row * columns).prefix(columns)) { (one: CityDistrict) in
                         if let open {
                             Button { open(one.month) } label: { district(one).contentShape(Rectangle()) }.buttonStyle(.pltTap)
                         } else {
@@ -60,9 +62,11 @@ struct CityYearGrid: View, Animatable {
             Text(DonneesText.capitalized(DonneesText.months[Calendar.current.component(.month, from: one.month) - 1]))
                 .font(.system(.caption, design: .rounded).weight(.bold))
                 .foregroundStyle(total > 0 ? ink : faded)
-            Text(total > 0 ? Formatting.duration(minutes: total) : " ")
-                .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
-                .foregroundStyle(faded)
+            if showsHours {
+                Text(total > 0 ? Formatting.duration(minutes: total) : " ")
+                    .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(faded)
+            }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)

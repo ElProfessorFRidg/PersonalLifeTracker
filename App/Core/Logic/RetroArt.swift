@@ -31,9 +31,10 @@ struct RetroLook: Equatable {
     static let morning: RetroLook = RetroLook(0xFFDFB5, 0x33200A)
     static let weekend: RetroLook = RetroLook(0xD5F0D8, 0x0C2B14)
     static let money: RetroLook = RetroLook(0xFFF6E3, 0x2E2006)
+    static let city: RetroLook = RetroLook(0x0F3D3E, 0xF3FBEF)
     static let jar: RetroLook = RetroLook(0x1E2A5A, 0xFFF6E3, soft: 0x32417E)
 
-    static let all: [RetroLook] = [opening, total, contract, share, riddle, month, weekday, place, duo, hour, day, calm, night, morning, weekend, money, jar]
+    static let all: [RetroLook] = [opening, total, contract, share, riddle, month, weekday, place, duo, hour, day, calm, night, morning, weekend, money, city, jar]
 
     /// Contraste WCAG entre deux couleurs.
     static func contrast(_ a: UInt32, _ b: UInt32) -> Double {

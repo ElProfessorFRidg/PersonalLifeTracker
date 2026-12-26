@@ -582,6 +582,7 @@ private struct RetroSheet: View {
                                                                                 floor: Double(room.size.height)), isStill: true, isRunning: false, show: show)
                     .padding(.horizontal, -Theme.Spacing.l)
             }
+            if !page.city.isEmpty { town(room.size) }
             if page.isJar {
                 Color.clear
                     .accessibilityElement()
@@ -591,6 +592,17 @@ private struct RetroSheet: View {
         .frame(maxWidth: .infinity, minHeight: isLarge ? (page.isJar ? 480 : 280) : 60, maxHeight: .infinity)
         .anchorPreference(key: RetroZoneKey.self, value: .bounds) { (bounds: Anchor<CGRect>) -> Anchor<CGRect>? in bounds }
         .allowsHitTesting(false)
+    }
+
+    /// Trois mois par ligne, ou quatre quand la place manque en hauteur.
+    private func town(_ room: CGSize) -> some View {
+        let cell: Double = Double(room.width) / 3
+        let isTall: Bool = Double(room.height) >= 4 * (cell * CityMap.aspect + 32)
+        return CityYearGrid(districts: page.city, palette: Theme.dark, ink: ink, faded: ink.opacity(0.75), plot: Color.white.opacity(0.14),
+                            columns: isTall ? 3 : 4, showsHours: false, growth: isShown ? 1 : 0)
+            .animation(isStill ? nil : .easeOut(duration: 2.6), value: isShown)
+            .dynamicTypeSize(.large)
+            .frame(width: room.width, height: room.height)
     }
 
     private var jarText: String {
