@@ -115,13 +115,27 @@ enum Grades {
     static func readMany(_ line: String, subjects: [String]) -> [Reading]? {
         if line.contains("?") || line.count > 600 { return nil }
         // Une liste collée dans un champ d'une ligne perd ses retours : « maths 14,5 SVT 9 ».
-        let isRun: Bool = line.range(of: "^\\s*(?:[^\\d,;]+\\s\\d{1,2}(?:[.,]\\d{1,2})?(?:/\\d{1,3})?(?:\\s+|$)){2,}$", options: .regularExpression) != nil
-        let source: String = isRun ? line.replacingOccurrences(of: "(\\d)\\s+(?=[^\\d\\s])", with: "$1\n", options: .regularExpression) : line
+        let source: String = split(line) ?? line
         let text: String = source.replacingOccurrences(of: "(?:,\\s+|;|\\n|\\s+et\\s+|\\s+puis\\s+)", with: "\n", options: [.regularExpression, .caseInsensitive])
         let parts: [String] = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         guard (2...20).contains(parts.count) else { return nil }
         let list: [Reading] = parts.compactMap { read($0, subjects: subjects) }.filter { $0.subject != nil }
         return list.count == parts.count ? list : nil
+    }
+
+    /// Une ligne par « matière note », mot par mot. Nil si ça ne tombe pas juste.
+    private static func split(_ line: String) -> String? {
+        var parts: [String] = []
+        var words: [String] = []
+        for word in line.split(whereSeparator: { $0 == " " }).map({ String($0) }) {
+            if word.contains("\n") || word.hasSuffix(",") || word.hasSuffix(";") { return nil }
+            words.append(word)
+            guard word.first?.isNumber == true, word.last?.isNumber == true else { continue }
+            if words.count < 2 { return nil }
+            parts.append(words.joined(separator: " "))
+            words = []
+        }
+        return words.isEmpty && parts.count >= 2 ? parts.joined(separator: "\n") : nil
     }
 
     /// Dans la recherche ou avec Siri, une ou plusieurs. À plusieurs, toutes les matières sont connues : « lait 2, pain 1 » reste des courses.

@@ -89,6 +89,14 @@ final class GradesTests: XCTestCase {
         XCTAssertNil(ask("combien d'heures de maths cette semaine"))
     }
 
+    /// La recherche lit à chaque lettre : une phrase longue ne doit jamais la figer.
+    func testStaysFast() {
+        let long: String = String(repeating: "rappelle moi de rendre les clés avant de partir ", count: 11)
+        let start: Date = Date()
+        for line in [long, long + "14", String(repeating: "a ", count: 280), String(repeating: "maths 14 x ", count: 50)] { _ = Grades.typedList(line, subjects: QuickWish.usualSubjects, now: now) }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1)
+    }
+
     func testAverages() {
         let items: [Grade] = [grade("Maths", 10), grade("Maths", 16, weight: 2), grade("Anglais", 8, over: 10)]
         XCTAssertEqual(Grades.average(Array(items.prefix(2))) ?? 0, 14, accuracy: 0.0001)
