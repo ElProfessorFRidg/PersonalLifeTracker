@@ -183,3 +183,7 @@ Un export « Date, Début, Fin, Pause, Durée » donnait 9 h-17 h et aussi 0 h 3
 ## 2026-12-26 : « j'ai pas bossé hier » visait un cours
 
 La phrase prenait la dernière session du jour, sans regarder l'activité dite. À retenir : pour tout ce qui supprime, tester un jour avec deux activités.
+
+## 2026-12-26 : un tableau tourné donnait l'horaire d'un collègue
+
+Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans rien dire. À retenir : pour un tableau, tester la même équipe tournée, avec deux colonnes par jour, sans le nom des jours, et vérifier la personne d'à côté aussi.

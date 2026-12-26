@@ -9,7 +9,7 @@ final class ScheduleTeamReaderTests: XCTestCase {
 
     private func mates(_ csv: String, _ names: [String] = ["Lina"]) -> [ScheduleTeamReader.Mate] {
         let options: ScheduleParseOptions = ScheduleParseOptions(names: names, referenceDate: at(23, 7), calendar: cal)
-        let lines: [OCRTextLine] = SpreadsheetPlanning.lines(SpreadsheetSheet(csv: csv))
+        let lines: [OCRTextLine] = SpreadsheetPlanning.lines(SpreadsheetSheet(csv: csv), now: Date(), calendar: TestCalendar.utc)
         let mine: ScheduleParseResult = ScheduleReader.read(lines: lines, options: options)
         return ScheduleTeamReader.mates(lines: lines, options: options, rowNames: mine.rowNames, mine: mine.chosenRowIndex)
     }

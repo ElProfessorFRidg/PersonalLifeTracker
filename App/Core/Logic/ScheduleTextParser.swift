@@ -1041,8 +1041,8 @@ enum ScheduleTextParser {
         return best
     }
 
-    private static func buildGrid(_ allLines: [OCRTextLine], isTransposed: Bool, near: Date, calendar: Calendar) -> Grid? {
-        let lines = allLines.filter { !isHalfDayLabel($0.text) }
+    private static func buildGrid(_ allLines: [OCRTextLine], isTransposed: Bool, near: Date, calendar: Calendar, keepsHalfDays: Bool) -> Grid? {
+        let lines = keepsHalfDays ? allLines : allLines.filter { !isHalfDayLabel($0.text) }
         if lines.isEmpty { return nil }
         var tolerance = 0.03
         if !isTransposed {
@@ -1298,8 +1298,12 @@ enum ScheduleTextParser {
         let level: [OCRTextLine] = straight.lines
         let rowPencil: Pencil? = straight.rows
         let columnPencil: Pencil? = straight.columns
-        let normalGrid = buildGrid(level, isTransposed: false, near: refDay, calendar: cal)
-        let flippedGrid = buildGrid(clean.map { transposed($0) }, isTransposed: true, near: refDay, calendar: cal)
+        // « Matin » écrit dans une case est un code quand la légende, ou toi, en donne les heures, ou quand la page n'a aucune heure.
+        let halfDays: Set<String> = Set(clean.filter { isHalfDayLabel($0.text) }.compactMap { ShiftCodes.key($0.text) })
+        let keepsHalfDays: Bool = !halfDays.isEmpty && (halfDays.contains { options.legend[$0] != nil || options.codes[$0] != nil }
+            || clean.allSatisfy { parseRanges(in: $0.text).isEmpty })
+        let normalGrid = buildGrid(level, isTransposed: false, near: refDay, calendar: cal, keepsHalfDays: keepsHalfDays)
+        let flippedGrid = buildGrid(clean.map { transposed($0) }, isTransposed: true, near: refDay, calendar: cal, keepsHalfDays: keepsHalfDays)
         var chosenGrid: Grid? = normalGrid
         if let n = normalGrid, let f = flippedGrid {
             chosenGrid = f.columns.count > n.columns.count ? f : n
@@ -1310,6 +1314,7 @@ enum ScheduleTextParser {
         // « M1 | 6h-14h » sous le tableau explique un code, ce n'est pas une personne.
         let legend: [String: [ShiftTimeRange]] = options.legend
         if !legend.isEmpty {
+            grid.rows.removeAll { $0.cells.isEmpty && ["legende", "codes", "horaires"].contains(fold($0.name).trimmingCharacters(in: CharacterSet(charactersIn: " :"))) }
             let used: Set<String> = Set(grid.rows.flatMap { $0.cells.values.flatMap { $0 } }.compactMap { ShiftCodes.key($0.text) })
             grid.rows.removeAll { (row: GridRow) -> Bool in ShiftCodes.key(row.name).map { legend[$0] != nil && used.contains($0) } ?? false }
         }

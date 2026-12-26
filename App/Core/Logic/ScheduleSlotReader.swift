@@ -32,7 +32,10 @@ enum ScheduleSlotReader {
         if pitch < 0.005 { return nil }
 
         let below: [OCRTextLine] = lines.filter { $0.midY > header.meanY + tolerance }
-        let slots: [Slot] = below.filter { $0.midX < first.midX - pitch * 0.4 }.compactMap { (line: OCRTextLine) -> Slot? in
+        // « Matin = 6h-14h » sous un tableau de « Matin » et « Soir » : une légende, les cases ne sont pas des prénoms.
+        let used: Set<String> = Set(below.filter { $0.midX >= first.midX - pitch * 0.4 }.compactMap { ShiftCodes.key($0.text) })
+        let isCoded: Bool = options.legend.keys.contains { used.contains($0) }
+        let slots: [Slot] = isCoded ? [] : below.filter { $0.midX < first.midX - pitch * 0.4 }.compactMap { (line: OCRTextLine) -> Slot? in
             let ranges: [ShiftTimeRange] = ScheduleTextParser.parseRanges(in: line.text)
             return ranges.count == 1 ? Slot(range: ranges[0], label: line) : nil
         }.sorted { $0.label.midY < $1.label.midY }

@@ -266,7 +266,7 @@ final class PlanningImportModel {
         let calendar: Calendar = PlanningSupport.calendar
         let mine: [String] = names + [person].compactMap { $0 }
         self.names = mine
-        lines = SpreadsheetPlanning.lines(sheet)
+        lines = SpreadsheetPlanning.lines(sheet, now: Date(), calendar: calendar)
         sourceText = lines.map { $0.text }.joined(separator: " ")
         isSheet = true
         guard case .list(let list) = SpreadsheetPlanning.read(sheet, names: mine, now: Date(), calendar: calendar, codes: knownCodes) else {

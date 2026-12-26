@@ -115,6 +115,11 @@ enum EchCSVReader {
     private static let countHeaders: [String] = ["pause", "break", "duree", "total", "amplitude", "semaine", "taux", "montant", "ecart", "nb", "nombre", "heures travaillees", "heures effectuees", "heures payees", "duration", "week", "matricule", "code"]
     private static let otherHeaders: [String] = ["date", "jour", "debut", "fin", "arrivee", "depart", "prise de poste", "heure", "horaire", "poste", "start", "end", "matin", "apres-midi", "lieu", "site", "commentaire", "subject", "description"]
 
+    /// « Poste », « Pause », « Nom » : un titre de colonne, pas une personne.
+    static func isTitle(_ folded: String) -> Bool {
+        return nameHeaders.contains(folded) || (countHeaders + otherHeaders + ["repos", "off", "note", "remarque", "equipe"]).contains { folded.hasPrefix($0) }
+    }
+
     /// La ligne de titres : où sont les noms, et les colonnes qui ne disent pas quand tu bosses. nil si ce n'en est pas une.
     private static func titles(_ fields: [String]) -> (names: [Int], ignored: Set<Int>, isWhole: Bool)? {
         let folded: [String] = fields.map { DonneesText.fold($0).trimmingCharacters(in: .whitespaces) }

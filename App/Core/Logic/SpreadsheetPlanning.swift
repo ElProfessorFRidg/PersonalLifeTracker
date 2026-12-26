@@ -39,6 +39,11 @@ extension SpreadsheetSheet {
     private static let startWords: Set<String> = ["debut", "arrivee", "entree", "de", "deb", "prise", "embauche", "start"]
     private static let endWords: Set<String> = ["fin", "depart", "sortie", "a", "debauche", "end"]
 
+    static func isHourWord(_ text: String) -> Bool {
+        let word: String = DonneesText.fold(text).trimmingCharacters(in: CharacterSet(charactersIn: " .:"))
+        return startWords.contains(word) || endWords.contains(word)
+    }
+
     /// « Début » et « Fin » dans deux colonnes pour chaque jour : une seule case « 13:00-20:00 » sous son jour, comme sur un tableau simple.
     var joiningHours: SpreadsheetSheet {
         let rows: [Int: [Cell]] = Dictionary(grouping: cells, by: { $0.row })
@@ -96,12 +101,12 @@ enum SpreadsheetPlanning {
     }
 
     /// Les cases vues par le lecteur de photo.
-    static func lines(_ sheet: SpreadsheetSheet) -> [OCRTextLine] { return sheet.joiningHours.lines }
+    static func lines(_ sheet: SpreadsheetSheet, now: Date, calendar: Calendar) -> [OCRTextLine] { return sheet.prepared(now: now, calendar: calendar).lines }
 
     static func read(_ sheet: SpreadsheetSheet, names: [String], now: Date, calendar: Calendar, codes: [String: [ShiftTimeRange]] = [:]) -> Reading {
         var options: ScheduleParseOptions = ScheduleParseOptions(names: names, referenceDate: now, calendar: calendar)
         options.codes = codes
-        let table: ScheduleParseResult = ScheduleReader.read(lines: lines(sheet), options: options)
+        let table: ScheduleParseResult = ScheduleReader.read(lines: lines(sheet, now: now, calendar: calendar), options: options)
         var list: EchICSReader.Result = EchCSVReader.read(sheet.csv, calendar: calendar, now: now, names: names)
         // Une liste garde souvent toute l'année : cette semaine et la suite suffisent, s'il y en a.
         let from: Date = PlanningRules.weekStart(for: now, calendar: calendar)

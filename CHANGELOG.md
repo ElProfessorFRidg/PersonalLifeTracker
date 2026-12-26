@@ -33,6 +33,7 @@
 - Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
 - Correction : dans un tableau reçu, les colonnes « Pause » et « Durée » ajoutaient un faux créneau de nuit, et le numéro de semaine passait pour une heure.
+- Tableau d'équipe reçu : les gens en colonnes et les jours en lignes, « Lundi début » et « Lundi fin », des dates sans le nom du jour, « Matin » et « Après-midi » sous chaque jour, et des cases « Matin » ou « Soir » expliquées en bas. Avant, l'app pouvait prendre l'horaire d'un collègue.
 - Dit ou tapé : « j'ai oublié de pointer hier 14h 18h », « j'ai pas été au taf samedi », « j'ai conduit 2h ». Correction : « j'ai pas bossé hier » ne vise plus un cours du même jour.
 - Message du chef : « ton 14h-18h de samedi devient 10h-14h » remplace au lieu d'ajouter, « décale samedi de 14h à 16h » bouge tout le créneau, et un tarif (« 12,50 €/h ») n'est plus pris pour une heure.
 - Demande-moi : fiche de paie perdue, eau pendant le service, « combien de CP il me reste », « j'ai un samedi libre bientôt ? ».

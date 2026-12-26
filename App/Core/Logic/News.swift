@@ -40,6 +40,7 @@ enum News {
             NewsItem(id: "past_expense", title: "« Taxi 18,50 hier » va au bon jour", symbol: "creditcard.fill", moduleID: "expenses"),
             NewsItem(id: "replaced_hours", title: "« Ton 14h-18h devient 10h-14h » : c'est remplacé", symbol: "arrow.left.arrow.right", moduleID: "planning_text"),
             NewsItem(id: "moment_hours", title: "« Lundi matin » sans heure : ton horaire habituel", symbol: "sun.horizon.fill", moduleID: "planning_text"),
+            NewsItem(id: "sheet_shapes", title: "Tableau d'équipe dans tous les sens : lu", symbol: "tablecells.badge.ellipsis", moduleID: "share_import"),
             NewsItem(id: "count_columns", title: "Tableau reçu : la pause et le total sont ignorés", symbol: "tablecells", moduleID: "share_import"),
             NewsItem(id: "plural_days", title: "« Les mardis 18h-22h » : toutes les semaines", symbol: "repeat", moduleID: "planning_text"),
             NewsItem(id: "chat_export", title: "Exporte ta discussion WhatsApp, le planning en sort", symbol: "square.and.arrow.down.on.square.fill", moduleID: "share_import"),
