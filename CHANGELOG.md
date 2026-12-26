@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Congés : « Famille ou JDC » pour un décès, une naissance, un mariage ou la journée de mobilisation. Les jours payés de la loi se posent tout seuls, sans toucher à ton solde, et le message pour ton taf est prêt.
 - Magasin fermé un jour férié où tu bosses d'habitude : l'app te le demande, garde tes heures payées et ne les compte pas comme manquantes. Avant trois mois de contrat, elle te dit à partir de quand c'est payé.
 - Paie : un jour de congé payé posé sur un férié ne reçoit plus la majoration du férié, réservée aux heures travaillées.
 - Tes données résistent mieux : si un fichier de l'app s'abîme, tout ce qui se lit encore est gardé, et l'original est mis de côté au lieu d'être écrasé.

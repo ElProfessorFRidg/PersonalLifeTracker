@@ -138,6 +138,7 @@ enum AccueilMots {
         if i.isFirstDay { return .firstDay }
         let today: Date = i.calendar.startOfDay(for: i.now)
         if let leave = i.leave, !leave.isPaid { return leave.isIllness ? .sick : .away }
+        if i.leave?.kind == LeaveKindChoice.family.rawValue { return .away }
         if i.leave == nil, case .missed(_, let from) = i.idle { return .missed(from: clock(from, i)) }
 
         let days: Int? = i.next.flatMap { i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: $0.start)).day }

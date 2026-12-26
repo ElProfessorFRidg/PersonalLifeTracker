@@ -30,7 +30,7 @@ enum LeaveUnit: String, CaseIterable, Equatable {
     }
 }
 
-/// Nature d'un congé (LeaveEntry.kindRaw : paid, unpaid, sick, accident, holiday, other). Seul un congé payé consomme le solde.
+/// Nature d'un congé (LeaveEntry.kindRaw : paid, unpaid, sick, accident, holiday, family, other). Seul un congé payé consomme le solde.
 enum LeaveKindChoice: String, CaseIterable, Equatable {
     case paid
     case unpaid
@@ -38,6 +38,8 @@ enum LeaveKindChoice: String, CaseIterable, Equatable {
     case accident
     /// Jour férié où le taf est fermé : payé, et hors de tes congés.
     case holiday
+    /// Décès, naissance, mariage, journée de mobilisation : payé, et hors de tes congés.
+    case family
     case other
 
     var title: String {
@@ -47,6 +49,7 @@ enum LeaveKindChoice: String, CaseIterable, Equatable {
         case .sick: return "Maladie"
         case .accident: return "Accident du taf"
         case .holiday: return "Férié, fermé"
+        case .family: return "Famille ou JDC"
         case .other: return "Autre"
         }
     }
@@ -54,12 +57,15 @@ enum LeaveKindChoice: String, CaseIterable, Equatable {
     var consumesBalance: Bool {
         switch self {
         case .paid: return true
-        case .unpaid, .sick, .accident, .holiday, .other: return false
+        case .unpaid, .sick, .accident, .holiday, .family, .other: return false
         }
     }
 
     /// Le jour garde sa paie sans être travaillé.
-    var isPaid: Bool { return self == .paid || self == .holiday }
+    var isPaid: Bool { return self == .paid || self == .holiday || self == .family }
+
+    /// De vraies vacances, à préparer et à fêter.
+    var isVacation: Bool { return self == .paid || self == .unpaid || self == .other }
 
     /// Un arrêt de travail, pas une pause : la Sécu paie.
     var isIllness: Bool { return self == .sick || self == .accident }

@@ -134,7 +134,7 @@ private struct BigDayBody: View {
     /// Un congé déjà posé se compte d'un toucher, sans rien retaper.
     private var nextLeave: (day: BigDay, left: Int)? {
         let today: Date = ctx.calendar.startOfDay(for: ctx.now)
-        guard let start = ctx.facts.leaves.filter({ !$0.isIllness && $0.startDay > today }).map({ $0.startDay }).min() else { return nil }
+        guard let start = ctx.facts.leaves.filter({ $0.isVacation && $0.startDay > today }).map({ $0.startDay }).min() else { return nil }
         let day: BigDay = BigDay(name: "Congés", date: start, symbol: "airplane")
         return (day, BigDays.daysLeft(day, now: ctx.now, calendar: ctx.calendar))
     }

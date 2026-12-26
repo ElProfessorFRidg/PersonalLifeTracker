@@ -19,6 +19,7 @@ struct CongesEditSheet: View {
     @State private var employerUID: UUID?
     @State private var showDelete: Bool = false
     @State private var isClosed: Bool = false
+    @State private var event: FamilyEvent?
 
     init(entry: LeaveEntry?, defaultDay: Date, defaultEnd: Date? = nil, employerUID: UUID? = nil, kind: LeaveKindChoice = .paid) {
         self.entryID = entry?.uid
@@ -28,6 +29,7 @@ struct CongesEditSheet: View {
         _endDay = State(initialValue: entry?.endDay ?? defaultEnd.map { Calendar.current.startOfDay(for: $0) } ?? day)
         _kind = State(initialValue: entry.map { LeaveKindChoice.from(raw: $0.kindRaw) } ?? kind)
         _note = State(initialValue: entry?.note ?? "")
+        _event = State(initialValue: entry.flatMap { FamilyEvent.noted($0.note) })
         _employerUID = State(initialValue: entry?.employerUID ?? employerUID)
     }
 
@@ -73,6 +75,7 @@ struct CongesEditSheet: View {
             ForEach(Array(found.enumerated()), id: \.offset) { item in
                 PLTBanner(kind: LeaveRules.blocks(item.element, kind: kind) ? .error : .warning, title: item.element.message)
             }
+            if kind == .family { FamilyLeaveSection(event: eventBinding, start: startDay, end: max(startDay, endDay)) }
             if kind.isIllness && dayCount > 0 {
                 // Le calcul suit les dates choisies, avant même d'enregistrer.
                 SickPaySection(from: startDay, to: endDay, isAccident: kind == .accident)
@@ -108,8 +111,20 @@ struct CongesEditSheet: View {
     private var startBinding: Binding<Date> {
         return Binding<Date>(get: { return startDay }, set: { (picked: Date) in
             let shift: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: startDay), to: calendar.startOfDay(for: picked)).day ?? 0
-            endDay = calendar.date(byAdding: .day, value: shift, to: endDay) ?? picked
+            endDay = kind == .family ? (event?.lastDay(from: picked, calendar: calendar) ?? picked)
+                : (calendar.date(byAdding: .day, value: shift, to: endDay) ?? picked)
             startDay = picked
+        })
+    }
+
+    /// Choisir l'événement pose ses jours et sa note.
+    private var eventBinding: Binding<FamilyEvent?> {
+        return Binding<FamilyEvent?>(get: { return event }, set: { (picked: FamilyEvent?) in
+            if note.isEmpty || FamilyEvent.noted(note) != nil { note = picked?.title ?? "" }
+            withAnimation(.snappy) {
+                event = picked
+                if let picked = picked { endDay = picked.lastDay(from: startDay, calendar: calendar) }
+            }
         })
     }
 

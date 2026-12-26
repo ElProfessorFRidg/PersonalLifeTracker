@@ -54,7 +54,7 @@ enum ModuleKeywords {
         "big_day": "compte rebours attente concert festival permis anniversaire voyage evenement date combien jours avant noel",
         "job_duel": "comparer comparateur comparaison choisir offre proposition deux jobs boulot changer mieux paye salaire trajet",
         "internship_log": "stage apprenti alternance gratification paye remuneration tuteur",
-        "leave": "cp vacances repos conges maladie malade arret absence secu ameli indemnites journalieres ij carence accident travail blesse",
+        "leave": "cp vacances repos conges maladie malade arret absence secu ameli indemnites journalieres ij carence accident travail blesse deces enterrement naissance mariage pacs jdc mobilisation famille",
         "vacation_mode": "conges pause couper",
         "vacation_prep": "valise conges",
         "work_contacts": "telephone appeler chef manager",

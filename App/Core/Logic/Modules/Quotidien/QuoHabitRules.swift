@@ -202,7 +202,7 @@ enum QuoVacationRules {
     static func suggestion(leaves: [LeaveFact], breaks: [DateInterval], now: Date, calendar: Calendar) -> (first: Date, last: Date) {
         let today: Date = calendar.startOfDay(for: now)
         let horizon: Date = calendar.date(byAdding: .day, value: 30, to: today) ?? today
-        let next: LeaveFact? = leaves.filter { !$0.isIllness && $0.endDay >= today && $0.startDay <= horizon }.min { $0.startDay < $1.startDay }
+        let next: LeaveFact? = leaves.filter { $0.isVacation && $0.endDay >= today && $0.startDay <= horizon }.min { $0.startDay < $1.startDay }
         if let leave = next { return (max(calendar.startOfDay(for: leave.startDay), today), calendar.startOfDay(for: leave.endDay)) }
         if let current = breaks.first(where: { $0.start <= today && $0.end >= today }) { return (today, current.end) }
         return (today, calendar.date(byAdding: .day, value: 7, to: today) ?? today)
@@ -266,7 +266,7 @@ enum QuoPrepRules {
     static func nextLeave(_ leaves: [LeaveFact], now: Date, calendar: Calendar) -> LeaveFact? {
         let today: Date = calendar.startOfDay(for: now)
         let horizon: Date = calendar.date(byAdding: .day, value: 90, to: today) ?? today
-        return leaves.filter { !$0.isIllness && $0.startDay >= today && $0.startDay <= horizon }.min { $0.startDay < $1.startDay }
+        return leaves.filter { $0.isVacation && $0.startDay >= today && $0.startDay <= horizon }.min { $0.startDay < $1.startDay }
     }
 
     /// À l'ouverture : un départ passé depuis une semaine repart de zéro, et le prochain congé noté donne la date.

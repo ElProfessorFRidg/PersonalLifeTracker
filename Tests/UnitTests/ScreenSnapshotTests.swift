@@ -790,6 +790,21 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + message)
     }
 
+    /// Une absence payée hors congés : l'événement choisi, et rien encore.
+    func test91Famille() {
+        let day: Date = Calendar.current.startOfDay(for: Date())
+        let page: [ShotResult] = shoot("91-famille", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    FamilyLeaveSection(event: .constant(.death), start: day, end: day.addingTimeInterval(2 * 86_400))
+                    FamilyLeaveSection(event: .constant(.mobilisation), start: day, end: day)
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     /// Férié tombé sur un jour à toi : la question, le rideau baissé, et avant trois mois.
     func test90FerieFerme() {
         let day: Date = Calendar.current.startOfDay(for: Date())

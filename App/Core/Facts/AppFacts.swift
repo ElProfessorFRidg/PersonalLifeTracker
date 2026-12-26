@@ -104,12 +104,13 @@ struct LeaveFact: Identifiable, Equatable {
     var id: UUID = UUID()
     var startDay: Date
     var endDay: Date
-    /// paid, unpaid, sick, accident, holiday, other
+    /// paid, unpaid, sick, accident, holiday, family, other
     var kind: String = "paid"
     var employerID: UUID? = nil
     var note: String = ""
 
     var isPaid: Bool { return LeaveKindChoice.from(raw: kind).isPaid }
+    var isVacation: Bool { return LeaveKindChoice.from(raw: kind).isVacation }
 
     /// Maladie ou accident : un arrêt, pas une pause.
     var isIllness: Bool { return LeaveKindChoice.from(raw: kind).isIllness }
