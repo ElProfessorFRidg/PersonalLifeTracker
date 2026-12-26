@@ -116,7 +116,7 @@ enum TillCodes {
     /// Un code qui n'a rien à faire dans une liste de produits.
     private static let others: Set<String> = ["bancaire", "banque", "cb", "pin", "carte", "porte", "portail", "alarme", "casier", "vestiaire", "wifi", "coffre", "immeuble", "digicode", "postal", "route",
                                               "sim", "promo", "reduction", "permis", "examen", "faute", "fautes", "eu", "sur", "badge", "telephone", "tel", "h", "heure", "heures", "min", "matin", "soir", "midi",
-                                              "dans", "jour", "jours", "passe", "passer", "obtenu", "rate", "reussi", "lecon", "conduite", "question", "questions", "serie", "source"]
+                                              "dans", "jour", "jours", "passe", "passer", "obtenu", "rate", "reussi", "lecon", "conduite", "question", "questions", "serie", "source", "travail", "penal", "civil", "vestimentaire", "barre", "barres", "qr"]
     private static let small: Set<String> = ["code", "codes", "plu", "le", "la", "les", "l", "de", "du", "des", "d", "un", "une", "c", "est", "pour", "note", "ajoute", "caisse", "en", "a", "au", "change",
                                              "nouveau", "maintenant", "mon", "ma", "mes", "son", "sa", "ses", "produit", "taper", "faut", "il", "tape", "je"]
 
@@ -196,7 +196,12 @@ enum TillCodes {
         }.max { key($0.name).count < key($1.name).count }
         if let match = match { return "\(match.name), \(match.code)." }
         let isTill: Bool = words.contains("caisse") || words.first == "plu" || words.contains("produit") || words.contains("produits")
-        if !isTill { return nil }
+        if !isTill {
+            // « Le code des kakis » : un produit, pas encore là.
+            guard let spot = words.firstIndex(of: "code"), words.count > spot + 2, ["de", "des", "du", "d"].contains(words[spot + 1]), Set(words).intersection(["quoi", "quel", "connais", "donne", "sais"]).count > 0 else { return nil }
+            let name: String = words[(spot + 2)...].filter { !["la", "le", "les", "l"].contains($0) }.joined(separator: " ")
+            return name.isEmpty || name.count > 24 ? nil : "Pas encore noté. Dis-moi « code \(name) » et ses chiffres."
+        }
         return data.codes.isEmpty ? "Note-les une fois, « code banane 4011 », et demande-les-moi." : "T'as \(count(data.codes.count)), \(count(unknown(data.codes).count)) à apprendre."
     }
 

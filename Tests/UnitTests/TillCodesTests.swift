@@ -76,6 +76,8 @@ final class TillCodesTests: XCTestCase {
         XCTAssertEqual(ask("4011 c'est quoi", data), "4011, c'est Banane.")
         XCTAssertNil(ask("quand est mon examen du code", data))
         XCTAssertNil(ask("code du casier", data))
+        XCTAssertNil(ask("c'est quoi le code du travail", data))
+        XCTAssertEqual(ask("c'est quoi le code des kakis", data), "Pas encore noté. Dis-moi « code kakis » et ses chiffres.")
         XCTAssertNil(ask("code banane", TillCodesData()))
         XCTAssertNotNil(ask("mes codes de caisse", TillCodesData()))
     }
@@ -103,5 +105,14 @@ final class TillCodesTests: XCTestCase {
     func testAShopIsRecognised() {
         for name in ["Supérette du Canal", "Carrefour City", "Super U Nantes", "Intermarché", "Boulangerie Paul"] { XCTAssertTrue(TillCodes.isShop(name), name) }
         for name in ["Mairie", "Sport Coralie", "Casier", "Bureau", "Super Uber"] { XCTAssertFalse(TillCodes.isShop(name), name) }
+    }
+
+    /// Un examen déjà noté se retrouve, au lieu de redemander sa date.
+    func testTheDrivingCodeAlreadyNoted() {
+        let now: Date = makeDate(cal, 2027, 1, 13, 12, 0)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 19, 14, 0), end: makeDate(cal, 2027, 1, 19, 15, 0), activity: .personal, note: "Code")]
+        let text: String = AskRules.answer("Quand est mon examen du code ?", facts: facts, now: now, calendar: cal, money: { "\($0)" }).text
+        XCTAssertTrue(text.contains("19 janvier"), text)
     }
 }

@@ -88,6 +88,9 @@ enum AskRules {
         if words.contains("rdv") || DonneesText.hasStem(words, ["rendez"]), !words.contains("combien") {
             return AskAnswer(text: Appointments.answer(facts.shifts, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Appointments.moduleID)
         }
+        if words.contains("code"), DonneesText.hasStem(words, ["exam", "passe"]), DonneesText.hasStem(words, ["quand", "date", "heure"]) {
+            return AskAnswer(text: "Je l'ai pas. Écris « code mardi 14h », c'est noté.", basis: nil, understood: true, moduleID: Driving.moduleID)
+        }
         if DonneesText.hasStem(words, ["permis", "conduite", "conduire"]) || folded.contains("auto ecole") {
             return AskAnswer(text: Driving.answer(driving, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Driving.moduleID)
         }
