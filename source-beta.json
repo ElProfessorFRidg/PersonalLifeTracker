@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.238",
+          "buildVersion": "238",
+          "marketingVersion": "0.2.238-beta",
+          "date": "2026-12-26T01:36:40Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.238-beta/PersonalLifeTracker-0.2.238-beta.ipa",
+          "size": 13194115,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Coller un planning avec un « + » (« lundi 9h-12h + 14h-18h ») bloquait l'app. C'est corrigé, et les deux horaires sont lus.\n- Une session de quelques minutes, arrondie à zéro en heures pleines, n'est plus payée en heure exacte. Une pause à cheval sur minuit est retirée pareil partout. Des milliers de semaines et de mois tirés au hasard donnent maintenant le même total dans Stats, Contrat et Paie. Une nuit prévue du dimanche au lundi se partage entre les deux semaines dans Planning, comme dans Contrat et sur l'Accueil.\n- Arrêt maladie : en notant un congé « Maladie », tu vois ce que la Sécu verse, si tes 150 heures y sont et avant quand envoyer l'arrêt. Un rappel reste dans « Pour toi » les deux premiers jours.\n- « Heures du contrat » : si tu fais en moyenne deux heures de plus que ton contrat pendant douze semaines, la loi dit que ton contrat passe à cette durée. L'app le calcule, le montre semaine par semaine et prépare le message.\n- « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive. Déjà payé au SMIC ? Un toucher corrige le taux de l'app aux bonnes dates.\n- « Ton année 2026 » a une page de plus : ta ville, bâtie de janvier à décembre.\n- « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image."
+        },
+        {
           "version": "0.2.237",
           "buildVersion": "237",
           "marketingVersion": "0.2.237-beta",
