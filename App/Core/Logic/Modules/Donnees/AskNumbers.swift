@@ -116,7 +116,7 @@ struct AskNumbers {
     private func worth() -> AskAnswer? {
         guard words.contains("combien"), has("gagn", "touch", "rapport", "fait", "vaut", "paye"), !words.contains("ai"), !says("de plus", "en plus"), !has("sup"),
               AskRules.period(words, now: now, calendar: calendar) == nil,
-              let found = DonneesText.matches(" (\\d{1,2}) ?(?:h|heures?)(?: ?(\\d{2}))? ", in: " " + folded + " ").first, let whole = Int(found[1]), whole > 0, found.count > 2 else { return nil }
+              let found = DonneesText.matches(" (\\d{1,3}) ?(?:h|heures?)(?: ?(\\d{2}))? ", in: " " + folded + " ").first, let whole = Int(found[1]), whole > 0, found.count > 2 else { return nil }
         // « Si je finis à 18h je gagne combien » : une heure de la journée, pas une durée.
         if says("a \(found[1])h", "a \(found[1]) h", "a \(found[1]) heures") { return nil }
         guard let rate = rate else { return nil }

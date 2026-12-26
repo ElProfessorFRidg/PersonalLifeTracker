@@ -21,7 +21,7 @@ struct AskWorkday {
     private var asksRight: Bool { return words.contains("peux") || words.contains("peut") || words.contains("peuvent") || words.contains("puis") || has("droit", "interdit", "autoris", "legal", "oblige", "obligatoire", "normal") }
 
     func answer() -> AskAnswer? {
-        for one in [missingHours, tillGap, sickOuting, workOnLeave, clothes, phone, readMessages, makeUpHours, calledAtRest, imposedExtra, leavingEmpty, scheduleNotice, smoke, dressing, closed, standing, signing, summerJob, eating, raise] {
+        for one in [missingHours, fewerHours, tillGap, sickOuting, workOnLeave, clothes, phone, readMessages, makeUpHours, calledAtRest, imposedExtra, leavingEmpty, scheduleNotice, smoke, dressing, closed, standing, signing, summerJob, eating, raise] {
             if let found = one() { return found }
         }
         return nil
@@ -31,6 +31,14 @@ struct AskWorkday {
     private func missingHours() -> AskAnswer? {
         guard has("manque", "oubli"), words.contains("heures") || words.contains("heure"), has("paie", "paye", "salaire", "fiche", "bulletin") else { return nil }
         return reply("Compare avec les heures que t'as notées. Le message est prêt.", nil, "work_messages", message: .pay)
+    }
+
+    /// « On m'a enlevé des heures », « ils me donnent moins d'heures que mon contrat ».
+    private func fewerHours() -> AskAnswer? {
+        guard words.contains("heures"), !has("sup", "paie", "veux", "voudrais", "aimerais", "combien") else { return nil }
+        let isCut: Bool = has("enleve", "retire", "baisse", "reduit", "reduire", "diminu", "coupe", "sucr") && (says("on m a", "ils m ont", "mes heures", "on me", "il m a", "elle m a", "on peut me") || isWork)
+        guard isCut || says("moins d heures", "pas assez d heures") && (words.contains("contrat") || says("me donne", "me donnent", "me fait", "me font", "me met", "me mettent")) else { return nil }
+        return reply("Les heures de ton contrat te sont dues. Les baisser, c'est avec ton accord.", "Les heures en plus du contrat, elles, peuvent s'arrêter. À vérifier", "work_messages", message: .schedule, source: official("F2339"))
     }
 
     private func sickOuting() -> AskAnswer? {

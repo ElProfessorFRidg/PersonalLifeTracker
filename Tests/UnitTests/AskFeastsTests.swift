@@ -103,4 +103,16 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(ask("J'ai un trou demain ?", facts).text, "Rien de prévu jeudi 14 janvier.")
         XCTAssertEqual(ask("Combien de week-ends avant les vacances ?", facts).moduleID, "school_calendar")
     }
+
+    /// Ce que le contrat promet, l'adresse du taf, un encouragement tiré du planning.
+    func testHoursTakenAwayAndCheer() {
+        XCTAssertEqual(ask("On m'a enlevé des heures").source?.title, "service-public F2339")
+        XCTAssertEqual(ask("Mon patron peut baisser mes heures ?").message, .schedule)
+        XCTAssertNotEqual(ask("Je veux moins d'heures").message, .schedule)
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 12, 14, 0), end: makeDate(cal, 2027, 1, 12, 18, 0))]
+        let address: AskAnswer = ask("C'est quoi l'adresse de mon taf ?", facts)
+        XCTAssertEqual(address.page, .places, address.text)
+        XCTAssertEqual(ask("Motive-moi").text, "Rien de prévu en taf. Profite.")
+    }
 }

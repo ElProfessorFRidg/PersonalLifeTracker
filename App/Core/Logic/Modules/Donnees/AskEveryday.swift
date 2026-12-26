@@ -37,6 +37,9 @@ struct AskEveryday {
         if says("marche pas", "bug", "ca bug", "compte pas mes heures", "compte pas", "a pas compte") && !has("jour", "ferie", "paye", "pause", "reveil") { return reply("Le diagnostic te dit ce qui bloque.", page: .diagnostic) }
         if says("quelle heure il est", "il est quelle heure", "quelle heure est il") { return reply("\(Formatting.clock(now, calendar: calendar)).") }
         if says("on est quel jour", "quel jour on est", "quel jour sommes nous", "on est le combien", "quelle date on est") { return reply("\(DonneesText.capitalized(day(now))).") }
+        if says("motive moi", "motives moi", "besoin de motivation", "donne moi du courage", "encourage moi") {
+            return motivation()
+        }
         if says("blague", "blagues", "fais moi rire", "une vanne") {
             let index: Int = abs(calendar.dateComponents([.day], from: Date(timeIntervalSinceReferenceDate: 0), to: now).day ?? 0) + calendar.component(.minute, from: now)
             return reply(AskEveryday.jokes[index % AskEveryday.jokes.count])
@@ -63,6 +66,17 @@ struct AskEveryday {
             return reply("Tiens bon. Ton prochain jour libre : \(day(next)).", nil, "rest_alert")
         }
         return nil
+    }
+
+    /// Un vrai chiffre à soi, jamais un slogan : la prochaine paie en heures, le prochain jour libre.
+    private func motivation() -> AskAnswer {
+        let ahead: ShiftFact? = facts.shifts.filter { $0.activity == .work && $0.end > now }.min { $0.start < $1.start }
+        let rest: String? = nextFreeDay.map { "Ton prochain jour libre : \(day($0))." }
+        guard let next = ahead, let contract = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: contract), rate > 0 else {
+            return reply(ahead == nil ? "Rien de prévu en taf. Profite." : "Ça va passer vite.", rest, "")
+        }
+        let euros: Int = Int((rate * Double(next.minutes) / 60).rounded())
+        return reply("Ton prochain créneau, c'est environ \(euros)\u{00A0}€ brut.", rest ?? "\(Formatting.duration(minutes: next.minutes)) et c'est plié.", "")
     }
 
     static let jokes: [String] = [

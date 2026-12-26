@@ -387,6 +387,7 @@ struct AskRights {
     private func aboutTheApp() -> AskAnswer? {
         if says("mes donnees", "mes infos"), !has("sauvegard", "export") { return reply("Sur ton téléphone, nulle part ailleurs.", page: .backup) }
         if words.contains("theme") || says("mode sombre", "mode clair", "mode nuit") { return reply("Dans les Réglages.", page: .settings) }
+        if has("adresse"), has("taf", "boulot", "travail", "job", "cours", "lycee"), !has("change", "nouvel", "ajout") { return reply("Elle est sur sa fiche, dans Lieux.", page: .places) }
         if has("ajout", "mettre", "enregistr"), words.contains("lieu") || words.contains("adresse") { return reply("Dans Lieux, avec le « + ».", page: .places) }
         return nil
     }
