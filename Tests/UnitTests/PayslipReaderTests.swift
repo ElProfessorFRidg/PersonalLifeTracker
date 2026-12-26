@@ -39,6 +39,20 @@ final class PayslipReaderTests: XCTestCase {
         XCTAssertNil(reading.slip.premiumCents)
     }
 
+    /// Une colonne de cumul, des heures complémentaires en « HC », une absence en négatif, un net décalé dessous.
+    func testOtherLayouts() {
+        let yearly = row(0, "Paie de novembre 2026", "Mois", "Cumul") + row(1, "Salaire de base", "60,67", "12,02", "729,25")
+            + row(2, "SALAIRE BRUT", "729,25", "5 830,00") + row(3, "NET A PAYER", "577,40", "4 600,20")
+        XCTAssertEqual(PayslipReader.read(yearly).slip.grossCents, 72925)
+        XCTAssertEqual(PayslipReader.read(yearly).slip.netCents, 57740)
+        let extra = row(0, "Salaire mensualisé", "104,00", "12,08", "1 256,32") + row(1, "HC majorées 10%", "6,00", "13,288", "79,73")
+            + row(2, "Absence maladie", "14,00", "12,08", "-169,12") + row(3, "Net payé avant impôt", "940,33") + row(4, "Net payé", "920,33")
+        XCTAssertEqual(PayslipReader.read(extra).slip.paidMinutes, 96 * 60)
+        XCTAssertEqual(PayslipReader.read(extra).slip.netCents, 94033)
+        let below = row(0, "Net à payer avant impôt sur le revenu") + [OCRTextLine(text: "803,10", minX: 0.8, minY: 0.12, width: 0.08, height: 0.012)]
+        XCTAssertEqual(PayslipReader.read(below).slip.netCents, 80310)
+    }
+
     func testNetPaidGivesTheTaxBack() {
         let lines = row(0, "Impôt sur le revenu prélevé à la source", "700,00", "1,00", "7,00") + row(1, "Net payé", "693,00")
         XCTAssertEqual(PayslipReader.read(lines).slip.netCents, 70000)

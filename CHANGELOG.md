@@ -32,6 +32,7 @@
 - Avec un long trajet, le résumé du matin arrive au moins une demi-heure avant de partir.
 - « Le jour J » et « Deux jobs, lequel ? » marchent sans contrat.
 - L'Accueil s'affiche plus vite : une lecture lente d'iOS se faisait à chaque fois, elle passe en arrière-plan.
+- Fiche de paie en photo : une colonne « Cumul » n'est plus prise pour ton mois, les heures « HC » et les absences en négatif sont comptées, et un net écrit en décalé se lit.
 
 ### 25 décembre
 - « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer. Malade ? Un toucher note aussi la journée dans ton planning.

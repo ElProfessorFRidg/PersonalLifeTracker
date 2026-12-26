@@ -38,7 +38,7 @@ enum PayslipReader {
     }
 
     static func read(_ lines: [OCRTextLine]) -> PayslipReading {
-        let rows: [Row] = self.rows(lines)
+        let rows: [Row] = withoutTotals(self.rows(lines))
         var reading: PayslipReading = PayslipReading()
         if let period = period(rows.map { $0.label }) {
             reading.year = period.year
@@ -84,6 +84,17 @@ enum PayslipReader {
                        maxX: sorted.map { $0.minX + $0.width }.max() ?? 0,
                        midY: sorted.map { $0.minY + $0.height / 2 }.reduce(0, +) / Double(sorted.count),
                        height: sorted.map { $0.height }.max() ?? 0)
+        }
+    }
+
+    /// Une colonne « Cumul » à droite : son montant sort des lignes de brut et de net, sinon l'année passe pour le mois.
+    private static func withoutTotals(_ rows: [Row]) -> [Row] {
+        guard let head = rows.firstIndex(where: { (row: Row) -> Bool in
+            row.numbers.isEmpty && row.label.contains("cumul") && isAny(row.label, ["mois", "montant", "salarial", "gain", "a payer", "base"])
+        }) else { return rows }
+        return rows.enumerated().map { (index: Int, row: Row) -> Row in
+            guard index > head, row.numbers.count >= 2, isAny(row.label, ["brut", "net "]), let last = row.numbers.last, let before = row.numbers.dropLast().last, last >= before else { return row }
+            return Row(label: row.label, numbers: Array(row.numbers.dropLast()), minX: row.minX, maxX: row.maxX, midY: row.midY, height: row.height)
         }
     }
 
@@ -162,11 +173,12 @@ enum PayslipReader {
         slip.rate = found.rate
         slip.baseCents = cents(found.amount)
         var hours: Double = found.hours
-        for row in rows where isAny(row.label, ["heures compl", "heures suppl", "h. compl", "h. suppl", "hres compl", "hres suppl"]) {
+        for row in rows where isAny(row.label, ["heures compl", "heures suppl", "h. compl", "h. suppl", "hres compl", "hres suppl", "hc major", "h.c.", "hc 1", "hc 2", "hc a"]) {
             hours += looseProduct(row)?.hours ?? 0
         }
         for row in rows where row.label.contains("absence") && !row.label.contains("conge") {
-            hours -= abs(product(row.numbers)?.hours ?? 0)
+            // Le montant retiré est souvent le seul négatif de la ligne.
+            hours -= product(row.numbers.map { abs($0) })?.hours ?? 0
         }
         if hours >= 0 && hours <= 744 { slip.paidMinutes = Int((hours * 60).rounded()) }
     }
@@ -183,7 +195,7 @@ enum PayslipReader {
 
     /// « Net à payer avant impôt », sinon le net payé auquel on rend l'impôt prélevé.
     private static func net(_ rows: [Row]) -> Int? {
-        if let value = value(rows, ["net a payer avant impot", "net avant impot", "net a payer avant prelevement"]) { return cents(value) }
+        if let value = value(rows, ["net a payer avant impot", "net paye avant impot", "net avant impot", "net a payer avant prelevement"]) { return cents(value) }
         guard let paid = value(rows, ["net a payer", "net paye", "net verse", "net a verser"]) else { return nil }
         let tax: Double = rows.first(where: { isAny($0.label, ["preleve a la source", "prelevement a la source"]) && !$0.numbers.isEmpty })?.numbers.last ?? 0
         return cents(paid + abs(tax))
@@ -197,6 +209,8 @@ enum PayslipReader {
                 let touches: Bool = next.minX < row.maxX && next.maxX > row.minX
                 if touches, next.numbers.count == 1, next.label.filter({ $0.isLetter }).count < 4 { return next.numbers[0] }
             }
+            // Seul sur la ligne d'après, même décalé.
+            if i + 1 < rows.count, rows[i + 1].midY - row.midY < row.height * 3, rows[i + 1].numbers.count == 1, !rows[i + 1].label.contains(where: { $0.isLetter }) { return rows[i + 1].numbers[0] }
         }
         return nil
     }
