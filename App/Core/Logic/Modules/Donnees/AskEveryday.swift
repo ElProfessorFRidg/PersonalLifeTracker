@@ -271,7 +271,9 @@ struct AskEveryday {
         guard period.interval.duration < 8 * 86_400 else { return nil }
         let worked: Set<Date> = Set(facts.sessions.filter { $0.activity != .personal }.map { calendar.startOfDay(for: $0.start) })
         var free: [Date] = []
-        var cursor: Date = calendar.startOfDay(for: period.interval.start)
+        // « Je suis dispo quand cette semaine ? » : lundi passé n'intéresse plus personne.
+        let first: Date = calendar.startOfDay(for: period.interval.start)
+        var cursor: Date = words.contains("dispo") && period.interval.end > now ? max(first, today) : first
         while cursor < period.interval.end {
             if !worked.contains(cursor) && !isBusy(cursor) { free.append(cursor) }
             cursor = calendar.date(byAdding: .day, value: 1, to: cursor) ?? period.interval.end

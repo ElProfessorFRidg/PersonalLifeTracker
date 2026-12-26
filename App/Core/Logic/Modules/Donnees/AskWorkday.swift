@@ -228,6 +228,11 @@ struct AskWorkday {
     }
 
     private func signing() -> AskAnswer? {
+        // « On m'a pas donné mon contrat. »
+        if words.contains("contrat"), words.contains("pas") || words.contains("jamais") || words.contains("aucun"), has("donne", "recu", "signe", "envoye", "remis"), !has("ecole", "assurance") {
+            let isShort: Bool = contract?.kind == .cdd || words.contains("cdd")
+            return reply(isShort ? "Réclame-le par écrit : un CDD se remet dans les 2 jours ouvrables." : "Réclame-le par écrit : un CDD ou un temps partiel s'écrit toujours.", "À vérifier", page: .employment, source: official(isShort ? "F36" : "F15635"))
+        }
         guard has("signer"), asksRight, words.count <= 7 else { return nil }
         return reply("Lis avant, et garde une copie. Un CDD ou un temps partiel s'écrit toujours.", "À vérifier", page: .employment, source: official("F15635"))
     }

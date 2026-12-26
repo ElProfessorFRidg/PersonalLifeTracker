@@ -327,6 +327,36 @@ final class PlaceDiscoveryTests: XCTestCase {
         XCTAssertEqual(candidate.latitude, 48.85)
     }
 
+    /// Les heures livrées après coup servent aux arrivées et aux départs que la zone a ratés.
+    @MainActor
+    func testLateVisitsGiveTheMissedHours() throws {
+        let (defaults, name) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let container = try AppModelContainer.make(inMemory: true)
+        let shop = Place(name: "Magasin", type: .taf, latitude: 48.85, longitude: 2.35, radius: 120)
+        container.mainContext.insert(shop)
+        try container.mainContext.save()
+        let discovery = PlaceDiscovery(container: container, defaults: defaults)
+        let arrival = now.addingTimeInterval(-5 * 3600)
+        XCTAssertNil(discovery.seenArrival(at: shop, now: now))
+        discovery.recordVisit(latitude: 48.8503, longitude: 2.35, accuracy: 20, arrival: arrival, departure: .distantFuture, now: now)
+        XCTAssertEqual(discovery.seenArrival(at: shop, now: now), arrival)
+        let elsewhere = Place(name: "Maison", type: .domicile, latitude: 48.9, longitude: 2.35, radius: 120)
+        XCTAssertNil(discovery.seenArrival(at: elsewhere, now: now))
+
+        let left = now.addingTimeInterval(-3600)
+        // Partir n'efface pas l'arrivée d'avant ; partir une heure après elle, si.
+        discovery.noteExit(at: left)
+        XCTAssertEqual(discovery.seenArrival(at: shop, now: left), arrival)
+        XCTAssertNil(discovery.seenArrival(at: shop, now: now))
+        discovery.recordVisit(latitude: 48.8503, longitude: 2.35, accuracy: 20, arrival: arrival, departure: left, now: now)
+        XCTAssertEqual(discovery.seenDeparture(from: shop, start: arrival, before: now), left)
+        XCTAssertNil(discovery.seenDeparture(from: shop, start: left, before: now))
+        // Revenu ensuite, sans départ livré : on ne sait plus.
+        discovery.recordVisit(latitude: 48.8503, longitude: 2.35, accuracy: 20, arrival: left.addingTimeInterval(1500), departure: .distantFuture, now: now)
+        XCTAssertNil(discovery.seenDeparture(from: shop, start: arrival, before: now))
+    }
+
     @MainActor
     func testImpreciseDepartureCompletesMatchingAccurateArrivalOnly() throws {
         let (defaults, name) = makeIsolatedDefaults()

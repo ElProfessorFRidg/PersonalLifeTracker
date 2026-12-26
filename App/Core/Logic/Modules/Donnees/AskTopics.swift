@@ -94,7 +94,7 @@ struct AskTopics {
     // MARK: La règle
 
     private func rules() -> AskAnswer? {
-        let asksRight: Bool = has("droit", "legal", "obligatoire", "obliger", "interdit", "maximum") || words.contains("max")
+        let asksRight: Bool = has("pause") && says("c est normal", "normal que") || has("droit", "legal", "obligatoire", "obliger", "interdit", "maximum") || words.contains("max")
         if !asksRight { return nil }
         let isMinor: Bool? = JobPerks.age(birth: birth, on: now, calendar: calendar).map { $0 < 18 }
         if has("pause") {
@@ -184,7 +184,7 @@ struct AskTopics {
         if has("prenom"), has("change", "modifi", "mettre", "comment") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
         if has("icone") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
         // « J'ai eu mon planning », « ils ont changé mon planning » : il faut le remettre à jour.
-        if has("planning", "horaire"), says("j ai eu", "j ai recu", "ont change", "a change", "a ete change", "est sorti", "est tombe", "est arrive"), !words.contains("pas"), !words.contains("quand") { return reply("Une photo, un fichier ou un message, et il est à jour.", nil, nil, page: .planningImport) }
+        if has("planning", "horaire"), says("j ai eu", "j ai recu", "un nouveau planning", "mon nouveau planning", "ont change", "a change", "a ete change", "est sorti", "est tombe", "est arrive"), !words.contains("pas"), !words.contains("quand") { return reply("Une photo, un fichier ou un message, et il est à jour.", nil, nil, page: .planningImport) }
         if has("import", "scann") || words.contains("photo"), has("planning", "horaire", "import", "scann") { return reply("Une photo, un fichier ou un message suffit.", nil, nil, page: .planningImport) }
         if has("sauvegard", "backup") { return reply("Tout tient dans un fichier.", nil, nil, page: .backup) }
         if has("detect", "gps", "localis"), has("pas", "pourquoi", "marche", "arrive") { return reply("Le diagnostic te dit ce qui bloque.", nil, nil, page: .diagnostic) }
@@ -248,6 +248,7 @@ struct AskTopics {
         }
         if says("nouveau job", "autre job", "changer de job", "changer de taf", "changer de travail", "cherche un job", "trouver un job", "nouveau taf") { return reply("Suis tes candidatures au même endroit.", nil, "job_hunt") }
         if words.contains("rib") || words.contains("iban") { return reply("Donne le nouveau à ton taf par écrit, avant la prochaine paie.", nil, nil) }
+        if words.contains("min") || words.contains("minutes"), says("pour aller au taf", "pour aller bosser", "pour rentrer", "pour venir", "de trajet"), says("j ai mis", "je mets") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }
         if says("combien de temps"), says("pour aller", "le trajet", "mon trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         return nil

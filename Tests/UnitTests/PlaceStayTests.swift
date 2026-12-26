@@ -3,6 +3,14 @@ import XCTest
 
 /// « Tu y es depuis … » sans attendre la visite d'iOS. 1 degré de latitude = 111 194,93 m.
 final class PlaceStayTests: XCTestCase {
+    /// Partir après cette heure-là ne contredit pas ce qu'on savait avant.
+    func testWhatWasKnownThen() {
+        let at: Date = Date(timeIntervalSince1970: 1_800_000_000)
+        let left: PlaceStayTrack = PlaceStayTrack(stay: nil, awayAt: at)
+        XCTAssertNil(PlaceStayRules.known(left, at: at).awayAt)
+        XCTAssertEqual(PlaceStayRules.known(left, at: at.addingTimeInterval(60)).awayAt, at)
+    }
+
     private let calendar: Calendar = TestCalendar.paris
 
     private func at(_ hour: Int, _ minute: Int = 0, day: Int = 23) -> Date { return makeDate(calendar, 2026, 11, day, hour, minute) }

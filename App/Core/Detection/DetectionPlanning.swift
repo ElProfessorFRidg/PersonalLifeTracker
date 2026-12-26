@@ -40,18 +40,60 @@ enum DetectionPlanning {
         return arrives(start, for: slot) && end >= slot.end.addingTimeInterval(-lateLimit) && end <= slot.end.addingTimeInterval(stayLimit)
     }
 
-    /// Fin à retenir quand la sortie n'a pas été vue : la fin prévue si elle est passée, sinon l'heure où on t'a vu ailleurs.
-    static func missedEnd(start: Date, seenGoneAt: Date, slot: ShiftFact?) -> Date {
+    /// Fin à retenir quand la sortie n'a pas été vue : le départ livré après coup par iOS, sinon la fin prévue si elle est passée,
+    /// sinon l'heure où on t'a vu ailleurs.
+    static func missedEnd(start: Date, seenGoneAt: Date, slot: ShiftFact?, observed: Date? = nil) -> Date {
+        // Bien avant la fin prévue, c'est plutôt une pause : la suite n'a pas été livrée.
+        let earliest: Date = slot.map { $0.end.addingTimeInterval(-stayLimit) } ?? start
+        if let left = observed, left > start, left >= earliest, left <= seenGoneAt { return left }
         if let planned = slot?.end, planned > start, planned <= seenGoneAt { return planned }
         return max(start, seenGoneAt)
     }
 
     /// Début à proposer quand on te découvre déjà sur place : celui du créneau en cours. Nil si l'heure vue suffit,
     /// ou si une session a déjà tourné depuis le début du créneau (`lastEnd`).
-    static func missedStart(seenAt: Date, slot: ShiftFact?, lastEnd: Date?) -> Date? {
+    /// `observed` : arrivée livrée après coup par iOS. Elle vaut mieux que le planning, et sert aussi sans planning.
+    static func missedStart(seenAt: Date, slot: ShiftFact?, lastEnd: Date?, observed: Date? = nil) -> Date? {
+        if let came = observed, isUsefulArrival(came, seenAt: seenAt, slot: slot, lastEnd: lastEnd) { return came }
         guard let slot = slot, seenAt < slot.end, seenAt.timeIntervalSince(slot.start) > followTolerance else { return nil }
         if let end = lastEnd, end > slot.start { return nil }
         return slot.start
+    }
+
+    /// Sous ce temps sur place, ce n'était qu'un passage.
+    static let recoverableStay: TimeInterval = 10 * 60
+
+    /// Seule la sortie a été vue : le début à proposer, d'après l'arrivée livrée par iOS, sinon le créneau que cette sortie termine.
+    /// `sessions` : ce qui est déjà noté. `starts` : sessions démarrées ici, même effacées depuis. Nil : rien de sûr.
+    static func recoveredStart(left: Date, observed: Date?, shifts: [ShiftFact], sessions: [(start: Date, end: Date?)], starts: [Date]) -> Date? {
+        func isStay(_ start: Date) -> Bool {
+            let stay: TimeInterval = left.timeIntervalSince(start)
+            guard stay >= recoverableStay, stay <= stoppedOnSiteMemory else { return false }
+            if starts.contains(where: { $0 >= start.addingTimeInterval(-60) && $0 <= left }) { return false }
+            return !sessions.contains { (one: (start: Date, end: Date?)) -> Bool in one.start < left && (one.end ?? .distantFuture) > start }
+        }
+        if let came = observed { return isStay(came) ? came : nil }
+        let slot: ShiftFact? = ShiftChain.merged(shifts)
+            .filter { (s: ShiftFact) -> Bool in left > s.start && left <= s.end.addingTimeInterval(stayLimit) }
+            .max(by: { $0.start < $1.start })
+        return slot.flatMap { isStay($0.start) ? $0.start : nil }
+    }
+
+    /// iOS livre une heure des heures plus tard : celle déjà proposée se corrige, tant que tu n'y as pas touché.
+    /// `current` : l'heure notée dans la session à cet instant. Nil : rien à changer.
+    static func corrected(_ guess: GuessedHour, current: Date, better: Date?) -> Date? {
+        guard let better = better, abs(current.timeIntervalSince(guess.proposed)) < 1, better <= guess.seenAt,
+              abs(better.timeIntervalSince(current)) >= DetectionEngine.minimumDwellSeconds else { return nil }
+        return better
+    }
+
+    /// Moins de cinq minutes d'écart n'apprend rien. Plus d'une demi-journée, ou bien avant le créneau : ce n'est pas l'arrivée au taf.
+    private static func isUsefulArrival(_ came: Date, seenAt: Date, slot: ShiftFact?, lastEnd: Date?) -> Bool {
+        let age: TimeInterval = seenAt.timeIntervalSince(came)
+        guard age >= DetectionEngine.minimumDwellSeconds, age <= stoppedOnSiteMemory else { return false }
+        if let end = lastEnd, end > came { return false }
+        guard let slot = slot else { return true }
+        return came >= slot.start.addingTimeInterval(-earlyArrival)
     }
 
     /// Sortie courte, puis retour au même endroit : une pause, pas une nouvelle session. Partir à l'heure prévue n'est pas une pause.
@@ -121,11 +163,21 @@ enum ShortExitSetting {
     }
 }
 
+/// Une heure proposée par l'app faute d'avoir vu l'arrivée ou le départ.
+struct GuessedHour: Codable, Equatable {
+    let sessionID: UUID
+    let isEnd: Bool
+    let proposed: Date
+    /// L'heure où on s'en est rendu compte.
+    let seenAt: Date
+}
+
 /// Réglage « Confirmer seul quand ça suit le planning » et mémoire de l'arrivée confirmée sans question.
 struct PlannedConfirmation {
     static let enabledKey: String = "plt.detection.confirmsPlanned"
     private static let arrivalKey: String = "plt.detection.confirmedArrival"
     private static let guessedKey: String = "plt.detection.guessed"
+    private static let openKey: String = "plt.detection.openGuess"
     let defaults: UserDefaults
 
     init(defaults: UserDefaults = UserDefaults.standard) {
@@ -144,6 +196,19 @@ struct PlannedConfirmation {
     /// Les 40 dernières suffisent : une vieille question n'est plus posée.
     func addGuess(_ id: UUID) {
         defaults.set(Array((guessedIDs + [id.uuidString]).suffix(40)), forKey: PlannedConfirmation.guessedKey)
+    }
+
+    /// La dernière heure proposée : iOS peut encore livrer la vraie.
+    var openGuess: GuessedHour? {
+        return defaults.data(forKey: PlannedConfirmation.openKey).flatMap { try? JSONDecoder().decode(GuessedHour.self, from: $0) }
+    }
+
+    func setOpenGuess(_ guess: GuessedHour?) {
+        if let guess = guess, let data = try? JSONEncoder().encode(guess) {
+            defaults.set(data, forKey: PlannedConfirmation.openKey)
+        } else {
+            defaults.removeObject(forKey: PlannedConfirmation.openKey)
+        }
     }
 
     /// Session dont l'arrivée a été confirmée par le planning : si le départ ne suit pas, la question revient.

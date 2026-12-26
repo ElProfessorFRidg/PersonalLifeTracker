@@ -77,10 +77,12 @@ struct AskNear {
 
     /// « Quelle semaine je bosse le plus ? » : celles du planning à venir.
     private func busiestWeek() -> AskAnswer? {
-        guard says("quelle semaine"), says("le plus", "la plus chargee"), !words.contains("ai") else { return nil }
+        let isCalm: Bool = says("la plus calme", "la plus cool", "la plus legere", "la plus tranquille", "le moins")
+        guard says("quelle semaine", "ma semaine"), isCalm || says("le plus", "la plus chargee"), !words.contains("ai") else { return nil }
         let coming: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= today }
         let weeks: [Date: Int] = coming.reduce(into: [:]) { (sum: inout [Date: Int], one: ShiftFact) in sum[FactPeriods.week(one.start, calendar: calendar).start, default: 0] += one.minutes }
-        guard let best = weeks.max(by: { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }) else { return reply("Rien de prévu en taf.", "D'après ton planning dans l'app.") }
+        let top = isCalm ? weeks.min(by: { $0.value == $1.value ? $0.key < $1.key : $0.value < $1.value }) : weeks.max(by: { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value })
+        guard let best = top else { return reply("Rien de prévu en taf.", "D'après ton planning dans l'app.") }
         return reply("Celle du \(DonneesText.day(best.key, calendar: calendar)) : \(Formatting.duration(minutes: best.value)).", "D'après ton planning dans l'app.")
     }
 

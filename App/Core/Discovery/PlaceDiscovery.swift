@@ -32,6 +32,8 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored let kindStore: PlaceKindStore
+    /// Une visite vient d'être livrée : une heure proposée peut devenir la vraie.
+    @ObservationIgnored var onVisit: (@MainActor () -> Void)? = nil
     private var pending: [PendingPlaceVisit] = []
     @ObservationIgnored private var lookups: Set<UUID> = []
     /// Passages dans les lieux enregistrés.
@@ -122,6 +124,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             guard let self, self.isMonitoring else { return }
             self.recordVisit(latitude: latitude, longitude: longitude, accuracy: accuracy,
                              arrival: arrival, departure: departure, now: now)
+            self.onVisit?()
         }
     }
 
@@ -452,6 +455,38 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             || known.visits.values.contains(where: { (list: [PlaceVisitObservation]) -> Bool in return list.contains(where: isLater) })
         if hasLeft { return nil }
         return PlaceArrival(latitude: last.latitude, longitude: last.longitude, accuracy: last.accuracy, date: last.arrival)
+    }
+
+    /// Depuis quand tu es dans ce lieu, quand la zone n'a pas vu l'entrée : l'arrivée livrée par iOS, sinon les positions lues.
+    func seenArrival(at place: Place, now: Date) -> Date? {
+        func isHere(_ latitude: Double, _ longitude: Double) -> Bool {
+            return PlaceDiscoveryRules.distance(latitude, longitude, place.latitude, place.longitude) <= max(45, place.radius)
+        }
+        if let came = arrivalInProgress(now: now), isHere(came.latitude, came.longitude), !PlaceStayRules.outdates(came.date, track: PlaceStayRules.known(track, at: now)) { return came.date }
+        // Livrée avec son départ, quand tu es déjà reparti.
+        if let past = passages(at: place).last(where: { (v: PlaceVisitObservation) -> Bool in return v.arrival <= now && v.departure > now.addingTimeInterval(-15 * 60) }) { return past.arrival }
+        guard let stay = track.stay, isHere(stay.latitude, stay.longitude), PlaceStayRules.clue(stay) == .about, stay.since <= now else { return nil }
+        return stay.since
+    }
+
+    /// Départ de ce lieu livré après coup par iOS, pour une présence commencée avant `end` et finie après `start`.
+    func seenDeparture(from place: Place, start: Date, before end: Date) -> Date? {
+        let last: Date? = passages(at: place).filter { (v: PlaceVisitObservation) -> Bool in return v.departure > start && v.arrival < end && v.departure <= end }
+            .map { (v: PlaceVisitObservation) -> Date in return v.departure }.max()
+        // Revenu ensuite, et ce départ-là n'est pas encore livré : on ne sait pas.
+        let cameBack: Bool = pending.contains { (v: PendingPlaceVisit) -> Bool in
+            guard let left = last, v.arrival >= left, v.arrival < end else { return false }
+            return PlaceDiscoveryRules.distance(v.latitude, v.longitude, place.latitude, place.longitude) <= max(45, place.radius)
+        }
+        return cameBack ? nil : last
+    }
+
+    private func passages(at place: Place) -> [PlaceVisitObservation] {
+        // iOS place parfois un grand magasin à cinquante mètres de son centre : l'arrêt est alors rangé dans les suggestions.
+        let near: [PlaceVisitObservation] = candidates.filter { (c: DiscoveredPlace) -> Bool in
+            return PlaceDiscoveryRules.distance(c.latitude, c.longitude, place.latitude, place.longitude) <= place.radius
+        }.flatMap { (c: DiscoveredPlace) -> [PlaceVisitObservation] in return c.visits ?? [] }
+        return (known.observations(place.uid) + near).sorted { (a: PlaceVisitObservation, b: PlaceVisitObservation) -> Bool in return a.arrival < b.arrival }
     }
 
     /// Arrêt de l'endroit où tu es, pour l'ajouter ou l'ignorer comme une suggestion.

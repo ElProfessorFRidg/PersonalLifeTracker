@@ -68,8 +68,8 @@ enum AskRules {
 
         if let sum = AskSums(words: words, folded: folded, question: question, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer() { return sum }
         let isLeftover: Bool = DonneesText.hasStem(words, ["rest"]) && DonneesText.hasStem(words, ["loyer", "apres"])
-        if !isLeftover, !words.contains("caisse"), let price = AskPrice.cents(in: question) ?? AskPrice.bare(folded), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) || AskPrice.isGoal(words) {
-            let asksCan: Bool = words.contains("peux") && !DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"])
+        if !isLeftover, !words.contains("caisse"), let price = AskPrice.cents(in: question) ?? AskPrice.bare(folded), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) || folded.contains("assez pour") || AskPrice.isGoal(words) {
+            let asksCan: Bool = (words.contains("peux") || folded.contains("assez pour")) && !DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"])
             if asksCan, let text = UntilPayday.afford(price, plan: budget, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: "Estimation, d'après ton solde noté.", understood: true, moduleID: UntilPayday.moduleID) }
             return AskPrice.answer(cents: price, isExtra: folded.contains("de plus") || folded.contains("en plus"), isMonthly: folded.contains("par mois") && AskPrice.isGoal(words), facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
@@ -84,6 +84,7 @@ enum AskRules {
             let monthly: Int = Subscriptions.monthly(rent) / 100
             if let left = AskNumbers(words: words + ["\(monthly)"], folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer() { return left }
         }
+        if let aside = AskAsides(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return aside }
         if let life = AskLife(words: words, folded: folded).answer() { return life }
         if let text = Debts.answer(words, data: debts, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Debts.moduleID) }
         if let text = UntilPayday.answer(words, plan: budget, calendar: calendar, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: UntilPayday.moduleID) }
@@ -133,7 +134,9 @@ enum AskRules {
                 return AskAnswer(text: story ?? "Rien de noté \(asked.label).", basis: nil, understood: true)
             }
         }
-        if (folded.contains("c est quoi") && !words.contains("taux") && !AskContext.namesPlanning(words) && !DonneesText.hasStem(words, ["meilleur"])) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
+        // « C'est quoi mon salaire de janvier ? » demande un montant, pas une définition.
+        let namesSum: Bool = DonneesText.hasStem(words, ["salaire", "paie", "paye"]) && (words.contains("mois") || DonneesText.months.contains { words.contains(DonneesText.fold($0)) })
+        if (folded.contains("c est quoi") && !namesSum && !words.contains("taux") && !AskContext.namesPlanning(words) && !DonneesText.hasStem(words, ["meilleur"])) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }
             var answer: AskAnswer = AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)
             answer.source = term.sourceURL.map { ContratSource(title: $0.contains("legifrance") ? "Légifrance" : "service-public", url: $0) }
@@ -143,8 +146,9 @@ enum AskRules {
         let isMoney: Bool = DonneesText.hasStem(words, ["gagn", "salaire", "brut", "argent", "thune", "paye", "paie", "touch"]) || words.contains("net")
         let hoursNamed: Bool = words.contains("heures") || words.contains("heure") || words.contains("h")
         if words.contains("taux") || (isMoney && (folded.contains("par heure") || folded.contains("l heure"))) { return ask.rate(money: money) }
-        if DonneesText.hasStem(words, ["contrat"]) {
-            if words.contains("reste") || words.contains("manque"), hoursNamed { return ask.contractLeft() }
+        // « C'est quand mon dernier jour ? » : la fin du contrat.
+        if DonneesText.hasStem(words, ["contrat"]) || folded.contains("mon dernier jour") {
+            if (words.contains("reste") || words.contains("manque")) && hoursNamed || folded.contains("plus que mon contrat") || folded.contains("moins que mon contrat") { return ask.contractLeft() }
             return hoursNamed && !asksWhen && !DonneesText.hasStem(words, ["fini", "fin", "termin"]) ? ask.contractHours() : contract(facts: facts, now: now, calendar: calendar)
         }
         if DonneesText.hasStem(words, ["ferie"]) && (asksWhen || words.contains("arrive") || folded.contains("quel jour")) { return ask.nextHoliday() }
@@ -156,11 +160,11 @@ enum AskRules {
         if isMoney {
             // « Je suis payé le 25 ? » demande la date, pas un montant.
             let namesPeriod: Bool = words.contains("combien") && !words.contains("quand") && (words.contains("semaine") || words.contains("mois"))
-            if asksWhen && !namesPeriod || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
+            if asksWhen && !namesPeriod || words.contains("bientot") && !words.contains("combien") || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
             return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),
-           folded.contains("combien de \(DonneesText.weekdays[index])") {
+           folded.contains("combien de \(DonneesText.weekdays[index])") || folded.contains("combien de fois") && words.contains("ai") && folded.contains("le \(DonneesText.weekdays[index])") && !words.contains("dernier") {
             return weekdayCount(index, words, facts: facts, now: now, calendar: calendar)
         }
         if let special = ask.special() { return special }
@@ -206,9 +210,12 @@ enum AskRules {
         }
         if text.contains(" aujourd hui ") { return AskPeriod(interval: FactPeriods.day(now, calendar: calendar), label: "aujourd'hui") }
         if text.contains(" week end ") || text.contains(" weekend ") {
-            let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: isLast ? -1 : (isNext ? 1 : 0))
+            let current: DateInterval = FactPeriods.week(now, calendar: calendar)
+            // « J'ai bossé combien ce week-end ? » un mercredi : celui qui vient de passer.
+            let isGone: Bool = isLast || !isNext && words.contains("ai") && (words.contains("bosse") || words.contains("fait") || words.contains("travaille") || words.contains("gagne")) && (calendar.date(byAdding: .day, value: 5, to: current.start) ?? now) > now
+            let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: isGone ? -1 : (isNext ? 1 : 0))
             let saturday: Date = calendar.date(byAdding: .day, value: 5, to: week.start) ?? week.start
-            return AskPeriod(interval: DateInterval(start: saturday, end: week.end), label: isLast ? "le week-end dernier" : (isNext ? "le week-end prochain" : "ce week-end"))
+            return AskPeriod(interval: DateInterval(start: saturday, end: week.end), label: isGone ? "le week-end dernier" : (isNext ? "le week-end prochain" : "ce week-end"))
         }
         if text.contains(" semaine") {
             if isNext { return AskPeriod(interval: FactPeriods.week(now, calendar: calendar, offset: 1), label: "la semaine prochaine") }

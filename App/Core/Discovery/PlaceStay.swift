@@ -99,6 +99,14 @@ enum PlaceStayRules {
         return last > arrival.addingTimeInterval(closeCall)
     }
 
+    /// Ce qu'on savait à cette heure-là : partir après ne contredit pas une arrivée d'avant.
+    static func known(_ track: PlaceStayTrack, at date: Date) -> PlaceStayTrack {
+        var past: PlaceStayTrack = track
+        if let away = past.awayAt, away >= date { past.awayAt = nil }
+        if let stay = past.stay, stay.since >= date || (stay.before ?? .distantPast) >= date { past.stay = nil }
+        return past
+    }
+
     /// Écrire à chaque position userait la batterie pour rien.
     static func isWorthSaving(_ new: PlaceStayTrack, over old: PlaceStayTrack) -> Bool {
         guard let a = new.stay, let b = old.stay, a.since == b.since, new.awayAt == old.awayAt else { return new != old }

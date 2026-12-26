@@ -266,10 +266,12 @@ struct AskDays {
     /// « C'est quand les vacances ? » : celles que t'as notées d'abord, sinon les scolaires.
     private func schoolBreak() -> AskAnswer? {
         // « C'est quand la rentrée ? » : le lendemain du dernier jour sans cours.
-        if words.contains("rentree"), words.contains("quand") || words.contains("date") || words.count <= 3 {
+        if words.contains("rentree"), words.contains("quand") || words.contains("date") || words.contains("avant") || words.count <= 3 {
             guard let school = school, let end = SchoolCalendarRules.parseDay(school.endDay, calendar: calendar), let back = calendar.date(byAdding: .day, value: 1, to: end) else {
                 return reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar")
             }
+            let wait: Int = calendar.dateComponents([.day], from: today, to: back).day ?? 0
+            if words.contains("combien"), wait > 0 { return reply("\(DonneesText.plural(wait, "jour", "jours")). C'est \(day(back)).", "Après : \(school.name.prefix(1).lowercased() + school.name.dropFirst()).", "school_calendar") }
             return reply("\(DonneesText.capitalized(day(back))).", "Après : \(school.name.prefix(1).lowercased() + school.name.dropFirst()).", "school_calendar")
         }
         guard has("vacance"), words.contains("quand") || has("prochain"), !has("pose", "poser", "boss", "travail", "taf"), !says("mes conges"), let school = school else { return nil }

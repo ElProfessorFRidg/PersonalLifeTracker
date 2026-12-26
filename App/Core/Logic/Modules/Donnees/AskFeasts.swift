@@ -15,7 +15,7 @@ struct AskFeasts {
     private var asksWhen: Bool { return words.contains("quand") || words.contains("date") || says("dans combien", "combien de jours", "combien de temps", "quel jour") }
 
     func answer() -> AskAnswer? {
-        for one in [count, bridge, clocks, named] {
+        for one in [wishes, count, bridge, clocks, named] {
             if let found = one() { return found }
         }
         return nil
@@ -86,6 +86,25 @@ struct AskFeasts {
             guard weekday == 3 || weekday == 5, let gap = calendar.date(byAdding: .day, value: weekday == 3 ? -1 : 1, to: one.day), gap >= today else { continue }
             return AskAnswer(text: "\(one.name), \(DonneesText.day(one.day, calendar: calendar)). Pose le \(DonneesText.day(gap, calendar: calendar)), ça fait 4 jours.", basis: nil, understood: true, moduleID: "holiday_outlook", feast: .bridge)
         }
+        return nil
+    }
+
+    /// « Bonne année ! », « joyeux Noël » : on répond, avec le dessin de la fête.
+    private func wishes() -> AskAnswer? {
+        guard words.count <= 6, !words.contains("quand"), !words.contains("combien"), words.first == "bon" || words.first == "bonne" || words.first?.hasPrefix("joyeu") == true else { return nil }
+        func back(_ text: String, _ basis: String? = nil, _ feast: FeastKind) -> AskAnswer { return AskAnswer(text: text, basis: basis, understood: true, moduleID: "", feast: feast) }
+        if says("bonne annee") {
+            // En janvier on parle de l'année d'avant, en décembre de celle qui finit.
+            let past: Int = calendar.component(.month, from: now) <= 6 ? year - 1 : year
+            guard let first = date(past, 1, 1) else { return back("Bonne année à toi aussi !", nil, .newYear) }
+            let minutes: Int = facts.minutes(in: FactPeriods.year(first, calendar: calendar), activity: .work, now: now, calendar: calendar)
+            return back("Bonne année à toi aussi !", minutes >= 60 ? "T'as fait \(DonneesText.plural(minutes / 60, "heure", "heures")) de taf en \(past)." : nil, .newYear)
+        }
+        if words.contains("noel") || says("joyeuses fetes", "bonnes fetes") { return back(words.contains("noel") ? "Joyeux Noël à toi aussi !" : "Joyeuses fêtes à toi aussi !", nil, .tree) }
+        if words.contains("reveillon") { return back("Bon réveillon à toi aussi !", nil, now < (date(year, 12, 26) ?? now) ? .tree : .newYear) }
+        if words.contains("paques") { return back("Joyeuses Pâques à toi aussi !", nil, .easter) }
+        if says("saint valentin", "st valentin") { return back("Bonne Saint-Valentin à toi aussi !", nil, .heart) }
+        if words.contains("halloween") { return back("Joyeux Halloween à toi aussi !", nil, .pumpkin) }
         return nil
     }
 

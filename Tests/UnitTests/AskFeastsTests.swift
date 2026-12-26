@@ -22,6 +22,20 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertNotNil(ask("La Saint-Valentin c'est quand ?", facts).basis)
     }
 
+    /// « Bonne année ! » se rend, avec le dessin et l'année d'avant.
+    func testWishesAreReturned() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(start: makeDate(cal, 2026, 11, 3, 9, 0), end: makeDate(cal, 2026, 11, 3, 17, 0))]
+        let said: AskAnswer = ask("bonne année !", facts)
+        XCTAssertEqual(said.text, "Bonne année à toi aussi !")
+        XCTAssertEqual(said.basis, "T'as fait 8 heures de taf en 2026.")
+        XCTAssertEqual(said.feast, .newYear)
+        XCTAssertNil(ask("bonne année").basis)
+        XCTAssertEqual(ask("Joyeux Noël").feast, .tree)
+        XCTAssertEqual(ask("joyeuses fêtes").text, "Joyeuses fêtes à toi aussi !")
+        XCTAssertTrue(ask("c'est quoi mon salaire de janvier").understood)
+    }
+
     /// En 2030 la Pentecôte tombe le 9 juin ; en 2026 le 24 mai ; en 2023 le 28 mai, la fête passe au 4 juin.
     func testMothersDayMovesForPentecost() {
         let early: AskAnswer = AskRules.answer("C'est quand la fête des mères ?", facts: AppFacts(), now: makeDate(cal, 2023, 5, 1, 10, 0), calendar: cal) { "\($0)" }

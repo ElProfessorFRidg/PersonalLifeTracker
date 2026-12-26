@@ -40,6 +40,12 @@ Statut : code écrit, NON COMPILÉ localement (pas de Swift ici), NON TESTÉ sur
 - 20 min après un début prévu sans session : « Prévu à 10:00, je ne te vois pas. Tu y es ? » (`MissedShiftRules`, module Heures manquantes).
 - Une mesure par arrivée, prise après 5 min sur place, alimente l'auto-calibration.
 
+## Heures livrées en retard (26/12/2026)
+- `PlaceDiscovery.seenArrival` et `seenDeparture` : l'arrivée ou le départ livré par CLVisit, sinon les positions lues par l'app. Servent à proposer un début ou une fin quand la zone a raté l'événement, avant le planning (`DetectionPlanning.missedStart`, `missedEnd`).
+- `GuessedHour` (`plt.detection.openGuess`) garde la dernière heure proposée. Quand iOS livre une visite, `GeofenceService.refineGuess` la corrige si tu ne l'as ni confirmée ni changée, et repose la question.
+- Sortie sans entrée : `recoverVisit` propose la session depuis l'arrivée livrée, sinon depuis le début du créneau. Rien si une session couvre déjà ce temps ou si elle a été effacée à la main.
+- `DetectionDaysTests` rejoue 4500 journées au hasard avec 0, 15 et 40 % d'événements perdus. Le comportement réel d'iOS reste NON TESTÉ.
+
 ## Seulement vérifiable sur un vrai iPhone
 Le simulateur et les GPX ne prouvent jamais : relance de l'app par un événement de région, délai réel des événements iOS (souvent plusieurs minutes de retard, d'où l'horodatage exact qui peut être tardif), fonctionnement écran verrouillé, effet de l'arrêt forcé, batterie, `startUpdatingLocation` en arrière-plan, affichage des actions de notification, mode Toujours. Les tests unitaires ne couvrent que le moteur, le choix des régions, les textes et les limites.
 

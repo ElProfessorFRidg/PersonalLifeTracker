@@ -50,7 +50,7 @@ struct AskNumbers {
                 : reply("Non, elle va avec un CDD ou l'intérim.", "À vérifier", "leaving_job")
         }
         if words.contains("apl") || words.contains("bourse") || says("aide au logement", "aides au logement") { return reply("Ça dépend de tes revenus : la simulation officielle est sur \(!words.contains("bourse") ? "caf.fr" : "messervices.etudiant.gouv.fr").", nil) }
-        if has("dispo", "disponibilite"), has("envoy", "donner", "transmet") { return reply("Tes créneaux libres sont prêts à envoyer.", nil, "availability_planner") }
+        if has("dispo", "disponibilite"), has("envoy", "envoi", "donner", "transmet") || says("mes dispos", "mes disponibilites"), !words.contains("combien") { return reply("Tes créneaux libres sont prêts à envoyer.", nil, "availability_planner") }
         if says("vacances scolaires", "les vacances de noel", "les vacances de fevrier", "les vacances de paques", "les vacances de la toussaint", "les grandes vacances") {
             return reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar")
         }
@@ -155,12 +155,13 @@ struct AskNumbers {
 
     /// « Ça fait combien de temps que je bosse là ? », « mon premier jour ? »
     private func seniority() -> AskAnswer? {
-        guard says("premier jour", "combien de temps que", "depuis combien de temps", "depuis quand") || has("anciennete"), has("boss", "travail", "taf", "jour", "anciennete", "job", "la") else { return nil }
+        let isStart: Bool = ["j ai commence quand", "quand j ai commence", "quand est ce que j ai commence", "j ai commence a bosser quand", "j ai commence ce taf quand"].contains(folded)
+        guard isStart || says("premier jour", "combien de temps que", "depuis combien de temps", "depuis quand") || has("anciennete"), isStart || has("boss", "travail", "taf", "jour", "anciennete", "job", "la") else { return nil }
         guard let start = facts.contract(on: now, calendar: calendar)?.start ?? worked.map({ $0.start }).min() else { return nil }
         let gap: DateComponents = calendar.dateComponents([.year, .month, .day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now))
         let parts: [String] = [(gap.year ?? 0) > 0 ? DonneesText.plural(gap.year ?? 0, "an", "ans") : nil, (gap.month ?? 0) > 0 ? "\(gap.month ?? 0) mois" : nil].compactMap { $0 }
         let age: String = parts.isEmpty ? DonneesText.plural(gap.day ?? 0, "jour", "jours") : parts.joined(separator: " et ")
-        if says("premier jour") { return reply("\(capital(start)), il y a \(age).", nil, "employment") }
+        if isStart || says("premier jour") { return reply("\(capital(start)), il y a \(age).", nil, "employment") }
         return reply("\(DonneesText.capitalized(age)), depuis le \(DonneesText.day(start, calendar: calendar)).", nil, "employment")
     }
 
