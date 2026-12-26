@@ -28,10 +28,19 @@ struct PaydayPath: View {
         let rows: Int = list.count / PaydayPath.columns + 1
         ZStack {
             Path { (path: inout Path) in
-                path.addLines((0...list.count).map { PaydayPath.spot($0) })
+                // D'un bord à l'autre : le trait ne barre jamais le numéro d'une pièce creuse.
+                for index in 0..<list.count {
+                    let from: CGPoint = PaydayPath.spot(index)
+                    let to: CGPoint = PaydayPath.spot(index + 1)
+                    let dx: CGFloat = (to.x - from.x) / PaydayPath.step
+                    let dy: CGFloat = (to.y - from.y) / PaydayPath.step
+                    let near: CGFloat = index == 0 ? 21 : 17
+                    path.move(to: CGPoint(x: from.x + dx * near, y: from.y + dy * near))
+                    path.addLine(to: CGPoint(x: to.x - dx * 17, y: to.y - dy * 17))
+                }
             }
             .trim(from: 0, to: isPosed ? 1 : 0)
-            .stroke(palette.heroOn.opacity(0.25), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            .stroke(palette.heroOn.opacity(0.25), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
             .pltAnimation(.easeInOut(duration: 0.9), value: isPosed)
             ForEach(Array(list.enumerated()), id: \.element.id) { (index: Int, day: UntilPayday.Day) in
                 PathCoin(day: day, number: calendar.component(.day, from: day.date), isToday: index == 0, ink: palette.heroOn, under: palette.background)

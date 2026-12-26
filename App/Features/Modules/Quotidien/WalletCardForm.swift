@@ -179,16 +179,18 @@ struct WalletCardForm: View {
     }
 
     private var colors: some View {
-        DOFlowLayout {
+        // Toutes sur une ligne, même sur un petit iPhone.
+        HStack(spacing: 0) {
             ForEach(Array(WalletCards.colors.indices), id: \.self) { (index: Int) in
                 Button { color = index } label: {
                     Circle()
                         .fill(Color(hex: WalletCards.colors[index]))
                         .overlay { if index == color { Image(systemName: "checkmark").font(.headline).foregroundStyle(Color.white) } }
                         .overlay { Circle().strokeBorder(palette.edge, lineWidth: 1) }
-                        .frame(width: 40, height: 40)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
+                        .frame(maxWidth: 38)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.horizontal, 1)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.pltTap)
                 .accessibilityLabel("Couleur \(index + 1)")

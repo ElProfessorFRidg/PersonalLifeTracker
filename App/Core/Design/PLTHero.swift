@@ -222,7 +222,12 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 PLTHero(tone: tone) { hero }
-                if hasBar && inlineBar { PLTActionBar { bar } }
+                if hasBar && inlineBar {
+                    // Dans le contenu, pas de fondu derrière : il ferait une bande sur la couleur du haut.
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) { bar }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Theme.Spacing.m)
+                }
                 VStack(alignment: .leading, spacing: 20) {
                     content
                     PLTRelated()

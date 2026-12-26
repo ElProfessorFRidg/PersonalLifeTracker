@@ -95,7 +95,7 @@ private struct UntilPaydayBody: View {
                 HStack(spacing: Theme.Spacing.s) {
                     ForEach([500, 1_000, 2_000], id: \.self) { (amount: Int) in
                         Button { spend(amount, plan: plan) } label: {
-                            Text("-\(amount / 100) €")
+                            Text("\u{2212}\(amount / 100) €")
                                 .font(.headline.monospacedDigit())
                                 .frame(maxWidth: .infinity)
                         }
