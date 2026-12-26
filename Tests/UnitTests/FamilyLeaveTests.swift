@@ -24,6 +24,8 @@ final class FamilyLeaveTests: XCTestCase {
         XCTAssertFalse(kind.consumesBalance)
         XCTAssertFalse(kind.isVacation)
         XCTAssertFalse(LeaveKindChoice.holiday.isVacation)
+        XCTAssertTrue(kind.isDelicate)
+        XCTAssertFalse(LeaveKindChoice.paid.isDelicate)
         XCTAssertTrue(LeaveKindChoice.paid.isVacation)
         XCTAssertFalse(LeaveKindChoice.unpaid.isPaid)
         XCTAssertFalse(LeaveKindChoice.sick.isPaid)

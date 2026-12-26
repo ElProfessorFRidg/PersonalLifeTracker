@@ -70,6 +70,9 @@ enum LeaveKindChoice: String, CaseIterable, Equatable {
     /// Un arrêt de travail, pas une pause : la Sécu paie.
     var isIllness: Bool { return self == .sick || self == .accident }
 
+    /// Malade, blessé ou en deuil : ni un repos, ni un sujet de blague.
+    var isDelicate: Bool { return isIllness || self == .family }
+
     /// Valeur brute inconnue : "other", sans jamais planter.
     static func from(raw: String) -> LeaveKindChoice {
         return LeaveKindChoice(rawValue: raw) ?? .other

@@ -114,6 +114,7 @@ struct LeaveFact: Identifiable, Equatable {
 
     /// Maladie ou accident : un arrêt, pas une pause.
     var isIllness: Bool { return LeaveKindChoice.from(raw: kind).isIllness }
+    var isDelicate: Bool { return LeaveKindChoice.from(raw: kind).isDelicate }
 }
 
 struct AppFacts: Equatable {

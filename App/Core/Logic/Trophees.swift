@@ -275,8 +275,8 @@ enum Trophees {
             return PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar) ? nil : s.start
         }
         var busy: Set<Int> = known.union((unsure + planned).map { number(calendar.startOfDay(for: $0)) })
-        // Malade, ce n'est pas une pause.
-        for leave in facts.leaves where leave.isIllness && leave.endDay >= leave.startDay {
+        // Malade ou en deuil, ce n'est pas une pause.
+        for leave in facts.leaves where leave.isDelicate && leave.endDay >= leave.startDay {
             busy.formUnion(number(calendar.startOfDay(for: leave.startDay))...number(calendar.startOfDay(for: leave.endDay)))
         }
         func date(_ n: Int) -> Date { return calendar.date(byAdding: .day, value: n - first.number, to: first.day) ?? first.day }
