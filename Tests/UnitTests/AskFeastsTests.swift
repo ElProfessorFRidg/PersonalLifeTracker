@@ -208,4 +208,14 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(ask("Je bosse combien d'heures d'ici dimanche ?", facts).text, "4 h, en 1 créneau.")
         XCTAssertEqual(ask("Je bosse combien d'heures d'ici Noël ?", facts).text, "12 h, en 3 créneaux.")
     }
+
+    /// « J'ai acheté… » est un frais, même quand la chose est inconnue.
+    func testBoughtThingsAreExpenses() {
+        func read(_ text: String) -> QuickWish? { return QuickWish.read(text, categories: ["Repas"], isRunning: false, now: now, calendar: cal) }
+        XCTAssertEqual(read("J'ai acheté un sandwich 6,50"), .expense(cents: 650, category: "Repas"))
+        XCTAssertEqual(read("J'ai acheté une lampe 25 €"), .expense(cents: 2500, category: nil))
+        XCTAssertEqual(read("J'ai payé mon loyer 400 euros"), .expense(cents: 40000, category: "Loyer"))
+        XCTAssertNil(read("J'ai été payé 400 euros"))
+        XCTAssertNil(read("On m'a pas payé 40 euros"))
+    }
 }

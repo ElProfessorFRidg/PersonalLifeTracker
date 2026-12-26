@@ -235,7 +235,7 @@ enum QuickWish: Equatable {
     private static let linkWords: Set<String> = ["un", "une", "de", "d", "du", "pour", "le", "la", "note", "noter", "ajoute", "ajouter", "euro", "euros", "e", "a"]
 
     /// Ce qu'on raconte autour d'un montant : « j'ai eu 15 € de tips », « j'ai payé 12 € de kebab ».
-    private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "mis", "au", "en", "aujourd", "hui"]
+    private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "achete", "mis", "mon", "ma", "mes", "des", "au", "en", "aujourd", "hui"]
     /// Ce qu'on achète, rangé dans une catégorie de l'app.
     /// « Bouffe » : Repas, « métro » : Transport.
     static func category(naming word: String) -> String? { return bought.first { $0.words.contains(word) }?.category }
@@ -298,6 +298,10 @@ enum QuickWish: Equatable {
         if isMoney || isSurelyPaid || isEarly || cents % 100 != 0 && spaced.contains(where: { $0 == "," || $0 == "." }), category == nil, !things.isEmpty, !words.contains("combien"),
            let kind = bought.first(where: { (item: (category: String, words: Set<String>)) -> Bool in isOne(things, of: item.words) })?.category {
             return .expense(cents: cents, category: kind)
+        }
+        // « J'ai acheté une lampe 25 € » : une chose inconnue reste un achat, sa catégorie se choisit après.
+        if isMoney || cents % 100 != 0, category == nil, words.contains("achete") || words.contains("paye"), words.first == "j", (1...3).contains(things.count), Set(things).isDisjoint(with: ["combien", "heure", "heures", "salaire", "paie", "taf", "pas", "me", "m", "on", "ete", "etais"]) {
+            return .expense(cents: cents, category: nil)
         }
         return isMoney && !isNamed && category == nil && words.allSatisfy({ priceWords.contains($0) }) ? .price(cents: cents) : nil
     }
