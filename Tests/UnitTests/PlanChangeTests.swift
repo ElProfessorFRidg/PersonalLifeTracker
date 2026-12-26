@@ -68,6 +68,14 @@ final class PlanChangeTests: XCTestCase {
         XCTAssertNil(QuickWish.hours("lundi 9h-9h30", now: at(16, 10), calendar: cal).flatMap { $0.first(where: { $0.end < now }) })
     }
 
+    /// La feuille « Ajouter » ne note que ce qui va sur un jour.
+    func testPlanningSheetOnlyTakesDays() {
+        func read(_ line: String) -> QuickWish? { return QuickWish.forPlanning(line, facts: facts, now: now, calendar: cal) }
+        XCTAssertEqual(read("dimanche 14h 18h"), .slots([DateInterval(start: at(17, 14), end: at(17, 18))]))
+        guard case .moment? = read("coiffeur jeudi 18h"), case .plan? = read("annule jeudi"), case .leave? = read("congé du 18 au 20") else { return XCTFail("Un rendez-vous, un changement, un congé") }
+        for line in ["acheter du pain", "resto 12 €", "sombre", "maths ex 12 pour jeudi", "je commence", ""] { XCTAssertNil(read(line), line) }
+    }
+
     func testListsAndTests() {
         guard case .groceries(let items)? = QuickWish.read("rappelle-moi d'acheter du pain", categories: [], isRunning: false, now: now, calendar: cal) else { return XCTFail("Les courses") }
         XCTAssertEqual(items.map { $0.name }, ["Pain"])

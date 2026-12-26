@@ -57,6 +57,15 @@ enum QuickWish: Equatable {
         return slots(query, now: now, calendar: calendar)
     }
 
+    /// La même phrase, pour la feuille « Ajouter » du Planning : ce qui se pose sur un jour, et rien d'autre.
+    static func forPlanning(_ query: String, facts: AppFacts, now: Date, calendar: Calendar) -> QuickWish? {
+        guard let wish = read(query, categories: [], facts: facts, isRunning: facts.running != nil, now: now, calendar: calendar) else { return nil }
+        switch wish {
+        case .slots, .plan, .moment, .driving, .leave, .bigDay: return wish
+        default: return nil
+        }
+    }
+
     // MARK: Une fiche
 
     /// Le « = » seul : « 14h : 18h » et « maths : ex 12 » parlent d'autre chose.

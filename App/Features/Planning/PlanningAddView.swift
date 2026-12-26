@@ -23,6 +23,7 @@ struct PlanningAddView: View {
     @State private var drafts: [PlanningDraft]
     /// Le créneau dont les autres horaires sont proposés.
     @State private var activeID: UUID?
+    @State private var line: String = ""
 
     /// `isPicked` : ce jour est déjà choisi, ses heures aussi.
     init(data: PlanningHorizonData, day: Date, isPicked: Bool, openFull: @escaping (Date, PlanningDraft?) -> Void, onSaved: @escaping (Date) -> Void) {
@@ -74,6 +75,7 @@ struct PlanningAddView: View {
         let habits: [ShiftFact] = usual
         return NavigationStack {
             PLTScreen(title: "Ajouter") {
+                phrase
                 calendarCard(habits)
                 if drafts.isEmpty {
                     if !habits.isEmpty { usualButton(habits) }
@@ -116,6 +118,56 @@ struct PlanningAddView: View {
             activeID = nil
         }
         .buttonStyle(.pltSecondary)
+    }
+
+    // MARK: En une phrase
+
+    /// « Samedi 14h 18h » se pose sur le calendrier du dessous. Un rendez-vous ou un changement se note d'un toucher.
+    @ViewBuilder
+    private var phrase: some View {
+        let wish: QuickWish? = QuickWish.forPlanning(line, facts: data.facts, now: data.now, calendar: calendar)
+        let slots: [DateInterval] = wish.map { typedSlots($0) } ?? []
+        HStack(spacing: Theme.Spacing.s) {
+            PLTTextField("Samedi 14h 18h, dentiste jeudi 15h", text: $line)
+                .textFieldStyle(.plt)
+                .submitLabel(.done)
+                .onSubmit { pose(slots) }
+                .accessibilityLabel("En une phrase")
+            if !slots.isEmpty {
+                Button { pose(slots) } label: {
+                    Image(systemName: "plus")
+                        .font(.headline)
+                        .foregroundStyle(palette.accentOn)
+                        .frame(width: 48, height: 48)
+                        .background(palette.accent, in: Circle())
+                }
+                .buttonStyle(.pltTap)
+                .accessibilityLabel("Poser \(QuickWish.title(slots, calendar: calendar))")
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .pltAnimation(.snappy, value: slots.isEmpty)
+        if slots.isEmpty, let wish = wish { QuickWishCard(wish: wish, query: line, facts: data.facts) }
+    }
+
+    private func typedSlots(_ wish: QuickWish) -> [DateInterval] {
+        if case .slots(let slots) = wish { return slots }
+        return []
+    }
+
+    /// Les jours touchés gardent leurs heures : celles de la phrase s'ajoutent, et le calendrier va les montrer.
+    private func pose(_ slots: [DateInterval]) {
+        let new: [PlanningDraft] = slots.filter { (slot: DateInterval) -> Bool in !drafts.contains(where: { $0.start == slot.start && $0.end == slot.end }) }
+            .map { PlanningDraft(start: $0.start, end: $0.end, placeID: PlanningAddView.defaultPlace(data.facts)) }
+        guard let first = new.first else { return }
+        let week: Date = PlanningRules.weekStart(for: first.start, calendar: calendar)
+        let last: Date = PlanningRules.shiftWeek(firstWeek, by: PlanningAddView.weekCount, calendar: calendar)
+        withAnimation(.snappy) {
+            if week < firstWeek || week >= last { firstWeek = week }
+            drafts += new
+            activeID = first.id
+            line = ""
+        }
     }
 
     // MARK: Calendrier
