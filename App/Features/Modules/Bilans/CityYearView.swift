@@ -10,6 +10,8 @@ struct CityYearView: View {
         PLTGrow { (growth: Double) in
             CityYearGrid(districts: districts, palette: palette, ink: palette.textPrimary, faded: palette.textSecondary, growth: growth, open: open)
         }
+        // Trois quartiers par ligne : plus gros, les noms seraient coupés.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
