@@ -2,6 +2,28 @@ import Foundation
 
 /// Ce qu'on demande sur une chose que l'app n'a pas : dire laquelle, plutôt que « j'ai pas compris ». Pur.
 enum AskMiss {
+    /// « J'ai changé de taf », « mon chef s'appelle Karim » : une nouvelle, pas une question. L'endroit où la noter.
+    static func telling(_ words: [String], question: String) -> AskAnswer? {
+        let asking: Set<String> = ["combien", "quand", "quel", "quelle", "pourquoi", "comment", "si", "faire"]
+        if question.contains("?") || !asking.isDisjoint(with: words) { return nil }
+        let text: String = " " + words.joined(separator: " ") + " "
+        func says(_ parts: String...) -> Bool { return parts.contains { text.contains(" \($0) ") } }
+        func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
+        func reply(_ text: String, _ moduleID: String = "", page: AppPage? = nil) -> AskAnswer { return AskAnswer(text: text, basis: nil, understood: true, moduleID: moduleID, page: page) }
+        if says("j ai change de taf", "j ai change de job", "j ai change de boulot", "j ai change de travail", "j ai un nouvel employeur", "j ai change d employeur") {
+            return reply("Une photo du nouveau contrat le remplit.", page: .employment)
+        }
+        if has("chef", "patron", "manager", "responsable", "gerant"), says("s appelle") || has("numero") { return reply("Garde son nom et son numéro ici.", "work_contacts") }
+        if has("salaire", "taux"), says("a augmente", "a change", "a monte", "a ete augmente") { return reply("Dis-moi le nouveau, « je gagne 12,80 de l'heure ».", page: .employment) }
+        let isDated: Bool = words.contains { (word: String) -> Bool in Int(word) != nil || DonneesText.months.contains { DonneesText.fold($0) == word } }
+        if words.contains("contrat"), isDated, has("termine", "fini", "arrete", "prolong", "renouvel") { return reply("Mets la date dans ton contrat.", page: .employment) }
+        // « J'ai bossé 6h lundi » : il manque de quelle heure à quelle heure.
+        if says("j ai bosse", "j ai fait", "j ai travaille"), let day = words.first(where: { DonneesText.weekdays.contains($0) || $0 == "hier" }), DonneesText.matches("(?i)\\b\\d{1,2} ?h", in: question).count == 1 {
+            return reply("De quelle heure à quelle heure ? Dis « \(day) 14h 20h ».")
+        }
+        return nil
+    }
+
     static func answer(_ words: [String], question: String, now: Date, calendar: Calendar) -> AskAnswer? {
         let text: String = " " + words.joined(separator: " ") + " "
         func reply(_ text: String, _ moduleID: String) -> AskAnswer { return AskAnswer(text: text, basis: nil, understood: true, moduleID: moduleID) }

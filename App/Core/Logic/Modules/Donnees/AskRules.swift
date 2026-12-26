@@ -81,6 +81,7 @@ enum AskRules {
             AskNumbers(words: words, folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer()
         }
         if let number = number { return number }
+        if let told = AskMiss.telling(words, question: question) { return told }
         if let topic = AskTopics(words: words, folded: folded, facts: facts, whole: whole, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
         if let big = AskBigDay(words: words, days: bigDays + Appointments.asBigDays(facts.shifts, now: now, calendar: calendar), facts: facts, now: now, calendar: calendar).answer() { return big }
         if words.contains("rdv") || DonneesText.hasStem(words, ["rendez"]), !words.contains("combien") {

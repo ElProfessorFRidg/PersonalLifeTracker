@@ -130,6 +130,18 @@ final class QuickTypingTests: XCTestCase {
         for line in ["fin de pause", "J’ai fini ma pause", "je reprends"] { XCTAssertEqual(said(line, isRunning: true), .pause(isOver: true), line) }
     }
 
+    /// Une nouvelle se note quelque part, elle ne reçoit pas un total d'heures.
+    func testNewsAboutTheJobIsUnderstood() {
+        func page(_ line: String) -> AppPage? { return AskMiss.telling(DonneesText.words(line), question: line)?.page }
+        for line in ["j'ai changé de taf", "mon salaire a augmenté", "mon contrat se termine le 31 mars"] { XCTAssertEqual(page(line), .employment, line) }
+        XCTAssertEqual(AskMiss.telling(DonneesText.words("mon chef s'appelle Karim"), question: "mon chef s'appelle Karim")?.moduleID, "work_contacts")
+        XCTAssertEqual(AskMiss.telling(DonneesText.words("j'ai bossé 6h lundi"), question: "j'ai bossé 6h lundi")?.text, "De quelle heure à quelle heure ? Dis « lundi 14h 20h ».")
+        for line in ["mon contrat se termine quand", "si j'ai changé de taf", "le patron a changé mon planning", "mon salaire a augmenté ?"] { XCTAssertNil(AskMiss.telling(DonneesText.words(line), question: line), line) }
+        XCTAssertEqual(JobSaying.hourly("je suis paye 12,80"), 1280)
+        XCTAssertNil(JobSaying.hourly("je suis paye 450"))
+        XCTAssertNil(Subscriptions.read("je suis en période d'essai jusqu'au 15 janvier", in: SubscriptionsData(), now: now, calendar: calendar))
+    }
+
     func testSmallTalk() {
         for line in ["t'es nul", "T’es nul !", "je t'aime", "ça va ?"] { XCTAssertNotNil(SecretWords.reply(to: line), line) }
         XCTAssertNotNil(SecretWords.reply(to: "je t aime"))

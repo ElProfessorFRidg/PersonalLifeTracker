@@ -185,7 +185,8 @@ enum Subscriptions {
             return .stop(name: found.name)
         }
         if !Set(words).isDisjoint(with: others) { return nil }
-        let isTrial: Bool = words.contains("essai")
+        // La période d'essai du contrat n'est pas un abonnement.
+        let isTrial: Bool = words.contains("essai") && !words.contains("periode")
         let rhythm: SubscriptionRhythm? = self.rhythm(folded, line: line)
         let saysIt: Bool = words.contains { ["abonnement", "abo", "abonne", "abonnee"].contains($0) }
         guard isHome || saysIt || rhythm != nil && price(line) != nil || isTrial && (words.contains("gratuit") || folded.contains(" jusqu ")) else { return nil }

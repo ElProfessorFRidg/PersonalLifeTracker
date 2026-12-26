@@ -39,7 +39,8 @@ enum JobSaying {
     static func hourly(_ text: String) -> Int? {
         if DonneesText.words(text).contains("net") { return nil }
         let amount: String = "(\\d{1,3}(?:[.,]\\d{1,2})?)"
-        let patterns: [String] = ["\(amount) ?(?:€|e|euros?)? ?(?:brut )?(?:de l'|par |/ ?|l')(?:h|heure)$", "^(?:mon )?taux(?: horaire)?(?: brut)?(?: est| c'est)?(?: a| de| :|:)? ?\(amount) ?(?:€|e|euros?)?(?: brut)?$"]
+        // « Je suis payé 12,80 » : avec des centimes, c'est un taux.
+        let patterns: [String] = ["^je suis payee?(?: a)? (\\d{1,2}[.,]\\d{1,2}) ?(?:€|e|euros?)?(?: brut)?$", "\(amount) ?(?:€|e|euros?)? ?(?:brut )?(?:de l'|par |/ ?|l')(?:h|heure)$", "^(?:mon )?taux(?: horaire)?(?: brut)?(?: est| c'est)?(?: a| de| :|:)? ?\(amount) ?(?:€|e|euros?)?(?: brut)?$"]
         for pattern in patterns {
             if let found = DonneesText.matches(pattern, in: text).first, found.count > 1, let cents = ArgentParse.cents(found[1]) { return (300...10_000).contains(cents) ? cents : nil }
         }
