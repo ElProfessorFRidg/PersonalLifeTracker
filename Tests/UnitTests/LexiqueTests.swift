@@ -103,6 +103,14 @@ final class LexiqueTests: XCTestCase {
         XCTAssertEqual(fact("suite", facts, now: at(0, 8))?.values["n"], "6")
     }
 
+    /// Bosser de nuit, ce n'est ni une grasse mat ni un dîner raté.
+    func testNightsAreNotLieIns() {
+        let facts: AppFacts = AppFacts(sessions: (-60..<0).filter { weekday($0) >= 4 }.map { taf($0, 21, 29) }, base: .exact)
+        XCTAssertNil(fact("grasseMat", facts, now: at(0, 15)))
+        XCTAssertNil(fact("soirs", facts, now: at(0, 15)))
+        XCTAssertNotNil(fact("nuits", facts, now: at(0, 15)))
+    }
+
     // MARK: Phrases
 
     func testThereAreBetween150And200Phrases() {
@@ -131,6 +139,8 @@ final class LexiqueTests: XCTestCase {
             life({ (d: Int, w: Int) -> [SessionFact] in w == 2 && d % 5 != 0 ? [] : [self.taf(d, d % 3 == 0 ? 8.5 : 11, d % 3 == 0 ? 18.5 : 21.5)] }),
             // Nuits du jeudi au samedi.
             life({ (d: Int, w: Int) -> [SessionFact] in w >= 5 ? [self.taf(d, 19, 25)] : [] }, shifts: [shift(1, 9, 12), shift(20, 9, 12)]),
+            // Vraies nuits, finies au petit matin.
+            life({ (d: Int, w: Int) -> [SessionFact] in w >= 4 ? [self.taf(d, 21, 29)] : [] }, shifts: ahead),
             // Horaires en zigzag, deux ou trois jours par semaine, moins ces derniers temps.
             life({ (d: Int, w: Int) -> [SessionFact] in
                 (w == 3 || w == 4 || (w == 7 && d % 4 == 0)) && (d < -17 || w == 3) ? [self.taf(d, 9 + Double(abs(d) % 9), 13 + Double(abs(d) % 9))] : []

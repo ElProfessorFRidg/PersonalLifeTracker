@@ -49,6 +49,8 @@ struct Habitudes {
         var isMidday: Bool = false
         var isSnack: Bool = false
         var studyFrom: Int? = nil
+        /// Commencé le soir, fini au petit matin.
+        var isNight: Bool { return kind.hasWork && from >= 18 * 60 && to >= 26 * 60 }
     }
 
     let now: Date

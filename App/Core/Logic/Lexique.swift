@@ -243,7 +243,7 @@ enum Lexique {
             "Tu commences après midi {p} % du temps. Beau planning.",
             "Les matins au taf, très peu pour toi : {p} % de débuts après midi."
         ]) { (h: Habitudes) -> Fait? in
-            let part: Part = h.working { $0.from > 12 * 60 }
+            let part: Part = h.working { $0.from > 12 * 60 && !$0.isNight }
             let lessons: Int = h.days.filter { $0.studyFrom != nil }.count
             return part.percent >= 50 && part.count >= 3 && lessons * 5 < h.days.count ? Fait(share(part), h.hour < 12 ? .now : .any) : nil
         },
@@ -264,8 +264,16 @@ enum Lexique {
             "{p} % de fins après 21 h. Ton dîner se réchauffe souvent.",
             "Après 21 h, t'es encore au taf {p} % du temps. Solide."
         ]) { (h: Habitudes) -> Fait? in
-            let part: Part = h.working { $0.to > Habitudes.lateEnd }
+            let part: Part = h.working { $0.to > Habitudes.lateEnd && !$0.isNight }
             return part.percent >= 40 && part.count >= 3 ? Fait(share(part), h.hour >= 17 ? .now : .any) : nil
+        },
+        LexiqueTheme(id: "nuits", phrases: [
+            "{p} % de nuits. La ville dort, toi tu gères.",
+            "{n} nuits au taf en 3 mois. La lune te doit un café.",
+            "{n} nuits en 3 mois. Tes volets bossent plus que toi."
+        ]) { (h: Habitudes) -> Fait? in
+            let part: Part = h.working { $0.isNight }
+            return part.percent >= 30 && part.count >= 3 ? Fait(share(part), .any) : nil
         },
         LexiqueTheme(id: "finTot", phrases: [
             "{p} % de tes journées finissent avant 17 h. La soirée est sauvée.",
