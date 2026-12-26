@@ -44,13 +44,16 @@ struct ArgentContext {
 struct ArgentScreen<Content: View>: View {
     private let title: String
     private let needsRate: Bool
+    /// Le contrat suffit, le taux non.
+    private let needsContract: Bool
     /// Fiche de paie reçue : sert aussi à remplir le contrat ou le taux qui manque.
     private let payslip: PayslipReading?
     private let content: (ArgentContext) -> Content
 
-    init(title: String, needsRate: Bool = true, payslip: PayslipReading? = nil, @ViewBuilder content: @escaping (ArgentContext) -> Content) {
+    init(title: String, needsRate: Bool = true, needsContract: Bool = false, payslip: PayslipReading? = nil, @ViewBuilder content: @escaping (ArgentContext) -> Content) {
         self.title = title
         self.needsRate = needsRate
+        self.needsContract = needsContract
         self.payslip = payslip
         self.content = content
     }
@@ -65,7 +68,7 @@ struct ArgentScreen<Content: View>: View {
     @ViewBuilder
     private func inner(_ facts: AppFacts) -> some View {
         let context: ArgentContext = makeContext(facts)
-        if needsRate && context.job.contract == nil {
+        if (needsRate || needsContract) && context.job.contract == nil {
             PLTScreen(title: title) {
                 ArgentSetupCard(contract: nil, payslip: payslip)
             }

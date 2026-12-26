@@ -790,7 +790,28 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + message)
     }
 
-    /// Une absence payée hors congés : l'événement choisi, et rien encore.
+    /// Les cinq coupons dépliés, le premier tamponné.
+    func test92Coupons() {
+        let cal: Calendar = Calendar.current
+        let start: Date = cal.date(byAdding: .day, value: -80, to: cal.startOfDay(for: Date())) ?? Date()
+        let contract: ContractFact = ContractFact(kind: .cdi, start: start, weeklyHours: 13, hourlyGross: 12.51)
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [contract]
+        let perks: [JobPerk] = JobPerks.list(contract: contract, facts: facts, birth: nil, nets: [], now: Date(), calendar: cal)
+        let page: [ShotResult] = shoot("92-coupons", height: 2400, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    ForEach(perks) { (perk: JobPerk) in
+                        JobPerkCoupon(perk: perk, contract: contract, isDone: perk.kind == .health, isOpened: perk.kind != .health, open: {}, toggle: {})
+                    }
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
+    /// Congé pour un événement de famille : les jours de la loi et le message.
     func test91Famille() {
         let day: Date = Calendar.current.startOfDay(for: Date())
         let page: [ShotResult] = shoot("91-famille", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in

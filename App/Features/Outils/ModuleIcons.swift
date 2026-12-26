@@ -78,6 +78,7 @@ enum ModuleIcons {
         "big_day": ("calendar.badge.clock", "Le jour J"),
         "job_duel": ("arrow.triangle.branch", "Deux jobs"),
         "experience_log": ("doc.text.fill", "Mon CV"),
+        "job_perks": ("ticket.fill", "Tes droits"),
         "work_messages": ("bubble.right.fill", "Message au taf"),
         "work_contacts": ("person.crop.circle.fill", "Contacts du taf"),
         "extra_time": ("clock.arrow.2.circlepath", "Temps annexes"),

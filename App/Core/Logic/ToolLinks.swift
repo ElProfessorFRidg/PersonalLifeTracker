@@ -47,7 +47,8 @@ enum ToolLinks {
         // Contrat
         "multi_employer": ["rest_alert", "tax_threshold", "multi_site"],
         "contract_journal": ["proof_pack", "notice_check", "interview_prep"],
-        "contract_check": ["glossary", "true_hourly_rate", "contract_journal"],
+        "contract_check": ["glossary", "job_perks", "contract_journal"],
+        "job_perks": ["contract_check", "travel_cost", "work_messages"],
         "internship_log": ["experience_log", "school_timetable", "proof_pack"],
         "interview_prep": ["job_hunt", "job_duel", "experience_log"],
         "job_hunt": ["experience_log", "interview_prep", "job_duel"],
@@ -58,7 +59,7 @@ enum ToolLinks {
         "extra_time": ["pay_reconciliation", "contract_journal", "end_prediction"],
         "multi_site": ["travel_cost", "travel_calibration", "multi_employer"],
         "rest_alert": ["load_forecast", "short_night", "constraint_counters"],
-        "age_rules": ["rest_alert", "constraint_counters", "glossary"],
+        "age_rules": ["rest_alert", "job_perks", "glossary"],
         "constraint_counters": ["rest_alert", "premium_planner", "weekly_balance"],
         "glossary": ["contract_check", "payslip_check", "ask_assistant"],
         "proof_pack": ["contract_journal", "tamper_log", "pay_reconciliation"],

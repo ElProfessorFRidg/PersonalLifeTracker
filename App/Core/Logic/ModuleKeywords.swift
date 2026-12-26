@@ -49,6 +49,7 @@ enum ModuleKeywords {
         "proof_pack": "preuve pdf litige prudhommes email mail patron accident",
         "experience_log": "curriculum vitae carnet experience experiences competences formation diplome postuler pdf",
         "job_hunt": "candidature candidatures postuler postule recherche emploi job boulot embauche entretien relance relancer cv lettre motivation offre",
+        "job_perks": "droit droits aide aides avantage avantages mutuelle dispense cpf formation caf prime activite visite medicale medecine revision revisions partiels examen etudiant sante",
         "work_messages": "message sms texto ecrire prevenir patron chef responsable manager malade maladie arret retard absent absence demander attestation relance accident blessure blesse declaration",
         "shopping_list": "liste course supermarche magasin acheter achat caddie panier manger nourriture bouffe frigo rayon",
         "big_day": "compte rebours attente concert festival permis anniversaire voyage evenement date combien jours avant noel",
