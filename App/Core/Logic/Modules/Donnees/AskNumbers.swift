@@ -175,6 +175,7 @@ struct AskNumbers {
 
     private func record() -> AskAnswer? {
         let isRecord: Bool = has("record") || ((words.contains("plus") || has("pire", "meilleur")) && has("grosse", "gros", "long", "chargee", "pire", "meilleur"))
+            || says("quel mois", "quelle semaine") && words.contains("plus") && has("boss", "travail", "taf") && !has("gagn", "dimanche", "nuit")
         guard isRecord, !has("affile", "suite", "conge", "vacance", "pose", "repos", "pont", "date", "moment") else { return nil }
         // « Mon meilleur mois de 2026 » : seulement cette année-là.
         let span: AskPeriod? = AskRules.namedSpan(words, now: now, calendar: calendar)

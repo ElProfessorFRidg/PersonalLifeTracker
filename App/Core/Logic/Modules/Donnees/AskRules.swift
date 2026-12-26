@@ -91,6 +91,10 @@ enum AskRules {
         if let status = AskApprentice(words: words, folded: folded, facts: facts, classes: classes, birth: birth, now: now, calendar: calendar).answer() { return status }
         if let trouble = AskTrouble(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer() { return trouble }
         if let season = AskSeason(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer() { return season }
+        // « C'est quoi mon solde de congés ? »
+        if words.contains("solde"), DonneesText.hasStem(words, ["conge"]), !folded.contains("sans solde"), !folded.contains("tout compte") {
+            return leave?.answer(words, calendar: calendar) ?? AskAnswer(text: "Ton solde est dans Congés.", basis: nil, understood: true, moduleID: "leave")
+        }
         if let straight = AskStraight(words: words, folded: folded, facts: facts, classes: classes, now: now, calendar: calendar).answer() { return straight }
         if let plain = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskPlain(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer()

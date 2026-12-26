@@ -16,7 +16,7 @@ struct AskStraight {
     }
 
     func answer() -> AskAnswer? {
-        for one in [tillTheEnd, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, restBetween, readSlip, otherHours, contractOver] {
+        for one in [tillTheEnd, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
             if let found = one() { return found }
         }
         return nil
@@ -147,6 +147,24 @@ struct AskStraight {
         guard says("fini mon contrat", "contrat est fini", "contrat est termine", "cdd est fini", "fini mon cdd", "termine mon contrat"), says("quoi", "comment", "et apres", "et maintenant") else { return nil }
         return AskAnswer(text: "Récupère tes trois papiers : certificat de travail, attestation France Travail, solde de tout compte.", basis: "Vérifie aussi tes congés pas pris. À vérifier",
                          understood: true, moduleID: "leaving_job", source: ContratSource(title: "service-public F2867", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2867"))
+    }
+
+    /// « Combien de km je fais par semaine ? »
+    private func kilometres() -> AskAnswer? {
+        guard words.contains("km") || has("kilometre"), words.contains("combien"), !folded.contains(where: { $0.isNumber }), !has("rembours", "indemni", "bareme") else { return nil }
+        return reply("Ta distance et son prix sont dans ton trajet.", nil, "travel_cost")
+    }
+
+    /// « Est-ce que je dors assez ? »
+    private func sleepEnough() -> AskAnswer? {
+        guard says("dors assez", "dors pas assez", "dormir assez", "assez de sommeil", "manque de sommeil") else { return nil }
+        return reply("Je regarde quand tes nuits sont trop courtes.", nil, "short_night")
+    }
+
+    /// « J'ai oublié ma pause » : oublié de la noter, pas de la prendre.
+    private func forgottenBreak() -> AskAnswer? {
+        guard says("oublie ma pause", "oublie de noter ma pause", "pas note ma pause", "oublie la pause"), !folded.contains(where: { $0.isNumber }) else { return nil }
+        return reply("Dis-moi sa durée.", "« J'ai pris 20 min de pause »", "breaks")
     }
 
     private func wifi() -> AskAnswer? {

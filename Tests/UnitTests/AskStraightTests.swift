@@ -83,4 +83,15 @@ final class AskStraightTests: XCTestCase {
         XCTAssertEqual(ask("c'est quoi mon salaire annuel").text, "Environ 6240 € brut.")
         XCTAssertEqual(ask("prime de fin de cdd combien", ends: at(1, 31, 0)).moduleID, "leaving_job")
     }
+
+    func testFreeWeekendsAndSmallOnes() {
+        // Janvier 2027 : cinq samedis, celui du 16 travaillé.
+        XCTAssertEqual(ask("j'ai combien de week-ends libres ce mois-ci").text, "4 sur 5 ce mois-ci.")
+        XCTAssertEqual(ask("quel mois j'ai le plus bossé").text, ask("mon meilleur mois").text)
+        XCTAssertEqual(ask("c'est quoi mon solde de congés").moduleID, "leave")
+        XCTAssertEqual(ask("combien de km je fais par semaine").moduleID, "travel_cost")
+        XCTAssertEqual(ask("est-ce que je dors assez").moduleID, "short_night")
+        XCTAssertEqual(ask("j'ai oublié ma pause").moduleID, "breaks")
+        XCTAssertEqual(ask("mon dernier jour de taf avant les vacances").moduleID, "school_calendar")
+    }
 }
