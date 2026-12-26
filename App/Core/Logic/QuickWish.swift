@@ -22,6 +22,8 @@ enum QuickWish: Equatable {
     case driving(DrivingLesson)
     /// « dentiste jeudi 15h ».
     case moment(PersonalMoment)
+    /// « rappelle-moi de rendre les clés vendredi ».
+    case todo(Todo)
     /// « annule mon taf de samedi », « décale le dentiste à 16h ».
     case plan(PlanChange)
     /// « congé du 10 au 15 février ».
@@ -42,12 +44,19 @@ enum QuickWish: Equatable {
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
-        if PlanChange.isCancel(query) { return nil }
+        if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
+        let todo: Todo? = Todos.typed(query, now: now, calendar: calendar)
+        if PlanChange.isCancel(query) { return Todos.isAsked(query, hasMoment: false) ? todo.map { .todo($0) } : nil }
         if let lesson = Driving.read(query, now: now, calendar: calendar) { return .driving(lesson) }
         if let leave = LeaveWish.read(query, now: now, calendar: calendar) { return .leave(leave) }
         if let wish = flashcard(query) { return wish }
         if let items = Groceries.typed(query) ?? Groceries.typed(bare(query)) { return .groceries(items) }
         if !query.contains("?"), let wish = homework(bare(query), subjects: subjects, now: now, calendar: calendar) { return wish }
+        if let todo = todo {
+            // « Aller chez le dentiste jeudi 15h » est un rendez-vous.
+            if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar), PersonalMoment.isSure(moment.name) { return .moment(moment) }
+            return .todo(todo)
+        }
         if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
         if let wish = expense(clean, categories: categories) { return wish }
         // Deux heures sans mot connu : un créneau de taf, s'il se lit comme tel.
@@ -62,6 +71,7 @@ enum QuickWish: Equatable {
         guard let wish = read(query, categories: [], facts: facts, isRunning: facts.running != nil, now: now, calendar: calendar) else { return nil }
         switch wish {
         case .slots, .plan, .moment, .driving, .leave, .bigDay: return wish
+        case .todo(let todo): return todo.day == nil ? nil : wish
         default: return nil
         }
     }
@@ -185,6 +195,7 @@ enum QuickWish: Equatable {
 
     /// « samedi 14h 18h » en vraies dates, à venir seulement. Nil dès qu'un bout ne se lit pas.
     static func hours(_ query: String, now: Date, calendar: Calendar) -> [DateInterval]? {
+        if DonneesText.words(query).contains("dernier") { return nil }
         let read: PlanningMessageParser.Result = PlanningMessageParser.read(query, week: now, calendar: calendar, now: now, guessesWeek: true)
         let found: [DateInterval] = read.entries.flatMap { (entry: PlanningMessageParser.Entry) -> [DateInterval] in
             entry.ranges.map { (range: ShiftTimeRange) -> DateInterval in
@@ -195,6 +206,49 @@ enum QuickWish: Equatable {
         // Une date passée, c'est une session qu'on cherche. « Du lundi au vendredi » dit un mardi : les jours qui restent.
         let ahead: [DateInterval] = found.filter { $0.end > now }.sorted { $0.start < $1.start }
         return read.skippedLines.isEmpty && !ahead.isEmpty ? ahead : nil
+    }
+
+    /// « Mêmes horaires que la semaine dernière », « copie cette semaine sur la prochaine », « samedi pareil que la semaine dernière ».
+    /// Le taf d'une semaine, décalé. Ce qui est passé ou déjà posé n'est pas repris.
+    static func sameWeek(_ query: String, facts: AppFacts, now: Date, calendar: Calendar) -> [DateInterval]? {
+        if query.contains("?") || query.rangeOfCharacter(from: .decimalDigits) != nil { return nil }
+        let words: [String] = DonneesText.words(query)
+        let text: String = " " + words.joined(separator: " ") + " "
+        guard DonneesText.hasStem(words, ["copie", "recopie", "pareil", "meme", "duplique"]), text.contains(" semaine") else { return nil }
+        let isFromLast: Bool = text.contains(" derniere ") || text.contains(" passee ") || text.contains(" d avant ")
+        let isToNext: Bool = text.contains(" prochaine ") || text.contains(" suivante ") || text.contains(" d apres ")
+        guard isFromLast || isToNext else { return nil }
+        let day: Int? = DonneesText.weekdays.firstIndex { words.contains($0) }.map { $0 + 1 }
+        let source: DateInterval = FactPeriods.week(now, calendar: calendar, offset: isFromLast ? -1 : 0)
+        func taf(_ week: DateInterval) -> [ShiftFact] {
+            return facts.shifts.filter { $0.activity == .work && $0.start >= week.start && $0.start < week.end && (day == nil || calendar.component(.weekday, from: $0.start) == day) }
+        }
+        var model: [DateInterval] = taf(source).map { DateInterval(start: $0.start, end: $0.end) }
+        // Rien de posé cette semaine-là : ce que t'as vraiment fait, au quart d'heure.
+        if model.isEmpty {
+            let quarter: TimeInterval = 15 * 60
+            func round(_ date: Date) -> Date { return Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / quarter).rounded() * quarter) }
+            model = facts.sessions(in: source, activity: .work, now: now).filter { day == nil || calendar.component(.weekday, from: $0.start) == day }
+                .compactMap { (s: SessionFact) -> DateInterval? in s.end.flatMap { round($0) > round(s.start) ? DateInterval(start: round(s.start), end: round($0)) : nil } }
+        }
+        func moved(_ weeks: Int) -> [DateInterval] {
+            return model.compactMap { (one: DateInterval) -> DateInterval? in
+                guard let start = calendar.date(byAdding: .weekOfYear, value: weeks, to: one.start), let end = calendar.date(byAdding: .weekOfYear, value: weeks, to: one.end), end > now,
+                      !facts.shifts.contains(where: { $0.activity == .work && $0.start < end && $0.end > start }) else { return nil }
+                return DateInterval(start: start, end: end)
+            }
+        }
+        // Semaine déjà remplie : la suivante.
+        let first: [DateInterval] = moved(isFromLast && isToNext ? 2 : 1)
+        let found: [DateInterval] = first.isEmpty && isFromLast && !isToNext && day == nil ? moved(2) : first
+        return found.isEmpty ? nil : found.sorted { $0.start < $1.start }
+    }
+
+    /// Ce que l'import relit : la phrase, ou les créneaux écrits en clair quand elle ne dit pas les heures.
+    static func message(_ query: String, slots: [DateInterval], calendar: Calendar) -> String {
+        if query.rangeOfCharacter(from: .decimalDigits) != nil { return query }
+        let day: DateFormatter = Formatting.formatter("dd/MM/yyyy", calendar: calendar)
+        return slots.map { "\(day.string(from: $0.start)) \(Formatting.clock($0.start, calendar: calendar)) - \(Formatting.clock($0.end, calendar: calendar))" }.joined(separator: "\n")
     }
 
     /// Tous déjà notés en taf, à la même heure.

@@ -76,6 +76,7 @@ enum ModuleIcons {
         "job_hunt": ("paperplane.fill", "Candidatures"),
         "shopping_list": ("cart.fill", "Courses"),
         "appointments": ("calendar.badge.plus", "Mes rendez-vous"),
+        "todos": ("checklist.unchecked", "À faire"),
         "driving_licence": ("car.fill", "Mon permis"),
         "big_day": ("calendar.badge.clock", "Le jour J"),
         "job_duel": ("arrow.triangle.branch", "Deux jobs"),

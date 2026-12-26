@@ -9,7 +9,7 @@ struct PlanChange: Equatable {
 
     // MARK: Lire
 
-    private static let cancels: [String] = [" annule ", " annulee ", " annuler ", " supprime ", " enleve ", " retire ", " bosse pas ", " bosse plus ", " travaille pas ", " travaille plus ", " tombe a l eau ", " saute "]
+    private static let cancels: [String] = [" annule ", " annulee ", " annuler ", " supprime ", " enleve ", " retire ", " bosse pas ", " bosse plus ", " travaille pas ", " travaille plus ", " tombe a l eau ", " saute ", " me remplace ", " me remplacent ", " prend mon creneau ", " prend mon shift ", " prend mon service "]
     private static let slides: [String] = [" decale ", " decalee ", " deplace ", " deplacee ", " repousse ", " repoussee ", " avance ", " avancee ", " recule ", " reculee ", " passe ", " change "]
     private static let earlier: [String] = [" avance ", " avancee ", " plus tot "]
     /// Une demande, une condition ou un autre sujet : rien à changer.

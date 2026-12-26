@@ -196,6 +196,15 @@ enum OutilsValues {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }
 
+    /// Ce qui presse, sinon tout ce qui attend.
+    static func todos(_ data: TodosData, now: Date, calendar: Calendar) -> OutilsValue? {
+        let today: Date = calendar.startOfDay(for: now)
+        let list: [Todo] = Todos.open(data)
+        let due: Int = list.filter { ($0.day ?? .distantFuture) <= today }.count
+        if due > 0 { return OutilsValue(text: "\(due)", caption: "aujourd'hui", activity: nil) }
+        return list.isEmpty ? nil : OutilsValue(text: "\(list.count)", caption: "à faire", activity: nil)
+    }
+
     /// Le prochain rendez-vous.
     static func appointment(_ shifts: [ShiftFact], now: Date, calendar: Calendar) -> OutilsValue? {
         return Appointments.upcoming(shifts, now: now).first.map { OutilsValue(text: inDays(Appointments.daysLeft($0.start, now: now, calendar: calendar)), caption: $0.note, activity: nil) }

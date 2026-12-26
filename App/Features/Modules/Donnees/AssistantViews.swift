@@ -24,7 +24,7 @@ enum AskSource {
                                grades: BacRules.filled(BacGrades.load(), from: ExamModeStore().period()), exam: ExamModeStore().period(),
                                leave: LeaveIdeasReader.ask(facts: facts, now: now, calendar: calendar),
                                bigDays: bigDays,
-                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, birth: CTPrefs.birthDate(),
+                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, todos: TodosData.load(), birth: CTPrefs.birthDate(),
                                pay: { (interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    if !job.hasRate { return nil }
                                    return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,

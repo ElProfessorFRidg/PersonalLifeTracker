@@ -36,10 +36,12 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "26 décembre", items: [
+            NewsItem(id: "todos", title: "À faire : l'app te le rappelle quand t'es libre", symbol: "checklist.unchecked", moduleID: "todos"),
             NewsItem(id: "driving", title: "Mon permis : tes heures de conduite sur la route", symbol: "car.fill", moduleID: "driving_licence"),
             NewsItem(id: "appointments", title: "« dentiste jeudi 15h » : posé, avec son rappel", symbol: "calendar.badge.plus", moduleID: "appointments"),
             NewsItem(id: "asknumbers", title: "« Ma plus grosse semaine ? » : réponse en barres", symbol: "chart.bar.fill", moduleID: "ask_assistant"),
             NewsItem(id: "planchange", title: "Planning en une phrase : « annule samedi »", symbol: "calendar.badge.clock", moduleID: "ask_assistant"),
+            NewsItem(id: "sameweek", title: "« Pareil que la semaine dernière » : c'est posé", symbol: "doc.on.doc.fill", moduleID: "ask_assistant"),
             NewsItem(id: "askeveryday", title: "« Je peux sortir vendredi ? » : Demande-moi sait", symbol: "bubble.left.and.text.bubble.right.fill", moduleID: "ask_assistant"),
             NewsItem(id: "askweek", title: "Demande-moi : « j'ai quoi cette semaine ? »", symbol: "bubble.left.fill", moduleID: "ask_assistant"),
             NewsItem(id: "personalrows", title: "Planning : tes jours J et tes leçons à leur jour", symbol: "calendar", moduleID: "big_day"),

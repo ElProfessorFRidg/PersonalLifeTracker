@@ -33,7 +33,7 @@ struct QuickWishCard: View {
                 _ = PlanningActions.apply(change, context: context, undo: undoCenter)
             }
         case .slots(let slots):
-            NavigationLink { PlanningImportView(message: query) } label: {
+            NavigationLink { PlanningImportView(message: QuickWish.message(query, slots: slots, calendar: Calendar.current)) } label: {
                 let isPlanned: Bool = QuickWish.isPlanned(slots, shifts: facts.shifts)
                 face(isPlanned ? "checkmark" : "calendar.badge.plus", tone: .work, title: QuickWish.title(slots, calendar: Calendar.current),
                      detail: isPlanned ? "Déjà au planning" : "Ajouter au planning", opens: true)
@@ -73,6 +73,9 @@ struct QuickWishCard: View {
                 turnOn(Appointments.moduleID)
                 PlanningActions.add([moment.shift], message: "\(moment.name) au planning", context: context, undo: undoCenter)
             }
+        case .todo(let todo):
+            noting("checklist.unchecked", title: todo.text, detail: Todos.summary(todo, facts: facts.withClassDays(from: Date(), days: 15, calendar: Calendar.current), now: Date(), calendar: Calendar.current),
+                   done: todo.day == nil && todo.cue == nil ? "Dans ta liste" : "Je te le rappelle") { remember(todo) }
         case .driving(let lesson):
             noting("car.fill", title: "Conduite, \(DonneesText.day(lesson.start, calendar: Calendar.current))", detail: drivingDetail(lesson), done: "Sur la route du permis") { drive(lesson) }
         case .leave(let leave):
@@ -145,6 +148,21 @@ struct QuickWishCard: View {
         let hours: String = Driving.lessonText(lesson, calendar: Calendar.current)
         guard let clash = Driving.clash(lesson, facts: facts, calendar: Calendar.current) else { return "Noter la leçon, \(hours)" }
         return clash.activity == .work ? "\(hours), ton taf tombe dessus" : "\(hours), t'as cours"
+    }
+
+    private func remember(_ todo: Todo) {
+        var data: TodosData = TodosData.load()
+        data.items.append(todo)
+        data.save()
+        turnOn(Todos.moduleID)
+        Task { await ModuleReminderSync.todos(facts: facts) }
+        undoCenter?.register(message: "Noté dans À faire") {
+            var current: TodosData = TodosData.load()
+            current.items.removeAll { $0.id == todo.id }
+            current.save()
+            noted = nil
+            Task { await ModuleReminderSync.todos(facts: facts) }
+        }
     }
 
     private func drive(_ lesson: DrivingLesson) {

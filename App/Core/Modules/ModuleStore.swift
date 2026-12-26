@@ -42,6 +42,17 @@ final class ModuleStore {
         return merged
     }
 
+    /// Le magasin de l'app ouverte : Siri allume une fonction sans qu'un ancien réglage l'éteigne ensuite.
+    private(set) weak static var live: ModuleStore? = nil
+
+    func becomeLive() { if ModuleStore.live == nil { ModuleStore.live = self } }
+
+    /// Noter avec Siri, c'est se servir de la fonction : son rappel doit sonner.
+    static func turnOn(_ id: String) {
+        let store: ModuleStore = live ?? ModuleStore()
+        if !store.isActive(id) { store.setEnabled(id, true) }
+    }
+
     /// Comme `isActive`, pour un service ou un calcul fait pendant le dessin d'un écran : ne crée rien, n'écrit rien.
     static func isActive(_ id: String, in defaults: UserDefaults) -> Bool {
         return ModuleRegistry.definition(for: id)?.isAvailable == true && storedIDs(in: defaults).contains(id)

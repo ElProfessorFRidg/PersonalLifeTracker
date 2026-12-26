@@ -135,6 +135,8 @@ final class OutilsCache {
             return OutilsValues.bigDay(BigDaysData.load(), now: now, calendar: calendar)
         case "appointments":
             return OutilsValues.appointment(facts.shifts, now: now, calendar: calendar)
+        case "todos":
+            return OutilsValues.todos(TodosData.load(), now: now, calendar: calendar)
         case "driving_licence":
             return OutilsValues.driving(DrivingData.load(), now: now, calendar: calendar)
         case "bac_grade":

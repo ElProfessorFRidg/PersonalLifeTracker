@@ -16,6 +16,7 @@ enum SaidNote: Equatable {
     case driving(DrivingLesson)
     case moment(PersonalMoment)
     case plan(PlanChange)
+    case todo(Todo)
     case flashcard(front: String, back: String)
     case start
     case stop
@@ -40,6 +41,7 @@ enum SaidNote: Equatable {
         case .driving(let lesson): return .driving(lesson)
         case .moment(let moment): return .moment(moment)
         case .plan(let change): return .plan(change)
+        case .todo(let todo): return .todo(todo)
         case .start: return .start
         case .stop: return .stop
         case .price, .theme, .amounts, .wallpaper, .animations, nil: break
@@ -69,6 +71,8 @@ enum SaidNote: Equatable {
             return "Conduite, \(DonneesText.day(lesson.start, calendar: calendar)), \(Driving.lessonText(lesson, calendar: calendar)). Je la note ?"
         case .moment(let moment):
             return "\(moment.name), \(DonneesText.day(moment.start, calendar: calendar)), \(Formatting.clock(moment.start, calendar: calendar)). Je le note ?"
+        case .todo(let todo):
+            return "\(todo.text). \(Todos.summary(todo, facts: facts, now: Date(), calendar: calendar)). Je le note ?"
         case .unsure, .groceries, .homework, .flashcard, .start, .stop:
             return nil
         }

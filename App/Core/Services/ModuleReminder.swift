@@ -10,6 +10,8 @@ struct ModuleReminder: Equatable {
     /// Boutons de réponse, aucun par défaut.
     var category: String? = nil
     var info: [String: String] = [:]
+    /// L'heure vient de toi : elle sonne même pendant les heures calmes.
+    var isAsked: Bool { return key.hasPrefix(Todos.askedKey) }
 }
 
 /// Programme les rappels d'un module. `moduleID` sert de préfixe : reprogrammer remplace tous ses anciens rappels.
@@ -20,7 +22,7 @@ enum ModuleReminderScheduler {
     static func usable(_ reminders: [ModuleReminder], now: Date, calendar: Calendar, limit: Int = 5,
                        preferences: NotificationPreferences = .standard) -> [ModuleReminder] {
         let kept: [ModuleReminder] = reminders
-            .filter { $0.date > now && !DetectionNotificationRules.isQuietHour($0.date, calendar: calendar, preferences: preferences) }
+            .filter { $0.date > now && ($0.isAsked || !DetectionNotificationRules.isQuietHour($0.date, calendar: calendar, preferences: preferences)) }
             .sorted { $0.date < $1.date }
         return Array(kept.prefix(limit))
     }

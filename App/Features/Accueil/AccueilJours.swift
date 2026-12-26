@@ -140,6 +140,7 @@ struct AccueilDaysCard: View {
         case .exams: return ("graduationcap.fill", palette.study, palette.studySoft)
         case .payday: return ("eurosign", palette.work, palette.workSoft)
         case .contractEnd: return ("doc.text.fill", palette.work, palette.workSoft)
+        case .todo: return ("checklist.unchecked", palette.accent, palette.accentSoft)
         case .homework: return ("pencil", palette.study, palette.studySoft)
         case .moment: return (PersonalMoment.symbol(event.title), palette.accent, palette.accentSoft)
         case .driving: return ("car.fill", palette.accent, palette.accentSoft)

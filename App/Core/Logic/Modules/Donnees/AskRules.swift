@@ -47,7 +47,7 @@ enum AskRules {
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
-                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), birth: Date? = nil,
+                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), birth: Date? = nil,
                        pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: (Double) -> String) -> AskAnswer {
         let asked: [String] = DonneesText.words(question)
         if asked.isEmpty { return unknown }
@@ -74,6 +74,9 @@ enum AskRules {
         }
         if DonneesText.hasStem(words, ["permis", "conduite", "conduire"]) || folded.contains("auto ecole") {
             return AskAnswer(text: Driving.answer(driving, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Driving.moduleID)
+        }
+        if [" a faire ", " ma liste ", " dois faire "].contains(where: { (" " + folded + " ").contains($0) }), !DonneesText.hasStem(words, ["devoir", "maths"]), !words.contains("si"), !words.contains("combien") {
+            return AskAnswer(text: Todos.answer(todos, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Todos.moduleID)
         }
         if let homework = homework, DonneesText.hasStem(words, ["devoir"]) || (words.contains("rendre") && !words.contains("me")) {
             return Homeworks.answer(question, items: homework, now: now, calendar: calendar)

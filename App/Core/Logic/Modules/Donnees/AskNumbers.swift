@@ -53,6 +53,8 @@ struct AskNumbers {
         if says("la nuit", "le dimanche", "les dimanches", "les feries", "un ferie", "le jour ferie"), has("paye", "gagn", "touch", "major"), !words.contains("ai"), !words.contains("mois"), !words.contains("semaine") {
             return reply("Souvent plus, selon ta convention. Tes majorations se règlent dans Paie.", "À vérifier", "pay")
         }
+        if says("l heure", "de l heure"), has("augment", "maintenant", "desormais", "passe"), folded.contains(where: { $0.isNumber }) { return reply("Ton nouveau taux se note dans Paie.", nil, "pay") }
+        if words.contains("prime") || words.contains("primes"), folded.contains(where: { $0.isNumber }), !words.contains("combien") { return reply("Tes primes se notent dans Paie.", nil, "pay") }
         if says("quoi de neuf") { return reply("Les nouveautés sont dans les Réglages.", nil, page: .settings) }
         if says("fini mes heures") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
         return nil

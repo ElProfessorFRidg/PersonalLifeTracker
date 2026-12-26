@@ -82,6 +82,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         }
         for missed in MissedShiftReminder.notificationCategories { categories.insert(missed) }
         for late in LateEndReminder.notificationCategories { categories.insert(late) }
+        categories.insert(TodoReminder.notificationCategory)
         center.setNotificationCategories(categories)
     }
 
@@ -215,7 +216,11 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let doubt: Bool = (response.notification.request.content.userInfo["doubt"] as? Bool) ?? false
         let shiftInfo: [String: String]? = MissedShiftReminder.info(response.notification.request.content)
         let lateInfo: [String: String]? = LateEndReminder.info(response.notification.request.content)
+        let todoID: String? = response.notification.request.content.userInfo[TodoReminder.key] as? String
         Task { @MainActor in
+            if let id = todoID, let facts = try? FactsBuilder.load(context: self.container.mainContext, base: AppSettings().calculationBase) {
+                await TodoReminder.answer(actionID: actionID, id: id, facts: facts)
+            }
             if let info = shiftInfo {
                 MissedShiftReminder.answer(actionID: actionID, info: info, context: self.container.mainContext)
             }

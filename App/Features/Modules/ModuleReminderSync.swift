@@ -21,6 +21,7 @@ enum ModuleReminderSync {
         await homework(facts: facts, now: now, calendar: calendar)
         await driving(facts: facts, now: now, calendar: calendar)
         await appointments(facts: facts, now: now, calendar: calendar)
+        await todos(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled("holiday_outlook") { await holidays(facts: facts, now: now, calendar: calendar) }
     }
 
@@ -50,6 +51,13 @@ enum ModuleReminderSync {
     static func driving(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled(Driving.moduleID) else { return }
         await ModuleReminderScheduler.replace(moduleID: Driving.moduleID, with: Driving.reminders(DrivingData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
+    }
+
+    static func todos(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
+        guard ModuleFlag.isEnabled(Todos.moduleID) else { return }
+        // Un rappel évite aussi tes cours.
+        let whole: AppFacts = facts.withClassDays(from: now, days: 15, calendar: calendar)
+        await ModuleReminderScheduler.replace(moduleID: Todos.moduleID, with: Todos.reminders(TodosData.load(), facts: whole, now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     static func appointments(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {

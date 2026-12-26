@@ -236,20 +236,30 @@ enum IntentActions {
             var data: BigDaysData = BigDaysData.load()
             data.days.append(BigDay(name: name, date: date))
             data.save()
+            ModuleStore.turnOn("big_day")
             await ModuleReminderSync.bigDay(facts: facts)
             return IntentDialogs.noted
         case .moment(let moment):
             guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
             PlanningActions.add([moment.shift], message: "", context: context, undo: nil)
+            ModuleStore.turnOn(Appointments.moduleID)
             if let fresh = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase) { await ModuleReminderSync.appointments(facts: fresh) }
             return IntentDialogs.noted
         case .plan(let change):
             guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
             return PlanningActions.apply(change, context: context, undo: nil) ? IntentDialogs.noted : "Je ne retrouve plus ce créneau."
+        case .todo(let todo):
+            var data: TodosData = TodosData.load()
+            data.items.append(todo)
+            data.save()
+            ModuleStore.turnOn(Todos.moduleID)
+            await ModuleReminderSync.todos(facts: facts)
+            return IntentDialogs.noted
         case .driving(let lesson):
             var data: DrivingData = DrivingData.load()
             data.lessons.append(lesson)
             data.save()
+            ModuleStore.turnOn(Driving.moduleID)
             await ModuleReminderSync.driving(facts: facts)
             return IntentDialogs.noted
         case .flashcard(let front, let back):

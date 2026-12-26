@@ -21,7 +21,9 @@ struct PersonalLifeTrackerApp: App {
     init() {
         MainActor.assumeIsolated { UITestLaunch.prepare() }
         _settings = State(initialValue: AppSettings())
-        _moduleStore = State(initialValue: ModuleStore())
+        let modules: ModuleStore = ModuleStore()
+        modules.becomeLive()
+        _moduleStore = State(initialValue: modules)
         _store = State(initialValue: MainActor.assumeIsolated { Self.openStore() })
     }
 

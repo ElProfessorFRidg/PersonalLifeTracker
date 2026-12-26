@@ -15,6 +15,9 @@ struct PendingReminder: Equatable {
         return String(rest[rest.startIndex..<dot])
     }
 
+    /// Une heure que tu as choisie toi-même.
+    var isAsked: Bool { return id.contains(".\(Todos.askedKey)") }
+
     /// Fonction à ouvrir quand on touche le rappel. « Tu y es ? » se répond sur l'Accueil.
     static func screen(for identifier: String) -> String? {
         let type: String? = PendingReminder(id: identifier, date: Date()).type
@@ -34,7 +37,7 @@ enum NotificationCoordinator {
             guard let type = r.type, !untouchable.contains(type) else { return false }
             return !preferences.allows(type)
                 || (pause?.contains(r.date) ?? false)
-                || DetectionNotificationRules.isQuietHour(r.date, calendar: calendar, preferences: preferences)
+                || (!r.isAsked && DetectionNotificationRules.isQuietHour(r.date, calendar: calendar, preferences: preferences))
         }.map { $0.id }
     }
 

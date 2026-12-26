@@ -13,6 +13,30 @@ final class QuickWishTests: XCTestCase {
         return DateInterval(start: makeDate(cal, 2026, 11, day, from, 0), end: makeDate(cal, 2026, 11, day, to, 0))
     }
 
+    /// « Mêmes horaires que la semaine dernière » : le taf décalé, sans ce qui est déjà posé.
+    func testSameWeek() {
+        let cal: Calendar = TestCalendar.paris
+        func at(_ day: Int, _ hour: Int) -> Date { return makeDate(cal, 2027, 1, day, hour, 0) }
+        let now: Date = at(12, 10)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: at(4, 9), end: at(4, 13)), ShiftFact(start: at(7, 14), end: at(7, 20)), ShiftFact(start: at(9, 10), end: at(9, 18))]
+        func read(_ line: String) -> [DateInterval]? {
+            guard case .slots(let slots)? = QuickWish.read(line, categories: [], facts: facts, isRunning: false, now: now, calendar: cal) else { return nil }
+            return slots
+        }
+        // Lundi est passé : il reste jeudi et samedi.
+        let left: [DateInterval] = [DateInterval(start: at(14, 14), end: at(14, 20)), DateInterval(start: at(16, 10), end: at(16, 18))]
+        XCTAssertEqual(read("mêmes horaires que la semaine dernière"), left)
+        XCTAssertEqual(read("samedi pareil que la semaine dernière"), [left[1]])
+        facts.shifts += [ShiftFact(start: at(14, 14), end: at(14, 20)), ShiftFact(start: at(16, 10), end: at(16, 18))]
+        XCTAssertEqual(read("copie la semaine dernière")?.count, 3)
+        XCTAssertEqual(read("la semaine prochaine pareil que celle-ci")?.map { $0.start }, [at(21, 14), at(23, 10)])
+        // L'import relit exactement les mêmes créneaux.
+        XCTAssertEqual(QuickWish.hours(QuickWish.message("copie la semaine dernière", slots: left, calendar: cal), now: now, calendar: cal), left)
+        XCTAssertNil(read("la semaine dernière"))
+        XCTAssertNil(QuickWish.hours("mardi dernier 9h-13h", now: now, calendar: cal))
+    }
+
     func testHoursBecomeSlotsToReview() {
         XCTAssertEqual(read("samedi 14h 18h"), .slots([slot(21, 14, 18)]))
         XCTAssertEqual(read("demain 9h-12h"), .slots([slot(19, 9, 12)]))

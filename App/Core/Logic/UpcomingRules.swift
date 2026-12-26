@@ -26,6 +26,7 @@ enum UpcomingKind: Int, Equatable {
     case homework
     case driving
     case moment
+    case todo
 }
 
 /// Une date à ne pas rater : « Noël, férié », « Demain ».
@@ -60,6 +61,7 @@ struct UpcomingInput {
     var contractEnd: Date? = nil
     var bigDays: [BigDay] = []
     var homework: [Homework] = []
+    var todos: [Todo] = []
     var lessons: [DrivingLesson] = []
 }
 
@@ -162,6 +164,10 @@ enum UpcomingRules {
         // Un jour, une ligne : « 2 devoirs, Maths, Anglais ».
         for (due, list) in Dictionary(grouping: i.homework, by: { i.calendar.startOfDay(for: $0.due) }) where (0...homeworkDays).contains(days(to: due, i)) {
             result.append(UpcomingEvent(kind: .homework, day: due, title: Homeworks.count(list.count), detail: Homeworks.names(list), when: when(due, i)))
+        }
+        for (day, list) in Dictionary(grouping: i.todos.filter { $0.day != nil }, by: { i.calendar.startOfDay(for: $0.day ?? i.now) }) where (0...homeworkDays).contains(days(to: day, i)) {
+            result.append(UpcomingEvent(kind: .todo, day: day, title: list.count == 1 ? list[0].text : Todos.count(list.count),
+                                        detail: list.count == 1 ? nil : list.prefix(3).map { $0.text }.joined(separator: ", "), when: when(day, i)))
         }
         for one in Appointments.upcoming(i.planned, now: i.now).prefix(2) where (0...stripDays).contains(days(to: one.start, i)) {
             result.append(UpcomingEvent(kind: .moment, day: i.calendar.startOfDay(for: one.start), title: one.note, detail: Appointments.hours(one.start, one.end, calendar: i.calendar),

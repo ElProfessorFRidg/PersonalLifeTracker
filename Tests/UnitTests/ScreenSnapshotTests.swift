@@ -902,6 +902,23 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// La liste remplie : en retard, aujourd'hui, au taf, un jour, et la corbeille de la semaine.
+    func test97AFaire() {
+        let calendar: Calendar = PlanningSupport.calendar
+        let now: Date = Date()
+        let today: Date = calendar.startOfDay(for: now)
+        func day(_ offset: Int) -> Date? { return calendar.date(byAdding: .day, value: offset, to: today) }
+        var data: TodosData = TodosData(items: [Todo(text: "Rendre le livre de philo", day: day(-1), made: now), Todo(text: "Appeler le garage", day: day(1), minutes: 14 * 60, made: now),
+                                                Todo(text: "Payer le loyer", day: day(4), repeats: .month, made: now), Todo(text: "Demander mon planning", cue: .arriving, made: now),
+                                                Todo(text: "Changer l'ampoule", made: now), Todo(text: "Rendre les clés", made: now, doneAt: now)])
+        data.tosses = Array(repeating: now, count: 6)
+        data.save()
+        defer { TodosData().save() }
+        let full: [ShotResult] = shoot("97-a-faire", height: 1900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(TodosView()) }
+        XCTAssertEqual(full.count, 2)
+        assertRendered(full)
+    }
+
     /// Congé pour un événement de famille : les jours de la loi et le message.
     func test91Famille() {
         let day: Date = Calendar.current.startOfDay(for: Date())
