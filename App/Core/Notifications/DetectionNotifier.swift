@@ -91,10 +91,13 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
     /// Programme la notification d'une borne, sans son la nuit. Un identifiant par session et par borne :
     /// un doublon remplace l'ancienne notification au lieu de s'ajouter.
     func notify(kind: DetectionNotificationKind, sessionUID: UUID, placeName: String, placeType: PlaceType,
-                bound: Date, notice: DetectionNotice = .question(planned: nil), now: Date = Date()) -> DetectionNotifyOutcome {
+                bound: Date, notice: DetectionNotice = .question(planned: nil), isPast: Bool = false, now: Date = Date()) -> DetectionNotifyOutcome {
         let calendar: Calendar = calendarProvider()
-        QuoBackgroundReminders.sessionBoundDetected(kind: kind, placeType: placeType, bound: bound,
-                                                    context: container.mainContext, now: now, calendar: calendar)
+        // Une heure retrouvée après coup : badger ou compter les heures restantes n'a plus de sens.
+        if !isPast {
+            QuoBackgroundReminders.sessionBoundDetected(kind: kind, placeType: placeType, bound: bound,
+                                                        context: container.mainContext, now: now, calendar: calendar)
+        }
         let verdict: DetectionNotificationRules.Verdict = DetectionNotificationRules.verdict(
             now: now, calendar: calendar,
             preferences: NotificationPreferencesStore(defaults: defaults).effective(), kind: kind,

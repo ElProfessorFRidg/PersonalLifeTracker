@@ -603,7 +603,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         memory.addGuess(session.uid)
         memory.setOpenGuess(GuessedHour(sessionID: session.uid, isEnd: false, proposed: start, seenAt: left))
         log(.sessionStarted, place: place, detail: "Arrivée pas vue, \(Formatting.clock(start, calendar: Calendar.current)) proposé d'après ta sortie", date: start)
-        notify(.arrival, place: place, session: session, bound: start, notice: .missed(seenAt: left))
+        notify(.arrival, place: place, session: session, bound: start, notice: .missed(seenAt: left), isPast: true)
         return true
     }
 
@@ -632,7 +632,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         log(guess.isEnd ? .sessionStopped : .sessionStarted, place: known, detail: "Heure livrée par iOS, proposée à la place de l'ancienne", date: hour)
         // Session finie : la question du départ suffit.
         if guess.isEnd || session.endDate == nil {
-            notify(guess.isEnd ? .departure : .arrival, place: known, session: session, bound: hour, notice: .missed(seenAt: guess.seenAt))
+            notify(guess.isEnd ? .departure : .arrival, place: known, session: session, bound: hour, notice: .missed(seenAt: guess.seenAt), isPast: true)
         }
     }
 
@@ -791,9 +791,9 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         LiveActivityService.sessionDidChange()
     }
 
-    private func notify(_ kind: DetectionNotificationKind, place: DetectionPlace, session: WorkSession, bound: Date, notice: DetectionNotice) {
+    private func notify(_ kind: DetectionNotificationKind, place: DetectionPlace, session: WorkSession, bound: Date, notice: DetectionNotice, isPast: Bool = false) {
         let outcome: DetectionNotifyOutcome = notifier.notify(kind: kind, sessionUID: session.uid, placeName: place.name,
-                                                              placeType: place.type, bound: bound, notice: notice)
+                                                              placeType: place.type, bound: bound, notice: notice, isPast: isPast)
         switch outcome {
         case .queued(let body):
             log(.notificationSent, place: place, detail: body, date: Date())
