@@ -96,7 +96,7 @@ enum AskMiss {
             if text.contains(" de cote ") || has("epargn", "economi") || has("mettre", "mette") && text.contains(" par mois ") { return reply("Aucun objectif noté. Dis « mets 50 de côté ».", "savings") }
             if has("coute", "cout"), words.contains(where: { QuickWish.category(naming: $0) == "Transport" }) { return reply("Note ton trajet et son prix, je compte.", "travel_cost") }
             if has("depens") { return reply("Aucun frais noté. Dis « repas 8,50 ».", "expenses") }
-            if words.contains("quand"), words.contains("voir") || has("revoi", "revoir") || words.contains("vois"), !has("medecin", "docteur", "dentiste") { return reply("Échangez vos plannings, je trouve le trou commun.", "meet_up") }
+            if words.contains("quand"), !has("dispo", "libre"), words.contains("voir") || has("revoi", "revoir") || words.contains("vois"), !has("medecin", "docteur", "dentiste") { return reply("Échangez vos plannings, je trouve le trou commun.", "meet_up") }
         }
         if has("objectif"), !has("contrat", "heure") { return reply("Ton objectif et sa date sont là.", "savings") }
         if has("anniversaire", "anniv") { return reply("Aucun de noté. Écris « anniv de Léa le 14 mars ».", "big_day") }
