@@ -975,8 +975,9 @@ final class ScreenSnapshotTests: XCTestCase {
     func test114DemandeMoiLaVraieVie() {
         let first: [ShotResult] = shoot("114-train-supprime", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(AskView(asked: "Grève demain")) }
         let second: [ShotResult] = shoot("114-repos-court", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(AskView(asked: "J'ai fini à minuit et je recommence à 7h")) }
-        XCTAssertEqual(first.count + second.count, 4)
-        assertRendered(first + second)
+        let third: [ShotResult] = shoot("114-message-du-jour-dit", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(WorkMessageView(kind: .late, said: "J'aurai 25 min de retard")) }
+        XCTAssertEqual(first.count + second.count + third.count, 6)
+        assertRendered(first + second + third)
     }
 
     /// Le haut de l'Accueil trois jours de fête : le dessin à droite de la phrase.

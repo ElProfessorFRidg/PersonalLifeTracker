@@ -5,15 +5,21 @@ struct BLReplayView: View {
     @Environment(\.modelContext) private var context
     /// Ceux du jour affiché, relus quand il change et jamais pendant la lecture.
     @State private var events: [DetectionEvent] = []
-    @State private var day: Date = Date()
-    @State private var cursor: Double = 24
+    @State private var day: Date
+    @State private var cursor: Double
     @State private var playing: Bool = false
     @State private var hasOpened: Bool = false
 
     /// Le jour affiché là d'où on vient, nil depuis Outils.
     private let opened: Date?
 
-    init(day: Date? = nil) { opened = day }
+    init(day: Date? = nil) {
+        opened = day
+        let first: Date = day ?? Date()
+        _day = State(initialValue: first)
+        // Dès la première image à la bonne heure : la carte ne passe pas par la nuit.
+        _cursor = State(initialValue: Calendar.current.isDateInToday(first) ? BLReplayView.hour(Date(), calendar: Calendar.current) : 24)
+    }
 
     private struct Line: Identifiable {
         let id: String
@@ -133,7 +139,9 @@ struct BLReplayView: View {
         playing = false
     }
 
-    private func hour(_ date: Date) -> Double {
+    private func hour(_ date: Date) -> Double { return BLReplayView.hour(date, calendar: calendar) }
+
+    private static func hour(_ date: Date, calendar: Calendar) -> Double {
         let c: DateComponents = calendar.dateComponents([.hour, .minute], from: date)
         return Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
     }

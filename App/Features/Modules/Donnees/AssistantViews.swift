@@ -71,7 +71,7 @@ struct AskFollowUp: View {
     /// Malade, en retard, accident : le message s'ouvre déjà écrit.
     @ViewBuilder
     private func screen(_ module: ModuleDefinition) -> some View {
-        if let message = answer.message { WorkMessageView(kind: message) } else { ModuleScreenHost(moduleID: module.id) }
+        if let message = answer.message { WorkMessageView(kind: message, said: question) } else { ModuleScreenHost(moduleID: module.id) }
     }
 }
 

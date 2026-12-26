@@ -42,6 +42,10 @@
 - Trois mots suffisent : « casier 42 », « paie 620 euros », « j'ai mis 100 sur mon livret », « j'ai dépensé 12 euros ».
 - Demande-moi sait aussi pour une accusation, une fouille du sac, un planning reçu trop tard ou un exam pendant le taf, avec le lien officiel.
 - « Combien je gagne par mois ? » compte ton contrat, plus le mois en cours.
+- Le message au taf reprend ce que tu viens de dire : le jour, les minutes de retard, les dates de vacances.
+- « Je viens de commencer » et « lance le taf » démarrent la session, « je viens de finir » l'arrête.
+- « Combien j'aurai en juin ? » : sans planning, l'estimation part des heures de ton contrat.
+- Rejouer ma journée s'ouvre directement à l'heure qu'il est.
 - Demande-moi suit la discussion : « combien je gagne samedi ? », puis « et dimanche ? », « et le mois d'avant ? », « et pour 800 € ? ». La suite probable est proposée à toucher.
 - Demande-moi répond aux coups durs et aux bonnes nouvelles : décès, mariage, naissance, train supprimé, grève, neige, fièvre. La règle, sa source, et le message déjà écrit.
 - « 1000 brut, combien net ? », « 20 h par semaine, combien par mois ? » : le calcul est fait.

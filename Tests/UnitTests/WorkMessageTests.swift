@@ -176,4 +176,21 @@ final class WorkMessageTests: XCTestCase {
         facts.leaves = [LeaveFact(startDay: makeDate(cal, 2026, 12, 26, 0, 0), endDay: makeDate(cal, 2026, 12, 28, 0, 0), kind: "accident")]
         XCTAssertEqual(read(now).likely(now: now, calendar: cal), .accident)
     }
+
+    /// Ce que la phrase dit déjà entre dans le message : le jour, les minutes, les dates.
+    func testWhatYouSaidIsInTheMessage() {
+        let now: Date = at(15, 9)
+        func said(_ text: String) -> WorkMessageSaid { return WorkMessageSaid.read(text, now: now, calendar: cal) }
+        XCTAssertEqual(said("Je peux pas venir samedi").day, at(19, 0))
+        XCTAssertEqual(said("J'aurai 25 min de retard").delay, 25)
+        XCTAssertEqual(said("Je suis en retard d'une demi-heure").delay, 30)
+        XCTAssertNil(said("Je suis malade").day)
+        XCTAssertEqual(said("Je veux partir en vacances du 3 au 10 août ?").leave, DateInterval(start: makeDate(cal, 2027, 8, 3, 0, 0), end: makeDate(cal, 2027, 8, 10, 0, 0)))
+        XCTAssertEqual(said("Je veux partir en vacances en août").leave, DateInterval(start: makeDate(cal, 2027, 8, 2, 0, 0), end: makeDate(cal, 2027, 8, 8, 0, 0)))
+        XCTAssertNil(said("C'est quand les vacances ?").leave)
+        let shifts: [ShiftFact] = [ShiftFact(start: at(16, 14), end: at(16, 19)), ShiftFact(start: at(19, 9), end: at(19, 13))]
+        var facts: WorkMessageFacts = known(shifts, now: now)
+        facts.shift = said("Malade, je viendrai pas samedi").shift(in: shifts, calendar: cal) ?? facts.shift
+        XCTAssertTrue(text(.sick, facts, now: now).contains("samedi 19 décembre de 09:00 à 13:00"), text(.sick, facts, now: now))
+    }
 }

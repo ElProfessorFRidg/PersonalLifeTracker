@@ -20,7 +20,7 @@ struct WorkMessageView: View {
     @State private var kind: WorkMessageKind?
     @State private var delay: Int
     @AppStorage(WorkMessageAsk.key) private var asked: String = ""
-    @State private var day: Date = Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
+    @State private var day: Date
     /// Ce que tu as changé toi-même. Nil : le texte suit les choix.
     @State private var typed: String? = nil
     @State private var contacts: [CTContact] = []
@@ -28,17 +28,24 @@ struct WorkMessageView: View {
     @State private var sick: SickLeaveRoute? = nil
     @State private var travel: ArgentTravelData
     private let given: ArgentTravelData?
+    /// Ce que ta phrase disait déjà : le jour, les minutes, les dates.
+    private let said: WorkMessageSaid
     /// Les dates choisies ici, ou celles de la feuille du congé. Nil : les congés déjà notés.
     @State private var leaveFirst: Date?
     @State private var leaveLast: Date?
 
     /// Nil : le sujet le plus probable maintenant.
     /// `travel` : le trajet en cours de saisie, pas encore enregistré.
-    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil, leave: DateInterval? = nil, delay: Int = 10) {
-        _delay = State(initialValue: delay)
+    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil, leave: DateInterval? = nil, delay: Int = 10, said text: String? = nil) {
+        let calendar: Calendar = Calendar.current
+        let found: WorkMessageSaid = text.map { WorkMessageSaid.read($0, now: Date(), calendar: calendar) } ?? WorkMessageSaid()
+        let dates: DateInterval? = leave ?? found.leave
+        said = found
+        _delay = State(initialValue: found.delay ?? delay)
+        _day = State(initialValue: found.day ?? calendar.date(byAdding: .day, value: 7, to: Date()) ?? Date())
         _kind = State(initialValue: kind)
-        _leaveFirst = State(initialValue: leave?.start)
-        _leaveLast = State(initialValue: leave?.end)
+        _leaveFirst = State(initialValue: dates?.start)
+        _leaveLast = State(initialValue: dates?.end)
         _travel = State(initialValue: travel ?? ArgentTravelData())
         given = travel
     }
@@ -72,6 +79,7 @@ struct WorkMessageView: View {
         let short: SmicGap? = SmicGap.of(ArgentJob.from(facts: facts, now: now, calendar: calendar), base: facts.base,
                                          birth: birthStamp == 0 ? nil : Date(timeIntervalSince1970: birthStamp), override: smicOverride, now: now, calendar: calendar)
         if let gap = short { (known.rateCents, known.smicCents, known.gapCents) = (gap.rateCents, gap.smicCents, gap.grossCents) }
+        if let shift = said.shift(in: facts.shifts, calendar: calendar) { known.shift = shift }
         if let first = leaveFirst { known.leaveFirst = first }
         if let last = leaveLast { known.leaveLast = last }
         let likely: WorkMessageKind = known.likely(now: now, calendar: calendar)
