@@ -27,6 +27,7 @@
 - « Demande-moi » pour l'alternance (salaire selon ton âge et ton année, jours de CFA payés, semaine école ou entreprise, rupture), l'intérim, la bourse et les allocs de tes parents.
 - Notifications : « Taf 11:30 à 15:00 et 18:30 à 23:00 » au lieu de répéter, le nom du job quand t'en as deux, et le sac du taf rappelé le matin quand tu y vas direct après les cours.
 - Badgeuse : s'ouvre sur ton dernier jour de taf pas encore pointé. Deux jobs, lequel : demande ce que paie l'offre au lieu d'annoncer « pareil ». Un bouton éteint ne laisse plus voir la liste derrière lui.
+- « Demande-moi » : partir avant la fin d'un CDD, revenir la saison d'après, être logé, paie pas arrivée, délai pour réclamer, « j'ai fait 45 h, combien en plus ? ».
 - Après les cours, l'Accueil dit « Cours finis » au lieu de « Journée à toi », et ne parle plus de grasse mat à qui a cours à 8 h.
 - Contrat court : un mot pour ton dernier service, avant, pendant et après. Plus de « 8 semaines » ou « 3 mois » quand t'as commencé il y a trois semaines, et ton CV proposé vers la fin, pas dès la deuxième semaine.
 - Taf de week-end ou journées toutes pareilles : plus de phrases ni de « record » qui n'apprennent rien.
