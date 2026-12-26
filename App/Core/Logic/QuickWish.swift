@@ -186,9 +186,9 @@ enum QuickWish: Equatable {
         case "masquer", "masquer les montants", "cacher les montants", "montants", "afficher les montants": return .amounts
         case "fond d'ecran", "fond ecran", "fonds d'ecran", "wallpaper", "fond": return .wallpaper
         case "animation", "animations", "reduire les animations": return .animations
-        case "demarrer", "commencer", "je commence", "j'arrive", "start", "pointer", "je commence le taf", "je commence a bosser", "je suis au taf", "je suis arrive", "je suis arrivee", "lance une session",
+        case "demarrer", "demarre", "commencer", "commence", "go", "je commence", "j'arrive", "start", "pointer", "je commence le taf", "je commence a bosser", "je suis au taf", "je suis arrive", "je suis arrivee", "lance une session",
              "lancer une session", "demarre une session", "demarrer une session", "c'est parti": return isRunning ? nil : .start
-        case "arreter", "stop", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session": return isRunning ? .stop : nil
+        case "arreter", "arrete", "stop", "fin", "termine", "j'ai termine", "je finis", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session": return isRunning ? .stop : nil
         case "pause", "en pause", "je suis en pause", "je pars en pause", "je prends ma pause", "je vais en pause", "debut de pause", "je mange", "pause clope", "pause dej", "pause dejeuner", "je fais une pause":
             // Sans session, « pause » cherche la fonction.
             return isRunning ? .pause(isOver: false) : nil
@@ -212,7 +212,7 @@ enum QuickWish: Equatable {
            let found = DonneesText.matches("(\\d{1,3}) ?(?:min|mn|minutes?)\\b", in: text).first, found.count > 1, let minutes = Int(found[1]), (1...180).contains(minutes) {
             return .late(minutes: minutes)
         }
-        if text.contains("de cote"), !words.isDisjoint(with: ["mets", "mis", "mettre", "met"]),
+        if text.contains("de cote") || text.contains("sur mon livret") || text.contains("sur le livret") || text.contains("dans ma tirelire"), !words.isDisjoint(with: ["mets", "mis", "mettre", "met", "vire", "verse", "ajoute"]),
            let found = DonneesText.matches("^[^\\d]*?(\\d{1,5}(?:[.,]\\d{1,2})?) ?(?:€|e|euros?|balles?)?\\b[^\\d]*$", in: text).first, found.count > 1, let cents = ArgentParse.cents(found[1]), cents > 0 {
             let goal: String = text.components(separatedBy: " pour ").dropFirst().last ?? ""
             return .saving(cents: cents, goal: goal)
@@ -287,6 +287,8 @@ enum QuickWish: Equatable {
         let known: Set<String> = category.map { Set(ModuleCatalog.normalize($0).split(separator: " ").map { String($0) }) } ?? []
         words.removeAll { expenseWords.contains($0) || linkWords.contains($0) || known.contains($0) }
         if words.isEmpty && (isNamed || category != nil) { return .expense(cents: cents, category: category) }
+        // « J'ai dépensé 12 euros » : la catégorie se choisit après.
+        if isNamed, category == nil, Set(words).isSubset(of: ["j", "ai", "aujourd", "hui"]) { return .expense(cents: cents, category: nil) }
         let isMoney: Bool = spaced.contains("€") || spaced.contains("euro")
         let things: [String] = words.filter { !toldWords.contains($0) }
         // « Mcdo 11,50 » : des centimes disent assez que c'est un prix.

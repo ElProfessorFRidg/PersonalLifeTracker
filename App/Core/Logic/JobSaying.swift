@@ -11,7 +11,10 @@ enum JobSaying {
     static func paid(_ text: String) -> Int? {
         let words: [String] = DonneesText.words(text)
         let set: Set<String> = Set(words)
-        guard words.count <= 12, !set.isDisjoint(with: payDeeds), set.isDisjoint(with: ["pourboire", "pourboires", "tips", "tip", "heure", "avance", "acompte", "pas", "prime"]) else { return nil }
+        // « Paie 620 € » : le mot et le montant, rien d'autre. « Paie 2027 » parle d'une année.
+        let isLabel: Bool = words.count <= 4 && payWords.contains(words.first ?? "") && words.dropFirst().allSatisfy { (word: String) -> Bool in ["de", "euros", "euro", "e", "balles"].contains(word) || Int(word) != nil }
+            && DonneesText.matches("\\b20[2-3]\\d\\b(?! ?(?:€|e))", in: text).isEmpty
+        guard words.count <= 12, isLabel || !set.isDisjoint(with: payDeeds), set.isDisjoint(with: ["pourboire", "pourboires", "tips", "tip", "heure", "avance", "acompte", "pas", "prime"]) else { return nil }
         // « J'ai touché 612 euros », et rien d'autre.
         let isBareTouch: Bool = words.allSatisfy { (word: String) -> Bool in ["j", "ai", "touche", "euros", "euro", "balles", "€"].contains(word) || word.contains { $0.isNumber } }
         guard !set.isDisjoint(with: payWords) || set.contains("touche") && (set.contains("mois") || set.contains("taf") || isBareTouch) else { return nil }
@@ -61,7 +64,7 @@ enum JobSaying {
         let set: Set<String> = Set(words)
         guard words.count >= 2, words.count <= 9, text.count <= 80, !set.isDisjoint(with: ["code", "digicode", "casier", "cadenas", "alarme"]),
               set.isDisjoint(with: ["promo", "postal", "route", "reduction", "heure", "mets", "sonne", "combien"]), !text.contains("€"), !text.contains("?"), !text.contains("="),
-              DonneesText.matches("(?i)\\b[a-z]?\\d{3,8}[a-z]?\\b", in: text).count == 1 else { return nil }
+              DonneesText.matches(set.contains("casier") && !set.contains("code") ? "(?i)\\b[a-z]?\\d{1,8}[a-z]?\\b" : "(?i)\\b[a-z]?\\d{3,8}[a-z]?\\b", in: text).count == 1 else { return nil }
         return DonneesText.capitalized(text)
     }
 

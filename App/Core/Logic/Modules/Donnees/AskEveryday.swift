@@ -197,6 +197,10 @@ struct AskEveryday {
 
     /// « Demain matin 8h » : une heure seule, on ne sait pas quand ça finit.
     private func onlyStart() -> AskAnswer? {
+        // « Mon chef m'a mis samedi » : le jour est là, il manque les heures.
+        if has("chef", "patron", "manager", "gerant", "boss"), says("m a mis", "m a mise", "me met", "m a rajoute", "m a ajoute", "m a colle"), !folded.contains(where: { $0.isNumber }), let date = AskContext.nextDay(words, now: now, calendar: calendar) {
+            return reply("À quelle heure ? Dis « \(DonneesText.weekdays[calendar.component(.weekday, from: date) - 1]) 14h 18h ».")
+        }
         if words.count <= 4, words.filter({ !DonneesText.matches("^\\d{1,2}h?(?:\\d{2})?$", in: $0).isEmpty }).count == 1, let date = AskContext.nextDay(words, now: now, calendar: calendar),
            words.allSatisfy({ (word: String) -> Bool in Int(word.replacingOccurrences(of: "h", with: "")) != nil || word == "h" || DonneesText.weekdays.contains(word) || ["demain", "matin", "soir", "aprem", "a", "taf", "boulot", "boss"].contains(word) }) {
             let name: String = calendar.isDate(date, inSameDayAs: calendar.date(byAdding: .day, value: 1, to: now) ?? now) ? "demain" : DonneesText.weekdays[calendar.component(.weekday, from: date) - 1]

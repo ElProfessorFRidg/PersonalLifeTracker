@@ -13,6 +13,21 @@ final class QuickWishTests: XCTestCase {
         return DateInterval(start: makeDate(cal, 2026, 11, day, from, 0), end: makeDate(cal, 2026, 11, day, to, 0))
     }
 
+    /// Dit en trois mots : le casier, la paie, le livret, la dépense sans catégorie.
+    func testThreeWordNotes() {
+        XCTAssertEqual(read("casier 42"), .memo("Casier 42"))
+        XCTAssertEqual(read("mon casier c'est le 42"), .memo("Mon casier c'est le 42"))
+        XCTAssertEqual(read("paie 620 euros"), .paid(cents: 62_000))
+        XCTAssertNotEqual(read("paie 2027"), .paid(cents: 202_700))
+        XCTAssertNil(read("paie du 12"))
+        XCTAssertEqual(read("j'ai mis 100 sur mon livret"), .saving(cents: 10_000, goal: ""))
+        XCTAssertEqual(read("j'ai dépensé 12 euros"), .expense(cents: 1_200, category: nil))
+        XCTAssertNotEqual(read("j'ai dépensé 12 euros hier"), .expense(cents: 1_200, category: nil))
+        XCTAssertEqual(read("démarre"), .start)
+        XCTAssertEqual(read("fin", isRunning: true), .stop)
+        XCTAssertNil(read("fin"))
+    }
+
     /// « Mêmes horaires que la semaine dernière » : le taf décalé, sans ce qui est déjà posé.
     func testSameWeek() {
         let cal: Calendar = TestCalendar.paris
