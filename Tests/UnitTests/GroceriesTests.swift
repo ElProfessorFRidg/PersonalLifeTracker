@@ -75,6 +75,9 @@ final class GroceriesTests: XCTestCase {
         XCTAssertEqual(typed("acheter du lait et 2 pains"), ["Lait", "Pains"])
         XCTAssertEqual(typed("Courses : riz, sel"), ["Riz", "Sel"])
         XCTAssertEqual(typed("plus de café"), ["Café"])
+        XCTAssertEqual(typed("ajoute du lait"), ["Lait"])
+        XCTAssertEqual(typed("on n'a plus de lait"), ["Lait"])
+        XCTAssertNil(typed("note de français"))
         for other in ["courses 12", "courses samedi 10h 12h", "acheter un vélo 200 €", "acheter", "il faut combien d'heures ?", "il faut que je bosse samedi 14h 18h"] { XCTAssertNil(typed(other), other) }
     }
 

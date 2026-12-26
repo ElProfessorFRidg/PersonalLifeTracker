@@ -176,8 +176,8 @@ enum IntentActions {
         }
     }
 
-    /// Même réponse que « Demande-moi ». Une question pas comprise le dit.
-    static func ask(_ question: String) -> String {
+    /// Même réponse que « Demande-moi ». Une question pas comprise le dit, ou `unread` à la place.
+    static func ask(_ question: String, unread: String? = nil) -> String {
         let container: ModelContainer
         do {
             container = try IntentStore.sharedContainer()
@@ -187,31 +187,62 @@ enum IntentActions {
         do {
             let settings: AppSettings = AppSettings()
             let facts: AppFacts = try FactsBuilder.load(context: container.mainContext, base: settings.calculationBase)
-            return AskSource.answer(question, facts: facts, settings: settings).text
+            let answer: AskAnswer = AskSource.answer(question, facts: facts, settings: settings)
+            return answer.understood ? answer.text : (unread ?? answer.text)
         } catch {
             return IntentDialogs.failure
         }
     }
 
-    struct ReadShifts {
-        let slots: [DateInterval]
-        let question: String
+    /// Ce que la phrase note, avec tes données pour la relire.
+    static func read(_ line: String) -> (note: SaidNote, facts: AppFacts)? {
+        guard let context = try? IntentStore.sharedContainer().mainContext,
+              let facts = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase),
+              let note = SaidNote.read(line, facts: facts, categories: ArgentExpensesData.load().categories, subjects: [], now: Date(), calendar: Calendar.current) else { return nil }
+        return (note, facts)
     }
 
-    struct Refusal: Error {
-        let text: String
-    }
-
-    static func readShifts(_ line: String) -> Result<ReadShifts, Refusal> {
-        let calendar: Calendar = Calendar.current
-        guard let slots = QuickWish.hours(line, now: Date(), calendar: calendar), !slots.isEmpty else { return .failure(Refusal(text: IntentDialogs.noHours)) }
-        do {
-            let facts: AppFacts = try FactsBuilder.load(context: try IntentStore.sharedContainer().mainContext, base: AppSettings().calculationBase)
-            if QuickWish.isPlanned(slots, shifts: facts.shifts) { return .failure(Refusal(text: IntentDialogs.alreadyPlanned)) }
-            let clash: ShiftFact? = facts.shifts.first { (shift: ShiftFact) -> Bool in slots.contains { $0.start < shift.end && shift.start < $0.end } }
-            return .success(ReadShifts(slots: slots, question: IntentDialogs.askShifts(slots, clash: clash, calendar: calendar)))
-        } catch {
-            return .failure(Refusal(text: IntentDialogs.storeUnavailable))
+    /// Écrit ce qui vient d'être relu, et dit que c'est fait.
+    static func write(_ note: SaidNote, line: String, facts: AppFacts) async -> String {
+        let now: Date = Date()
+        switch note {
+        case .slots(let slots): return addShifts(slots)
+        case .groceries: return addGroceries(line)
+        case .homework(let said): return await addHomework(said)
+        case .start: return startWork(option: nil)
+        case .stop: return stopSession()
+        case .unsure(let text): return "\(text) Redis-le en le précisant."
+        case .change(let change):
+            guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
+            let result: VoiceApply.Outcome = VoiceApply.run(change, context: context, undo: nil)
+            return result.failed ? result.text : result.text + "."
+        case .leave(let leave):
+            guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
+            PlanningActions.addLeave(from: leave.first, to: leave.last, kind: leave.kind.rawValue, message: "", context: context, undo: nil)
+            return IntentDialogs.noted
+        case .expense(let cents, let category):
+            var data: ArgentExpensesData = ArgentExpensesData.load()
+            data.expenses.append(ArgentExpense(date: now, cents: cents, category: category))
+            let store: JSONFileStore<ArgentExpensesData> = ArgentStore.file("expenses")
+            store.save(data)
+            return IntentDialogs.noted
+        case .tip(let cents):
+            let session: SessionFact? = Tips.session(for: now, facts: facts, now: now, calendar: Calendar.current)
+            var data: TipsData = TipsData.load()
+            data.tips.append(Tip(date: session?.end ?? now, cents: cents, sessionID: session?.id))
+            data.save()
+            return IntentDialogs.noted
+        case .bigDay(let name, let date):
+            var data: BigDaysData = BigDaysData.load()
+            data.days.append(BigDay(name: name, date: date))
+            data.save()
+            await ModuleReminderSync.bigDay(facts: facts)
+            return IntentDialogs.noted
+        case .flashcard(let front, let back):
+            var data: FlashcardData = FlashcardData.load()
+            data.cards += Flashcards.added([Flashcards.Pair(front: front, back: back)], subject: data.cards.last?.subject ?? "", to: data.cards, now: now, calendar: Calendar.current)
+            data.save()
+            return IntentDialogs.noted
         }
     }
 
@@ -344,7 +375,8 @@ struct AskIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let text: String = IntentActions.ask(question)
+        // « Ajoute du lait » dit ici se note aussi.
+        let text: String = try await noted(question) ?? IntentActions.ask(question)
         return .result(dialog: "\(text)")
     }
 }
@@ -381,26 +413,35 @@ struct AddGroceriesIntent: AppIntent {
     }
 }
 
-/// « Ajoute un créneau » : le responsable t'appelle, tu le dis à voix haute, l'app relit avant d'ajouter.
+/// « Note un truc » : un créneau, un congé, tes vraies heures, un devoir ou des courses. Relu avant d'écrire.
 struct AddShiftIntent: AppIntent {
-    static var title: LocalizedStringResource = "Ajouter un créneau de taf"
-    static var description: IntentDescription = IntentDescription("Une phrase suffit : « samedi de 14 h à 18 h ».")
+    static var title: LocalizedStringResource = "Noter un truc"
+    static var description: IntentDescription = IntentDescription("Une phrase suffit : « samedi de 14 h à 18 h », « j'ai fini à 21 h », « malade demain », « ajoute du lait ».")
     static var openAppWhenRun: Bool = false
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
-    @Parameter(title: "Horaires", requestValueDialog: IntentDialog("Quel jour, de quelle heure à quelle heure ?"))
+    // Le nom du paramètre reste : les raccourcis déjà créés l'utilisent.
+    @Parameter(title: "Phrase", requestValueDialog: IntentDialog("Je note quoi ?"))
     var line: String
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        switch IntentActions.readShifts(line) {
-        case .failure(let refusal):
-            return .result(dialog: "\(refusal.text)")
-        case .success(let read):
-            try await requestConfirmation(result: .result(dialog: "\(read.question)"))
-            let text: String = IntentActions.addShifts(read.slots)
-            return .result(dialog: "\(text)")
+        let text: String = try await noted(line) ?? IntentActions.ask(line, unread: IntentDialogs.nothingToNote)
+        return .result(dialog: "\(text)")
+    }
+}
+
+extension AppIntent {
+    /// Relit, attend ton oui, écrit. Nil : la phrase ne note rien.
+    @MainActor
+    func noted(_ line: String) async throws -> String? {
+        guard let read = IntentActions.read(line) else { return nil }
+        let calendar: Calendar = Calendar.current
+        if read.note.isKnown(facts: read.facts, calendar: calendar) { return IntentDialogs.alreadyKnown }
+        if let question = read.note.question(facts: read.facts, calendar: calendar) {
+            try await requestConfirmation(result: .result(dialog: "\(question)"))
         }
+        return await IntentActions.write(read.note, line: line, facts: read.facts)
     }
 }
 
@@ -567,10 +608,12 @@ struct LifeTrackerShortcuts: AppShortcutsProvider {
                     shortTitle: "Ajouter aux courses",
                     systemImageName: "cart")
         AppShortcut(intent: AddShiftIntent(),
-                    phrases: ["Ajoute un créneau dans \(.applicationName)",
+                    phrases: ["Note un truc dans \(.applicationName)",
+                              "Note dans \(.applicationName)",
+                              "Ajoute un créneau dans \(.applicationName)",
                               "Note un créneau dans \(.applicationName)"],
-                    shortTitle: "Ajouter un créneau",
-                    systemImageName: "calendar.badge.plus")
+                    shortTitle: "Noter un truc",
+                    systemImageName: "square.and.pencil")
         AppShortcut(intent: TellWorkIntent(),
                     phrases: ["Je suis \(\.$message) avec \(.applicationName)",
                               "Préviens mon taf avec \(.applicationName)"],

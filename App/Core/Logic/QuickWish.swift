@@ -38,7 +38,7 @@ enum QuickWish: Equatable {
         if let leave = LeaveWish.read(query, now: now, calendar: calendar) { return .leave(leave) }
         if let wish = flashcard(query) { return wish }
         if let items = Groceries.typed(query) { return .groceries(items) }
-        if !query.contains("?"), let wish = homework(query, subjects: subjects, now: now, calendar: calendar) { return wish }
+        if !query.contains("?"), let wish = homework(bare(query), subjects: subjects, now: now, calendar: calendar) { return wish }
         if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
         if let wish = expense(clean, categories: categories) { return wish }
         if !query.contains("?"), let big = BigDays.read(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
@@ -63,6 +63,11 @@ enum QuickWish: Equatable {
     private static let tasks: Set<String> = ["ex", "exo", "exos", "exercice", "exercices", "dm", "devoir", "lire", "apprendre", "reviser", "revoir", "rendre", "finir", "faire",
                                              "fiche", "fiches", "chapitre", "chap", "page", "pages", "p", "lecon", "redaction", "expose", "vocabulaire", "vocab", "controle", "ds",
                                              "interro", "tp", "td", "compte", "commentaire", "dissertation", "dissert"]
+
+    /// « Rappelle-moi le contrôle de maths jeudi » : la demande s'enlève, le devoir reste.
+    static func bare(_ query: String) -> String {
+        return query.replacingOccurrences(of: "^\\s*(?:rappelle[- ]moi|note|noter|ajoute)\\s+(?:que j'ai\\s+|qu'il y a\\s+|de\\s+|d')?(?:un devoir (?:de|en|d')\\s*|une?\\s+|le\\s+|la\\s+)?", with: "", options: [.regularExpression, .caseInsensitive])
+    }
 
     /// La ligne ouvre sur une matière ou une tâche, et dit quoi faire : « maths demain » seul parle du cours, pas d'un devoir.
     private static func homework(_ query: String, subjects: [String], now: Date, calendar: Calendar) -> QuickWish? {
@@ -112,7 +117,7 @@ enum QuickWish: Equatable {
     private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "mis", "au", "en", "aujourd", "hui"]
     /// Ce qu'on achète, rangé dans une catégorie de l'app.
     private static let bought: [(category: String, words: Set<String>)] = [
-        ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "bouffe", "cantine", "boulangerie"]),
+        ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "mange", "bouffe", "cantine", "boulangerie"]),
         ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "bolt", "trottinette"]),
         ("Tenue", ["pantalon", "chaussures", "chemise", "tablier"]),
     ]
@@ -123,7 +128,7 @@ enum QuickWish: Equatable {
     /// Un seul montant, et rien d'autre que « frais », une catégorie et des petits mots : « repas 8,50 », « frais parking 3 € ».
     private static func expense(_ text: String, categories: [String]) -> QuickWish? {
         // « 8€50 » et « 25 balles » sont des euros.
-        let spaced: String = text.replacingOccurrences(of: "(\\d)\\s*€\\s*(\\d{2})(?!\\d)", with: "$1,$2€", options: .regularExpression)
+        let spaced: String = text.replacingOccurrences(of: "(\\d)\\s*(?:€|euros?)\\s*(\\d{2})(?!\\d)", with: "$1,$2€", options: .regularExpression)
             .replacingOccurrences(of: "\\bballes?\\b", with: "€", options: .regularExpression).replacingOccurrences(of: "€", with: " € ")
         guard let pattern = try? NSRegularExpression(pattern: "(?<![\\d.,])(\\d{1,4}(?:[.,]\\d{1,2})?)(?=\\s*(?:€|e|euros?)?(?:\\s|$))"),
               let found = pattern.matches(in: spaced, range: NSRange(spaced.startIndex..., in: spaced)).first,

@@ -222,14 +222,14 @@ enum Groceries {
         return items.isEmpty || !isFood || DonneesText.matches("(?i)\\b\\d{1,2}\\s*h\\b", in: rest).first != nil ? nil : items
     }
 
-    /// « ajoute du pain à ma liste », « j'ai plus de shampoing », « lait, œufs, pain ». Sans le mot liste, chaque article doit être connu : « j'ai plus de temps » n'en est pas un.
+    /// « ajoute du pain à ma liste », « ajoute du lait », « j'ai plus de shampoing », « lait, œufs, pain ». Sans le mot liste, chaque article doit être connu : « j'ai plus de temps » n'en est pas un.
     private static func told(_ query: String) -> [GroceryItem]? {
         let listed: String = "(?i)^\\s*(?:r?ajouter?|rajoute|mets|mettre|note)\\s+(\\S.*?)\\s+(?:à|a|dans|sur)\\s+(?:ma|la)\\s+liste(?:\\s+de\\s+courses?)?\\s*$"
         if let rest = DonneesText.matches(listed, in: query).first?[1] {
             let items: [GroceryItem] = read(rest)
             return items.isEmpty ? nil : items
         }
-        let missing: String = "(?i)^\\s*(?:j['’]ai|on a|y a|il y a)\\s+plus\\s+(?:de\\s+|d['’]\\s*)(\\S.*)$"
+        let missing: String = "(?i)^\\s*(?:(?:j['’]ai|je n['’]ai|on a|on n['’]a|y a|il y a|il n['’]y a)\\s+plus\\s+(?:de\\s+|d['’]\\s*)|(?:r?ajoute|note|prends|pense à acheter)\\s+)(\\S.*)$"
         let rest: String? = DonneesText.matches(missing, in: query).first?[1]
         let items: [GroceryItem] = read(rest ?? query)
         // Une énumération sans verbe : deux articles au moins.

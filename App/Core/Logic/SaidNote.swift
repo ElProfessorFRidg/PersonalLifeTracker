@@ -1,0 +1,73 @@
+import Foundation
+
+/// Une phrase dite à Siri qui note quelque chose : un créneau, un congé, tes vraies heures, un devoir, des courses. Pur.
+enum SaidNote: Equatable {
+    case change(VoiceChange)
+    /// Deux lectures possibles : la question à trancher.
+    case unsure(String)
+    case slots([DateInterval])
+    case leave(LeaveWish)
+    case expense(cents: Int, category: String)
+    case tip(cents: Int)
+    case groceries([GroceryItem])
+    /// La phrase, sans « rappelle-moi ».
+    case homework(String)
+    case bigDay(name: String, date: Date)
+    case flashcard(front: String, back: String)
+    case start
+    case stop
+
+    /// Même ordre que la recherche : la correction, puis ce qui se note. Nil : une question, ou rien de lisible.
+    static func read(_ line: String, facts: AppFacts, categories: [String], subjects: [String], now: Date, calendar: Calendar) -> SaidNote? {
+        if line.contains("?") || AskReading.asks(line) { return nil }
+        switch AskReading.correction(line, facts: facts, now: now, calendar: calendar) {
+        case .change(let change): return .change(change)
+        case .choose(let text, _): return .unsure(text)
+        case .failure, nil: break
+        }
+        switch QuickWish.read(line, categories: categories, subjects: subjects, isRunning: facts.running != nil, now: now, calendar: calendar) {
+        case .slots(let slots): return .slots(slots)
+        case .expense(let cents, let category): return .expense(cents: cents, category: category ?? categories.first ?? "Repas")
+        case .tip(let cents): return .tip(cents: cents)
+        case .homework: return .homework(QuickWish.bare(line))
+        case .flashcard(let front, let back): return .flashcard(front: front, back: back)
+        case .groceries(let items): return .groceries(items)
+        case .bigDay(let name, let date): return .bigDay(name: name, date: date)
+        case .leave(let leave): return .leave(leave)
+        case .start: return .start
+        case .stop: return .stop
+        case .price, .theme, .amounts, .wallpaper, .animations, nil: break
+        }
+        return QuickWish.hours(line, now: now, calendar: calendar).map { SaidNote.slots($0) }
+    }
+
+    /// Ce que Siri relit avant d'écrire. Nil : rien à relire, c'est noté tout de suite.
+    func question(facts: AppFacts, calendar: Calendar) -> String? {
+        switch self {
+        case .change(let change):
+            return change.summary
+        case .slots(let slots):
+            let clash: ShiftFact? = facts.shifts.first { (shift: ShiftFact) -> Bool in slots.contains { $0.start < shift.end && shift.start < $0.end } }
+            return IntentDialogs.askShifts(slots, clash: clash, calendar: calendar)
+        case .leave(let leave):
+            return "\(leave.title(calendar: calendar)). Je le note ?"
+        case .expense(let cents, let category):
+            return "\(category), \(JobPerks.euros(cents)). Je le note ?"
+        case .tip(let cents):
+            return "\(JobPerks.euros(cents)) de pourboires. Je les note ?"
+        case .bigDay(let name, let date):
+            return "\(name), \(DonneesText.day(date, calendar: calendar)). Je le note ?"
+        case .unsure, .groceries, .homework, .flashcard, .start, .stop:
+            return nil
+        }
+    }
+
+    /// Déjà dans l'app : le dire, sans rien ajouter.
+    func isKnown(facts: AppFacts, calendar: Calendar) -> Bool {
+        switch self {
+        case .slots(let slots): return QuickWish.isPlanned(slots, shifts: facts.shifts)
+        case .leave(let leave): return facts.isDayOff(leave.first, calendar: calendar) && facts.isDayOff(leave.last, calendar: calendar)
+        default: return false
+        }
+    }
+}

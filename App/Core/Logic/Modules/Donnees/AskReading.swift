@@ -25,6 +25,11 @@ enum AskReading: Equatable {
     private static let edits: Set<String> = ["ajoute", "rajoute", "ajouter", "enleve", "enlever", "retire", "retirer", "supprime", "supprimer", "annule", "annuler", "decale", "decaler"]
     private static let targets: Set<String> = ["minute", "minutes", "min", "mn", "session", "pause", "note", "hier", "matin", "heure", "demi"]
 
+    /// « Combien je gagne samedi », dit sans point d'interrogation.
+    static func asks(_ text: String) -> Bool {
+        return DonneesText.words(text).contains { questions.contains($0) } || text.lowercased().hasPrefix("est-ce")
+    }
+
     /// Raconté au passé, ou un ordre sur une session.
     static func isTold(_ text: String) -> Bool {
         if text.contains("?") { return false }

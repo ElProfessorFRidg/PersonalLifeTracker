@@ -18,8 +18,9 @@ enum IntentDialogs {
         return "C'est noté : \(item.title). \(Homeworks.dueText(item.due, now: now, calendar: calendar))."
     }
 
-    static let noHours: String = "Je n'ai pas compris les horaires. Dis par exemple : samedi de 14 heures à 18 heures."
-    static let alreadyPlanned: String = "C'est déjà à ton planning."
+    static let nothingToNote: String = "Je n'ai pas compris. Dis par exemple : samedi de 14 heures à 18 heures, ou malade demain."
+    static let alreadyKnown: String = "C'est déjà noté."
+    static let noted: String = "C'est noté."
 
     /// « Samedi 21 novembre, 14:00 à 18:00. Je l'ajoute ? », avec le créneau déjà posé à ce moment-là.
     static func askShifts(_ slots: [DateInterval], clash: ShiftFact?, calendar: Calendar) -> String {
