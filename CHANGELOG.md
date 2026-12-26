@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Je pars : ton droit au chômage à la fin du contrat. Une semaine sous contrat compte 5 jours, même à 13 h : 22 semaines suffisent pour un premier droit. Les jours s'additionnent sur tous tes contrats de deux ans.
 - Accident au taf : dans Message au taf, le texte prêt pour prévenir sous 24 h, avec l'heure si tu es en train de bosser. L'arrêt se note comme « Accident du taf » : payé dès le premier jour, 60 % puis 80 %, avec les plafonds en baisse depuis le 1er novembre 2026.
 - Les phrases à pourcentage se lisent mieux (« 67 % du temps, tu finis avant 17 h »).
 - Coller un planning avec un « + » (« lundi 9h-12h + 14h-18h ») bloquait l'app. C'est corrigé, et les deux horaires sont lus.

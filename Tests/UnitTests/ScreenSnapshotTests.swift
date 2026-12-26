@@ -790,6 +790,22 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + message)
     }
 
+    /// Le droit au chômage : ouvert, presque, et jamais après une démission.
+    func test89Chomage() {
+        let last: Date = Date().addingTimeInterval(40 * 86_400)
+        let page: [ShotResult] = shoot("89-chomage", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    JobLossCard(right: JobLossRight(days: 185, lastDay: last, reached: Date(), isResignation: false))
+                    JobLossCard(right: JobLossRight(days: 74, lastDay: last, reached: nil, isResignation: false))
+                    JobLossCard(right: JobLossRight(days: 185, lastDay: last, reached: Date(), isResignation: true))
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     /// Dix minutes se voient autant qu'il faut, et une très longue rallonge laisse voir le créneau prévu.
     func testOverrunShareStaysReadable() {
         XCTAssertEqual(OverrunBar.share(planned: 480, extra: 10), 0.17, accuracy: 0.001)

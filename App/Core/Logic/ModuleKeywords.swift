@@ -29,7 +29,7 @@ enum ModuleKeywords {
         "tax_threshold": "retraite trimestre trimestres cotisation impot impots declaration etudiant parents rattache",
         "simulator": "si combien argent essai",
         "month_forecast": "argent budget reste loyer courses depenses",
-        "leaving_job": "demission demissionner quitter partir depart fin contrat solde tout compte prime precarite preavis lettre papiers certificat attestation dernier jour",
+        "leaving_job": "demission demissionner quitter partir depart fin contrat solde tout compte prime precarite preavis lettre papiers certificat attestation dernier jour chomage are france travail pole emploi droit",
         "tips": "pourboire tip piece pieces billet service serveur serveuse resto restaurant bar cafe monnaie",
         "expenses": "depense ticket remboursement argent repas panier resto restaurant manger tenue uniforme",
         "price_tag": "combien cout coute achat acheter etiquette valeur argent temps",

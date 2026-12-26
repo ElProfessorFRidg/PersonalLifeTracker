@@ -98,6 +98,9 @@ private struct LeavingBody: View {
             when
             ticket(known)
             details(known)
+            if let right = JobLossRight.of(contracts: ctx.facts.contracts, leaving: contract, lastDay: lastDay, leavesEarly: choice.leavesEarly, calendar: ctx.calendar) {
+                JobLossCard(right: right)
+            }
             papers
             message
             sources
