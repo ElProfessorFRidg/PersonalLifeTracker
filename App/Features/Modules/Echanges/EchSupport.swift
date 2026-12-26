@@ -90,7 +90,7 @@ struct EchPasteBar: View {
                 .buttonStyle(.pltSecondary)
         }
         .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.plainText, .commaSeparatedText, .calendarEvent]
-                      + (onSheets == nil ? [] : [.excelSheet])) { result in
+                      + (onSheets == nil ? [] : [.excelSheet, .zip])) { result in
             open(result)
         }
     }
@@ -104,7 +104,12 @@ struct EchPasteBar: View {
             onSheets(sheets)
             return
         }
-        guard let data = try? Data(contentsOf: url), data.count <= 1_000_000,
+        // La discussion exportée de WhatsApp.
+        if url.pathExtension.lowercased() == "zip" {
+            onText((try? Data(contentsOf: url, options: .mappedIfSafe)).flatMap { PlanningChatLog.exported($0, calendar: PlanningSupport.calendar) })
+            return
+        }
+        guard let data = try? Data(contentsOf: url), data.count <= 4_000_000,
               let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
             onText(nil)
             return

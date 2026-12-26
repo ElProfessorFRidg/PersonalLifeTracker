@@ -15,15 +15,18 @@ enum PlanningImportFile {
     case sheets([SpreadsheetSheet])
     case text(String)
 
-    static let types: [UTType] = [.image, .pdf, .excelSheet, .commaSeparatedText, .tabSeparatedText, .calendarFile, .calendarEvent]
+    static let types: [UTType] = [.image, .pdf, .excelSheet, .commaSeparatedText, .tabSeparatedText, .calendarFile, .calendarEvent, .plainText, .zip]
 
     static func read(_ data: Data, fileExtension: String) -> PlanningImportFile {
         switch fileExtension.lowercased() {
         case "xlsx", "xlsm":
             return .sheets(SpreadsheetReader.sheets(data))
+        case "zip":
+            return .text(PlanningChatLog.exported(data, calendar: PlanningSupport.calendar) ?? "")
         case "csv", "tsv", "ics", "txt":
             let text: String = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) ?? ""
             if text.contains("BEGIN:VCALENDAR") { return .text(text) }
+            if PlanningChatLog.isChat(text, calendar: PlanningSupport.calendar) { return .text(PlanningChatLog.recent(text, calendar: PlanningSupport.calendar)) }
             let sheet: SpreadsheetSheet = SpreadsheetSheet(csv: text)
             let names: [String] = PlanningImportModel.parseNames(UserDefaults.standard.string(forKey: "plt.planning.profileNames") ?? "")
             let isTeam: Bool = SpreadsheetPlanning.isTeamTable(sheet, names: names, now: Date(), calendar: PlanningSupport.calendar)

@@ -119,6 +119,8 @@ struct EchShareImportView: View {
         var read: EchICSReader.Result
         if text.contains("BEGIN:VCALENDAR") {
             read = EchICSReader.read(text, calendar: calendar)
+        } else if PlanningChatLog.isChat(text, calendar: calendar) {
+            read = message(text)
         } else {
             read = EchCSVReader.read(text, calendar: calendar, names: PlanningImportModel.parseNames(profileNames))
             // « samedi 26/12, 9h-13h » a aussi des virgules : la lecture qui trouve le plus gagne.
@@ -131,14 +133,14 @@ struct EchShareImportView: View {
         let from: Date = text.contains("BEGIN:VCALENDAR") ? PlanningRules.weekStart(for: Date(), calendar: calendar) : Date.distantPast
         events = read.events.filter { seen.insert($0.id).inserted && $0.end > from }
         activity = EchImportGuess.activity(events)
-        status = events.isEmpty ? (read.events.isEmpty ? "Aucun créneau daté trouvé" : "Tous ces créneaux sont passés")
+        status = events.isEmpty ? (text.isEmpty ? "Rien à lire dans ce fichier." : read.events.isEmpty ? "Aucun créneau daté trouvé" : "Tous ces créneaux sont passés")
             : "\(DonneesText.plural(events.count, "créneau lu", "créneaux lus")), \(DonneesText.plural(read.skipped, "élément ignoré", "éléments ignorés"))."
     }
 
     private func message(_ text: String) -> EchICSReader.Result {
         let calendar: Calendar = Calendar.current
         let parsed: PlanningMessageParser.Result = PlanningMessageParser.read(
-            String(text.prefix(12_000)), week: week, calendar: calendar, guessesWeek: !hasPickedWeek,
+            text, week: week, calendar: calendar, guessesWeek: !hasPickedWeek,
             names: PlanningImportModel.parseNames(profileNames),
             known: known.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
         people = parsed.people

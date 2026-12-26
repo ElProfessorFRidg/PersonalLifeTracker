@@ -78,4 +78,25 @@ final class PlanningChatLogTests: XCTestCase {
         XCTAssertEqual(lines(read("tu finis à 17h samedi")), [])
         XCTAssertEqual(lines(read("tu finis à 17h dimanche", known: [saturday])), [])
     }
+
+    // MARK: Discussion exportée
+
+    /// Une archive WhatsApp : une photo et « _chat.txt », avec ses marques invisibles.
+    func testAnExportedChatIsRead() throws {
+        let data: Data = try XCTUnwrap(Data(base64Encoded: "UEsDBBQAAAAIAHigml1lTTolBQAAAAMAAAAJAAAAcGhvdG8uanBn+3/jPwBQSwMEFAAAAAgAeKCaXYpHvFR8AAAAuwAAAAkAAABfY2hhdC50eHR71NAXbWSgb2ikb2RgZKZgYGllYGBlaBSr4J1YlJlrpfCooc8ntVghN7W4ODEdyCjOzytRSM7ITEsrOryymJcr2sgQWbOhAVA/XHNxYm5qSqaCoUGGrqFFBqZiI7Bin8y8RCuF/GyQvBFuw1IycxPzkjNSFSyBphkDTQMAUEsBAhQDFAAAAAgAeKCaXWVNOiUFAAAAAwAAAAkAAAAAAAAAAAAAAIABAAAAAHBob3RvLmpwZ1BLAQIUAxQAAAAIAHigml2KR7xUfAAAALsAAAAJAAAAAAAAAAAAAACAASwAAABfY2hhdC50eHRQSwUGAAAAAAIAAgBuAAAAzwAAAAAA"))
+        let text: String = try XCTUnwrap(PlanningChatLog.exported(data, calendar: cal))
+        XCTAssertEqual(lines(read(text)), ["26/12 600-1080", "27/12 540-780"])
+        XCTAssertNil(PlanningChatLog.exported(Data([0x50, 0x4B, 3, 4]), calendar: cal))
+    }
+
+    /// Des mois de discussion : la fin compte, et le début ne ralentit rien.
+    func testOnlyTheEndOfALongChatIsRead() {
+        var chat: String = ""
+        for index in 0..<4_000 { chat += "[\(1 + index / 300)/11/2026 10:00:00] Nolan: samedi 7h-8h \(index)\n" }
+        chat += "[22/12/2026 09:10:00] Nolan: samedi 10h-18h\n"
+        XCTAssertTrue(PlanningChatLog.isChat(chat, calendar: cal))
+        XCTAssertLessThanOrEqual(PlanningChatLog.recent(chat, calendar: cal).count, 12_000)
+        XCTAssertEqual(lines(read(chat)), ["26/12 600-1080"])
+        XCTAssertEqual(PlanningChatLog.recent(String(repeating: "Lundi 9h-13h\n", count: 2_000), calendar: cal).prefix(12), "Lundi 9h-13h", "Un tableau garde son début")
+    }
 }

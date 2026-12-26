@@ -213,9 +213,14 @@ enum PlanningMessageParser {
     }()
 
     private static func rangesInWords(_ raw: String) -> String {
-        return wordRules.reduce(lettersInLine(raw)) { (text: String, rule: (pattern: String, template: String)) -> String in
-            text.replacingOccurrences(of: rule.pattern, with: rule.template, options: .regularExpression)
+        return wordRegexes.reduce(lettersInLine(raw)) { (text: String, rule: (regex: NSRegularExpression, template: String)) -> String in
+            rule.regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: rule.template)
         }
+    }
+
+    /// Préparées une fois : le texte se relit à chaque frappe.
+    private static let wordRegexes: [(regex: NSRegularExpression, template: String)] = wordRules.compactMap { (rule: (pattern: String, template: String)) -> (regex: NSRegularExpression, template: String)? in
+        (try? NSRegularExpression(pattern: rule.pattern)).map { (regex: $0, template: rule.template) }
     }
 
     private static let letterDay: NSRegularExpression? = try? NSRegularExpression(
@@ -254,6 +259,7 @@ enum PlanningMessageParser {
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
+        let raw: String = PlanningChatLog.recent(raw, calendar: calendar)
         let habit: ClosingHours.Filled = ClosingHours.filled(raw, known: known, calendar: calendar)
         if !habit.isEmpty {
             var output: Result = read(habit.text, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names)
