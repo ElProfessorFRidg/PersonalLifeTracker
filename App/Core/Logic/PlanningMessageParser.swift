@@ -74,24 +74,30 @@ enum PlanningMessageParser {
     }
 
     private static let letterDay: NSRegularExpression? = try? NSRegularExpression(
-        pattern: "(?<![\\p{L}\\d'’])([LMJVSD])\\s*:?\\s*(?=\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off)\\b)")
+        // « S2 : » est la semaine 2, pas un samedi. « M - » est un repos.
+        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|[LMJVSD])\\s*:?\\s*(?:(?=\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off)\\b)|([-–—xX])(?=\\s*(?:[/,;|]|$)))")
 
     /// « L 9h-12h M 9h-12h M repos J 14h-18h » sur une seule ligne : chaque lettre devient son jour. Une lettre par ligne est déjà lue.
     private static func lettersInLine(_ raw: String) -> String {
         guard let regex = letterDay else { return raw }
         return raw.components(separatedBy: "\n").map { (line: String) -> String in
             let found: [NSTextCheckingResult] = regex.matches(in: line, range: NSRange(line.startIndex..., in: line))
-            if found.count < 3 { return line }
+            // Deux lettres suffisent si la ligne ouvre dessus : « S 9h-18h D 9h-13h ».
+            if found.count < (found.first?.range.location == 0 ? 2 : 3) { return line }
             var result: String = ""
             var from: String.Index = line.startIndex
             var last: Int = -1
             for match in found {
                 guard let range = Range(match.range(at: 1), in: line) else { return line }
-                let index: Int = line[range] == "M" ? (last == 1 ? 2 : 1) : (["L": 0, "J": 3, "V": 4, "S": 5, "D": 6][String(line[range])] ?? 0)
+                let index: Int = line[range] == "M" ? (last == 1 ? 2 : 1) : (["L": 0, "Lu": 0, "Ma": 1, "Me": 2, "J": 3, "Je": 3, "V": 4, "Ve": 4, "S": 5, "Sa": 5, "D": 6, "Di": 6][String(line[range])] ?? 0)
                 // Les jours doivent se suivre, sinon ces lettres veulent dire autre chose.
                 if index <= last { return line }
                 result += line[from..<range.lowerBound] + letterNames[index]
                 from = range.upperBound
+                if let dash = Range(match.range(at: 2), in: line) {
+                    result += " repos"
+                    from = dash.upperBound
+                }
                 last = index
             }
             return result + line[from...]
@@ -124,11 +130,11 @@ enum PlanningMessageParser {
         // Une ligne à relire s'affiche comme tu l'as reçue.
         let received: [String] = split(raw)
         let scanned: [[MessageToken]] = lines.map { MessageScanner.tokens($0) }
-        let plain: MessageReader = reader(scanned, week: week, calendar: calendar, now: now)
+        let plain: MessageReader = reader(scanned, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek)
         var used: MessageReader = plain
         if guessesWeek, !plain.namesWeek, plain.usesWeekday, isPast(plain, now: now, calendar: calendar) {
-            let next: Date = PlanningRules.shiftWeek(plain.monday, by: 1, calendar: calendar)
-            used = reader(scanned, week: next, calendar: calendar, now: now)
+            let next: Date = PlanningRules.shiftWeek(plain.base, by: 1, calendar: calendar)
+            used = reader(scanned, week: next, calendar: calendar, now: now, guessesWeek: guessesWeek)
             used.isShifted = true
         }
         var output: Result = adjusted(result(used, lines: lines, names: names), lines: lines, known: known, now: now, calendar: calendar)
@@ -215,14 +221,17 @@ enum PlanningMessageParser {
         return result
     }
 
-    private static func reader(_ lines: [[MessageToken]], week: Date, calendar: Calendar, now: Date) -> MessageReader {
+    private static func reader(_ lines: [[MessageToken]], week: Date, calendar: Calendar, now: Date, guessesWeek: Bool) -> MessageReader {
         var reader: MessageReader = MessageReader(monday: PlanningRules.weekStart(for: week, calendar: calendar), now: now, calendar: calendar)
+        reader.guessesWeek = guessesWeek
         for (index, tokens) in lines.enumerated() { reader.read(tokens, line: index) }
         return reader
     }
 
     private static func isPast(_ reader: MessageReader, now: Date, calendar: Calendar) -> Bool {
         let today: Date = calendar.startOfDay(for: now)
+        // « 1ère semaine » ne parle pas d'une semaine déjà entamée.
+        if reader.countsWeeks { return reader.found.contains { $0.day < today } }
         return !reader.found.isEmpty && reader.found.allSatisfy { $0.day < today }
     }
 
@@ -250,7 +259,7 @@ enum PlanningMessageParser {
         }
         // Le repos d'un collègue n'est pas le tien.
         if result.people.isEmpty { result.cancelled = reader.cancelled.filter { (d: Date) -> Bool in !order.contains(d) }.sorted() }
-        if reader.isShifted || reader.namesWeek { result.week = reader.monday }
+        if reader.isShifted || reader.namesWeek { result.week = reader.countsWeeks ? reader.base : reader.monday }
         return result
     }
 }
@@ -294,6 +303,9 @@ struct MessageReader {
     }
 
     private(set) var monday: Date
+    /// La semaine de départ, d'où se comptent « 1ère » et « 2ème semaine ».
+    let base: Date
+    private(set) var countsWeeks: Bool = false
     private(set) var found: [Found] = []
     /// Lignes avec une heure impossible ou une date qui ne tombe pas le jour écrit.
     private(set) var unreadable: Set<Int> = []
@@ -311,9 +323,12 @@ struct MessageReader {
     private var guessed: Bool = false
     private var heading: String? = nil
     private var lastLetter: Int = -1
+    private var lastWritten: Date? = nil
+    var guessesWeek: Bool = false
 
     init(monday: Date, now: Date, calendar: Calendar) {
         self.monday = monday
+        self.base = monday
         self.now = now
         self.calendar = calendar
     }
@@ -359,6 +374,9 @@ struct MessageReader {
         case .weekOffset(let offset):
             monday = PlanningRules.shiftWeek(PlanningRules.weekStart(for: now, calendar: calendar), by: offset, calendar: calendar)
             namesWeek = true
+        case .weekOrdinal(let number):
+            monday = PlanningRules.shiftWeek(base, by: number - 1, calendar: calendar)
+            countsWeeks = true
         case .weekday(let index): add(weekday: index, &state, line)
         case .letter(let letter):
             guard let index = weekday(letter) else { return }
@@ -375,6 +393,11 @@ struct MessageReader {
         case .everyDay:
             for offset in 0..<7 { add(calendar.date(byAdding: .day, value: offset, to: monday) ?? monday, &state, line) }
         case .nextOne: nextOne()
+        case .rest where !state.waiting.isEmpty:
+            // « 9h-17h samedi, dimanche repos » et « 9h-17h samedi, off dimanche » : les heures restent au samedi.
+            state.restLeads = state.waiting.count < 2 || state.waitingChunk != state.chunk
+            if !state.restLeads, let free = state.waiting.popLast(), state.names.isEmpty, heading == nil { cancelled.insert(free) }
+            attachBuffered(&state, line)
         case .rest:
             state.restLeads = days.isEmpty || isOpen
             if !isOpen && state.names.isEmpty && heading == nil { cancelled.formUnion(days) }
@@ -446,11 +469,15 @@ struct MessageReader {
             return
         }
         usesWeekday = true
-        add(calendar.date(byAdding: .day, value: index, to: monday) ?? monday, &state, line)
+        let date: Date = calendar.date(byAdding: .day, value: index, to: monday) ?? monday
+        // « samedi 9h-13h, lundi 14h-18h » : un lundi passé, écrit après un samedi à venir, c'est le suivant.
+        let isNext: Bool = guessesWeek && !namesWeek && !countsWeeks && date < calendar.startOfDay(for: now) && (lastWritten.map { $0 > date && $0 >= calendar.startOfDay(for: now) } ?? false)
+        add(isNext ? (calendar.date(byAdding: .day, value: 7, to: date) ?? date) : date, &state, line)
     }
 
     private mutating func add(_ date: Date, _ state: inout LineState, _ line: Int) {
         let day: Date = calendar.startOfDay(for: date)
+        lastWritten = day
         defer {
             state.lastDay = day
             state.previousIsDay = true
@@ -477,7 +504,10 @@ struct MessageReader {
         } else if !days.contains(day) {
             days.append(day)
         }
-        if !state.buffer.isEmpty { state.waiting.append(day) }
+        if !state.buffer.isEmpty {
+            state.waiting.append(day)
+            state.waitingChunk = state.chunk
+        }
     }
 
     /// « samedi prochain » : le premier samedi après aujourd'hui.
@@ -531,6 +561,8 @@ struct MessageReader {
         var names: [(String, Int)] = []
         var buffer: [(ShiftTimeRange, Int)] = []
         var waiting: [Date] = []
+        /// Le bout de phrase du dernier jour en attente.
+        var waitingChunk: Int = 0
         var lastDay: Date? = nil
         var previousIsDay: Bool = false
         var isSpan: Bool = false

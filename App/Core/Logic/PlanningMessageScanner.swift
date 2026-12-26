@@ -5,6 +5,8 @@ enum MessageToken: Equatable {
     case week(day: Int, month: Int?, year: Int?)
     case weekNumber(Int, year: Int?)
     case weekOffset(Int)
+    /// « 2ème semaine » : comptée depuis la première du message.
+    case weekOrdinal(Int)
     case weekday(Int)
     /// « L », « M », « J » en début de ligne.
     case letter(Character)
@@ -86,6 +88,7 @@ struct MessageScanner {
     private static let weekNamed = make("semaine\\s+(pro\\b|prochaine|suivante|d'apres)|(cette)\\s+semaine|la\\s+(semaine)\\s+(?:en cours)")
     private static let weekFrom = make("sem(?:aine)?\\.?\\s+du\\s+(?:lundi\\s+|lun\\.?\\s+)?(\\d{1,2})(?:er)?(?:\\s*[/.]\\s*(\\d{1,2}))?(?:\\s*[/.]\\s*(\\d{4}|\\d{2}))?(?:\\s+\(month))?(?:\\s*(?:au|-)\\s*(?:dimanche\\s+|dim\\.?\\s+|samedi\\s+)?(\\d{1,2})(?:\\s*[/.]\\s*(\\d{1,2}))?(?:\\s*[/.]\\s*(?:\\d{4}|\\d{2}))?(?:\\s+\(month))?)?")
     private static let weekNumbered = make("(?:sem(?:aine)?\\.?\\s*(?:n\\s*o?\\s*)?|s)(\\d{1,2})(?:\\s*/\\s*(\\d{4}))?\\b(?!\\s*[h:]\\s*\\d|\\s*h|\\s*-\\s*\\d)")
+    private static let weekOrdinal = make("(?:(\\d)\\s?(?:ere|er|eme|em|nde|nd|e)|(premiere)|(deuxieme|seconde)|(troisieme)|(quatrieme))\\s+sem(?:aine)?\\b")
     private static let everyDay = make("tous\\s+les\\s+jours|toute\\s+la\\s+semaine")
     private static let monthDate = make("(\\d{1,2})(?:er)?\\s+\(month)(?:\\s+(\\d{4}))?")
     private static let slashDate = make("(\\d{1,2})\\s?[/.]\\s?(\\d{1,2})(?:\\s?[/.]\\s?(\\d{4}|\\d{2}))?(?!\\d|\\s?h|:\\d)")
@@ -201,6 +204,7 @@ struct MessageScanner {
     private mutating func number() -> Bool {
         if let m = match(Self.phone) { return skip(m) }
         if let m = match(Self.pauseBefore) { return skip(m) }
+        if let week = weekOrdinal() { return week }
         if let m = match(Self.monthDate), let day = value(m, 1), let name = group(m, 2), let month = ScheduleTextParser.monthNumber(name) {
             return take(m, .date(day: day, month: month, year: year(m, 3)))
         }
@@ -327,6 +331,7 @@ struct MessageScanner {
             if let m = match(regex) { return skip(m) }
         }
         if isWordStart, let m = match(Self.notNeeded) { return take(m, .rest) }
+        if let week = weekOrdinal() { return week }
         if let m = match(Self.weekNamed) { return take(m, .weekOffset(group(m, 1) == nil ? 0 : 1)) }
         if let m = match(Self.weekFrom), let day = value(m, 1) {
             let month: Int? = value(m, 2) ?? group(m, 4).flatMap { ScheduleTextParser.monthNumber($0) } ?? endMonth(m, day)
@@ -346,6 +351,13 @@ struct MessageScanner {
         if let m = match(Self.firstPart), let day = weekday(folded.substring(with: m.range), isLineStart: false, m) { return take(m, .weekday(day)) }
         guard let m = match(Self.words) else { return false }
         return classify(m, folded.substring(with: m.range))
+    }
+
+    private mutating func weekOrdinal() -> Bool? {
+        guard let m = match(Self.weekOrdinal) else { return nil }
+        let written: Int? = (2...5).first { group(m, $0) != nil }.map { $0 - 1 }
+        guard let number = value(m, 1) ?? written, (1...6).contains(number) else { return nil }
+        return take(m, .weekOrdinal(number))
     }
 
     /// « semaine du 28 au 3 janvier » : le 28 est en décembre.

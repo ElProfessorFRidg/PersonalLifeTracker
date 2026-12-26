@@ -158,4 +158,27 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(read("lundi 9h-12h, appelle au +33 6 12 34 56 78"), ["28 9-12"])
         XCTAssertEqual(read("+"), [])
     }
+
+    /// Le 6 janvier 2027 est un mercredi.
+    func testMessagesManagersReallySend() {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2027, 1, 6, 15, 0)
+        func read(_ text: String) -> [String] {
+            return PlanningMessageParser.read(text, week: now, calendar: calendar, now: now, guessesWeek: true).entries.map { (e: PlanningMessageParser.Entry) in
+                "\(calendar.component(.day, from: e.day)) " + e.ranges.map { "\($0.startMinutes / 60)-\($0.endMinutes / 60)" }.joined(separator: " ")
+            }
+        }
+        // Le repos dit après les heures ne prend pas ces heures.
+        XCTAssertEqual(read("Tu taffes 9h à 17h samedi, je te mets off dimanche"), ["9 9-17"])
+        XCTAssertEqual(read("9h-17h samedi, dimanche repos"), ["9 9-17"])
+        XCTAssertEqual(read("9h-13h samedi et dimanche, off lundi"), ["9 9-13", "10 9-13"])
+        // Deux semaines d'un coup, comptées depuis la première.
+        XCTAssertEqual(read("1ère semaine : mardi 17h-20h, samedi 9h-19h. 2ème semaine : mercredi 14h-19h, samedi 9h-19h"), ["12 17-20", "16 9-19", "20 14-19", "23 9-19"])
+        XCTAssertEqual(read("Première semaine\nsamedi 9h-19h\nDeuxième semaine\ndimanche 9h-13h"), ["9 9-19", "17 9-13"])
+        // Une lettre par jour, un tiret pour le repos.
+        XCTAssertEqual(read("S2 : L 9-13 / M - / Me 14-20 / J - / V 17-21 / S 9-18"), ["11 9-13", "13 14-20", "15 17-21", "16 9-18"])
+        XCTAssertEqual(read("S 9h-18h D 9h-13h"), ["9 9-18", "10 9-13"])
+        // Le lundi écrit après le samedi est le suivant.
+        XCTAssertEqual(read("samedi 9h-13h, dimanche off, lundi 14h-18h"), ["9 9-13", "11 14-18"])
+    }
 }
