@@ -238,6 +238,11 @@ enum IntentActions {
             data.save()
             await ModuleReminderSync.bigDay(facts: facts)
             return IntentDialogs.noted
+        case .moment(let moment):
+            guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
+            PlanningActions.add([moment.shift], message: "", context: context, undo: nil)
+            if let fresh = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase) { await ModuleReminderSync.appointments(facts: fresh) }
+            return IntentDialogs.noted
         case .driving(let lesson):
             var data: DrivingData = DrivingData.load()
             data.lessons.append(lesson)

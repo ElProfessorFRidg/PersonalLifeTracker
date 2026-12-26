@@ -20,6 +20,8 @@ enum QuickWish: Equatable {
     case bigDay(name: String, date: Date)
     /// « conduite mardi 14h ».
     case driving(DrivingLesson)
+    /// « dentiste jeudi 15h ».
+    case moment(PersonalMoment)
     /// « congé du 10 au 15 février ».
     case leave(LeaveWish)
     case theme(ThemeChoice)
@@ -32,7 +34,7 @@ enum QuickWish: Equatable {
 
     /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
     /// `subjects` : les matières de l'emploi du temps, en plus des plus courantes.
-    static func read(_ query: String, categories: [String], subjects: [String] = [], isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+    static func read(_ query: String, categories: [String], subjects: [String] = [], jobs: [String] = [], isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
         let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
@@ -44,6 +46,9 @@ enum QuickWish: Equatable {
         if !query.contains("?"), let wish = homework(bare(query), subjects: subjects, now: now, calendar: calendar) { return wish }
         if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
         if let wish = expense(clean, categories: categories) { return wish }
+        // Deux heures sans mot connu : un créneau de taf, s'il se lit comme tel.
+        if let moment = PersonalMoment.read(query, jobs: jobs, subjects: subjects, now: now, calendar: calendar),
+           moment.isGuessedEnd || PersonalMoment.isSure(moment.name) || hours(query, now: now, calendar: calendar) == nil { return .moment(moment) }
         if !query.contains("?"), let big = BigDays.read(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
         return slots(query, now: now, calendar: calendar)
     }

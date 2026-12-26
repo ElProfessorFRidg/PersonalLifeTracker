@@ -476,3 +476,8 @@ enum PlanningActions {
         PastPlanning.sync(in: context)
     }
 }
+
+extension PersonalMoment {
+    /// Perso : sans lieu ni employeur, jamais compté comme du taf.
+    var shift: PlannedShift { return PlannedShift(start: start, end: end, activity: .personal, source: Appointments.source, note: name) }
+}

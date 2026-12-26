@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Mes rendez-vous : écris « dentiste jeudi 15h » ou « foot mardi 18h 20h », dans son écran, la recherche ou à Siri, et c'est au planning sans compter comme du taf. Une horloge se met à l'heure du prochain, le rappel sonne une heure avant (ou deux, ou la veille), et du taf dessus se voit tout de suite.
 - Mon permis : tes heures de conduite sur une route qui avance, les moments libres du planning pour la prochaine leçon, ce qu'il reste à payer en heures de taf, le code, l'examen et la conduite accompagnée. Du taf posé sur une leçon est signalé. « conduite jeudi 14h » se note depuis la recherche ou Siri.
 - Planning : tes leçons de conduite et tes jours J ont leur ligne, à leur jour. Touche-la pour ouvrir l'écran qui va avec. Du taf ou un cours dessus se voit tout de suite.
 - « Demande-moi » : « j'ai quoi cette semaine ? » liste taf, cours, conduite, congés et jours J, un jour par ligne. « Je suis libre samedi à 14 h ? » ou « samedi matin ? » répond pour ce moment-là.

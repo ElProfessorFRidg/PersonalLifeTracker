@@ -94,6 +94,7 @@ enum ToolLinks {
         "travel_calibration": ["travel_departure", "travel_cost", "going_home"],
         "travel_departure": ["wake_alarm", "travel_calibration", "departure_checklist"],
         "shopping_list": ["place_memos", "expenses", "going_home"],
+        "appointments": ["big_day", "meet_up", "calendar_constraints"],
         "driving_licence": ["savings", "price_tag", "big_day"],
         "big_day": ["shift_swaps", "savings", "vacation_prep"],
         "wake_alarm": ["travel_departure", "short_night", "morning_brief"],

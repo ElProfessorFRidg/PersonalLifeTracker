@@ -63,7 +63,7 @@ enum QuoBriefRules {
         let parts: [String] = list.map { (s: ShiftFact) -> String in
             let start: String = Formatting.clock(s.start, calendar: calendar)
             let end: String = Formatting.clock(s.end, calendar: calendar)
-            return "\(s.activity.title.lowercased()) \(start) à \(end)"
+            return "\(AskContext.name(s)) \(start) à \(end)"
         }
         return QuoText.sentenceCase(parts.joined(separator: ", ")) + "."
     }

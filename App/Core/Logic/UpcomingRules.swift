@@ -25,6 +25,7 @@ enum UpcomingKind: Int, Equatable {
     case bigDay
     case homework
     case driving
+    case moment
 }
 
 /// Une date à ne pas rater : « Noël, férié », « Demain ».
@@ -161,6 +162,10 @@ enum UpcomingRules {
         // Un jour, une ligne : « 2 devoirs, Maths, Anglais ».
         for (due, list) in Dictionary(grouping: i.homework, by: { i.calendar.startOfDay(for: $0.due) }) where (0...homeworkDays).contains(days(to: due, i)) {
             result.append(UpcomingEvent(kind: .homework, day: due, title: Homeworks.count(list.count), detail: Homeworks.names(list), when: when(due, i)))
+        }
+        for one in Appointments.upcoming(i.planned, now: i.now).prefix(2) where (0...stripDays).contains(days(to: one.start, i)) {
+            result.append(UpcomingEvent(kind: .moment, day: i.calendar.startOfDay(for: one.start), title: one.note, detail: Appointments.hours(one.start, one.end, calendar: i.calendar),
+                                        when: when(one.start, i)))
         }
         // La prochaine seulement : une ligne par leçon remplirait la carte.
         if let lesson = i.lessons.filter({ $0.end > i.now }).min(by: { $0.start < $1.start }), (0...stripDays).contains(days(to: lesson.start, i)) {

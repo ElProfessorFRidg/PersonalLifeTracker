@@ -7,7 +7,7 @@ enum ToolSorting {
 
     static let everyday: [String] = [
         "month_forecast", "true_hourly_rate", "weekly_balance", "savings", "premium_planner", "price_tag", "leave", "pay_date", "payslip_check",
-        "holiday_outlook", "leaving_job", "tips", "expenses", "going_home", "regularity", "heatmap", "load_forecast", "trophees", "meet_up", "shopping_list", "driving_licence", "shift_swaps", "last_minute_offer", "work_messages",
+        "holiday_outlook", "leaving_job", "tips", "expenses", "going_home", "regularity", "heatmap", "load_forecast", "trophees", "meet_up", "shopping_list", "driving_licence", "appointments", "shift_swaps", "last_minute_offer", "work_messages",
         "day_replay", "travel_cost", "self_compare", "work_contacts", "experience_log", "contract_check", "job_perks", "job_duel", "simulator", "glossary"
     ]
     static let school: [String] = ["flashcards", "study_slots", "bac_grade", "exam_budget", "class_work_tradeoff", "school_calendar"]

@@ -1,10 +1,12 @@
 import SwiftUI
+import SwiftData
 
 /// Ce que la recherche peut faire tout de suite, en premier résultat.
 struct QuickWishCard: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(AppSettings.self) private var settings
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(\.modelContext) private var context
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesAmounts: Bool = false
     /// Le vœu noté à l'instant : un deuxième toucher n'en note pas un autre.
     @State private var noted: QuickWish? = nil
@@ -60,6 +62,11 @@ struct QuickWishCard: View {
             noting("cart.fill", title: Groceries.summary(items), detail: "Ajouter aux courses", done: "Dans ta liste") { shop(items) }
         case .bigDay(let name, let date):
             noting(BigDays.guess(name), title: name, detail: bigDayDetail(date), done: "Le compte à rebours est lancé") { note(name, date: date) }
+        case .moment(let moment):
+            noting(PersonalMoment.symbol(moment.name), title: "\(moment.name), \(DonneesText.day(moment.start, calendar: Calendar.current))", detail: momentDetail(moment), done: "Au planning") {
+                turnOn(Appointments.moduleID)
+                PlanningActions.add([moment.shift], message: "\(moment.name) au planning", context: context, undo: undoCenter)
+            }
         case .driving(let lesson):
             noting("car.fill", title: "Conduite, \(DonneesText.day(lesson.start, calendar: Calendar.current))", detail: drivingDetail(lesson), done: "Sur la route du permis") { drive(lesson) }
         case .leave(let leave):
@@ -113,6 +120,14 @@ struct QuickWishCard: View {
     private func homeworkDetail(_ subject: String, due typed: Date?) -> String {
         let now: Date = Date()
         return "Devoir à noter : \(Homeworks.dueText(due(subject, typed, now: now), now: now, calendar: Calendar.current).lowercased())"
+    }
+
+    private func momentDetail(_ moment: PersonalMoment) -> String {
+        let calendar: Calendar = Calendar.current
+        let hours: String = Appointments.hours(moment.start, moment.end, calendar: calendar)
+        let known: AppFacts = facts.withClassDays(from: moment.start, days: 1, calendar: calendar)
+        let clash: ShiftFact? = Appointments.clash(id: nil, start: moment.start, end: moment.end, facts: known, calendar: calendar)
+        return clash.map { "\(hours), \(Appointments.clashText($0))" } ?? "Noter au planning, \(hours)"
     }
 
     private func drivingDetail(_ lesson: DrivingLesson) -> String {

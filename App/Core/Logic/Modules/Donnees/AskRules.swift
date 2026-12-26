@@ -60,7 +60,10 @@ enum AskRules {
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
         if let topic = AskTopics(words: words, folded: folded, facts: facts, whole: whole, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
-        if let big = AskBigDay(words: words, days: bigDays, facts: facts, now: now, calendar: calendar).answer() { return big }
+        if let big = AskBigDay(words: words, days: bigDays + Appointments.asBigDays(facts.shifts, now: now, calendar: calendar), facts: facts, now: now, calendar: calendar).answer() { return big }
+        if words.contains("rdv") || DonneesText.hasStem(words, ["rendez"]), !words.contains("combien") {
+            return AskAnswer(text: Appointments.answer(facts.shifts, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Appointments.moduleID)
+        }
         if DonneesText.hasStem(words, ["permis", "conduite", "conduire"]) || folded.contains("auto ecole") {
             return AskAnswer(text: Driving.answer(driving, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Driving.moduleID)
         }

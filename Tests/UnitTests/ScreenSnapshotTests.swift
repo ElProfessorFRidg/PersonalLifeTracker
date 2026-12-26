@@ -853,6 +853,35 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// Mes rendez-vous : l'horloge du prochain, un taf qui tombe dessus, et la fiche vide.
+    func test95RendezVous() {
+        let calendar: Calendar = PlanningSupport.calendar
+        let clocks: [ShotResult] = shoot("95-rendez-vous-horloge", height: 720, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 24) {
+                    PLTHero(tone: .neutral) { AppointmentClock(startMinutes: 15 * 60, minutes: 60, symbol: "cross.case.fill") }
+                    PLTHero(tone: .neutral) { AppointmentClock(startMinutes: 20 * 60 + 30, minutes: 180, symbol: "fork.knife") }
+                }
+            })
+        }
+        XCTAssertEqual(clocks.count, 2)
+        assertRendered(clocks)
+        let full: [ShotResult] = shoot("95b-rendez-vous-rempli", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (handles: ScreenSnapshotSeedHandles) -> AnyView in
+            let days: [(day: Int, hour: Int, name: String, minutes: Int)] = [(2, 15, "Dentiste", 60), (4, 20, "Resto avec Léa", 120), (9, 18, "Foot", 90)]
+            for one in days {
+                guard let day = calendar.date(byAdding: .day, value: one.day, to: Date()),
+                      let start = calendar.date(bySettingHour: one.hour, minute: 0, second: 0, of: day) else { continue }
+                handles.tafPlace.modelContext?.insert(PersonalMoment(name: one.name, start: start, end: start.addingTimeInterval(Double(one.minutes) * 60), isGuessedEnd: false).shift)
+            }
+            if let day = calendar.date(byAdding: .day, value: 4, to: Date()), let start = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: day) {
+                handles.tafPlace.modelContext?.insert(PlannedShift(start: start, end: start.addingTimeInterval(5 * 3600), activity: .work))
+            }
+            return AnyView(AppointmentsView())
+        }
+        XCTAssertEqual(full.count, 2)
+        assertRendered(full)
+    }
+
     /// Congé pour un événement de famille : les jours de la loi et le message.
     func test91Famille() {
         let day: Date = Calendar.current.startOfDay(for: Date())

@@ -196,6 +196,11 @@ enum OutilsValues {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }
 
+    /// Le prochain rendez-vous.
+    static func appointment(_ shifts: [ShiftFact], now: Date, calendar: Calendar) -> OutilsValue? {
+        return Appointments.upcoming(shifts, now: now).first.map { OutilsValue(text: inDays(Appointments.daysLeft($0.start, now: now, calendar: calendar)), caption: $0.note, activity: nil) }
+    }
+
     /// La prochaine leçon, sinon les heures faites.
     static func driving(_ data: DrivingData, now: Date, calendar: Calendar) -> OutilsValue? {
         if let lesson = Driving.upcoming(data, now: now).first {

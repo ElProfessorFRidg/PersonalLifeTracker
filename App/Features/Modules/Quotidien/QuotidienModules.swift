@@ -20,7 +20,8 @@ enum QuotidienModules: ModuleGroup {
         "wake_alarm",
         "big_day",
         "shopping_list",
-        "driving_licence"
+        "driving_licence",
+        "appointments"
     ]
 
     /// Écran d'un module, nil tant qu'il n'est pas construit.
@@ -45,6 +46,7 @@ enum QuotidienModules: ModuleGroup {
         case "big_day": return AnyView(BigDayView())
         case "shopping_list": return AnyView(GroceriesView())
         case "driving_licence": return AnyView(DrivingView())
+        case "appointments": return AnyView(AppointmentsView())
         default: return nil
         }
     }
@@ -68,6 +70,8 @@ enum QuotidienModules: ModuleGroup {
             if let nudge = prepNudge(data: data, active: active, now: now, calendar: calendar) { result.append(nudge) }
         }
         if active.contains("big_day"), let nudge = BigDays.nudge(BigDaysData.load(), facts: facts, now: now, calendar: calendar) { result.append(nudge) }
+        if active.contains(Appointments.moduleID), !Appointments.upcoming(facts.shifts, now: now).isEmpty,
+           let nudge = Appointments.nudge(facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar) { result.append(nudge) }
         if active.contains("driving_licence"), let nudge = drivingNudge(facts: facts, now: now, calendar: calendar) { result.append(nudge) }
         if active.contains("shopping_list"), let nudge = Groceries.nudge(GroceryData.load(), facts: facts, now: now, calendar: calendar) { result.append(nudge) }
         return result

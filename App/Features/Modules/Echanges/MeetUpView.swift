@@ -216,7 +216,7 @@ private struct MeetUpBody: View {
         guard SessionControls.acceptsTap() else { return }
         let start: Date = slot.start(calendar)
         let shift: PlannedShift = PlannedShift(start: start, end: min(slot.end(calendar), start.addingTimeInterval(3 * 3600)), activity: .personal,
-                                               source: StudySlotsRules.reservedSource, note: "Avec \(MeetUp.people(friends.map { $0.name }))")
+                                               source: Appointments.source, note: "Avec \(MeetUp.people(friends.map { $0.name }))")
         context.insert(shift)
         context.saveOrReport()
         let uid: UUID = shift.uid

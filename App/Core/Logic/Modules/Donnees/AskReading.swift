@@ -8,7 +8,7 @@ enum AskReading: Equatable {
 
     static func read(_ text: String, facts: AppFacts, categories: [String], subjects: [String], now: Date, calendar: Calendar) -> AskReading {
         if let found = correction(text, facts: facts, now: now, calendar: calendar) { return .correction(found) }
-        if let wish = QuickWish.read(text, categories: categories, subjects: subjects, isRunning: facts.running != nil, now: now, calendar: calendar) { return .wish(wish) }
+        if let wish = QuickWish.read(text, categories: categories, subjects: subjects, jobs: facts.jobNames, isRunning: facts.running != nil, now: now, calendar: calendar) { return .wish(wish) }
         return .question
     }
 

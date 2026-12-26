@@ -5,7 +5,7 @@ import UserNotifications
 @MainActor
 enum ModulePermissions {
     static let reminderIDs: Set<String> = ["morning_brief", "end_of_day_countdown", "departure_checklist", "missing_hours", "badge_reminder",
-                                           "vacation_prep", "travel_departure", "short_night", "weekend_preview", "recaps", "holiday_outlook", "parcoursup", "job_hunt", "big_day", "homework", "driving_licence"]
+                                           "vacation_prep", "travel_departure", "short_night", "weekend_preview", "recaps", "holiday_outlook", "parcoursup", "job_hunt", "big_day", "homework", "driving_licence", "appointments"]
 
     static func ask(for id: String) {
         Task { @MainActor in
