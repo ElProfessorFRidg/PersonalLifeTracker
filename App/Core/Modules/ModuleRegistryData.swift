@@ -150,7 +150,8 @@ extension ModuleRegistry {
         ModuleDefinition(id: "driving_licence", title: "Mon permis", summary: "Tes heures de conduite, la prochaine leçon dans un trou du planning, le reste en heures de taf.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "appointments", title: "Mes rendez-vous", summary: "Dentiste, sport, resto : une phrase et c'est au planning, avec le rappel avant.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "todos", title: "À faire", summary: "Une phrase, et l'app te le rappelle quand tu ne bosses pas, ou en sortant du taf.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "grades", title: "Mes moyennes", summary: "« 14 en maths », ta moyenne et la note qu'il te faut au prochain contrôle.", step: 11, defaultOn: false, requires: [], isAvailable: true)
+        ModuleDefinition(id: "grades", title: "Mes moyennes", summary: "« 14 en maths », ta moyenne et la note qu'il te faut au prochain contrôle.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "debts", title: "Qui doit quoi", summary: "« Paul me doit 15 € » : la balance, le message pour relancer, et c'est rangé une fois rendu.", step: 11, defaultOn: false, requires: [], isAvailable: true)
     ]
 
     static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6 + extras

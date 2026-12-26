@@ -8,7 +8,7 @@ enum PhraseExamples {
             let date: Date = calendar.date(byAdding: .day, value: offset, to: now) ?? now
             return DonneesText.weekdays[calendar.component(.weekday, from: date) - 1]
         }
-        var all: [String] = ["2h de sport \(day(2))", "Rappelle-moi de rendre les clés \(day(3))", "Dentiste \(day(4)) 15h", "Lait, pain et œufs", "Anniv de Léa \(day(5))"]
+        var all: [String] = ["2h de sport \(day(2))", "Rappelle-moi de rendre les clés \(day(3))", "Dentiste \(day(4)) 15h", "Lait, pain et œufs", "Paul me doit 15 €", "Anniv de Léa \(day(5))"]
         if isStudent { all += ["14 en maths", "Maths ex 12 pour \(day(2))"] }
         if let category = categories.first { all.append("\(category) 12,50") }
         // Un créneau à venir : il se corrige aussi d'une phrase.

@@ -82,6 +82,8 @@ struct QuickWishCard: View {
             noting("chart.xyaxis.line", title: Grades.title(grades), detail: "Ajouter à tes moyennes", done: gradeDone(grades)) { mark(grades) }
         case .noted(let change):
             noting(change.symbol, title: change.title(calendar: Calendar.current), detail: change.detail(calendar: Calendar.current), done: change.doneText) { run(change) }
+        case .debt(let debt):
+            noting("arrow.left.arrow.right", title: Debts.title(debt) { amount($0) }, detail: Debts.detail(debt, in: DebtsData.load()) { amount($0) }, done: "Noté") { note(debt) }
         case .driving(let lesson):
             noting("car.fill", title: "Conduite, \(DonneesText.day(lesson.start, calendar: Calendar.current))", detail: drivingDetail(lesson), done: "Sur la route du permis") { drive(lesson) }
         case .leave(let leave):
@@ -168,6 +170,17 @@ struct QuickWishCard: View {
             current.save()
             noted = nil
             Task { await TodoReminder.changed(facts: facts) }
+        }
+    }
+
+    private func amount(_ cents: Int) -> String { return ArgentMoney(settings: settings, hidden: hidesAmounts).text(cents) }
+
+    private func note(_ debt: DebtWish) {
+        let back: () -> Void = NotedActions.run(debt)
+        turnOn(Debts.moduleID)
+        undoCenter?.register(message: Debts.title(debt) { amount($0) }) {
+            back()
+            noted = nil
         }
     }
 

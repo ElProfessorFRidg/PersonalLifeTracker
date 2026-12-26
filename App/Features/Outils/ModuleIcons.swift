@@ -48,6 +48,7 @@ enum ModuleIcons {
         "pay_reconciliation": ("arrow.left.arrow.right.circle", "Heures payées"),
         "expenses": ("creditcard.fill", "Frais"),
         "leaving_job": ("shippingbox.fill", "Je pars"),
+        "debts": ("arrow.left.arrow.right.circle.fill", "Qui doit quoi"),
         "tips": ("centsign.circle.fill", "Pourboires"),
         "travel_cost": ("fuelpump.fill", "Coût du trajet"),
         "tax_threshold": ("percent", "Seuil fiscal"),

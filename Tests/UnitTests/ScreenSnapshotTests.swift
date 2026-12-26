@@ -944,6 +944,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// La balance chargée des deux côtés, des vieux prêts et un remboursement déjà rangé.
+    func test100QuiDoitQuoi() {
+        let now: Date = Date()
+        func ago(_ days: Int) -> Date { return now.addingTimeInterval(Double(-days) * 86_400) }
+        DebtsData(items: [Debt(who: "Paul", cents: 1500, why: "Resto", date: ago(23)), Debt(who: "Paul", cents: 850, why: "Ciné", date: ago(4)), Debt(who: "Léa", cents: 1200, why: "Pizza", date: ago(2)),
+                          Debt(who: "Mon frère", cents: 2000, date: ago(6)), Debt(who: "Tom", cents: -1000, why: "Essence", date: ago(3)),
+                          Debt(who: "Inès", cents: 700, why: "Cadeau de Hugo", date: ago(30), paidAt: ago(5))]).save()
+        defer { DebtsData().save() }
+        let full: [ShotResult] = shoot("100-qui-doit-quoi", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(DebtsView()) }
+        XCTAssertEqual(full.count, 2)
+        assertRendered(full)
+    }
+
     /// « 2h de sport demain » et « ce week-end » : la journée, le trou et les autres heures.
     func test99bTrouverUnTrou() {
         let calendar: Calendar = PlanningSupport.calendar

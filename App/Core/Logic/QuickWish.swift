@@ -30,6 +30,8 @@ enum QuickWish: Equatable {
     case todo(Todo)
     /// « j'ai rendu les clés », « annule la conduite de mardi ».
     case noted(NotedChange)
+    /// « Paul me doit 15 € », « Paul m'a remboursé ».
+    case debt(DebtWish)
     /// « annule mon taf de samedi », « décale le dentiste à 16h ».
     case plan(PlanChange)
     /// « congé du 10 au 15 février ».
@@ -51,6 +53,7 @@ enum QuickWish: Equatable {
         if let wish = named(clean, isRunning: isRunning) { return wish }
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
+        if let debt = Debts.read(query, in: noted.debts, now: now) { return .debt(debt) }
         if let time = TimeWish.read(query, jobs: facts.jobNames, now: now, calendar: calendar) { return .time(time) }
         let todo: Todo? = Todos.typed(query, now: now, calendar: calendar)
         // « Rappelle-moi d'annuler mon abonnement » se note, « annule la conduite » s'enlève.

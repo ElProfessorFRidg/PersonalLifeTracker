@@ -19,6 +19,7 @@ enum SaidNote: Equatable {
     case todo(Todo)
     case grades([Grade])
     case noted(NotedChange)
+    case debt(DebtWish)
     case flashcard(front: String, back: String)
     case start
     case stop
@@ -48,6 +49,7 @@ enum SaidNote: Equatable {
         case .todo(let todo): return .todo(todo)
         case .grades(let grades): return .grades(grades)
         case .noted(let change): return .noted(change)
+        case .debt(let debt): return .debt(debt)
         case .start: return .start
         case .stop: return .stop
         case .price, .theme, .amounts, .wallpaper, .animations, nil: break
@@ -80,6 +82,8 @@ enum SaidNote: Equatable {
         case .grades(let grades):
             guard grades.count == 1, let grade = grades.first else { return "\(Grades.title(grades)). Je les note ?" }
             return "\(Grades.text(Double(grade.value) / 100)) sur \(grade.outOf / 100) en \(grade.subject). Je la note ?"
+        case .debt(let debt):
+            return "\(Debts.title(debt) { JobPerks.euros($0) }). Je le note ?"
         case .noted(let change):
             return change.question(calendar: calendar)
         case .todo(let todo):

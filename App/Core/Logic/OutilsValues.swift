@@ -196,6 +196,15 @@ enum OutilsValues {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }
 
+    /// Des noms, pas de montant.
+    static func debts(_ data: DebtsData) -> OutilsValue? {
+        let people: [Debts.Person] = Debts.people(data)
+        let owed: [Debts.Person] = people.filter { $0.isOwed }
+        if owed.count > 1 { return OutilsValue(text: "\(owed.count)", caption: "te doivent des sous", activity: nil) }
+        if let one = owed.first { return OutilsValue(text: one.name, caption: "te doit des sous", activity: nil) }
+        return people.first.map { OutilsValue(text: $0.name, caption: "attend ses sous", activity: nil) }
+    }
+
     static func grades(_ data: GradesData) -> OutilsValue? {
         return Grades.overall(Grades.current(data), weights: data.weights).map { OutilsValue(text: Grades.text($0), caption: "de moyenne", activity: nil) }
     }

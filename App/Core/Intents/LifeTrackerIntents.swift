@@ -268,6 +268,10 @@ enum IntentActions {
             guard grades.count == 1, let grade = grades.first else { return IntentDialogs.noted }
             let own: [Grade] = Grades.current(GradesData.load()).filter { $0.subject == grade.subject }
             return Grades.average(own).map { "C'est noté. \(Grades.text($0)) de moyenne en \(grade.subject)." } ?? IntentDialogs.noted
+        case .debt(let debt):
+            NotedActions.run(debt)
+            ModuleStore.turnOn(Debts.moduleID)
+            return IntentDialogs.noted
         case .noted(let change):
             await NotedActions.run(change, facts: facts)
             return "\(change.doneText) : \(change.title(calendar: Calendar.current))."
