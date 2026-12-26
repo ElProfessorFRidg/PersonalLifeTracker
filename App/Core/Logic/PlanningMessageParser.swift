@@ -334,7 +334,7 @@ enum PlanningMessageParser {
             output.isHabit = true
             return output
         }
-        let text: String = withoutOldHours(spelled(PlanningLines.datesFirst(PlanningLines.joined(PlanningBySlot.byPerson(PastedTable.flattened(raw))), now: now, calendar: calendar)), known: known, calendar: calendar)
+        let text: String = withoutOldHours(spelled(PlanningLines.datesFirst(PlanningLines.joined(PlanningBySlot.byPerson(PastedTable.flattened(raw), names: names)), now: now, calendar: calendar)), known: known, calendar: calendar)
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }

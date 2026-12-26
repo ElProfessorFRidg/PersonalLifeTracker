@@ -63,4 +63,13 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(moved.cancelled.map { calendar.component(.day, from: $0) }, [17])
         XCTAssertEqual(read("repos dimanche et lundi").cancelled.count, 2)
     }
+
+    func testOtherRosterShapes() {
+        let shapes: [String] = ["VENDREDI 15\n9H-15H : LÉA, AUBIN\n15H-22H : KARIM, TOM", "Vendredi 15\n9h-15h\nLéa\nAubin\n15h-22h\nKarim\nTom",
+                                "*Vendredi 15/01*\n☀️ 9h-15h ➡️ Léa + Aubin\n🌙 15h-22h ➡️ Karim + Tom", "Vendredi 15\nMatin : 9h-15h\n- Léa\n- Aubin\nSoir : 15h-22h\n- Tom"]
+        for text in shapes { XCTAssertEqual(days(read(text, names: ["Aubin"])), ["15 9-15"], text) }
+        XCTAssertEqual(days(read("Vendredi 15 janvier 2027\nMatin 9h-13h : Léa et Aubin\nAprem 13h-19h : Tom\nSoir 19h-23h : Tom et Aubin", names: ["Aubin"])), ["15 9-13 19-23"])
+        XCTAssertEqual(days(read("Vendredi 15\n9h-15h\nCaisse\nSamedi 16\n14h-18h\nRayon", names: ["Aubin"])), ["15 9-15", "16 14-18"])
+        XCTAssertEqual(days(read("Vendredi 15\n9h-15h : CAISSE, RAYON", names: ["Aubin"])), ["15 9-15"])
+    }
 }
