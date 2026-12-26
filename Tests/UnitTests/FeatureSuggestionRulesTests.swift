@@ -120,6 +120,14 @@ final class FeatureSuggestionRulesTests: XCTestCase {
         XCTAssertNil(offer(at(17, 8)))
     }
 
+    func testTheLastDaysBeforePay() {
+        func offer(_ payday: Date) -> FeatureSuggestion? {
+            return FeatureSuggestionRules.next(facts: AppFacts(), active: [], answered: [], lastAnswer: nil, payday: payday, now: now, calendar: cal)
+        }
+        XCTAssertEqual(offer(at(24, 0))?.moduleID, "until_payday")
+        XCTAssertNil(offer(at(17, 0)))
+    }
+
     func testSixDaysInARow() {
         var facts: AppFacts = AppFacts()
         facts.shifts = (17...22).map { shift($0, 14, 18) }
@@ -128,7 +136,7 @@ final class FeatureSuggestionRulesTests: XCTestCase {
     }
 
     func testEverySuggestedFunctionExists() {
-        for id in ["parcoursup", "job_hunt", "big_day", "wake_alarm", "travel_departure", "short_night", "vacation_mode", "multi_employer", "internship_log", "breaks", "multi_site", "rest_alert", "shopping_list", "wallet_cards", "flashcards", "homework", "morning_brief"] {
+        for id in ["parcoursup", "job_hunt", "big_day", "wake_alarm", "travel_departure", "short_night", "vacation_mode", "multi_employer", "internship_log", "breaks", "multi_site", "rest_alert", "shopping_list", "wallet_cards", "until_payday", "flashcards", "homework", "morning_brief"] {
             XCTAssertEqual(ModuleRegistry.definition(for: id)?.isAvailable, true, id)
         }
     }

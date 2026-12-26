@@ -20,13 +20,14 @@ enum FeatureSuggestionRules {
     static let minKm: Double = 1
 
     /// `answered` : fonctions déjà proposées, acceptées ou non.
-    static func next(facts: AppFacts, active: Set<String>, answered: Set<String>, lastAnswer: Date?, isBac: Bool = false, exam: Date? = nil, now: Date,
+    static func next(facts: AppFacts, active: Set<String>, answered: Set<String>, lastAnswer: Date?, isBac: Bool = false, exam: Date? = nil, payday: Date? = nil, now: Date,
                      calendar: Calendar) -> FeatureSuggestion? {
         if let last = lastAnswer, let ready = calendar.date(byAdding: .day, value: quietDays, to: last), now < ready { return nil }
         let checks: [(String, (AppFacts, Date, Calendar) -> FeatureSuggestion?)] = [
             ("parcoursup", isBac ? parcoursup : { (_: AppFacts, _: Date, _: Calendar) in nil }), ("job_hunt", jobHunt),
             ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("big_day", bigDay), ("multi_employer", employers),
             ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("shopping_list", groceries), ("wallet_cards", cards),
+            ("until_payday", { (_: AppFacts, now: Date, calendar: Calendar) in untilPayday(payday, now: now, calendar: calendar) }),
             ("flashcards", { (_: AppFacts, now: Date, calendar: Calendar) in flashcards(exam, now: now, calendar: calendar) }), ("homework", homework), ("morning_brief", brief)
         ]
         for (id, check) in checks where !active.contains(id) && !answered.contains(id) {
@@ -110,6 +111,12 @@ enum FeatureSuggestionRules {
             && (calendar.dateComponents([.day], from: $0.startDay, to: $0.endDay).day ?? 0) >= 2 }) else { return nil }
         return FeatureSuggestion(moduleID: "vacation_mode", title: "Mettre le suivi en pause pendant ton congé ?",
                                  reason: "Du \(DonneesText.day(leave.startDay, calendar: calendar)) au \(DonneesText.day(leave.endDay, calendar: calendar))")
+    }
+
+    /// Les derniers jours avant le virement, ceux où ça compte.
+    private static func untilPayday(_ payday: Date?, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        guard let payday = payday, let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: payday).day, (2...12).contains(days) else { return nil }
+        return FeatureSuggestion(moduleID: "until_payday", title: "Combien par jour jusqu'à la paie ?", reason: "Elle tombe \(DonneesText.day(payday, calendar: calendar))")
     }
 
     private static func current(_ facts: AppFacts, now: Date) -> [ContractFact] {

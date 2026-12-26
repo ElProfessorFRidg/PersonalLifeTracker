@@ -147,8 +147,15 @@ struct SmartStrip: View {
                                                active: Set(ModuleRegistry.all.filter { modules.isActive($0.id) || !$0.isAvailable }.map { $0.id }),
                                         answered: Set(answeredRaw.split(separator: "\n").map { String($0) }),
                                         lastAnswer: answeredAt > 0 ? Date(timeIntervalSince1970: answeredAt) : nil,
-                                        isBac: BacRules.isBac(period), exam: period?.next(after: now), now: now, calendar: calendar)
+                                        isBac: BacRules.isBac(period), exam: period?.next(after: now), payday: payday(facts, now: now), now: now, calendar: calendar)
         }
+    }
+
+    /// Nil tant que le jour de paie n'est pas réglé.
+    private func payday(_ facts: AppFacts, now: Date) -> Date? {
+        let calendar: Calendar = Calendar.current
+        let employer: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
+        return ArgentPayDateData.load().rules[employer].map { UntilPayday.payday(rule: $0, now: now, calendar: calendar) }
     }
 
     @ViewBuilder
