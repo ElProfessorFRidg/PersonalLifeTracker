@@ -313,7 +313,7 @@ struct AskEveryday {
 
     /// « Quel jour je bosse le plus ? » : une habitude. « J'ai le plus bossé » reste une date.
     private func usualDay() -> AskAnswer? {
-        guard folded.contains("quel jour"), says("le plus"), !words.contains("ai"), has("boss", "travail", "taf") else { return nil }
+        guard folded.contains("quel jour") && says("le plus") || says("jour prefere", "jour favori"), !words.contains("ai"), has("boss", "travail", "taf") else { return nil }
         let from: Date = calendar.date(byAdding: .day, value: -84, to: today) ?? today
         var minutes: [Int: Int] = [:]
         var days: [Int: Set<Date>] = [:]

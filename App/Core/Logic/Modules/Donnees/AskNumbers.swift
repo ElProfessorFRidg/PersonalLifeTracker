@@ -317,6 +317,7 @@ enum AskShort {
         if words.joined(separator: " ").hasSuffix("ma prochaine paie"), words.count <= 6, !words.contains("combien") { return "c'est quand la paie" }
         if said == ["mon", "jour", "de", "paie"] || said == ["mon", "jour", "de", "paye"] { return "c'est quand la paie" }
         if isAsked { return full(said, now: now, calendar: calendar) ?? said.joined(separator: " ") }
+        if ["encore combien de temps", "plus que combien", "encore combien", "plus que combien de temps", "c est bientot fini"].contains(words.joined(separator: " ")) { return "je finis dans combien de temps" }
         let bare: [String] = words.filter { !["et", "ce", "le", "ma", "mon", "la", "alors", "du", "coup", "pour"].contains($0) }
         guard !bare.isEmpty, bare.count <= 3 else { return nil }
         if bare == ["resume", "semaine"] || bare == ["bilan", "semaine"] { return "combien j'ai bossé cette semaine" }
@@ -324,7 +325,6 @@ enum AskShort {
         if bare == ["journee"], words.contains("ma") { return "j'ai quoi aujourd'hui" }
         if bare == ["semaine"], words.contains("ma") { return "j'ai quoi cette semaine" }
         if bare == ["week", "end"] || bare == ["weekend"] { return "j'ai quoi ce week-end" }
-        if ["encore combien de temps", "plus que combien", "encore combien", "plus que combien de temps", "c est bientot fini"].contains(words.joined(separator: " ")) { return "je finis dans combien de temps" }
         if bare == ["programme"] || bare == ["quoi", "programme"] { return "mon programme" }
         // Un jour tout seul : celui qui vient. « Dimanche dernier » reste un bilan.
         let isDay: Bool = bare.allSatisfy { ["demain", "apres", "aujourd", "hui", "soir", "prochain", "aprem", "matin"].contains($0) || DonneesText.weekdays.contains($0) } && bare != ["matin"] && bare != ["aprem"]

@@ -79,4 +79,9 @@ final class AskPlainTests: XCTestCase {
         XCTAssertEqual(every.until, makeDate(calendar, 2027, 6, 30, 0, 0))
         XCTAssertNil(PlanningEvery.find("du lundi au vendredi 9h-17h sauf les mercredis", now: now, calendar: calendar))
     }
+
+    func testStillHowLong() {
+        XCTAssertEqual(ask("encore combien de temps ?"), ask("je finis dans combien de temps ?"))
+        XCTAssertTrue(ask("encore combien de temps ?").understood)
+    }
 }
