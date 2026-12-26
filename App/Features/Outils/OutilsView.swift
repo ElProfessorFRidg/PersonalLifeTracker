@@ -255,6 +255,7 @@ struct OutilsView: View {
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             } else {
                 Text(ModuleIcons.shortTitle(for: module))
                     .font(.system(.headline, design: .rounded))

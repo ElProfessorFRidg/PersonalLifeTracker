@@ -144,7 +144,7 @@ struct CTSourceLink: View {
 
     var body: some View {
         if let url = URL(string: source.url) {
-            Link("Source : \(source.title)", destination: url)
+            Link("Source : \(DonneesText.wholeSource(source.title))", destination: url)
                 .buttonStyle(.pltText)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

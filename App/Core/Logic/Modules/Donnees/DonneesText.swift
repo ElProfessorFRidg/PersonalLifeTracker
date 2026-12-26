@@ -95,6 +95,11 @@ enum DonneesText {
         return text.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
+    /// « service-public F3053 » ne se coupe jamais au tiret ni avant sa référence.
+    static func wholeSource(_ text: String) -> String {
+        return text.replacingOccurrences(of: "service-public ", with: "service\u{2011}public\u{00A0}")
+    }
+
     private static let units: Set<String> = ["h", "min", "m", "km", "€", "%"]
     private static let marks: Set<String> = [":", "?", "!", ";", "»"]
     /// Après un nombre, ces mots commencent autre chose : la ligne peut couper là.

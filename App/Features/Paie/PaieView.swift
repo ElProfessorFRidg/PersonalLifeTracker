@@ -477,7 +477,7 @@ struct PaiePage<Top: View>: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text("Ta fiche de paie fait foi.")
             ForEach(ruleSources(d, ctx), id: \.self) { (source: String) in
-                Text("Source : \(source)")
+                Text(DonneesText.kept("Source : \(source)"))
             }
             ForEach(0..<d.premiums.notCounted.count, id: \.self) { i in
                 Text("Prime non comptée, \(d.premiums.notCounted[i].name) : \(d.premiums.notCounted[i].reason)")

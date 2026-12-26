@@ -132,4 +132,10 @@ final class SpeedTests: XCTestCase {
         XCTAssertEqual(ask(901), 3)
         XCTAssertEqual(ask(902), 3)
     }
+
+    func testSourceNamesStayWhole() {
+        XCTAssertEqual(DonneesText.wholeSource("Arrêt maladie (service-public F3053)"), "Arrêt maladie (service\u{2011}public\u{00A0}F3053)")
+        XCTAssertEqual(DonneesText.wholeSource("Légifrance"), "Légifrance")
+        XCTAssertTrue(DonneesText.kept("Source : L3123-29 : +10 % jusqu'à 1/10").contains("+10\u{00A0}%"))
+    }
 }
