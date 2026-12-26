@@ -68,6 +68,10 @@ struct WorkMessageView: View {
         var special: Set<WorkMessageKind> = []
         if intern != nil { special.insert(.internship) }
         if short != nil { special.insert(.minimum) }
+        if let raise = HoursRaise.current(facts, now: now, calendar: calendar), raise.isDue {
+            (known.averageMinutes, known.contractMinutes) = (raise.averageMinutes, raise.contractMinutes)
+            special.insert(.raiseHours)
+        }
         let written: String = WorkMessage.text(shown, facts: known, formal: isFormal, delay: delay, day: day, now: now, calendar: calendar)
         return PLTHeroScreen(title: "Message au taf") {
             kinds(likely: likely, shown: shown, special: special)
@@ -92,8 +96,8 @@ struct WorkMessageView: View {
 
     /// Le plus probable en premier.
     private func kinds(likely: WorkMessageKind, shown: WorkMessageKind, special: Set<WorkMessageKind>) -> some View {
-        // Stage et SMIC seulement s'ils te concernent, et alors en tête.
-        let rare: [WorkMessageKind] = [.internship, .minimum]
+        // Stage, SMIC et contrat à ajuster seulement s'ils te concernent, et alors en tête.
+        let rare: [WorkMessageKind] = [.internship, .minimum, .raiseHours]
         var list: [WorkMessageKind] = [likely]
         list += rare.filter { $0 != likely && special.contains($0) }
         list += WorkMessageKind.allCases.filter { $0 != likely && !rare.contains($0) }
@@ -127,7 +131,7 @@ struct WorkMessageView: View {
                         .accessibilityHint("Corrige ton taux dans l'app")
                 }
             }
-        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance, .internship:
+        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance, .internship, .raiseHours:
             EmptyView()
         }
     }

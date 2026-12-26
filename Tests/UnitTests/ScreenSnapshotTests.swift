@@ -736,6 +736,21 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// Douze semaines au-dessus du contrat, puis sept.
+    func test86ContratAAjuster() {
+        let weeks: [Int] = [930, 1020, 780, 960, 1080, 900, 990, 1110, 840, 960, 1050, 1020]
+        let page: [ShotResult] = shoot("86-contrat-a-ajuster", height: 1000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    HoursRaiseCard(raise: HoursRaise(contractMinutes: 780, weeks: weeks))
+                    HoursRaiseCard(raise: HoursRaise(contractMinutes: 780, weeks: Array(weeks.prefix(7))))
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     /// Dix minutes se voient autant qu'il faut, et une très longue rallonge laisse voir le créneau prévu.
     func testOverrunShareStaysReadable() {
         XCTAssertEqual(OverrunBar.share(planned: 480, extra: 10), 0.17, accuracy: 0.001)

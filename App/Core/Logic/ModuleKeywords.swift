@@ -35,7 +35,7 @@ enum ModuleKeywords {
         "price_tag": "combien cout coute achat acheter etiquette valeur argent temps",
         "savings": "economie argent objectif",
         "missing_hours": "oubli oublie manque",
-        "contract_hours": "quota heures sup supplementaires complementaires reste",
+        "contract_hours": "quota heures sup supplementaires complementaires reste avenant ajuster augmenter 12 semaines",
         "employment": "patron cdd cdi boite entreprise demission preavis rupture periode essai embauche",
         "multi_employer": "deux jobs boulots",
         "extra_time": "habillage reunion heures sup",

@@ -14,6 +14,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
     case advance
     case internship
     case minimum
+    case raiseHours
 
     var id: String { return rawValue }
 
@@ -31,6 +32,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .advance: return "Un acompte"
         case .internship: return "Stage payé"
         case .minimum: return "Taux sous le SMIC"
+        case .raiseHours: return "Contrat à ajuster"
         }
     }
 
@@ -48,6 +50,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .advance: return "eurosign.circle"
         case .internship: return "graduationcap.fill"
         case .minimum: return "arrow.up.right.circle.fill"
+        case .raiseHours: return "arrow.up.forward.circle.fill"
         }
     }
 }
@@ -72,6 +75,9 @@ struct WorkMessageFacts: Equatable {
     var rateCents: Int = 0
     var smicCents: Int = 0
     var gapCents: Int = 0
+    /// Ta moyenne sur douze semaines et la durée du contrat. Zéro sans dépassement.
+    var averageMinutes: Int = 0
+    var contractMinutes: Int = 0
     /// Prénom du responsable, et le tien pour signer.
     var boss: String = ""
     var me: String = ""
@@ -129,6 +135,7 @@ enum WorkMessage {
         case .advance: return "Est-ce que je pourrais avoir un acompte sur ma paie \(ofMonth(now, calendar: calendar)) ?\(done(facts)) Merci !"
         case .internship: return "Vu la durée de mon stage, la gratification est obligatoire\(minimum(facts)). Tu sais quand elle est versée ? Merci !"
         case .minimum: return "Mon taux est à \(euros(facts.rateCents)) brut de l'heure, alors que le SMIC est à \(euros(facts.smicCents)). Tu peux regarder ?\(catchUp(facts)) Merci !"
+        case .raiseHours: return "\(regular(facts)) Mon contrat devrait passer à cette durée. Tu peux préparer l'avenant ? Merci !"
         }
     }
 
@@ -146,12 +153,18 @@ enum WorkMessage {
         case .advance: return "Serait-il possible d'avoir un acompte sur ma paie \(ofMonth(now, calendar: calendar)) ?\(done(facts)) Merci d'avance."
         case .internship: return "Vu la durée de mon stage, la gratification est obligatoire\(minimum(facts)). Pourriez-vous me dire quand elle est versée ? Merci d'avance."
         case .minimum: return "Mon taux est à \(euros(facts.rateCents)) brut de l'heure, alors que le SMIC est à \(euros(facts.smicCents)). Pourriez-vous le corriger ?\(catchUp(facts)) Merci d'avance."
+        case .raiseHours: return "\(regular(facts)) D'après l'article L3123-13 du Code du travail, mon contrat devrait passer à cette durée. Pourriez-vous préparer l'avenant ? Merci d'avance."
         }
     }
 
     private static func minimum(_ facts: WorkMessageFacts) -> String {
         if facts.internCents <= 0 { return "" }
         return ", au moins \(euros(facts.internCents)) de l'heure"
+    }
+
+    private static func regular(_ facts: WorkMessageFacts) -> String {
+        if facts.averageMinutes == 0 { return "Je fais régulièrement plus d'heures que mon contrat." }
+        return "Sur les douze dernières semaines, j'ai fait \(Formatting.duration(minutes: facts.averageMinutes)) par semaine en moyenne, pour un contrat de \(Formatting.duration(minutes: facts.contractMinutes))."
     }
 
     private static func catchUp(_ facts: WorkMessageFacts) -> String {

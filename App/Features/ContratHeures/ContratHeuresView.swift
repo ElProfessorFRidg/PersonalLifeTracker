@@ -176,6 +176,8 @@ private struct ContractHoursBody: View {
                 Button("Compléter le contrat") { editsContract = true }
                     .buttonStyle(.pltPrimary)
             } else if rep.state != .notStarted {
+                if let mine = facts.contracts.first(where: { $0.id == contract.uid }),
+                   let raise = HoursRaise.of(facts, contract: mine, now: now, calendar: calendar) { HoursRaiseCard(raise: raise) }
                 mainContent(rep, waiting)
             }
         })

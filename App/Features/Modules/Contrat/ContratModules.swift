@@ -53,6 +53,7 @@ enum ContratModules: ModuleGroup {
                                       title: "Contrat terminé le \(DonneesText.day(found.end, calendar: calendar))",
                                       message: "Tu y bosses encore. Renouvelé, ou CDI ?"))
         }
+        if active.contains("contract_hours"), let found = HoursRaise.nudge(facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("job_hunt"), let found = JobHunt.nudge(JobHuntData.load(), now: now, calendar: calendar) { result.append(found) }
         if active.contains("rest_alert") {
             let days: Set<Date> = ContratWork.workedDays(ContratWork.spans(facts: facts, now: now, calendar: calendar), calendar: calendar)

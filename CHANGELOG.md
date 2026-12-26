@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- « Heures du contrat » : si tu fais en moyenne deux heures de plus que ton contrat pendant douze semaines, la loi dit que ton contrat passe à cette durée. L'app le calcule, le montre semaine par semaine et prépare le message.
 - « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive. Déjà payé au SMIC ? Un toucher corrige le taux de l'app aux bonnes dates.
 - « Ton année 2026 » a une page de plus : ta ville, bâtie de janvier à décembre.
 - « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image.
