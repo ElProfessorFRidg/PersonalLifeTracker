@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Demande-moi pendant ton service, même pas pointé : « je suis au taf là », « j'ai bossé combien aujourd'hui », « combien je gagne ce soir » répondent sur ce service.
 - Si tu ne pointes pas : pendant ton service, « Fin de journée » lance son sablier et « Gains en direct » remplit son bocal d'après ton planning. Le total de la semaine ne baisse plus en plein service.
 - Stats et Mon contrat : les heures à confirmer se voient à leur jour, en pointillé orange. Je pars : les lignes en brut font bien le total brut. Jours d'affilée : un service en cours compte.
 - Messages du chef : « le magasin sera fermé lundi », « congé du 25 au 30 » et « repos du 18 au 20 » enlèvent bien tous ces jours. Deux prénoms sur une même ligne gardent chacun leurs heures.

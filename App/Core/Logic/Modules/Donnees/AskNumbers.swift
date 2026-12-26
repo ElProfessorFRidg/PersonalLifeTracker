@@ -326,6 +326,10 @@ enum AskShort {
         if said == ["mon", "jour", "de", "paie"] || said == ["mon", "jour", "de", "paye"] { return "c'est quand la paie" }
         if isAsked { return full(said, now: now, calendar: calendar) ?? said.joined(separator: " ") }
         if ["encore combien de temps", "plus que combien", "encore combien", "plus que combien de temps", "c est bientot fini"].contains(words.joined(separator: " ")) { return "je finis dans combien de temps" }
+        let plain: String = words.joined(separator: " ")
+        if ["encore combien d heures", "plus que combien d heures"].contains(plain) { return "il me reste combien d'heures" }
+        if ["le prochain c est quand", "c est quand le prochain", "le prochain"].contains(plain) { return "c'est quand mon prochain service" }
+        if ["je pars dans combien de temps", "dans combien de temps je pars"].contains(plain) { return "je pars quand" }
         let bare: [String] = words.filter { !["et", "ce", "le", "ma", "mon", "la", "alors", "du", "coup", "pour"].contains($0) }
         guard !bare.isEmpty, bare.count <= 3 else { return nil }
         if bare == ["resume", "semaine"] || bare == ["bilan", "semaine"] { return "combien j'ai bossé cette semaine" }

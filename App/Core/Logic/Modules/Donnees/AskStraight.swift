@@ -46,7 +46,7 @@ struct AskStraight {
 
     /// « Quand est-ce que je peux prendre ma pause ? » : la règle, avec le créneau du jour.
     private func pauseTime() -> AskAnswer? {
-        guard words.contains("pause"), says("ma pause", "une pause", "la pause"), words.contains("quand") || says("quelle heure"), has("prend", "pris", "droit", "avoir", "faire"), !has("dernier", "hier", "fini") else { return nil }
+        guard words.contains("pause"), says("ma pause", "une pause", "la pause"), words.contains("quand") || says("quelle heure"), has("prend", "pris", "droit", "avoir", "faire") || words.count <= 7, !has("dernier", "hier", "fini") else { return nil }
         let limit: Date? = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: now) && $0.end > now && $0.minutes >= 6 * 60 }
             .map { $0.start }.min().flatMap { calendar.date(byAdding: .hour, value: 6, to: $0) }
         return reply(limit.map { "Aujourd'hui, avant \(Formatting.clock($0, calendar: calendar))." } ?? "Ton taf choisit le moment, avant 6 h de suite.", "20 minutes au moins, dès 6 h de taf. Avant 18 ans, 30 minutes dès 4 h 30. À vérifier", "breaks")

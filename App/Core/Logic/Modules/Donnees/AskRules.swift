@@ -84,6 +84,9 @@ enum AskRules {
         facts = facts.withoutLeaveShifts(calendar: calendar)
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
+        if let current = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
+            AskNow(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer()
+        }) { return current }
         if let mission = AskMission(words: words, folded: folded, facts: facts, now: now, calendar: calendar, birth: birth).answer() { return mission }
         if let status = AskApprentice(words: words, folded: folded, facts: facts, classes: classes, birth: birth, now: now, calendar: calendar).answer() { return status }
         if let trouble = AskTrouble(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer() { return trouble }
