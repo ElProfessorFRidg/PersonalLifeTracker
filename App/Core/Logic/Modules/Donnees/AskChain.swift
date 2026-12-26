@@ -59,7 +59,8 @@ enum AskChain {
 
     /// La suite probable, à toucher : le lendemain, la semaine d'à côté, le mois d'avant.
     static func next(_ question: String) -> String? {
-        guard let found = first(moment, in: question) else { return nil }
+        // « Grève demain » n'appelle pas « et après-demain ? » : seulement les heures, l'argent et le planning.
+        guard DonneesText.hasStem(DonneesText.words(question), ["gagn", "boss", "heure", "taf", "travail", "libre", "quoi", "finis", "commence", "cours", "paye"]), let found = first(moment, in: question) else { return nil }
         let said: String = String(DonneesText.fold(question)[found])
         let words: [String] = said.split(separator: " ").map { String($0) }
         if said.contains("semaine") { return said.contains("proch") || said.hasSuffix("pro") ? "Et cette semaine ?" : (said.hasPrefix("cette") ? "Et la semaine prochaine ?" : nil) }

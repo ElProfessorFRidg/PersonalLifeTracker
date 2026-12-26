@@ -46,6 +46,7 @@ final class AskChainTests: XCTestCase {
         XCTAssertEqual(AskChain.next("Combien j'ai bossé en janvier ?"), "Et en décembre ?")
         XCTAssertEqual(AskChain.next("Combien j'ai gagné ce mois-ci ?"), "Et le mois dernier ?")
         XCTAssertNil(AskChain.next("Je suis malade"))
+        XCTAssertNil(AskChain.next("Grève demain"))
     }
 
     /// Chaque suite proposée se comprend, une fois recollée.
