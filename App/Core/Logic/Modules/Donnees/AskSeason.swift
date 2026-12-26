@@ -49,7 +49,8 @@ struct AskSeason {
     private func missingPay() -> AskAnswer? {
         let isMissing: Bool = says("pas eu ma paie", "pas eu mon salaire", "pas eu ma paye", "pas touche ma paie", "toujours pas ma paie")
             || (has("cheque", "virement", "salaire") && says("pas arrive", "pas arrivee", "pas recu", "jamais recu", "toujours pas"))
-        if !isMissing { return nil }
+        // Le bulletin, c'est un papier : un autre message.
+        if !isMissing || has("bulletin", "fiche") { return nil }
         return reply("Réclame par écrit, le message est prêt.", "T'as 3 ans pour le faire. À vérifier", "work_messages", message: .pay, source: sheet("F2308"))
     }
 

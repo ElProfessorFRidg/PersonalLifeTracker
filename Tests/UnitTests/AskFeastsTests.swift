@@ -207,7 +207,7 @@ final class AskFeastsTests: XCTestCase {
 
     /// Un CDD ne se quitte pas comme un CDI, et un arrêt n'est ni du taf ni des vacances.
     func testContractAndSickRules() {
-        XCTAssertTrue(ask("Je peux démissionner en CDD ?").text.hasPrefix("Avant la fin, il faut l'accord"))
+        XCTAssertTrue(ask("Je peux démissionner en CDD ?").text.contains("ton patron est d'accord ou si t'as trouvé un CDI"))
         XCTAssertTrue(ask("J'ai droit au chômage si je démissionne ?").text.hasPrefix("Non, en principe"))
         XCTAssertEqual(ask("Est-ce que mon CDD va être renouvelé ?").source?.title, "service-public F38")
         XCTAssertTrue(ask("Je peux bosser pendant mon arrêt ?").text.hasPrefix("Non"))

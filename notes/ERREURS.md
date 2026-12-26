@@ -167,3 +167,7 @@ La date de paie de l'Accueil lisait encore `job`, devenu la variable d'une boucl
 ## 2026-12-26 : un paramètre ajouté, un appel oublié
 
 `MissedShiftReminder.reminder` a reçu `facts`, mais l'appel de `sessionStopped` était resté sans : pas de version construite. La vérification locale ne gardait que les noms introuvables. À retenir : elle garde aussi les arguments manquants ou en trop, qui ne dépendent pas des modules Apple.
+
+## 2026-12-26 : de nouvelles réponses devant les anciennes, tests partiels
+
+Deux fichiers de réponses ajoutés à « Demande-moi » prenaient la place de trois anciennes réponses. Le comparateur de questions l'avait montré pour l'une, et seuls les tests du nouveau fichier avaient été lancés. À retenir : après toute nouvelle réponse, lancer tous les tests `Ask*`, pas ceux du fichier ajouté.

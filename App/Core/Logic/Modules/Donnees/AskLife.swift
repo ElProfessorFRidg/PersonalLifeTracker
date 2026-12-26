@@ -66,7 +66,7 @@ struct AskLife {
 
     /// « Je peux avoir un jour pour déménager ? »
     private func moving() -> AskAnswer? {
-        guard has("demenag"), has("jour", "conge", "absen"), has("droit", "avoir", "prendre", "peux", "combien", "pose") else { return nil }
+        guard has("demenag"), has("jour", "conge", "absen"), has("droit", "avoir", "prendre", "peux", "combien", "pose") || says("j ai un jour", "j ai des jours", "j ai combien") else { return nil }
         return reply("La loi ne le prévoit pas. Ta convention, parfois : un ou deux jours payés.", "Sinon, demande un jour libre. À vérifier", "work_messages", message: .dayOff, source: "F33902")
     }
 

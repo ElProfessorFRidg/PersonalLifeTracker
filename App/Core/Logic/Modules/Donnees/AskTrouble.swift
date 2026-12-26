@@ -24,7 +24,7 @@ struct AskTrouble {
 
     func answer() -> AskAnswer? {
         for one in [cameras, passwords, wayAccident, injury, cash, copyOfContract, uniform, unpaidMoments, studentPermit, graveFault, walkOut, severance, notice, lastPay,
-                    parentsTax, fullTime, fewerHours, weekendsOnly, revisionDays, movingDay, advanceMeaning, holidayMessages, hoursMessage] {
+                    parentsTax, fullTime, fewerHours, weekendsOnly, revisionDays, advanceMeaning, holidayMessages, hoursMessage] {
             if let found = one() { return found }
         }
         return nil
@@ -172,11 +172,6 @@ struct AskTrouble {
     private func revisionDays() -> AskAnswer? {
         guard has("exam", "partiel", "bac"), !has("revis"), says("combien de jours", "j ai droit a", "jours de revision", "jour de revision", "conge examen", "jours pour"), !has("reste", "avant", "quand") || says("combien de jours pour") else { return nil }
         return reply("5 jours de révision, dans le mois avant tes examens.", "Pour un étudiant, par tranche de 60 jours de taf, sans salaire. À vérifier", "job_perks")
-    }
-
-    private func movingDay() -> AskAnswer? {
-        guard has("demenag"), says("un jour", "des jours", "jour de conge", "jours de conge", "jour off", "droit"), !words.contains("quand") else { return nil }
-        return reply("La loi ne le prévoit pas. Ta convention, parfois : un ou deux jours payés.", "Sinon, demande un jour libre. À vérifier", "work_messages", message: .dayOff)
     }
 
     private func advanceMeaning() -> AskAnswer? {
