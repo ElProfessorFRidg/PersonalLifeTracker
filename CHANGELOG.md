@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Une session de quelques minutes, arrondie à zéro en heures pleines, n'est plus payée en heure exacte. Une pause à cheval sur minuit est retirée pareil partout. Des milliers de semaines et de mois tirés au hasard donnent maintenant le même total dans Stats, Contrat et Paie.
 - Arrêt maladie : en notant un congé « Maladie », tu vois ce que la Sécu verse, si tes 150 heures y sont et avant quand envoyer l'arrêt. Un rappel reste dans « Pour toi » les deux premiers jours.
 - « Heures du contrat » : si tu fais en moyenne deux heures de plus que ton contrat pendant douze semaines, la loi dit que ton contrat passe à cette durée. L'app le calcule, le montre semaine par semaine et prépare le message.
 - « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive. Déjà payé au SMIC ? Un toucher corrige le taux de l'app aux bonnes dates.

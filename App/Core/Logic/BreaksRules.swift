@@ -105,17 +105,19 @@ enum BreaksRules {
         return breakSeconds(breaks: breaks, sessionStart: sessionStart, sessionEnd: sessionEnd, now: now)
     }
 
-    /// Pauses non payées comprises entre deux instants, chacune ramenée à la minute entière. Même règle pour les stats, la paie et la session.
+    /// Pauses non payées comprises entre deux instants. Même règle pour les stats, la paie et la session.
+    /// Chaque pause est ramenée à la minute entière avant d'être coupée : à cheval sur minuit, ses deux morceaux font la pause.
     private static func unpaidIntervals(_ breaks: [BreakInterval], from: Date, to: Date, now: Date) -> [DateInterval] {
         if breaks.isEmpty || to <= from { return [] }
-        return mergedIntervals(breaks: breaks, sessionStart: from, sessionEnd: to, now: now).compactMap { (b: DateInterval) -> DateInterval? in
-            let whole: Double = (b.duration / 60).rounded(.down) * 60
-            return whole > 0 ? DateInterval(start: b.start, duration: whole) : nil
+        return mergedIntervals(breaks: breaks, sessionStart: Date.distantPast, sessionEnd: Date.distantFuture, now: now).compactMap { (b: DateInterval) -> DateInterval? in
+            let start: Date = max(b.start, from)
+            let end: Date = min(b.start.addingTimeInterval((b.duration / 60).rounded(.down) * 60), to)
+            return end > start ? DateInterval(start: start, end: end) : nil
         }
     }
 
     static func unpaidSeconds(_ breaks: [BreakInterval], from: Date, to: Date, now: Date) -> Int {
-        return unpaidIntervals(breaks, from: from, to: to, now: now).reduce(0) { $0 + Int($1.duration) }
+        return unpaidIntervals(breaks, from: from, to: to, now: now).reduce(0) { $0 + Int($1.duration.rounded()) }
     }
 
     /// Ce qui reste de [from, to) une fois les pauses non payées retirées.

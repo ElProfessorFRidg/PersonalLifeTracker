@@ -626,7 +626,9 @@ enum PayRules {
             if base == .fullHours, s.end != nil {
                 let rs: Date? = SessionDurations.resolvedBound(exact: s.start, chosen: s.chosenStart, calendar: calendar)
                 let re: Date? = SessionDurations.resolvedBound(exact: rawEnd, chosen: s.chosenEnd, calendar: calendar)
-                if let a = rs, let b = re, b > a {
+                if let a = rs, let b = re {
+                    // Une session de dix minutes s'arrondit à zéro : payée zéro, comme partout ailleurs.
+                    if b <= a { continue }
                     start = a
                     end = b
                 }

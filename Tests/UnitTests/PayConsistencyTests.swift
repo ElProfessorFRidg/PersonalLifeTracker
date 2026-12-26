@@ -180,4 +180,27 @@ final class PayConsistencyTests: XCTestCase {
         XCTAssertTrue(LeaveRules.blocks(.overlapsOther, kind: .sick))
         XCTAssertTrue(LeaveRules.blocks(.endBeforeStart, kind: .other))
     }
+
+    /// 18 h 05 à 18 h 13 : zéro heure pleine dans les totaux, donc zéro dans la paie aussi.
+    func testASessionRoundedToZeroIsNotPaid() {
+        let start: Date = makeDate(cal, 2026, 12, 14, 18, 5)
+        let tiny: PaySessionInput = PaySessionInput(id: UUID(), start: start, end: start.addingTimeInterval(480))
+        XCTAssertTrue(PayRules.retainedIntervals(sessions: [tiny], base: .fullHours, now: d(2026, 12, 20), calendar: cal).isEmpty)
+        XCTAssertEqual(PayRules.retainedIntervals(sessions: [tiny], base: .exact, now: d(2026, 12, 20), calendar: cal).count, 1)
+        XCTAssertEqual(SessionFact(activity: .work, start: start, end: start.addingTimeInterval(480)).countedMinutes(base: .fullHours, now: d(2026, 12, 20), calendar: cal), 0)
+    }
+
+    /// 23 h 44 min 34 s à 0 h 37 min 57 s : 53 minutes de pause, coupées par minuit ou pas.
+    func testABreakAcrossMidnightIsRemovedOnce() {
+        let start: Date = makeDate(cal, 2026, 12, 4, 21, 0)
+        let end: Date = makeDate(cal, 2026, 12, 5, 3, 0)
+        let pause: BreakInterval = BreakInterval(start: makeDate(cal, 2026, 12, 4, 23, 44).addingTimeInterval(34), end: makeDate(cal, 2026, 12, 5, 0, 37).addingTimeInterval(57))
+        let night: DaySessionInput = DaySessionInput(start: start, end: end, activity: .work, unpaid: [pause])
+        let days: Int = [4, 5].reduce(0) { (sum: Int, day: Int) -> Int in
+            sum + DaySummary.total(activity: .work, day: d(2026, 12, day), inputs: [night], base: .exact, now: d(2026, 12, 20), calendar: cal).seconds
+        }
+        let whole: Int = SessionDurations.worked(base: .exact, start: start, end: end, chosenStart: nil, chosenEnd: nil, unpaid: [pause], now: d(2026, 12, 20), calendar: cal).seconds
+        XCTAssertEqual(whole, (6 * 60 - 53) * 60)
+        XCTAssertEqual(days, whole)
+    }
 }
