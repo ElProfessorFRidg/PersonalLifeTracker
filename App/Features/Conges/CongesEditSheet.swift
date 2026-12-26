@@ -75,6 +75,14 @@ struct CongesEditSheet: View {
             ForEach(Array(found.enumerated()), id: \.offset) { item in
                 PLTBanner(kind: LeaveRules.blocks(item.element, kind: kind) ? .error : .warning, title: item.element.message)
             }
+            if (kind == .paid || kind == .unpaid) && dayCount > 0 && startDay > Date() {
+                NavigationLink {
+                    WorkMessageView(kind: .leave, leave: DateInterval(start: startDay, end: max(startDay, endDay)))
+                } label: {
+                    Label("Le demander à mon taf", systemImage: "paperplane.fill")
+                }
+                .buttonStyle(.pltSecondary)
+            }
             if kind == .family { FamilyLeaveSection(event: eventBinding, start: startDay, end: max(startDay, endDay)) }
             if kind.isIllness && dayCount > 0 {
                 // Le calcul suit les dates choisies, avant même d'enregistrer.

@@ -217,7 +217,11 @@ struct AskTopics {
         }
         if words.contains("ou"), says("j etais", "etais je") { return reply("Ta journée rejouée te le montre.", nil, "day_replay") }
         if says("ete paye", "ete payee", "recu ma paie"), !has("combien") { return reply("Compare ce que t'as reçu avec tes heures.", nil, "pay_reconciliation") }
-        if has("poser", "pose"), words.contains("jour") || words.contains("jours"), !has("combien", "quand") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .dayOff) }
+        if has("poser", "pose"), words.contains("jour") || words.contains("jours"), !has("combien", "quand") {
+            let isMany: Bool = words.contains("jours") || has("conge", "vacance")
+            return reply(isMany ? "Demande-les, le message est prêt." : "Demande-le, le message est prêt.", nil, "work_messages", message: isMany ? .leave : .dayOff)
+        }
+        if has("demand"), has("conge", "vacance") { return reply("Le message est prêt, avec tes dates.", nil, "work_messages", message: .leave) }
         if says("nouveau job", "autre job", "cherche un job", "trouver un job", "nouveau taf") { return reply("Suis tes candidatures au même endroit.", nil, "job_hunt") }
         if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }
         if says("combien de temps"), says("pour aller", "le trajet", "de trajet") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }

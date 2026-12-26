@@ -50,6 +50,14 @@ enum DonneesText {
     }
 
     /// « 1 janvier » devient « 1er janvier ». À n'appliquer qu'à un texte de date (« du 1 au 7 mars » compris).
+    /// « du 10 au 15 février », « du 28 février au 3 mars », ou « lundi 10 février » pour un seul jour.
+    static func span(_ first: Date, _ last: Date, calendar: Calendar) -> String {
+        if calendar.isDate(first, inSameDayAs: last) { return day(first, calendar: calendar) }
+        let isSameMonth: Bool = calendar.isDate(first, equalTo: last, toGranularity: .month)
+        let start: String = Formatting.formatter(isSameMonth ? "d" : "d MMMM", calendar: calendar).string(from: first)
+        return ordinal("du \(start) au \(Formatting.formatter("d MMMM", calendar: calendar).string(from: last))")
+    }
+
     static func ordinal(_ text: String) -> String {
         let pattern: String = "\\b1 (?=au |janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)"
         return text.replacingOccurrences(of: pattern, with: "1er ", options: .regularExpression)

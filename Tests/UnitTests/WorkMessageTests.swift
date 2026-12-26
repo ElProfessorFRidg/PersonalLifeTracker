@@ -43,6 +43,18 @@ final class WorkMessageTests: XCTestCase {
         XCTAssertFalse(text(.advance, known([], now: at(17, 9)), now: at(17, 9)).contains("déjà"))
     }
 
+    func testLeaveNamesItsDates() {
+        let now: Date = at(17, 9)
+        var facts: AppFacts = AppFacts()
+        facts.leaves = [LeaveFact(startDay: makeDate(cal, 2027, 2, 10, 0, 0), endDay: makeDate(cal, 2027, 2, 15, 0, 0), kind: "paid")]
+        var mine: WorkMessageFacts = WorkMessageFacts.make(facts: facts, boss: "Karim", me: "Léa", now: now, calendar: cal)
+        XCTAssertEqual(text(.leave, mine, now: now), "Salut Karim,\nEst-ce que je pourrais avoir mes congés du 10 au 15 février ? Dis-moi si ça te va. Merci !")
+        mine.leaveLast = mine.leaveFirst
+        XCTAssertTrue(text(.leave, mine, formal: true, now: now).contains("mes congés payés le mercredi 10 février. Pourriez-vous"))
+        // Rien de noté : une semaine entière, dans un mois.
+        XCTAssertTrue(text(.leave, known([], now: now), now: now).contains("du 18 au 24 janvier"))
+    }
+
     func testStartedShiftWithASessionIsNotLate() {
         let today: ShiftFact = ShiftFact(start: at(17, 14), end: at(17, 19)), next: ShiftFact = ShiftFact(start: at(18, 9), end: at(18, 12))
         let session: SessionFact = SessionFact(activity: .work, start: at(17, 13, 58), end: nil, placeID: nil)

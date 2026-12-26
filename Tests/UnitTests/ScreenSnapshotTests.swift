@@ -1051,8 +1051,12 @@ final class ScreenSnapshotTests: XCTestCase {
         let smic: [ShotResult] = shoot("81-smic-message", height: 852, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(WorkMessageView(kind: .minimum))
         }
-        XCTAssertEqual(cost.count + ask.count + pay.count + smic.count, 8)
-        assertRendered(cost + ask + pay + smic)
+        let off: DateInterval = DateInterval(start: Date().addingTimeInterval(40 * 86_400), duration: 5 * 86_400)
+        let leave: [ShotResult] = shoot("81-conges-message", height: 852, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(WorkMessageView(kind: .leave, leave: off))
+        }
+        XCTAssertEqual(cost.count + ask.count + pay.count + smic.count + leave.count, 10)
+        assertRendered(cost + ask + pay + smic + leave)
     }
 
     private func cityExample(_ month: Int, today: Int) -> [CityBlock] {

@@ -6,6 +6,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
     case sick
     case accident
     case dayOff
+    case leave
     case schedule
     case pay
     case missingHours
@@ -24,6 +25,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .late: return "En retard"
         case .sick: return "Malade"
         case .dayOff: return "Un jour libre"
+        case .leave: return "Des congés"
         case .schedule: return "Le planning"
         case .pay: return "Paie pas reçue"
         case .missingHours: return "Heures manquantes"
@@ -43,6 +45,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .late: return "figure.run"
         case .sick: return "cross.case.fill"
         case .dayOff: return "calendar"
+        case .leave: return "sun.max.fill"
         case .schedule: return "calendar.badge.clock"
         case .pay: return "eurosign.circle.fill"
         case .missingHours: return "clock.badge.questionmark"
@@ -64,6 +67,9 @@ struct WorkMessageFacts: Equatable {
     var shift: ShiftFact? = nil
     /// Lundi de la première semaine sans planning.
     var emptyWeek: Date? = nil
+    /// Premier et dernier jour des congés à demander.
+    var leaveFirst: Date? = nil
+    var leaveLast: Date? = nil
     /// Le mois de paie dont on parle, et les heures notées dedans.
     var month: Date
     var monthMinutes: Int = 0
@@ -106,10 +112,15 @@ struct WorkMessageFacts: Equatable {
         let eve: Date = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) ?? now
         let last: SessionFact? = facts.sessions.last { $0.activity == .work && $0.start >= eve && $0.start <= now }
         let hurt: Bool = facts.leaves.contains { $0.kind == LeaveKindChoice.accident.rawValue && $0.startDay >= eve && $0.startDay <= now }
+        // Des congés notés et pas encore commencés : ce sont ceux à demander. Sinon une semaine, dans un mois.
+        let coming: LeaveFact? = facts.leaves.filter { $0.kind == LeaveKindChoice.paid.rawValue && $0.startDay > now }.min { $0.startDay < $1.startDay }
+        let later: Date = PlanningRules.shiftWeek(monday, by: 5, calendar: calendar)
         var result: WorkMessageFacts = WorkMessageFacts(shift: shift, emptyWeek: empty, month: month.start,
                                                         monthMinutes: facts.minutes(in: month, activity: .work, now: now, calendar: calendar),
                                                         doneMinutes: facts.minutes(in: FactPeriods.month(now, calendar: calendar), activity: .work, now: now, calendar: calendar),
                                                         boss: boss, me: me)
+        result.leaveFirst = coming?.startDay ?? later
+        result.leaveLast = coming?.endDay ?? calendar.date(byAdding: .day, value: 6, to: later)
         (result.hasAccident, result.lastWork, result.isWorking) = (hurt, last?.start, last?.isRunning ?? false)
         return result
     }
@@ -140,6 +151,7 @@ enum WorkMessage {
         case .late: return "Je vais avoir \(delay) min de retard\(arrival(facts, delay: delay, now: now, calendar: calendar, formal: false)). Pardon pour l'attente !"
         case .sick: return "Je suis malade, je ne vais pas pouvoir venir\(slot(facts, now: now, calendar: calendar)). Je t'envoie le justificatif dès que je l'ai."
         case .dayOff: return "Est-ce que je pourrais ne pas travailler \(theDay(day, calendar: calendar)) ? Je peux échanger ou rattraper un autre jour. Merci !"
+        case .leave: return "Est-ce que je pourrais avoir mes congés\(off(facts, calendar: calendar)) ? Dis-moi si ça te va. Merci !"
         case .schedule: return "Tu aurais le planning\(week(facts, calendar: calendar)) ? C'est pour m'organiser. Merci !"
         case .pay: return "Je n'ai pas encore reçu ma paie \(ofMonth(facts, calendar: calendar)). Tu peux regarder ? Merci !"
         case .missingHours: return "Je crois qu'il manque des heures sur ma paie \(ofMonth(facts, calendar: calendar)).\(noted(facts)) On peut regarder ensemble ?"
@@ -159,6 +171,7 @@ enum WorkMessage {
         case .late: return "Je vais avoir environ \(delay) min de retard\(arrival(facts, delay: delay, now: now, calendar: calendar, formal: true)). Veuillez m'excuser."
         case .sick: return "Je suis malade et je ne pourrai pas venir\(slot(facts, now: now, calendar: calendar)). Je vous envoie le justificatif dès que je l'ai."
         case .dayOff: return "Serait-il possible de ne pas travailler \(theDay(day, calendar: calendar)) ? Je peux échanger ou rattraper un autre jour. Merci d'avance."
+        case .leave: return "Je souhaiterais prendre mes congés payés\(off(facts, calendar: calendar)). Pourriez-vous me confirmer que c'est possible ? Merci d'avance."
         case .schedule: return "Pourriez-vous m'envoyer le planning\(week(facts, calendar: calendar)) ? Merci d'avance."
         case .pay: return "Je n'ai pas encore reçu ma paie \(ofMonth(facts, calendar: calendar)). Pourriez-vous vérifier ? Merci d'avance."
         case .missingHours: return "Je pense qu'il manque des heures sur ma paie \(ofMonth(facts, calendar: calendar)).\(noted(facts)) Pourrions-nous vérifier ensemble ?"
@@ -171,6 +184,12 @@ enum WorkMessage {
         case .raiseHours: return "\(regular(facts)) D'après l'article L3123-13 du Code du travail, mon contrat devrait passer à cette durée. Pourriez-vous préparer l'avenant ? Merci d'avance."
         case .accident: return "J'ai eu un accident au travail\(moment(facts, now: now, calendar: calendar)). Pourriez-vous le déclarer à la Sécurité sociale sous 48 h ? Je vous envoie le certificat médical dès que je l'ai."
         }
+    }
+
+    private static func off(_ facts: WorkMessageFacts, calendar: Calendar) -> String {
+        guard let first = facts.leaveFirst else { return "" }
+        let last: Date = max(first, facts.leaveLast ?? first)
+        return (calendar.isDate(first, inSameDayAs: last) ? " le " : " ") + DonneesText.span(first, last, calendar: calendar)
     }
 
     private static func minimum(_ facts: WorkMessageFacts) -> String {

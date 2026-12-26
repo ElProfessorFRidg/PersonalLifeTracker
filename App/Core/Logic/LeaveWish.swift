@@ -132,10 +132,5 @@ struct LeaveWish: Equatable {
     }
 
     /// « Congé payé, lundi 10 février », « Maladie, du 10 au 15 février ».
-    func title(calendar: Calendar) -> String {
-        if calendar.isDate(first, inSameDayAs: last) { return "\(kind.title), \(DonneesText.day(first, calendar: calendar))" }
-        let isSameMonth: Bool = calendar.isDate(first, equalTo: last, toGranularity: .month)
-        let start: String = Formatting.formatter(isSameMonth ? "d" : "d MMMM", calendar: calendar).string(from: first)
-        return DonneesText.ordinal("\(kind.title), du \(start) au \(Formatting.formatter("d MMMM", calendar: calendar).string(from: last))")
-    }
+    func title(calendar: Calendar) -> String { return "\(kind.title), \(DonneesText.span(first, last, calendar: calendar))" }
 }

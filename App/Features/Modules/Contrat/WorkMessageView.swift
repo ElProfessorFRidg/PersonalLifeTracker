@@ -28,11 +28,16 @@ struct WorkMessageView: View {
     @State private var sick: SickLeaveRoute? = nil
     @State private var travel: ArgentTravelData
     private let given: ArgentTravelData?
+    /// Les dates choisies ici, ou celles de la feuille du congé. Nil : les congés déjà notés.
+    @State private var leaveFirst: Date?
+    @State private var leaveLast: Date?
 
     /// Nil : le sujet le plus probable maintenant.
     /// `travel` : le trajet en cours de saisie, pas encore enregistré.
-    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil) {
+    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil, leave: DateInterval? = nil) {
         _kind = State(initialValue: kind)
+        _leaveFirst = State(initialValue: leave?.start)
+        _leaveLast = State(initialValue: leave?.end)
         _travel = State(initialValue: travel ?? ArgentTravelData())
         given = travel
     }
@@ -66,6 +71,8 @@ struct WorkMessageView: View {
         let short: SmicGap? = SmicGap.of(ArgentJob.from(facts: facts, now: now, calendar: calendar), base: facts.base,
                                          birth: birthStamp == 0 ? nil : Date(timeIntervalSince1970: birthStamp), override: smicOverride, now: now, calendar: calendar)
         if let gap = short { (known.rateCents, known.smicCents, known.gapCents) = (gap.rateCents, gap.smicCents, gap.grossCents) }
+        if let first = leaveFirst { known.leaveFirst = first }
+        if let last = leaveLast { known.leaveLast = last }
         let likely: WorkMessageKind = known.likely(now: now, calendar: calendar)
         let shown: WorkMessageKind = kind ?? likely
         if shown == .transport && travel.mode == .transit {
@@ -132,6 +139,20 @@ struct WorkMessageView: View {
             }
         case .dayOff:
             PLTCard { DatePicker("Quel jour ?", selection: $day, in: Date()..., displayedComponents: .date).frame(minHeight: 44) }
+        case .leave:
+            if let first = known.leaveFirst {
+                let last: Date = max(first, known.leaveLast ?? first)
+                PLTCard {
+                    DatePicker("Premier jour", selection: Binding<Date>(get: { first }, set: { (picked: Date) in moveLeave(from: first, last: last, to: picked) }), displayedComponents: .date)
+                        .frame(minHeight: 44)
+                    DatePicker("Dernier jour", selection: Binding<Date>(get: { last }, set: { (picked: Date) in
+                        typed = nil
+                        leaveFirst = first
+                        leaveLast = picked
+                    }), in: first..., displayedComponents: .date)
+                        .frame(minHeight: 44)
+                }
+            }
         case .sick:
             if let shift = known.shift { sickDay(shift, facts: facts) }
         case .accident:
@@ -149,6 +170,13 @@ struct WorkMessageView: View {
         case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance, .internship, .raiseHours:
             EmptyView()
         }
+    }
+
+    /// Changer le premier jour garde la durée.
+    private func moveLeave(from first: Date, last: Date, to picked: Date) {
+        typed = nil
+        leaveFirst = picked
+        leaveLast = picked.addingTimeInterval(last.timeIntervalSince(first))
     }
 
     /// L'arrêt déjà noté, sinon un neuf : dates et montant de la Sécu dans la même feuille.
