@@ -196,6 +196,7 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertEqual(found?.title, "Vérifie ta fiche de novembre")
         XCTAssertEqual(found?.reason, "4\u{00A0}h comptées")
         XCTAssertNil(pick("payslip_check", picks(data, at: at(16, 10, month: 12))))
+        XCTAssertNil(pick("payslip_check", picks(data, at: at(1, 10, month: 12))), "Le 1er, personne n'a encore sa fiche")
         XCTAssertNil(pick("payslip_check", picks(data, at: at(3, 10, month: 12), hidden: [found?.id ?? ""])))
         // Une élision, pas « de avril ».
         let april: AppFacts = facts(sessions: [worked(12, 10, 14, month: 4)])

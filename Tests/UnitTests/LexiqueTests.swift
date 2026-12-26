@@ -242,4 +242,17 @@ final class LexiqueTests: XCTestCase {
         i.running = SessionFact(start: nov17(9, 55), end: nil)
         XCTAssertNotEqual(AccueilMots.phrase(i), "A.")
     }
+
+    /// Du vendredi 22 h au samedi 6 h : le week-end a commencé au taf. Fini à 1 h, il est entier.
+    func testAFridayNightTakesTheWeekend() throws {
+        func nights(_ end: Double) -> AppFacts {
+            return AppFacts(sessions: (1...8).map { taf(-7 * $0 + 4, 22, end) }.sorted { $0.start < $1.start }, base: .exact)
+        }
+        let busy: Habitudes = try XCTUnwrap(Habitudes(facts: nights(30), now: at(2, 15), calendar: cal))
+        XCTAssertEqual(busy.weekends.count, 0)
+        XCTAssertNil(fact("weekendSouvent", nights(30), now: at(2, 15)))
+        let free: Habitudes = try XCTUnwrap(Habitudes(facts: nights(25), now: at(2, 15), calendar: cal))
+        XCTAssertEqual(free.weekends.count, free.weekends.total)
+        XCTAssertGreaterThan(free.weekends.total, 0)
+    }
 }

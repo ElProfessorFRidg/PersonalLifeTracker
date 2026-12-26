@@ -407,9 +407,9 @@ struct SmartMoment {
         return facts.contracts.contains(where: { $0.start <= now })
     }
 
-    /// La fiche du mois d'avant arrive entre le 1er et le 15.
+    /// La fiche du mois d'avant arrive entre le 2 et le 15. Le 1er, on envoie d'abord ses heures.
     private var payslip: SmartPick? {
-        guard day <= 15, worksForMoney else { return nil }
+        guard day > 1, day <= 15, worksForMoney else { return nil }
         let before: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
         let done: Int = facts.minutes(in: before, activity: .work, now: now, calendar: calendar)
         if done == 0 { return nil }

@@ -280,6 +280,8 @@ enum Trophees {
             busy.formUnion(number(calendar.startOfDay(for: leave.startDay))...number(calendar.startOfDay(for: leave.endDay)))
         }
         func date(_ n: Int) -> Date { return calendar.date(byAdding: .day, value: n - first.number, to: first.day) ?? first.day }
+        // Une nuit finie le samedi matin : ce week-end-là a commencé au taf.
+        let nights: Set<Int> = Set(work.filter { (one: Lived) -> Bool in one.fact.end.map { Habitudes.days(from: one.fact.start, to: $0, calendar: calendar).count > 1 } ?? false }.map { $0.number })
         var longest: Int = 0
         var dates: [Int: Date] = [:]
         var weekends: [Date] = []
@@ -290,7 +292,7 @@ enum Trophees {
                 longest = run
                 if TropheeKind.rest.levels.contains(run) { dates[run] = date(n) }
             }
-            if n % 7 == 6 && run >= 2 { weekends.append(date(n)) }
+            if n % 7 == 6 && run >= 2 && !nights.contains(n - 2) { weekends.append(date(n)) }
         }
         return (longest, dates, weekends)
     }

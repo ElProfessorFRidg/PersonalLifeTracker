@@ -51,6 +51,16 @@ struct Habitudes {
         var studyFrom: Int? = nil
         /// Commencé le soir, fini au petit matin.
         var isNight: Bool { return kind.hasWork && from >= 18 * 60 && to >= 26 * 60 }
+        /// Fini à 4 h ou plus tard le lendemain : ce lendemain-là n'est plus libre.
+        var eatsNextDay: Bool { return kind.hasWork && to >= (24 + Habitudes.dawn) * 60 }
+    }
+
+    static let dawn: Int = 4
+
+    /// Le jour où ça commence, et le lendemain quand la nuit va jusqu'à 4 h.
+    static func days(from start: Date, to end: Date, calendar: Calendar) -> Set<Date> {
+        let late: Date = calendar.date(byAdding: .hour, value: -dawn, to: end) ?? end
+        return [calendar.startOfDay(for: start), calendar.startOfDay(for: max(start, late))]
     }
 
     let now: Date
@@ -111,7 +121,9 @@ struct Habitudes {
         self.lastPlanned = lastPlanned
         isPlanned = lastPlanned.map { $0 >= today } ?? false
         busyAhead = Set(expected.filter { $0.start >= tomorrow }.map { calendar.startOfDay(for: $0.start) })
-        workAhead = Set(expected.filter { $0.start >= tomorrow && $0.activity == .work }.map { calendar.startOfDay(for: $0.start) })
+        workAhead = expected.filter { $0.start >= tomorrow && $0.activity == .work }.reduce(into: Set<Date>()) { (found: inout Set<Date>, shift: ShiftFact) -> Void in
+            found.formUnion(Habitudes.days(from: shift.start, to: shift.end, calendar: calendar))
+        }
 
         let month: DateInterval = FactPeriods.month(now, calendar: calendar)
         let year: DateInterval = FactPeriods.year(now, calendar: calendar)
@@ -229,18 +241,23 @@ struct Habitudes {
     /// Week-ends sans taf, ni samedi ni dimanche. Un week-end à moitié connu ne compte pas.
     var weekends: Part {
         var part: Part = Part()
-        for (saturday, sunday) in zip(days, days.dropFirst()) where saturday.weekday == 7 {
-            if saturday.kind == .unknown || sunday.kind == .unknown { continue }
-            part.add(!saturday.kind.hasWork && !sunday.kind.hasWork)
+        for index in days.indices.dropLast() where days[index].weekday == 7 {
+            if days[index].kind == .unknown || days[index + 1].kind == .unknown { continue }
+            part.add(!isBusyWeekend(index))
         }
         return part
+    }
+
+    /// Du taf le samedi ou le dimanche, ou la nuit du vendredi jusqu'au matin.
+    private func isBusyWeekend(_ saturday: Int) -> Bool {
+        return days[saturday].kind.hasWork || days[saturday + 1].kind.hasWork || (saturday > 0 && days[saturday - 1].eatsNextDay)
     }
 
     /// Les derniers week-ends d'affilée avec du taf. Un congé ou un week-end à moitié connu coupe la suite.
     var busyWeekendsInARow: Int {
         var count: Int = 0
-        for (sunday, saturday) in zip(days.reversed(), days.reversed().dropFirst()) where saturday.weekday == 7 {
-            if saturday.kind == .unknown || sunday.kind == .unknown || !(saturday.kind.hasWork || sunday.kind.hasWork) { break }
+        for index in days.indices.dropLast().reversed() where days[index].weekday == 7 {
+            if days[index].kind == .unknown || days[index + 1].kind == .unknown || !isBusyWeekend(index) { break }
             count += 1
         }
         return count

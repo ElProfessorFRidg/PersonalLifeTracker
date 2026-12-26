@@ -75,6 +75,15 @@ final class TropheesTests: XCTestCase {
         XCTAssertEqual(find(.rest, facts)?.count, 0)
     }
 
+    /// Le vendredi 9 octobre 2026 de 22 h à 6 h : pas un week-end sacré.
+    func testAFridayNightIsNotAFreeWeekend() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [session(10, 5, 10, 14), SessionFact(start: at(10, 9, 22), end: at(10, 10, 6)), session(10, 12, 10, 14)]
+        XCTAssertEqual(find(.weekends, facts)?.count, 0)
+        facts.sessions[1] = SessionFact(start: at(10, 9, 18), end: at(10, 9, 23))
+        XCTAssertEqual(find(.weekends, facts)?.count, 1)
+    }
+
     func testStudyOnlyShowsToStudents() {
         var facts: AppFacts = AppFacts()
         facts.sessions = [session(10, 5, 10, 14)]

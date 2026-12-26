@@ -59,12 +59,15 @@ enum Resolutions {
         var plannedMinutes: [Date: Int] = [:]
         var revision: [Date: Int] = [:]
         var lateDays: [Date] = []
+        /// Les jours commencés par une fin de nuit au taf.
+        var nightEnds: Set<Date> = []
 
         init(facts: AppFacts, now: Date, calendar: Calendar) {
             for session in facts.sessions {
                 let day: Date = calendar.startOfDay(for: session.start)
                 if session.activity == .work {
                     worked.insert(day)
+                    nightEnds.formUnion(Habitudes.days(from: session.start, to: session.end ?? session.start, calendar: calendar).subtracting([day]))
                     workMinutes[day, default: 0] += session.countedMinutes(base: facts.base, now: now, calendar: calendar)
                 } else if session.activity == .personal, session.note.range(of: "revision", options: [.caseInsensitive, .diacriticInsensitive]) != nil {
                     revision[day, default: 0] += session.countedMinutes(base: .exact, now: now, calendar: calendar)
@@ -74,6 +77,7 @@ enum Resolutions {
             for shift in shifts where shift.start > now {
                 let day: Date = calendar.startOfDay(for: shift.start)
                 planned.insert(day)
+                nightEnds.formUnion(Habitudes.days(from: shift.start, to: shift.end, calendar: calendar).subtracting([day]))
                 plannedMinutes[day, default: 0] += shift.minutes
             }
             // Un créneau par jour suffit : chercher dans tout le planning à chaque session serait lent.
@@ -120,10 +124,10 @@ enum Resolutions {
         var done: Int = 0
         var ahead: Int = 0
         var day: Date = interval.start
+        let busy: Set<Date> = past.worked.union(past.planned).union(past.nightEnds)
         while day < interval.end {
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             if calendar.component(.weekday, from: day) == 7 {
-                let busy: Set<Date> = past.worked.union(past.planned)
                 if !busy.contains(day) && !busy.contains(next) {
                     if next < today { done += 1 } else { ahead += 1 }
                 }
