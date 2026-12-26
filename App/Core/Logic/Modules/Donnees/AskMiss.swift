@@ -43,6 +43,7 @@ enum AskMiss {
         if words.first == "silence" || says("mode silencieux", "chut") { return reply("Choisis tes heures de silence.", "smart_notifications") }
         if says("mets en pause", "met en pause", "mets l app en pause", "arrete le suivi", "coupe le suivi") { return reply("Le mode vacances coupe tout le suivi.", "vacation_mode") }
         if ["j ai fini", "fini", "fin", "arrete", "je pars", "je m en vais", "j ai termine", "je debauche", "termine"].contains(text.trimmingCharacters(in: .whitespaces)) { return reply("Aucune session en cours.") }
+        if says("mes pourboires", "mes tips"), !words.contains("combien") { return reply("Ils sont tous là, mois par mois.", "tips") }
         if has("pourboire", "tips"), words.contains("hier") || words.contains(where: { DonneesText.weekdays.contains($0) }) { return reply("Le jour se choisit dans Pourboires.", "tips") }
         if says("mot de passe", "code wifi", "code du wifi"), has("wifi", "wi") { return reply("Note-le, « wifi du taf : azerty12 ».", "place_memos") }
         if says("j ai perdu mes heures", "j ai perdu mes donnees", "mes heures ont disparu", "mes donnees ont disparu", "tout a disparu") { return reply("Une copie les remet, si t'en as une.", page: .backup) }
@@ -88,7 +89,7 @@ enum AskMiss {
         if has("anniversaire", "anniv") { return reply("Aucun de noté. Écris « anniv de Léa le 14 mars ».", "big_day") }
         if has("epreuve"), !words.contains("quand") { return reply("Tes épreuves et leurs dates sont là.", "exam_mode") }
         if has("loyer", "forfait", "abonnement", "preleve", "prelevement"), words.contains("quand") { return reply("Pas noté. Dis « forfait 12 par mois ».", Subscriptions.moduleID) }
-        if text == " mes notes " || text == " mes notes en cours " { return reply("Dis-moi « 14 en maths », je compte la suite.", Grades.moduleID) }
+        if text.hasPrefix(" ma note en ") || text.hasPrefix(" mes notes en ") || text == " mes notes " || text == " mes notes en cours " { return reply("Dis-moi « 14 en maths », je compte la suite.", Grades.moduleID) }
         if has("stage"), words.contains(where: { $0.contains(where: { $0.isNumber }) }) || DonneesText.months.contains(where: { words.contains(DonneesText.fold($0)) }) { return reply("Tes dates de stage vont dans son carnet.", "internship_log") }
         if [" je suis en pause ", " je pars en pause ", " je prends ma pause ", " fin de pause ", " j ai fini ma pause "].contains(text) || !DonneesText.matches("^ \\d{1,2} ?(?:min|mn|minutes?) de pause $", in: text).isEmpty { return reply("Aucune session en cours.", "breaks") }
         // Il manque la matière : la phrase à finir, pas « j'ai pas compris ».

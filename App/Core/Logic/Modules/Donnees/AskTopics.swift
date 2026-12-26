@@ -152,7 +152,7 @@ struct AskTopics {
         if says("je rentre", "je serai chez moi", "je suis chez moi"), words.contains("heure") { return backHome() }
         if says("mon cv", "un cv", "mon curriculum") { return reply("Il se remplit tout seul avec tes jobs.", nil, "experience_log") }
         if says("les courses", "ma liste", "liste de courses"), !asksPast, !has("combien", "heure") { return reply("Ta liste est rangée par rayon.", nil, "shopping_list") }
-        if !knowsTeam, words.contains("qui"), has("boss", "travail", "taf") { return reply("Ajoute ton équipe, et je te dirai qui est là.", nil, "team_swaps") }
+        if !knowsTeam, words.contains("qui"), has("boss", "travail", "taf") || words.contains("ouvre") || words.contains("ferme") { return reply("Ajoute ton équipe, et je te dirai qui est là.", nil, "team_swaps") }
         return nil
     }
 

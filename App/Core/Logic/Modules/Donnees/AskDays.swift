@@ -100,9 +100,9 @@ struct AskDays {
 
     /// « C'est quand ma prochaine fermeture ? », « je fais l'ouverture demain ? » : tes heures les plus tôt et les plus tard.
     private func openingOrClosing() -> AskAnswer? {
-        let isOpening: Bool = words.contains("ouverture") || says("j ouvre", "je fais l ouverture")
-        let isClosing: Bool = words.contains("fermeture") || says("je ferme", "je fais la fermeture")
-        guard isOpening != isClosing, !has("magasin", "boutique", "horaire", "paye", "major"), !words.contains("combien") else { return nil }
+        let isOpening: Bool = words.contains("ouverture") || words.contains("ouvertures") || says("j ouvre", "je fais l ouverture")
+        let isClosing: Bool = words.contains("fermeture") || words.contains("fermetures") || says("je ferme", "je fais la fermeture")
+        guard isOpening != isClosing, !has("magasin", "boutique", "horaire", "paye", "major") else { return nil }
         let from: Date = plus(-60, today)
         let shifts: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= from }
         func start(_ s: ShiftFact) -> Int { return calendar.component(.hour, from: s.start) * 60 + calendar.component(.minute, from: s.start) }
@@ -110,6 +110,12 @@ struct AskDays {
         guard let edge = isOpening ? shifts.map({ start($0) }).min() : shifts.map({ end($0) }).max() else { return reply("Ajoute ton planning, et je te dis.", nil) }
         func fits(_ s: ShiftFact) -> Bool { return isOpening ? start(s) <= edge + 30 : end(s) >= edge - 30 }
         let word: String = isOpening ? "ouverture" : "fermeture"
+        // « Combien de fermetures ce mois-ci ? »
+        if words.contains("combien") {
+            let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
+            let count: Int = facts.shifts.filter { $0.activity == .work && $0.start >= period.interval.start && $0.start < period.interval.end && fits($0) }.count
+            return reply(count == 0 ? "Aucune \(word) \(period.label)." : "\(DonneesText.plural(count, word, word + "s")) \(period.label).", AskDays.basis)
+        }
         if let date = AskContext.nextDay(words, now: now, calendar: calendar) {
             let list: [ShiftFact] = shifts.filter { calendar.isDate($0.start, inSameDayAs: date) }
             guard let one = list.first(where: { fits($0) }) ?? list.first else { return reply("Rien de prévu en taf \(day(date)).", AskDays.basis) }

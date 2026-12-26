@@ -75,6 +75,15 @@ final class AskRightsTests: XCTestCase {
         XCTAssertTrue(ask("Combien je gagne par semaine ?", hours: 12).text.contains("12 h de ton contrat"), ask("Combien je gagne par semaine ?", hours: 12).text)
     }
 
+    func testPlanningAndMoneyInShort() {
+        for one in ["Je fais une pause de combien ?", "Combien de temps ma pause ?", "J'ai combien de temps pour manger ?"] { XCTAssertEqual(ask(one).moduleID, "breaks", one) }
+        XCTAssertEqual(ask("Qui ouvre demain ?").moduleID, "team_swaps")
+        XCTAssertEqual(ask("Ma note en maths").moduleID, "grades")
+        XCTAssertEqual(ask("Mes pourboires ce mois").moduleID, "tips")
+        XCTAssertEqual(ask("Ma paie est bonne ?").moduleID, "payslip_check")
+        XCTAssertFalse(ask("Bac dans combien de temps ?").text.contains("Tape tes notes"))
+    }
+
     /// S'asseoir, le Navigo, la pause d'une journée de 6 h, les cotisations.
     func testEverydayRights() {
         XCTAssertTrue(ask("Je peux m'asseoir ?").text.hasPrefix("Ton taf doit mettre un siège"))

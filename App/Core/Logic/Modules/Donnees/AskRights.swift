@@ -37,7 +37,7 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
+        for one in [payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
@@ -106,6 +106,17 @@ struct AskRights {
         guard has("rembours", "prend en charge", "pris en charge"), has("transport", "navigo", "abonnement", "bus", "metro", "train", "tram"), !has("netflix", "salle", "sport") else { return nil }
         return AskAnswer(text: TransitRefund.isReduced(weekly) ? "Oui, une part de ton abonnement : la moitié, réduite selon tes heures." : "Oui, la moitié de ton abonnement au moins.",
                          basis: "Un abonnement, pas des tickets. À vérifier", understood: true, moduleID: "travel_cost", source: TransitRefund.source)
+    }
+
+    /// « Ma pause dure combien ? », « ma paie est bonne ? »
+    private func shortChecks() -> AskAnswer? {
+        let isLength: Bool = says("combien de temps", "de combien", "dure combien", "quelle duree", "elle dure")
+        if words.contains("pause") && isLength && !words.contains("pris") && !words.contains("fait") || says("combien de temps pour manger") {
+            let isYoung: Bool = age.map { $0 < 18 } ?? false
+            return reply("\(isYoung ? 30 : 20) minutes au moins, dès \(isYoung ? "4 h 30" : "6 h") de taf.", "À vérifier", "breaks")
+        }
+        if says("ma paie est bonne", "ma paie est juste", "verifie ma paie", "ma paie est correcte", "ma paye est bonne", "verifier ma paie") { return reply("Prends ta fiche en photo, je la compare à tes heures.", nil, "payslip_check") }
+        return nil
     }
 
     /// « Je bosse 6 h, j'ai une pause ? »
