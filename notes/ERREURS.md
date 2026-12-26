@@ -179,3 +179,7 @@ Deux fichiers de réponses ajoutés à « Demande-moi » prenaient la place de t
 ## 2026-12-26 : la pause et le total d'un tableau devenaient un créneau
 
 Un export « Date, Début, Fin, Pause, Durée » donnait 9 h-17 h et aussi 0 h 30-7 h 30. Le test ne contenait que les colonnes utiles. À retenir : pour un fichier reçu, essayer les colonnes qu'on n'attend pas (pause, total, semaine, matricule).
+
+## 2026-12-26 : « j'ai pas bossé hier » visait un cours
+
+La phrase prenait la dernière session du jour, sans regarder l'activité dite. À retenir : pour tout ce qui supprime, tester un jour avec deux activités.

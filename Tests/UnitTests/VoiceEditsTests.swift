@@ -55,4 +55,35 @@ final class VoiceEditsTests: XCTestCase {
         XCTAssertEqual(parse("Note : inventaire"), .note("inventaire"))
         XCTAssertEqual(parse("note que c'était un remplacement"), .note("c'était un remplacement"))
     }
+
+    /// « J'ai pas bossé hier » ne touche jamais aux cours du même jour, même s'ils finissent plus tard.
+    func testAbsenceTargetsTheRightActivity() {
+        var facts: AppFacts = AppFacts()
+        let work: SessionFact = SessionFact(activity: .work, start: nov16(9, 0), end: nov16(13, 0))
+        let lesson: SessionFact = SessionFact(activity: .education, start: nov16(14, 0), end: nov16(17, 0))
+        facts.sessions = [work, lesson]
+        func dropped(_ text: String) -> UUID? {
+            guard case .change(let change)? = AskReading.correction(text, facts: facts, now: nov17(20, 0), calendar: calendar), change.action == .delete else { return nil }
+            return change.sessionID
+        }
+        XCTAssertEqual(dropped("j'ai pas bossé hier"), work.id)
+        XCTAssertEqual(dropped("je suis pas allé au taf hier"), work.id)
+        XCTAssertEqual(dropped("je suis pas allé en cours hier"), lesson.id)
+        facts.sessions = [work]
+        XCTAssertNil(dropped("je suis pas allé en cours hier"))
+        XCTAssertEqual(AskReading.refusal("je suis pas allé en cours hier", facts: facts, now: nov17(20, 0), calendar: calendar), "Je trouve aucune session à supprimer ce jour-là.")
+    }
+
+    func testForgottenHoursSaidAtOnce() {
+        guard case .change(let change)? = AskReading.correction("j'ai oublié de pointer hier 14h 18h", facts: AppFacts(), now: nov17(20, 0), calendar: calendar) else { return XCTFail("pas lu") }
+        XCTAssertEqual(change.action, .create(start: nov16(14, 0), end: nov16(18, 0), activity: .work))
+    }
+
+    func testADrivenHourEndsNow() {
+        let lesson: DrivingLesson? = Driving.read("j'ai fait 1h30 de conduite", now: nov17(20, 0), calendar: calendar)
+        XCTAssertEqual(lesson?.start, nov17(18, 30))
+        XCTAssertEqual(lesson?.minutes, 90)
+        XCTAssertEqual(Driving.read("j'ai conduit 2h", now: nov17(20, 0), calendar: calendar)?.minutes, 120)
+        XCTAssertNil(Driving.read("j'ai conduit 12h", now: nov17(20, 0), calendar: calendar))
+    }
 }

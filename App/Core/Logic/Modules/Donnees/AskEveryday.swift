@@ -63,7 +63,7 @@ struct AskEveryday {
             return reply("Repose-toi. Si c'est arrivé au taf, préviens sous 24 h.", "À vérifier", "work_messages", message: .accident)
         }
         if says("j ai une question", "je peux te demander un truc", "je sais pas quoi faire") { return reply("Vas-y : tes heures, ton argent, ton planning, tes droits.") }
-        if JobSaying.isForgotten(folded) { return reply("Dis-moi tes heures, par exemple : hier 14h 18h.") }
+        if JobSaying.isForgotten(folded), DonneesText.matches("\\d{1,2} ?h", in: folded).count < 2 { return reply("Dis-moi tes heures, par exemple : hier 14h 18h.") }
         if says("bonne nuit", "je vais dormir", "je vais me coucher"), !words.contains("quelle") { return goodNight() }
         if says("j ai faim", "j ai la dalle") { return reply("Va manger, le reste attend.") }
         if says("je m ennuie", "jm ennuie", "je me fais chier", "je me fais iech") { return reply("Va voir ton récap, il y a des chiffres que tu devines pas.", nil, "recaps") }

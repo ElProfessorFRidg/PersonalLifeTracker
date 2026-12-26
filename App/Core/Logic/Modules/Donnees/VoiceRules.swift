@@ -148,6 +148,12 @@ enum VoiceRules {
     }
 
     private static func remove(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
+        // « J'ai pas bossé hier » ne vise jamais tes cours, ni « j'ai pas eu cours » ton taf.
+        var said: ActivityType? = nil
+        if DonneesText.hasStem(words, ["cours", "lycee", "fac", "classe"]) { said = .education }
+        if DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "shift"]) { said = said == nil ? .work : nil }
+        var facts: AppFacts = facts
+        if let activity = said { facts.sessions = facts.sessions.filter { $0.activity == activity } }
         guard let s = target(words, facts: facts, now: now, calendar: calendar) else { return .failure("Je trouve aucune session à supprimer ce jour-là.") }
         let hours: String = s.end.map { ", de \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock($0, calendar: calendar))" } ?? ", en cours"
         return .change(VoiceChange(sessionID: s.id, action: .delete,

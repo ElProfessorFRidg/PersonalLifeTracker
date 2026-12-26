@@ -98,6 +98,14 @@ enum JobSaying {
         return !query.contains("?") && forgotten.contains { text.contains($0) }
     }
 
+    /// Ce qui est dit après l'oubli : « hier 14h 18h ».
+    static func afterForgotten(_ query: String) -> String? {
+        let plain: String = query.replacingOccurrences(of: "\u{2019}", with: "'")
+        guard let said = plain.range(of: "(?:oubli[ée]|omis|pas) (?:de |mon |de mon )?(?:pointer|badger|lancer|d[ée]marrer|noter mes heures|pointage|point[ée])", options: [.regularExpression, .caseInsensitive]) else { return nil }
+        let rest: String = plain[said.upperBound...].trimmingCharacters(in: CharacterSet(charactersIn: " ,.:;"))
+        return rest.isEmpty ? nil : rest
+    }
+
     /// Le dernier créneau de taf fini, resté sans heures notées depuis une semaine.
     static func forgottenShift(_ facts: AppFacts, now: Date, calendar: Calendar) -> ShiftFact? {
         let from: Date = now.addingTimeInterval(-7 * 86_400)

@@ -16,6 +16,9 @@ enum AskReading: Equatable {
     static func correction(_ typed: String, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult? {
         let text: String = QuickTyping.fixed(typed)
         if JobSaying.isForgotten(text) {
+            // « J'ai oublié de pointer hier 14h 18h » donne déjà les heures.
+            if let rest = JobSaying.afterForgotten(text), DonneesText.matches("\\d{1,2} ?(?:h|:)", in: rest.lowercased()).count == 2,
+               case .change(let change) = VoiceRules.parse("j'ai bossé " + rest, facts: facts, now: now, calendar: calendar) { return .change(change) }
             guard let shift = JobSaying.forgottenShift(facts, now: now, calendar: calendar) else { return nil }
             return .change(VoiceChange(sessionID: nil, action: .create(start: shift.start, end: shift.end, activity: .work),
                                        summary: "J'ajoute \(DonneesText.day(shift.start, calendar: calendar)), \(AskRules.span(shift, calendar: calendar)) ?"))
@@ -32,7 +35,10 @@ enum AskReading: Equatable {
     /// Une correction qui ne passe pas dit pourquoi : « C'est déjà noté comme ça. »
     static func refusal(_ text: String, facts: AppFacts, now: Date, calendar: Calendar) -> String? {
         let words: [String] = DonneesText.words(text)
-        guard isTold(text), text.contains(where: { $0.isNumber }) || words.contains("session"), JobSaying.memo(text) == nil,
+        if JobSaying.isForgotten(text), let rest = JobSaying.afterForgotten(text), DonneesText.matches("\\d{1,2} ?(?:h|:)", in: rest.lowercased()).count == 2,
+           case .failure(let why) = VoiceRules.parse("j'ai bossé " + rest, facts: facts, now: now, calendar: calendar) { return why }
+        let isAbsence: Bool = !DonneesText.matches(" pas (?:allee? |venue?\\b|ete au )", in: " " + words.joined(separator: " ")).isEmpty
+        guard isTold(text), text.contains(where: { $0.isNumber }) || words.contains("session") || isAbsence, JobSaying.memo(text) == nil,
               case .failure(let why) = VoiceRules.parse(text, facts: facts, now: now, calendar: calendar) else { return nil }
         return why
     }
@@ -78,7 +84,9 @@ enum AskReading: Equatable {
         if folded.contains(" j ai cours "), !words.contains("hier") { return false }
         // « Mardi dernier 9h 13h ».
         if words.contains("dernier"), words.contains(where: { DonneesText.weekdays.contains($0) }), DonneesText.matches("\\d{1,2} ?(?:h|:)", in: text.lowercased()).count == 2 { return true }
-        let isPast: Bool = words.contains("hier") || [" j ai ", " j etais ", " je suis reste", " je suis arrive", " je suis parti", " je suis la depuis "].contains { folded.contains($0) }
+        let isPast: Bool = words.contains("hier") || [" j ai ", " j etais ", " je suis reste", " je suis arrive", " je suis parti", " je suis la depuis ", " je suis pas alle", " je suis pas venu"].contains { folded.contains($0) }
+        // « J'ai pas été au taf samedi ».
+        if isPast, !DonneesText.matches(" pas (?:allee? |venue?\\b|ete au (?:taf|travail|boulot))", in: folded).isEmpty { return true }
         return isPast && (DonneesText.hasStem(words, deeds) || words.contains("depuis") || words.contains("hier"))
     }
 }

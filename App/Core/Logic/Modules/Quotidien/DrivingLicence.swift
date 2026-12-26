@@ -142,6 +142,7 @@ enum Driving {
     /// « conduite mardi à 14h », « leçon de conduite 14/01 10h 12h », « 2h de conduite samedi 9h ». Sans fin : une heure.
     static func read(_ query: String, now: Date, calendar: Calendar) -> DrivingLesson? {
         var line: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
+        if let done = justDriven(line, now: now, calendar: calendar) { return done }
         guard !line.contains("?"), line.range(of: "\\bconduite\\b|\\bauto[- ]ecole\\b", options: .regularExpression) != nil,
               line.range(of: "accompagnee|permis", options: .regularExpression) == nil else { return nil }
         var minutes: Int? = nil
@@ -156,6 +157,15 @@ enum Driving {
         guard let slot = slot(line, minutes: minutes ?? 60, now: now, calendar: calendar) else { return nil }
         let length: Int = Int(slot.duration) / 60
         return length >= 30 && length <= 240 ? DrivingLesson(start: slot.start, minutes: length) : nil
+    }
+
+    /// « J'ai conduit 2h », « j'ai fait 1h30 de conduite » : la leçon finit maintenant.
+    private static func justDriven(_ line: String, now: Date, calendar: Calendar) -> DrivingLesson? {
+        let long: String = "(\\d{1,2}) ?h(?:eures?)? ?(\\d{2})?"
+        guard let m = DonneesText.matches("^j'ai (?:conduit|roule) (?:pendant )?\(long)$|^j'ai fait \(long) (?:de |d')(?:conduite|auto[- ]ecole)$", in: line.trimmingCharacters(in: CharacterSet(charactersIn: " .!"))).first else { return nil }
+        let minutes: Int = (Int(m[1]) ?? Int(m[3]) ?? 0) * 60 + (Int(m[2]) ?? Int(m[4]) ?? 0)
+        let end: Date = calendar.dateInterval(of: .minute, for: now)?.start ?? now
+        return minutes >= 30 && minutes <= 240 ? DrivingLesson(start: end.addingTimeInterval(-Double(minutes) * 60), minutes: minutes) : nil
     }
 
     /// Une seule heure écrite : la fin se déduit de la durée.
