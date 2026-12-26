@@ -212,7 +212,7 @@ final class PlanningImportModel {
         rereadMessage = { [weak self] (name: String) in
             self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name, known: known, isTyped: isTyped)
         }
-        let doubt: String = result.isOpenEnded ? "Pas de date de fin écrite : \(PlanningEvery.defaultWeeks) semaines proposées." : "« Prochain » peut dire deux semaines. Vérifie la date."
+        let doubt: String = result.isOpenEnded ? "Pas de date de fin écrite : \(PlanningEvery.defaultWeeks) semaines proposées." : result.isHabit ? "Heure de tes autres créneaux." : "« Prochain » peut dire deux semaines. Vérifie la date."
         drafts = result.entries.flatMap { entry in
             entry.ranges.map { range in
                 PlanningShiftDraft(id: UUID(), day: entry.day,

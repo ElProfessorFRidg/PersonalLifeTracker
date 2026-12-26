@@ -70,6 +70,12 @@ enum QuickWish: Equatable {
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
+        // « Vendredi 14h fermeture » : ton heure de fermeture habituelle.
+        if !query.contains("?"), clean.contains("ferm") || clean.contains("close") || clean.contains("ouv") {
+            let known: [DateInterval] = facts.shifts.filter { $0.activity == .work && $0.end > $0.start }.map { DateInterval(start: $0.start, end: $0.end) }
+            let habit: ClosingHours.Filled = ClosingHours.filled(query, known: known, calendar: calendar)
+            if !habit.isEmpty, let wish = slots(habit.text, now: now, calendar: calendar) { return wish }
+        }
         if let code = TillCodes.typed(query) { return .noted(.code(code)) }
         if let one = Resolutions.read(query, now: now, calendar: calendar) { return .noted(.resolution(one)) }
         // Un cours d'abord : « annule maths jeudi » ne touche pas au taf de jeudi.

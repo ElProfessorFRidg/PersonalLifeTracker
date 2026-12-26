@@ -27,6 +27,8 @@ enum PlanningMessageParser {
         var isRepeated: Bool = false
         /// « Tous les samedis » sans date de fin : le nombre de semaines est supposé.
         var isOpenEnded: Bool = false
+        /// « 14h-fermeture » : l'heure vient de tes autres créneaux.
+        var isHabit: Bool = false
     }
 
     /// `guessesWeek` : la semaine affichée n'a pas été choisie, « lundi » écrit un mercredi veut dire lundi prochain.
@@ -50,11 +52,15 @@ enum PlanningMessageParser {
 
     private static let monthWords: String = "(?:janv(?:ier)?|f[ée]vr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[uû]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?)\\b\\.?"
 
-    /// « Les 16, 23 et 30 janvier » : le mois vaut pour chaque date. Sans mois, il faut « les ».
-    private static func dayList(_ text: String) -> String {
+    private static let listPattern: NSRegularExpression? = {
         let list: String = "\\d{1,2}(?:er)?(?:\\s*(?:,|\\bet\\b|&)\\s*(?:le\\s+)?\\d{1,2}(?:er)?)+"
         let after: String = "(?!\\s?(?:h|:\\d|\\d|/|-|–|à\\s?\\d))"
-        guard let regex = try? NSRegularExpression(pattern: "(?i)(?<![\\dh:/.,–-])(?:(\(list))\\s+(\(monthWords))|(?<=\\bles )(\(list))\(after))") else { return text }
+        return try? NSRegularExpression(pattern: "(?i)(?<![\\dh:/.,–-])(?:(\(list))\\s+(\(monthWords))|(?<=\\bles )(\(list))\(after))")
+    }()
+
+    /// « Les 16, 23 et 30 janvier » : le mois vaut pour chaque date. Sans mois, il faut « les ».
+    private static func dayList(_ text: String) -> String {
+        guard let regex = listPattern else { return text }
         var result: String = text
         for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
             guard let whole = Range(match.range, in: text), let days = Range(match.range(at: 1), in: text) ?? Range(match.range(at: 3), in: text) else { continue }
@@ -66,9 +72,11 @@ enum PlanningMessageParser {
         return result
     }
 
+    private static let halfDayPattern: NSRegularExpression? = try? NSRegularExpression(pattern: "(?i)(?<![\\d:])(\\d{1,2})(?::([0-5]\\d))?\\s?([ap])\\.?m\\b\\.?")
+
     /// « 9:00 AM - 5:00 PM » : l'heure sur vingt-quatre.
     private static func halfDays(_ text: String) -> String {
-        guard let regex = try? NSRegularExpression(pattern: "(?i)(?<![\\d:])(\\d{1,2})(?::([0-5]\\d))?\\s?([ap])\\.?m\\b\\.?") else { return text }
+        guard let regex = halfDayPattern else { return text }
         var result: String = text
         for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
             guard let whole = Range(match.range, in: text), let hour = Range(match.range(at: 1), in: text).flatMap({ Int(text[$0]) }), (1...12).contains(hour),
@@ -163,6 +171,16 @@ enum PlanningMessageParser {
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
+        let habit: ClosingHours.Filled = ClosingHours.filled(raw, known: known, calendar: calendar)
+        if !habit.isEmpty {
+            var output: Result = read(habit.text, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names)
+            let isGuess: (ShiftTimeRange) -> Bool = { habit.ends.contains($0.endMinutes) || habit.starts.contains($0.startMinutes) }
+            output.entries = output.entries.map { (entry: Entry) -> Entry in
+                Entry(id: entry.id, day: entry.day, ranges: entry.ranges, isGuessed: entry.isGuessed || entry.ranges.contains(where: isGuess))
+            }
+            output.isHabit = true
+            return output
+        }
         let text: String = withoutOldHours(spelled(PastedTable.flattened(raw)))
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
