@@ -114,12 +114,15 @@ final class ParcoursUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
         let window: CGRect = app.windows.firstMatch.frame
-        for _ in 0..<14 {
+        for attempt in 0..<14 {
             if !element.exists { return false }
             let frame: CGRect = element.frame
             // Une carte rangée sur le côté : iOS refuse même de dire si elle se touche. On fait défiler sa rangée.
             let isAside: Bool = frame.midX < 12 || frame.midX > window.width - 12
-            if !isAside && element.isHittable && frame.midY > 60 && frame.midY < window.height - 60 { return true }
+            let isReady: Bool = !isAside && element.isHittable && frame.midY > 60 && frame.midY < window.height - 60
+            // Une ligne glissée sous la barre du bas se dit touchable, mais c'est la barre qui prend le toucher.
+            let isUnderBar: Bool = isReady && attempt < 3 && frame.midY > window.height * 0.6 && isCovered(frame, in: app)
+            if isReady && !isUnderBar { return true }
             if frame.midY > window.height * (isAside ? 0.85 : 0.6) {
                 app.swipeUp(velocity: .slow)
             } else if frame.midY < 120 {
@@ -132,6 +135,19 @@ final class ParcoursUITests: XCTestCase {
             }
         }
         return element.exists && window.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) && element.isHittable
+    }
+
+    /// Vrai si un autre bouton ou un champ passe au milieu de ce cadre, sans être dedans ni autour.
+    private func isCovered(_ frame: CGRect, in app: XCUIApplication) -> Bool {
+        guard let root = try? app.snapshot() else { return false }
+        return crosses(frame, root)
+    }
+
+    private func crosses(_ frame: CGRect, _ node: XCUIElementSnapshot) -> Bool {
+        let isControl: Bool = node.elementType == .button || node.elementType == .textField
+        let isApart: Bool = !node.frame.contains(frame) && !frame.contains(node.frame)
+        if isControl && isApart && node.frame.contains(CGPoint(x: frame.midX, y: frame.midY)) { return true }
+        return node.children.contains { crosses(frame, $0) }
     }
 
     private func slide(_ app: XCUIApplication, y: CGFloat, toLeft: Bool) {

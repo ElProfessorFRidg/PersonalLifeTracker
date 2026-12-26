@@ -127,3 +127,7 @@ Dans `TodosView`, `HomeworkView`, `DrivingView`, `BigDayView`, `AppointmentsView
 ## 2026-12-26 : deux fichiers du même nom
 
 `App/Features/Outils/TripRoad.swift` créé alors que `App/Features/Modules/Paie/TripRoad.swift` existait : build Mac refusé (« filename used twice »). Règle : avant de créer un fichier ou un type, chercher son nom dans tout le dépôt.
+
+## 2026-12-26 : le robot accuse un bouton caché sous la barre du bas
+
+Passage 24, « Demande-moi » : « Corriger à la voix » dit sans effet. La ligne était sous la barre du bas, `isHittable` répondait vrai et la barre prenait le toucher. Règle : dans `reveal`, un bouton recouvert par un autre bouton ou un champ se fait d'abord défiler. NON TESTÉ sur Mac avant le prochain passage.
