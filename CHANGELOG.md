@@ -2,16 +2,18 @@
 
 ## Unreleased
 
+### 26 décembre
+- « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive.
+- « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image.
+
 ### 25 décembre
 - « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer. Malade ? Un toucher note aussi la journée dans ton planning.
 - Paie : une carte « On te doit » réunit les heures pas payées, les frais avancés et la part de l'abonnement. Chaque ligne ouvre de quoi la réclamer. Rien à réclamer, pas de carte.
 - « Coût du trajet » : avec un abonnement de transport, l'app calcule la part que ton employeur doit payer (la moitié, au prorata sous un mi-temps) et prépare le message pour la demander. Avant, elle proposait la moitié à tout le monde : c'était faux pour un petit contrat.
 - « Message au taf » : deux sujets de plus, « Transport » et « Un acompte », avec tes chiffres dedans.
 - « Stage ou alternance » : au-delà de deux mois ou 308 heures, ton stage doit être payé. L'app montre combien, et écrit le message pour le demander.
-- « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive.
 - « Paie » : un stage payé au minimum garde tout son brut, sans les 21 % de cotisations d'un salaire.
 - « Avant de signer » : une convention de stage n'est plus comparée au SMIC.
-- « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image.
 - « Ta ville du mois » : « Rejouer » reconstruit le mois jour après jour, avec les heures qui s'additionnent.
 - Nouveau widget « Ta ville du mois », en trois tailles. Le ciel suit l'heure : bleu, coucher de soleil, étoiles.
 - « Assistant du jour » : un taf prévu sans rien de noté se règle sur place, « Fait », « Autres heures » ou « J'y étais pas ». Une réponse déjà donnée sur l'Accueil n'est plus redemandée.
