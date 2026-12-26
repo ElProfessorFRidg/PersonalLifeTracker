@@ -131,6 +131,8 @@ final class OutilsCache {
             return OutilsValues.jobHunt(JobHuntData.load())
         case "shopping_list":
             return OutilsValues.groceries(GroceryData.load())
+        case TillCodes.moduleID:
+            return OutilsValues.tillCodes(TillCodesData.load())
         case "wallet_cards":
             return OutilsValues.cards(WalletCardsData.load(), facts: facts)
         case "big_day":

@@ -87,7 +87,7 @@ enum SmartSpot: CaseIterable {
                     "tax_threshold", "savings", "price_tag", "until_payday", "subscriptions", "extra_time", "expenses", "tips", "debts", "true_hourly_rate", "travel_cost"]
         case .contract:
             return ["contract_check", "extra_time", "notice_check", "leaving_job", "interview_prep", "job_hunt", "job_duel", "experience_log", "proof_pack", "rest_alert", "employment",
-                    "internship_log", "contract_journal", "availability_planner", "work_messages", "contract_hours", "job_perks"]
+                    "internship_log", "contract_journal", "availability_planner", "work_messages", "contract_hours", "job_perks", "till_codes"]
         case .leave: return ["vacation_prep", "vacation_mode", "return_recap", "holiday_outlook", "school_calendar"]
         case .study: return ["homework", "grades", "flashcards", "study_slots", "exam_mode", "bac_grade", "parcoursup", "exam_budget", "class_work_tradeoff", "school_timetable", "school_calendar"]
         }

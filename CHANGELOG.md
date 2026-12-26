@@ -8,6 +8,7 @@
 - « Envoie mon planning » ouvre l'affiche de ta semaine, prête à partager.
 - Une tâche, un devoir, une leçon ou un rendez-vous ajouté sonne tout de suite : plus besoin de toucher « Activer » avant.
 - « Foot tous les mardis et jeudis 18h 20h » se note chaque semaine, dans tes rendez-vous et plus jamais en taf.
+- Codes de caisse : tape ou photographie ta liste (« banane 4011 »), retrouve un code d'un mot, et apprends-les sur un pavé comme en caisse. « Code banane 4011 » se note aussi depuis la recherche ou Siri.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.
 - « J'arrête le foot » ou « annule tous les foots » enlève toutes les fois à venir. Dans Mes rendez-vous, ce qui revient se replie.

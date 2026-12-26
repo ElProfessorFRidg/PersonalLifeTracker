@@ -128,6 +128,19 @@ final class FeatureSuggestionRulesTests: XCTestCase {
         XCTAssertNil(offer(at(17, 0)))
     }
 
+    /// Un contrat qui commence dans un magasin : ses codes sont à apprendre maintenant.
+    func testTillCodesAreOfferedToABeginner() {
+        let now: Date = makeDate(cal, 2027, 1, 13, 12, 0)
+        func offer(_ name: String, since days: Int) -> String? {
+            var facts: AppFacts = AppFacts()
+            facts.contracts = [ContractFact(start: cal.date(byAdding: .day, value: -days, to: now) ?? now, employerName: name)]
+            return FeatureSuggestionRules.next(facts: facts, active: [], answered: [], lastAnswer: nil, now: now, calendar: cal)?.moduleID
+        }
+        XCTAssertEqual(offer("Carrefour City", since: 5), "till_codes")
+        XCTAssertNil(offer("Carrefour City", since: 60))
+        XCTAssertNil(offer("Mairie", since: 5))
+    }
+
     func testSixDaysInARow() {
         var facts: AppFacts = AppFacts()
         facts.shifts = (17...22).map { shift($0, 14, 18) }
@@ -136,7 +149,7 @@ final class FeatureSuggestionRulesTests: XCTestCase {
     }
 
     func testEverySuggestedFunctionExists() {
-        for id in ["parcoursup", "job_hunt", "big_day", "wake_alarm", "travel_departure", "short_night", "vacation_mode", "multi_employer", "internship_log", "breaks", "multi_site", "rest_alert", "shopping_list", "wallet_cards", "until_payday", "flashcards", "homework", "morning_brief"] {
+        for id in ["parcoursup", "job_hunt", "big_day", "wake_alarm", "travel_departure", "short_night", "vacation_mode", "multi_employer", "internship_log", "breaks", "multi_site", "rest_alert", "shopping_list", "wallet_cards", "till_codes", "until_payday", "flashcards", "homework", "morning_brief"] {
             XCTAssertEqual(ModuleRegistry.definition(for: id)?.isAvailable, true, id)
         }
     }

@@ -945,6 +945,36 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// L'afficheur et la liste, puis la partie avec son ticket.
+    func test107CodesDeCaisse() {
+        var data: TillCodesData = TillCodes.added(TillCodes.read("banane 4011, kiwi 4030, citron 4053, pomme golden 4020, baguette 12, avocat 4225").codes, to: TillCodesData())
+        for _ in 0..<3 { data = TillCodes.answered(data.codes[0].id, isRight: true, in: data) }
+        data.save()
+        defer { TillCodesData().save() }
+        let screen: [ShotResult] = shoot("107-codes-de-caisse", height: 1300, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(TillCodesView()) }
+        XCTAssertEqual(screen.count, 2)
+        assertRendered(screen)
+        let quiz: [ShotResult] = shoot("107b-entrainement", height: 1300, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(TillQuizView(codes: [data.codes[0]]) { (_: String, _: Bool) in })
+        }
+        XCTAssertEqual(quiz.count, 2)
+        assertRendered(quiz)
+        let parts: [ShotResult] = shoot("107c-ticket", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            let lines: [TillReceipt.Line] = data.codes.prefix(4).enumerated().map { TillReceipt.Line(id: $0.offset, name: $0.element.name, code: $0.element.code, isRight: $0.offset != 2) }
+            return AnyView(ScrollView {
+                VStack(spacing: Theme.Spacing.l) {
+                    VStack(spacing: 0) {
+                        TillReceipt(lines: lines)
+                        TillDisplay(title: "Baguette", digits: "1", note: "2 à taper")
+                    }
+                    TillDisplay(title: "Avocat", digits: "4225", note: "C'était ça", isWrong: true)
+                }.padding(Theme.Spacing.m)
+            })
+        }
+        XCTAssertEqual(parts.count, 2)
+        assertRendered(parts)
+    }
+
     /// Quatre cartes empilées, puis chaque sorte de code sur sa plaque.
     func test104MesCartes() {
         let cards: [WalletCard] = [WalletCard(name: "Monoprix", code: "4006381333931", kind: .ean13, color: 2, uses: 9), WalletCard(name: "Carte étudiante", code: "ETU-20261234", kind: .qr, color: 3, uses: 6),

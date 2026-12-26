@@ -154,7 +154,8 @@ extension ModuleRegistry {
         ModuleDefinition(id: "debts", title: "Qui doit quoi", summary: "« Paul me doit 15 € » : la balance, le message pour relancer, et c'est rangé une fois rendu.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "wallet_cards", title: "Mes cartes", summary: "Tes cartes de fidélité scannées une fois, la bonne prête quand tu entres au magasin.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "subscriptions", title: "Mes abonnements", summary: "« Spotify 5,99 par mois » : le total en heures de taf, et un rappel avant qu'un essai devienne payant.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "until_payday", title: "Jusqu'à la paie", summary: "Ton solde, moins ce qui part tout seul : combien tu peux dépenser par jour avant le prochain virement.", step: 11, defaultOn: false, requires: [], isAvailable: true)
+        ModuleDefinition(id: "until_payday", title: "Jusqu'à la paie", summary: "Ton solde, moins ce qui part tout seul : combien tu peux dépenser par jour avant le prochain virement.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "till_codes", title: "Codes de caisse", summary: "Le code de chaque produit, retrouvé d'un mot. Et un pavé pour les apprendre.", step: 11, defaultOn: false, requires: [], isAvailable: true)
     ]
 
     static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6 + extras

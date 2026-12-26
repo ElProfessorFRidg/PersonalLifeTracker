@@ -18,6 +18,7 @@ enum ContratModules: ModuleGroup {
         "constraint_counters",
         "leaving_job",
         "work_messages",
+        "till_codes",
         "job_perks"
     ]
 
@@ -34,6 +35,7 @@ enum ContratModules: ModuleGroup {
         case "experience_log": return AnyView(CTExperienceView())
         case "work_contacts": return AnyView(CTContactsView())
         case "work_messages": return AnyView(WorkMessageView())
+        case "till_codes": return AnyView(TillCodesView())
         case "extra_time": return AnyView(CTExtraTimeView())
         case "multi_site": return AnyView(CTMultiSiteView())
         case "rest_alert": return AnyView(CTRestView())
@@ -59,6 +61,7 @@ enum ContratModules: ModuleGroup {
         if active.contains("leave"), let found = SickPay.nudge(facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("leave") || active.contains("holiday_outlook"), let found = ClosedHolidays.nudge(facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("employment"), let found = JobPerks.nudge(facts, data: JobPerksData.load(), birth: CTPrefs.birthDate(), now: now, calendar: calendar) { result.append(found) }
+        if active.contains(TillCodes.moduleID), let found = TillCodes.nudge(TillCodesData.load(), facts: facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("job_hunt"), let found = JobHunt.nudge(JobHuntData.load(), now: now, calendar: calendar) { result.append(found) }
         if active.contains("rest_alert") {
             let days: Set<Date> = ContratWork.workedDays(ContratWork.spans(facts: facts, now: now, calendar: calendar), calendar: calendar)

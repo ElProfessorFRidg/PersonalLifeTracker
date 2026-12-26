@@ -26,7 +26,7 @@ enum FeatureSuggestionRules {
         let checks: [(String, (AppFacts, Date, Calendar) -> FeatureSuggestion?)] = [
             ("parcoursup", isBac ? parcoursup : { (_: AppFacts, _: Date, _: Calendar) in nil }), ("job_hunt", jobHunt),
             ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("big_day", bigDay), ("multi_employer", employers),
-            ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("shopping_list", groceries), ("wallet_cards", cards),
+            ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("shopping_list", groceries), ("wallet_cards", cards), ("till_codes", till),
             ("until_payday", { (_: AppFacts, now: Date, calendar: Calendar) in untilPayday(payday, now: now, calendar: calendar) }),
             ("flashcards", { (_: AppFacts, now: Date, calendar: Calendar) in flashcards(exam, now: now, calendar: calendar) }), ("homework", homework), ("morning_brief", brief)
         ]
@@ -196,6 +196,16 @@ enum FeatureSuggestionRules {
         }
         guard let best = shops.max(by: { ($0.count, $1.name) < ($1.count, $0.name) }) else { return nil }
         return FeatureSuggestion(moduleID: WalletCards.moduleID, title: "Ta carte de fidélité dans l'app ?", reason: "\(best.count) passages en un mois, \(best.name)")
+    }
+
+    /// Les premières semaines dans un magasin : c'est là que les codes s'apprennent.
+    private static func till(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        let recent: [ContractFact] = facts.contracts.filter { (one: ContractFact) -> Bool in
+            one.start <= now && now.timeIntervalSince(one.start) < 45 * 86_400 && (one.end.map { $0 > now } ?? true)
+        }
+        let names: [String] = recent.flatMap { (one: ContractFact) -> [String] in one.placeIDs.compactMap { facts.place($0)?.name } + [one.employerName].compactMap { $0 } }
+        guard let shop = names.first(where: { TillCodes.isShop($0) }) else { return nil }
+        return FeatureSuggestion(moduleID: TillCodes.moduleID, title: "Les codes de caisse à retenir ?", reason: "Tu débutes, \(shop)")
     }
 
     /// Un examen dans le mois : il reste le temps de revoir chaque fiche plusieurs fois.

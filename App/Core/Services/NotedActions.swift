@@ -204,6 +204,11 @@ enum NotedActions {
                 LiveActivityService.shared?.sync()
                 Task { await ModuleReminderSync.bigDay(facts: facts) }
             }
+        case .code(let code):
+            let before: TillCodesData = TillCodesData.load()
+            TillCodes.added([code], to: before).save()
+            ModuleStore.turnOn(TillCodes.moduleID)
+            return { before.save() }
         case .skipClasses(let classes):
             return skip(classes, context: context, calendar: calendar)
         case .dropLesson(let lesson):

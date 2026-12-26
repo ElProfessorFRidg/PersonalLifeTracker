@@ -21,6 +21,8 @@ enum NotedChange: Equatable {
     case dropLesson(DrivingLesson)
     /// « Prof d'anglais absent jeudi » : ces cours n'ont pas lieu, la semaine type ne bouge pas.
     case skipClasses([CourseOccurrence])
+    /// « Code banane 4011 ».
+    case code(TillCode)
 
     // MARK: Lire
 
@@ -123,6 +125,7 @@ enum NotedChange: Equatable {
         case .done, .doneHomework: return "circle"
         case .dropTodo, .dropBigDay, .dropLesson: return "trash"
         case .skipClasses: return "graduationcap"
+        case .code: return "circle.grid.3x3.fill"
         }
     }
 
@@ -131,6 +134,7 @@ enum NotedChange: Equatable {
         case .done(let todo), .dropTodo(let todo): return todo.text
         case .doneHomework(let homework): return homework.title
         case .dropBigDay(let day): return day.name
+        case .code(let one): return "\(one.name), \(one.code)"
         case .dropLesson(let lesson): return "Conduite, \(DonneesText.day(lesson.start, calendar: calendar))"
         case .skipClasses(let list):
             let names: Set<String> = Set(list.map { $0.subject })
@@ -145,6 +149,7 @@ enum NotedChange: Equatable {
         switch self {
         case .done, .doneHomework: return "C'est fait"
         case .dropTodo: return "Enlever de À faire"
+        case .code: return "Ajouter à tes codes de caisse"
         case .dropBigDay(let day): return "Enlever, \(DonneesText.day(day.date, calendar: calendar))"
         case .dropLesson(let lesson): return "Enlever, \(Driving.lessonText(lesson, calendar: calendar))"
         case .skipClasses(let list):
@@ -158,13 +163,14 @@ enum NotedChange: Equatable {
         case .done, .doneHomework: return "Coché"
         case .dropTodo, .dropBigDay, .dropLesson: return "Enlevé"
         case .skipClasses(let list): return list.count > 1 ? "Cours annulés" : "Cours annulé"
+        case .code: return "Code noté"
         }
     }
 
     /// Siri relit avant d'enlever. Cocher ne perd rien : c'est fait tout de suite.
     func question(calendar: Calendar) -> String? {
         switch self {
-        case .done, .doneHomework: return nil
+        case .done, .doneHomework, .code: return nil
         case .dropTodo, .dropBigDay, .dropLesson: return "J'enlève : \(title(calendar: calendar)) ?"
         case .skipClasses: return "\(title(calendar: calendar)). Je le note ?"
         }
