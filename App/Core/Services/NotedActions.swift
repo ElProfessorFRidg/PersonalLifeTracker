@@ -19,7 +19,7 @@ final class NotedHold {
 @MainActor
 enum NotedActions {
     static func things() -> NotedThings {
-        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons, debts: DebtsData.load())
+        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons, debts: DebtsData.load(), subscriptions: SubscriptionsData.load())
     }
 
     /// Une note de plus, ou plusieurs, dans le trimestre en cours.
@@ -38,6 +38,14 @@ enum NotedActions {
     static func run(_ wish: DebtWish) -> (() -> Void) {
         let before: DebtsData = DebtsData.load()
         Debts.applied(wish, to: before, now: Date()).save()
+        return { before.save() }
+    }
+
+    /// Rend de quoi revenir en arrière.
+    @discardableResult
+    static func run(_ wish: SubscriptionWish) -> (() -> Void) {
+        let before: SubscriptionsData = SubscriptionsData.load()
+        Subscriptions.applied(wish, to: before, now: Date()).save()
         return { before.save() }
     }
 

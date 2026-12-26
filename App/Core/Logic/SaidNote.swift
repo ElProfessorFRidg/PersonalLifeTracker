@@ -20,6 +20,7 @@ enum SaidNote: Equatable {
     case grades([Grade])
     case noted(NotedChange)
     case debt(DebtWish)
+    case subscription(SubscriptionWish)
     case saving(cents: Int, goal: String)
     case paid(cents: Int)
     case memo(String)
@@ -53,6 +54,7 @@ enum SaidNote: Equatable {
         case .grades(let grades): return .grades(grades)
         case .noted(let change): return .noted(change)
         case .debt(let debt): return .debt(debt)
+        case .subscription(let own): return .subscription(own)
         case .start: return .start
         case .stop: return .stop
         case .saving(let cents, let goal): return .saving(cents: cents, goal: goal)
@@ -96,6 +98,8 @@ enum SaidNote: Equatable {
             return "\(text). Je le garde ?"
         case .debt(let debt):
             return "\(Debts.title(debt) { JobPerks.euros($0) }). Je le note ?"
+        case .subscription(let own):
+            return "\(Subscriptions.title(own) { JobPerks.euros($0) }). Je le note ?"
         case .noted(let change):
             return change.question(calendar: calendar)
         case .todo(let todo):

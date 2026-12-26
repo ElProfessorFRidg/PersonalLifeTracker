@@ -202,6 +202,14 @@ enum OutilsValues {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }
 
+    /// Un essai qui finit d'abord, sinon combien t'en as. Pas de montant.
+    static func subscriptions(_ data: SubscriptionsData, now: Date, calendar: Calendar) -> OutilsValue? {
+        let list: [Subscription] = Subscriptions.open(data)
+        let trials: [(item: Subscription, left: Int)] = list.filter { Subscriptions.isFree($0, now: now, calendar: calendar) }.compactMap { (item: Subscription) in Subscriptions.daysLeft(item, now: now, calendar: calendar).map { (item, $0) } }
+        if let trial = trials.min(by: { $0.left < $1.left }) { return OutilsValue(text: inDays(trial.left), caption: "\(trial.item.name) devient payant", activity: nil) }
+        return list.isEmpty ? nil : OutilsValue(text: "\(list.count)", caption: list.count > 1 ? "abonnements" : "abonnement", activity: nil)
+    }
+
     /// Des noms, pas de montant.
     static func debts(_ data: DebtsData) -> OutilsValue? {
         let people: [Debts.Person] = Debts.people(data)

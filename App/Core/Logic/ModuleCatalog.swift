@@ -64,7 +64,7 @@ enum ModuleCatalog {
         "job_hunt": "Contrat", "job_duel": "Contrat", "experience_log": "Contrat", "live_earnings": "Paie", "true_hourly_rate": "Paie",
         "notice_check": "Contrat", "pay_reconciliation": "Paie", "contract_check": "Contrat",
         "internship_log": "Contrat", "pay_period": "Paie", "extra_time": "Contrat",
-        "age_rules": "Contrat", "leaving_job": "Contrat", "job_perks": "Contrat", "last_minute_offer": "Équipe", "expenses": "Paie", "tips": "Paie", "debts": "Paie",
+        "age_rules": "Contrat", "leaving_job": "Contrat", "job_perks": "Contrat", "last_minute_offer": "Équipe", "expenses": "Paie", "tips": "Paie", "debts": "Paie", "subscriptions": "Paie",
         "savings": "Paie", "price_tag": "Paie", "breaks": "Contrat", "short_night": "Contrat",
         "rest_alert": "Contrat", "proof_pack": "Contrat", "send_hours_reminder": "Paie",
         "badge_reminder": "Contrat", "multi_site": "Contrat", "constraint_counters": "Contrat",

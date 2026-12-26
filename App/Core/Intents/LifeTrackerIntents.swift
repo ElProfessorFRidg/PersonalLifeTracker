@@ -285,6 +285,11 @@ enum IntentActions {
             NotedActions.run(debt)
             ModuleStore.turnOn(Debts.moduleID)
             return IntentDialogs.noted
+        case .subscription(let own):
+            NotedActions.run(own)
+            ModuleStore.turnOn(Subscriptions.moduleID)
+            await ModuleReminderSync.subscriptions()
+            return IntentDialogs.noted
         case .noted(let change):
             await NotedActions.run(change, facts: facts)
             return "\(change.doneText) : \(change.title(calendar: Calendar.current))."

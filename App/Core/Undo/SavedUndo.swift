@@ -17,6 +17,7 @@ extension ParcoursupData: SavedData {}
 extension FlashcardData: SavedData {}
 extension JobDuelData: SavedData {}
 extension DebtsData: SavedData {}
+extension SubscriptionsData: SavedData {}
 extension WalletCardsData: SavedData {}
 extension MeetData: SavedData {}
 

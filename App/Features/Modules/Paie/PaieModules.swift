@@ -19,7 +19,8 @@ enum PaieModules: ModuleGroup {
         "travel_cost",
         "tax_threshold",
         "tips",
-        "debts"
+        "debts",
+        "subscriptions"
     ]
 
     /// Écran d'un module, nil pour un identifiant d'un autre groupe.
@@ -43,6 +44,7 @@ enum PaieModules: ModuleGroup {
         case "tax_threshold": return AnyView(ArgentTaxView())
         case "tips": return AnyView(TipsView())
         case "debts": return AnyView(DebtsView())
+        case "subscriptions": return AnyView(SubscriptionsView())
         default: return nil
         }
     }
@@ -77,6 +79,7 @@ enum PaieModules: ModuleGroup {
                                                 override: UserDefaults.standard.double(forKey: PayPreferences.Key.smicOverride), now: now, calendar: calendar)) {
             out.append(n)
         }
+        if active.contains(Subscriptions.moduleID), let n = Subscriptions.nudge(SubscriptionsData.load(), now: now, calendar: calendar) { out.append(n) }
         if active.contains(Debts.moduleID), let n = Debts.nudge(DebtsData.load(), now: now, calendar: calendar) { out.append(n) }
         if active.contains("tips"), let n = Tips.nudge(TipsData.load(), facts: facts, now: now) { out.append(n) }
         if active.contains("tax_threshold"), job.hasRate {

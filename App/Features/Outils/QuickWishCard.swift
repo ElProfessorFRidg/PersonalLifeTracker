@@ -84,6 +84,8 @@ struct QuickWishCard: View {
             noting(change.symbol, title: change.title(calendar: Calendar.current), detail: change.detail(calendar: Calendar.current), done: change.doneText) { run(change) }
         case .debt(let debt):
             noting("arrow.left.arrow.right", title: Debts.title(debt) { amount($0) }, detail: Debts.detail(debt, in: DebtsData.load()) { amount($0) }, done: "Noté") { note(debt) }
+        case .subscription(let own):
+            noting("repeat", title: Subscriptions.title(own) { amount($0) }, detail: Subscriptions.detail(own, in: SubscriptionsData.load(), now: Date(), calendar: Calendar.current) { amount($0) }, done: "Noté") { note(own) }
         case .driving(let lesson):
             noting("car.fill", title: "Conduite, \(DonneesText.day(lesson.start, calendar: Calendar.current))", detail: drivingDetail(lesson), done: "Sur la route du permis") { drive(lesson) }
         case .leave(let leave):
@@ -258,6 +260,17 @@ struct QuickWishCard: View {
     }
 
     private func amount(_ cents: Int) -> String { return ArgentMoney(settings: settings, hidden: hidesAmounts).text(cents) }
+
+    private func note(_ own: SubscriptionWish) {
+        let back: () -> Void = NotedActions.run(own)
+        turnOn(Subscriptions.moduleID)
+        Task { await ModuleReminderSync.subscriptions() }
+        undoCenter?.register(message: Subscriptions.title(own) { amount($0) }) {
+            back()
+            noted = nil
+            Task { await ModuleReminderSync.subscriptions() }
+        }
+    }
 
     private func note(_ debt: DebtWish) {
         let back: () -> Void = NotedActions.run(debt)

@@ -22,6 +22,7 @@ enum ModuleReminderSync {
         await driving(facts: facts, now: now, calendar: calendar)
         await appointments(facts: facts, now: now, calendar: calendar)
         await todos(facts: facts, now: now, calendar: calendar)
+        await subscriptions(now: now, calendar: calendar)
         if ModuleFlag.isEnabled("holiday_outlook") { await holidays(facts: facts, now: now, calendar: calendar) }
     }
 
@@ -46,6 +47,11 @@ enum ModuleReminderSync {
     static func bigDay(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled("big_day") else { return }
         await ModuleReminderScheduler.replace(moduleID: "big_day", with: BigDays.reminders(BigDaysData.load(), facts: facts, now: now, calendar: calendar), now: now, calendar: calendar)
+    }
+
+    static func subscriptions(now: Date = Date(), calendar: Calendar = Calendar.current) async {
+        guard ModuleFlag.isEnabled(Subscriptions.moduleID) else { return }
+        await ModuleReminderScheduler.replace(moduleID: Subscriptions.moduleID, with: Subscriptions.reminders(SubscriptionsData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     static func driving(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {

@@ -978,6 +978,25 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// Le seau percé : quatre filets, un essai qui finit, deux trous rebouchés.
+    func test105MesAbonnements() {
+        let now: Date = Date()
+        func day(_ days: Int) -> Date { return now.addingTimeInterval(Double(days) * 86_400) }
+        SubscriptionsData(items: [Subscription(name: "Salle de sport", cents: 2999, anchor: day(6), made: now), Subscription(name: "Netflix", cents: 1499, anchor: day(1), made: now),
+                                  Subscription(name: "Spotify", cents: 699, anchor: day(15), made: now), Subscription(name: "Amazon Prime", cents: 6990, rhythm: .year, anchor: day(90), made: now),
+                                  Subscription(name: "Disney+", cents: 699, anchor: day(4), isTrial: true, made: now),
+                                  Subscription(name: "Canal+", cents: 1999, made: now, stoppedAt: day(-20)), Subscription(name: "Xbox", cents: 1099, made: now, stoppedAt: day(-50))]).save()
+        defer { SubscriptionsData().save() }
+        let full: [ShotResult] = shoot("105-mes-abonnements", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(SubscriptionsView()) }
+        XCTAssertEqual(full.count, 2)
+        assertRendered(full)
+        let item: Subscription = Subscription(name: "Disney+", cents: 699, anchor: day(4), isTrial: true, made: now)
+        let sheet: [ShotResult] = shoot("105b-abonnement", height: 900, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(SubscriptionSheet(item: item, now: now, calendar: PlanningSupport.calendar, save: { (_: Subscription) in }, stop: {}, resume: {}, remove: {}))
+        }
+        assertRendered(sheet)
+    }
+
     /// « 2h de sport demain » et « ce week-end » : la journée, le trou et les autres heures.
     func test99bTrouverUnTrou() {
         let calendar: Calendar = PlanningSupport.calendar

@@ -7,6 +7,7 @@ struct NotedThings: Equatable {
     var bigDays: [BigDay] = []
     var lessons: [DrivingLesson] = []
     var debts: DebtsData = DebtsData()
+    var subscriptions: SubscriptionsData = SubscriptionsData()
 }
 
 /// « J'ai rendu les clés », « le dm de maths c'est fait », « annule la conduite de mardi » : une chose déjà notée est cochée ou enlevée. Pur.
