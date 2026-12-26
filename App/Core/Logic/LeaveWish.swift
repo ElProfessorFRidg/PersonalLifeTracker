@@ -18,11 +18,16 @@ struct LeaveWish: Equatable {
     /// Nil sans mot de congé, sans date, pour une question ou pour une phrase qui dit autre chose.
     static func read(_ text: String, now: Date, calendar: Calendar) -> LeaveWish? {
         if text.contains("?") { return nil }
-        let words: [String] = DonneesText.words(text)
-        let poses: Bool = words.prefix(2) == ["je", "pose"] || words.prefix(3) == ["j", "ai", "pose"]
+        let said: [String] = DonneesText.words(text)
+        // « Mets-moi en repos vendredi » pose un jour. « Je suis en repos vendredi » le raconte.
+        let isOrder: Bool = said.contains("repos") && ["mets", "met", "pose", "note"].contains(said.first ?? "")
+        let words: [String] = said.filter { !(isOrder && ["repos", "moi"].contains($0)) }
+        // « Je prends mon vendredi » : le jour est à toi, donc posé.
+        let takes: Bool = said.contains("mon") && (said.prefix(2) == ["je", "prends"] || said.prefix(3) == ["j", "ai", "pris"])
+        let poses: Bool = isOrder || takes || words.prefix(2) == ["je", "pose"] || words.prefix(3) == ["j", "ai", "pose"]
         guard poses || words.contains(where: { names.contains($0) }), words.allSatisfy({ isKnown($0) }) else { return nil }
         guard let dates = range(words, now: now, calendar: calendar) else { return nil }
-        let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : (words.contains("rtt") || words.contains("recup") ? .other : .paid))
+        let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : (isOrder || words.contains("rtt") || words.contains("recup") ? .other : .paid))
         let length: Int = calendar.dateComponents([.day], from: dates.first, to: dates.last).day ?? 0
         guard length >= 0, length < longest else { return nil }
         return LeaveWish(first: dates.first, last: dates.last, kind: kind)

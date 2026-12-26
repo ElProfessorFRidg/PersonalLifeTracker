@@ -184,10 +184,11 @@ enum Subscriptions {
             guard let found = open(data).first(where: { same($0.name, asked.joined(separator: " ")) }) ?? open(data).first(where: { !asked.isEmpty && Set(asked).isSubset(of: Set(DonneesText.words($0.name))) }) else { return nil }
             return .stop(name: found.name)
         }
-        if !Set(words).isDisjoint(with: others) { return nil }
+        let rhythm: SubscriptionRhythm? = self.rhythm(folded, line: line)
+        // « Mon loyer 420 par mois » part tous les mois lui aussi. « J'ai payé mon loyer » est une dépense.
+        if !Set(words).subtracting(rhythm != nil && !words.contains("reste") ? ["loyer"] : []).isDisjoint(with: others) { return nil }
         // La période d'essai du contrat n'est pas un abonnement.
         let isTrial: Bool = words.contains("essai") && !words.contains("periode")
-        let rhythm: SubscriptionRhythm? = self.rhythm(folded, line: line)
         let saysIt: Bool = words.contains { ["abonnement", "abo", "abonne", "abonnee"].contains($0) }
         guard isHome || saysIt || rhythm != nil && price(line) != nil || isTrial && (words.contains("gratuit") || folded.contains(" jusqu ")) else { return nil }
         let cents: Int? = price(line)
@@ -302,6 +303,9 @@ enum Subscriptions {
             return "\(money(item.cents * item.rhythm.perYear)) gardés par an"
         }
     }
+
+    /// Un loyer ne se résilie pas par un petit message.
+    static func isRent(_ item: Subscription) -> Bool { return DonneesText.words(item.name).contains("loyer") }
 
     /// Le message pour arrêter, déjà écrit.
     static func message(_ item: Subscription) -> String {

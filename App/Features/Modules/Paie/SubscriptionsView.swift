@@ -308,14 +308,16 @@ struct SubscriptionSheet: View {
 
     private var leaving: some View {
         VStack(spacing: Theme.Spacing.s) {
-            Button("C'est résilié") {
+            Button(Subscriptions.isRent(item) ? "Je le paie plus" : "C'est résilié") {
                 stop()
                 dismiss()
             }
             .buttonStyle(.pltPrimary)
-            ShareLink(item: Subscriptions.message(item)) { Text("Envoyer la demande") }
-                .buttonStyle(.pltSecondary)
-            CTSourceLink(source: Subscriptions.leavingSource)
+            if !Subscriptions.isRent(item) {
+                ShareLink(item: Subscriptions.message(item)) { Text("Envoyer la demande") }
+                    .buttonStyle(.pltSecondary)
+                CTSourceLink(source: Subscriptions.leavingSource)
+            }
         }
     }
 }

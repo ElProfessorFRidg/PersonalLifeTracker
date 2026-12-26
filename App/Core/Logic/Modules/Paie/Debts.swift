@@ -155,14 +155,21 @@ enum Debts {
                 if let people = people(who, known: known) { return settle(people, verb: verb, rest: rest.map { $0.word }, cents: cents, isMine: true, data: data) }
             }
         }
+        // « Avec Léa elle me doit la moitié » : le nom s'arrête là.
+        let stop: Int = words.firstIndex(of: "moitie").map { (half: Int) -> Int in
+            let link: Int = words.firstIndex { ["elle", "il", "qui", "je", "on"].contains($0) } ?? half
+            return min(link, half > 0 && words[half - 1] == "la" ? half - 1 : half)
+        } ?? tokens.count
         if let cents = cents, let with = words.lastIndex(of: "avec"), with + 1 < tokens.count,
-           isHome || !Set(words).isDisjoint(with: ["partage", "partages", "partager", "divise", "diviser"]),
-           let people = people(tokens[(with + 1)...], known: known) {
+           isHome || !Set(words).isDisjoint(with: ["partage", "partages", "partager", "divise", "diviser", "moitie"]),
+           let people = people(tokens[(with + 1)..<max(with + 1, stop < with ? tokens.count : stop)], known: known) {
+            // « Avec Léa, elle me doit la moitié » ; « je lui dois la moitié » : c'est toi qui dois.
+            let owes: Int = words.contains("dois") ? -1 : 1
             // Toi aussi, t'as mangé.
             let share: Int = Int((Double(cents) / Double(people.count + 1)).rounded())
-            let skipped: Set<String> = ["#", "a", "j", "ai", "on", "paye", "partage", "partages", "partager", "divise", "diviser"]
+            let skipped: Set<String> = ["#", "a", "j", "ai", "on", "paye", "partage", "partages", "partager", "divise", "diviser", "moitie", "fait", "la"]
             let why: [Token] = tokens[..<with].filter { !skipped.contains($0.word) }
-            return share == 0 ? nil : .add(people.map { Debt(who: $0, cents: share, why: reason(why[...]), date: now) })
+            return share == 0 ? nil : .add(people.map { Debt(who: $0, cents: owes * share, why: reason(why[...]), date: now) })
         }
         if isHome, let cents = cents, let at = words.firstIndex(of: "#"), let people = people(tokens[..<at], known: known) {
             return add(people, cents, why: tokens[(at + 1)...], isEach: words.contains("chacun"), sign: 1, now: now)

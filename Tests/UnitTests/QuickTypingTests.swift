@@ -188,4 +188,26 @@ final class QuickTypingTests: XCTestCase {
         }
         XCTAssertEqual(SecretWords.reply(to: "wsh")?.symbol, "hand.wave.fill")
     }
+
+    func testWeeksAndNights() {
+        func days(_ text: String) -> [Int] {
+            guard case .slots(let list)? = read(text) else { return [] }
+            return list.map { calendar.component(.day, from: $0.start) }
+        }
+        XCTAssertEqual(days("je bosse un samedi sur deux 9h 13h").prefix(3), [16, 30, 13])
+        XCTAssertEqual(days("1 samedi sur 2 9h 13h").prefix(2), [16, 30])
+        XCTAssertEqual(days("tous les samedis 9h 13h").prefix(2), [16, 23])
+        XCTAssertEqual(days("nuit de samedi à dimanche 22h 6h"), [16])
+        XCTAssertEqual(days("nuit du vendredi au samedi 22h-6h"), [15])
+        for line in ["toute la semaine prochaine 9h 17h", "la semaine prochaine 9h 17h", "la semaine prochaine de 9h à 17h"] { XCTAssertEqual(days(line), [18, 19, 20, 21, 22], line) }
+        XCTAssertEqual(days("toute la semaine 9h 17h"), [14, 15], "les jours qui restent")
+        XCTAssertEqual(days("la semaine prochaine samedi 9h 17h"), [23])
+        for line in ["je prends mon vendredi", "mets moi en repos vendredi", "mets-moi en repos vendredi"] {
+            guard case .leave(let wish)? = read(line) else { XCTFail(line); continue }
+            XCTAssertEqual(calendar.component(.day, from: wish.first), 15, line)
+        }
+        for line in ["je prends mon bus vendredi", "je suis en repos vendredi", "je prends mon service vendredi"] {
+            if case .leave? = read(line) { XCTFail(line) }
+        }
+    }
 }

@@ -48,6 +48,10 @@ final class DebtsTests: XCTestCase {
         XCTAssertEqual(said("resto 45 avec Paul et Léa", isHome: true), "Paul et Léa te doivent 15 € chacun | Resto")
         XCTAssertNil(said("Paul 15 resto"))
         XCTAssertNil(said("resto 45 avec Paul et Léa"))
+        XCTAssertEqual(said("resto 13 avec Léa elle me doit la moitié"), "Léa te doit 6,50 € | Resto")
+        XCTAssertEqual(said("ciné 20 € avec ma sœur, elle me doit la moitié"), "Ma sœur te doit 10 € | Ciné")
+        XCTAssertEqual(said("pizza 24 moitié moitié avec la coloc"), "La coloc te doit 12 € | Pizza")
+        XCTAssertEqual(said("courses 40 avec Tom je lui dois la moitié"), "Tu dois 20 € à Tom | Courses")
     }
 
     func testLeavesTheRestAlone() {

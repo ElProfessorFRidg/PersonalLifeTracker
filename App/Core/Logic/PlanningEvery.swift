@@ -6,6 +6,8 @@ struct PlanningEvery: Equatable {
     let days: Set<Int>
     /// Dernier jour écrit, nil si le message n'en donne pas.
     let until: Date?
+    /// 2 : une semaine sur deux.
+    var step: Int = 1
     /// Le message sans la répétition ni la date de fin.
     let rest: String
 
@@ -17,7 +19,11 @@ struct PlanningEvery: Equatable {
     private static let months: String = "(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)"
 
     static func find(_ text: String, now: Date, calendar: Calendar) -> PlanningEvery? {
-        let folded: String = DonneesText.fold(text)
+        let line: String = DonneesText.fold(text)
+        // « Un samedi sur deux » : tous les samedis, en sautant une semaine.
+        let alternate: String = "\\b(?:un|1)\\s+(\(day))\\s+sur\\s+(?:deux|2)\\b"
+        let isAlternate: Bool = line.range(of: alternate, options: .regularExpression) != nil
+        let folded: String = isAlternate ? line.replacingOccurrences(of: alternate, with: "tous les $1", options: .regularExpression) : line
         guard let every = folded.range(of: "\\b(?:tous les|chaque)\\s+(?=\(day)\\b)", options: .regularExpression) else { return nil }
         var days: Set<Int> = []
         // « Et ce dimanche 9h-13h » n'est pas répété.
@@ -43,7 +49,7 @@ struct PlanningEvery: Equatable {
             rest = plain.replacingCharacters(in: range, with: " ")
             break
         }
-        return PlanningEvery(days: days, until: until, rest: rest)
+        return PlanningEvery(days: days, until: until, step: isAlternate ? 2 : 1, rest: rest)
     }
 
     /// La prochaine fois que ce jour arrive. Jour 0 : dernier jour du mois.
@@ -60,7 +66,7 @@ struct PlanningEvery: Equatable {
         return nil
     }
 
-    /// Les jours du créneau, une fois par semaine, à partir d'aujourd'hui.
+    /// Les jours du créneau, une fois par semaine ou une semaine sur deux, à partir d'aujourd'hui.
     func dates(from first: Date, now: Date, calendar: Calendar) -> [Date] {
         guard days.contains(ScheduleTextParser.weekdayIndex(first, calendar)) else { return [first] }
         let today: Date = calendar.startOfDay(for: now)
@@ -69,7 +75,7 @@ struct PlanningEvery: Equatable {
         while result.count < (until == nil ? Self.defaultWeeks : Self.maxWeeks) {
             if let until = until, date > until { break }
             if date >= today { result.append(date) }
-            guard let following = calendar.date(byAdding: .day, value: 7, to: date) else { break }
+            guard let following = calendar.date(byAdding: .day, value: 7 * step, to: date) else { break }
             date = following
         }
         return result

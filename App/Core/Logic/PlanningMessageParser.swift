@@ -45,6 +45,7 @@ enum PlanningMessageParser {
     private static let wordRules: [(pattern: String, template: String)] = {
         let time: String = "(\\d{1,2}\\s?(?:heures?|h|:)(?:\\s?\\d{2})?|midi|minuit)"
         let month: String = "((?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*)"
+        let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
         let day: String = "\\b(?:lun|mar|mer|jeu|ven|sam|dim|demain|apr[eè]s)"
         let first: String = "\\b(?:d[ée]but|arriv[ée]e|commences?|d[ée]butes?|embauches?|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
         let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?)\\b"
@@ -53,6 +54,11 @@ enum PlanningMessageParser {
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
         return [
             // « Mon dimanche » : « mon » n'est pas le lundi anglais.
+            // « Nuit de samedi à dimanche » : une seule, celle qui commence samedi.
+            ("(?i)\\bnuits?\\s+d[eu]\\s+(\(weekday))\\s+(?:à|a|au)\\s+\(weekday)\\b", "nuit $1"),
+            // « Toute la semaine prochaine 9h 17h » : du lundi au vendredi, pas les jours qui restent.
+            ("(?i)\\b(?:toute\\s+)?la\\s+semaine\\s+(?:prochaine|pro|suivante)(?=\\s*:?\\s*(?:de\\s+)?\\d{1,2}\\s?(?:h|:))", "semaine prochaine du lundi au vendredi"),
+            ("(?i)\\btoute\\s+la\\s+semaine(?=\\s*:?\\s*(?:de\\s+)?\\d{1,2}\\s?(?:h|:))", "du lundi au vendredi"),
             ("(?i)\\bmon\\s+(?!(?:tue|wed|thu|fri|sat|sun|to)\\b)(?=[a-zéèàç]{2,})", ""),
             // « 17h/21h et pas 18h/22h » : la plage refusée n'est pas un créneau.
             ("(?i)[\\s,(]*\\b(?:et\\s+)?(?:pas|non(?:\\s+pas)?|au\\s+lieu\\s+de|plut[oô]t\\s+que)\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)\\s?(?:\\d{2})?", " "),

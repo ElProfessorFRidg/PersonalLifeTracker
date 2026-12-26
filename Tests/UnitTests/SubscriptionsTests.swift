@@ -29,6 +29,17 @@ final class SubscriptionsTests: XCTestCase {
         XCTAssertEqual(said("Canal+ 20", isHome: true), "Canal+, 20 € par mois | Ajouter à tes abonnements")
     }
 
+    /// Le loyer part tous les mois, comme le reste.
+    func testRentIsMonthly() {
+        XCTAssertEqual(said("mon loyer 420 par mois")?.hasPrefix("Loyer, 420 €"), true, said("mon loyer 420 par mois") ?? "nil")
+        XCTAssertNotNil(said("loyer 420 € tous les mois le 5"))
+        XCTAssertNil(said("loyer 420"))
+        XCTAssertTrue(Subscriptions.isRent(item("Loyer", 42_000)))
+        XCTAssertFalse(Subscriptions.isRent(item("Spotify", 599)))
+        XCTAssertNil(said("j'ai payé mon loyer 420 €"))
+        XCTAssertNil(said("il me reste combien après mon loyer de 420 par mois"))
+    }
+
     func testReadsTrials() {
         XCTAssertEqual(said("Essai gratuit Disney+ 7 jours"), "Disney+, essai gratuit | Payant dans 7 jours")
         XCTAssertEqual(said("essai Canva jusqu'au 20 janvier"), "Canva, essai gratuit | Payant dans 10 jours")
@@ -36,7 +47,7 @@ final class SubscriptionsTests: XCTestCase {
     }
 
     func testLeavesOtherPhrasesAlone() {
-        for line in ["Je gagne 800 € par mois", "Mets 50 par mois de côté", "Paul me doit 15 €", "Loyer 400 € par mois", "Resto 15 €", "Spotify 5,99", "Combien Spotify par mois ?", "Je bosse 20 heures par mois", "J'ai rendu les clés"] {
+        for line in ["Je gagne 800 € par mois", "Mets 50 par mois de côté", "Paul me doit 15 €", "Resto 15 €", "Spotify 5,99", "Combien Spotify par mois ?", "Je bosse 20 heures par mois", "J'ai rendu les clés"] {
             XCTAssertNil(said(line), line)
         }
     }
