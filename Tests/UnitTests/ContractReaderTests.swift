@@ -154,6 +154,8 @@ final class ContractReaderTests: XCTestCase {
         XCTAssertEqual(read("Contrat CDI. Rémunération : 18 € brut de l'heure").hourlyRate, 18)
         XCTAssertEqual(read("CONTRAT DE MISSION\nDurée hebdo : 35,00 h").weeklyHours, 35)
         XCTAssertEqual(read("CONTRAT D'APPRENTISSAGE\nDate de début d'exécution du contrat : 01 / 09 / 2026").start, day(2026, 9, 1))
+        let years = read("CONTRAT D'APPRENTISSAGE\nDate de début d'exécution du contrat : 01/09/2026\nDate de fin du contrat : 31/08/2028\n1ère année, du 01/09/2026 au 31/08/2027 : 43 % du SMIC")
+        XCTAssertEqual(years.end, day(2028, 8, 31))
         let extra = read("CONTRAT D'EXTRA (CDD D'USAGE)\nDate : samedi 14 novembre 2026\nTaux horaire : 13,50 € brut")
         XCTAssertTrue(extra.isContract)
         XCTAssertEqual(extra.start, day(2026, 11, 14))

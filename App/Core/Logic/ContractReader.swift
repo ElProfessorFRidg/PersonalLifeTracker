@@ -115,6 +115,9 @@ enum ContractReader {
     }
 
     private static func dates(_ text: String, calendar: Calendar) -> (start: Date?, end: Date?) {
+        // Les deux dates en toutes lettres passent avant « du … au … » : en apprentissage, c'est celui de la première année.
+        if let first = groups("date de debut(?: [a-z' ]{1,50})? ?:? ?" + day, text).flatMap({ date(Array($0[1...4]), calendar) }),
+           let last = groups("date de fin(?: [a-z' ]{1,60})? ?:? ?" + day, text).flatMap({ date(Array($0[1...4]), calendar) }), last > first { return (first, last) }
         if let m = groups("\\bdu " + day + ",?(?: inclus)? (?:au|jusqu.au) " + day, text) {
             return (date(Array(m[1...4]), calendar), date(Array(m[5...8]), calendar))
         }

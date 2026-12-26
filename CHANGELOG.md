@@ -33,6 +33,7 @@
 - Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
 - Correction : dans un tableau reçu, les colonnes « Pause » et « Durée » ajoutaient un faux créneau de nuit, et le numéro de semaine passait pour une heure.
+- Contrat d'apprentissage en photo : la date de fin est celle du contrat, plus celle de la première année.
 - Fiche de paie d'intérim en photo : une ligne d'heures par semaine, elles s'additionnent. « Heures majorées 110 % » comptent aussi.
 - « Moins d'animations », et « Réduire les animations » de l'iPhone, arrêtent maintenant les mouvements de tous les écrans.
 - Message du chef : « semaine paire : lundi 9h-17h, semaine impaire : jeudi 14h-20h » (ou A et B) va aux bonnes semaines, « tous les samedis sauf le 23 » saute le 23, et « Lundi : 9h » prend la fin que tu fais d'habitude, à vérifier.
