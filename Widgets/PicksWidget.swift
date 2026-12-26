@@ -32,7 +32,7 @@ private struct PicksWidgetView: View {
     @ViewBuilder
     private var content: some View {
         if case .ready(let snapshot) = entry.content {
-            let next: String = WidgetTexts.next(snapshot.nextSlot(after: entry.date), now: entry.date, calendar: Calendar.current)
+            let next: String = WidgetTexts.idle(snapshot, now: entry.date, calendar: Calendar.current)
             if family == .accessoryRectangular {
                 locked(next: next)
             } else {

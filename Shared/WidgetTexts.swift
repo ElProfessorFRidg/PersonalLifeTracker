@@ -51,9 +51,15 @@ enum WidgetTexts {
         return "\(slot.activity.title) \(when(slot.start, now: now, calendar: calendar))"
     }
 
+    /// Rien de pointé : « Taf jusqu'à 21:00 » pendant un créneau prévu, sinon le prochain.
+    static func idle(_ snapshot: WidgetSnapshot, now: Date, calendar: Calendar) -> String {
+        guard let slot = snapshot.currentSlot(at: now) else { return next(snapshot.nextSlot(after: now), now: now, calendar: calendar) }
+        return "\(slot.activity.title) jusqu'à \(when(slot.end, now: now, calendar: calendar))"
+    }
+
     /// Ligne unique de l'écran verrouillé : "Taf jusqu'à 21:00", "Taf depuis 17:56" ou le prochain créneau.
     static func inline(_ snapshot: WidgetSnapshot, now: Date, calendar: Calendar) -> String {
-        guard let r = snapshot.running else { return next(snapshot.nextSlot(after: now), now: now, calendar: calendar) }
+        guard let r = snapshot.running else { return idle(snapshot, now: now, calendar: calendar) }
         if let end = r.plannedEnd, end > now {
             return "\(r.activity.title) jusqu'à \(when(end, now: now, calendar: calendar))"
         }

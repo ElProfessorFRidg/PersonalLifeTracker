@@ -18,7 +18,7 @@ struct CurrentSessionView: View {
 
     private var tone: PLTTone {
         guard case .ready(let snapshot) = entry.content else { return .neutral }
-        return snapshot.running?.activity.tone ?? .neutral
+        return (snapshot.running?.activity ?? snapshot.currentSlot(at: entry.date)?.activity)?.tone ?? .neutral
     }
 
     var body: some View {
@@ -44,8 +44,10 @@ private struct CurrentSessionReadyView: View {
 
     private var calendar: Calendar { return Calendar.current }
     private var palette: Palette { return WidgetPalette.current(scheme) }
-    private var colors: WidgetColors { return WidgetColors(tone: snapshot.running?.activity.tone ?? .neutral, palette: palette) }
+    private var colors: WidgetColors { return WidgetColors(tone: snapshot.running?.activity.tone ?? current?.activity.tone ?? .neutral, palette: palette) }
     private var next: WidgetSnapshot.Slot? { return snapshot.nextSlot(after: now) }
+    /// Le créneau prévu de ce moment, quand rien n'est pointé.
+    private var current: WidgetSnapshot.Slot? { return snapshot.currentSlot(at: now) }
 
     var body: some View {
         switch family {
@@ -59,7 +61,7 @@ private struct CurrentSessionReadyView: View {
     }
 
     private var symbol: String {
-        return snapshot.running?.activity.symbolName ?? next?.activity.symbolName ?? "clock"
+        return snapshot.running?.activity.symbolName ?? (current ?? next)?.activity.symbolName ?? "clock"
     }
 
     /// Fin prévue seulement si elle est encore devant nous.
@@ -97,6 +99,7 @@ private struct CurrentSessionReadyView: View {
 
     private var circularText: String {
         if let r = snapshot.running { return Formatting.clock(r.start, calendar: calendar) }
+        if let slot = current { return Formatting.clock(slot.end, calendar: calendar) }
         guard let slot = next else { return "Rien" }
         return Formatting.clock(slot.start, calendar: calendar)
     }
@@ -111,10 +114,10 @@ private struct CurrentSessionReadyView: View {
                 figure(r).font(.system(.headline, design: .rounded))
                 Text(WidgetTexts.plannedEnd(futureEnd(r), calendar: calendar)).font(.caption)
             } else {
-                Label("Prochain", systemImage: symbol)
+                Label(current == nil ? "Prochain" : "Prévu", systemImage: symbol)
                     .font(.caption.weight(.semibold))
                     .widgetAccentable()
-                Text(WidgetTexts.next(next, now: now, calendar: calendar)).font(.headline).lineLimit(1)
+                Text(WidgetTexts.idle(snapshot, now: now, calendar: calendar)).font(.headline).lineLimit(1)
                 Text("Taf cette semaine : \(WidgetTexts.hours(snapshot.weekMinutes(.work, now: now)))").font(.caption)
             }
         }
@@ -163,7 +166,7 @@ private struct CurrentSessionReadyView: View {
                     .frame(width: 36, height: 36)
                     .background(colors.well, in: Circle())
             }
-            Text(snapshot.running?.activity.title ?? WidgetTexts.nothingRunning)
+            Text(snapshot.running?.activity.title ?? (current == nil ? WidgetTexts.nothingRunning : "Prévu"))
                 .font(.system(.subheadline, design: .rounded).weight(.semibold))
                 .foregroundStyle(palette.heroOn)
                 .lineLimit(2)
@@ -172,7 +175,7 @@ private struct CurrentSessionReadyView: View {
     }
 
     private var glyph: some View {
-        Image(systemName: snapshot.running == nil ? "clock" : symbol)
+        Image(systemName: snapshot.running == nil && current == nil ? "clock" : symbol)
             .font(.footnote.weight(.bold))
             .foregroundStyle(colors.fill)
             .accessibilityHidden(true)
@@ -190,7 +193,7 @@ private struct CurrentSessionReadyView: View {
     }
 
     private var nextFigure: some View {
-        Text(WidgetTexts.next(next, now: now, calendar: calendar))
+        Text(WidgetTexts.idle(snapshot, now: now, calendar: calendar))
             .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
             .foregroundStyle(palette.heroOn)
             .minimumScaleFactor(0.7)

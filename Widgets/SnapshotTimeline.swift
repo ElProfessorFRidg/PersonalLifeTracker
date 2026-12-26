@@ -13,6 +13,8 @@ struct WidgetSnapshotEntry: TimelineEntry {
         if case .ready(let snapshot) = content {
             if snapshot.running != nil {
                 score = 100
+            } else if snapshot.currentSlot(at: date) != nil {
+                score = 80
             } else if let next = snapshot.nextSlot(after: date), next.start.timeIntervalSince(date) < 2 * 3600 {
                 score = 60
             }

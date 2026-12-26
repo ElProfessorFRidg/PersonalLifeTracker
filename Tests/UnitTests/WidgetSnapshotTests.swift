@@ -191,7 +191,17 @@ final class WidgetSnapshotTests: XCTestCase {
     func testInlineText() {
         XCTAssertEqual(WidgetTexts.inline(snapshot(), now: nov16(19, 10), calendar: cal), "Taf jusqu'à 21:00")
         XCTAssertEqual(WidgetTexts.inline(snapshot(), now: nov16(21, 0), calendar: cal), "Taf depuis 17:56", "fin prévue dépassée")
-        XCTAssertEqual(WidgetTexts.inline(snapshot(running: false), now: nov16(19, 10), calendar: cal), "Cours demain 08:00")
+        XCTAssertEqual(WidgetTexts.inline(snapshot(running: false), now: nov16(19, 10), calendar: cal), "Taf jusqu'à 21:00", "pas pointé, mais prévu")
+        XCTAssertEqual(WidgetTexts.inline(snapshot(running: false), now: nov16(21, 0), calendar: cal), "Cours demain 08:00")
+    }
+
+    /// Parti plus tôt : le créneau a sa session, le widget passe au suivant.
+    func testASlotAlreadyDoneIsNotTheCurrentOne() {
+        var f: AppFacts = facts(running: false)
+        f.sessions.append(SessionFact(activity: .work, start: nov16(18, 0), end: nov16(19, 0)))
+        let done: WidgetSnapshot = WidgetSnapshotBuilder.build(facts: f, moduleEnabled: true, showPlace: true, now: nov16(19, 10), calendar: cal)
+        XCTAssertNil(done.currentSlot(at: nov16(19, 10)))
+        XCTAssertEqual(WidgetTexts.idle(done, now: nov16(19, 10), calendar: cal), "Cours demain 08:00")
     }
 
     // MARK: Règles de la Live Activity

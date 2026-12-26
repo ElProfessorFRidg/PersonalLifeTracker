@@ -25,6 +25,8 @@ struct WidgetSnapshot: Codable, Equatable {
         var start: Date
         var end: Date
         var activityRaw: String
+        /// Une session finie l'a déjà couvert : parti plus tôt, il n'est plus en cours.
+        var isDone: Bool? = nil
 
         var activity: ActivityType { return ActivityType(rawValue: activityRaw) ?? .unknown }
     }
@@ -86,6 +88,12 @@ struct WidgetSnapshot: Codable, Equatable {
     }
 
     func picks(at now: Date) -> [WidgetPick] { return WidgetPickMoment.current(picks ?? [], at: now) }
+
+    /// Rien de pointé, mais un créneau prévu tourne : le widget dit sa fin, pas le créneau d'après.
+    func currentSlot(at now: Date) -> Slot? {
+        if running != nil { return nil }
+        return (plan ?? []).first(where: { $0.start <= now && $0.end > now && $0.isDone != true })
+    }
 
     func nextSlot(after now: Date) -> Slot? {
         return upcoming.first(where: { $0.start > now })
@@ -179,7 +187,7 @@ enum WidgetTimelinePlan {
         var extra: [Date] = [midnight]
         extra += snapshot.upcoming.map { $0.start }
         extra += (snapshot.picks ?? []).map { $0.from }
-        extra += (snapshot.plan ?? []).map { $0.end }
+        extra += (snapshot.plan ?? []).flatMap { [$0.start, $0.end] }
         if let r = snapshot.running {
             for i in 1...runningEntries { extra.append(now.addingTimeInterval(Double(i) * runningStep)) }
             if let end = r.plannedEnd { extra.append(end) }

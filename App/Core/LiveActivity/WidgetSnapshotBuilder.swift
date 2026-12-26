@@ -56,7 +56,10 @@ enum WidgetSnapshotBuilder {
         let near: [ShiftFact] = facts.shifts.filter { (s: ShiftFact) -> Bool in
             return s.end > today && s.start < end && !(s.activity == .work && PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar))
         }
-        var slots: [WidgetSnapshot.Slot] = ShiftChain.merged(near).map { WidgetSnapshot.Slot(start: $0.start, end: $0.end, activityRaw: $0.activity.rawValue) }
+        var slots: [WidgetSnapshot.Slot] = ShiftChain.merged(near).map { (shift: ShiftFact) -> WidgetSnapshot.Slot in
+            let isDone: Bool = shift.start <= now && facts.sessions.contains { $0.end != nil && ShiftChain.covers($0, shift, now: now) }
+            return WidgetSnapshot.Slot(start: shift.start, end: shift.end, activityRaw: shift.activity.rawValue, isDone: isDone ? true : nil)
+        }
         for c in classes where c.end > today && c.start < end && !slots.contains(where: { $0.activity == .education && $0.start < c.end && $0.end > c.start }) {
             slots.append(WidgetSnapshot.Slot(start: c.start, end: c.end, activityRaw: ActivityType.education.rawValue))
         }
