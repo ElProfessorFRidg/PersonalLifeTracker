@@ -107,6 +107,31 @@ enum RetroRules {
 
     // MARK: Rappels
 
+    /// Ce qui est fait, plus ce qui reste au planning.
+    private static func workMinutes(_ period: DateInterval, facts: AppFacts, now: Date, calendar: Calendar) -> Int {
+        let ahead: Int = facts.shifts.filter {
+            $0.activity == .work && $0.start > now && $0.start >= period.start && $0.start < period.end && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar)
+        }.reduce(0) { $0 + $1.minutes }
+        return ahead + facts.minutes(in: period, activity: .work, now: now, calendar: calendar)
+    }
+
+    /// « ≈ 52 h de taf, 8 h de plus que le mois d'avant. »
+    static func monthLine(_ month: DateInterval, facts: AppFacts, now: Date, calendar: Calendar) -> String {
+        let hours: Int = workMinutes(month, facts: facts, now: now, calendar: calendar) / 60
+        if hours == 0 { return "Tes heures, ta plus longue journée, ton jour le plus chargé." }
+        let before: Int = workMinutes(FactPeriods.month(month.start, calendar: calendar, offset: -1), facts: facts, now: now, calendar: calendar) / 60
+        let total: String = "≈\u{00A0}\(hours) h de taf"
+        if before == 0 { return "\(total). Et ta plus longue journée ?" }
+        if hours == before { return "\(total), pile comme le mois d'avant." }
+        return "\(total), \(abs(hours - before)) h de \(hours > before ? "plus" : "moins") que le mois d'avant."
+    }
+
+    /// Le 31 décembre : toute l'année.
+    static func yearLine(_ month: DateInterval, facts: AppFacts, now: Date, calendar: Calendar) -> String {
+        let hours: Int = workMinutes(FactPeriods.year(month.start, calendar: calendar), facts: facts, now: now, calendar: calendar) / 60
+        return hours == 0 ? "Tes heures, ton plus gros mois, ta plus longue journée." : "≈\u{00A0}\(hours) h de taf cette année. Devine ton plus gros mois."
+    }
+
     /// Le dimanche soir et le dernier soir du mois, à l'heure où la rétro s'ouvre. Seulement s'il y a de quoi raconter : quelqu'un qui n'a
     /// rien noté n'est pas relancé. `announcesWeek` faux quand un autre rappel du dimanche parle déjà de la semaine.
     static func reminders(facts: AppFacts, announcesWeek: Bool, now: Date, calendar: Calendar) -> [ModuleReminder] {
@@ -117,8 +142,7 @@ enum RetroRules {
             let isDecember: Bool = calendar.component(.month, from: month.start) == 12
             let name: String = isDecember ? title(.year, interval: month, calendar: calendar) : title(.month, interval: month, calendar: calendar)
             list.append(ModuleReminder(key: "month\(offset)", date: date, title: "\(name) en chiffres",
-                                       body: isDecember ? "Tes heures, ton plus gros mois, ta plus longue journée. Une minute, pas plus."
-                                                        : "Tes heures, ta plus longue journée, ton jour le plus chargé. Une minute, pas plus."))
+                                       body: isDecember ? yearLine(month, facts: facts, now: now, calendar: calendar) : monthLine(month, facts: facts, now: now, calendar: calendar)))
         }
         if !announcesWeek { return list }
         for offset in 0...1 {

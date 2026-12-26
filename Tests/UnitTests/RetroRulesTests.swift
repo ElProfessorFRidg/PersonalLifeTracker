@@ -323,6 +323,12 @@ final class RetroRulesTests: XCTestCase {
         return RetroRules.reminders(facts: f, announcesWeek: week, now: now, calendar: cal)
     }
 
+    func testTheMonthReminderSaysTheDifference() {
+        let f: AppFacts = facts([taf(10, 6, hours: 4), taf(11, 16, hours: 4), taf(11, 17, hours: 4)])
+        XCTAssertEqual(reminders(f, now: day(11, 18, 9)).first?.body, "≈\u{00A0}8 h de taf, 4 h de plus que le mois d'avant.")
+        XCTAssertEqual(RetroRules.yearLine(FactPeriods.month(day(12, 5), calendar: cal), facts: f, now: day(12, 18, 9), calendar: cal), "≈\u{00A0}12 h de taf cette année. Devine ton plus gros mois.")
+    }
+
     /// Deux sessions cette semaine, du taf mardi prochain : dimanche 22 à 18 h, et lundi 30 pour le mois.
     func testRemindersFallOnTheEveningTheRetroOpens() {
         let f: AppFacts = facts([taf(11, 16, hours: 4), taf(11, 17, hours: 4)], shifts: [ShiftFact(start: day(11, 24, 18), end: day(11, 24, 21))])
@@ -330,6 +336,7 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertEqual(list.map { $0.key }, ["month0", "week0"])
         XCTAssertEqual(list.map { $0.date }, [day(11, 30, 18), day(11, 22, 18)])
         XCTAssertEqual(list.first?.title, "Ton mois de novembre en chiffres")
+        XCTAssertEqual(list.first?.body, "≈\u{00A0}11 h de taf. Et ta plus longue journée ?")
         XCTAssertTrue(list.last?.body.hasPrefix("Et la suivante : 3 h de taf") ?? false)
         for r in list { XCTAssertFalse(RetroRules.offered(now: r.date, calendar: cal).isEmpty) }
         XCTAssertEqual(reminders(f, week: false, now: day(11, 18, 9)).map { $0.key }, ["month0"])

@@ -23,6 +23,7 @@
 - Il sait aussi dire si t'es au SMIC, ce que rapportent 4 h de plus, ta moyenne par mois, ton nombre de week-ends travaillés et ton soir le plus tardif. Sous la réponse, la question qu'on pose juste après.
 - Recherche des Outils : le mot entier passe d'abord (« caf » ne donne plus « café ») et une trentaine de mots courants trouvent leur fonction : acompte, uber, démission, job d'été, 18 ans, stress.
 - Deux rappels tranquilles à la même heure ne sonnent plus l'un derrière l'autre : un seul sonne, l'autre arrive en silence. Deux par jour au plus.
+- Le rappel du bilan du mois donne le vrai chiffre : « ≈ 52 h de taf, 8 h de plus que le mois d'avant ».
 - « Le jour J » et « Deux jobs, lequel ? » marchent sans contrat.
 
 ### 25 décembre
