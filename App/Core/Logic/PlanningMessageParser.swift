@@ -214,7 +214,7 @@ enum PlanningMessageParser {
             ("(?i)\\ben\\s+plus\\s+(?:de\\s+|du\\s+)(?:ton\\s+)?\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?\\s*,?\\s+(?=[^\\n]*\(weekday))", ""),
             // « Prends ton samedi », « Tom te remplace samedi » : tu ne viens pas.
             ("(?i)\\b(?:prends|prend|pose)\\s+(?:ton|ta|votre)\\s+(\(weekday)|(?:journ[ée]e|soir[ée]e)\\s+(?:de\\s+|du\\s+)?\(weekday))(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
-            ("(?i)\\b(?:\\p{L}+|on)\\s+(?:te|vous)\\s+remplace(?:ra|ront|nt)?\\s+(?:le\\s+)?(\(weekday)|demain)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
+            ("(?i)\\b(?:\\p{L}+|on)\\s+(?:te|vous)\\s+remplace(?:ra|ront|nt)?\\s+(?:le\\s+)?(\(weekday)|demain)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?(?<!\\s)(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
             // « Repos dimanche et tu viens lundi 9h-17h » : des heures, donc pas un repos.
             ("(?i)\\b(repos|off|cong[ée]|(?:viens|viendras|bosses|travailles|taffes)\\s+pas|pas\\s+(?:de\\s+taf|besoin\\s+de\\s+toi))\\s+((?:le\\s+)?\(weekday)(?:\\s*,\\s*\(weekday))*)\\s+et\\s+(?:toi\\s*,?\\s+)?(?:(?:tu\\s+\\p{L}+|viens)\\s+)?(\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?)\\s*:?\\s+(?=(?:de\\s+)?\\d{1,2}\\s?(?:h|:|-))", "$1 $2, tu viens $3 "),
             // « En repos mercredi et jeudi, sinon 10h-18h » : tous les jours sauf ceux-là.
