@@ -108,6 +108,10 @@ struct CongesView: View {
         return PLTHeroScreen(title: "Congés payés") {
             balanceHero(balance)
         } content: {
+            if let ill = list.first(where: { LeaveKindChoice.from(raw: $0.kindRaw) == .sick
+                && PlanningRules.leaveCovers(day: Date(), startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }) {
+                SickPaySection(from: ill.startDay, to: ill.endDay)
+            }
             if balance.isOverdrawn {
                 PLTBanner(kind: .warning,
                           title: "\(CongesFormat.days(balance.overdrawnBy)) de plus que ton acquis estimé")

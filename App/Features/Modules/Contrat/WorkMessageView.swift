@@ -1,4 +1,11 @@
+import SwiftData
 import SwiftUI
+
+/// La maladie déjà notée : combien de jours, et ce que la Sécu verse.
+private struct SickLeaveRoute: Identifiable {
+    let id: UUID = UUID()
+    let entry: LeaveEntry
+}
 
 /// Module work_messages : le message au responsable, déjà écrit avec tes horaires. Le texte se change dans la bulle.
 struct WorkMessageView: View {
@@ -17,6 +24,7 @@ struct WorkMessageView: View {
     @State private var typed: String? = nil
     @State private var contacts: [CTContact] = []
     @State private var chosen: UUID? = nil
+    @State private var sick: SickLeaveRoute? = nil
     @State private var travel: ArgentTravelData
     private let given: ArgentTravelData?
 
@@ -38,6 +46,7 @@ struct WorkMessageView: View {
             typed = nil
             kind = wanted
         }
+        .sheet(item: $sick) { (route: SickLeaveRoute) in CongesEditSheet(entry: route.entry, defaultDay: Date()) }
         .onAppear {
             if given == nil { travel = ArgentTravelData.load() }
             contacts = CTContactsView.store.load(defaultValue: []).filter { !ContratDocs.dialable($0.phone).isEmpty }
@@ -159,7 +168,11 @@ struct WorkMessageView: View {
         let title: String = DonneesText.dayTitle(shift.start, calendar: calendar)
         PLTListGroup {
             if PlanningWeekRules.isOnLeave(shift, leaves: facts.leaves, calendar: calendar) {
-                PLTRow(symbol: "checkmark", title: "Noté malade, \(title)", showsSeparator: false)
+                PLTRow(symbol: "checkmark", title: "Noté malade, \(title)", showsChevron: true, showsSeparator: false) {
+                    let found: [LeaveEntry] = (try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? []
+                    sick = found.first { $0.kindRaw == LeaveKindChoice.sick.rawValue
+                        && PlanningRules.leaveCovers(day: shift.start, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }.map { SickLeaveRoute(entry: $0) }
+                }
             } else {
                 PLTRow(symbol: "cross.case.fill", title: "Me noter malade, \(title)", showsSeparator: false) {
                     PlanningActions.addLeave(from: shift.start, to: shift.start, kind: LeaveKindChoice.sick.rawValue, note: "", employerUID: nil,

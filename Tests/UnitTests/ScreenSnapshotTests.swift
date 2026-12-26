@@ -751,6 +751,24 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// Une semaine d'arrêt payée au bout de trois jours, puis un seul jour.
+    func test87ArretMaladie() {
+        let week: SickPay = SickPay(dayCount: 7, paidDays: 4, dayCents: 1158, workedMinutes: 10_140, lostMinutes: 780, lostCents: 16_263,
+                                    sendBy: Date().addingTimeInterval(172_800), hasTopUp: false)
+        let day: SickPay = SickPay(dayCount: 1, paidDays: 0, dayCents: 1158, workedMinutes: 6_300, lostMinutes: 180, lostCents: 3_753,
+                                   sendBy: Date().addingTimeInterval(172_800), hasTopUp: false)
+        let page: [ShotResult] = shoot("87-arret-maladie", height: 1000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    SickPayCard(pay: week)
+                    SickPayCard(pay: day)
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     /// Dix minutes se voient autant qu'il faut, et une très longue rallonge laisse voir le créneau prévu.
     func testOverrunShareStaysReadable() {
         XCTAssertEqual(OverrunBar.share(planned: 480, extra: 10), 0.17, accuracy: 0.001)

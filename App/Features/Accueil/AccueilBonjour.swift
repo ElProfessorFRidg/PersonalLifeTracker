@@ -67,6 +67,7 @@ struct AccueilBonjour<Buttons: View>: View {
         } label: {
             Text("Ton prénom ?")
                 .font(.subheadline.weight(.semibold))
+                .fixedSize()
                 .foregroundStyle(palette.heroOn)
                 .padding(.horizontal, Theme.Spacing.m)
                 .frame(minHeight: 44)

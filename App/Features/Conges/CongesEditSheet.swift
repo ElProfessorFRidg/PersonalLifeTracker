@@ -73,6 +73,10 @@ struct CongesEditSheet: View {
             ForEach(Array(found.enumerated()), id: \.offset) { item in
                 PLTBanner(kind: LeaveRules.blocks(item.element, kind: kind) ? .error : .warning, title: item.element.message)
             }
+            if kind == .sick && dayCount > 0 {
+                // Le calcul suit les dates choisies, avant même d'enregistrer.
+                SickPaySection(from: startDay, to: endDay)
+            }
             if entryID != nil {
                 Button("Supprimer ce congé", role: .destructive) { showDelete = true }
                     .buttonStyle(.pltText)
