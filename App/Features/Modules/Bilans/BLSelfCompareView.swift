@@ -14,11 +14,19 @@ struct BLSelfCompareView: View {
     @ViewBuilder
     private func page(_ facts: AppFacts) -> some View {
         let work: BLComparison? = comparison(facts, .work)
+        let short: BLComparison? = work == nil ? BilansStats.lastTwoWeeks(facts: facts, activity: .work, now: Date(), calendar: Calendar.current) : nil
         FonctionPage(title: "Avant et maintenant", hero: {
-            ReponseHero(label: "Taf, tes 4 dernières semaines", value: work.map { percentText($0) } ?? "Pas assez de semaines",
-                        note: work.map { "\(Formatting.duration(minutes: $0.current)) par semaine, contre \(Formatting.duration(minutes: $0.average)) avant" })
+            if let short = short {
+                ReponseHero(label: "Taf, ta dernière semaine finie", value: percentText(short),
+                            note: "\(Formatting.duration(minutes: short.current)), contre \(Formatting.duration(minutes: short.average)) celle d'avant")
+            } else {
+                ReponseHero(label: "Taf, tes 4 dernières semaines", value: work.map { percentText($0) } ?? "Pas assez de semaines",
+                            note: work.map { "\(Formatting.duration(minutes: $0.current)) par semaine, contre \(Formatting.duration(minutes: $0.average)) avant" })
+            }
         }, content: {
+            if let short = short { BLWeekShapeView(now: short.recentDays, before: short.earlierDays, tone: .work) }
             workDetail(work, facts)
+            if work == nil && short == nil { HorImportButton() }
             card(comparison(facts, .education))
         })
     }

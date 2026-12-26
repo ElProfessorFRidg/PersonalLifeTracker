@@ -65,6 +65,17 @@ final class BilansModulesTests: XCTestCase {
         XCTAssertNil(BilansStats.weekComparison(facts: f, activity: .work, now: now, calendar: cal))
     }
 
+    /// Dès deux semaines, une première comparaison.
+    func testTwoWeeksAreEnoughToStart() {
+        var f = facts([work(day(14, 9), day(14, 13)), work(day(28, 9), day(28, 15))])
+        let c = BilansStats.lastTwoWeeks(facts: f, activity: .work, now: day(30, 20), calendar: cal)
+        XCTAssertEqual(c?.current, 360)
+        XCTAssertEqual(c?.average, 240)
+        XCTAssertEqual(c?.percent, 50)
+        f.sessions.removeFirst()
+        XCTAssertNil(BilansStats.lastTwoWeeks(facts: f, activity: .work, now: day(30, 20), calendar: cal))
+    }
+
     func testNextBlock() {
         // Lundi 16 novembre : le prochain week-end est les 21 et 22.
         let block = BilansStats.nextBlock(selected: [6, 7], from: day(16, 10), calendar: cal)

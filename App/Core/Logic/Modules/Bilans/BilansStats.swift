@@ -206,29 +206,43 @@ enum BilansStats {
         }.count
     }
 
+    /// Minutes de lundi à dimanche, il y a `back` semaines. Nil : semaine vide ou en congé.
+    private static func weekdayMinutes(_ back: Int, facts: AppFacts, activity: ActivityType, now: Date, calendar: Calendar) -> [Int]? {
+        let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: -back)
+        let isAway: Bool = activity == .work && facts.leaves.contains {
+            calendar.startOfDay(for: $0.startDay) < week.end && calendar.startOfDay(for: $0.endDay) >= week.start
+        }
+        if isAway { return nil }
+        var values: [Int] = [Int](repeating: 0, count: 7)
+        for s in facts.sessions where s.activity == activity && s.isConfirmed && s.start >= week.start && s.start < week.end {
+            values[weekdayIndex(s.start, calendar: calendar) - 1] += s.countedMinutes(base: facts.base, now: now, calendar: calendar)
+        }
+        return values.contains(where: { $0 > 0 }) ? values : nil
+    }
+
+    /// En attendant six semaines : la dernière finie face à la dernière travaillée avant elle.
+    static func lastTwoWeeks(facts: AppFacts, activity: ActivityType, now: Date, calendar: Calendar) -> BLComparison? {
+        let weeks: [[Int]] = (1...recentWeeks + earlierWeeks).compactMap { weekdayMinutes($0, facts: facts, activity: activity, now: now, calendar: calendar) }
+        guard weeks.count >= 2 else { return nil }
+        let current: Int = weeks[0].reduce(0, +)
+        let average: Int = weeks[1].reduce(0, +)
+        let sign: Int = current >= average ? 1 : -1
+        let top: Int = (0..<7).max(by: { (weeks[0][$0] - weeks[1][$0]) * sign < (weeks[0][$1] - weeks[1][$1]) * sign }) ?? 0
+        return BLComparison(current: current, average: average, periods: 1, percent: Int((Double(current - average) / Double(average) * 100).rounded()), topWeekday: top + 1,
+                            recentDays: weeks[0], earlierDays: weeks[1])
+    }
+
     /// Tes 4 dernières semaines finies face aux 12 d'avant, en moyenne par semaine. Que des semaines entières : avec un taf sur deux ou
     /// trois jours, « du 1er au 23 » n'a pas le même nombre de samedis d'un mois à l'autre. Semaines vides et congés à part.
     static func weekComparison(facts: AppFacts, activity: ActivityType, now: Date, calendar: Calendar) -> BLComparison? {
-        func perWeekday(_ back: Int) -> [Int]? {
-            let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: -back)
-            let isAway: Bool = activity == .work && facts.leaves.contains {
-                calendar.startOfDay(for: $0.startDay) < week.end && calendar.startOfDay(for: $0.endDay) >= week.start
-            }
-            if isAway { return nil }
-            var values: [Int] = [Int](repeating: 0, count: 7)
-            for s in facts.sessions where s.activity == activity && s.isConfirmed && s.start >= week.start && s.start < week.end {
-                values[weekdayIndex(s.start, calendar: calendar) - 1] += s.countedMinutes(base: facts.base, now: now, calendar: calendar)
-            }
-            return values.contains(where: { $0 > 0 }) ? values : nil
-        }
         func mean(_ weeks: [[Int]]) -> [Int] {
             return (0..<7).map { (i: Int) -> Int in weeks.reduce(0) { $0 + $1[i] } / weeks.count }
         }
         func total(_ weeks: [[Int]]) -> Int {
             return weeks.reduce(0) { $0 + $1.reduce(0, +) } / weeks.count
         }
-        let recent: [[Int]] = (1...recentWeeks).compactMap { perWeekday($0) }
-        let earlier: [[Int]] = (recentWeeks + 1...recentWeeks + earlierWeeks).compactMap { perWeekday($0) }
+        let recent: [[Int]] = (1...recentWeeks).compactMap { weekdayMinutes($0, facts: facts, activity: activity, now: now, calendar: calendar) }
+        let earlier: [[Int]] = (recentWeeks + 1...recentWeeks + earlierWeeks).compactMap { weekdayMinutes($0, facts: facts, activity: activity, now: now, calendar: calendar) }
         if recent.count < 2 || earlier.count < 4 { return nil }
         let mine: [Int] = mean(recent)
         let averages: [Int] = mean(earlier)

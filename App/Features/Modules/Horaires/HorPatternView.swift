@@ -35,6 +35,10 @@ struct HorPatternView: View {
                 PLTSegmentBar(done: weeks.count, total: HorPatternRules.minimumRepeats)
                 PLTHeroCaption("\(weeks.count) sur \(HorPatternRules.minimumRepeats) semaines de planning")
             } content: {
+                if let last = weeks.last(where: { !$0.slots.isEmpty }) {
+                    PLTSectionHeader(title: "Semaine du \(DonneesText.day(last.monday, calendar: calendar))")
+                    PLTCard { HorMiniWeek(slots: last.slots) }
+                }
                 HorImportButton()
             }
         } else {
