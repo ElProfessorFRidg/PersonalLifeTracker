@@ -151,6 +151,7 @@ struct AskView: View {
         case .question:
             if let answer = item.answer {
                 if answer.understood {
+                    if let feast = answer.feast { FeastObject(kind: feast) }
                     ToolHeadline(answer.text)
                     if !answer.bars.isEmpty { AskBarsView(bars: answer.bars) }
                 } else {

@@ -54,7 +54,29 @@ final class AskFeastsTests: XCTestCase {
     func testEveryHolidayHasItsObject() {
         let names: [String] = [2026, 2027, 2030].flatMap { BilansStats.holidays(year: $0, calendar: cal).map { $0.name } }
         XCTAssertTrue(names.allSatisfy { FeastKind.named($0) != nil })
-        XCTAssertEqual(Set(names.compactMap { FeastKind.named($0) }), Set(FeastKind.allCases))
+        XCTAssertEqual(Set(names.compactMap { FeastKind.named($0) }), Set(FeastKind.allCases).subtracting([.heart, .pumpkin, .bouquet]))
         XCTAssertNil(FeastKind.named("Jour férié"))
+    }
+
+    /// Le dessin de l'Accueil : le bon jour, et rien les autres jours.
+    func testFeastOfTheDay() {
+        func on(_ y: Int, _ m: Int, _ d: Int) -> FeastKind? { return FeastKind.today(makeDate(cal, y, m, d, 9, 30), calendar: cal) }
+        XCTAssertEqual(on(2026, 12, 25), .tree)
+        XCTAssertEqual(on(2027, 1, 1), .newYear)
+        XCTAssertEqual(on(2027, 2, 14), .heart)
+        XCTAssertEqual(on(2027, 3, 28), .easter)
+        XCTAssertEqual(on(2027, 5, 6), .bridge)
+        XCTAssertEqual(on(2027, 5, 30), .bouquet)
+        XCTAssertEqual(on(2027, 6, 20), .bouquet)
+        XCTAssertEqual(on(2027, 10, 31), .pumpkin)
+        XCTAssertNil(on(2026, 12, 26))
+        XCTAssertNil(on(2027, 1, 13))
+    }
+
+    func testAnswersCarryTheirDrawing() {
+        XCTAssertEqual(ask("C'est quand Noël ?").feast, .tree)
+        XCTAssertEqual(ask("Halloween c'est quand ?").feast, .pumpkin)
+        XCTAssertEqual(ask("C'est quand le prochain pont ?").feast, .bridge)
+        XCTAssertNil(ask("Combien j'ai bossé cette semaine ?").feast)
     }
 }

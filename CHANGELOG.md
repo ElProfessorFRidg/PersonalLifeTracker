@@ -42,7 +42,7 @@
 - Trois mots suffisent : « casier 42 », « paie 620 euros », « j'ai mis 100 sur mon livret », « j'ai dépensé 12 euros ».
 - Demande-moi sait aussi pour une accusation, une fouille du sac, un planning reçu trop tard ou un exam pendant le taf, avec le lien officiel.
 - « Combien je gagne par mois ? » compte ton contrat, plus le mois en cours.
-- Fériés de l'année : chaque fête a son dessin animé, du sapin au feu d'artifice. Touche-le, il recommence.
+- Chaque fête a son dessin animé, du sapin au feu d'artifice : sur l'Accueil le jour même, dans Fériés de l'année et dans Demande-moi. Touche-le, il recommence.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.

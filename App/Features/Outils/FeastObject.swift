@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Un objet par jour férié : sapin, œuf, muguet, feu d'artifice… Il se déploie à l'ouverture, et recommence quand on le touche.
+/// Un objet par fête : sapin, œuf, muguet, feu d'artifice… Il se déploie à l'ouverture, et recommence quand on le touche.
 struct FeastObject: View {
     let kind: FeastKind
     var side: CGFloat = 132
@@ -47,6 +47,9 @@ private struct FeastDrawing: View, Animatable {
             case .parasol: FeastDrawing.parasol(pen, g)
             case .chrysanthemum: FeastDrawing.chrysanthemum(pen, g)
             case .tree: FeastDrawing.tree(pen, g)
+            case .heart: FeastDrawing.heart(pen, g)
+            case .pumpkin: FeastDrawing.pumpkin(pen, g)
+            case .bouquet: FeastDrawing.bouquet(pen, g)
             }
         }
     }
@@ -261,6 +264,61 @@ private struct FeastDrawing: View, Animatable {
         }
         pen.at(60, 14, turn: -72 * (1 - g), scale: 0.4 + 0.6 * g) { (star: FeastPen) in
             star.fill("M 0 -12 L 3.06 -4.21 L 11.41 -3.71 L 4.95 1.61 L 7.05 9.71 L 0 5.2 L -7.05 9.71 L -4.95 1.61 L -11.41 -3.71 L -3.06 -4.21 Z", 0xFFD23F)
+        }
+    }
+
+    // MARK: Saint-Valentin
+
+    private static let hearts: [(x: Double, y: Double, size: Double, from: Double, color: UInt32)] = [(20, 22, 0.32, 0, 0xFF8FA8), (102, 22, 0.25, 0.25, 0xFFB3C2), (108, 58, 0.17, 0.45, 0xFF8FA8)]
+
+    private static func heart(_ pen: FeastPen, _ g: Double) {
+        let shape: String = "M 0 40 C -20 24 -46 6 -46 -16 C -46 -32 -34 -42 -21 -42 C -11 -42 -4 -36 0 -28 C 4 -36 11 -42 21 -42 C 34 -42 46 -32 46 -16 C 46 6 20 24 0 40 Z"
+        pen.at(60, 72, scale: 0.68 + 0.26 * g) { (big: FeastPen) in
+            big.fill(shape, 0xF0466B)
+            big.line("M -33 -18 C -33 -26 -28 -31 -21 -31", 0xFFFFFF, 5, 0.55)
+        }
+        // Les petits montent l'un après l'autre.
+        for one in hearts {
+            let open: Double = late(g, one.from, one.from + 0.55)
+            pen.at(one.x, one.y + 16 * (1 - open), scale: one.size * open) { (small: FeastPen) in small.fill(shape, one.color) }
+        }
+    }
+
+    // MARK: Halloween
+
+    /// La bougie s'allume dedans.
+    private static func pumpkin(_ pen: FeastPen, _ g: Double) {
+        pen.fill("M 56 40 C 56 24 60 16 70 12 L 75 20 C 68 23 66 28 66 40 Z", 0x5E8C3A)
+        pen.oval(34, 72, 24, 33, 0xE8761E)
+        pen.oval(86, 72, 24, 33, 0xE8761E)
+        pen.oval(46, 71, 23, 36, 0xF58A2B)
+        pen.oval(74, 71, 23, 36, 0xF58A2B)
+        pen.oval(60, 71, 17, 37, 0xFF9F43)
+        let face: String = "M 34 66 L 44 50 L 54 66 Z M 66 66 L 76 50 L 86 66 Z M 56 76 L 60 69 L 64 76 Z M 28 82 L 38 86 L 42 81 L 50 88 L 60 84 L 70 88 L 78 81 L 82 86 L 92 82 C 86 98 74 102 60 102 C 46 102 34 98 28 82 Z"
+        pen.fill(face, 0x4A2208)
+        pen.fill(face, 0xFFD84D, min(1, g))
+    }
+
+    // MARK: Fête des mères et des pères
+
+    private static let tulips: [(x: Double, y: Double, lean: Double, from: Double, dark: UInt32, light: UInt32)] = [
+        (35, 42, -24, 0, 0xF26D8D, 0xFF92AB), (85, 42, 24, 0.15, 0xF2A93B, 0xFFC55C), (60, 30, 0, 0.3, 0xE5484D, 0xFF7074)
+    ]
+
+    private static func bouquet(_ pen: FeastPen, _ g: Double) {
+        pen.line("M 60 84 C 58 66 58 52 60 34 M 58 84 C 52 68 44 58 36 46 M 62 84 C 68 68 76 58 84 46", 0x4B9A58, 3.5)
+        pen.fill("M 44 70 C 30 70 22 64 18 56 C 32 54 42 60 44 70 Z M 76 70 C 90 70 98 64 102 56 C 88 54 78 60 76 70 Z", 0x5DB06A)
+        for one in tulips {
+            pen.at(one.x, one.y, turn: one.lean, scale: 0.5 + 0.55 * late(g, one.from, one.from + 0.7)) { (tulip: FeastPen) in
+                tulip.fill("M -15 -12 C -17 6 -9 14 0 14 C 9 14 17 6 15 -12 L 7 -3 L 0 -17 L -7 -3 Z", one.dark)
+                tulip.fill("M 0 -17 L 7 -3 C 7 6 4 12 0 14 C -4 12 -7 6 -7 -3 Z", one.light)
+            }
+        }
+        pen.fill("M 32 66 L 88 66 L 68 114 Q 60 118 52 114 Z", 0xF3E3C8)
+        pen.fill("M 32 66 L 60 74 L 52 114 Z", 0xE3CDA6)
+        pen.at(60, 92) { (bow: FeastPen) in
+            bow.fill("M 0 0 L -15 -8 L -15 8 Z M 0 0 L 15 -8 L 15 8 Z", 0x4C7DFF)
+            bow.dot(0, 0, 4.5, 0x2F5BD8)
         }
     }
 }

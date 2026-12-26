@@ -41,14 +41,21 @@ struct AccueilBonjour<Buttons: View>: View {
                 Spacer(minLength: Theme.Spacing.s)
                 buttons
             }
-            Text(AccueilMots.phrase(input, turn: turn))
-                .font(.system(.title3, design: .rounded))
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
-                .pltAnimation(.smooth(duration: 0.25), value: turn)
-                .contentShape(Rectangle())
-                .onTapGesture { nextPhrase() }
-                .sensoryFeedback(.selection, trigger: turn)
+            HStack(alignment: .top, spacing: Theme.Spacing.s) {
+                Text(AccueilMots.phrase(input, turn: turn))
+                    .font(.system(.title3, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+                    .pltAnimation(.smooth(duration: 0.25), value: turn)
+                    .contentShape(Rectangle())
+                    .onTapGesture { nextPhrase() }
+                    .sensoryFeedback(.selection, trigger: turn)
+                // Le jour d'une fête, son dessin.
+                if let feast = FeastKind.today(input.now, calendar: input.calendar), !typeSize.isAccessibilitySize {
+                    Spacer(minLength: 0)
+                    FeastObject(kind: feast, side: 88)
+                }
+            }
             if name == nil && !hasAnswered && !DemoMode.shared.isOn { ask }
         }
         .alert("Ton prénom ?", isPresented: $isAsking) {

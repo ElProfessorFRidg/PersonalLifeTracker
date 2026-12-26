@@ -15,6 +15,8 @@ struct AskAnswer: Equatable {
     var bars: [AskBar] = []
     /// La page officielle d'une règle de droit.
     var source: ContratSource? = nil
+    /// La fête dont on parle, dessinée à côté de la réponse.
+    var feast: FeastKind? = nil
 }
 
 struct AskPeriod: Equatable {

@@ -29,29 +29,12 @@ struct AskFeasts {
         return calendar.date(from: DateComponents(year: year, month: month, day: day))
     }
 
-    /// Le `rank`-ième dimanche du mois ; -1 pour le dernier.
-    private func sunday(_ rank: Int, month: Int, year: Int) -> Date? {
-        guard let first = date(year, month, 1), let length = calendar.range(of: .day, in: .month, for: first)?.count else { return nil }
-        let days: [Date] = (1...length).compactMap { date(year, month, $0) }.filter { calendar.component(.weekday, from: $0) == 1 }
-        return rank < 0 ? days.last : (days.indices.contains(rank - 1) ? days[rank - 1] : nil)
-    }
-
-    private func easter(_ year: Int) -> Date? {
-        let found: (month: Int, day: Int) = FrenchHolidays.easter(year: year)
-        return date(year, found.month, found.day)
-    }
-
-    /// Le dernier dimanche de mai, repoussé au premier de juin quand c'est la Pentecôte.
-    private func mothersDay(_ year: Int) -> Date? {
-        guard let last = sunday(-1, month: 5, year: year) else { return nil }
-        let pentecost: Date? = easter(year).flatMap { calendar.date(byAdding: .day, value: 49, to: $0) }
-        return pentecost == last ? sunday(1, month: 6, year: year) : last
-    }
+    private func easter(_ year: Int) -> Date? { return FeastKind.easter(year, calendar: calendar) }
 
     /// Le jour nommé, dans une année donnée.
     private func feast() -> (name: String, on: (Int) -> Date?)? {
-        if says("fete des meres") { return ("Fête des mères", { mothersDay($0) }) }
-        if says("fete des peres") { return ("Fête des pères", { sunday(3, month: 6, year: $0) }) }
+        if says("fete des meres") { return ("Fête des mères", { FeastKind.mothersDay($0, calendar: calendar) }) }
+        if says("fete des peres") { return ("Fête des pères", { FeastKind.fathersDay($0, calendar: calendar) }) }
         if says("saint valentin", "st valentin") { return ("Saint-Valentin", { date($0, 2, 14) }) }
         if words.contains("halloween") { return ("Halloween", { date($0, 10, 31) }) }
         if says("fete de la musique") { return ("Fête de la musique", { date($0, 6, 21) }) }
@@ -76,7 +59,7 @@ struct AskFeasts {
         // « Dans combien de jours ? » : le nombre d'abord.
         let left: Int = calendar.dateComponents([.day], from: today, to: day).day ?? 0
         return AskAnswer(text: words.contains("combien") && left > 1 ? "\(left) jours. \(title)." : "\(title), \(wait(day)).",
-                         basis: work.isEmpty ? nil : "Taf prévu \(work.joined(separator: ", puis ")).", understood: true, moduleID: "holiday_outlook")
+                         basis: work.isEmpty ? nil : "Taf prévu \(work.joined(separator: ", puis ")).", understood: true, moduleID: "holiday_outlook", feast: FeastKind.named(feast.name))
     }
 
     private func wait(_ day: Date) -> String {
@@ -101,7 +84,7 @@ struct AskFeasts {
         for one in holidays where one.day >= today {
             let weekday: Int = calendar.component(.weekday, from: one.day)
             guard weekday == 3 || weekday == 5, let gap = calendar.date(byAdding: .day, value: weekday == 3 ? -1 : 1, to: one.day), gap >= today else { continue }
-            return AskAnswer(text: "\(one.name), \(DonneesText.day(one.day, calendar: calendar)). Pose le \(DonneesText.day(gap, calendar: calendar)), ça fait 4 jours.", basis: nil, understood: true, moduleID: "holiday_outlook")
+            return AskAnswer(text: "\(one.name), \(DonneesText.day(one.day, calendar: calendar)). Pose le \(DonneesText.day(gap, calendar: calendar)), ça fait 4 jours.", basis: nil, understood: true, moduleID: "holiday_outlook", feast: .bridge)
         }
         return nil
     }

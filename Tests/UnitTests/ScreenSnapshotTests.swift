@@ -945,9 +945,9 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
-    /// Un dessin par jour férié.
+    /// Un dessin par fête.
     func test110ObjetsDesFeries() {
-        let shots: [ShotResult] = shoot("110-objets-feries", height: 860, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let shots: [ShotResult] = shoot("110-objets-feries", height: 1160, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             AnyView(ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Theme.Spacing.m) {
                     ForEach(FeastKind.allCases) { (kind: FeastKind) in FeastObject(kind: kind) }
