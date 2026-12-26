@@ -9,7 +9,7 @@ enum QuickTyping {
     /// « Ma rendu » : un participe après « ma », jamais un nom.
     private static let given: Set<String> = ["rendu", "rembourse", "prete", "paye", "donne", "file", "avance", "doit", "vire"]
     private static let short: [String: String] = ["ajd": "aujourd'hui", "auj": "aujourd'hui", "ajrd": "aujourd'hui", "ajdh": "aujourd'hui", "aujourdhui": "aujourd'hui", "ctrl": "contrôle", "controle": "contrôle", "dmn": "demain", "2main": "demain", "dem1": "demain", "2m1": "demain", "vdr": "vendredi",
-                                                  "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "kan": "quand", "kand": "quand", "qd": "quand", "kel": "quelle", "kelle": "quelle", "kestu": "qu'est-ce que tu", "tt": "tout", "jme": "je me", "pk": "pourquoi", "pq": "pourquoi", "slmt": "seulement", "cb": "combien", "cmb": "combien", "bcp": "beaucoup"]
+                                                  "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "kan": "quand", "kand": "quand", "qd": "quand", "kel": "quelle", "kelle": "quelle", "kestu": "qu'est-ce que tu", "tt": "tout", "jme": "je me", "pk": "pourquoi", "pq": "pourquoi", "slmt": "seulement", "cb": "combien", "cmb": "combien", "cbien": "combien", "kombien": "combien", "komb": "combien", "jgagn": "je gagne", "planing": "planning", "plannig": "planning", "pannel": "planning", "conger": "congé", "samdi": "samedi", "dimanch": "dimanche", "bcp": "beaucoup"]
 
     static func fixed(_ line: String) -> String {
         let parts: [String] = line.components(separatedBy: " ")
@@ -28,6 +28,9 @@ enum QuickTyping {
                 out.append("d'" + part.dropFirst())
             } else if word == "ma", index > 0, !["de", "sur", "avec", "a", "pour", "dans", "c'est", "et", "sous", "avant", "apres"].contains(before), given.contains(after) {
                 out.append("m'a")
+            } else if word == "pa", index > 0, !after.isEmpty {
+                // « Jpeu pa venir ».
+                out.append("pas")
             } else if word == "g", !after.isEmpty, before.last?.isNumber != true {
                 out.append("j'ai")
             } else {

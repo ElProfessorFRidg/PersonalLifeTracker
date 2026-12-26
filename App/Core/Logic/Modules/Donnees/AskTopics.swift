@@ -59,7 +59,9 @@ struct AskTopics {
         }
         if has("malade", "maladie") || says("en arret", "arret de travail") {
             if asksMoney { return reply("La moitié de ton salaire, à partir du 4e jour.", "Si t'as fait 150 heures en trois mois. À vérifier", "leave") }
-            return reply("Préviens ton taf, et envoie ton arrêt sous 48 h.", nil, "work_messages", message: .sick)
+            var sick: AskAnswer = reply("Préviens ton taf, et envoie ton arrêt sous 48 h.", nil, "work_messages", message: .sick)
+            sick.scene = .fever
+            return sick
         }
         if says("en retard", "a la bourre"), !asksPast { return reply("Préviens-les, le message est prêt.", nil, "work_messages", message: .late) }
         if has("patron", "patronne", "chef", "cheffe", "responsable", "manager"), words.contains("veut") || words.contains("demande") || words.contains("appelle") {

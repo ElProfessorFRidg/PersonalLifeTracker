@@ -221,4 +221,15 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertNil(read("J'ai été payé 400 euros"))
         XCTAssertNil(read("On m'a pas payé 40 euros"))
     }
+
+    /// L'aide de l'app, et ce qu'on tape à toute vitesse.
+    func testAppHelpAndFastTyping() {
+        XCTAssertEqual(ask("Je change de téléphone").page, .backup)
+        XCTAssertEqual(ask("Ouvre les réglages").page, .settings)
+        XCTAssertEqual(ask("L'app a planté").page, .diagnostic)
+        XCTAssertTrue(ask("Comment supprimer une session ?").text.hasPrefix("Glisse la ligne"))
+        XCTAssertEqual(ask("jpeu pa venir").message, .dayOff)
+        XCTAssertEqual(QuickTyping.fixed("jai pa mon planing"), "j'ai pas mon planning")
+        XCTAssertEqual(QuickTyping.fixed("kombien jgagn"), "combien je gagne")
+    }
 }

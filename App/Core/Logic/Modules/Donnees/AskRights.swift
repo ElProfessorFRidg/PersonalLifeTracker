@@ -386,6 +386,12 @@ struct AskRights {
 
     private func aboutTheApp() -> AskAnswer? {
         if says("mes donnees", "mes infos"), !has("sauvegard", "export") { return reply("Sur ton téléphone, nulle part ailleurs.", page: .backup) }
+        if says("change de telephone", "nouveau telephone", "nouvel iphone", "changer de telephone", "changer d iphone", "change d iphone") { return reply("Fais une sauvegarde ici, puis ouvre le fichier sur le nouveau.", page: .backup) }
+        if says("ouvre les reglages", "ouvre reglages", "va dans les reglages", "ou sont les reglages") { return reply("C'est ici.", page: .settings) }
+        if says("l app", "l appli", "l application", "ton app"), has("plant", "bug", "rame", "bloque", "crash", "marche pas", "ferme") { return reply("Pardon. Tout ce qui coince est listé ici.", page: .diagnostic) }
+        if words.contains("comment"), says("marche l app", "marche l appli", "fonctionne l app", "utiliser l app", "ca marche") { return reply("T'arrives au taf, tes heures se comptent. Le reste, tu me le demandes.", page: .features) }
+        if words.contains("comment") || words.contains("ou"), has("supprim", "efface", "enlev"), has("session", "creneau", "heure") { return reply("Glisse la ligne vers la gauche, puis Supprimer.") }
+        if has("pas"), words.contains("combien"), says("de pas") { return reply("Je compte tes heures, pas tes pas.") }
         if words.contains("theme") || says("mode sombre", "mode clair", "mode nuit") { return reply("Dans les Réglages.", page: .settings) }
         if has("adresse"), has("taf", "boulot", "travail", "job", "cours", "lycee"), !has("change", "nouvel", "ajout") { return reply("Elle est sur sa fiche, dans Lieux.", page: .places) }
         if has("ajout", "mettre", "enregistr"), words.contains("lieu") || words.contains("adresse") { return reply("Dans Lieux, avec le « + ».", page: .places) }

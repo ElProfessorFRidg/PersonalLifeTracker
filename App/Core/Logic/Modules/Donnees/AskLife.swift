@@ -21,7 +21,7 @@ struct AskLife {
     }
 
     func answer() -> AskAnswer? {
-        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam, broke, rent, paper, wrongPlan] {
+        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam, cannotCome, broke, rent, paper, wrongPlan] {
             if let found = one() { return found }
         }
         return nil
@@ -68,6 +68,12 @@ struct AskLife {
     private func moving() -> AskAnswer? {
         guard has("demenag"), has("jour", "conge", "absen"), has("droit", "avoir", "prendre", "peux", "combien", "pose") else { return nil }
         return reply("La loi ne le prévoit pas. Ta convention, parfois : un ou deux jours payés.", "Sinon, demande un jour libre. À vérifier", "work_messages", message: .dayOff, source: "F33902")
+    }
+
+    /// « Je peux pas venir » : sans raison donnée, l'important est de le dire tôt.
+    private func cannotCome() -> AskAnswer? {
+        guard says("peux pas venir", "pourrai pas venir", "peux pas aller au taf", "peux pas aller bosser", "peux pas y aller", "peux plus venir", "peux pas aller travailler") else { return nil }
+        return reply("Dis-le tout de suite, le message est prêt.", "Malade ? Choisis « Malade » dans le message.", "work_messages", message: .dayOff)
     }
 
     // MARK: Les sous
