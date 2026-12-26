@@ -48,6 +48,8 @@ struct PersonalMoment: Equatable {
     /// `jobs` : tes employeurs et tes lieux de taf. Leur nom devant une heure, c'est un créneau.
     static func read(_ query: String, jobs: [String] = [], subjects: [String] = [], now: Date, calendar: Calendar) -> PersonalMoment? {
         if query.contains("?") || query.contains("€") || query.contains("=") || query.contains("\n") || query.count > 90 { return nil }
+        // « J'ai le temps d'aller à la salle ce soir » est une question, même sans son point.
+        if (" " + DonneesText.words(query).joined(separator: " ") + " ").contains(" j ai le temps ") { return nil }
         let text: String = query.replacingOccurrences(of: "\u{2019}", with: "'")
             .replacingOccurrences(of: "\\bapr[eè]s[ -]demain\\b", with: "après-demain", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "\\bapr[eè]s[ -]midi\\b", with: "après-midi", options: [.regularExpression, .caseInsensitive])

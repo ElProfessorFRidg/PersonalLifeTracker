@@ -224,6 +224,9 @@ enum QuickWish: Equatable {
     /// Ce qu'on raconte autour d'un montant : « j'ai eu 15 € de tips », « j'ai payé 12 € de kebab ».
     private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "mis", "au", "en", "aujourd", "hui"]
     /// Ce qu'on achète, rangé dans une catégorie de l'app.
+    /// « Bouffe » : Repas, « métro » : Transport.
+    static func category(naming word: String) -> String? { return bought.first { $0.words.contains(word) }?.category }
+
     private static let bought: [(category: String, words: Set<String>)] = [
         ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "mange", "bouffe", "cantine", "boulangerie", "grec", "sushi", "sushis", "snack", "crepe", "boisson", "gouter", "macdo", "kfc", "panini", "wrap", "salade", "glace", "biere", "verre"]),
         ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "bolt", "trottinette", "plein", "blablacar", "tgv", "ter", "velib", "peage"]),

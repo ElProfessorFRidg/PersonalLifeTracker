@@ -23,7 +23,7 @@ struct AskPurse {
     private func reply(_ text: String, _ basis: String?, _ moduleID: String) -> AskAnswer { return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID) }
     private var month: DateInterval { return FactPeriods.month(now, calendar: calendar) }
 
-    func answer() -> AskAnswer? { return trip() ?? saved() ?? spent() ?? bestWeekday() }
+    func answer() -> AskAnswer? { return trip() ?? saved() ?? spent() ?? bestWeekday() ?? bestMonth() }
 
     private func trip() -> AskAnswer? {
         guard has("trajet", "essence", "transport", "navigo"), has("coute", "cout", "depens", "prix") || says("me revient") else { return nil }
@@ -58,7 +58,10 @@ struct AskPurse {
     }
 
     private func spent() -> AskAnswer? {
-        let kind: String? = Set(purse.expenses.map { $0.category }).sorted().first { (name: String) -> Bool in
+        let noted: Set<String> = Set(purse.expenses.map { $0.category })
+        // « En bouffe » : les repas.
+        let meant: String? = words.lazy.compactMap { QuickWish.category(naming: $0) }.first { noted.contains($0) }
+        let kind: String? = meant ?? noted.sorted().first { (name: String) -> Bool in
             DonneesText.words(name).contains { (part: String) -> Bool in part.count > 3 && words.contains { $0 == part || $0 + "s" == part || $0 == part + "s" } }
         }
         guard !purse.expenses.isEmpty, !has("peux", "pourrai"), has("depens") && has("combien", "total") || says("mes frais", "de frais") && has("combien", "total") || kind != nil && has("coute", "cout") else { return nil }
@@ -67,6 +70,18 @@ struct AskPurse {
         let what: String = kind.map { " en \($0.lowercased())" } ?? ""
         if list.isEmpty { return reply("Rien de noté\(what) \(period.label).", nil, "expenses") }
         return reply("\(euros(list.reduce(0) { $0 + $1.ownCents }))\(what) \(period.label).", DonneesText.plural(list.count, "frais noté", "frais notés") + ".", "expenses")
+    }
+
+    /// « Le mois où j'ai le plus gagné » : sur un an, au taux de chaque mois.
+    private func bestMonth() -> AskAnswer? {
+        guard words.contains("mois"), says("le plus", "le mieux", "meilleur mois", "plus gros mois"), has("gagn", "touch", "paye", "paie", "salaire") else { return nil }
+        let earned: [(month: DateInterval, gross: Double)] = (0..<12).compactMap { (back: Int) -> (month: DateInterval, gross: Double)? in
+            let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -back)
+            return facts.grossEstimate(in: month, now: now, calendar: calendar).map { (month: month, gross: $0) }
+        }.filter { $0.gross > 0 }
+        guard let best = earned.max(by: { $0.gross < $1.gross }) else { return nil }
+        return reply("\(DonneesText.capitalized(ArgentPeriod.monthTitle(best.month.start, calendar: calendar))) : environ \(money(best.gross.rounded())) brut.",
+                     earned.count > 1 ? "Sur \(DonneesText.plural(earned.count, "mois travaillé", "mois travaillés")), sans majoration." : "Sans majoration.", "recaps")
     }
 
     /// « Quel jour je gagne le plus ? » : le jour de la semaine où tu fais le plus d'heures, en brut.

@@ -124,7 +124,7 @@ enum AskRules {
             if words.contains("reste") || words.contains("manque"), hoursNamed { return ask.contractLeft() }
             return hoursNamed && !asksWhen && !DonneesText.hasStem(words, ["fini", "fin", "termin"]) ? ask.contractHours() : contract(facts: facts, now: now, calendar: calendar)
         }
-        if DonneesText.hasStem(words, ["ferie"]) && asksWhen { return ask.nextHoliday() }
+        if DonneesText.hasStem(words, ["ferie"]) && (asksWhen || words.contains("arrive") || folded.contains("quel jour")) { return ask.nextHoliday() }
         if DonneesText.hasStem(words, ["conge", "vacance"]) {
             // « Combien de jours avant mes congés » parle des congés notés.
             if let answer = leave?.answer(words, calendar: calendar) { return answer }
@@ -145,7 +145,7 @@ enum AskRules {
         let isFollowUp: Bool = ask.onlyNamesAPeriod
         if words.contains("combien") || (hoursNamed && !asksWhen) || (past && (topic || words.contains("fait"))) || isFollowUp {
             // « Combien j'ai mangé » : aucun mot connu, donc pas de réponse à côté.
-            if !topic && !hoursNamed && !isFollowUp && !words.contains("fait") { return unknown }
+            if !topic && !hoursNamed && !isFollowUp && !words.contains("fait") { return AskMiss.answer(words, question: question, now: now, calendar: calendar) ?? unknown }
             return hours(words, facts: facts, now: now, calendar: calendar)
         }
         if topic || (asksWhen && words.contains("creneau")) {
