@@ -227,7 +227,7 @@ enum Lexique {
             "{p} % de tes journées commencent avant 8 h. Et le café, il suit ?",
             "Avant 8 h, t'es déjà au taf {p} % du temps. La grasse mat, connais pas.",
             "{n} matins au taf avant 8 h. Le soleil te doit des excuses.",
-            "Tu commences avant 8 h {p} % du temps. Les coqs prennent des notes.",
+            "{p} % du temps, tu commences avant 8 h. Les coqs prennent des notes.",
             "Ton réveil sonne tôt : {p} % de tes journées avant 8 h.",
             "{p} % de débuts avant 8 h. Ton oreiller se sent délaissé."
         ]) { (h: Habitudes) -> Fait? in
@@ -256,7 +256,7 @@ enum Lexique {
         },
         LexiqueTheme(id: "soirs", phrases: [
             "{p} % de tes journées finissent après 21 h. Et le dîner, alors ?",
-            "Tu finis après 21 h {p} % du temps. La nuit te connaît.",
+            "{p} % du temps, tu finis après 21 h. La nuit te connaît.",
             "{n} soirs au taf après 21 h. Les lampadaires te saluent.",
             "Le soir, c'est ton créneau : {p} % de fins après 21 h.",
             "{p} % de fins après 21 h. Ton dîner se réchauffe souvent.",
@@ -267,7 +267,7 @@ enum Lexique {
         },
         LexiqueTheme(id: "finTot", phrases: [
             "{p} % de tes journées finissent avant 17 h. La soirée est sauvée.",
-            "Tu finis avant 17 h {p} % du temps. Belle affaire.",
+            "{p} % du temps, tu finis avant 17 h. Belle affaire.",
             "Avant 17 h, c'est plié {p} % du temps. Reste la soirée.",
             "Tes jours de taf te laissent la soirée {p} % du temps."
         ]) { (h: Habitudes) -> Fait? in

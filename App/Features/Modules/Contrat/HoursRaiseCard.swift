@@ -16,7 +16,7 @@ struct HoursRaiseCard: View {
             }
             .frame(height: 96)
             .accessibilityHidden(true)
-            CTNote(text: raise.isDue ? "Ta moyenne sur 12 semaines, pour un contrat de \(Formatting.duration(minutes: raise.contractMinutes)). À vérifier"
+            CTNote(text: raise.isDue ? "Ta moyenne sur 12 semaines, pour un contrat de \(DonneesText.glued(Formatting.duration(minutes: raise.contractMinutes))). À vérifier"
                        : "En moyenne, semaine \(raise.weeks.count) sur 12. À 12, ton contrat devrait suivre. À vérifier")
             if raise.isDue {
                 NavigationLink {

@@ -88,7 +88,9 @@ enum ContratDocs {
             return max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day ?? 0)
         }
         let name: String = contract.employerName ?? contract.kind.title
-        guard let end = contract.end else { return CTStanding(days: days(contract.start, today), caption: "chez \(name)", share: nil) }
+        guard let end = contract.end else {
+            return CTStanding(days: days(contract.start, today), caption: contract.employerName == nil ? "en poste, \(name)" : "chez \(name)", share: nil)
+        }
         let left: Int = days(today, end)
         let whole: Int = max(1, days(contract.start, end))
         return CTStanding(days: left, caption: "avant la fin, \(name)", share: min(1, max(0, 1 - Double(left) / Double(whole))))
@@ -249,7 +251,7 @@ enum ContratDocs {
             return count >= least ? text(count) : nil
         }
         return [
-            line(.hours, from: 1) { "\(DonneesText.plural($0, "heure", "heures")) de travail faites." },
+            line(.hours, from: 1) { "\(DonneesText.plural($0, "heure", "heures")) de travail \($0 == 1 ? "faite" : "faites")." },
             line(.onTime, from: 5) { "À l'heure \($0) fois." },
             line(.mornings, from: 3) { "\($0) débuts avant 8 h." },
             line(.evenings, from: 3) { "\($0) fins après 21 h." },

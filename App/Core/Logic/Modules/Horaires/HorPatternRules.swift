@@ -39,7 +39,9 @@ enum HorPatternRules {
         let end: Date = PlanningRules.weekStart(for: before, calendar: calendar)
         let past: [ShiftFact] = shifts.filter { $0.start < end && $0.activity == .work }
         guard let first = past.map({ $0.start }).min() else { return [] }
-        var monday: Date = PlanningRules.weekStart(for: first, calendar: calendar)
+        // Seules les dernières semaines servent : un an d'horaires n'est pas relu pour rien.
+        var monday: Date = max(PlanningRules.weekStart(for: first, calendar: calendar),
+                               PlanningRules.shiftWeek(end, by: -max(0, limit), calendar: calendar))
         var result: [HorWeek] = []
         while monday < end {
             let next: Date = PlanningRules.shiftWeek(monday, by: 1, calendar: calendar)
