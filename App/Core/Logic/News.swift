@@ -38,6 +38,7 @@ enum News {
         NewsEdition(title: "26 décembre", items: [
             NewsItem(id: "midnight", title: "Le 31 à minuit, garde l'app ouverte", symbol: "sparkles", moduleID: "resolutions"),
             NewsItem(id: "past_expense", title: "« Taxi 18,50 hier » va au bon jour", symbol: "creditcard.fill", moduleID: "expenses"),
+            NewsItem(id: "plural_days", title: "« Les mardis et jeudis 18h-22h » : toutes les semaines", symbol: "repeat", moduleID: "planning_text"),
             NewsItem(id: "chat_export", title: "Exporte ta discussion WhatsApp, le planning en sort", symbol: "square.and.arrow.down.on.square.fill", moduleID: "share_import"),
             NewsItem(id: "ask_plain", title: "« Combien je perds si je loupe demain ? »", symbol: "questionmark.bubble.fill", moduleID: "ask_assistant"),
             NewsItem(id: "chat_answer", title: "Le jour dans un message, l'heure dans l'autre : lu", symbol: "bubble.left.and.bubble.right.fill", moduleID: "planning_text"),

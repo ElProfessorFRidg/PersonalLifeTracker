@@ -227,7 +227,8 @@ enum Groceries {
     }
 
     /// « ajoute du pain à ma liste », « ajoute du lait », « j'ai plus de shampoing », « lait, œufs, pain ». Sans le mot liste, chaque article doit être connu : « j'ai plus de temps » n'en est pas un.
-    private static func told(_ query: String) -> [GroceryItem]? {
+    private static func told(_ said: String) -> [GroceryItem]? {
+        let query: String = said.replacingOccurrences(of: "(?i)\\s+à\\s+(?:r?acheter|prendre)\\s*$", with: "", options: .regularExpression)
         let listed: String = "(?i)^\\s*(?:r?ajouter?|rajoute|mets|mettre|note)\\s+(\\S.*?)\\s+(?:à|a|dans|sur)\\s+(?:ma|la)\\s+liste(?:\\s+de\\s+courses?)?\\s*$"
         if let rest = DonneesText.matches(listed, in: query).first?[1] {
             let items: [GroceryItem] = read(rest)

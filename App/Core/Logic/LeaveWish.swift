@@ -24,7 +24,7 @@ struct LeaveWish: Equatable {
         let words: [String] = said.filter { !(isOrder && ["repos", "moi"].contains($0)) }
         // « Je prends mon vendredi » : le jour est à toi, donc posé.
         let takes: Bool = said.contains("mon") && (said.prefix(2) == ["je", "prends"] || said.prefix(3) == ["j", "ai", "pris"])
-        let poses: Bool = isOrder || takes || words.prefix(2) == ["je", "pose"] || words.prefix(3) == ["j", "ai", "pose"]
+        let poses: Bool = isOrder || takes || words.first == "pose" || words.prefix(2) == ["je", "pose"] || words.prefix(3) == ["j", "ai", "pose"]
         guard poses || words.contains(where: { names.contains($0) }), words.allSatisfy({ isKnown($0) }) else { return nil }
         guard let dates = range(words, now: now, calendar: calendar) else { return nil }
         let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : (isOrder || words.contains("rtt") || words.contains("recup") ? .other : .paid))

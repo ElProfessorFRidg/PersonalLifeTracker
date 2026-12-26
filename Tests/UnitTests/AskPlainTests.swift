@@ -52,4 +52,31 @@ final class AskPlainTests: XCTestCase {
         XCTAssertTrue(ask("tu sers à quoi").understood)
         XCTAssertTrue(ask("le dernier métro est à quelle heure").understood)
     }
+
+    /// Une nouvelle se dit sans question : la réponse mène là où elle se note.
+    func testNewsGoesWhereItIsKept() {
+        XCTAssertEqual(ask("mon chef c'est Karim 0612345678").moduleID, "work_contacts")
+        XCTAssertEqual(ask("aujourd'hui c'était l'enfer").moduleID, "rough_day")
+        XCTAssertEqual(ask("je commence chez Leclerc le 1er février").page, .employment)
+        XCTAssertEqual(ask("mon jour de paie c'est le 5").moduleID, "pay_date")
+        XCTAssertEqual(ask("ma paie de décembre 612 euros").moduleID, "payslip_check")
+        XCTAssertNotEqual(ask("j'ai touché 100 euros de mamie").moduleID, "payslip_check")
+        XCTAssertEqual(ask("réveil à 6h30").moduleID, "wake_alarm")
+    }
+
+    func testQuickNotes() {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 12, 0)
+        XCTAssertEqual(LeaveWish.read("pose le 15 mars", now: now, calendar: calendar)?.first, makeDate(calendar, 2027, 3, 15, 0, 0))
+        XCTAssertEqual(Groceries.typed("lait oeufs pain à acheter")?.count, 3)
+        XCTAssertNil(Groceries.typed("un vélo à acheter"))
+    }
+
+    /// « Les mardis et jeudis » revient chaque semaine, comme « tous les mardis ».
+    func testPluralDaysComeBack() throws {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 12, 0)
+        let every: PlanningEvery = try XCTUnwrap(PlanningEvery.find("les mardis et jeudis 18h-22h jusqu'au 30 juin", now: now, calendar: calendar))
+        XCTAssertEqual(every.days, [1, 3])
+        XCTAssertEqual(every.until, makeDate(calendar, 2027, 6, 30, 0, 0))
+        XCTAssertNil(PlanningEvery.find("du lundi au vendredi 9h-17h sauf les mercredis", now: now, calendar: calendar))
+    }
 }

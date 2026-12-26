@@ -17,7 +17,7 @@ struct AskPlain {
     private var isWork: Bool { return has("shift", "taf", "boulot", "job", "travail", "service", "creneau", "boss") }
 
     func answer() -> AskAnswer? {
-        for one in [missedShift, shortPay, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate] {
+        for one in [missedShift, shortPay, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
             if let found = one() { return found }
         }
         return nil
@@ -149,6 +149,20 @@ struct AskPlain {
             return reply("Aucune : t'as rien de prévu.")
         }
         return reply("Environ \(money(rate * next.end.timeIntervalSince(next.start) / 3600)) brut, et à \(Formatting.clock(next.end, calendar: calendar)) c'est plié.", "Estimation, d'après ton planning.")
+    }
+
+    /// Une nouvelle, pas une question : l'endroit où elle se note.
+    private func told() -> AskAnswer? {
+        let asking: Set<String> = ["combien", "quand", "quel", "quelle", "pourquoi", "comment", "si"]
+        let hasNumber: Bool = words.contains { Int($0) != nil }
+        if has("chef", "patron", "manager", "responsable", "gerant", "collegue"), words.contains(where: { $0.count >= 9 && $0.allSatisfy { $0.isNumber } }) { return reply("Garde son nom et son numéro ici.", nil, "work_contacts") }
+        if says("c etait l enfer", "c etait horrible", "journee de merde", "journee pourrie", "sale journee", "journee horrible", "c etait la merde", "c etait une galere") { return reply("Aïe. Souffle une minute, c'est fini.", nil, "rough_day") }
+        if words.first == "reveil", words.count <= 5, words.contains(where: { $0.first?.isNumber == true }) { return reply("Ton réveil se règle ici.", nil, "wake_alarm") }
+        if !asking.isDisjoint(with: words) { return nil }
+        if hasNumber, says("mon jour de paie", "jour de paie", "je suis paye le", "je suis payee le", "la paie tombe le", "ma paie tombe le") { return reply("Choisis-le ici, je compte les jours.", nil, "pay_date") }
+        if hasNumber, says("j ai recu", "j ai touche", "ma paie de", "ma paye de", "mon salaire de"), has("euro", "balle") || folded.contains("€"), !has("pourboire", "tips", "mamie", "papi", "papy", "parent", "mere", "pere", "maman", "papa", "cadeau", "noel", "anniv", "vinted", "bourse", "caf", "rembours") { return reply("Vérifie ici si le compte y est.", nil, "payslip_check") }
+        if says("je commence chez", "je commence a bosser chez", "je suis pris chez", "je suis prise chez", "j ai ete pris chez", "j ai ete prise chez", "je demarre chez") { return reply("Bien joué ! Une photo du contrat remplit tout.", page: .employment) }
+        return nil
     }
 
     private func aboutMe() -> AskAnswer? {

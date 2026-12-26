@@ -21,7 +21,8 @@ struct PlanningEvery: Equatable {
     private static let months: String = "(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)"
 
     static func find(_ text: String, now: Date, calendar: Calendar) -> PlanningEvery? {
-        let line: String = DonneesText.fold(text)
+        // « Les mardis et jeudis 18h-22h » : au pluriel, c'est chaque semaine.
+        let line: String = DonneesText.fold(text).replacingOccurrences(of: "(?<!tous )(?<!sauf )(?<!pas )(?<!sur )\\bles\\s+(?=(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\b)", with: "tous les ", options: .regularExpression)
         // « Un samedi sur deux » : tous les samedis, en sautant une semaine.
         let alternate: String = "\\b(?:un|1)\\s+(\(day))\\s+sur\\s+(?:deux|2)\\b"
         let isAlternate: Bool = line.range(of: alternate, options: .regularExpression) != nil
