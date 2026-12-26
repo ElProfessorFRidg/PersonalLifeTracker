@@ -385,7 +385,7 @@ struct SessionDetailView: View {
 
     private func netText(facts: AppFacts, now: Date) -> String? {
         guard modules.isActive("pay"), session.activity == .work else { return nil }
-        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+        let job: ArgentJob = ArgentJob.at(session.place?.uid, on: session.startDate, facts: facts, now: now, calendar: calendar)
         guard job.hasRate else { return nil }
         let cents: Int? = SessionPayRules.netCents(sessionID: session.uid, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
                                                    job: job, config: ArgentConfig.load(facts: facts, job: job),

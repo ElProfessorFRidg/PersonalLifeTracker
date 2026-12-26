@@ -2203,6 +2203,45 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Deux jobs en même temps : la paie de chacun et le total, la semaine face aux deux contrats.
+    func test117DeuxJobs() {
+        for (name, isPay) in [("117-deux-jobs-paie", true), ("117b-deux-jobs-stats", false)] {
+            let results: [ShotResult] = shoot(name, height: 1300, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+                if let context = h.tafPlace.modelContext { ScreenSnapshotTests.addSecondJob(context) }
+                return isPay ? AnyView(PaieView()) : AnyView(StatsView())
+            }
+            XCTAssertEqual(results.count, 2)
+            assertRendered(results)
+        }
+    }
+
+    /// Une fois pour les deux thèmes.
+    private static func addSecondJob(_ context: ModelContext) {
+        if ((try? context.fetchCount(FetchDescriptor<Employer>())) ?? 0) > 1 { return }
+        let calendar: Calendar = Calendar.current
+        let today: Date = calendar.startOfDay(for: Date())
+        func day(_ offset: Int, _ hour: Int) -> Date {
+            return calendar.date(byAdding: .hour, value: hour, to: calendar.date(byAdding: .day, value: offset, to: today) ?? today) ?? today
+        }
+        let bakery: Place = Place(name: "Boulangerie", type: .taf, latitude: 48.8800, longitude: 2.3700)
+        let employer: Employer = Employer(name: "Boulangerie du Lac")
+        let contract: Contract = Contract(kind: .cdi, startDate: day(-60, 0), endDate: nil, weeklyHours: 8, employer: nil)
+        contract.hourlyGrossRate = 13.2
+        contract.placeUIDs = [bakery.uid]
+        context.insert(bakery)
+        context.insert(employer)
+        context.insert(contract)
+        contract.employer = employer
+        context.insert(PayRate(contractUID: contract.uid, effectiveDate: day(-60, 0), hourlyGross: 13.2))
+        for offset in [-4, 0] {
+            let morning: WorkSession = WorkSession(activity: .work, start: day(offset, 0), end: day(offset, 4), place: nil, source: .gps)
+            context.insert(morning)
+            morning.place = bakery
+        }
+        context.insert(PlannedShift(start: day(2, 7), end: day(2, 12), activity: .work, placeUID: bakery.uid, employerUID: employer.uid))
+        try? context.save()
+    }
+
     func test18ContratHeures() {
         let results: [ShotResult] = shoot("18-contrat-heures", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ContratHeuresView())

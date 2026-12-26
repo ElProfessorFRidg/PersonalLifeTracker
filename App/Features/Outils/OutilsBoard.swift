@@ -92,8 +92,8 @@ final class OutilsCache {
         case "contract_hours":
             return OutilsValues.contractHours(facts: facts, now: now, calendar: calendar)
         case "pay":
-            let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
-            return OutilsValues.pay(facts: facts, config: ArgentConfig.load(facts: facts, job: job), job: job, now: now, calendar: calendar, money: money)
+            let jobs = ArgentJob.every(facts: facts, now: now, calendar: calendar).map { (job: $0, config: ArgentConfig.load(facts: facts, job: $0)) }
+            return OutilsValues.pay(facts: facts, jobs: jobs, now: now, calendar: calendar, money: money)
         case "school_timetable":
             let school: SchoolCalendarStore = SchoolCalendarStore()
             return OutilsValues.nextClass(classes, now: now, calendar: calendar)

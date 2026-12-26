@@ -69,4 +69,21 @@ final class JobFactsTests: XCTestCase {
         XCTAssertEqual(parts.leave.shifts.count, 1)
         XCTAssertTrue(parts.leave.days.isEmpty)
     }
+
+    /// Chaque job garde ses sessions, et une session trouve le sien par son lieu.
+    func testEachJobHasItsOwnPay() {
+        var known: AppFacts = facts()
+        known.contracts[0].hourlyGross = 15
+        known.contracts[1].hourlyGross = 12
+        let jobs: [ArgentJob] = ArgentJob.every(facts: known, now: now, calendar: cal)
+        XCTAssertEqual(jobs.map { $0.employerName }, ["Boulangerie", "Monop"])
+        XCTAssertEqual(jobs.map { $0.sessions.count }, [1, 1])
+        XCTAssertEqual(ArgentJob.at(bakeryPlace, on: now, facts: known, now: now, calendar: cal).employerName, "Boulangerie")
+        XCTAssertEqual(ArgentJob.at(shopPlace, on: now, facts: known, now: now, calendar: cal).employerName, "Monop")
+        // 2 h à 15 € et 3 h à 12 €.
+        var config: ArgentConfig = ArgentConfig()
+        config.netRatio = 1
+        let value: OutilsValue? = OutilsValues.pay(facts: known, jobs: jobs.map { (job: $0, config: config) }, now: now, calendar: cal, money: { "\(Int($0.rounded()))" })
+        XCTAssertEqual(value?.text, "≈ 66")
+    }
 }

@@ -53,6 +53,21 @@ struct ArgentJob {
         return job
     }
 
+    /// Un par employeur en cours. Un seul job : le même que `from`.
+    static func every(facts: AppFacts, now: Date, calendar: Calendar) -> [ArgentJob] {
+        let live: [ContractFact] = facts.liveJobs(on: now, calendar: calendar)
+        if live.count < 2 { return [from(facts: facts, now: now, calendar: calendar)] }
+        return live.map { from(facts: facts.only($0, on: now, calendar: calendar), now: now, calendar: calendar) }
+    }
+
+    /// Le job d'une session : celui de son lieu quand t'en as plusieurs.
+    static func at(_ place: UUID?, on day: Date, facts: AppFacts, now: Date, calendar: Calendar) -> ArgentJob {
+        guard facts.liveJobs(on: day, calendar: calendar).count > 1, let own = facts.contract(on: day, placeID: place, calendar: calendar) else {
+            return from(facts: facts, now: now, calendar: calendar)
+        }
+        return from(facts: facts.only(own, on: day, calendar: calendar), now: now, calendar: calendar)
+    }
+
     /// Congés qui retirent un créneau de la paie prévue. Un congé payé garde sa paie : ses créneaux restent comptés.
     static func withoutPay(_ leaves: [LeaveFact]) -> [LeaveFact] {
         return leaves.filter { !$0.isPaid }

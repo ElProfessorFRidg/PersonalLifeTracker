@@ -19,6 +19,7 @@
 - Pendant un cours que tu ne comptes pas, l'Accueil dit à quelle heure il finit au lieu de demander « T'y es ? ».
 - De nouvelles phrases pour ceux qui bossent de nuit, et plus de « grasse mat » mal placée.
 - Deux jobs : la semaine se compare à la somme des deux contrats (Accueil, Planning, Stats, rétro, Outils), et Mon contrat ne compte que ses heures.
+- Deux jobs : l'écran Paie montre le net de chacun et le total ; l'Accueil, les Outils, le ticket et le détail d'une session prennent le bon taux.
 - Deux jobs : Demande-moi répond pour celui que tu nommes, et le brut du mois prend le bon taux pour chacun, dans la rétro aussi.
 - Nouveau taf : l'Accueil a un mot pour la veille, le premier jour et le soir. Contrat fini : pareil, et il oublie tes anciennes habitudes.
 - Nuits de taf : « Bonne nuit, même s'il fait jour » le matin, et deux nuits de suite ne font plus « 16 h prévues ».

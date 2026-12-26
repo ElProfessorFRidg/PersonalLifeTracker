@@ -56,9 +56,15 @@ enum OutilsValues {
 
     /// Net estimé du mois, même calcul que l'écran Paie. Nil sans taux ou sans heures.
     static func pay(facts: AppFacts, config: ArgentConfig, job: ArgentJob, now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
-        if !job.hasRate { return nil }
-        let estimate: ArgentEstimate = ArgentMonthlyPay.estimate(job: job, config: config, base: facts.base,
-                                                                 interval: FactPeriods.month(now, calendar: calendar), now: now, calendar: calendar)
+        return pay(facts: facts, jobs: [(job: job, config: config)], now: now, calendar: calendar, money: money)
+    }
+
+    /// Tous tes jobs ensemble.
+    static func pay(facts: AppFacts, jobs: [(job: ArgentJob, config: ArgentConfig)], now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+        let estimate: ArgentEstimate = jobs.filter { $0.job.hasRate }.reduce(ArgentEstimate()) {
+            $0 + ArgentMonthlyPay.estimate(job: $1.job, config: $1.config, base: facts.base, interval: month, now: now, calendar: calendar)
+        }
         if estimate.seconds == 0 { return nil }
         return OutilsValue(text: "≈ \(money(PayMath.units(fromCents: estimate.netCents)))", caption: "net ce mois", activity: .work)
     }

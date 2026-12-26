@@ -6,7 +6,7 @@ extension ShiftTicket {
         guard isPrintable(session, calendar: calendar), let end = session.end else { return nil }
         var cents: Int? = nil
         if isPayActive {
-            let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+            let job: ArgentJob = ArgentJob.at(session.placeID, on: session.start, facts: facts, now: now, calendar: calendar)
             if job.hasRate {
                 cents = SessionPayRules.netCents(sessionID: session.id, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd, job: job,
                                                  config: ArgentConfig.load(facts: facts, job: job), base: facts.base, now: now, calendar: calendar)

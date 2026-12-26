@@ -198,7 +198,7 @@ struct PaiePage<Top: View>: View {
     private var page: some View {
         if modules.isActive("pay"), let contract = selectedContract, hasRate(contract) {
             // Une session, un créneau ou un congé qui change refait le mois.
-            FactsReader { (_: AppFacts) in estimate(compute(contract)) }
+            FactsReader { (facts: AppFacts) in estimate(compute(contract), jobs: jobs(facts)) }
         } else {
             PLTHeroScreen(title: "Paie", isRoot: isRoot, tone: tone, hero: { top }, content: { missing })
         }
@@ -246,7 +246,7 @@ struct PaiePage<Top: View>: View {
 
     // MARK: Estimation
 
-    private func estimate(_ mois: PaieMois) -> some View {
+    private func estimate(_ mois: PaieMois, jobs: [PaieMois]) -> some View {
         let r: PayMonthResult = mois.detail.month
         let key: String = "\(r.year)-\(r.month)-\(r.grossCents)-\(r.netCents)-\(r.retainedSeconds)-\(r.exactSeconds)-\(r.sessionCount)-\(r.doubtSessionCount)-\(settings.currencyCode)-\(settings.calculationBase.rawValue)"
         return PLTHeroScreen(title: "Paie", isRoot: isRoot, tone: tone, hero: {
@@ -258,7 +258,8 @@ struct PaiePage<Top: View>: View {
                 ReponseHero(label: "Net estimé", value: "Aucune session")
             }
         }, content: {
-            if contracts.count > 1 { contractPicker }
+            if jobs.count > 1 { jobsCard(jobs, shown: mois) }
+            if contracts.count > max(1, jobs.count) { contractPicker }
             if mois.hasPay {
                 breakdownSection(mois)
             }
@@ -279,6 +280,31 @@ struct PaiePage<Top: View>: View {
     /// La carte « On te doit » dit déjà les frais, et l'abonnement s'il est saisi.
     private var saidByOwed: Set<String> {
         return ArgentTravelData.load().passCents > 0 ? ["expenses", "travel_cost"] : ["expenses"]
+    }
+
+    /// Les jobs payés ce mois-là. Vide avec un seul.
+    private func jobs(_ facts: AppFacts) -> [PaieMois] {
+        if contracts.count < 2 { return [] }
+        let monthEnd: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
+        let live: Set<UUID> = Set(facts.liveJobs(on: min(Date(), monthEnd.addingTimeInterval(-86_400)), calendar: calendar).map { $0.id })
+        if live.count < 2 { return [] }
+        let found: [PaieMois] = contracts.filter { live.contains($0.uid) && hasRate($0) }.map { compute($0) }.filter { $0.hasPay }
+        return found.count > 1 ? found : []
+    }
+
+    /// Chaque job et le total. Un toucher montre le détail de celui-là.
+    private func jobsCard(_ jobs: [PaieMois], shown: PaieMois) -> some View {
+        PLTListGroup {
+            ForEach(jobs, id: \.contract.uid) { (one: PaieMois) in
+                let isShown: Bool = one.contract.uid == shown.contract.uid
+                Button { selectedContractUID = one.contract.uid } label: {
+                    PLTRow(symbol: isShown ? "checkmark.circle.fill" : "circle", title: one.contract.employer?.name ?? "Sans employeur", value: amount(one.netCents))
+                }
+                .buttonStyle(.pltRow)
+                .accessibilityAddTraits(isShown ? .isSelected : [])
+            }
+            PLTRow(symbol: "sum", title: "Tous tes jobs", value: amount(jobs.reduce(0) { $0 + $1.netCents }), showsSeparator: false)
+        }
     }
 
     private var contractPicker: some View {

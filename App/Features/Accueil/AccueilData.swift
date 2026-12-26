@@ -108,16 +108,25 @@ struct AccueilData {
             ChiffreDuJourRules.today(facts: facts, now: now, calendar: calendar)
         }
 
-        let job: ArgentJob = active.contains("pay") ? ArgentJob.from(facts: facts, now: now, calendar: calendar) : ArgentJob()
-        if job.hasRate {
-            let config: ArgentConfig = ArgentConfig.load(facts: facts, job: job)
-            monthNetCents = ArgentMonthlyPay.estimate(job: job, config: config, base: facts.base, interval: FactPeriods.month(now, calendar: calendar),
+        let jobs: [ArgentJob] = active.contains("pay") ? ArgentJob.every(facts: facts, now: now, calendar: calendar).filter { $0.hasRate } : []
+        if !jobs.isEmpty {
+            var monthNet: Int = 0
+            var todayNet: Int = 0
+            for job in jobs {
+                let config: ArgentConfig = ArgentConfig.load(facts: facts, job: job)
+                monthNet += ArgentMonthlyPay.estimate(job: job, config: config, base: facts.base, interval: FactPeriods.month(now, calendar: calendar),
                                                       now: now, calendar: calendar).netCents
-            liveNetCents = ArgentLive.gain(job: job, config: config, base: facts.base, now: now, calendar: calendar)?.netCents
-            todayNetCents = work.seconds == 0 ? nil
-                : ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: facts.base,
-                                         interval: FactPeriods.day(now, calendar: calendar), periodicPremiums: false,
-                                         now: now, calendar: calendar).netCents
+                if work.seconds == 0 { continue }
+                todayNet += ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: facts.base,
+                                                   interval: FactPeriods.day(now, calendar: calendar), periodicPremiums: false,
+                                                   now: now, calendar: calendar).netCents
+            }
+            monthNetCents = monthNet
+            todayNetCents = work.seconds == 0 ? nil : todayNet
+            // Un seul job tourne à la fois : les autres n'ont pas de session en cours.
+            liveNetCents = jobs.lazy.compactMap { (job: ArgentJob) -> Int? in
+                ArgentLive.gain(job: job, config: ArgentConfig.load(facts: facts, job: job), base: facts.base, now: now, calendar: calendar)?.netCents
+            }.first
         } else {
             monthNetCents = nil
             liveNetCents = nil
