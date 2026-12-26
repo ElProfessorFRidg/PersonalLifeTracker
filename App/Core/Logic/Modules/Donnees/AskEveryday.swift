@@ -20,7 +20,7 @@ struct AskEveryday {
     func answer() -> AskAnswer? {
         // « Combien de jours d'affilée j'ai le droit » : la règle, dans AskTopics.
         if has("droit", "legal", "obligatoire", "interdit", "maximum") || words.contains("max") { return nil }
-        for one in [small, planningChange, countdown, untilNext, unpaid, extraRate, paidBreak, dayToPose, streak, onlyStart, rest, goingOut, usualDay] {
+        for one in [small, planningChange, countdown, untilNext, unpaid, extraRate, paidBreak, dayToPose, streak, lastSession, onlyStart, rest, goingOut, usualDay] {
             if let found = one() { return found }
         }
         return nil
@@ -193,6 +193,13 @@ struct AskEveryday {
     private var nextFreeDay: Date? {
         guard let last = facts.shifts.filter({ $0.activity != .personal }).map({ $0.start }).max(), last > now else { return nil }
         return (1..<21).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.first { $0 < last && !isBusy($0) }
+    }
+
+    /// « Ma dernière session. »
+    private func lastSession() -> AskAnswer? {
+        guard says("derniere session", "dernier shift", "dernier creneau", "derniere journee de taf"), words.count <= 6, !has("supprim", "enlev", "corrig", "modif", "annul"),
+              let last = facts.sessions.filter({ $0.activity == .work && $0.end != nil }).max(by: { $0.start < $1.start }), let end = last.end else { return nil }
+        return reply("\(DonneesText.capitalized(day(last.start))), de \(Formatting.clock(last.start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar)).", "\(Formatting.duration(minutes: last.countedMinutes(base: facts.base, now: now, calendar: calendar))) comptées.", "day_replay")
     }
 
     /// « Demain matin 8h » : une heure seule, on ne sait pas quand ça finit.

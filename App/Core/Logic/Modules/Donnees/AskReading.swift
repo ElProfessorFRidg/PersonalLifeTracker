@@ -44,11 +44,11 @@ enum AskReading: Equatable {
     static func turned(_ words: [String]) -> [String] {
         let text: String = words.joined(separator: " ")
         for (from, to) in [("qu est ce que j ai de prevu", "j ai quoi"), ("qu est ce qu il y a de prevu", "j ai quoi"), ("qu est ce qui est prevu", "j ai quoi"), ("qu est ce que j ai", "j ai quoi"),
-                           ("qu est ce que je fais", "je fais quoi"), ("j ai rien", "j ai quoi"), ("je fais rien", "je fais quoi")] {
+                           ("qu est ce que je fais", "je fais quoi"), ("j ai rien", "j ai quoi"), ("qu est ce que j avais", "j ai fait quoi"), ("j avais quoi", "j ai fait quoi"), ("je fais rien", "je fais quoi")] {
             guard text.hasPrefix(from) else { continue }
             let rest: [String] = DonneesText.words(String(text.dropFirst(from.count)))
             // Un jour doit suivre : « qu'est-ce que j'ai à faire » a sa propre réponse, « j'ai rien compris » n'en a pas.
-            let days: Set<String> = Set(DonneesText.weekdays + ["demain", "aujourd", "soir", "aprem", "week", "weekend", "semaine", "matin"])
+            let days: Set<String> = Set(DonneesText.weekdays + ["demain", "hier", "aujourd", "soir", "aprem", "week", "weekend", "semaine", "matin"])
             if from.hasSuffix("prevu") || !days.isDisjoint(with: rest), !rest.contains("fait") { return DonneesText.words(to) + rest }
         }
         return words

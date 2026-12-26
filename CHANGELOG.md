@@ -38,6 +38,8 @@
 - Demande-moi répond sur le droit de t'asseoir, l'abonnement de transport remboursé et la pause d'une longue journée.
 - Avant et maintenant compare dès deux semaines de taf, plus besoin d'attendre six.
 - Temps de trajet : ton bus, ta voiture ou toi à pied faites la route. Touche, ça repart dans l'autre sens.
+- Demande-moi connaît les fêtes, le prochain pont et le changement d'heure, et dit si tu bosses ce jour-là.
+- Trois mots suffisent : « casier 42 », « paie 620 euros », « j'ai mis 100 sur mon livret », « j'ai dépensé 12 euros ».
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.

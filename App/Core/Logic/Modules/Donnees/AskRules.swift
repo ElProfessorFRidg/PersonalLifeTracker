@@ -73,6 +73,7 @@ enum AskRules {
         if let text = TillCodes.answer(words, data: codes) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: TillCodes.moduleID) }
         if let text = Resolutions.answer(words, data: resolutions, facts: facts, now: now, calendar: calendar) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Resolutions.moduleID) }
         if let week = letters.answer(words, now: now, calendar: calendar) { return week }
+        if let feast = AskFeasts(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return feast }
         if let text = Debts.answer(words, data: debts, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Debts.moduleID) }
         if let text = UntilPayday.answer(words, plan: budget, calendar: calendar, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: UntilPayday.moduleID) }
         if let text = Subscriptions.answer(words, data: subscriptions, now: now, calendar: calendar, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Subscriptions.moduleID) }

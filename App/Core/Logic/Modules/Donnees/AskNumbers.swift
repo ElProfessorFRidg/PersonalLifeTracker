@@ -303,6 +303,7 @@ enum AskShort {
         if bare == ["journee"], words.contains("ma") { return "j'ai quoi aujourd'hui" }
         if bare == ["semaine"], words.contains("ma") { return "j'ai quoi cette semaine" }
         if bare == ["week", "end"] || bare == ["weekend"] { return "j'ai quoi ce week-end" }
+        if ["encore combien de temps", "plus que combien", "encore combien", "plus que combien de temps", "c est bientot fini"].contains(words.joined(separator: " ")) { return "je finis dans combien de temps" }
         if bare == ["programme"] || bare == ["quoi", "programme"] { return "mon programme" }
         // Un jour tout seul : celui qui vient. « Dimanche dernier » reste un bilan.
         let isDay: Bool = bare.allSatisfy { ["demain", "apres", "aujourd", "hui", "soir", "prochain"].contains($0) || DonneesText.weekdays.contains($0) }
