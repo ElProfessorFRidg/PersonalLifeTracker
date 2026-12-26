@@ -14,6 +14,8 @@ struct PersonalMoment: Equatable {
     var isGuessedEnd: Bool = false
     /// « Tous les mardis » : le début des fois suivantes, celle de `start` non comprise.
     var later: [Date] = []
+    /// Chaque semaine, et pas seulement deux jours cités.
+    var isWeekly: Bool = false
     /// Aucune date de fin écrite : quatre semaines.
     var isOpenEnded: Bool = false
 
@@ -26,12 +28,16 @@ struct PersonalMoment: Equatable {
     /// « Foot, mardi 19 janvier », « Foot, tous les mardis ».
     func title(calendar: Calendar) -> String {
         if later.isEmpty { return "\(name), \(DonneesText.day(start, calendar: calendar))" }
-        return "\(name), tous les \(DonneesText.weekdays[calendar.component(.weekday, from: start) - 1])s"
+        if !isWeekly { return "\(name), \(DonneesText.joined(all.map { DonneesText.day($0.start, calendar: calendar) }))" }
+        // Du lundi au dimanche.
+        let indexes: Set<Int> = Set(all.map { (calendar.component(.weekday, from: $0.start) + 5) % 7 })
+        let days: [String] = indexes.sorted().map { DonneesText.weekdays[($0 + 1) % 7] + "s" }
+        return "\(name), tous les \(DonneesText.joined(days))"
     }
 
     /// « 4 fois, jusqu'au mardi 9 février ». Nil : une seule fois.
     func repeatText(calendar: Calendar) -> String? {
-        guard let last = later.last else { return nil }
+        guard isWeekly, let last = later.last else { return nil }
         return "\(later.count + 1) fois, jusqu'au \(DonneesText.day(last, calendar: calendar))"
     }
 
@@ -40,18 +46,21 @@ struct PersonalMoment: Equatable {
         (["dentist", "orthodon", "medecin", "docteur", "doctor", "ophtalmo", "dermato", "kine", "osteo", "psy", "psycho", "vaccin", "infirm", "hopital", "ordonnance"], 60, "cross.case.fill"),
         (["coiffeu", "barbier", "ongle", "tatou"], 60, "scissors"),
         (["foot", "basket", "tennis", "rugby", "hand", "volley", "padel", "match", "entrainement", "sport", "muscu", "salle", "fitness", "piscine", "natation", "danse", "judo", "boxe", "escalade", "yoga",
-           "equitation", "cheval", "footing", "running", "velo", "horse"], 90, "figure.run"),
-        (["resto", "restaurant", "diner", "dejeuner", "brunch", "mcdo", "pizza", "raclette", "barbecue"], 120, "fork.knife"),
-        (["cine", "cinema", "film", "theatre", "spectacle", "musee", "expo"], 150, "popcorn.fill"),
+           "equitation", "cheval", "poney", "footing", "running", "velo", "horse"], 90, "figure.run"),
+        (["resto", "restaurant", "repas", "diner", "dejeuner", "brunch", "mcdo", "pizza", "raclette", "barbecue"], 120, "fork.knife"),
+        (["cine", "cinema", "film", "theatre", "repetition", "spectacle", "musee", "expo"], 150, "popcorn.fill"),
         (["soiree", "anniv", "anniversaire", "fete", "boite", "apero", "mariage", "concert", "festival", "bar"], 180, "party.popper.fill"),
         (["revision", "reviser", "bosser mes cours"], 120, "book.fill"),
         (["train", "avion", "bus", "covoit", "blablacar", "vol"], 60, "tram.fill"),
+        (["fac", "lycee", "amphi", "td", "tp"], 120, "graduationcap.fill"),
+        (["piano", "guitare", "batterie", "chorale", "solfege", "repete"], 60, "music.note"),
+        (["famille", "demenag", "messe", "jeux", "balade", "rando", "shopping"], 120, "star.fill"),
         (["rdv", "rendez", "banque", "visite", "reunion", "entretien"], 60, "calendar")
     ]
     /// La phrase parle du taf, ou demande quelque chose.
     private static let excluded: [String] = ["boss", "travail", "taf", "boulot", "shift", "service", "creneau", "planning", "horaire", "fini", "commenc", "embauch", "debauch", "pointe", "badge", "session",
                                              "conge", "malade", "repos", "absen", "retard", "ouvertur", "fermetur", "caisse", "inventaire", "rayon", "reveil", "pause", "heure", "corrige", "supprime", "change",
-                                             "decale", "annule", "avance", "deplace", "arriv", "parti", "pars", "sorti", "venu"]
+                                             "decale", "annule", "avance", "deplace", "arriv", "pars", "sorti", "venu"]
     private static let asking: Set<String> = ["je", "tu", "on", "suis", "est", "quoi", "quand", "combien", "quel", "quelle", "quels", "comment", "pourquoi", "qui", "ou", "faut", "peux", "dois", "que", "euro", "euros"]
     private static let opening: Set<String> = ["note", "noter", "notes", "ajoute", "ajouter", "rappelle", "rappelle-moi", "moi", "mets", "j'ai", "jai", "ai", "un", "une", "mon", "ma", "le", "la", "l'", "a", "pour", "avoir", "prevu"]
     private static let closing: Set<String> = ["le", "la", "a", "de", "du", "pour", "ce", "cet", "cette", "vers", "des", "et"]
@@ -69,21 +78,41 @@ struct PersonalMoment: Equatable {
 
     /// `jobs` : tes employeurs et tes lieux de taf. Leur nom devant une heure, c'est un créneau.
     static func read(_ query: String, jobs: [String] = [], subjects: [String] = [], now: Date, calendar: Calendar) -> PersonalMoment? {
-        guard let every = PlanningEvery.find(query, now: now, calendar: calendar) else { return once(query, jobs: jobs, subjects: subjects, now: now, calendar: calendar) }
-        // Deux jours par semaine se notent en deux phrases. Le nom garde ses accents : seul le début de la répétition s'enlève.
-        guard every.days.count == 1, !query.contains("?") else { return nil }
-        let spoken: String = query.replacingOccurrences(of: "\\b(?:tous les|chaque)\\s+", with: "", options: [.regularExpression, .caseInsensitive])
-            .replacingOccurrences(of: "\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\b", with: "$1", options: [.regularExpression, .caseInsensitive])
-            .replacingOccurrences(of: "\\s+jusqu.*$", with: "", options: [.regularExpression, .caseInsensitive])
-        let ending: String = query.range(of: "\\s+jusqu.*$", options: [.regularExpression, .caseInsensitive]).map { String(query[$0]) } ?? ""
-        // Une fin écrite que l'app n'a pas su lire, ou des heures après elle : rien plutôt qu'à côté.
-        if every.until == nil && !ending.isEmpty || !DonneesText.matches("\\d\\s?h", in: ending).isEmpty { return nil }
-        guard var one = once(spoken, jobs: jobs, subjects: subjects, now: now, calendar: calendar) else { return nil }
-        let time: DateComponents = calendar.dateComponents([.hour, .minute], from: one.start)
-        one.later = every.dates(from: one.start, now: now, calendar: calendar)
-            .compactMap { calendar.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0, of: $0) }.filter { $0 > one.start }
-        one.isOpenEnded = every.until == nil
-        return one
+        if query.contains("?") { return nil }
+        let every: PlanningEvery? = PlanningEvery.find(query, now: now, calendar: calendar)
+        let options: String.CompareOptions = [.regularExpression, .caseInsensitive]
+        var spoken: String = query
+        if let every = every {
+            // Le nom garde ses accents : seuls les mots de la répétition s'enlèvent.
+            let ending: String = query.range(of: "\\s+jusqu.*$", options: options).map { String(query[$0]) } ?? ""
+            // Une fin écrite que l'app n'a pas su lire, ou des heures après elle : rien plutôt qu'à côté.
+            if every.until == nil && !ending.isEmpty || !DonneesText.matches("\\d\\s?h", in: ending).isEmpty { return nil }
+            spoken = query.replacingOccurrences(of: "\\b(?:tous les|chaque)\\s+", with: "", options: options)
+                .replacingOccurrences(of: "\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\b", with: "$1", options: options)
+                .replacingOccurrences(of: "\\s+jusqu.*$", with: "", options: options)
+        }
+        // « Muscu lundi et jeudi 18h » : la même heure, plusieurs jours.
+        let words: [String] = DonneesText.words(spoken)
+        let named: [String] = DonneesText.weekdays.filter { words.contains($0) }
+        var found: [PersonalMoment] = []
+        for name in named.count > 1 ? named : [""] {
+            var line: String = spoken
+            for other in named where !name.isEmpty && other != name {
+                line = line.replacingOccurrences(of: "(?:,|\\bet\\b)?\\s*\\b\(other)\\b", with: " ", options: options)
+            }
+            guard let one = once(line, jobs: jobs, subjects: subjects, now: now, calendar: calendar) else { return nil }
+            found.append(one)
+        }
+        guard var first = found.min(by: { $0.start < $1.start }) else { return nil }
+        let starts: [Date] = found.flatMap { (one: PersonalMoment) -> [Date] in
+            guard let every = every else { return [one.start] }
+            let time: DateComponents = calendar.dateComponents([.hour, .minute], from: one.start)
+            return every.dates(from: one.start, now: now, calendar: calendar).compactMap { calendar.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0, of: $0) }
+        }
+        first.later = starts.filter { $0 > first.start }.sorted()
+        first.isWeekly = every != nil
+        first.isOpenEnded = every != nil && every?.until == nil
+        return first
     }
 
     private static func once(_ query: String, jobs: [String], subjects: [String], now: Date, calendar: Calendar) -> PersonalMoment? {
@@ -154,9 +183,9 @@ struct PersonalMoment: Equatable {
     }
 
     /// Un mot de la liste : jamais un créneau de taf, même avec deux heures.
-    static func isSure(_ name: String) -> Bool { return kind(name) != nil || name.lowercased().hasPrefix("avec ") }
+    static func isSure(_ name: String) -> Bool { return kind(name) != nil || (" " + name.lowercased()).contains(" avec ") }
 
-    private static func isWork(_ word: String) -> Bool { return excluded.contains { word.hasPrefix($0) } }
+    private static func isWork(_ word: String) -> Bool { return ["parti", "partie", "partis", "partir"].contains(word) || excluded.contains { word.hasPrefix($0) } }
 
     /// « 15h », « 9h30 », « 18:45 ».
     private static func minutes(_ word: String) -> Int? {

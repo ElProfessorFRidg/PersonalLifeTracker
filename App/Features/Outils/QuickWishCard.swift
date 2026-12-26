@@ -189,8 +189,10 @@ struct QuickWishCard: View {
         let calendar: Calendar = Calendar.current
         let hours: String = Appointments.hours(moment.start, moment.end, calendar: calendar)
         if let times = moment.repeatText(calendar: calendar) { return "\(hours), \(times)" }
-        let known: AppFacts = facts.withClassDays(from: moment.start, days: 1, calendar: calendar)
-        let clash: ShiftFact? = Appointments.clash(id: nil, start: moment.start, end: moment.end, facts: known, calendar: calendar)
+        // Deux jours cités : chacun est comparé à ton planning.
+        let clash: ShiftFact? = moment.all.lazy.compactMap { (one: DateInterval) -> ShiftFact? in
+            Appointments.clash(id: nil, start: one.start, end: one.end, facts: facts.withClassDays(from: one.start, days: 1, calendar: calendar), calendar: calendar)
+        }.first
         return clash.map { "\(hours), \(Appointments.clashText($0))" } ?? "Noter au planning, \(hours)"
     }
 

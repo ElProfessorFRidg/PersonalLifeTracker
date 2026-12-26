@@ -2,6 +2,12 @@ import Foundation
 
 /// Petits outils de texte partagés par les modules Données.
 enum DonneesText {
+    /// « lundi, mardi et jeudi ».
+    static func joined(_ parts: [String]) -> String {
+        guard parts.count > 1, let last = parts.last else { return parts.first ?? "" }
+        return parts.dropLast().joined(separator: ", ") + " et " + last
+    }
+
     static let months: [String] = ["janvier", "février", "mars", "avril", "mai", "juin",
                                    "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
     /// Index = `weekday` du calendrier moins 1.

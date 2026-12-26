@@ -98,6 +98,18 @@ final class QuickTypingTests: XCTestCase {
         guard case .moment(let guitar)? = read("Cours de guitare chaque mercredi 17h jusqu'au 10 février") else { return XCTFail("Rien de lu") }
         XCTAssertEqual(guitar.name, "Cours de guitare")
         XCTAssertEqual(guitar.all.count, 4)
+        guard case .moment(let twice)? = read("foot tous les mardis et jeudis 18h 20h") else { return XCTFail("Deux jours par semaine") }
+        XCTAssertEqual(twice.title(calendar: calendar), "Foot, tous les mardis et jeudis")
+        XCTAssertEqual(twice.all.count, 8)
+        guard case .moment(let pair)? = read("muscu lundi et jeudi 18h 19h30") else { return XCTFail("Deux jours") }
+        XCTAssertEqual(pair.title(calendar: calendar), "Muscu, jeudi 14 janvier et lundi 18 janvier")
+        XCTAssertNil(pair.repeatText(calendar: calendar))
+        for line in ["fac lundi 8h 12h", "td de droit mardi 10h 12h", "cours particulier mardi 17h 18h", "poney dimanche 9h 12h", "repas de famille dimanche 12h 16h", "déménagement samedi 9h 18h", "jeux vidéo avec Tom samedi 21h 23h"] {
+            guard case .moment? = read(line) else { XCTFail(line); continue }
+        }
+        for line in ["Carrefour samedi 9h 17h", "bosser samedi et dimanche 9h 17h", "babysitting vendredi 19h 23h", "chantier lundi 8h 16h", "samedi et dimanche 9h 17h"] {
+            guard case .slots? = read(line) else { XCTFail(line); continue }
+        }
         guard case .slots(let work)? = read("tous les samedis 14h 18h") else { return XCTFail("Le taf ne se répète plus") }
         XCTAssertEqual(work.count, 4)
         guard case .moment(let once)? = read("foot mardi 18h 20h") else { return XCTFail("Une seule fois") }

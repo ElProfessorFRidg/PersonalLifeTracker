@@ -149,6 +149,8 @@ enum QuickWish: Equatable {
         let known: [String] = subjects + usualSubjects
         let words: [String] = ModuleCatalog.normalize(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { String($0) }
         guard words.count >= 2, let first = words.first else { return nil }
+        // « TD de droit mardi 10h 12h » est un cours, pas un devoir.
+        if ["td", "tp", "amphi", "cours"].contains(first), DonneesText.matches("\\b\\d{1,2}\\s?h", in: query).count > 1 { return nil }
         let opens: Bool = tasks.contains(first) || Homeworks.subject(first, among: known) != nil
         guard opens, words.contains(where: { tasks.contains($0) }) else { return nil }
         let reading: Homeworks.Reading = Homeworks.read(query, subjects: known, now: now, calendar: calendar)
