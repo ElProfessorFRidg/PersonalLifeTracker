@@ -84,6 +84,8 @@ struct QuickWishCard: View {
             noting(change.symbol, title: change.title(calendar: Calendar.current), detail: change.detail(calendar: Calendar.current), done: change.doneText) { run(change) }
         case .debt(let debt):
             noting("arrow.left.arrow.right", title: Debts.title(debt) { amount($0) }, detail: Debts.detail(debt, in: DebtsData.load()) { amount($0) }, done: "Noté") { note(debt) }
+        case .balance(let cents):
+            noting("figure.walk", title: "\(amount(cents)) sur ton compte", detail: "Voir combien par jour jusqu'à la paie", done: balanceDone) { hold(cents) }
         case .subscription(let own):
             noting("repeat", title: Subscriptions.title(own) { amount($0) }, detail: Subscriptions.detail(own, in: SubscriptionsData.load(), now: Date(), calendar: Calendar.current) { amount($0) }, done: "Noté") { note(own) }
         case .driving(let lesson):
@@ -260,6 +262,19 @@ struct QuickWishCard: View {
     }
 
     private func amount(_ cents: Int) -> String { return ArgentMoney(settings: settings, hidden: hidesAmounts).text(cents) }
+
+    private var balanceDone: String {
+        return NotedActions.untilPayday(facts: facts).map { (plan: UntilPayday.Plan) -> String in UntilPayday.title(plan) { amount($0) } } ?? "Noté"
+    }
+
+    private func hold(_ cents: Int) {
+        let back: () -> Void = NotedActions.balance(cents)
+        turnOn(UntilPayday.moduleID)
+        undoCenter?.register(message: "Solde noté") {
+            back()
+            noted = nil
+        }
+    }
 
     private func note(_ own: SubscriptionWish) {
         let back: () -> Void = NotedActions.run(own)

@@ -34,6 +34,8 @@ enum QuickWish: Equatable {
     case debt(DebtWish)
     /// « Spotify 5,99 par mois », « j'ai résilié la salle ».
     case subscription(SubscriptionWish)
+    /// « Il me reste 140 € sur mon compte ».
+    case balance(cents: Int)
     /// « annule mon taf de samedi », « décale le dentiste à 16h ».
     case plan(PlanChange)
     /// « congé du 10 au 15 février ».
@@ -68,6 +70,7 @@ enum QuickWish: Equatable {
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
         if let debt = Debts.read(query, in: noted.debts, now: now) { return .debt(debt) }
+        if let cents = UntilPayday.read(query) { return .balance(cents: cents) }
         if let own = Subscriptions.read(query, in: noted.subscriptions, now: now, calendar: calendar) { return .subscription(own) }
         if let wish = short(clean) { return wish }
         if let cents = JobSaying.hourly(clean), !query.contains("?") { return .hourly(cents: cents) }

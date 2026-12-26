@@ -20,7 +20,8 @@ enum PaieModules: ModuleGroup {
         "tax_threshold",
         "tips",
         "debts",
-        "subscriptions"
+        "subscriptions",
+        "until_payday"
     ]
 
     /// Écran d'un module, nil pour un identifiant d'un autre groupe.
@@ -45,6 +46,7 @@ enum PaieModules: ModuleGroup {
         case "tips": return AnyView(TipsView())
         case "debts": return AnyView(DebtsView())
         case "subscriptions": return AnyView(SubscriptionsView())
+        case "until_payday": return AnyView(UntilPaydayView())
         default: return nil
         }
     }
@@ -79,6 +81,7 @@ enum PaieModules: ModuleGroup {
                                                 override: UserDefaults.standard.double(forKey: PayPreferences.Key.smicOverride), now: now, calendar: calendar)) {
             out.append(n)
         }
+        if active.contains(UntilPayday.moduleID), let n = UntilPayday.nudge(NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), now: now, calendar: calendar) { out.append(n) }
         if active.contains(Subscriptions.moduleID), let n = Subscriptions.nudge(SubscriptionsData.load(), now: now, calendar: calendar) { out.append(n) }
         if active.contains(Debts.moduleID), let n = Debts.nudge(DebtsData.load(), now: now, calendar: calendar) { out.append(n) }
         if active.contains("tips"), let n = Tips.nudge(TipsData.load(), facts: facts, now: now) { out.append(n) }

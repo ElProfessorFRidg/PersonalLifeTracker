@@ -1,0 +1,194 @@
+import SwiftUI
+
+/// Module until_payday : ton solde, moins ce qui part tout seul, partagé jusqu'au prochain virement.
+struct UntilPaydayView: View {
+    var body: some View {
+        ArgentScreen(title: "Jusqu'à la paie", needsRate: false) { (ctx: ArgentContext) in UntilPaydayBody(ctx: ctx) }
+    }
+}
+
+private struct UntilPaydayBody: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
+    let ctx: ArgentContext
+
+    @State private var data: UntilPaydayData = UntilPaydayData.load()
+    @State private var payDates: ArgentPayDateData = ArgentPayDateData.load()
+    @State private var draft: ArgentPayDayRule = ArgentPayDayRule()
+    @State private var typed: String = ""
+    @State private var keepText: String = ""
+    @FocusState private var isTyping: Bool
+
+    private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
+    private var rule: ArgentPayDayRule? { return payDates.rules[ctx.job.employerKey] }
+
+    var body: some View {
+        if let rule = rule {
+            let plan: UntilPayday.Plan? = UntilPayday.plan(data, rule: rule, subscriptions: SubscriptionsData.load(), expenses: ArgentExpensesData.load().expenses, now: Date(), calendar: ctx.calendar)
+            FonctionPage(title: "Jusqu'à la paie", hero: {
+                hero(plan, rule: rule)
+            }, content: {
+                balanceCard(plan)
+                if let plan = plan {
+                    if plan.free < 0 { help }
+                    leaving(plan)
+                }
+            }, settings: {
+                keepCard
+            })
+            .onChange(of: data) { (_: UntilPaydayData, value: UntilPaydayData) in value.save() }
+            .sensoryFeedback(.success, trigger: data.at)
+        } else {
+            FonctionPage(title: "Jusqu'à la paie", hero: {
+                ReponseHero(label: "Quel jour tombe ta paie ?", value: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)")
+            }, content: {
+                PLTCard { PLTMonthDayGrid("Jour du virement", day: $draft.day) }
+                Button("Enregistrer") { saveRule() }
+                    .buttonStyle(.pltPrimary)
+            })
+        }
+    }
+
+    private func saveRule() {
+        payDates.rules[ctx.job.employerKey] = draft
+        let store: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
+        store.save(payDates)
+    }
+
+    // MARK: La réponse
+
+    @ViewBuilder
+    private func hero(_ plan: UntilPayday.Plan?, rule: ArgentPayDayRule) -> some View {
+        if let plan = plan {
+            let left: String = "Paie \(DonneesText.day(plan.payday, calendar: ctx.calendar)), dans \(DonneesText.plural(plan.days.count, "jour", "jours"))"
+            if plan.free < 0 {
+                PLTHeroCaption("Il manque")
+                PLTHeroFigure(money.text(-plan.free))
+                PLTHeroCaption(plan.lastHeld.map { "Ça tient jusqu'au \(DonneesText.day($0.date, calendar: ctx.calendar))" } ?? "Il faut trouver un peu avant la paie")
+            } else {
+                PLTHeroFigure(money.text(plan.perDay), suffix: "par jour")
+            }
+            PLTHeroCaption(left)
+            PaydayPath(days: plan.days, calendar: ctx.calendar)
+                .padding(.top, Theme.Spacing.s)
+        } else {
+            ToolHeadline("T'as combien sur ton compte ?")
+            PLTHeroCaption("Paie \(DonneesText.day(UntilPayday.payday(rule: rule, now: ctx.now, calendar: ctx.calendar), calendar: ctx.calendar))")
+        }
+    }
+
+    // MARK: Le solde
+
+    private func balanceCard(_ plan: UntilPayday.Plan?) -> some View {
+        let cents: Int? = ArgentParse.cents(typed)
+        return PLTCard {
+            ArgentField(label: "Sur ton compte", text: $typed, placeholder: hidden ? "••••" : (plan?.balance ?? data.cents).map { ArgentParse.text(cents: max(0, $0)) })
+                .focused($isTyping)
+            if !typed.isEmpty {
+                Button("C'est noté") { note(cents) }
+                    .buttonStyle(.pltPrimary)
+                    .disabled(cents == nil)
+                    .transition(.opacity)
+            } else if let plan = plan {
+                HStack(spacing: Theme.Spacing.s) {
+                    ForEach([500, 1_000, 2_000], id: \.self) { (amount: Int) in
+                        Button { spend(amount, plan: plan) } label: {
+                            Text("-\(amount / 100) €")
+                                .font(.headline.monospacedDigit())
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.pltSecondary)
+                        .accessibilityLabel("Dépensé \(amount / 100) euros")
+                    }
+                }
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: typed.isEmpty)
+    }
+
+    private func note(_ cents: Int?) {
+        guard let cents = cents else { return }
+        withAnimation(.snappy) {
+            data.cents = cents
+            data.at = Date()
+        }
+        typed = ""
+        isTyping = false
+    }
+
+    private func spend(_ cents: Int, plan: UntilPayday.Plan) {
+        guard SessionControls.acceptsTap() else { return }
+        let before: UntilPaydayData = data
+        withAnimation(.snappy) { data = UntilPayday.spent(cents, plan: plan, data: data, now: Date()) }
+        undoCenter?.register(message: "\(cents / 100) € dépensés") {
+            $data.undo {
+                $0.cents = before.cents
+                $0.at = before.at
+            }
+        }
+    }
+
+    private var keepCard: some View {
+        PLTCard {
+            ArgentField(label: "À garder sur le compte", text: $keepText, placeholder: ArgentParse.text(cents: data.keep))
+                .onChange(of: keepText) { (_: String, text: String) in if let cents = ArgentParse.cents(text) { data.keep = cents } }
+        }
+    }
+
+    // MARK: Ce qui part
+
+    @ViewBuilder
+    private func leaving(_ plan: UntilPayday.Plan) -> some View {
+        let list: [(date: Date, item: Subscription)] = plan.days.flatMap { (day: UntilPayday.Day) in day.leaving.map { (date: day.date, item: $0) } }
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Part avant la paie", value: plan.leaving > 0 ? money.text(plan.leaving) : nil)
+            PLTListGroup {
+                ForEach(list.indices, id: \.self) { (index: Int) in
+                    PLTRow(title: list[index].item.name, subtitle: DonneesText.capitalized(DonneesText.day(list[index].date, calendar: ctx.calendar)), value: money.text(list[index].item.cents))
+                }
+                NavigationLink {
+                    PLTLazyScreen { SubscriptionsView() }
+                } label: {
+                    PLTRow(symbol: "repeat", title: "Mes abonnements", showsChevron: true, showsSeparator: false)
+                }
+                .buttonStyle(.pltRow)
+                .simultaneousGesture(TapGesture().onEnded { turnOn(Subscriptions.moduleID) })
+            }
+        }
+    }
+
+    // MARK: Pour tenir
+
+    private var help: some View {
+        let owed: [Debts.Person] = Array(Debts.people(DebtsData.load()).filter { $0.isOwed }.prefix(3))
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Pour tenir")
+            PLTListGroup {
+                ForEach(owed) { (person: Debts.Person) in
+                    ShareLink(item: Debts.message(person) { ArgentMoney(settings: settings, hidden: false).text($0) }) {
+                        PLTRow(symbol: "paperplane.fill", title: "Relancer \(Debts.inside(person.name))", value: money.text(person.amount))
+                    }
+                    .buttonStyle(.pltRow)
+                }
+                NavigationLink {
+                    PLTLazyScreen { WorkMessageView(kind: .advance) }
+                } label: {
+                    PLTRow(symbol: "eurosign.circle.fill", title: "Demander un acompte", showsChevron: true)
+                }
+                .buttonStyle(.pltRow)
+                .simultaneousGesture(TapGesture().onEnded { turnOn("work_messages") })
+                NavigationLink {
+                    PLTLazyScreen { WorkMessageView(kind: .moreHours) }
+                } label: {
+                    PLTRow(symbol: "clock.fill", title: "Demander plus d'heures", showsChevron: true, showsSeparator: false)
+                }
+                .buttonStyle(.pltRow)
+                .simultaneousGesture(TapGesture().onEnded { turnOn("work_messages") })
+            }
+        }
+    }
+
+    private func turnOn(_ id: String) { if !modules.isActive(id) { modules.setEnabled(id, true) } }
+}

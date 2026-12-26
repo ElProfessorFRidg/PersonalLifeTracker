@@ -49,6 +49,24 @@ enum NotedActions {
         return { before.save() }
     }
 
+    /// Ton solde du moment. Rend de quoi revenir en arrière.
+    @discardableResult
+    static func balance(_ cents: Int, now: Date = Date()) -> (() -> Void) {
+        let before: UntilPaydayData = UntilPaydayData.load()
+        var next: UntilPaydayData = before
+        next.cents = cents
+        next.at = now
+        next.save()
+        return { before.save() }
+    }
+
+    /// Nil sans solde, ou sans jour de paie.
+    static func untilPayday(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) -> UntilPayday.Plan? {
+        let data: UntilPaydayData = UntilPaydayData.load()
+        guard data.cents != nil, let rule = ArgentPayDateData.load().rules[ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey] else { return nil }
+        return UntilPayday.plan(data, rule: rule, subscriptions: SubscriptionsData.load(), expenses: ArgentExpensesData.load().expenses, now: now, calendar: calendar)
+    }
+
     /// Négatif : on le reprend.
     static func save(_ cents: Int, in goal: ArgentGoal) {
         var data: ArgentSavingsData = ArgentSavingsData.load()

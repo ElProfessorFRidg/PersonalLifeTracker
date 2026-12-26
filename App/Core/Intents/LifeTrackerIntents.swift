@@ -285,6 +285,12 @@ enum IntentActions {
             NotedActions.run(debt)
             ModuleStore.turnOn(Debts.moduleID)
             return IntentDialogs.noted
+        case .balance(let cents):
+            NotedActions.balance(cents)
+            ModuleStore.turnOn(UntilPayday.moduleID)
+            let calendar: Calendar = Calendar.current
+            guard let plan = NotedActions.untilPayday(facts: facts, now: now, calendar: calendar) else { return IntentDialogs.noted }
+            return "C'est noté. \(UntilPayday.title(plan) { JobPerks.euros($0) }) jusqu'à la paie."
         case .subscription(let own):
             NotedActions.run(own)
             ModuleStore.turnOn(Subscriptions.moduleID)

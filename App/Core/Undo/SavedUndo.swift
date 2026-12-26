@@ -18,6 +18,7 @@ extension FlashcardData: SavedData {}
 extension JobDuelData: SavedData {}
 extension DebtsData: SavedData {}
 extension SubscriptionsData: SavedData {}
+extension UntilPaydayData: SavedData {}
 extension WalletCardsData: SavedData {}
 extension MeetData: SavedData {}
 

@@ -978,6 +978,36 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// Le chemin jusqu'à la paie : ça tient, puis la salle vide le compte.
+    func test106JusquALaPaie() {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        func day(_ days: Int) -> Date { return calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? now }
+        let store: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
+        let before: ArgentPayDateData = ArgentPayDateData.load()
+        var dates: ArgentPayDateData = before
+        // Le virement tombe dans une vingtaine de jours, quel que soit le jour de la capture.
+        let rule: ArgentPayDayRule = ArgentPayDayRule(day: min(28, calendar.component(.day, from: day(20))), monthOffset: 0, shift: .none)
+        SubscriptionsData(items: [Subscription(name: "Spotify", cents: 699, anchor: day(3), made: now), Subscription(name: "Salle de sport", cents: 2999, anchor: day(8), made: now)]).save()
+        DebtsData(items: [Debt(who: "Paul", cents: 1500, why: "Resto", date: day(-9))]).save()
+        defer {
+            store.save(before)
+            SubscriptionsData().save()
+            DebtsData().save()
+            UntilPaydayData().save()
+        }
+        for (name, cents) in [("106-jusqu-a-la-paie", 21_500), ("106b-ca-coince", 2_400)] {
+            UntilPaydayData(cents: cents, at: now).save()
+            let full: [ShotResult] = shoot(name, height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (handles: ScreenSnapshotSeedHandles) -> AnyView in
+                dates.rules[handles.employer.uid.uuidString] = rule
+                store.save(dates)
+                return AnyView(UntilPaydayView())
+            }
+            XCTAssertEqual(full.count, 2)
+            assertRendered(full)
+        }
+    }
+
     /// Le seau percé : quatre filets, un essai qui finit, deux trous rebouchés.
     func test105MesAbonnements() {
         let now: Date = Date()

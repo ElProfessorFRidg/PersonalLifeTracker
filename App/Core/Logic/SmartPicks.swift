@@ -84,7 +84,7 @@ enum SmartSpot: CaseIterable {
                     "data_trust", "send_hours_reminder"]
         case .pay:
             return ["payslip_check", "pay_date", "pay_period", "month_forecast", "premium_planner", "send_hours_reminder", "pay_reconciliation", "leaving_job",
-                    "tax_threshold", "savings", "price_tag", "subscriptions", "extra_time", "expenses", "tips", "debts", "true_hourly_rate", "travel_cost"]
+                    "tax_threshold", "savings", "price_tag", "until_payday", "subscriptions", "extra_time", "expenses", "tips", "debts", "true_hourly_rate", "travel_cost"]
         case .contract:
             return ["contract_check", "extra_time", "notice_check", "leaving_job", "interview_prep", "job_hunt", "job_duel", "experience_log", "proof_pack", "rest_alert", "employment",
                     "internship_log", "contract_journal", "availability_planner", "work_messages", "contract_hours", "job_perks"]

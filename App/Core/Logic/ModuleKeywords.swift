@@ -30,6 +30,7 @@ enum ModuleKeywords {
         "simulator": "si combien argent essai",
         "month_forecast": "argent budget reste loyer courses depenses",
         "leaving_job": "demission demissionner quitter partir depart fin contrat solde tout compte prime precarite preavis lettre papiers certificat attestation dernier jour chomage are france travail pole emploi droit",
+        "until_payday": "solde compte banque budget depenser jour tenir jusqu paie paye reste fin mois argent sous",
         "subscriptions": "abonnement abonnements abo spotify netflix disney prime salle sport forfait telephone essai gratuit resilier resiliation prelevement mois argent",
         "debts": "dette dettes doit dois prete preter emprunt emprunte rembourse rembourser pote potes ami amis partage addition argent sous",
         "tips": "pourboire tip piece pieces billet service serveur serveuse resto restaurant bar cafe monnaie",
