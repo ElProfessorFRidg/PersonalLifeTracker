@@ -176,6 +176,13 @@ enum TillCodes {
         return good.filter(isFirst) + good.filter { !isFirst($0) }
     }
 
+    /// Tapé dans la recherche d'Outils : trois signes au moins, et le nom ou le code commence comme ça.
+    static func quick(_ query: String, in codes: [TillCode]) -> TillCode? {
+        let words: [String] = DonneesText.words(query)
+        guard let word = words.first.map({ stem($0) }), word.count >= 3, let best = found(query, in: codes).first else { return nil }
+        return DonneesText.fold(best.name).hasPrefix(word) || best.code.hasPrefix(word) ? best : nil
+    }
+
     /// « C'est quoi le code des bananes », « 4011 c'est quoi ».
     static func answer(_ words: [String], data: TillCodesData) -> String? {
         if let number = words.first(where: { isCode($0) && $0.count >= 3 }), words.contains("quoi") || words.contains("code"), let one = data.codes.first(where: { $0.code == number }) {

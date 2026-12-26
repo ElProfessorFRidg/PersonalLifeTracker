@@ -431,6 +431,8 @@ private struct OutilsSearchResults: View {
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
         let found: [BLSearchItem] = wantsData ? index.search(query, limit: 20) : []
         let secret: SecretWords.Reply? = SecretWords.reply(to: query)
+        // « Bana » en rayon : le code tout de suite.
+        let till: TillCode? = wish == nil && told == nil && modules.isActive(TillCodes.moduleID) ? TillCodes.quick(query, in: TillCodesData.load().codes) : nil
         if let secret = secret { secretCard(secret) }
         if let told = told { VoiceChangeCard(result: told).id(query) }
         if let wish = wish { QuickWishCard(wish: wish, query: query, facts: facts) }
@@ -438,6 +440,10 @@ private struct OutilsSearchResults: View {
             replyCard(reply)
             // Le message, la page ou l'écran qui règle la question, avant la liste des fonctions.
             if reply.message != nil || reply.page != nil || reply.moduleID != nil { AskFollowUp(question: query, answer: reply) }
+        }
+        if let till = till {
+            NavigationLink { TillCodesView() } label: { TillDisplay(title: till.name, digits: till.code) }
+                .buttonStyle(.pltTap)
         }
         if let best = tools.first {
             bestResult(best, value: board.values[best.id])
@@ -454,7 +460,7 @@ private struct OutilsSearchResults: View {
         if !found.isEmpty {
             data(found)
         }
-        if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil && secret == nil && wish == nil {
+        if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil && secret == nil && wish == nil && till == nil {
             PLTCard { PLTEmptyState(symbol: "magnifyingglass", title: "Aucun résultat") }
             if modules.isActive("ask_assistant") {
                 DOSuggestions(items: AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current, limit: 3), action: ask)

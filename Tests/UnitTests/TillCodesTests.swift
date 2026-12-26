@@ -66,6 +66,10 @@ final class TillCodesTests: XCTestCase {
         XCTAssertEqual(TillCodes.found("402", in: data.codes).map { $0.name }, ["Pomme", "Pomme golden"])
         XCTAssertEqual(TillCodes.found("", in: data.codes).count, 4)
         XCTAssertTrue(TillCodes.found("zzz", in: data.codes).isEmpty)
+        XCTAssertEqual(TillCodes.quick("bana", in: data.codes)?.code, "4011")
+        XCTAssertEqual(TillCodes.quick("4011", in: data.codes)?.name, "Banane")
+        XCTAssertNil(TillCodes.quick("ba", in: data.codes))
+        XCTAssertNil(TillCodes.quick("paie", in: data.codes))
         func ask(_ text: String, _ codes: TillCodesData) -> String? { return TillCodes.answer(DonneesText.words(text), data: codes) }
         XCTAssertEqual(ask("c'est quoi le code des bananes ?", data), "Banane, 4011.")
         XCTAssertEqual(ask("code pomme golden", data), "Pomme golden, 4021.")
