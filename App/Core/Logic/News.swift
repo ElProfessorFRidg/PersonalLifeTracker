@@ -36,6 +36,7 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "26 décembre", items: [
+            NewsItem(id: "shortones", title: "« Resto vendredi soir », « focus 25 min » : dis-le", symbol: "text.bubble.fill", moduleID: "ask_assistant"),
             NewsItem(id: "debts", title: "« Paul me doit 15 € » : qui doit quoi, en balance", symbol: "arrow.left.arrow.right.circle.fill", moduleID: "debts"),
             NewsItem(id: "timewish", title: "« 2h de sport jeudi » : l'app trouve le trou", demo: .fill),
             NewsItem(id: "grades", title: "« 14 en maths » : ta moyenne et la note à viser", demo: .grade, moduleID: "grades"),
