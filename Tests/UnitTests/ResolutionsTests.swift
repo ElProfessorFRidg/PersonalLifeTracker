@@ -140,6 +140,21 @@ final class ResolutionsTests: XCTestCase {
         XCTAssertEqual(Resolutions.marked(first.items[0].id, now: now, in: first).items[0].marks, [now])
     }
 
+    func testAWordWhenItHelps() {
+        var sport: Resolution = Resolution(kind: .own, target: 2, name: "Sport", start: newYear)
+        func nudge(_ items: [Resolution], _ month: Int, _ day: Int) -> ModuleNudge? {
+            return Resolutions.nudge(ResolutionsData(items: items), facts: AppFacts(), now: makeDate(cal, 2027, month, day, 11, 0), calendar: cal)
+        }
+        XCTAssertNil(nudge([sport], 1, 16), "Rien fait : on n'insiste pas")
+        sport.marks = [makeDate(cal, 2027, 1, 12, 8, 0)]
+        XCTAssertEqual(nudge([sport], 1, 16)?.message, "Encore 1 fois avant lundi")
+        XCTAssertNil(nudge([sport], 1, 14), "Jeudi, il reste du temps")
+        let sundays: Resolution = Resolution(kind: .sundays, target: 2, start: newYear)
+        XCTAssertEqual(nudge([sundays], 2, 2)?.title, "Janvier tenu")
+        XCTAssertNil(nudge([sundays], 2, 5))
+        XCTAssertNil(nudge([sundays], 1, 2), "Décembre n'en faisait pas partie")
+    }
+
     func testAskedInDemandeMoi() {
         func ask(_ data: ResolutionsData) -> AskAnswer {
             return AskRules.answer("mes résolutions", facts: AppFacts(), now: now, calendar: cal, resolutions: data, money: { "\($0)" })

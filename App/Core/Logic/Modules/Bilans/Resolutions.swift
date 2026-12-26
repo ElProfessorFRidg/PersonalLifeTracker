@@ -384,7 +384,7 @@ enum Resolutions {
         }.joined(separator: "\n")
     }
 
-    /// Seulement quand le planning va la faire tomber : c'est le moment d'en parler.
+    /// Le planning va la faire tomber, puis le mois qui vient d'être tenu, puis ce qui manque avant dimanche soir.
     static func nudge(_ data: ResolutionsData, facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
         if data.items.isEmpty { return nil }
         let past: Past = Past(facts: facts, now: now, calendar: calendar)
@@ -393,6 +393,33 @@ enum Resolutions {
             guard let text = warning(one, period) else { continue }
             return ModuleNudge(id: "resolutions-\(one.id)-\(Int(period.interval.start.timeIntervalSince1970))", moduleID: moduleID, priority: 56, symbol: symbol(one.kind),
                                tone: .accent, title: title(one), message: text)
+        }
+        return monthHeld(data, past: past, now: now, calendar: calendar) ?? weekShort(data, past: past, now: now, calendar: calendar)
+    }
+
+    /// Les trois premiers jours du mois : l'ampoule d'avant vient de s'allumer.
+    private static func monthHeld(_ data: ResolutionsData, past: Past, now: Date, calendar: Calendar) -> ModuleNudge? {
+        guard calendar.component(.day, from: now) <= 3, let last = calendar.date(byAdding: .month, value: -1, to: FactPeriods.month(now, calendar: calendar).start) else { return nil }
+        let month: Int = calendar.component(.month, from: last)
+        let held: [Resolution] = data.items.filter { (one: Resolution) -> Bool in
+            bulbs(one, year: calendar.component(.year, from: last), past: past, now: now, calendar: calendar).contains { $0.id == month && $0.light == .lit }
+        }
+        guard let first = held.first else { return nil }
+        let name: String = DonneesText.capitalized(DonneesText.months[month - 1])
+        return ModuleNudge(id: "resolutions-held-\(Int(last.timeIntervalSince1970))", moduleID: moduleID, priority: 48, symbol: "lightbulb.fill", tone: .accent, title: "\(name) tenu",
+                           message: held.count == data.items.count && held.count > 1 ? "Toutes tes résolutions" : title(first))
+    }
+
+    /// Samedi et dimanche seulement : avant, il reste toute la semaine.
+    private static func weekShort(_ data: ResolutionsData, past: Past, now: Date, calendar: Calendar) -> ModuleNudge? {
+        guard [1, 7].contains(calendar.component(.weekday, from: now)) else { return nil }
+        for one in data.items where one.kind == .own || one.kind == .revision {
+            let period: ResolutionPeriod = current(one, past: past, now: now, calendar: calendar)
+            let left: Int = limit(one) - period.value
+            // Rien fait du tout : la rappeler le dimanche ferait plus de mal que de bien.
+            guard period.state == .running, period.value > 0, left > 0 else { continue }
+            return ModuleNudge(id: "resolutions-left-\(one.id)-\(Int(period.interval.start.timeIntervalSince1970))", moduleID: moduleID, priority: 46, symbol: symbol(one.kind), tone: .accent,
+                               title: one.kind == .own ? one.name : title(one), message: one.kind == .own ? "Encore \(left) fois avant lundi" : "Encore \(Formatting.duration(minutes: left)) avant lundi")
         }
         return nil
     }

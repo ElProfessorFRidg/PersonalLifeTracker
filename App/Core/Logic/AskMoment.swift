@@ -35,6 +35,46 @@ enum AskMoment {
         (["bosse", "taf", "heures"], ["Combien d'heures il me manque ?", "Combien d'heures sup ce mois-ci ?", "Quel jour je bosse le plus ?"])
     ]
 
+    // MARK: Pas comprise
+
+    /// Un exemple par sujet, tous compris par l'app : de quoi rattraper une question mal écrite.
+    static let known: [String] = AskRules.suggestions + chains.flatMap { $0.next } + [
+        "Combien d'heures de cours cette semaine ?", "Combien de dimanches j'ai bossé ?", "Combien de nuits j'ai fait ?", "C'est quand mon prochain jour de repos ?", "Il me reste combien de congés ?",
+        "C'est quand le prochain jour férié ?", "Combien il me reste jusqu'à la paie ?", "Combien coûtent mes abonnements ?", "Qui me doit de l'argent ?", "C'est quoi mes devoirs ?",
+        "C'est quoi ma moyenne ?", "C'est quand mon examen ?", "Mes prochains rendez-vous ?", "J'ai quoi à faire ?", "C'est quand mon prochain cours ?", "Mon contrat finit quand ?",
+        "C'est quoi mon taux horaire ?", "Mes résolutions", "Mes trophées", "Où je vois ma fiche de paie ?", "Combien de jours avant les vacances ?", "Combien j'ai dépensé ce mois-ci ?"
+    ]
+
+    private static let small: Set<String> = ["est", "que", "quoi", "quel", "quelle", "quand", "combien", "les", "des", "mes", "mon", "une", "pour", "avec", "dans", "sur", "est", "ce", "cette", "suis", "fait", "faire", "ai", "me", "moi"]
+
+    /// Les trois questions connues qui ressemblent le plus, même mal tapée. Rien si aucune ne partage un vrai mot.
+    static func closest(to question: String, limit: Int = 3) -> [String] {
+        let said: [Set<String>] = DonneesText.words(question).filter { $0.count >= 3 && !small.contains($0) }.map(pairs)
+        if said.isEmpty { return [] }
+        var seen: Set<String> = []
+        let scored: [(text: String, score: Double, rank: Int)] = known.enumerated().compactMap { (index: Int, one: String) -> (text: String, score: Double, rank: Int)? in
+            guard seen.insert(one).inserted else { return nil }
+            let own: [Set<String>] = DonneesText.words(one).filter { $0.count >= 3 && !small.contains($0) }.map(pairs)
+            let score: Double = said.reduce(0) { (sum: Double, word: Set<String>) -> Double in
+                let best: Double = own.map { alike(word, $0) }.max() ?? 0
+                return best >= 0.5 ? sum + best : sum
+            }
+            // À égalité, la plus courte : elle ne parle que de ça.
+            return score > 0 ? (one, score, own.count * 1000 + index) : nil
+        }
+        return Array(scored.sorted { $0.score == $1.score ? $0.rank < $1.rank : $0.score > $1.score }.prefix(limit).map { $0.text })
+    }
+
+    /// Les lettres deux par deux, avec le début du mot : « moyene » et « moyenne » en partagent presque toutes.
+    private static func pairs(_ word: String) -> Set<String> {
+        let letters: [Character] = [" "] + Array(word)
+        return Set(zip(letters, letters.dropFirst()).map { "\($0)\($1)" })
+    }
+
+    private static func alike(_ a: Set<String>, _ b: Set<String>) -> Double {
+        return a.isEmpty || b.isEmpty ? 0 : 2 * Double(a.intersection(b).count) / Double(a.count + b.count)
+    }
+
     /// Deux suites au plus, jamais la question qu'on vient de poser.
     static func next(after question: String) -> [String] {
         let words: [String] = DonneesText.words(question)

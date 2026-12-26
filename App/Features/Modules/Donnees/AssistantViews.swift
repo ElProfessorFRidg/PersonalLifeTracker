@@ -184,10 +184,12 @@ struct AskView: View {
     }
 
     private func suggestions(_ facts: AppFacts) -> some View {
-        let next: [String] = exchanges.first.map { AskMoment.next(after: $0.question) } ?? []
+        // Pas comprise : ce qui y ressemble, avant tout le reste.
+        let isLost: Bool = exchanges.first?.answer.map { !$0.understood } ?? false
+        let next: [String] = exchanges.first.map { isLost ? AskMoment.closest(to: $0.question) : AskMoment.next(after: $0.question) } ?? []
         let ready: [String] = AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current)
         // Tes habituelles d'abord : elles se reposent d'un toucher.
-        let mine: [String] = history.usual(now: Date())
+        let mine: [String] = isLost ? [] : history.usual(now: Date())
         let known: Set<String> = Set(mine.map { AskHistory.key($0) })
         let items: [String] = Array((mine + (next + ready.filter { !next.contains($0) }).filter { !known.contains(AskHistory.key($0)) }).prefix(7))
         let asked: Set<String> = Set(exchanges.map { $0.question })

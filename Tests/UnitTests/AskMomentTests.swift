@@ -77,4 +77,25 @@ final class AskMomentTests: XCTestCase {
         XCTAssertNil(SecretWords.reply(to: "paie"))
         XCTAssertNil(SecretWords.reply(to: ""))
     }
+
+    func testAQuestionNotUnderstoodFindsItsNeighbours() {
+        XCTAssertEqual(AskMoment.closest(to: "moyene générale svp").first, "C'est quoi ma moyenne ?")
+        XCTAssertEqual(AskMoment.closest(to: "les trophés là").first, "Mes trophées")
+        XCTAssertTrue(AskMoment.closest(to: "chomaj ou pas").contains("J'ai droit au chômage ?"))
+        XCTAssertEqual(AskMoment.closest(to: "xyz qwrt"), [])
+        XCTAssertEqual(AskMoment.closest(to: "14"), [])
+        XCTAssertLessThanOrEqual(AskMoment.closest(to: "combien d'heures de taf la semaine du férié").count, 3)
+    }
+
+    /// Une question proposée doit toujours avoir sa réponse.
+    func testEveryKnownQuestionIsUnderstood() {
+        var facts: AppFacts = AppFacts()
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 18, 0)
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 9, 1, 0, 0), weeklyHours: 20, hourlyGross: 12.5)]
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 9, 14, 0), end: makeDate(cal, 2027, 1, 9, 18, 0), placeID: nil)]
+        for text in Set(AskMoment.known).sorted() {
+            XCTAssertTrue(AskRules.answer(text, facts: facts, now: now, calendar: cal, money: { "\($0)" }).understood, text)
+        }
+    }
 }
