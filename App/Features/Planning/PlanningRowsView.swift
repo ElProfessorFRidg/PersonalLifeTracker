@@ -217,12 +217,13 @@ struct PlanningRowView: View {
         case .away: symbol("circle.slash", palette.textSecondary, "Absent")
         case .leave: symbol("sun.max", palette.textSecondary, "Congé")
         case .holiday: symbol("flag", palette.textSecondary, "Férié")
+        case .personal(let mine): symbol(mine.isBlocked ? "exclamationmark.triangle.fill" : mine.symbol, mine.isBlocked ? palette.warning : palette.accent, "Perso", size: 16)
         }
     }
 
-    private func symbol(_ name: String, _ color: Color, _ label: String) -> some View {
+    private func symbol(_ name: String, _ color: Color, _ label: String, size: CGFloat = 21) -> some View {
         Image(systemName: name)
-            .font(.system(size: 21, weight: .semibold))
+            .font(.system(size: size, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: 24, height: 24)
             .accessibilityLabel(label)
@@ -241,6 +242,13 @@ struct PlanningRowView: View {
                 Text(PlanningSupport.leaveKindTitle(leave.kind)).foregroundStyle(palette.textPrimary)
             case .holiday(_, let name):
                 Text("\(name), férié").font(.subheadline).foregroundStyle(palette.textSecondary)
+            case .personal(let mine):
+                if let end = mine.end {
+                    headline(PlanningSupport.range(start: mine.start, end: end))
+                    note(mine.isBlocked ? "\(mine.title), en même temps que le reste" : mine.title)
+                } else {
+                    Text(mine.title).font(.system(.body, design: .rounded).weight(.bold)).foregroundStyle(palette.textPrimary)
+                }
             }
         }
     }
@@ -310,6 +318,7 @@ struct PlanningRowView: View {
             if line.state == .skipped { return "Pas fait" }
             return PlanningText.hours(line.minutes)
         case .away(let away): return PlanningSupport.leaveKindTitle(away.leave.kind)
+        case .personal(let mine): return mine.end.map { PlanningText.hours(Int($0.timeIntervalSince(mine.start)) / 60) }
         case .leave, .holiday: return nil
         }
     }

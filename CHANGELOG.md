@@ -4,6 +4,7 @@
 
 ### 26 décembre
 - Mon permis : tes heures de conduite sur une route qui avance, les moments libres du planning pour la prochaine leçon, ce qu'il reste à payer en heures de taf, le code, l'examen et la conduite accompagnée. Du taf posé sur une leçon est signalé. « conduite jeudi 14h » se note depuis la recherche ou Siri.
+- Planning : tes leçons de conduite et tes jours J ont leur ligne, à leur jour. Touche-la pour ouvrir l'écran qui va avec. Du taf ou un cours dessus se voit tout de suite.
 - « T'as droit à quoi ? » : ce qu'un job donne en plus et que personne ne dit. Mutuelle à refuser à l'arrivée, visite médicale et sa date limite, argent du compte formation calculé sur tes heures, jours de révision, prime d'activité. Le message est prêt, et chaque coupon réglé prend un coup de tampon.
 - Congés : « Famille ou JDC » pour un décès, une naissance, un mariage ou la journée de mobilisation. Les jours payés de la loi se posent tout seuls, sans toucher à ton solde, et le message pour ton taf est prêt.
 - Magasin fermé un jour férié où tu bosses d'habitude : l'app te le demande, garde tes heures payées et ne les compte pas comme manquantes. Avant trois mois de contrat, elle te dit à partir de quand c'est payé.

@@ -492,6 +492,7 @@ private struct PlanningScreen: View {
         case .away(let away): route.sheet = .editLeave(away.leave.id)
         case .leave(let leave, _, _): route.sheet = .editLeave(leave.id)
         case .holiday(let day, _): openedDay = day
+        case .personal(let mine): openedTool = mine.moduleID
         }
     }
 

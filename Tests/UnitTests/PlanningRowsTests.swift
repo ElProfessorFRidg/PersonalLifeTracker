@@ -50,6 +50,18 @@ final class PlanningRowsTests: XCTestCase {
         XCTAssertEqual(PlanningRows.following(rows, calendar: utc), [rows[1].id])
     }
 
+    /// Une leçon de conduite et un concert ont leur ligne, à leur jour, sans empêcher de remplir la semaine.
+    func testPersonalLines() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [work(22, 9, 12)]
+        let lessons: [DrivingLesson] = [DrivingLesson(start: at(22, 11)), DrivingLesson(start: at(23, 14)), DrivingLesson(start: at(30, 14))]
+        let mine: [PlanningPersonal] = PlanningPersonal.list(driving: lessons, bigDays: [BigDay(name: "Concert", date: at(24, 20))], facts: facts, calendar: utc)
+        XCTAssertEqual(mine.map { $0.isBlocked }, [true, false, false, false])
+        let rows: [PlanningRow] = PlanningRows.rows(week(21, shifts: [work(22, 9, 12)]), leaves: [], personal: mine, holiday: noel, calendar: utc)
+        XCTAssertEqual(rows.map { $0.day }, [at(22, 9), at(22, 11), at(23, 14), at(24), at(25)])
+        XCTAssertTrue(PlanningRows.isWorkless(PlanningRows.rows(week(28, shifts: []), leaves: [], personal: mine, holiday: noel, calendar: utc)))
+    }
+
     /// Sans taf, les cours sont la semaine : une ligne par jour, rien de résumé.
     func testRowsOfAClassOnlyWeek() {
         let summary: PlanningWeekSummary = week(28, shifts: [], classes: [lesson(28, 8, 12), lesson(29, 8, 10)])

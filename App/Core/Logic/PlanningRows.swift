@@ -8,6 +8,8 @@ enum PlanningRow: Equatable, Identifiable {
     /// Congé sans créneau dessous, borné à la semaine.
     case leave(LeaveFact, first: Date, last: Date)
     case holiday(Date, String)
+    /// Une leçon de conduite, un jour J : à toi, pas au taf.
+    case personal(PlanningPersonal)
 
     var id: String {
         switch self {
@@ -15,6 +17,7 @@ enum PlanningRow: Equatable, Identifiable {
         case .away(let item): return "a\(item.shift.id.uuidString)"
         case .leave(let leave, let first, _): return "l\(leave.id.uuidString)\(first.timeIntervalSince1970)"
         case .holiday(let day, _): return "h\(day.timeIntervalSince1970)"
+        case .personal(let item): return "p\(item.id)"
         }
     }
 
@@ -24,7 +27,30 @@ enum PlanningRow: Equatable, Identifiable {
         case .away(let item): return item.shift.start
         case .leave(_, let first, _): return first
         case .holiday(let day, _): return day
+        case .personal(let item): return item.start
         }
+    }
+}
+
+/// Ce que tes fonctions posent sur une semaine, sans compter d'heures.
+struct PlanningPersonal: Equatable, Identifiable {
+    let id: String
+    let title: String
+    let start: Date
+    /// Nil : toute la journée.
+    var end: Date? = nil
+    let symbol: String
+    /// Le taf ou le cours qui tombe dessus.
+    var isBlocked: Bool = false
+    /// L'écran qui s'ouvre.
+    let moduleID: String
+
+    static func list(driving: [DrivingLesson], bigDays: [BigDay], facts: AppFacts, calendar: Calendar) -> [PlanningPersonal] {
+        let lessons: [PlanningPersonal] = driving.map { (lesson: DrivingLesson) -> PlanningPersonal in
+            PlanningPersonal(id: lesson.id, title: "Conduite", start: lesson.start, end: lesson.end, symbol: "car.fill",
+                             isBlocked: Driving.clash(lesson, facts: facts, calendar: calendar) != nil, moduleID: Driving.moduleID)
+        }
+        return lessons + bigDays.map { PlanningPersonal(id: $0.id, title: $0.name, start: calendar.startOfDay(for: $0.date), symbol: BigDays.symbol($0), moduleID: "big_day") }
     }
 }
 
@@ -57,7 +83,7 @@ struct PlanningDayCell: Equatable, Identifiable {
 /// Ce que montrent les cartes de semaine et les cases du calendrier. Pur.
 enum PlanningRows {
     /// Les lignes d'une semaine, dans l'ordre des jours. Avec du taf, les cours ne prennent pas de lignes : `classDays` les résume.
-    static func rows(_ summary: PlanningWeekSummary, leaves: [LeaveFact], holiday: (Date) -> String?, calendar: Calendar) -> [PlanningRow] {
+    static func rows(_ summary: PlanningWeekSummary, leaves: [LeaveFact], personal: [PlanningPersonal] = [], holiday: (Date) -> String?, calendar: Calendar) -> [PlanningRow] {
         let hasWork: Bool = !summary.away.isEmpty || summary.lines.contains(where: { $0.activity != .education })
         var result: [PlanningRow] = summary.lines.filter { !hasWork || !isPlainClass($0) }.map { PlanningRow.line($0) }
         result += summary.away.map { PlanningRow.away($0) }
@@ -71,6 +97,7 @@ enum PlanningRows {
             guard let name = holiday(item.day), !result.contains(where: { calendar.isDate($0.day, inSameDayAs: item.day) }) else { continue }
             result.append(.holiday(item.day, name))
         }
+        result += personal.filter { $0.start >= summary.week.start && $0.start < summary.week.end }.map { PlanningRow.personal($0) }
         return result.sorted { ($0.day, $0.id) < ($1.day, $1.id) }
     }
 
@@ -102,7 +129,7 @@ enum PlanningRows {
             switch row {
             case .line(let line): return isPlainClass(line)
             case .away: return false
-            case .leave, .holiday: return true
+            case .leave, .holiday, .personal: return true
             }
         }
     }

@@ -2,7 +2,7 @@ import Foundation
 
 /// Fonctions dont les calculs du Planning tiennent compte.
 func planningActiveIDs(_ modules: ModuleStore) -> Set<String> {
-    return ecoleActiveIDs(modules).union(["schedule_rotation", "blocked_periods"].filter { modules.isActive($0) })
+    return ecoleActiveIDs(modules).union(["schedule_rotation", "blocked_periods", "big_day", Driving.moduleID].filter { modules.isActive($0) })
 }
 
 /// Toutes les semaines du planning, calculées une fois par changement de la base. Une semaine hors de la période se calcule à la demande.
@@ -13,6 +13,8 @@ struct PlanningHorizonData {
     let active: Set<String>
     /// Semaines A, B… réglées ou reconnues. Nil sans rythme.
     let cycle: PlanningCycle?
+    /// Leçons de conduite et jours J.
+    let personal: [PlanningPersonal]
 
     private let source: Source
     private let calendar: Calendar
@@ -54,6 +56,8 @@ struct PlanningHorizonData {
         self.schoolBreak = active.contains("school_calendar")
             ? SchoolCalendarRules.breakTest(in: source.snapshot.breaks, zone: source.snapshot.zone, calendar: calendar) : nil
         self.weeks = source.build(from: range.first, count: range.count)
+        self.personal = PlanningPersonal.list(driving: active.contains(Driving.moduleID) ? DrivingData.load().lessons : [],
+                                              bigDays: active.contains("big_day") ? BigDaysData.load().days : [], facts: facts, calendar: calendar)
         let none: HorRotation = HorRotation(anchor: now, weeks: [])
         self.cycle = PlanningCycle.of(shifts: facts.shifts, leaves: facts.leaves,
                                       saved: active.contains("schedule_rotation") ? HorStores.rotation.load(defaultValue: none) : none,
@@ -87,7 +91,7 @@ struct PlanningHorizonData {
     }
 
     func rows(_ summary: PlanningWeekSummary) -> [PlanningRow] {
-        return PlanningRows.rows(summary, leaves: facts.leaves, holiday: { SchoolCalendar.holidayName($0, calendar: calendar) }, calendar: calendar)
+        return PlanningRows.rows(summary, leaves: facts.leaves, personal: personal, holiday: { SchoolCalendar.holidayName($0, calendar: calendar) }, calendar: calendar)
     }
 
     /// « Semaine prochaine (B) » quand les semaines alternent.
