@@ -435,22 +435,24 @@ struct SmartMoment {
     // MARK: Plus loin
 
     private var contractEnd: SmartPick? {
-        let ends: [Date] = facts.contracts.compactMap { $0.end }.filter { $0 > now }
-        guard let end = ends.min(), !facts.contracts.contains(where: { $0.start <= now && $0.end == nil }) else { return nil }
+        let ends: [Date] = facts.contracts.filter { $0.start <= now }.compactMap { $0.end }.filter { $0 > now }
+        // La suite est déjà signée : rien à chercher.
+        guard let end = ends.min(), !facts.contracts.contains(where: { ($0.start <= now && $0.end == nil) || $0.start > now }) else { return nil }
         let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 99
         // Un contrat de deux mois : pas dès la deuxième semaine.
-        let length: Int = facts.contracts.first(where: { $0.end == end }).flatMap { calendar.dateComponents([.day], from: $0.start, to: end).day } ?? 0
+        let ending: ContractFact? = facts.contracts.first { $0.end == end }
+        let length: Int = ending.flatMap { calendar.dateComponents([.day], from: $0.start, to: end).day } ?? 0
+        // Une mission de quelques jours ne refait pas un CV.
+        if ending?.kind == .interim && length < 28 { return nil }
         // Le module Emploi parle déjà des tout derniers jours.
-        if days > min(45, max(10, length / 3)) { return nil }
+        if days > min(45, max(3, length / 3)) { return nil }
         return SmartPick("experience_log", key: dayKey(end), title: "Ton CV est presque prêt", reason: "Fin de contrat \(DonneesText.nearDay(end, now: now, calendar: calendar))", score: 55, tone: .work)
             .showing(.day(end))
     }
 
     /// Le contrat finit ce mois-ci, ou vient de finir : la dernière paie se vérifie.
     private var leaving: SmartPick? {
-        guard let end = JobHunt.lastEnd(facts.contracts, now: now, calendar: calendar) else { return nil }
-        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end.date)).day ?? 99
-        guard (-30...20).contains(days) else { return nil }
+        guard let end = JobHunt.lastPay(facts.contracts, now: now, calendar: calendar) else { return nil }
         return SmartPick("leaving_job", key: dayKey(end.date), title: "Ta dernière paie", reason: end.reason, score: 57, tone: .work)
             .showing(.day(end.date))
     }

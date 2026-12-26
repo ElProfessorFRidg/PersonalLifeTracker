@@ -340,8 +340,8 @@ enum AccueilMots {
             if isRunning { return ["Dernier service. À \(at), c'est plié.", "La dernière ligne droite, jusqu'à \(at).", "Le tout dernier. Fin à \(at), et bravo."] }
             return ["Dernier service du contrat, à \(at).", "Le tout dernier service, à \(at). Savoure.", "Encore un, à \(at), et c'est fini."]
         case .contractOver(let minutes, let isEarly):
-            var list: [String] = [isEarly ? "Dernier service fait. Range le badge, bien joué." : "Contrat fini, bien joué.", "Un taf de plus au compteur. Souffle un peu."]
-            if minutes >= 10 * 60 { list.append("\(ContractHoursText.hours(minutes / 60 * 60)) dans ce contrat. Ça se raconte sur un CV.") }
+            var list: [String] = [isEarly ? "Dernier service fait. Range le badge, bien joué." : "C'est fini, bien joué.", "Un taf de plus au compteur. Souffle un peu."]
+            if minutes >= 10 * 60 { list.append("\(ContractHoursText.hours(minutes / 60 * 60)) en tout. Ça se raconte sur un CV.") }
             return list
         case .classesOver(let isLastOfWeek):
             var list: [String] = ["Cours finis. Ton cerveau a droit à une pause.", "Plus de cours aujourd'hui. Pose ton sac.", "Journée de cours pliée, le reste est à toi.",

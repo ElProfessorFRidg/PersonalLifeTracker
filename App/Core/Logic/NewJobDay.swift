@@ -14,12 +14,16 @@ enum NewJobDay: Equatable {
         let today: Date = calendar.startOfDay(for: now)
         let oldest: Date = calendar.date(byAdding: .day, value: -startWithinDays, to: today) ?? today
         // Un avenant ou un renouvellement au même endroit n'est pas un nouveau taf.
-        guard let contract = facts.contracts.last(where: { (one: ContractFact) -> Bool in
+        let fresh: [ContractFact] = facts.contracts.filter { (one: ContractFact) -> Bool in
             calendar.startOfDay(for: one.start) >= oldest && !facts.contracts.contains(where: { $0.id != one.id && $0.start < one.start && isSamePlace($0, one) })
-        }) else { return nil }
+        }
+        // Deux missions signées d'avance : la première d'abord.
+        guard let soonest = fresh.map({ $0.start }).min(), let contract = fresh.last(where: { $0.start == soonest }) else { return nil }
         let begin: Date = calendar.startOfDay(for: contract.start)
         // Deux tafs en même temps : il faut savoir lequel est où.
-        let hasOther: Bool = facts.contracts.contains { (one: ContractFact) -> Bool in one.id != contract.id && (one.end.map { $0 >= today } ?? true) }
+        let hasOther: Bool = facts.contracts.contains { (one: ContractFact) -> Bool in
+            one.id != contract.id && one.start <= max(now, contract.start) && (one.end.map { $0 >= today } ?? true)
+        }
         if hasOther && contract.placeIDs.isEmpty { return nil }
         func isThere(_ start: Date, _ activity: ActivityType, _ place: UUID?) -> Bool {
             if activity != .work || start < begin { return false }
@@ -37,13 +41,16 @@ enum NewJobDay: Equatable {
         guard let next = slots.map({ $0.start }).min(), next > now else { return nil }
         let days: Int = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: next)).day ?? 0
         let at: String = Formatting.clock(next, calendar: calendar)
-        let name: String = contract.employerName ?? ""
+        // En intérim, l'agence n'est pas là où tu vas.
+        let name: String = (contract.kind == .interim ? facts.place(contract.placeIDs.first)?.name : nil) ?? contract.employerName ?? ""
         let place: String? = name.isEmpty || name.count > 18 ? nil : name
         if days == 0 { return .today(at: at, minutes: max(1, Int(next.timeIntervalSince(now)) / 60), place: place) }
         return days == 1 ? .eve(at: at, place: place) : nil
     }
 
     private static func isSamePlace(_ a: ContractFact, _ b: ContractFact) -> Bool {
+        // Même agence, autre mission ailleurs : tout est nouveau.
+        if b.kind == .interim, !a.placeIDs.isEmpty, !b.placeIDs.isEmpty, Set(a.placeIDs).isDisjoint(with: b.placeIDs) { return false }
         if let one = a.employerID, let other = b.employerID { return one == other }
         return a.employerName != nil && a.employerName == b.employerName
     }

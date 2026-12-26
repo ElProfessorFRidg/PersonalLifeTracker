@@ -44,11 +44,33 @@ enum JobHunt {
 
     /// Le contrat finit bientôt, ou vient de finir, et rien ne le remplace.
     static func lastEnd(_ contracts: [ContractFact], now: Date, calendar: Calendar) -> (date: Date, reason: String)? {
-        guard let end = contracts.compactMap({ $0.end }).max(), !contracts.contains(where: { $0.end == nil }) else { return nil }
+        guard let last = contracts.filter({ $0.end != nil }).max(by: { ($0.end ?? $0.start) < ($1.end ?? $1.start) }), let end = last.end,
+              !contracts.contains(where: { $0.end == nil }), calendar.startOfDay(for: last.start) <= now else { return nil }
         let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 99
         guard (-60...45).contains(days) else { return nil }
-        if days < 0 { return (end, "Contrat fini le \(DonneesText.day(end, calendar: calendar))") }
-        return (end, "Ton contrat finit \(days == 0 ? "aujourd'hui" : "dans \(DonneesText.plural(days, "jour", "jours"))")")
+        return (end, ending(last, end: end, days: days, calendar: calendar))
+    }
+
+    private static func ending(_ one: ContractFact, end: Date, days: Int, calendar: Calendar) -> String {
+        let isMission: Bool = one.kind == .interim
+        if days < 0 { return "\(isMission ? "Mission finie" : "Contrat fini") le \(DonneesText.day(end, calendar: calendar))" }
+        return "\(isMission ? "Ta mission" : "Ton contrat") finit \(days == 0 ? "aujourd'hui" : days == 1 ? "demain" : "dans \(days) jours")"
+    }
+
+    /// Le contrat dont la dernière paie arrive : celui en cours s'il finit bientôt, sinon le dernier fini. Une mission pas commencée ne finit pas.
+    static func lastPay(_ contracts: [ContractFact], now: Date, calendar: Calendar) -> (date: Date, reason: String)? {
+        let today: Date = calendar.startOfDay(for: now)
+        let begun: [ContractFact] = contracts.filter { calendar.startOfDay(for: $0.start) <= today }
+        if begun.contains(where: { $0.end == nil }) { return nil }
+        func days(_ end: Date) -> Int { return calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: end)).day ?? 99 }
+        func isLive(_ one: ContractFact) -> Bool { return one.end.map { days($0) >= 0 } ?? false }
+        let live: ContractFact? = begun.filter(isLive).min { ($0.end ?? $0.start) < ($1.end ?? $1.start) }
+        guard let one = live ?? begun.max(by: { ($0.end ?? $0.start) < ($1.end ?? $1.start) }), let end = one.end else { return nil }
+        let left: Int = days(end)
+        let length: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: one.start), to: calendar.startOfDay(for: end)).day ?? 0
+        // Une mission de cinq jours : deux jours avant suffisent.
+        guard left >= -30, left <= min(20, max(1, length / 2)) else { return nil }
+        return (end, ending(one, end: end, days: left, calendar: calendar))
     }
 
     static func daysSince(_ date: Date, now: Date, calendar: Calendar) -> Int {
