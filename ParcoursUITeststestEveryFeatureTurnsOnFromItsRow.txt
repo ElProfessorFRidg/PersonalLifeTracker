@@ -1,0 +1,2 @@
+NE S'ACTIVE PAS|fonctionnalites|Plusieurs employeurs
+DEMANDE IOS|fonctionnalites|Réveil automatique|Allow “Life Tracker” to schedule alarms and timers?
