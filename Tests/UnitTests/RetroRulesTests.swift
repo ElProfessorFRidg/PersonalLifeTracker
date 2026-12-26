@@ -426,4 +426,17 @@ final class RetroRulesTests: XCTestCase {
         // Rien aujourd'hui non plus : la prochaine journée libre, c'est celle-ci.
         XCTAssertNil(free(long))
     }
+
+    /// Le 31 décembre et le 1er janvier, le chiffre du jour est l'année entière.
+    func testTheWholeYearAroundNewYear() {
+        let paris: Calendar = TestCalendar.paris
+        var facts: AppFacts = AppFacts()
+        facts.sessions = (7...10).map { SessionFact(activity: .work, start: makeDate(paris, 2026, 12, $0, 9, 0), end: makeDate(paris, 2026, 12, $0, 14, 0)) }
+        for now in [makeDate(paris, 2026, 12, 31, 18, 0), makeDate(paris, 2027, 1, 1, 10, 0)] {
+            let found: ChiffreDuJour? = ChiffreDuJourRules.today(facts: facts, now: now, calendar: paris)
+            XCTAssertEqual(found?.value, "20 h")
+            XCTAssertEqual(found?.label, "de taf en 2026, sur 4 jours")
+        }
+        XCTAssertNotEqual(ChiffreDuJourRules.today(facts: facts, now: makeDate(paris, 2027, 1, 2, 10, 0), calendar: paris)?.id, "year")
+    }
 }

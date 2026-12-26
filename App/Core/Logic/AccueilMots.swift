@@ -69,6 +69,10 @@ enum MotsMoment: Equatable {
     case done(minutes: Int, gap: HoursGap?)
     /// Le matin, après une nuit de taf.
     case nightDone
+    /// Entre minuit et 5 h, avec du taf ou des cours dans la journée.
+    case deepNight(at: String)
+    /// Au taf la nuit du 31 décembre, passé minuit.
+    case newYearShift(year: Int, end: String?)
     /// `isEarly` : dernier service fait, le contrat finit demain ou après.
     case contractOver(minutes: Int, isEarly: Bool)
     /// Le dernier service du contrat, avant ou pendant.
@@ -148,7 +152,7 @@ enum AccueilMots {
     /// Un arrêt, une journée difficile ou une arrivée à confirmer : pas de clin d'œil sur le rythme. En congé, on ne parle pas du taf.
     static func accepts(_ moment: MotsMoment) -> Bool {
         switch moment {
-        case .rough, .sick, .away, .firstDay, .missed, .leave, .leaveAhead, .nightDone, .debut, .comeback: return false
+        case .rough, .sick, .away, .firstDay, .missed, .leave, .leaveAhead, .nightDone, .deepNight, .newYearShift, .debut, .comeback: return false
         default: return true
         }
     }
@@ -213,6 +217,7 @@ enum AccueilMots {
         if let slot = i.next, days == 0 {
             let wait: Int = max(1, Int(slot.start.timeIntervalSince(i.now)) / 60)
             if let last = i.lastService, last.start == slot.start { return .lastService(at: clock(last.start, i), isRunning: false) }
+            if wait > 2 * soonMinutes, i.calendar.component(.hour, from: i.now) < 5 { return .deepNight(at: clock(slot.start, i)) }
             if wait > soonMinutes, slot.activity == .work, i.isBetweenServices { return .split(minutes: rounded(wait), at: clock(slot.start, i)) }
             return wait <= soonMinutes ? .soon(minutes: wait) : .later(minutes: rounded(wait), at: clock(slot.start, i), activity: slot.activity)
         }
@@ -243,6 +248,10 @@ enum AccueilMots {
 
     private static func runningMoment(_ session: SessionFact, input i: MotsInput) -> MotsMoment {
         if i.isPaused { return .paused }
+        let c: DateComponents = i.calendar.dateComponents([.year, .month, .day, .hour], from: i.now)
+        if session.activity == .work, c.month == 1, c.day == 1, let year = c.year, (c.hour ?? 0) < 6, i.plannedEnd.map({ $0 > i.now }) ?? true {
+            return .newYearShift(year: year, end: i.plannedEnd.map { clock($0, i) })
+        }
         let since: String = clock(session.start, i)
         guard session.activity == .work || session.activity == .education else { return .errand(since: since) }
         let elapsed: Int = max(0, Int(i.now.timeIntervalSince(session.start)) / 60)
@@ -292,6 +301,11 @@ enum AccueilMots {
             }
             return ["Encore \(left), ça va le faire.", "Il reste \(left), chaque chose en son temps.", "Fin prévue à \(end), tiens bon.",
                     "Encore \(left), courage.", "Une heure après l'autre, fin à \(end)."]
+        case .deepNight(let at):
+            return ["Il est tard. Rien avant \(at), va dormir.", "Ton lit t'attend, ça reprend à \(at)."]
+        case .newYearShift(let year, let end):
+            guard let end else { return ["Bonne année \(year) ! Au taf à minuit, respect."] }
+            return ["Bonne année \(year) ! Fin à \(end), courage.", "Au taf la nuit du 31, respect. Fin à \(end)."]
         case .missed(let from):
             return ["T'y es ? Lance le compteur.", "Si t'y es, un toucher et c'est parti.", "Dis-moi si t'y es, je compte depuis \(from).",
                     "T'as commencé ? Je rattrape l'heure."]
@@ -416,11 +430,11 @@ enum AccueilMots {
 
     /// Fêtes que tout le monde se souhaite.
     private static func fete(_ now: Date, calendar: Calendar) -> String? {
-        let c: DateComponents = calendar.dateComponents([.year, .month, .day, .hour], from: now)
+        let c: DateComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: now)
         switch (c.month ?? 0, c.day ?? 0) {
         case (12, 24): return (c.hour ?? 0) < 16 ? "Bon réveillon ce soir !" : "Bon réveillon !"
         case (12, 25): return "Joyeux Noël !"
-        case (12, 31): return "Bonne fin d'année !"
+        case (12, 31): return c.hour == 23 ? "\((c.year ?? 0) + 1) dans \(60 - (c.minute ?? 0)) min." : "Bonne fin d'année !"
         case (1, 1): return "Bonne année \(c.year ?? 0) !"
         case (2, 14): return "Bonne Saint-Valentin !"
         case (5, 1): return "Bon 1er mai ! Même le taf a sa fête."

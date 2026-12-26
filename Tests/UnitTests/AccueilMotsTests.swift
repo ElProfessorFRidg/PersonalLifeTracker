@@ -49,6 +49,27 @@ final class AccueilMotsTests: XCTestCase {
 
     // MARK: Moment
 
+    /// La nuit du 31 : au taf à minuit, et le compte à rebours sinon.
+    func testNewYearsEve() {
+        var i: MotsInput = input(makeDate(cal, 2027, 1, 1, 0, 5))
+        i.running = SessionFact(activity: .work, start: makeDate(cal, 2026, 12, 31, 20, 0))
+        i.plannedEnd = makeDate(cal, 2027, 1, 1, 4, 0)
+        XCTAssertEqual(AccueilMots.moment(i), .newYearShift(year: 2027, end: "04:00"))
+        i.plannedEnd = makeDate(cal, 2027, 1, 1, 0, 0)
+        XCTAssertEqual(AccueilMots.moment(i), .overdue)
+        XCTAssertEqual(AccueilMots.moment(input(makeDate(cal, 2026, 12, 31, 23, 36))), .fete("2027 dans 24 min. Demain, c'est férié.", hasShift: false))
+        XCTAssertEqual(AccueilMots.moment(input(makeDate(cal, 2026, 12, 31, 20, 0))), .fete("Bonne fin d'année ! Demain, c'est férié.", hasShift: false))
+    }
+
+    func testDeepNightSendsYouToBed() {
+        var i: MotsInput = input(nov16(1, 30))
+        i.next = taf(nov16(9, 45), nov16(18, 0))
+        i.isBetweenServices = true
+        XCTAssertEqual(AccueilMots.moment(i), .deepNight(at: "09:45"))
+        i.next = taf(nov16(3, 0), nov16(9, 0))
+        XCTAssertNotEqual(AccueilMots.moment(i), .deepNight(at: "03:00"))
+    }
+
     func testLaterTodayGivesTheWaitToFiveMinutes() {
         var i: MotsInput = input(nov16(14, 48))
         i.next = taf(nov16(18, 0), nov16(21, 0))
@@ -301,7 +322,7 @@ final class AccueilMotsTests: XCTestCase {
         var list: [MotsMoment] = [.firstDay, .rough, .paused, .started, .running(since: "18:00"), .overdue, .errand(since: "18:00"),
                                   .missed(from: "18:00"), .inClass(until: "10:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .leaveAhead(days: 1, from: "demain"), .leaveAhead(days: 9, from: "lundi"), .soon(minutes: 45),
                                   .earlyTomorrow(at: "07:00"), .holiday, .holidayTomorrow(at: nil), .holidayTomorrow(at: "08:00"),
-                                  .nothing, .nightDone, .debut(.done), .debut(.eve(at: "17:00", place: "Boulangerie du Lac")), .debut(.today(at: "17:00", minutes: 300, place: "Boulangerie du Lac")),
+                                  .nothing, .nightDone, .deepNight(at: "09:45"), .newYearShift(year: 2027, end: "04:00"), .newYearShift(year: 2027, end: nil), .debut(.done), .debut(.eve(at: "17:00", place: "Boulangerie du Lac")), .debut(.today(at: "17:00", minutes: 300, place: "Boulangerie du Lac")),
                                   .debut(.today(at: "17:00", minutes: 40, place: nil)), .comeback(.eve(at: "17:00", wasIll: true)), .comeback(.eve(at: "17:00", wasIll: false)),
                                   .comeback(.today(at: "17:00", minutes: 300, wasIll: true)), .comeback(.today(at: "17:00", minutes: 300, wasIll: false)),
                                   .comeback(.today(at: "17:00", minutes: 40, wasIll: true)), .comeback(.today(at: "17:00", minutes: 40, wasIll: false)),

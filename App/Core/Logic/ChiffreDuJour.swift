@@ -26,10 +26,24 @@ enum ChiffreDuJourRules {
         // En congé ou en arrêt, pas de chiffre du taf.
         if facts.running == nil, facts.isDayOff(calendar.startOfDay(for: now), calendar: calendar) { return nil }
         let work: [Day] = days(facts, .work, now: now, calendar: calendar)
+        if let year = wholeYear(work, now: now, calendar: calendar) { return year }
         if let cap = milestone(work, now: now, calendar: calendar) { return cap }
         let list: [ChiffreDuJour] = all(facts: facts, work: work, now: now, calendar: calendar)
         if list.isEmpty { return nil }
         return list[AccueilMots.dayNumber(now, calendar: calendar) % list.count]
+    }
+
+    /// Le 31 décembre et le 1er janvier : l'année entière.
+    private static func wholeYear(_ work: [Day], now: Date, calendar: Calendar) -> ChiffreDuJour? {
+        let c: DateComponents = calendar.dateComponents([.year, .month, .day], from: now)
+        let isLast: Bool = c.month == 12 && c.day == 31
+        guard let current = c.year, isLast || c.month == 1 && c.day == 1 else { return nil }
+        let year: Int = isLast ? current : current - 1
+        let own: [Day] = work.filter { calendar.component(.year, from: $0.session.start) == year }
+        let hours: Int = sum(own) / 60
+        guard own.count >= minimumSessions, hours >= 10 else { return nil }
+        let days: Int = Set(own.map { calendar.startOfDay(for: $0.session.start) }).count
+        return ChiffreDuJour(id: "year", value: "\(hours) h", label: "de taf en \(year), sur \(DonneesText.plural(days, "jour", "jours"))")
     }
 
     static func milestone(facts: AppFacts, now: Date, calendar: Calendar) -> ChiffreDuJour? {
