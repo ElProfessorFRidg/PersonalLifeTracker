@@ -43,6 +43,13 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertNotNil(pick("load_forecast", picks(facts(sessions: [worked(10, 9, 12)], shifts: next), at: at(16, 12))))
     }
 
+    /// Cours puis taf chaque mardi, jamais badgés : le planning suffit à dire que c'est l'habitude.
+    func testAPlannedBigDayIsUsualToo() {
+        let tuesdays: [ShiftFact] = [3, 10, 17, 24].flatMap { [planned($0, 8, 16, activity: .education), planned($0, 17, 20)] }
+        XCTAssertNil(pick("load_forecast", picks(facts(sessions: [worked(12, 9, 12)], shifts: tuesdays), at: at(18, 12))))
+        XCTAssertNotNil(pick("load_forecast", picks(facts(sessions: [worked(12, 9, 12)], shifts: tuesdays), at: at(23, 12))))
+    }
+
     func testAFreeSaturdayNightIsSaidOnce() {
         func said(_ shifts: [ShiftFact], _ now: Date) -> SmartPick? {
             return SmartPicks.list(spot: .planning, facts: facts(sessions: [worked(10, 9, 12)], shifts: shifts), nudges: [], context: SmartContext(active: []), now: now, calendar: cal)

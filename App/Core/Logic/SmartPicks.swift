@@ -360,9 +360,17 @@ struct SmartMoment {
         return facts.minutes(in: span, activity: .work, now: now, calendar: calendar) + facts.minutes(in: span, activity: .education, now: now, calendar: calendar)
     }
 
-    /// Dix heures faites ce jour-là au moins deux fois ces six dernières semaines.
+    private func plannedMinutes(_ date: Date) -> Int {
+        return facts.shifts(in: FactPeriods.day(date, calendar: calendar)).filter { $0.activity == .work || $0.activity == .education }.reduce(0) { $0 + $1.minutes }
+    }
+
+    /// Dix heures ce même jour au moins deux autres semaines, faites ou prévues : les cours ne se badgent pas toujours.
     private func isUsual(_ date: Date) -> Bool {
-        return (1...6).filter { (week: Int) -> Bool in calendar.date(byAdding: .day, value: -7 * week, to: date).map { dayMinutes($0) >= 570 } ?? false }.count >= 2
+        let weeks: [Int] = Array(-6 ... -1) + [1, 2]
+        return weeks.filter { (week: Int) -> Bool in
+            guard let same = calendar.date(byAdding: .day, value: 7 * week, to: date) else { return false }
+            return max(dayMinutes(same), plannedMinutes(same)) >= 570
+        }.count >= 2
     }
 
     /// Dix heures ou plus prévues le même jour, taf et cours ensemble.
@@ -370,7 +378,7 @@ struct SmartMoment {
         for offset in 1...6 {
             guard let date = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
             let period: DateInterval = FactPeriods.day(date, calendar: calendar)
-            let total: Int = facts.shifts(in: period).filter { $0.activity == .work || $0.activity == .education }.reduce(0) { $0 + $1.minutes }
+            let total: Int = plannedMinutes(period.start)
             // Ton rythme de tous les samedis : dit deux jours avant, pas toute la semaine.
             if total >= 600 && (offset <= 2 || !isUsual(period.start)) {
                 return SmartPick("load_forecast", key: dayKey(period.start), title: "Grosse journée \(dayWord(period.start))", reason: "\(hours(total)) prévues", score: 52)

@@ -139,3 +139,7 @@ Passage 24, « Demande-moi » : « Corriger à la voix » dit sans effet. La lig
 ## 2026-12-26 : des créneaux perdus ou inventés sans rien dire
 
 Soixante vrais messages de responsable essayés au banc : « les 16, 23 et 30 janvier » perdait le 23, « 19/01 : OFF » posait 19 h à 1 h, « Lun. 18 janv. » posait deux lundis, un tableau donnait les heures des autres. À retenir : pour un lecteur de texte, essayer de vrais formats collés, et comparer le nombre de créneaux attendus, pas seulement « ça a lu quelque chose ».
+
+## 2026-12-26 : « Grosse journée mardi » affichée toute la semaine
+
+L'habitude se lisait dans les sessions badgées. Les cours ne se badgent pas : une journée cours puis taf n'était jamais « habituelle ». Trouvé en rejouant une semaine heure par heure au banc. À retenir : rejouer une semaine complète montre ce qu'un test à une heure donnée ne montre pas, la répétition.
