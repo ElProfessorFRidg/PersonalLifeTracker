@@ -200,7 +200,9 @@ struct AskContext {
 
     private func left() -> AskAnswer {
         let kind: ActivityType = AskRules.activity(words)
-        if folded.contains("avant que je fini") || folded.contains("avant la fin") {
+        // En plein créneau, « il me reste combien de temps » parle de celui-là.
+        let isNow: Bool = words.contains("temps") && AskRules.period(words, now: now, calendar: calendar) == nil && facts.shifts.contains { $0.activity == kind && $0.start <= now && $0.end > now }
+        if isNow || folded.contains("avant que je fini") || folded.contains("avant la fin") {
             guard let current = ShiftChain.merged(facts.shifts).first(where: { $0.activity == kind && $0.start <= now && $0.end > now }) else {
                 return AskRules.planning(["fini"] + (kind == .education ? ["cours"] : []), facts: facts, now: now, calendar: calendar)
             }

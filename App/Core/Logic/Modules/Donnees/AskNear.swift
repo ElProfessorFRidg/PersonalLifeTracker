@@ -35,7 +35,9 @@ struct AskNear {
         } else {
             day = AskContext.namedDay(words, now: now, calendar: calendar, future: false) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: false) ?? today
         }
-        let list: [SessionFact] = facts.sessions.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }.sorted { $0.start < $1.start }
+        var list: [SessionFact] = facts.sessions.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }.sorted { $0.start < $1.start }
+        // Une nuit commencée hier soir, en cours ou finie ce matin.
+        if list.isEmpty, day == today, let night = AskNight.current(facts, now: now, calendar: calendar) { list = [night] }
         guard let first = list.first, let last = list.last else { return reply("Rien de noté en taf \(DonneesText.day(day, calendar: calendar)).") }
         if !isEnd { return reply("\(Formatting.clock(first.start, calendar: calendar)).", DonneesText.capitalized(DonneesText.day(day, calendar: calendar)), "day_replay") }
         guard let end = last.end else { return reply("Pas encore fini, d'après tes heures.") }

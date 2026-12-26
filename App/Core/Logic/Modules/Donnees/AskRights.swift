@@ -231,7 +231,7 @@ struct AskRights {
 
     /// « J'ai bossé combien de nuits ? », « combien d'heures la nuit ? » : de 21 h à 6 h, comme la loi.
     private func nightHours() -> AskAnswer? {
-        guard words.contains("nuit") || words.contains("nuits"), words.contains("combien"), !has("paye", "gagn", "touch", "dorm", "major", "couch"), !asksRight else { return nil }
+        guard words.contains("nuit") || words.contains("nuits"), words.contains("combien") || folded == "mes heures de nuit", !has("paye", "gagn", "touch", "dorm", "major", "couch"), !asksRight else { return nil }
         let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
         var total: Double = 0
         var evenings: Set<Date> = []
@@ -343,6 +343,12 @@ struct AskRights {
 
     private func sleep() -> AskAnswer? {
         guard has("dormi", "dors", "sommeil"), words.contains("combien") else { return nil }
+        // « Je peux dormir combien de temps ? » : ce qu'il y a avant le prochain créneau.
+        if words.contains("peux") || words.contains("reste"), let next = facts.shifts.first(where: { $0.start > now && $0.activity == .work }) {
+            let start: String = Formatting.clock(next.start, calendar: calendar)
+            if !calendar.isDate(next.start, inSameDayAs: now), next.start.timeIntervalSince(now) > 16 * 3600 { return reply("Large. Tu reprends \(DonneesText.day(next.start, calendar: calendar)) à \(start).", "D'après ton planning dans l'app.") }
+            return reply("Tu reprends à \(start), dans \(Formatting.duration(minutes: max(1, Int((next.start.timeIntervalSince(now) / 60).rounded())))).", "Trajet et réveil à enlever.")
+        }
         return reply("Je vois ton taf, pas ton sommeil.")
     }
 

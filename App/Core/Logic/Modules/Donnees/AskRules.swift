@@ -66,6 +66,7 @@ enum AskRules {
         facts = facts.withoutLeaveShifts(calendar: calendar)
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
+        if let night = AskNight(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer(money: money) { return night }
         if let sum = AskSums(words: words, folded: folded, question: question, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer() { return sum }
         let isLeftover: Bool = DonneesText.hasStem(words, ["rest"]) && DonneesText.hasStem(words, ["loyer", "apres"])
         if !isLeftover, !words.contains("caisse"), let price = AskPrice.cents(in: question) ?? AskPrice.bare(folded), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) || folded.contains("assez pour") || AskPrice.isGoal(words) {
@@ -423,6 +424,11 @@ enum AskRules {
             let wait: Int = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: next.startDay)).day ?? 0
             if words.contains("combien"), words.contains("jours") || words.contains("temps"), words.contains("avant"), wait > 0 {
                 return AskAnswer(text: "Dans \(DonneesText.plural(wait, "jour", "jours")) : \(span).", basis: nil, understood: true)
+            }
+            if wait <= 0 {
+                let back: ShiftFact? = facts.nextShift(after: calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: next.endDay)) ?? now, activity: .work)
+                let resumed: String = back.map { " Tu reprends \(DonneesText.day($0.start, calendar: calendar)) à \(Formatting.clock($0.start, calendar: calendar))." } ?? ""
+                return AskAnswer(text: "Jusqu'au \(DonneesText.day(next.endDay, calendar: calendar)).\(resumed)", basis: basis, understood: true)
             }
             return AskAnswer(text: "Ton prochain congé noté : \(span).", basis: basis, understood: true)
         }
