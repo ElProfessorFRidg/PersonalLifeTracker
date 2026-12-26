@@ -6,6 +6,8 @@ struct ContratRoute: Identifiable {
     let id: UUID = UUID()
     let contract: Contract?
     let draft: ContractDraft?
+    /// Où se passe le nouveau contrat, si le planning le dit.
+    var places: Set<UUID>? = nil
 }
 
 /// Emploi (sections 18 et 19). Poussé depuis Réglages. Prototype : design/prototype/src/screens/50_emploi.html.
@@ -186,7 +188,7 @@ private struct EmployerBlock: View {
             }
         }
         .sheet(item: $route) { (r: ContratRoute) in
-            ContratEditView(employer: employer, contract: r.contract, draft: r.draft)
+            ContratEditView(employer: employer, contract: r.contract, draft: r.draft, places: r.places)
         }
         .sheet(isPresented: $showEditEmployer) {
             EmployeurEditView(employer: employer)
@@ -355,14 +357,18 @@ private struct EmployerBlock: View {
                         }
                         if showsNext {
                             PLTRow(symbol: "arrow.triangle.2.circlepath",
-                                   title: "Renouveler le contrat",
+                                   title: c.kind == .interim ? "Prolonger la mission" : "Renouveler le contrat",
                                    showsChevron: true,
                                    action: { renew(c) })
-                            PLTRow(symbol: "arrow.up.right.circle",
-                                   title: "Passer en CDI",
-                                   showsChevron: true,
-                                   showsSeparator: false,
-                                   action: { switchToCDI(c) })
+                            if c.kind == .interim {
+                                PLTRow(symbol: "plus", title: "Nouvelle mission", showsChevron: true, showsSeparator: false, action: { startMission(c, nil) })
+                            } else {
+                                PLTRow(symbol: "arrow.up.right.circle",
+                                       title: "Passer en CDI",
+                                       showsChevron: true,
+                                       showsSeparator: false,
+                                       action: { switchToCDI(c) })
+                            }
                         }
                     }
                 }
@@ -370,8 +376,11 @@ private struct EmployerBlock: View {
         }
     }
 
-    private func asksToContinue(_ c: Contract, _ facts: AppFacts) -> Bool {
-        return status(of: c) == .ended && ContractContinuation.find(facts: facts, now: Date(), calendar: calendar)?.contract.id == c.uid
+    private func asksToContinue(_ c: Contract, _ facts: AppFacts) -> Bool { return next(c, facts) != nil }
+
+    private func next(_ c: Contract, _ facts: AppFacts) -> ContractContinuation.Found? {
+        guard status(of: c) == .ended, let found = ContractContinuation.find(facts: facts, now: Date(), calendar: calendar), found.contract.id == c.uid else { return nil }
+        return found
     }
 
     /// Contrat fini, mais tu bosses toujours là : la suite en un toucher, dates déjà remplies.
@@ -379,7 +388,18 @@ private struct EmployerBlock: View {
     private func continuation(_ c: Contract) -> some View {
         if status(of: c) == .ended {
             FactsReader { (facts: AppFacts) in
-                if asksToContinue(c, facts) {
+                if let found = next(c, facts), found.isMission {
+                    PLTCard {
+                        Text("Nouvelle mission ?")
+                            .font(.headline)
+                            .foregroundStyle(palette.textPrimary)
+                        Text(missionText(found, facts))
+                            .font(.subheadline)
+                            .foregroundStyle(palette.textSecondary)
+                        Button("La noter") { startMission(c, found) }
+                            .buttonStyle(.pltPrimary)
+                    }
+                } else if asksToContinue(c, facts) {
                     PLTCard {
                         Text("Ton contrat continue ?")
                             .font(.headline)
@@ -394,6 +414,18 @@ private struct EmployerBlock: View {
                 }
             }
         }
+    }
+
+    /// « Usine, du 18 au 22 janvier ».
+    private func missionText(_ found: ContractContinuation.Found, _ facts: AppFacts) -> String {
+        let days: String = DonneesText.span(found.firstWork, found.lastWork ?? found.firstWork, calendar: calendar)
+        guard let place = facts.place(found.placeID)?.name else { return DonneesText.capitalized(days) }
+        return "\(place), \(days)"
+    }
+
+    private func startMission(_ c: Contract, _ found: ContractContinuation.Found?) {
+        let next: ContractDraft = ContractRules.missionDraft(from: draft(of: c), firstWork: found?.firstWork, lastWork: found?.lastWork, now: Date(), calendar: calendar)
+        route = ContratRoute(contract: nil, draft: next, places: (found?.placeID).map { [$0] })
     }
 
     private func renew(_ c: Contract) {

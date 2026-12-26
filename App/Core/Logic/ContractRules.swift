@@ -324,6 +324,17 @@ enum ContractRules {
         return next
     }
 
+    /// La mission d'après : aux dates du planning s'il en a, sinon dès aujourd'hui, pour la même durée.
+    static func missionDraft(from draft: ContractDraft, firstWork: Date?, lastWork: Date?, now: Date, calendar: Calendar) -> ContractDraft {
+        var next: ContractDraft = draft
+        let after: Date? = draft.endDate.flatMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0)) }
+        let start: Date = calendar.startOfDay(for: firstWork ?? max(after ?? now, now))
+        let length: Int = draft.endDate.map { daysBetween(draft.startDate, $0, calendar: calendar) } ?? 6
+        next.startDate = start
+        next.endDate = lastWork.map { calendar.startOfDay(for: $0) } ?? calendar.date(byAdding: .day, value: max(0, length), to: start)
+        return next
+    }
+
     /// Passage en CDI : commence le lendemain de la fin, sans date de fin, mêmes heures et même taux.
     static func cdiDraft(from draft: ContractDraft, now: Date, calendar: Calendar) -> ContractDraft {
         var next: ContractDraft = draft

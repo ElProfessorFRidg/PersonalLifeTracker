@@ -32,7 +32,8 @@ struct ContratEditView: View {
     @State private var showNewPlace: Bool = false
     @State private var isClosed: Bool = false
 
-    init(employer: Employer, contract: Contract?, draft: ContractDraft?) {
+    /// `places` : les lieux du nouveau contrat, s'ils sont déjà connus.
+    init(employer: Employer, contract: Contract?, draft: ContractDraft?, places known: Set<UUID>? = nil) {
         self.employer = employer
         self.contract = contract
         let calendar: Calendar = Calendar.current
@@ -62,7 +63,7 @@ struct ContratEditView: View {
             let previous: Contract? = employer.contracts.sorted { (a: Contract, b: Contract) -> Bool in
                 return a.startDate > b.startDate
             }.first
-            if let p = previous { uids = Set(p.placeUIDs) }
+            uids = known ?? Set(previous?.placeUIDs ?? [])
         }
         _kind = State(initialValue: k)
         _startDate = State(initialValue: start)

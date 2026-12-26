@@ -32,6 +32,24 @@ final class TempMissionTests: XCTestCase {
         XCTAssertEqual(JobHunt.lastPay([long], now: at(12, 10), calendar: cal)?.reason, "Ton contrat finit dans 19 jours")
     }
 
+    /// Le planning montre la mission d'après : ses dates et son lieu sont déjà remplis.
+    func testTheNextMissionFillsItself() {
+        var known: AppFacts = facts
+        known.contracts.removeLast()
+        let found: ContractContinuation.Found? = ContractContinuation.find(facts: known, now: at(12, 10), calendar: cal)
+        XCTAssertEqual(found?.isMission, true)
+        XCTAssertEqual(found?.placeID, second.id)
+        let old: ContractDraft = ContractDraft(kind: .interim, startDate: at(4), endDate: at(8), weeklyHours: 35, hourlyGrossRate: 12.5)
+        let next: ContractDraft = ContractRules.missionDraft(from: old, firstWork: found?.firstWork, lastWork: found?.lastWork, now: at(12, 10), calendar: cal)
+        XCTAssertEqual(next.startDate, at(18))
+        XCTAssertEqual(next.endDate, at(22))
+        XCTAssertEqual(next.weeklyHours, 35)
+        XCTAssertNil(ContractContinuation.find(facts: facts, now: at(12, 10), calendar: cal), "Déjà notée")
+        let free: ContractDraft = ContractRules.missionDraft(from: old, firstWork: nil, lastWork: nil, now: at(12, 10), calendar: cal)
+        XCTAssertEqual(free.startDate, at(12))
+        XCTAssertEqual(free.endDate, at(16))
+    }
+
     /// Même agence, autre endroit : c'est un premier jour, chez celui où tu vas.
     func testEachMissionHasItsFirstDay() {
         XCTAssertEqual(NewJobDay.of(facts, now: at(3, 18), calendar: cal), .eve(at: "07:00", place: "Entrepôt"))

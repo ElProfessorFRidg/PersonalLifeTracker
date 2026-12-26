@@ -54,8 +54,8 @@ enum ContratModules: ModuleGroup {
         if active.contains("employment"), let found = ContractContinuation.find(facts: facts, now: now, calendar: calendar) {
             result.append(ModuleNudge(id: "employment-\(found.contract.id.uuidString)", moduleID: "employment", priority: 100,
                                       symbol: "doc.text", tone: .danger,
-                                      title: "Contrat terminé le \(DonneesText.day(found.end, calendar: calendar))",
-                                      message: "Tu y bosses encore. Renouvelé, ou CDI ?"))
+                                      title: "\(found.isMission ? "Mission finie" : "Contrat terminé") le \(DonneesText.day(found.end, calendar: calendar))",
+                                      message: found.isMission ? "T'as encore du taf après. Nouvelle mission ?" : "Tu y bosses encore. Renouvelé, ou CDI ?"))
         }
         if active.contains("contract_hours"), let found = HoursRaise.nudge(facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("leave"), let found = SickPay.nudge(facts, now: now, calendar: calendar) { result.append(found) }
