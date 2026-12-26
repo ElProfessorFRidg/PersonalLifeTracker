@@ -120,8 +120,31 @@ struct WorkMessageView: View {
             PLTCard { DatePicker("Quel jour ?", selection: $day, in: Date()..., displayedComponents: .date).frame(minHeight: 44) }
         case .sick:
             if let shift = known.shift { sickDay(shift, facts: facts) }
-        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance, .internship, .minimum:
+        case .minimum:
+            if known.smicCents > 0 {
+                PLTListGroup {
+                    PLTRow(symbol: "checkmark.seal", title: "Je suis déjà payé au SMIC", value: WorkMessage.euros(known.smicCents), showsSeparator: false) { correctRate(facts) }
+                        .accessibilityHint("Corrige ton taux dans l'app")
+                }
+            }
+        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance, .internship:
             EmptyView()
+        }
+    }
+
+    /// Le taux noté ici était en retard, pas la paie : il est corrigé à chaque hausse du SMIC.
+    private func correctRate(_ facts: AppFacts) {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+        guard let contract = job.contract else { return }
+        let birth: Date? = birthStamp == 0 ? nil : Date(timeIntervalSince1970: birthStamp)
+        let isAdult: Bool = birth.map { ContratAge.age(birth: $0, on: now, calendar: calendar) >= 18 } ?? true
+        let entries: [PayRateEntry] = SmicGap.corrections(job.rates, birth: birth, override: smicOverride, now: now, calendar: calendar)
+        // Noté « SMIC », il suivra la prochaine hausse tout seul.
+        if PaieTauxActions.save(entries, note: isAdult ? "SMIC" : "", editing: nil, contractUID: contract.id, context: context, undo: undoCenter) {
+            typed = nil
+            kind = nil
         }
     }
 

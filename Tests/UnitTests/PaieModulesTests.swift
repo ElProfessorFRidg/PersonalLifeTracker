@@ -612,6 +612,13 @@ final class PaieModulesTests: XCTestCase {
         // Dix-huit ans le 1er décembre : novembre avait un autre minimum.
         XCTAssertEqual(SmicGap.of(job, base: .exact, birth: d(2008, 12, 1), now: now, calendar: cal)?.grossCents, 510)
         XCTAssertNil(SmicGap.of(job, base: .exact, birth: d(2009, 12, 1), now: now, calendar: cal))
+        // Payé au SMIC en vrai : le taux noté est relevé à chaque date, et plus rien ne manque.
+        let fixed: [PayRateEntry] = SmicGap.corrections(job.rates, birth: nil, now: now, calendar: cal)
+        XCTAssertEqual(fixed.map { PayMath.roundedCents($0.hourlyGross) }, [1231, 1251])
+        XCTAssertEqual(fixed.map { $0.effectiveDate }, [d(2026, 11, 1), d(2026, 12, 1)])
+        var paid: ArgentJob = job
+        paid.rates = fixed
+        XCTAssertNil(SmicGap.of(paid, base: .exact, birth: nil, now: now, calendar: cal))
         // Le SMIC réduit, celui de la DREETS pour décembre 2026.
         XCTAssertEqual([17, 18, 19].map { SmicGap.floor(on: now, birth: d(2027 - $0, 1, 1), calendar: cal) }, [10.01, 11.26, 12.51].map { PayMath.decimal($0) })
         job.contract?.kind = .stage
