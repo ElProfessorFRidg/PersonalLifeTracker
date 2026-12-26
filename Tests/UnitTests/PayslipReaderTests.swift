@@ -123,4 +123,17 @@ final class PayslipReaderTests: XCTestCase {
             + row(3, "Salaire brut", "679,13") + row(4, "Net à payer", "540,00")
         XCTAssertEqual(PayslipReader.read(lines).slip.paidMinutes, 2_910)
     }
+
+    /// Intérim : une ligne d'heures par semaine. Resto : des heures majorées en plus.
+    func testWeeklyLinesAddUp() {
+        let agency = row(0, "BULLETIN DE PAIE du 01/12/2026 au 31/12/2026") + row(1, "Heures normales S49", "35,00", "12,50", "437,50")
+            + row(2, "Heures normales S50", "28,00", "12,50", "350,00") + row(3, "Heures supplémentaires 25 %", "4,00", "15,625", "62,50")
+            + row(4, "TOTAL BRUT", "850,00")
+        XCTAssertEqual(PayslipReader.read(agency).slip.paidMinutes, 67 * 60)
+        XCTAssertEqual(PayslipReader.read(agency).slip.baseCents, 78750)
+        let diner = row(0, "Salaire mensuel", "86,00", "12,15", "1 044,90") + row(1, "Heures majorées 110 %", "2,00", "13,365", "26,73")
+            + row(2, "Heures majorées dimanche", "4,00", "24,30", "97,20")
+        XCTAssertEqual(PayslipReader.read(diner).slip.paidMinutes, 88 * 60)
+        XCTAssertEqual(PayslipReader.read(diner).slip.baseCents, 104490)
+    }
 }

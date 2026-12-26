@@ -171,8 +171,20 @@ enum PayslipReader {
             return
         }
         slip.rate = found.rate
-        slip.baseCents = cents(found.amount)
+        var amount: Double = found.amount
         var hours: Double = found.hours
+        // Intérim : « Heures normales S49 », puis « S50 ». Une ligne par semaine, au même taux.
+        func letters(_ label: String) -> String { return label.filter { $0.isLetter } }
+        for row in rows where row.midY != base.midY && letters(row.label) == letters(base.label) {
+            guard let week = looseProduct(row), abs(week.rate - found.rate) < 0.001 else { continue }
+            hours += week.hours
+            amount += week.amount
+        }
+        slip.baseCents = cents(amount)
+        // « Heures majorées 110 % » : des heures en plus, sauf si elles disent dimanche, férié ou nuit.
+        for row in rows where isAny(row.label, ["heures major", "h. major"]) && !isAny(row.label, ["compl", "suppl", "dimanche", "ferie", "nuit"]) {
+            if let extra = looseProduct(row), extra.rate > found.rate { hours += extra.hours }
+        }
         for row in rows where isAny(row.label, ["heures compl", "heures suppl", "h. compl", "h. suppl", "hres compl", "hres suppl", "hc major", "h.c.", "hc 1", "hc 2", "hc a"]) {
             hours += looseProduct(row)?.hours ?? 0
         }
