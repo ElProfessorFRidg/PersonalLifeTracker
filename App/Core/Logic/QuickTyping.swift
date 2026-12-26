@@ -8,8 +8,8 @@ enum QuickTyping {
     private static let verbs: Set<String> = ["appeler", "acheter", "aller", "envoyer", "imprimer", "ecrire", "amener", "emmener", "annuler", "arroser", "enlever", "apporter", "avoir", "etre", "ouvrir", "eteindre", "aider", "inscrire"]
     /// « Ma rendu » : un participe après « ma », jamais un nom.
     private static let given: Set<String> = ["rendu", "rembourse", "prete", "paye", "donne", "file", "avance", "doit", "vire"]
-    private static let short: [String: String] = ["ajd": "aujourd'hui", "auj": "aujourd'hui", "ajrd": "aujourd'hui", "ajdh": "aujourd'hui", "aujourdhui": "aujourd'hui", "ctrl": "contrôle", "controle": "contrôle", "dmn": "demain", "2main": "demain",
-                                                  "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "cb": "combien", "cmb": "combien", "bcp": "beaucoup"]
+    private static let short: [String: String] = ["ajd": "aujourd'hui", "auj": "aujourd'hui", "ajrd": "aujourd'hui", "ajdh": "aujourd'hui", "aujourdhui": "aujourd'hui", "ctrl": "contrôle", "controle": "contrôle", "dmn": "demain", "2main": "demain", "dem1": "demain", "2m1": "demain", "vdr": "vendredi",
+                                                  "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "kan": "quand", "kand": "quand", "qd": "quand", "kel": "quelle", "kelle": "quelle", "kestu": "qu'est-ce que tu", "tt": "tout", "jme": "je me", "pk": "pourquoi", "pq": "pourquoi", "slmt": "seulement", "cb": "combien", "cmb": "combien", "bcp": "beaucoup"]
 
     static func fixed(_ line: String) -> String {
         let parts: [String] = line.components(separatedBy: " ")

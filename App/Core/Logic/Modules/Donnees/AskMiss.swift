@@ -53,6 +53,7 @@ enum AskMiss {
             return reply("Ce cours n'est pas dans ton emploi du temps.", "school_timetable")
         }
         if has("exam", "epreuve", "partiel"), words.contains("quand") { return reply("Pas noté. Écris « exam de philo le 17 juin ».", "homework") }
+        if !DonneesText.matches(" (?:j arrete|je me casse|je finis|je termine) (?:a|vers) \\d", in: text).isEmpty { return reply("Aucun créneau de taf aujourd'hui.", "") }
         // Déplacer un truc que le planning n'a pas.
         if let verb = words.first, ["decale", "deplace", "repousse", "avance"].contains(verb), words.count > 2 { return reply("Pas trouvé au planning.", "") }
         if PlanChange.isCancel(question), let day = QuickTyping.day(words, now: now, calendar: calendar) {

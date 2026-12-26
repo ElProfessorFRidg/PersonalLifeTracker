@@ -3,7 +3,7 @@ import SwiftUI
 /// Module job_perks : un coupon par droit, le message prêt, et un tampon une fois réglé.
 struct JobPerksView: View {
     var body: some View {
-        ArgentScreen(title: "T'as droit à quoi ?", needsRate: false, needsContract: true) { (ctx: ArgentContext) in
+        ArgentScreen(title: "T'as droit à quoi ?", needsRate: false, needsContract: true, hasAmounts: false) { (ctx: ArgentContext) in
             if let contract = ctx.job.contract { JobPerksBody(ctx: ctx, contract: contract) }
         }
     }

@@ -4,7 +4,7 @@ import SwiftData
 /// Module appointments : une phrase, et le rendez-vous est au planning. L'horloge montre le prochain.
 struct AppointmentsView: View {
     var body: some View {
-        ArgentScreen(title: "Mes rendez-vous", needsRate: false) { (ctx: ArgentContext) in
+        ArgentScreen(title: "Mes rendez-vous", needsRate: false, hasAmounts: false) { (ctx: ArgentContext) in
             AppointmentsBody(ctx: ctx)
         }
     }

@@ -52,7 +52,9 @@ struct PlanChange: Equatable {
         }
         let isSlide: Bool = slides.contains { text.contains($0) }
         var setsStart: Bool = DonneesText.hasStem(words, ["commenc", "debut", "embauch"])
-        var setsEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "debauch"])
+        // « J'arrête à 18h », « je me casse à 18h ».
+        let isLeaving: Bool = !DonneesText.matches(" (?:j arrete|je me casse|je sors du taf|je pars du taf) (?:a |vers )?\\d", in: text).isEmpty
+        var setsEnd: Bool = isLeaving || DonneesText.hasStem(words, ["fini", "termin", "debauch"])
         let isNews: Bool = words.contains("finalement") || text.contains(" en fait ") || text.contains(" plutot ") || old != nil
         guard isSlide || setsStart || setsEnd || isNews else { return nil }
 
@@ -106,7 +108,7 @@ struct PlanChange: Equatable {
         if day != nil { return on(list) }
         // « Je finis à 15h » : celui d'aujourd'hui. « Annule mon prochain taf » : le suivant.
         if text.contains(" prochain ") && (isWork || isStudy) { return Array(list.prefix(1)) }
-        let saysMe: Bool = text.contains(" je commence ") || text.contains(" je finis ") || text.contains(" je termine ") || text.contains(" j embauche ") || text.contains(" je debauche ")
+        let saysMe: Bool = text.contains(" je commence ") || text.contains(" je finis ") || text.contains(" je termine ") || text.contains(" j embauche ") || text.contains(" je debauche ") || text.contains(" j arrete ") || text.contains(" je me casse ")
         return saysMe ? list.filter { calendar.isDate($0.start, inSameDayAs: now) } : []
     }
 

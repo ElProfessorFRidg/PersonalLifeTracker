@@ -16,9 +16,9 @@ enum BreakMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .none: return "Aucune"
-        case .info: return "Info"
-        case .reminder: return "Rappel"
+        case .none: return "Rien"
+        case .info: return "Les règles"
+        case .reminder: return "Un rappel"
         }
     }
 

@@ -65,7 +65,7 @@ struct PausesView: View {
             }
 
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Sur les pauses, l'app")
+                PLTSectionHeader(title: "Sur les pauses, je veux")
                 Picker("Pauses", selection: modeBinding) {
                     ForEach(BreakMode.allCases) { (mode: BreakMode) in
                         Text(mode.title).tag(mode)

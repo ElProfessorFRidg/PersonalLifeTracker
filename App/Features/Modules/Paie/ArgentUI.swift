@@ -46,14 +46,17 @@ struct ArgentScreen<Content: View>: View {
     private let needsRate: Bool
     /// Le contrat suffit, le taux non.
     private let needsContract: Bool
+    /// L'œil qui masque les montants, seulement là où il y en a.
+    private let hasAmounts: Bool
     /// Fiche de paie reçue : sert aussi à remplir le contrat ou le taux qui manque.
     private let payslip: PayslipReading?
     private let content: (ArgentContext) -> Content
 
-    init(title: String, needsRate: Bool = true, needsContract: Bool = false, payslip: PayslipReading? = nil, @ViewBuilder content: @escaping (ArgentContext) -> Content) {
+    init(title: String, needsRate: Bool = true, needsContract: Bool = false, hasAmounts: Bool = true, payslip: PayslipReading? = nil, @ViewBuilder content: @escaping (ArgentContext) -> Content) {
         self.title = title
         self.needsRate = needsRate
         self.needsContract = needsContract
+        self.hasAmounts = hasAmounts
         self.payslip = payslip
         self.content = content
     }
@@ -62,7 +65,7 @@ struct ArgentScreen<Content: View>: View {
         FactsReader { (facts: AppFacts) in
             inner(facts)
         }
-        .modifier(ArgentEyeToolbar())
+        .modifier(ArgentEyeToolbar(isShown: hasAmounts))
     }
 
     @ViewBuilder
@@ -133,18 +136,21 @@ private struct ArgentSetupCard: View {
 }
 
 private struct ArgentEyeToolbar: ViewModifier {
+    let isShown: Bool
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
 
     func body(content: Content) -> some View {
         content.toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    hidden.toggle()
-                } label: {
-                    Image(systemName: hidden ? "eye.slash.fill" : "eye.fill")
-                        .frame(width: 44, height: 44)
+            if isShown {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        hidden.toggle()
+                    } label: {
+                        Image(systemName: hidden ? "eye.slash.fill" : "eye.fill")
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel(hidden ? "Afficher les montants" : "Masquer les montants")
                 }
-                .accessibilityLabel(hidden ? "Afficher les montants" : "Masquer les montants")
             }
         }
     }

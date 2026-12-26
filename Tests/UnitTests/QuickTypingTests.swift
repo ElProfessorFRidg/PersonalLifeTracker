@@ -159,4 +159,33 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertEqual(ask("jarrete spotify"), "Pas trouvé dans tes abonnements.")
         XCTAssertEqual(ask("lea ma rendu 10€"), "Rien de noté à ce nom.")
     }
+
+    /// Dit un mercredi soir : lundi et mardi sont ceux qui viennent.
+    func testNoNamedDayIsLost() {
+        func days(_ text: String) -> [Int] {
+            guard case .slots(let list)? = read(text) else { return [] }
+            return list.map { calendar.component(.day, from: $0.start) }
+        }
+        for line in ["lundi mardi jeudi 9h 12h", "lundi, mardi et jeudi 9h 12h", "9h 12h lundi mardi jeudi", "lun mar jeu 9h 12h"] { XCTAssertEqual(days(line), [18, 19, 21], line) }
+        XCTAssertEqual(days("jeudi et lundi 9h 12h"), [14, 18])
+        XCTAssertEqual(days("samedi dimanche 14h 18h"), [16, 17])
+        XCTAssertEqual(days("du lundi au vendredi 9h 12h"), [14, 15], "les jours qui restent")
+        XCTAssertEqual(days("lundi 9h 12h et 14h 18h, vendredi 9h 12h"), [18, 18, 22])
+        XCTAssertEqual(days("cette semaine lundi jeudi 9h 12h"), [14])
+    }
+
+    func testTextSpeak() {
+        XCTAssertEqual(QuickTyping.fixed("jbosse kan"), "je bosse quand")
+        XCTAssertEqual(QuickTyping.fixed("jfini a kel heure"), "je fini a quelle heure")
+        guard case .slots(let list)? = read("dem1 14h 18h") else { return XCTFail("dem1 est demain") }
+        XCTAssertEqual(list.first?.start, makeDate(calendar, 2027, 1, 14, 14, 0))
+        guard case .slots? = read("vdr 17h-21h") else { return XCTFail("vdr est vendredi") }
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 13, 14, 0), end: makeDate(calendar, 2027, 1, 13, 20, 0), activity: .work)]
+        for line in ["j'arrête à 19h", "jme casse à 19h"] {
+            guard case .plan(let change)? = read(line, facts: facts) else { XCTFail(line); continue }
+            XCTAssertEqual(change.moved?.end, makeDate(calendar, 2027, 1, 13, 19, 0), line)
+        }
+        XCTAssertEqual(SecretWords.reply(to: "wsh")?.symbol, "hand.wave.fill")
+    }
 }

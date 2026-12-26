@@ -10,6 +10,9 @@
 - « Foot tous les mardis et jeudis 18h 20h » se note chaque semaine, dans tes rendez-vous et plus jamais en taf.
 - Codes de caisse : tape ou photographie ta liste (« banane 4011 »), retrouve un code d'un mot, et apprends-les sur un pavé comme en caisse. « Code banane 4011 » se note aussi depuis la recherche ou Siri.
 - « C'est quand mon contrôle de maths ? » : retrouvé dans tes devoirs. « J'ai un contrôle de maths vendredi » et « mets l'app en sombre » se comprennent aussi.
+- « Lundi mardi jeudi 9h 12h » dit en milieu de semaine note bien les trois jours, plus seulement jeudi.
+- « dem1 14h 18h », « jbosse kan », « jme casse à 18h » : écrit comme un SMS, ça se lit aussi.
+- L'œil qui masque les montants n'apparaît plus là où il n'y en a pas.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.

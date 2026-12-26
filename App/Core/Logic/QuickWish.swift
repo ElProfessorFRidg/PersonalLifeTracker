@@ -304,10 +304,33 @@ enum QuickWish: Equatable {
         // « Combien si je bosse dimanche de 9h à 13h » demande un montant.
         if !Set(DonneesText.words(query)).isDisjoint(with: ["dernier", "combien"]) { return nil }
         let read: PlanningMessageParser.Result = PlanningMessageParser.read(query, week: now, calendar: calendar, now: now, guessesWeek: true)
-        let found: [DateInterval] = read.entries.flatMap { (entry: PlanningMessageParser.Entry) -> [DateInterval] in
-            entry.ranges.map { (range: ShiftTimeRange) -> DateInterval in
-                let start: Date = ScheduleTextParser.date(day: entry.day, minutes: range.startMinutes, calendar: calendar)
-                return DateInterval(start: start, end: max(start, ScheduleTextParser.date(day: entry.day, minutes: range.endMinutes, calendar: calendar)))
+        func intervals(_ entry: PlanningMessageParser.Entry, on day: Date) -> [DateInterval] {
+            return entry.ranges.map { (range: ShiftTimeRange) -> DateInterval in
+                let start: Date = ScheduleTextParser.date(day: day, minutes: range.startMinutes, calendar: calendar)
+                return DateInterval(start: start, end: max(start, ScheduleTextParser.date(day: day, minutes: range.endMinutes, calendar: calendar)))
+            }
+        }
+        var found: [DateInterval] = read.entries.flatMap { intervals($0, on: $0.day) }
+        // « Lundi mardi jeudi 9h 12h » dit un mercredi : les jours nommés se suivent, à partir d'aujourd'hui. Aucun ne se perd.
+        let words: [String] = DonneesText.words(query)
+        if found.contains(where: { $0.end > now }), found.contains(where: { $0.end <= now }), Set(words).isDisjoint(with: ["au", "cette", "semaine", "week", "weekend", "tous", "toute"]) {
+            func rank(_ entry: PlanningMessageParser.Entry) -> Int? {
+                let name: String = DonneesText.weekdays[calendar.component(.weekday, from: entry.day) - 1]
+                return words.firstIndex { $0 == name || ($0.count == 3 && name.hasPrefix($0)) }
+            }
+            let ranks: [Int] = read.entries.compactMap { rank($0) }
+            if ranks.count == read.entries.count, Set(ranks).count > 1 {
+                found = []
+                var last: Date? = nil
+                for (_, entry) in zip(ranks, read.entries).sorted(by: { $0.0 < $1.0 }) {
+                    var day: Date = entry.day
+                    while intervals(entry, on: day).allSatisfy({ $0.end <= now }) || (last.map { day < $0 } ?? false) {
+                        guard let later = calendar.date(byAdding: .day, value: 7, to: day) else { return nil }
+                        day = later
+                    }
+                    last = day
+                    found += intervals(entry, on: day)
+                }
             }
         }
         // Une date passée, c'est une session qu'on cherche. « Du lundi au vendredi » dit un mardi : les jours qui restent.
