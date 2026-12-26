@@ -41,6 +41,15 @@ enum NotedActions {
         return { before.save() }
     }
 
+    /// Négatif : on le reprend.
+    static func save(_ cents: Int, in goal: ArgentGoal) {
+        var data: ArgentSavingsData = ArgentSavingsData.load()
+        guard let index = data.goals.firstIndex(where: { $0.id == goal.id }) else { return }
+        data.goals[index].savedCents = max(0, data.goals[index].savedCents + cents)
+        let file: JSONFileStore<ArgentSavingsData> = ArgentStore.file("savings")
+        file.save(data)
+    }
+
     static func gradeSubjects() -> [String] { return Grades.subjects(GradesData.load().items).map { $0.name } }
 
     /// Rend de quoi revenir en arrière.

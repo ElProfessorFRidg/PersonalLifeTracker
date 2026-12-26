@@ -94,6 +94,18 @@ struct QuickWishCard: View {
             }
             .buttonStyle(.pltTap)
             .sheet(isPresented: $isPosing) { CongesEditSheet(entry: nil, defaultDay: leave.first, defaultEnd: leave.last, kind: leave.kind) }
+        case .saving(let cents, let name):
+            saving(cents, goal: QuickWish.goal(name, in: ArgentSavingsData.load()))
+        case .focus(let minutes):
+            NavigationLink {
+                FocusTimerView(asked: minutes).onAppear { if !modules.isActive("focus") { modules.setEnabled("focus", true) } }
+            } label: { face("leaf.fill", tone: .study, title: "Concentration, \(Formatting.duration(minutes: minutes))", detail: "Planter", opens: true) }
+                .buttonStyle(.pltTap)
+        case .late(let minutes):
+            NavigationLink {
+                WorkMessageView(kind: .late, delay: minutes).onAppear { if !modules.isActive("work_messages") { modules.setEnabled("work_messages", true) } }
+            } label: { face("figure.run", tone: .work, title: "\(minutes) min de retard", detail: "Prévenir, le message est écrit", opens: true) }
+                .buttonStyle(.pltTap)
         case .theme(let choice):
             button("circle.lefthalf.filled", title: "Thème \(choice.title.lowercased())", isDone: settings.themeChoice == choice) { settings.themeChoice = choice }
         case .amounts:
@@ -170,6 +182,26 @@ struct QuickWishCard: View {
             current.save()
             noted = nil
             Task { await TodoReminder.changed(facts: facts) }
+        }
+    }
+
+    @ViewBuilder
+    private func saving(_ cents: Int, goal: ArgentGoal?) -> some View {
+        if let goal = goal {
+            let after: Int = goal.remainingCents - cents
+            noting("banknote.fill", title: "\(amount(cents)) de côté", detail: after > 0 ? "Pour \(goal.name), il restera \(amount(after))" : "Pour \(goal.name), et c'est bon", done: "Dans le bocal") {
+                NotedActions.save(cents, in: goal)
+                turnOn("savings")
+                undoCenter?.register(message: "\(amount(cents)) mis de côté") {
+                    NotedActions.save(-cents, in: goal)
+                    noted = nil
+                }
+            }
+        } else {
+            NavigationLink { ArgentSavingsView().onAppear { if !modules.isActive("savings") { modules.setEnabled("savings", true) } } } label: {
+                face("banknote.fill", tone: .work, title: "\(amount(cents)) de côté", detail: "Choisis pour quoi", opens: true)
+            }
+            .buttonStyle(.pltTap)
         }
     }
 

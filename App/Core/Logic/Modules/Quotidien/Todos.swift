@@ -67,6 +67,22 @@ enum Todos {
     /// Le taf et les cours ont leur planning.
     private static let elsewhere: [String] = ["boss", "travaill", "taffer", "revis", "dormir", "lever", "coucher", "gagn"]
 
+    static func isOrder(_ word: String) -> Bool { return verbs.contains(word) }
+
+    /// « Faut que j'appelle la CAF » se note « Appeler la CAF ».
+    private static let spoken: [String: String] = [
+        "appelle": "appeler", "rappelle": "rappeler", "aille": "aller", "fasse": "faire", "prenne": "prendre", "rende": "rendre", "paye": "payer", "paie": "payer", "envoie": "envoyer", "achete": "acheter", "finisse": "finir",
+        "demande": "demander", "reponde": "répondre", "ecrive": "écrire", "mette": "mettre", "sorte": "sortir", "passe": "passer", "range": "ranger", "lave": "laver", "imprime": "imprimer", "signe": "signer", "reserve": "réserver",
+        "recupere": "récupérer", "renouvelle": "renouveler", "commande": "commander", "cherche": "chercher", "change": "changer", "rembourse": "rembourser", "previenne": "prévenir", "remplisse": "remplir", "inscrive": "inscrire",
+        "resilie": "résilier", "annule": "annuler", "charge": "charger", "prepare": "préparer", "ramene": "ramener", "rapporte": "rapporter", "apporte": "apporter", "nettoie": "nettoyer", "vide": "vider", "voie": "voir", "parle": "parler"]
+
+    private static func plain(_ line: String) -> String {
+        let text: String = line.replacingOccurrences(of: "\u{2019}", with: "'")
+        guard let found = text.range(of: "^\\s*(?:il )?faut (?:absolument )?que (?:je |j')[^\\s]+", options: [.regularExpression, .caseInsensitive]),
+              let verb = DonneesText.words(String(text[found])).last, let infinitive = spoken[verb] else { return line }
+        return text.replacingCharacters(in: found, with: "faut \(infinitive)")
+    }
+
     /// La phrase demande un rappel, ou donne un ordre avec un jour.
     static func isAsked(_ line: String, hasMoment: Bool) -> Bool {
         if line.range(of: opening, options: [.regularExpression, .caseInsensitive]) != nil { return true }
@@ -75,7 +91,8 @@ enum Todos {
     }
 
     /// Dans la recherche ou avec Siri, il faut un « rappelle-moi » ou un ordre daté. Sur l'écran, tout est une chose à faire.
-    static func typed(_ line: String, now: Date, calendar: Calendar) -> Todo? {
+    static func typed(_ said: String, now: Date, calendar: Calendar) -> Todo? {
+        let line: String = plain(said)
         if line.contains("?") || line.contains("=") || line.contains("\n") || line.count > 140 { return nil }
         guard let item = read(line, now: now, calendar: calendar) else { return nil }
         let words: [String] = DonneesText.words(item.text)
@@ -88,7 +105,7 @@ enum Todos {
     }
 
     static func read(_ line: String, now: Date, calendar: Calendar) -> Todo? {
-        var text: String = " " + line.replacingOccurrences(of: "\u{2019}", with: "'")
+        var text: String = " " + plain(line).replacingOccurrences(of: "\u{2019}", with: "'")
             .replacingOccurrences(of: opening, with: "", options: [.regularExpression, .caseInsensitive]).trimmingCharacters(in: CharacterSet(charactersIn: " .!,;")) + " "
         /// Enlève le morceau trouvé et rend ses groupes, sans accents.
         func take(_ pattern: String) -> [String]? {

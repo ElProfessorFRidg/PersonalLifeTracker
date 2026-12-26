@@ -18,7 +18,7 @@ struct WorkMessageView: View {
     @AppStorage(FirstName.key) private var firstName: String = ""
     @AppStorage(FirstName.planningKey) private var planningNames: String = ""
     @State private var kind: WorkMessageKind?
-    @State private var delay: Int = 10
+    @State private var delay: Int
     @AppStorage(WorkMessageAsk.key) private var asked: String = ""
     @State private var day: Date = Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
     /// Ce que tu as changé toi-même. Nil : le texte suit les choix.
@@ -34,7 +34,8 @@ struct WorkMessageView: View {
 
     /// Nil : le sujet le plus probable maintenant.
     /// `travel` : le trajet en cours de saisie, pas encore enregistré.
-    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil, leave: DateInterval? = nil) {
+    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil, leave: DateInterval? = nil, delay: Int = 10) {
+        _delay = State(initialValue: delay)
         _kind = State(initialValue: kind)
         _leaveFirst = State(initialValue: leave?.start)
         _leaveLast = State(initialValue: leave?.end)
@@ -133,7 +134,7 @@ struct WorkMessageView: View {
         switch shown {
         case .late:
             DOFlowLayout {
-                ForEach([5, 10, 15, 20, 30, 45], id: \.self) { (minutes: Int) in
+                ForEach(Set([5, 10, 15, 20, 30, 45, delay]).sorted(), id: \.self) { (minutes: Int) in
                     DOPill(title: "\(minutes) min", isOn: delay == minutes) { delay = minutes }
                 }
             }

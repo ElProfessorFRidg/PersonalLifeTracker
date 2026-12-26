@@ -7,6 +7,8 @@ struct FocusTimerView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     /// Ouvert depuis un devoir : sa durée, son nom, et « C'est fait » au bout.
     var homework: Homework? = nil
+    /// « Focus 40 min », écrit dans la recherche.
+    var asked: Int? = nil
     /// Le devoir de la séance lancée, gardé quand l'app se ferme.
     @AppStorage("plt.focus.homework") private var workedID: String = ""
     @AppStorage("plt.focus.endAt") private var endAt: Double = 0
@@ -57,7 +59,7 @@ struct FocusTimerView: View {
         .sensoryFeedback(.success, trigger: wins)
         .task(id: endAt) { await follow() }
         .onAppear {
-            if let item = homework, endAt <= Date().timeIntervalSince1970 { minutes = item.minutes }
+            if let length = homework?.minutes ?? asked, endAt <= Date().timeIntervalSince1970 { minutes = length }
         }
     }
 

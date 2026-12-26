@@ -268,6 +268,11 @@ enum IntentActions {
             guard grades.count == 1, let grade = grades.first else { return IntentDialogs.noted }
             let own: [Grade] = Grades.current(GradesData.load()).filter { $0.subject == grade.subject }
             return Grades.average(own).map { "C'est noté. \(Grades.text($0)) de moyenne en \(grade.subject)." } ?? IntentDialogs.noted
+        case .saving(let cents, let name):
+            guard let goal = QuickWish.goal(name, in: ArgentSavingsData.load()) else { return "Il me faut d'abord un objectif d'épargne." }
+            NotedActions.save(cents, in: goal)
+            ModuleStore.turnOn("savings")
+            return "C'est noté pour \(goal.name)."
         case .debt(let debt):
             NotedActions.run(debt)
             ModuleStore.turnOn(Debts.moduleID)

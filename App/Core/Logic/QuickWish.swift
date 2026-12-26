@@ -36,6 +36,12 @@ enum QuickWish: Equatable {
     case plan(PlanChange)
     /// « congé du 10 au 15 février ».
     case leave(LeaveWish)
+    /// « Mets 50 de côté pour la moto ».
+    case saving(cents: Int, goal: String)
+    /// « Focus 25 min ».
+    case focus(minutes: Int)
+    /// « En retard de 10 min » : le message au taf.
+    case late(minutes: Int)
     case theme(ThemeChoice)
     case amounts
     /// La semaine en paysage.
@@ -54,6 +60,7 @@ enum QuickWish: Equatable {
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
         if let debt = Debts.read(query, in: noted.debts, now: now) { return .debt(debt) }
+        if let wish = short(clean) { return wish }
         if let time = TimeWish.read(query, jobs: facts.jobNames, now: now, calendar: calendar) { return .time(time) }
         let todo: Todo? = Todos.typed(query, now: now, calendar: calendar)
         // « Rappelle-moi d'annuler mon abonnement » se note, « annule la conduite » s'enlève.
@@ -71,7 +78,10 @@ enum QuickWish: Equatable {
             if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar), PersonalMoment.isSure(moment.name) { return .moment(moment) }
             return .todo(todo)
         }
-        if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return BigDays.near(query, now: now, calendar: calendar).map { .bigDay(name: $0.name, date: $0.date) } }
+        if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil {
+            if let big = BigDays.near(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
+            return PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar).map { .moment($0) }
+        }
         if let wish = expense(clean, categories: categories) { return wish }
         // Deux heures sans mot connu : un créneau de taf, s'il se lit comme tel.
         if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar),
@@ -151,6 +161,37 @@ enum QuickWish: Equatable {
         case "arreter", "stop", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session": return isRunning ? .stop : nil
         default: return nil
         }
+    }
+
+    // MARK: Trois phrases courtes
+
+    /// Un nombre et un seul : minutes de concentration, minutes de retard, euros mis de côté.
+    private static func short(_ text: String) -> QuickWish? {
+        if text.contains("?") || text.contains("combien") { return nil }
+        if text == "pomodoro" { return .focus(minutes: 25) }
+        if let found = DonneesText.matches("^(?:focus|minuteur|timer|concentration|pomodoro)(?: de| pendant)? (\\d{1,3}) ?(min|mn|minutes?|h|heures?)?$", in: text).first, found.count > 1, let number = Int(found[1]) {
+            let minutes: Int = found.count > 2 && found[2].hasPrefix("h") ? number * 60 : number
+            return (5...240).contains(minutes) ? .focus(minutes: minutes) : nil
+        }
+        let words: Set<String> = Set(DonneesText.words(text))
+        if words.contains("retard"), words.count <= 12, words.isDisjoint(with: ["train", "bus", "metro", "rer", "tram", "hier", "etais", "avait", "avais", "cours", "si"]),
+           let found = DonneesText.matches("(\\d{1,3}) ?(?:min|mn|minutes?)\\b", in: text).first, found.count > 1, let minutes = Int(found[1]), (1...180).contains(minutes) {
+            return .late(minutes: minutes)
+        }
+        if text.contains("de cote"), !words.isDisjoint(with: ["mets", "mis", "mettre", "met"]),
+           let found = DonneesText.matches("^[^\\d]*?(\\d{1,5}(?:[.,]\\d{1,2})?) ?(?:€|e|euros?|balles?)?\\b[^\\d]*$", in: text).first, found.count > 1, let cents = ArgentParse.cents(found[1]), cents > 0 {
+            let goal: String = text.components(separatedBy: " pour ").dropFirst().last ?? ""
+            return .saving(cents: cents, goal: goal)
+        }
+        return nil
+    }
+
+    /// Le bocal nommé, sinon le premier qui n'est pas plein.
+    static func goal(_ name: String, in data: ArgentSavingsData) -> ArgentGoal? {
+        let open: [ArgentGoal] = data.goals.filter { !$0.isReached }
+        let said: Set<String> = Set(DonneesText.words(name).filter { $0.count > 2 && $0 != "les" && $0 != "mon" && $0 != "mes" })
+        if said.isEmpty { return open.first }
+        return open.first { !said.isDisjoint(with: DonneesText.words($0.name)) }
     }
 
     // MARK: Un frais

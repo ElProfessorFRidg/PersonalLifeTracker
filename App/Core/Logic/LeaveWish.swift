@@ -6,7 +6,7 @@ struct LeaveWish: Equatable {
     let last: Date
     let kind: LeaveKindChoice
 
-    private static let names: Set<String> = ["conge", "conges", "vacances", "malade", "maladie", "arret", "grippe", "off", "cp"]
+    private static let names: Set<String> = ["conge", "conges", "vacances", "malade", "maladie", "arret", "grippe", "off", "cp", "rtt", "recup"]
     private static let illness: Set<String> = ["malade", "maladie", "arret", "grippe"]
     /// Un mot hors de cette liste, et la phrase parle d'autre chose.
     private static let fillers: Set<String> = ["je", "j", "ai", "suis", "serai", "sera", "etais", "ete", "un", "une", "de", "d", "du", "au", "aux", "a", "le", "la", "l", "les", "et", "en", "mon", "ma", "mes", "mis", "me", "c", "est",
@@ -22,7 +22,7 @@ struct LeaveWish: Equatable {
         let poses: Bool = words.prefix(2) == ["je", "pose"]
         guard poses || words.contains(where: { names.contains($0) }), words.allSatisfy({ isKnown($0) }) else { return nil }
         guard let dates = range(words, now: now, calendar: calendar) else { return nil }
-        let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : .paid)
+        let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : (words.contains("rtt") || words.contains("recup") ? .other : .paid))
         let length: Int = calendar.dateComponents([.day], from: dates.first, to: dates.last).day ?? 0
         guard length >= 0, length < longest else { return nil }
         return LeaveWish(first: dates.first, last: dates.last, kind: kind)

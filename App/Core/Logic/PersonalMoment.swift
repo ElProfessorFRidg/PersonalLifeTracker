@@ -36,6 +36,8 @@ struct PersonalMoment: Equatable {
     private static let dayWords: Set<String> = ["demain", "apres-demain", "aujourd'hui", "aujourdhui", "prochain", "prochaine", "matin", "aprem", "soir", "midi", "apres-midi", "janvier", "fevrier", "mars", "avril", "mai",
                                                 "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
 
+    private static let usualTimes: [String: Int] = ["matin": 600, "midi": 750, "aprem": 900, "apres-midi": 900, "soir": 1200]
+
     static func symbol(_ name: String) -> String { return kind(name)?.symbol ?? "star.fill" }
 
     private static func kind(_ name: String) -> (stems: [String], minutes: Int, symbol: String)? {
@@ -66,9 +68,12 @@ struct PersonalMoment: Equatable {
                 names.append(piece)
             }
         }
+        // « Resto vendredi soir » : une heure habituelle, à changer ensuite.
+        let isLoose: Bool = times.isEmpty
+        if isLoose, let part = days.compactMap({ usualTimes[$0] }).first, names.contains(where: { kind($0) != nil }) { times = [part] }
         guard !days.isEmpty, times.count == 1 || times.count == 2 else { return nil }
         // « 10h de sommeil », « 3h avec Léa » : une durée, pas une heure.
-        if times.count == 1, times[0] < 360 || text.range(of: "\\d(?:h|h\\d{2}) d(?:e |')", options: [.regularExpression, .caseInsensitive]) != nil { return nil }
+        if !isLoose, times.count == 1, times[0] < 360 || text.range(of: "\\d(?:h|h\\d{2}) d(?:e |')", options: [.regularExpression, .caseInsensitive]) != nil { return nil }
         while let first = names.first, opening.contains(ModuleCatalog.normalize(first)) { names.removeFirst() }
         while let last = names.last, closing.contains(ModuleCatalog.normalize(last)) { names.removeLast() }
         if let first = names.first, let range = first.range(of: "^(?:l'|d'|j')", options: [.regularExpression, .caseInsensitive]) { names[0] = String(first[range.upperBound...]) }
@@ -98,9 +103,10 @@ struct PersonalMoment: Equatable {
     /// « Il manque l'heure » : ce que la phrase ne dit pas encore.
     static func missing(_ line: String) -> String? {
         let text: String = ModuleCatalog.normalize(line)
-        let hasTime: Bool = text.range(of: "\\b\\d{1,2} ?(?:h|:\\d)", options: .regularExpression) != nil
+        var hasTime: Bool = text.range(of: "\\b\\d{1,2} ?(?:h|:\\d)", options: .regularExpression) != nil
         let words: [String] = text.split(whereSeparator: { $0 == " " }).map { String($0) }
         let hasDay: Bool = words.contains { DonneesText.weekdays.contains($0) || dayWords.contains($0) } || text.range(of: "\\d/\\d|\\ble \\d", options: .regularExpression) != nil
+        if !hasTime, words.contains(where: { usualTimes[$0] != nil }), kind(line) != nil { hasTime = true }
         if hasDay && hasTime { return nil }
         return hasDay ? "Il manque l'heure" : (hasTime ? "Il manque le jour" : "Il manque le jour et l'heure")
     }

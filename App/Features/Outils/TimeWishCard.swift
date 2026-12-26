@@ -44,7 +44,7 @@ struct TimeWishCard: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 title(wish.name)
-                Text("\(DonneesText.dayTitle(block.start, calendar: calendar)), \(Appointments.hours(block.start, block.end, calendar: calendar))")
+                Text("\(DonneesText.capitalized(DonneesText.dayTitle(block.start, calendar: calendar))), \(Appointments.hours(block.start, block.end, calendar: calendar))")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
                     .contentTransition(.numericText())
@@ -57,7 +57,8 @@ struct TimeWishCard: View {
         if !isAdded {
             if found.options.count > 1 {
                 DOFlowLayout {
-                    ForEach(found.options, id: \.self) { (start: Date) in
+                    // Dans l'ordre du temps, le meilleur déjà choisi.
+                    ForEach(found.options.sorted(), id: \.self) { (start: Date) in
                         DOPill(title: pill(start, calendar: calendar), isOn: start == block.start) {
                             withAnimation(.snappy(duration: 0.3)) { self.block = interval(start) }
                         }
