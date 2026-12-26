@@ -273,6 +273,14 @@ enum IntentActions {
             NotedActions.save(cents, in: goal)
             ModuleStore.turnOn("savings")
             return "C'est noté pour \(goal.name)."
+        case .paid(let cents):
+            NotedActions.paid(cents, facts: facts)
+            ModuleStore.turnOn("pay_date")
+            return IntentDialogs.noted
+        case .memo(let text):
+            guard NotedActions.keep(text, facts: facts) != nil else { return "Il me faut d'abord ton lieu de taf." }
+            ModuleStore.turnOn("place_memos")
+            return IntentDialogs.noted
         case .debt(let debt):
             NotedActions.run(debt)
             ModuleStore.turnOn(Debts.moduleID)

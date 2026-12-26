@@ -44,6 +44,7 @@ struct AskEveryday {
             return reply("Je comprends. T'es libre \(left == 1 ? "demain" : day(next)).", nil, "rest_alert")
         }
         if says("meteo", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
+        if JobSaying.isForgotten(folded) { return reply("Dis-moi tes heures, par exemple : hier 14h 18h.") }
         if says("bonne nuit", "je vais dormir", "je vais me coucher"), !words.contains("quelle") { return goodNight() }
         if says("je suis fatigue", "je suis fatiguee", "je suis creve", "je suis crevee", "je suis mort", "je suis morte", "j en peux plus", "je suis ko", "je suis epuise", "je suis epuisee") {
             guard let next = nextFreeDay else { return reply("Souffle un peu.", nil, "rest_alert") }

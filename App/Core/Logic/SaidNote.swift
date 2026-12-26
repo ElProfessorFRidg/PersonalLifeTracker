@@ -21,6 +21,8 @@ enum SaidNote: Equatable {
     case noted(NotedChange)
     case debt(DebtWish)
     case saving(cents: Int, goal: String)
+    case paid(cents: Int)
+    case memo(String)
     case flashcard(front: String, back: String)
     case start
     case stop
@@ -54,7 +56,9 @@ enum SaidNote: Equatable {
         case .start: return .start
         case .stop: return .stop
         case .saving(let cents, let goal): return .saving(cents: cents, goal: goal)
-        case .price, .focus, .late, .theme, .amounts, .wallpaper, .animations, nil: break
+        case .paid(let cents): return .paid(cents: cents)
+        case .memo(let text): return .memo(text)
+        case .price, .hourly, .focus, .late, .theme, .amounts, .wallpaper, .animations, nil: break
         }
         return QuickWish.hours(line, now: now, calendar: calendar).map { SaidNote.slots($0) }
     }
@@ -86,6 +90,10 @@ enum SaidNote: Equatable {
             return "\(Grades.text(Double(grade.value) / 100)) sur \(grade.outOf / 100) en \(grade.subject). Je la note ?"
         case .saving(let cents, _):
             return "\(JobPerks.euros(cents)) de côté. Je le note ?"
+        case .paid(let cents):
+            return "\(JobPerks.euros(cents)) de paie reçus. Je le note ?"
+        case .memo(let text):
+            return "\(text). Je le garde ?"
         case .debt(let debt):
             return "\(Debts.title(debt) { JobPerks.euros($0) }). Je le note ?"
         case .noted(let change):

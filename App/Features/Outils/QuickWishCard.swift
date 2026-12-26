@@ -96,6 +96,20 @@ struct QuickWishCard: View {
             .sheet(isPresented: $isPosing) { CongesEditSheet(entry: nil, defaultDay: leave.first, defaultEnd: leave.last, kind: leave.kind) }
         case .saving(let cents, let name):
             saving(cents, goal: QuickWish.goal(name, in: ArgentSavingsData.load()))
+        case .paid(let cents):
+            let now: Date = Date()
+            let employer: String = ArgentJob.from(facts: facts, now: now, calendar: Calendar.current).employerKey
+            let month: Date = JobSaying.paidMonth(rule: ArgentPayDateData.load().rules[employer], now: now, calendar: Calendar.current)
+            noting("banknote.fill", title: "\(amount(cents)) reçus", detail: "Paie de \(ArgentPeriod.monthTitle(month, calendar: Calendar.current))", done: "Noté") { receive(cents) }
+        case .hourly(let cents):
+            hourly(cents)
+        case .memo(let text):
+            if let place = JobSaying.memoPlace(facts) {
+                noting("note.text", title: text, detail: facts.place(place).map { "Mémo, \($0.name)" } ?? "Mémo", done: "Collé") { keep(text) }
+            } else {
+                NavigationLink { BLMemosView() } label: { face("note.text", tone: .neutral, title: text, detail: "Choisis le lieu", opens: true) }
+                    .buttonStyle(.pltTap)
+            }
         case .focus(let minutes):
             NavigationLink {
                 FocusTimerView(asked: minutes).onAppear { if !modules.isActive("focus") { modules.setEnabled("focus", true) } }
@@ -202,6 +216,44 @@ struct QuickWishCard: View {
                 face("banknote.fill", tone: .work, title: "\(amount(cents)) de côté", detail: "Choisis pour quoi", opens: true)
             }
             .buttonStyle(.pltTap)
+        }
+    }
+
+    private func receive(_ cents: Int) {
+        let back: () -> Void = NotedActions.paid(cents, facts: facts)
+        turnOn("pay_date")
+        undoCenter?.register(message: "Paie notée") {
+            back()
+            noted = nil
+        }
+    }
+
+    private func keep(_ text: String) {
+        guard let back = NotedActions.keep(text, facts: facts) else { return }
+        turnOn("place_memos")
+        undoCenter?.register(message: "Mémo collé") {
+            back()
+            noted = nil
+        }
+    }
+
+    /// Le taux du contrat suivi : depuis son début s'il n'en avait pas, sinon à partir d'aujourd'hui.
+    @ViewBuilder
+    private func hourly(_ cents: Int) -> some View {
+        let calendar: Calendar = Calendar.current
+        let title: String = "\(settings.formatMoney(PayMath.units(fromCents: cents))) brut de l'heure"
+        if let contract = facts.contract(on: Date(), calendar: calendar) {
+            let known: Double? = facts.hourlyGross(on: Date(), contract: contract)
+            let isSame: Bool = known.map { Int(($0 * 100).rounded()) == cents } ?? false
+            noting(isSame ? "checkmark" : "eurosign.circle.fill", title: title, detail: isSame ? "Déjà ton taux" : (known == nil ? "Depuis le début de ton contrat" : "À partir d'aujourd'hui"), done: "Taux enregistré") {
+                if isSame { return }
+                let start: Date = known == nil ? contract.start : calendar.startOfDay(for: Date())
+                _ = PaieTauxActions.save([PayRateEntry(effectiveDate: start, hourlyGross: Decimal(cents) / 100)], note: "", editing: nil, contractUID: contract.id, context: context, undo: undoCenter)
+            }
+        } else {
+            Button { isPosing = true } label: { face("eurosign.circle.fill", tone: .work, title: title, detail: "Ajoute d'abord ton contrat", opens: true) }
+                .buttonStyle(.pltTap)
+                .sheet(isPresented: $isPosing) { PremierContratSheet(employer: nil, payslip: nil) }
         }
     }
 

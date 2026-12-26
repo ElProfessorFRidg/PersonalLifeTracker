@@ -42,6 +42,12 @@ enum QuickWish: Equatable {
     case focus(minutes: Int)
     /// « En retard de 10 min » : le message au taf.
     case late(minutes: Int)
+    /// « Virement reçu 612,40 ».
+    case paid(cents: Int)
+    /// « Je gagne 12,50 de l'heure ».
+    case hourly(cents: Int)
+    /// « Code du casier 4512 ».
+    case memo(String)
     case theme(ThemeChoice)
     case amounts
     /// La semaine en paysage.
@@ -61,6 +67,9 @@ enum QuickWish: Equatable {
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
         if let debt = Debts.read(query, in: noted.debts, now: now) { return .debt(debt) }
         if let wish = short(clean) { return wish }
+        if let cents = JobSaying.hourly(clean), !query.contains("?") { return .hourly(cents: cents) }
+        if let cents = JobSaying.paid(clean), !query.contains("?") { return .paid(cents: cents) }
+        if let text = JobSaying.memo(query) { return .memo(text) }
         if let time = TimeWish.read(query, jobs: facts.jobNames, now: now, calendar: calendar) { return .time(time) }
         let todo: Todo? = Todos.typed(query, now: now, calendar: calendar)
         // « Rappelle-moi d'annuler mon abonnement » se note, « annule la conduite » s'enlève.

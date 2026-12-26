@@ -1,0 +1,84 @@
+import Foundation
+
+/// « Virement reçu 612,40 », « je gagne 12,50 de l'heure », « code du casier 4512 » : trois choses du taf qui se notent d'une phrase. Pur.
+enum JobSaying {
+    // MARK: La paie reçue
+
+    private static let payWords: Set<String> = ["paie", "paye", "salaire", "virement"]
+    private static let payDeeds: Set<String> = ["recu", "recue", "touche", "tombe", "tombee", "arrive", "arrivee", "verse", "versee", "vire", "viree"]
+
+    /// Un seul montant, dit avec « paie », « salaire », « virement », ou « j'ai touché … ce mois ».
+    static func paid(_ text: String) -> Int? {
+        let words: [String] = DonneesText.words(text)
+        let set: Set<String> = Set(words)
+        guard words.count <= 12, !set.isDisjoint(with: payDeeds), set.isDisjoint(with: ["pourboire", "pourboires", "tips", "tip", "heure", "avance", "acompte", "pas", "prime"]) else { return nil }
+        guard !set.isDisjoint(with: payWords) || set.contains("touche") && (set.contains("mois") || set.contains("taf")) else { return nil }
+        let found: [[String]] = DonneesText.matches("(?<![\\d.,])(\\d{1,2} \\d{3}|\\d{2,5})(?:[.,](\\d{1,2}))?(?![\\d.,/h])", in: text)
+        guard found.count == 1, let cents = ArgentParse.cents(found[0][0].replacingOccurrences(of: " ", with: "")), (2_000...1_500_000).contains(cents) else { return nil }
+        return cents
+    }
+
+    /// Le mois que cette paie règle : ta date de paie, sinon le mois d'avant jusqu'au 15.
+    static func paidMonth(rule: ArgentPayDayRule?, now: Date, calendar: Calendar) -> Date {
+        guard let rule = rule else {
+            let month: Date = ArgentPeriod.monthStart(now, calendar: calendar)
+            return calendar.component(.day, from: now) <= 15 ? ArgentPeriod.addMonths(-1, to: month, calendar: calendar) : month
+        }
+        let next = ArgentPayDay.next(after: now, rule: rule, calendar: calendar)
+        let today: Date = calendar.startOfDay(for: now)
+        // Deux jours d'avance : le virement arrive parfois avant la date.
+        let days: Int = calendar.dateComponents([.day], from: today, to: next.date).day ?? 0
+        return days <= 2 ? next.closingMonth : ArgentPeriod.addMonths(-1, to: next.closingMonth, calendar: calendar)
+    }
+
+    // MARK: Le taux
+
+    /// Le brut de l'heure. Un net ne se note pas : le taux du contrat est en brut.
+    static func hourly(_ text: String) -> Int? {
+        if DonneesText.words(text).contains("net") { return nil }
+        let amount: String = "(\\d{1,3}(?:[.,]\\d{1,2})?)"
+        let patterns: [String] = ["\(amount) ?(?:€|e|euros?)? ?(?:brut )?(?:de l'|par |/ ?|l')(?:h|heure)$", "^(?:mon )?taux(?: horaire)?(?: brut)?(?: est| c'est)?(?: a| de| :|:)? ?\(amount) ?(?:€|e|euros?)?(?: brut)?$"]
+        for pattern in patterns {
+            if let found = DonneesText.matches(pattern, in: text).first, found.count > 1, let cents = ArgentParse.cents(found[1]) { return (300...10_000).contains(cents) ? cents : nil }
+        }
+        return nil
+    }
+
+    // MARK: Un code
+
+    /// « Code du casier 4512 » : un mémo du taf.
+    static func memo(_ query: String) -> String? {
+        let text: String = query.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "^(?:note|noter|ajoute)\\s*:?\\s+(?:le\\s+|la\\s+|que\\s+)?", with: "", options: [.regularExpression, .caseInsensitive])
+        let words: [String] = DonneesText.words(text)
+        let set: Set<String> = Set(words)
+        guard words.count >= 2, words.count <= 9, text.count <= 80, !set.isDisjoint(with: ["code", "digicode", "casier", "cadenas", "alarme"]),
+              set.isDisjoint(with: ["promo", "postal", "route", "reduction", "heure", "mets", "sonne", "combien"]), !text.contains("€"), !text.contains("?"), !text.contains("="),
+              DonneesText.matches("(?i)\\b[a-z]?\\d{3,8}[a-z]?\\b", in: text).count == 1 else { return nil }
+        return DonneesText.capitalized(text)
+    }
+
+    /// Le lieu du mémo : là où tu bosses.
+    static func memoPlace(_ facts: AppFacts) -> UUID? {
+        let work: [PlaceFact] = facts.places.filter { $0.type == .taf }
+        if let here = facts.running?.placeID, work.contains(where: { $0.id == here }) { return here }
+        return work.first?.id
+    }
+
+    // MARK: Oublié de pointer
+
+    private static let forgotten: [String] = ["oublie de pointer", "oublie de badger", "oublie de lancer", "oublie de demarrer", "oublie de noter mes heures", "oublie mon pointage", "pas pointe"]
+
+    static func isForgotten(_ query: String) -> Bool {
+        let text: String = DonneesText.words(query).joined(separator: " ")
+        return !query.contains("?") && forgotten.contains { text.contains($0) }
+    }
+
+    /// Le dernier créneau de taf fini, resté sans heures notées depuis une semaine.
+    static func forgottenShift(_ facts: AppFacts, now: Date, calendar: Calendar) -> ShiftFact? {
+        let from: Date = now.addingTimeInterval(-7 * 86_400)
+        let ended: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work && $0.end <= now && $0.start >= from }
+        return ended.sorted { $0.start > $1.start }.first { (shift: ShiftFact) -> Bool in
+            !facts.sessions.contains { $0.start < shift.end && ($0.end ?? now) > shift.start }
+        }
+    }
+}

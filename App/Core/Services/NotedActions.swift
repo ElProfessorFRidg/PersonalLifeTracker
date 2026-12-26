@@ -50,6 +50,31 @@ enum NotedActions {
         file.save(data)
     }
 
+    /// La paie reçue, sur le mois qu'elle règle. Rend de quoi revenir en arrière.
+    @discardableResult
+    static func paid(_ cents: Int, facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) -> (() -> Void) {
+        let file: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
+        let employer: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
+        var data: ArgentPayDateData = ArgentPayDateData.load()
+        let key: String = employer + "|" + ArgentPeriod.key(JobSaying.paidMonth(rule: data.rules[employer], now: now, calendar: calendar), calendar: calendar)
+        let before: Int? = data.received[key]
+        data.received[key] = cents
+        file.save(data)
+        return {
+            var fresh: ArgentPayDateData = ArgentPayDateData.load()
+            fresh.received[key] = before
+            file.save(fresh)
+        }
+    }
+
+    /// Un mémo au lieu de taf. Nil : aucun lieu de taf.
+    static func keep(_ text: String, facts: AppFacts) -> (() -> Void)? {
+        guard let place = JobSaying.memoPlace(facts) else { return nil }
+        let memo: BLMemo = BLMemo(placeID: place, text: text)
+        BLMemosView.store.save(BLMemosView.store.load(defaultValue: []) + [memo])
+        return { BLMemosView.store.save(BLMemosView.store.load(defaultValue: []).filter { $0.id != memo.id }) }
+    }
+
     static func gradeSubjects() -> [String] { return Grades.subjects(GradesData.load().items).map { $0.name } }
 
     /// Rend de quoi revenir en arrière.
