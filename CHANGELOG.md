@@ -6,6 +6,7 @@
 - Arrivée ou départ que l'iPhone a raté : quand iOS livre la vraie heure plus tard, elle remplace celle que l'app avait proposée. Et si seule ta sortie a été vue, ta journée est proposée au lieu d'être perdue. Toujours à confirmer. NON TESTÉ sur un vrai iPhone.
 - Demande-moi répond à une vingtaine de questions de plus : « je finis avant 20h quel jour ? », « à quelle heure je peux manger ce soir ? », « on peut me faire venir au dernier moment ? », « on m'a pas donné mon contrat », « donne mes dispos », « ma semaine la plus calme ? ». « Bonne année » et « joyeux Noël » se rendent, avec le dessin de la fête.
 - « J'ai bossé combien ce week-end ? » en semaine parle du week-end passé, et « je suis dispo quand ? » ne propose plus un jour déjà fini.
+- iOS ne garde que 64 rappels programmés : l'app garde les plus proches et ceux que tu as demandés, au lieu de laisser iOS en jeter au hasard.
 - Notifications rangées par thème : « Tout couper » ou « Tout remettre » d'un toucher.
 - Gains en direct, sans taf en cours, montre ce que vaut ton prochain créneau. Fin de journée dit à quelle heure il finit.
 - Rejouer ma journée s'ouvre sur le temps total de la journée, plus sur « 24:00 ».

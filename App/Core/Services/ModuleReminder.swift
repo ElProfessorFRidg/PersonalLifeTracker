@@ -60,7 +60,15 @@ enum ModuleReminderScheduler {
         guard ModuleFlag.isEnabled(moduleID) else { return }
         let settings: UNNotificationSettings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
-        for r in usable(reminders, now: now, calendar: calendar, preferences: NotificationPreferencesStore().effective()) {
+        let wanted: [ModuleReminder] = usable(reminders, now: now, calendar: calendar, preferences: NotificationPreferencesStore().effective())
+        if wanted.isEmpty { return }
+        // Même clé : l'ancien est remplacé, il ne prend pas de place en plus.
+        let own: Set<String> = Set(wanted.map { start + $0.key })
+        let others: [(id: String, date: Date?)] = await center.pendingNotificationRequests().filter { !own.contains($0.identifier) }
+            .map { (one: UNNotificationRequest) -> (id: String, date: Date?) in (one.identifier, (one.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()) }
+        let plan: (added: [ModuleReminder], evicted: [String]) = ReminderRoom.fitting(wanted, pending: others)
+        if !plan.evicted.isEmpty { center.removePendingNotificationRequests(withIdentifiers: plan.evicted) }
+        for r in plan.added {
             let content: UNMutableNotificationContent = UNMutableNotificationContent()
             content.title = r.title
             content.body = r.body
