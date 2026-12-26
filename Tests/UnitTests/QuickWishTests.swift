@@ -48,6 +48,13 @@ final class QuickWishTests: XCTestCase {
         XCTAssertEqual(read("copie la semaine dernière")?.count, 3)
         XCTAssertEqual(read("la semaine prochaine pareil que celle-ci")?.map { $0.start }, [at(21, 14), at(23, 10)])
         // L'import relit exactement les mêmes créneaux.
+        // Dit mercredi soir, une fois tout passé : la semaine d'après, et l'import reçoit ces jours-là.
+        let evening: Date = makeDate(cal, 2027, 1, 13, 20, 0)
+        let list: String = "taf lundi mardi mercredi 9h 17h sauf mardi"
+        let next: [DateInterval] = QuickWish.hours(list, now: evening, calendar: cal) ?? []
+        XCTAssertEqual(next.map { cal.component(.day, from: $0.start) }, [18, 20])
+        XCTAssertEqual(QuickWish.message(list, slots: next, now: evening, calendar: cal), "18/01/2027 09:00 - 17:00\n20/01/2027 09:00 - 17:00")
+        XCTAssertNil(QuickWish.hours("mercredi 9h 17h", now: evening, calendar: cal), "un seul jour passé : une session qu'on cherche")
         XCTAssertEqual(QuickWish.hours(QuickWish.message("copie la semaine dernière", slots: left, calendar: cal), now: now, calendar: cal), left)
         XCTAssertNil(read("la semaine dernière"))
         XCTAssertNil(QuickWish.hours("mardi dernier 9h-13h", now: now, calendar: cal))

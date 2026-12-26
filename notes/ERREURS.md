@@ -131,3 +131,7 @@ Dans `TodosView`, `HomeworkView`, `DrivingView`, `BigDayView`, `AppointmentsView
 ## 2026-12-26 : le robot accuse un bouton caché sous la barre du bas
 
 Passage 24, « Demande-moi » : « Corriger à la voix » dit sans effet. La ligne était sous la barre du bas, `isHittable` répondait vrai et la barre prenait le toucher. Règle : dans `reveal`, un bouton recouvert par un autre bouton ou un champ se fait d'abord défiler. NON TESTÉ sur Mac avant le prochain passage.
+
+## 2026-12-26 : « sauf mercredi » écrit après les heures
+
+« Du lundi au vendredi 9h-17h sauf mercredi » posait aussi le mercredi : l'exception n'était lue que si elle venait avant les heures. Trouvé en essayant des phrases au banc. À retenir : tester une règle de lecture dans les deux ordres.

@@ -104,6 +104,13 @@ final class PlanningMessageParserTests: XCTestCase {
     func testReadsSeveralDaysAtOnce() {
         XCTAssertEqual(shifts("lundi, mardi et jeudi 17h-21h"), ["21 17:00-21:00", "22 17:00-21:00", "24 17:00-21:00"])
         XCTAssertEqual(shifts("du lundi au vendredi sauf mercredi 9h-12h"), ["21 9:00-12:00", "22 9:00-12:00", "24 9:00-12:00", "25 9:00-12:00"])
+        // L'exception dite après les heures : ce jour-là n'est pas du taf, ou a les siennes.
+        XCTAssertEqual(shifts("du lundi au vendredi 9h-12h sauf mercredi"), ["21 9:00-12:00", "22 9:00-12:00", "24 9:00-12:00", "25 9:00-12:00"])
+        XCTAssertEqual(shifts("lundi mardi mercredi 9h-17h sauf mardi"), ["21 9:00-17:00", "23 9:00-17:00"])
+        XCTAssertEqual(shifts("lundi à jeudi 9h-17h sauf mardi et mercredi 9h-12h"), ["21 9:00-17:00", "24 9:00-17:00", "22 9:00-12:00", "23 9:00-12:00"])
+        XCTAssertEqual(shifts("du lundi au mercredi 9h-17h sauf mardi, vendredi 14h-18h"), ["21 9:00-17:00", "23 9:00-17:00", "25 14:00-18:00"])
+        XCTAssertEqual(shifts("lundi à vendredi 9h-17h sauf mardi, jeudi"), ["21 9:00-17:00", "23 9:00-17:00", "25 9:00-17:00"])
+        XCTAssertEqual(shifts("lundi mardi mercredi 9h-17h mais pas mardi"), ["21 9:00-17:00", "23 9:00-17:00"])
         XCTAssertEqual(shifts("lundi-mercredi-vendredi 17h30-20h"), ["21 17:30-20:00", "23 17:30-20:00", "25 17:30-20:00"])
         XCTAssertEqual(shifts("Repos lundi et mardi, mercredi 9h-13h"), ["23 9:00-13:00"])
         XCTAssertEqual(shifts("L 9h-13h\nM repos\nM 9-13h\nJ 14-18"), ["21 9:00-13:00", "23 9:00-13:00", "24 14:00-18:00"])

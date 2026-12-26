@@ -86,6 +86,8 @@ enum Homeworks {
         let month: String = "(\\s*/\\s*\\d{1,2}|\\s+(\(months.joined(separator: "|")))[a-zéû]*)"
         // « pour 3 pages » n'est pas une date : il faut un mois, « le » ou un jour.
         let dated: [String] = ["(^|\\s)pour\\s+(le\\s+)?(\(name))?\\d{1,2}(er)?\(month)", "(^|\\s)pour\\s+(le\\s+(\(name))?|\(name))\\d{1,2}(er)?",
+                               // « Partiel de droit le 22 janvier 9h 12h » : un mois écrit suffit.
+                               "(^|\\s)le\\s+(\(name))?\\d{1,2}(er)?\(month)",
                                // « Exam d'anglais le 25 » : à la fin de la ligne, rien d'autre qu'une date.
                                "(^|\\s)le\\s+(\(name))?\\d{1,2}(er)?(\(month))?\\s*$"]
         if let range = dated.lazy.compactMap({ find($0 + end) }).first {
@@ -95,6 +97,13 @@ enum Homeworks {
             if let number = numbers.first, let date = next(day: number, month: numbers.count > 1 ? numbers[1] : named.map { $0 + 1 }, today: today, calendar: calendar) {
                 return (date, range)
             }
+        }
+        // « Oral d'anglais dans 2 semaines ».
+        if let range = find("(^|\\s)dans\\s+(\\d{1,2}|une?|deux|trois|quatre)\\s+(jours?|semaines?|mois)" + end) {
+            let words: [String] = DonneesText.words(String(line[range]))
+            let count: Int = words.count > 2 ? Int(words[1]) ?? ["un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4][words[1]] ?? 0 : 0
+            let unit: String = words.last ?? ""
+            if count > 0, let date = calendar.date(byAdding: unit == "mois" ? .month : .day, value: unit.hasPrefix("semaine") ? count * 7 : count, to: today) { return (date, range) }
         }
         if let range = find(start + "apr[eè]s[- ]demain" + end) { return (inDays(2), range) }
         if let range = find(start + "demain" + end) { return (inDays(1), range) }

@@ -76,11 +76,19 @@ enum Todos {
         "recupere": "récupérer", "renouvelle": "renouveler", "commande": "commander", "cherche": "chercher", "change": "changer", "rembourse": "rembourser", "previenne": "prévenir", "remplisse": "remplir", "inscrive": "inscrire",
         "resilie": "résilier", "annule": "annuler", "charge": "charger", "prepare": "préparer", "ramene": "ramener", "rapporte": "rapporter", "apporte": "apporter", "nettoie": "nettoyer", "vide": "vider", "voie": "voir", "parle": "parler"]
 
-    private static func plain(_ line: String) -> String {
+    private static func plain(_ said: String) -> String {
+        let line: String = noted(said) ?? said
         let text: String = line.replacingOccurrences(of: "\u{2019}", with: "'")
         guard let found = text.range(of: "^\\s*(?:il )?faut (?:absolument )?que (?:je |j')[^\\s]+", options: [.regularExpression, .caseInsensitive]),
               let verb = DonneesText.words(String(text[found])).last, let infinitive = spoken[verb] else { return line }
         return text.replacingCharacters(in: found, with: "faut \(infinitive)")
+    }
+
+    /// « Note : demander mes dispos », « note de rappeler Karim » : la même chose que « rappelle-moi de ». Nil : une vraie note.
+    static func noted(_ line: String) -> String? {
+        let text: String = line.replacingOccurrences(of: "\u{2019}", with: "'")
+        guard let found = DonneesText.matches("(?i)^\\s*note\\s*:?\\s+(?:de |d')?((\\p{L}+)\\s.+)$", in: text).first, found.count > 2, isOrder(ModuleCatalog.normalize(found[2])) else { return nil }
+        return "rappelle-moi de " + found[1]
     }
 
     /// La phrase demande un rappel, ou donne un ordre avec un jour.

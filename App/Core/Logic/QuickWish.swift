@@ -349,7 +349,14 @@ enum QuickWish: Equatable {
             }
         }
         // Une date passée, c'est une session qu'on cherche. « Du lundi au vendredi » dit un mardi : les jours qui restent.
-        let ahead: [DateInterval] = found.filter { $0.end > now }.sorted { $0.start < $1.start }
+        var ahead: [DateInterval] = found.filter { $0.end > now }.sorted { $0.start < $1.start }
+        // « Lundi mardi mercredi 9h 17h » dit mercredi soir : tout est passé, c'est la semaine d'après.
+        if ahead.isEmpty, Set(DonneesText.weekdays.filter { words.contains($0) }).count > 1, Set(words).isDisjoint(with: ["cette", "hier", "ai", "etais"]),
+           DonneesText.matches("(?i)(?:di|dimanche|du|le|au)\\s+\\d{1,2}(?!\\s?(?:h|:|\\d))", in: query).isEmpty, !query.contains("/"),
+           let later = calendar.date(byAdding: .day, value: 7, to: now) {
+            ahead = PlanningMessageParser.read(query, week: later, calendar: calendar, now: now).entries.flatMap { intervals($0, on: $0.day) }
+                .filter { $0.end > now }.sorted { $0.start < $1.start }
+        }
         return read.skippedLines.isEmpty && !ahead.isEmpty ? ahead : nil
     }
 
@@ -390,8 +397,15 @@ enum QuickWish: Equatable {
     }
 
     /// Ce que l'import relit : la phrase, ou les créneaux écrits en clair quand elle ne dit pas les heures.
-    static func message(_ query: String, slots: [DateInterval], calendar: Calendar) -> String {
-        if query.rangeOfCharacter(from: .decimalDigits) != nil, QuickTyping.fixed(query) == query, !QuickTyping.isStartOnly(query) { return query }
+    static func message(_ query: String, slots: [DateInterval], now: Date = Date(), calendar: Calendar) -> String {
+        if query.rangeOfCharacter(from: .decimalDigits) != nil, QuickTyping.fixed(query) == query, !QuickTyping.isStartOnly(query) {
+            // L'import relirait d'autres jours : les créneaux annoncés s'écrivent en clair.
+            let entries: [PlanningMessageParser.Entry] = PlanningMessageParser.read(query, week: now, calendar: calendar, now: now, guessesWeek: true).entries
+            let starts: Set<Date> = Set(entries.flatMap { (entry: PlanningMessageParser.Entry) -> [Date] in
+                entry.ranges.map { ScheduleTextParser.date(day: entry.day, minutes: $0.startMinutes, calendar: calendar) }
+            })
+            if slots.allSatisfy({ starts.contains($0.start) }) { return query }
+        }
         let day: DateFormatter = Formatting.formatter("dd/MM/yyyy", calendar: calendar)
         return slots.map { "\(day.string(from: $0.start)) \(Formatting.clock($0.start, calendar: calendar)) - \(Formatting.clock($0.end, calendar: calendar))" }.joined(separator: "\n")
     }

@@ -59,6 +59,7 @@ enum PlanningMessageParser {
             // « Toute la semaine prochaine 9h 17h » : du lundi au vendredi, pas les jours qui restent.
             ("(?i)\\b(?:toute\\s+)?la\\s+semaine\\s+(?:prochaine|pro|suivante)(?=\\s*:?\\s*(?:de\\s+)?\\d{1,2}\\s?(?:h|:))", "semaine prochaine du lundi au vendredi"),
             ("(?i)\\btoute\\s+la\\s+semaine(?=\\s*:?\\s*(?:de\\s+)?\\d{1,2}\\s?(?:h|:))", "du lundi au vendredi"),
+            ("(?i)\\b(?:mais\\s+pas|hormis|[àa]\\s+part|sans)\\s+(?:l[ea]s?\\s+)?(?=\(weekday)\\b)", "sauf "),
             ("(?i)\\bmon\\s+(?!(?:tue|wed|thu|fri|sat|sun|to)\\b)(?=[a-zéèàç]{2,})", ""),
             // « 17h/21h et pas 18h/22h » : la plage refusée n'est pas un créneau.
             ("(?i)[\\s,(]*\\b(?:et\\s+)?(?:pas|non(?:\\s+pas)?|au\\s+lieu\\s+de|plut[oô]t\\s+que)\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)\\s?(?:\\d{2})?", " "),
@@ -426,6 +427,7 @@ struct MessageReader {
             for item in found.filter({ $0.day == last }) { attach(item.range, &state, line) }
         case .comma:
             state.chunk += 1
+            state.replaced = []
             state.restLeads = false
         case .and: state.chunk += 1
         case .hour, .number, .word, .second, .link: break
@@ -484,7 +486,8 @@ struct MessageReader {
         usesWeekday = true
         let date: Date = calendar.date(byAdding: .day, value: index, to: monday) ?? monday
         // « samedi 9h-13h, lundi 14h-18h » : un lundi passé, écrit après un samedi à venir, c'est le suivant.
-        let isNext: Bool = guessesWeek && !namesWeek && !countsWeeks && date < calendar.startOfDay(for: now) && (lastWritten.map { $0 > date && $0 >= calendar.startOfDay(for: now) } ?? false)
+        let isExcluded: Bool = state.excludes && found.contains { $0.line == line && $0.day == calendar.startOfDay(for: date) }
+        let isNext: Bool = guessesWeek && !namesWeek && !countsWeeks && !isExcluded && date < calendar.startOfDay(for: now) && (lastWritten.map { $0 > date && $0 >= calendar.startOfDay(for: now) } ?? false)
         add(isNext ? (calendar.date(byAdding: .day, value: 7, to: date) ?? date) : date, &state, line)
     }
 
@@ -495,9 +498,22 @@ struct MessageReader {
             state.lastDay = day
             state.previousIsDay = true
         }
+        // « 9h-17h sauf mardi, vendredi 14h-18h » : vendredi n'était pas du lot, l'exception s'arrête là.
+        if state.excludes, isOpen, !found.contains(where: { $0.line == line && $0.day == day }) {
+            state.excludes = false
+            state.replaced = []
+        }
         if state.excludes || state.restLeads {
             if state.names.isEmpty && heading == nil { cancelled.insert(day) }
-            if state.excludes { days.removeAll { $0 == day } }
+            if state.excludes {
+                days.removeAll { $0 == day }
+                state.waiting.removeAll { $0 == day }
+                // Dite après les heures : ce qui vient d'être lu pour ce jour ne compte pas.
+                if isOpen {
+                    found.removeAll { $0.line == line && $0.day == day }
+                    state.replaced.append(day)
+                }
+            }
             return
         }
         if isOpen && !state.isSpan {
@@ -537,6 +553,9 @@ struct MessageReader {
     private mutating func attach(_ range: ShiftTimeRange, _ state: inout LineState, _ line: Int) {
         state.previousIsDay = false
         state.excludes = false
+        // « Sauf mercredi 9h-12h » : ces heures-là, ce jour-là.
+        if !state.replaced.isEmpty { days = state.replaced }
+        state.replaced = []
         state.isSpan = false
         if state.isRangeFirst {
             // « 9h-13h samedi, 14h-18h dimanche » : les heures attendent leur jour.
@@ -580,6 +599,8 @@ struct MessageReader {
         var previousIsDay: Bool = false
         var isSpan: Bool = false
         var excludes: Bool = false
+        /// Jours retirés après coup, qui peuvent recevoir leurs propres heures.
+        var replaced: [Date] = []
         var restLeads: Bool = false
         let isRangeFirst: Bool
         /// « tu », « toi » : la ligne te parle, le prénom est celui d'un collègue.

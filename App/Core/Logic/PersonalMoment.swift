@@ -163,7 +163,9 @@ struct PersonalMoment: Equatable {
         let line: String = ModuleCatalog.normalize(name)
         if own.contains(where: { line.contains($0) || $0.split(separator: " ").contains { $0.count >= 4 && folded.contains(String($0)) } }) { return nil }
         // « Maths lundi » seul parle d'un devoir ou d'un cours déjà posé ; avec ses deux heures, c'est un cours.
-        if folded.count == 1, times.count == 1, (subjects + QuickWish.usualSubjects).contains(where: { ModuleCatalog.normalize($0) == folded[0] }) { return nil }
+        // « Sport ce soir 19h » : le soir, ou sans EPS à l'emploi du temps, c'est ta séance.
+        let isTraining: Bool = folded == ["sport"] && (times[0] >= 18 * 60 || !subjects.contains { ["sport", "eps"].contains(ModuleCatalog.normalize($0)) })
+        if folded.count == 1, times.count == 1, !isTraining, (subjects + QuickWish.usualSubjects).contains(where: { ModuleCatalog.normalize($0) == folded[0] }) { return nil }
         guard let day = day(days, now: now, calendar: calendar), var start = calendar.date(bySettingHour: times[0] / 60, minute: times[0] % 60, second: 0, of: day) else { return nil }
         // « Réunion mardi 9h », dit un mardi à midi : la semaine d'après.
         if start <= now, days.contains(where: { DonneesText.weekdays.contains($0) }) { start = calendar.date(byAdding: .day, value: 7, to: start) ?? start }

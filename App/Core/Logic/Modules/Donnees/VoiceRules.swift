@@ -370,6 +370,8 @@ enum VoiceRules {
 
     /// Texte après « note », dans la phrase d'origine (accents gardés).
     private static func noteText(_ raw: String) -> String? {
+        // « Note : demander mes dispos » : une chose à faire, pas un mot sur ta journée.
+        if Todos.noted(raw) != nil { return nil }
         let found: [[String]] = DonneesText.matches("(?is)^\\s*(?:ajoute(?:r)?|mets|met|nouvelle)\\s+(?:une\\s+|la\\s+)?note\\s*:?\\s*(.+)$", in: raw)
         // « Note : ton texte », « note que c'était un remplacement ».
         let short: [[String]] = DonneesText.matches("(?is)^\\s*note\\s*(?::|que\\s|qu')\\s*(.+)$", in: raw)

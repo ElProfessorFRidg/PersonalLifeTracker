@@ -70,7 +70,12 @@ enum JobSaying {
 
     /// « Wifi du taf : azerty12 » : après les deux-points, le mot de passe reste tel quel.
     private static func wifi(_ text: String) -> String? {
-        guard let colon = text.firstIndex(of: ":") else { return nil }
+        guard let colon = text.firstIndex(of: ":") else {
+            // « Wifi du taf azerty12 » : le dernier mot mêle lettres et chiffres, c'est le mot de passe.
+            guard !text.contains("?"), text.count <= 80,
+                  DonneesText.matches("(?i)^(?:le )?(?:code |mot de passe )?(?:du )?wi-?fi (?:du |de la |de l'|au )?[\\p{L} ]{2,30} (?=\\S*\\d)(?=\\S*\\p{L})(?!\\d{1,2}h\\d{0,2}$)\\S{6,40}$", in: text).count == 1 else { return nil }
+            return DonneesText.capitalized(text)
+        }
         let name: [String] = DonneesText.words(String(text[..<colon]))
         let secret: String = text[text.index(after: colon)...].trimmingCharacters(in: .whitespaces)
         guard name.count <= 7, !Set(name).isDisjoint(with: ["wifi", "wi"]), secret.count >= 4, text.count <= 80, !text.contains("?") else { return nil }

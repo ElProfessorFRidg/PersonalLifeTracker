@@ -603,6 +603,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         memory.addGuess(session.uid)
         memory.setOpenGuess(GuessedHour(sessionID: session.uid, isEnd: false, proposed: start, seenAt: left))
         log(.sessionStarted, place: place, detail: "Arrivée pas vue, \(Formatting.clock(start, calendar: Calendar.current)) proposé d'après ta sortie", date: start)
+        LiveActivityService.sessionDidChange()
         notify(.arrival, place: place, session: session, bound: start, notice: .missed(seenAt: left), isPast: true)
         return true
     }

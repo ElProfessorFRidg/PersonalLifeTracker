@@ -50,7 +50,9 @@ enum BigDays {
     private static let monthKeys: [String] = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
 
     /// « concert de Zoé le 12 mars », « permis 14/01 ». Seulement ce qui s'attend, avec un jour et un mois : le reste peut parler du planning.
-    static func read(_ line: String, now: Date, calendar: Calendar) -> (name: String, date: Date)? {
+    static func read(_ said: String, now: Date, calendar: Calendar) -> (name: String, date: Date)? {
+        // « Bac blanc du 1er au 5 février » : le jour où ça commence.
+        let line: String = said.replacingOccurrences(of: "\\bdu\\s+(\\d{1,2})(?:er)?\\s+au\\s+\\d{1,2}(?:er)?(\\s+(?:\(monthNames))|\\s*/\\s*\\d{1,2})", with: "le $1$2", options: [.regularExpression, .caseInsensitive])
         let pattern: String = "(^|\\s)(le\\s+)?((lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\s+)?\\d{1,2}(er)?(\\s+(\(monthNames))|\\s*/\\s*\\d{1,2})(?=$|[\\s,.])"
         guard let range = line.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else { return later(line, now: now, calendar: calendar) }
         let part: String = ModuleCatalog.normalize(String(line[range]))

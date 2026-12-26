@@ -147,6 +147,8 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertNotNil(SecretWords.reply(to: "je t aime"))
         XCTAssertEqual(read("mets le thème sombre"), .theme(.dark))
         XCTAssertEqual(read("wifi du taf : azerty12"), .memo("Wifi du taf : azerty12"))
+        XCTAssertEqual(read("wifi du taf azerty12"), .memo("Wifi du taf azerty12"))
+        if case .memo? = read("wifi du magasin samedi 14h30") { XCTFail("une heure n'est pas un mot de passe") }
         XCTAssertEqual(AskMiss.answer(DonneesText.words("prof d'anglais absent jeudi"), question: "prof d'anglais absent jeudi", now: now, calendar: calendar)?.moduleID, "school_timetable")
         var facts: AppFacts = AppFacts()
         facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 23, 13, 0), end: makeDate(calendar, 2027, 1, 23, 17, 0), activity: .work)]

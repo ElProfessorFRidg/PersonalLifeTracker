@@ -24,7 +24,7 @@ final class PlanChangeTests: XCTestCase {
     }
 
     func testCancel() {
-        for line in ["annule jeudi", "annule mon taf de jeudi", "je bosse pas jeudi", "je travaille plus jeudi finalement", "le patron a annulé jeudi", "Jeudi c'est annulé"] {
+        for line in ["annule jeudi", "annule mon taf de jeudi", "je bosse pas jeudi", "je travaille plus jeudi finalement", "le patron a annulé jeudi", "Jeudi c'est annulé", "jeudi c'est mort", "j'ai plus mon créneau de jeudi"] {
             XCTAssertEqual(read(line), "Taf, jeudi 14 janvier, 09:00 à 17:00, enlevé", line)
         }
         XCTAssertEqual(read("le dentiste est annulé"), "Dentiste, vendredi 15 janvier, 15:00 à 16:00, enlevé")

@@ -144,16 +144,18 @@ final class TodosTests: XCTestCase {
         XCTAssertEqual(big("anniv de Léa samedi")?.0, "Anniv de Léa")
         XCTAssertEqual(big("anniv de Léa samedi")?.1, cal.date(byAdding: .day, value: (7 - cal.component(.weekday, from: now) + 7) % 7, to: cal.startOfDay(for: now)))
         XCTAssertEqual(big("concert demain soir")?.1, cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)))
+        XCTAssertEqual(big("bac blanc du 1er au 5 février")?.0, "Bac blanc")
+        XCTAssertEqual(big("bac blanc du 1er au 5 février").map { cal.component(.day, from: $0.1) }, 1)
         XCTAssertNil(big("je bosse samedi"))
         XCTAssertNil(big("concert samedi ?"))
     }
 
     /// Dans la recherche, seulement ce qui demande vraiment à être rappelé.
     func testTypedAnywhere() {
-        for line in ["rappelle-moi de rendre les clés vendredi", "payer le loyer le 5", "je dois appeler la banque demain", "faut que je renvoie le colis"] {
+        for line in ["rappelle-moi de rendre les clés vendredi", "payer le loyer le 5", "je dois appeler la banque demain", "faut que je renvoie le colis", "note : demander mes dispos de mars", "note de rappeler Karim samedi"] {
             XCTAssertNotNil(Todos.typed(line, now: now, calendar: cal), line)
         }
-        for line in ["je dois bosser samedi", "je dois finir à quelle heure", "changer", "faire mes heures ?", "samedi 14h 18h", "je dois 20 € à Paul", "je finis à 15h jeudi", "combien je gagne demain"] {
+        for line in ["je dois bosser samedi", "je dois finir à quelle heure", "changer", "faire mes heures ?", "samedi 14h 18h", "je dois 20 € à Paul", "je finis à 15h jeudi", "combien je gagne demain", "note : rupture de lait"] {
             XCTAssertNil(Todos.typed(line, now: now, calendar: cal), line)
         }
     }

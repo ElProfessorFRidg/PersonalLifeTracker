@@ -26,6 +26,9 @@ final class HomeworksTests: XCTestCase {
         XCTAssertEqual(read("chimie pour vendredi 20").due, at(20))
         XCTAssertEqual(read("anglais oral pour 12/01").due, makeDate(cal, 2027, 1, 12, 0, 0))
         XCTAssertEqual(read("anglais fiche pour après-demain").due, at(18))
+        XCTAssertEqual(read("oral d'anglais dans 2 semaines"), Homeworks.Reading(subject: "Anglais", due: at(30), text: "oral d'anglais"))
+        XCTAssertEqual(read("contrôle de maths le 4 décembre 9h 12h").due, makeDate(cal, 2026, 12, 4, 0, 0))
+        XCTAssertEqual(read("anglais fiche dans une semaine").due, at(23))
     }
 
     func testASpokenLineIsAWholeHomework() {
