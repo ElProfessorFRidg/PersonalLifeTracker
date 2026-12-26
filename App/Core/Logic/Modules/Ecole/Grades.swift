@@ -202,13 +202,14 @@ enum Grades {
         return (2...6).first { at($0) <= 20 }.map { .several(count: $0, at: at($0)) } ?? .never
     }
 
-    static func needText(_ need: Need, target: Int) -> String {
+    /// `isShort` : dans la liste, une seule ligne.
+    static func needText(_ need: Need, target: Int, isShort: Bool = false) -> String {
         let goal: String = text(Double(target) / 100)
         switch need {
-        case .reached: return "\(goal) assuré, même avec un 0"
-        case .one(let note): return "\(text(note)) au prochain pour avoir \(goal)"
+        case .reached: return isShort ? "\(goal) assuré" : "\(goal) assuré, même avec un 0"
+        case .one(let note): return isShort ? "Un \(text(note)) pour avoir \(goal)" : "\(text(note)) au prochain pour avoir \(goal)"
         case .several(let count, let note): return "\(count) fois \(text(note)) pour avoir \(goal)"
-        case .never: return "\(goal), c'est trop loin pour l'instant"
+        case .never: return isShort ? "\(goal), trop loin" : "\(goal), c'est trop loin pour l'instant"
         }
     }
 

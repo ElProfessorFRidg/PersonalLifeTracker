@@ -32,6 +32,7 @@ private struct GradesBody: View {
             if let change = Grades.change(items, weights: data.weights) {
                 PLTHeroCaption(Grades.changeText(change))
                     .contentTransition(.numericText())
+                    .padding(.top, Theme.Spacing.xs)
             }
         } content: {
             entry
@@ -133,7 +134,7 @@ private struct GradesBody: View {
             HStack(spacing: Theme.Spacing.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(one.name).font(.body.weight(.semibold)).foregroundStyle(palette.textPrimary)
-                    Text(Grades.needText(Grades.need(one.items, target: target), target: target))
+                    Text(Grades.needText(Grades.need(one.items, target: target), target: target, isShort: true))
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(palette.textSecondary)
                 }
