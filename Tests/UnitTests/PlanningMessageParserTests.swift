@@ -268,6 +268,15 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(reading("Rdv à 8h devant le dépôt demain, fin prévue vers 16h"), "14 8-16")
     }
 
+    func testStartWithALengthAndEnglishMonths() {
+        XCTAssertEqual(reading("Nouveau créneau : sam. 16 janv. à 14:00 (8 h)"), "16 14-22")
+        XCTAssertEqual(reading("samedi de 14h à 22h (8h)"), "16 14-22")
+        XCTAssertEqual(reading("samedi 14:00 22:00 (8h)"), "16 14-22")
+        XCTAssertEqual(reading("Shift: Sat 16 Jan 14:00-22:00"), "16 14-22")
+        XCTAssertEqual(reading("Your shift: Saturday, January 16, 2:00 PM - 10:00 PM"), "16 14-22")
+        XCTAssertEqual(reading("9h pile demain, jusqu'à 18h"), "14 9-18")
+    }
+
     func testDaysOffWrittenAsAPeriod() {
         XCTAssertEqual(reading("OK pour ton congé du 25 au 28 janvier"), "25 off, 26 off, 27 off, 28 off")
         XCTAssertEqual(reading("Repos du 18 au 20 janvier, puis jeudi 21 9h-17h"), "21 9-17, 18 off, 19 off, 20 off")

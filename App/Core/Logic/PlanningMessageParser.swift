@@ -43,7 +43,35 @@ enum PlanningMessageParser {
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
-        return rangesInWords(dayList(halfDays(lengths(columns(weekEnds(legend(text)))))))
+        return rangesInWords(dayList(halfDays(lengths(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))
+    }
+
+    /// « Sat 16 Jan 14:00-22:00 » : le mois anglais des applis de planning. « Jan 16 » se remet à l'endroit.
+    private static func englishMonths(_ text: String) -> String {
+        let names: [(english: String, french: String)] = [("jan(?:uary)?", "janvier"), ("feb(?:ruary)?", "février"), ("march", "mars"), ("apr(?:il)?", "avril"), ("may", "mai"), ("june?", "juin"),
+                                                          ("july?", "juillet"), ("aug(?:ust)?", "août"), ("sep(?:tember)?", "septembre"), ("october", "octobre"), ("november", "novembre"), ("dec(?:ember)?", "décembre")]
+        if text.range(of: "(?i)\\b(?:jan(?!v)|feb|march|apr|may|june?\\b|july?\\b|aug|sep\\b|sept?ember|october|november|dec\\b|december)", options: .regularExpression) == nil { return text }
+        return names.reduce(text) { (line: String, one: (english: String, french: String)) -> String in
+            line.replacingOccurrences(of: "(?i)(\\d{1,2})(?:st|nd|rd|th)?\\s+\(one.english)\\b\\.?", with: "$1 " + one.french, options: .regularExpression)
+                .replacingOccurrences(of: "(?i)\\b\(one.english)\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\s?(?:h|:))", with: "$1 " + one.french, options: .regularExpression)
+        }
+    }
+
+    private static let bracketPattern: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?i)(?<!\\d[h:]\\d{0,2}\\s?(?:à|a)?\\s?)(?<![-–/]\\s?)(?<![\\d:])(\\d{1,2})\\s?[h:]\\s?([0-5]\\d)?\\s*\\(\\s*(\\d{1,2})\\s?h(?:eures?)?\\s?([0-5]\\d)?\\s*\\)")
+
+    /// « Samedi à 14:00 (8 h) » : le début et la durée. « 14h-22h (8h) » a déjà sa fin.
+    private static func lengthsInBrackets(_ text: String) -> String {
+        guard let regex = bracketPattern else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            func number(_ group: Int) -> Int? { return Range(match.range(at: group), in: text).flatMap { Int(text[$0]) } }
+            guard let whole = Range(match.range, in: text), let start = number(1), let hours = number(3), (0...23).contains(start), (2...12).contains(hours) else { continue }
+            let from: Int = start * 60 + (number(2) ?? 0)
+            let to: Int = (from + hours * 60 + (number(4) ?? 0)) % 1440
+            result.replaceSubrange(whole, with: String(format: "%dh%02d-%dh%02d", from / 60, from % 60, to / 60, to % 60))
+        }
+        return result
     }
 
     private static let legendPattern: NSRegularExpression? = try? NSRegularExpression(
@@ -212,6 +240,8 @@ enum PlanningMessageParser {
             ("(?i)(\\b(?:\(weekday)|demain|aujourd'hui)[^\\n\\d]{0,12}?)\(time)((?:(?!\(day))[^\\n\\d]){1,25}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1$2-$4$3"),
             // « RDV à 9h samedi, jusqu'à 14h » : le seul jour de la ligne.
             ("(?im)^((?:(?!\(day))[^\\n\\d])*?)\\bà\\s+\(time)([^\\n\\d]{1,40}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1 $3 $2-$4"),
+            // « 9h30 pile demain, jusqu'à 18h30 ».
+            ("(?im)^(\\W*)\(time)([^\\n\\d]{1,40}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1 $3 $2-$4"),
             ("(?i)\\bà\\s+\(time)((?:(?!\(day))[^\\n\\d]){1,30}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1-$3 $2"),
             // « Mardi même horaire » : idem.
             ("(?i)(\(weekday))\\s*:?\\s*(?:aux\\s+|les\\s+)?m[eê]mes?\\s+(?:horaires?|heures?)\\b(?!\\s+que)", "$1 idem"),
