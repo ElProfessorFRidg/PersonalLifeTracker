@@ -1,5 +1,27 @@
 import SwiftUI
 
+/// Un widget a-t-il déjà lu les données ? La réponse passe par le trousseau, lent : une seule lecture par lancement, en arrière-plan.
+@MainActor
+enum WidgetPresence {
+    private static let key: String = "plt.widget.seen"
+    private static var isAbsent: Bool = false
+    private static var isAsked: Bool = false
+
+    /// Vrai tant qu'on ne sait pas : proposer un widget déjà posé serait pire qu'attendre.
+    static func isLikely(defaults: UserDefaults) -> Bool {
+        if defaults.bool(forKey: key) { return true }
+        if !isAsked {
+            isAsked = true
+            Task {
+                let isSeen: Bool = await Task.detached(priority: .utility) { () -> Bool in WidgetReceipt.last() != nil }.value
+                isAbsent = !isSeen
+                if isSeen { UserDefaults.standard.set(true, forKey: key) }
+            }
+        }
+        return !isAbsent
+    }
+}
+
 /// Ce que « Pour toi » propose, lu pareil par les écrans et par le widget.
 @MainActor
 enum SmartPicksReader {
@@ -19,7 +41,7 @@ enum SmartPicksReader {
         let context: SmartContext = SmartContext(active: active, exam: period?.next(after: now), habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""),
                                                  needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden), night: night,
                                                  leaveIdeas: spot == .home && active.contains("leave") ? LeaveIdeasReader.upcoming(facts: facts, now: now, calendar: calendar) : [],
-                                                 hasWidget: spot != .home || WidgetReceipt.last() != nil)
+                                                 hasWidget: spot != .home || WidgetPresence.isLikely(defaults: defaults))
         let nudges: [ModuleNudge] = nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
         return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
             .filter { !said.contains($0.moduleID) }

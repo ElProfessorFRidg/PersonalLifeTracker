@@ -31,6 +31,7 @@
 - L'Accueil : une autre phrase le soir que le matin, et le dernier taf avant tes congés se fête (« Le taf est derrière toi, place aux congés. »). En congé, plus de « Envoie tes dispos » ni de clin d'œil sur le taf. Ta grosse journée de tous les samedis se dit deux jours avant, pas toute la semaine. « Pour toi » change aussi plus souvent : une carte vraie tout le mois n'y reste que quelques jours, et garde sa place dans son onglet.
 - Avec un long trajet, le résumé du matin arrive au moins une demi-heure avant de partir.
 - « Le jour J » et « Deux jobs, lequel ? » marchent sans contrat.
+- L'Accueil s'affiche plus vite : une lecture lente d'iOS se faisait à chaque fois, elle passe en arrière-plan.
 
 ### 25 décembre
 - « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer. Malade ? Un toucher note aussi la journée dans ton planning.
