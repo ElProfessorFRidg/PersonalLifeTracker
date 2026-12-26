@@ -406,7 +406,9 @@ private struct OutilsSearchResults: View {
     var body: some View {
         let ids: Set<String> = Set(board.tools.map { $0.id })
         let off: Set<String> = Set(board.inactive.map { $0.id })
-        let ranked: [ModuleDefinition] = ModuleCatalog.ranked(query: OutilsSearch.essential(query))
+        let hits: [ModuleDefinition] = ModuleCatalog.ranked(query: OutilsSearch.essential(query))
+        // Une phrase dont un seul mot parle d'une fonction la trouve quand même.
+        let ranked: [ModuleDefinition] = hits.isEmpty ? [AskTopics.closest(query)].compactMap { $0 } : hits
         let tools: [ModuleDefinition] = ranked.filter { ids.contains($0.id) }
         let inactive: [ModuleDefinition] = Array(ranked.filter { off.contains($0.id) }.prefix(5))
         let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).prefix(3))

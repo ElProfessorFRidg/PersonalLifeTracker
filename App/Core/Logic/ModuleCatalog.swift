@@ -105,6 +105,11 @@ enum ModuleCatalog {
         return text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
     }
 
+    /// Sans le « s » du pluriel. « bus » et « ds » restent entiers.
+    private static func plain(_ word: String) -> String {
+        return word.count > 4 && word.hasSuffix("s") ? String(word.dropLast()) : word
+    }
+
     /// Les mots d'une fonction, prêts à comparer.
     private struct Words {
         let title: String
@@ -112,6 +117,8 @@ enum ModuleCatalog {
         let foldedTitle: String
         let keywords: [String]
         let all: [String]
+        /// Titre et mots associés, sans leur « s » final.
+        let exact: Set<String>
 
         init(_ module: ModuleDefinition) {
             title = module.title
@@ -119,6 +126,7 @@ enum ModuleCatalog {
             foldedTitle = ModuleCatalog.normalize(module.title)
             keywords = SearchWords.split(ModuleKeywords.words(for: module.id))
             all = SearchWords.split("\(module.title) \(module.summary)") + keywords
+            exact = Set((SearchWords.split(module.title) + keywords).map { ModuleCatalog.plain($0) })
         }
     }
 
@@ -162,14 +170,17 @@ enum ModuleCatalog {
         func rank(_ module: ModuleDefinition) -> Int {
             let known: Words = words(module)
             let title: String = known.foldedTitle
-            if title.hasPrefix(wanted) { return 0 }
-            if title.contains(wanted) { return 1 }
+            if title.hasPrefix(wanted), title.dropFirst(wanted.count).first?.isLetter != true { return 0 }
+            // Le mot entier d'abord : « cours » n'est pas « courses », « caf » n'est pas « café ».
+            if typed.allSatisfy({ (parts: [String]) -> Bool in parts.allSatisfy { known.exact.contains(plain($0)) } }) { return 1 }
+            if title.hasPrefix(wanted) { return 2 }
+            if title.contains(wanted) { return 3 }
             // Un mot associé à la fonction dit mieux ce que tu cherches qu'un mot au milieu de son résumé.
-            if typed.allSatisfy({ SearchWords.finds(parts: $0, in: known.keywords) }) { return 2 }
-            return 3
+            if typed.allSatisfy({ SearchWords.finds(parts: $0, in: known.keywords) }) { return 4 }
+            return 5
         }
         let levels: [(level: Int, module: ModuleDefinition)] = found.map { (level: rank($0), module: $0) }
-        return (0...3).flatMap { (level: Int) -> [ModuleDefinition] in levels.filter { $0.level == level }.map { $0.module } }
+        return (0...5).flatMap { (level: Int) -> [ModuleDefinition] in levels.filter { $0.level == level }.map { $0.module } }
     }
 
     /// Modules optionnels (le noyau est affiché à part).

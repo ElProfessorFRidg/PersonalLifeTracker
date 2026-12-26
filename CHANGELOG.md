@@ -21,6 +21,7 @@
 - Heures du contrat : plus de créneau impossible proposé (« 15 h, soit un créneau »), et les semaines mini et maxi en heures et minutes. Rodage terminé : la suite est proposée.
 - « Demande-moi » répond aux questions du taf : malade, accident, en retard, démission, chômage, mutuelle, pause, nombre de jours de suite, impôts. Avec la réponse, l'écran ou le message déjà prêt. Une question pas comprise mène à la bonne fonction.
 - Il sait aussi dire si t'es au SMIC, ce que rapportent 4 h de plus, ta moyenne par mois, ton nombre de week-ends travaillés et ton soir le plus tardif. Sous la réponse, la question qu'on pose juste après.
+- Recherche des Outils : le mot entier passe d'abord (« caf » ne donne plus « café ») et une trentaine de mots courants trouvent leur fonction : acompte, uber, démission, job d'été, 18 ans, stress.
 - « Le jour J » et « Deux jobs, lequel ? » marchent sans contrat.
 
 ### 25 décembre
