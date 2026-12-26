@@ -8,6 +8,8 @@ struct DayFilmView: View {
 
     var body: some View {
         DayFilmDrawing(film: film, hour: hour)
+            // Le plan ne grandit pas : au-delà, un nom couvre les lieux. La liste dessous les dit en grand.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .frame(height: min(height, 300))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             // L'heure et le lieu sont écrits juste au-dessus.
@@ -113,7 +115,7 @@ private struct DayFilmDrawing: View, Animatable {
         let texts: [GraphicsContext.ResolvedText] = film.spots.map { (spot: DayFilm.Spot) -> GraphicsContext.ResolvedText in
             return context.resolve(Text(spot.name).font(.caption.weight(.semibold)).foregroundStyle(Color.white))
         }
-        let wanted: [CGSize] = texts.map { $0.measure(in: CGSize(width: size.width * 0.5, height: 18)) }
+        let wanted: [CGSize] = texts.map { $0.measure(in: CGSize(width: size.width * 0.5, height: 24)) }
         let plates: [CGRect] = DayFilm.plates(points: points, sizes: wanted.map { CGSize(width: $0.width + 16, height: $0.height + 5) }, frame: size)
         for (index, plate) in plates.enumerated() {
             context.fill(Path(roundedRect: plate, cornerRadius: plate.height / 2, style: .continuous), with: .color(Color(hex: 0x141824).opacity(0.82)))
