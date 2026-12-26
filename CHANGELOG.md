@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Planning collé : une coupure écrite donne deux services. Lus aussi : plusieurs dates sur une ligne, « février : 2, 3, 5 », « 9h45 pour 10h », « à la même heure ». Un échange ne prend plus les heures du collègue.
 - Demande-moi : pendant l'essai, ton employeur n'a pas de raison à donner (la réponse disait l'inverse). En plus : SMIC et heure limite avant 18 ans, coût d'un retard, repos entre deux heures, inspection du travail, service civique, entretien d'embauche.
 - Demande-moi : « mes prochains créneaux » en donne la liste. Tapé vite, il suit : « jfini a kel h samedi », « jsuis en repo kan », « jai droi a une pose ».
 - Quoi de neuf : au-delà des six premières, les nouveautés d'une grosse date sont rangées par thème.

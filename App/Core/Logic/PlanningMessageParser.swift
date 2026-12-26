@@ -43,7 +43,7 @@ enum PlanningMessageParser {
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
-        return rangesInWords(dayList(halfDays(lengths(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))
+        return rangesInWords(dayList(halfDays(lengths(early(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text))))))))))
     }
 
     /// « Sat 16 Jan 14:00-22:00 » : le mois anglais des applis de planning. « Jan 16 » se remet à l'endroit.
@@ -119,6 +119,21 @@ enum PlanningMessageParser {
         return try? NSRegularExpression(pattern: "(?i)(?<![\\d:/–-])\(length)((?:\\s+de\\s+(?:taf|boulot|travail))?\\s+[^\\n\\d]{2,24}?)\\s+\(after)|\(start)(?:\\s+(?:pendant|pour|durant)\\s+|\\s*,\\s*(?=\\d{1,2}\\s?h(?:eures?)?\\s?(?:[0-5]\\d)?\\s+(?:de|d['’])\\s*(?:taf|boulot|travail|job|service|shift|pr[ée]sence)\\b))\(length)(?!\\s?[-–/àa]?\\s?\\d)")
     }()
 
+    private static let earlyPattern: NSRegularExpression? = try? NSRegularExpression(pattern: "(?i)(\\d{1,2})\\s?h\\s?([0-5]\\d)?\\s+pour\\s+(?:commencer\\s+(?:à|a)\\s+)?(\\d{1,2})\\s?h\\s?([0-5]\\d)?(?!\\d)")
+
+    /// « Sois là à 9h45 pour 10h » : tu commences à 10h, pas pendant 10h.
+    private static func early(_ text: String) -> String {
+        guard let regex = earlyPattern else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            func number(_ group: Int) -> Int { return Range(match.range(at: group), in: text).flatMap { Int(text[$0]) } ?? 0 }
+            let gap: Int = number(3) * 60 + number(4) - number(1) * 60 - number(2)
+            guard gap > 0, gap <= 60, let whole = Range(match.range, in: text), let start = Range(match.range(at: 3), in: text) else { continue }
+            result.replaceSubrange(whole, with: String(text[start.lowerBound..<whole.upperBound]))
+        }
+        return result
+    }
+
     /// « 4h samedi à partir de 9h », « samedi 9h pendant 4h » : la fin se calcule.
     private static func lengths(_ text: String) -> String {
         guard let regex = lengthPattern else { return text }
@@ -155,6 +170,8 @@ enum PlanningMessageParser {
     /// « Les 16, 23 et 30 janvier » : le mois vaut pour chaque date. Sans mois, il faut « les ».
     private static func dayList(_ text: String) -> String {
         guard let regex = listPattern else { return text }
+        // « Planning février : 2, 3, 5 de 9h à 14h » : le mois se remet après les jours.
+        let text: String = text.replacingOccurrences(of: "(?i)\\b(\(monthWords))\\s*:\\s*(\\d{1,2}(?:\\s*(?:,|\\bet\\b|&)\\s*\\d{1,2})+)(?![\\d:/-]|\\s?h)", with: "$2 $1", options: .regularExpression)
         var result: String = text
         for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
             guard let whole = Range(match.range, in: text), let days = Range(match.range(at: 1), in: text) ?? Range(match.range(at: 3), in: text) else { continue }
@@ -187,8 +204,8 @@ enum PlanningMessageParser {
         let time: String = "(\\d{1,2}\\s?(?:heures?|h|:)(?:\\s?\\d{2})?|midi|minuit)"
         let month: String = "((?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*)"
         let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
-        let day: String = "\\b(?:lun|mar|mer|jeu|ven|sam|dim|demain|apr[eè]s)"
-        let first: String = "\\b(?:d[ée]but|arriv[ée]e|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|attendue?s?|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
+        let day: String = "\\b(?:lun|mar(?!ch|qu)|mer(?!ci\\b)|jeu(?!ne)|ven|sam|dim|demain|apr[eè]s)"
+        let first: String = "\\b(?:d[ée]but|arriv[ée]e|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|attendue?s?|(?:[êe]tre|sois|soyez)\\s+l[àa]|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
         let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez|fermeture)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
@@ -224,6 +241,18 @@ enum PlanningMessageParser {
             // « On garde vendredi mais on enlève samedi ».
             ("(?i)\\b(?:on|je|tu)\\s+gardes?\\s+(?:l[ea]\\s+|t(?:on|a)\\s+)?\(weekday)\\b(?!\\s+(?:de\\s+)?\\d)\\s*(?:,|mais|et)?", " "),
             ("(?i)\\b(?:on|je)\\s+(?:t['’e]\\s*)?(?:enl[èe]ve|retire|supprime|vire)\\s+(?:l[ea]\\s+|t(?:on|a)\\s+)?(?:(?:service|shift|cr[ée]neau|journ[ée]e)\\s+d[eu]\\s+)?(\(weekday))\\b(?!\\s+(?:de\\s+)?\\d)", "$1 annulé"),
+            // « Tu échanges ton samedi avec Tom ? Il prend 10h-18h et toi dimanche 9h-15h » : ses heures à lui ne sont pas les tiennes.
+            ("(?i)\\b[ée]chang\\p{L}*\\s+(?:ton|ta|votre)\\s+(\(weekday))\\s+avec\\s+\\p{L}+[^\\n\\p{L}\\d]*(?:il|elle)\\s+(?:prend|fait|fera|prendra)\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à|a)\\s?\(hour)(?:\\s*(?:et|,)\\s*toi\\b)?", "repos $1, tu viens "),
+            // « Mercredi rien », « le 20 rien ».
+            ("(?i)(\(weekday)(?:\\s+\\d{1,2})?|\\ble\\s+\\d{1,2})\\s*:?\\s*rien(?=\\s*(?:[.,;!?\\n]|et\\b|$))", "$1 repos"),
+            // « Dès lundi 18, 7h30-15h30 jusqu'à vendredi ».
+            ("(?im)^[^\\n\\d]{0,20}?(?:\\bd[èe]s|\\b[àa]\\s+partir\\s+d[eu])\\s+(?:le\\s+)?(\(weekday)(?:\\s+\\d{1,2})?)\\s*,?\\s*([^\\n]*?\\d[^\\n]*?)\\s+jusqu['’](?:à|a|au)\\s+(\(weekday)(?:\\s+\\d{1,2})?)\\W*$", "du $1 au $3 $2"),
+            // « 11h-23h (coupure 15h-18h) » : deux services.
+            ("(?i)(?<![\\d/:h])(\(hour))\\s?(?:-|–|→|/|à|a)\\s?(\(hour))\\s*[(,]?\\s*(?:avec\\s+)?(?:une?\\s+)?(?:coupure|coup[ée])\\s*:?\\s*(?:de\\s+)?(\(hour))\\s?(?:-|–|→|/|à|a)\\s?(\(hour))(?!\\s?(?:min|mn|\\d))\\s*\\)?", "$1-$3 et $4-$2 "),
+            // « 18/1 9-13 19/1 9-13 » : sans « h », une date par ligne aussi.
+            ("(?<=\\d[-–]\\d|\\d[-–]\\d\\d)(?:[ \\t]*[;,|])?[ \\t]+(?=\\d{1,2}/(?:0?[1-9]|1[0-2])[ \\t]*:?[ \\t]*\\d{1,2}[-–]\\d)", "\n"),
+            // « Samedi (8h30) jusqu'à 14h ».
+            ("(?i)\\(\\s*\(time)\\s*\\)\\s*,?\\s*jusqu['’](?:à|a|au)\\s+\(time)", "$1-$2"),
             // « 19/01 9h00 17h00 20/01 9h00 17h00 » : une date, une ligne.
             ("(?i)(?<=\\dh|\\dh\\d\\d|:\\d\\d|repos|off)(?:[ \\t]*[;,|])?[ \\t]+(?=\\d{1,2}/(?:0?[1-9]|1[0-2])(?:/\\d{2,4})?[ \\t]*:?[ \\t]*(?:\\d{1,2}\\s?(?:h|:)|repos\\b|off\\b))", "\n"),
             // « Logistock, 12 rue des Lilas » : une adresse ne dit pas d'heure.
@@ -249,7 +278,7 @@ enum PlanningMessageParser {
             ("(?i)(\(first)[^\\n\\d]{0,30}?\(time))\\s+(?:au\\s+lieu\\s+de|et\\s+pas|plut[oô]t\\s+que)\\s+\\d{1,2}\\s?h\\s?(?:\\d{2})?(?=[^\\n\\d]{0,40}?\(last)[^\\n\\d]{0,20}?\(time))", "$1"),
             // « Samedi à 9h ? Tu fais jusqu'à 17h ».
             // « Demain 7h pile, on finit vers 15h ».
-            ("(?i)(\\b(?:\(weekday)|demain|aujourd'hui)[^\\n\\d]{0,12}?)\(time)((?:(?!\(day))[^\\n\\d]){1,25}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1$2-$4$3"),
+            ("(?i)(\\b(?:\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?|demain|aujourd'hui)[^\\n\\d]{0,12}?)\(time)((?:(?!\(day))[^\\n\\d]){1,25}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1$2-$4$3"),
             // « RDV à 9h samedi, jusqu'à 14h » : le seul jour de la ligne.
             ("(?im)^((?:(?!\(day))[^\\n\\d])*?)\\bà\\s+\(time)([^\\n\\d]{1,40}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1 $3 $2-$4"),
             // « 9h30 pile demain, jusqu'à 18h30 ».

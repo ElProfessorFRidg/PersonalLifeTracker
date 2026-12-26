@@ -72,4 +72,39 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(days(read("Vendredi 15\n9h-15h\nCaisse\nSamedi 16\n14h-18h\nRayon", names: ["Aubin"])), ["15 9-15", "16 14-18"])
         XCTAssertEqual(days(read("Vendredi 15\n9h-15h : CAISSE, RAYON", names: ["Aubin"])), ["15 9-15"])
     }
+
+    /// Une coupure écrite fait deux services, une pause en minutes n'en fait qu'un.
+    func testASplitShiftIsTwoRanges() {
+        XCTAssertEqual(days(read("sam 23 11-23 (coupure 15-18)")), ["23 11-15 18-23"])
+        XCTAssertEqual(days(read("Samedi 10h-22h coupure 14h-18h")), ["16 10-14 18-22"])
+        XCTAssertEqual(days(read("Samedi 10h-19h pause de 15 à 20 min")), ["16 10-19"])
+    }
+
+    func testSeveralDatesOnOneLine() {
+        XCTAssertEqual(days(read("Aubin 18/1 9-13 19/1 9-13 21/1 14-18", names: ["Aubin"])), ["18 9-13", "19 9-13", "21 14-18"])
+        XCTAssertEqual(days(read("planning février : 2, 3, 5 et 6 de 9h à 14h")), ["2 9-14", "3 9-14", "5 9-14", "6 9-14"])
+    }
+
+    func testStartAndEndSaidInPassing() {
+        XCTAssertEqual(days(read("Tu fais l'ouverture samedi (8h30) jusqu'à 14h")), ["16 8-14"])
+        XCTAssertEqual(days(read("Rappel : inventaire dimanche 24 à 6h30, fin prévue 12h")), ["24 6-12"])
+        XCTAssertEqual(days(read("merci d'être là à 9h45 pour 10h samedi, fin 18h")), ["16 10-18"])
+        XCTAssertEqual(days(read("Dès lundi 18, tu commences à 7h30, fin 15h30 jusqu'à vendredi")), ["18 7-15", "19 7-15", "20 7-15", "21 7-15", "22 7-15"])
+    }
+
+    /// Les heures de Tom restent à Tom.
+    func testSwappedHoursStayWithTheOtherOne() {
+        let swap: PlanningMessageParser.Result = read("tu peux échanger ton samedi avec Tom ? il prend 10h-18h et toi dimanche 9h-15h")
+        XCTAssertEqual(days(swap), ["17 9-15"])
+        XCTAssertEqual(swap.cancelled.map { calendar.component(.day, from: $0) }, [16])
+        XCTAssertEqual(read("le 18 tu fais 9h-15h et le 20 rien").cancelled.map { calendar.component(.day, from: $0) }, [20])
+    }
+
+    func testTheOtherEndDoesNotMove() {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        let known: [DateInterval] = [DateInterval(start: makeDate(calendar, 2027, 1, 14, 9, 0), end: makeDate(calendar, 2027, 1, 14, 13, 0))]
+        let late = PlanningAdjust.read("Demain viens plutôt à 10h, tu finiras à la même heure", known: known, now: now, calendar: calendar)
+        XCTAssertEqual(late?.range.startMinutes, 600)
+        XCTAssertEqual(late?.range.endMinutes, 780)
+    }
 }
