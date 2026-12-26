@@ -272,4 +272,16 @@ final class AccueilRulesTests: XCTestCase {
         XCTAssertNil(reached(900, 780, day: 19, last: id))
         XCTAssertNotNil(reached(780, 780, day: 26, last: id))
     }
+
+    /// Ton créneau est fini : « Démarrer le taf » n'est plus le gros bouton.
+    func testTheDayIsDoneOnceThePlanIs() {
+        let calendar: Calendar = TestCalendar.utc
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(activity: .work, start: nov17(14, 0), end: nov17(18, 0))]
+        XCTAssertFalse(AccueilRules.isDayDone(facts, now: nov17(18, 5), calendar: calendar), "Sans planning, on ne sait pas")
+        facts.shifts = [ShiftFact(start: nov17(14, 0), end: nov17(18, 0), activity: .work)]
+        XCTAssertTrue(AccueilRules.isDayDone(facts, now: nov17(18, 5), calendar: calendar))
+        facts.shifts.append(ShiftFact(start: nov17(19, 0), end: nov17(22, 0), activity: .work))
+        XCTAssertFalse(AccueilRules.isDayDone(facts, now: nov17(18, 5), calendar: calendar), "La coupure n'est pas la fin")
+    }
 }

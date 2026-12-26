@@ -197,7 +197,8 @@ struct AccueilIdleButtons: View {
         switch data.idle {
         case .inClass: return true
         case .next: return data.isRestDay
-        case .missed, .total, .nothing: return false
+        case .total: return AccueilRules.isDayDone(data.facts, now: data.now, calendar: data.calendar)
+        case .missed, .nothing: return false
         }
     }
 

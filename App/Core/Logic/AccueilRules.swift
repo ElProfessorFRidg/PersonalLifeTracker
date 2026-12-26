@@ -132,6 +132,13 @@ enum AccueilRules {
         return (title: next, figure: String(day.prefix(1)).uppercased() + String(day.dropFirst()), caption: range(slot, calendar: calendar))
     }
 
+    /// Tout ce qui était prévu aujourd'hui est fini, et t'as bossé : redémarrer n'est plus l'action du jour. Sans planning, on ne sait pas.
+    static func isDayDone(_ facts: AppFacts, now: Date, calendar: Calendar) -> Bool {
+        let planned: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: now) }
+        guard !planned.isEmpty, planned.allSatisfy({ $0.end <= now }) else { return false }
+        return facts.sessions.contains { (one: SessionFact) -> Bool in one.activity == .work && one.end.map { $0 <= now && calendar.isDate(one.start, inSameDayAs: now) } == true }
+    }
+
     /// « Démarrer le taf ». Le nom du lieu seulement quand il y en a plusieurs du même type.
     static func startTitle(_ activity: ActivityType, placeName: String?, isOnlyPlace: Bool) -> String {
         if let name = placeName, !isOnlyPlace { return "Démarrer, \(name)" }
