@@ -69,9 +69,15 @@ enum BigDays {
         for next in year...(year + 1) {
             guard let date = calendar.date(from: DateComponents(year: next, month: month, day: day)), calendar.component(.day, from: date) == day,
                   calendar.component(.month, from: date) == month, date >= today else { continue }
-            return (DonneesText.capitalized(name), date)
+            return (title(name), date)
         }
         return nil
+    }
+
+    /// « J'ai un examen » : le jour s'appelle « Examen ».
+    static func title(_ name: String) -> String {
+        let short: String = name.replacingOccurrences(of: "(?i)^(?:(?:j['’]ai|y a|il y a|on a|je passe)\\s+)(?:(?:une?|mon|ma|mes|le|la|des)\\s+)?|\\s+(?:c['’]est|est|tombe)$", with: "", options: .regularExpression)
+        return DonneesText.capitalized(short.count >= 3 ? short : name)
     }
 
     /// « permis dans 3 semaines ».
@@ -81,7 +87,7 @@ enum BigDays {
         let unit: String = found[3].lowercased()
         guard name.count >= 3, name.count <= 40, name.rangeOfCharacter(from: .decimalDigits) == nil, guess(name) != "star.fill",
               let date = calendar.date(byAdding: unit == "mois" ? .month : .day, value: unit.hasPrefix("semaine") ? count * 7 : count, to: calendar.startOfDay(for: now)) else { return nil }
-        return (DonneesText.capitalized(name), date)
+        return (title(name), date)
     }
 
     /// « anniv de Léa samedi », « concert demain soir » : le prochain, sans chiffre.
@@ -97,7 +103,7 @@ enum BigDays {
         if let index = DonneesText.weekdays.firstIndex(of: word) { ahead = (index + 1 - calendar.component(.weekday, from: today) + 7) % 7 }
         // « Samedi » dit un samedi : le suivant.
         if ahead == 0 { ahead = 7 }
-        return calendar.date(byAdding: .day, value: ahead, to: today).map { (DonneesText.capitalized(name), $0) }
+        return calendar.date(byAdding: .day, value: ahead, to: today).map { (title(name), $0) }
     }
 
     static func daysLeft(_ day: BigDay, now: Date, calendar: Calendar) -> Int {

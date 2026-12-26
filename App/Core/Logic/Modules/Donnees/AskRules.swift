@@ -229,6 +229,13 @@ enum AskRules {
         return AskMiss.answer(words, question: question, now: now, calendar: calendar) ?? unknown
     }
 
+    /// Un jour d'une autre année que celle-ci : elle se dit, « samedi 1er janvier 2028 ».
+    static func farYear(_ date: Date, now: Date, calendar: Calendar) -> String {
+        guard date.timeIntervalSince(now) > 200 * 86_400 else { return "" }
+        let year: Int = calendar.component(.year, from: date)
+        return year == calendar.component(.year, from: now) ? "" : " \(year)"
+    }
+
     static func activity(_ words: [String]) -> ActivityType {
         return words.contains("cours") || words.contains("fac") || DonneesText.hasStem(words, ["etudi", "revis", "ecole", "lycee"]) ? .education : .work
     }
@@ -396,7 +403,7 @@ enum AskRules {
                 return AskAnswer(text: "Environ \(amount(c.weeklyHours * rate * 52 / 12)) \(p.label), avec les \(Formatting.duration(minutes: Int((c.weeklyHours * 60).rounded()))) de ton contrat.",
                                  basis: "Rien au planning pour l'instant. Estimation, sans majoration.", understood: true, moduleID: "month_forecast")
             }
-            if next.isEmpty, p.interval.start > now { return AskAnswer(text: "Rien de prévu en taf \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
+            if next.isEmpty, p.interval.start > now { return AskAnswer(text: "Rien de prévu en taf \(p.label)\(farYear(p.interval.start, now: now, calendar: calendar)).", basis: "D'après ton planning dans l'app.", understood: true) }
             if ahead + done > 0 {
                 return AskAnswer(text: "Environ \(amount(ahead + done)) \(p.label), avec ton planning.",
                                  basis: "Tes heures notées plus \(DonneesText.plural(next.count, "créneau prévu", "créneaux prévus")), sans majoration ni prime.", understood: true)
@@ -430,15 +437,15 @@ enum AskRules {
         let what: String = isStudy ? "cours" : "taf"
         var day: Date? = AskContext.nextDay(words, now: now, calendar: calendar)
         // Le 4 janvier, « le 1er janvier » est celui de la semaine d'avant, pas celui dans un an.
-        if let far = day, far.timeIntervalSince(now) > 300 * 86_400, let near = AskContext.namedDay(words, now: now, calendar: calendar, future: false), now.timeIntervalSince(near) < 8 * 86_400 { day = near }
+        if let far = day, far.timeIntervalSince(now) > 300 * 86_400, let near = AskContext.namedDay(words, now: now, calendar: calendar, future: false), now.timeIntervalSince(near) < 45 * 86_400 { day = near }
         let asksWhere: Bool = words.contains("ou") || Set(facts.places.filter { $0.type.defaultActivity == .work }.map { $0.id }).count > 1
         func place(_ s: ShiftFact) -> String { return asksWhere ? (facts.place(s.placeID).map { ", \($0.name)" } ?? "") : "" }
         if let day = day {
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
             let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= interval.start && $0.start < interval.end }
-            let name: String = DonneesText.day(day, calendar: calendar)
+            let name: String = DonneesText.day(day, calendar: calendar) + farYear(day, now: now, calendar: calendar)
             if list.isEmpty, kind == .work, facts.isDayOff(day, calendar: calendar) { return AskAnswer(text: "T'es en congé \(name).", basis: nil, understood: true) }
-            if list.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(name).", basis: "D'après ton planning dans l'app.", understood: true) }
+            if list.isEmpty { return AskAnswer(text: "Rien de \(interval.end <= now ? "noté" : "prévu") en \(what) \(name).", basis: "D'après ton planning dans l'app.", understood: true) }
             // « Je finis à quelle heure demain ? » : l'heure demandée, le reste en dessous.
             let asksEnd: Bool = DonneesText.hasStem(words, ["fini", "termin"])
             if words.contains("heure"), asksEnd != DonneesText.hasStem(words, ["commenc", "debut", "embauch"]) {

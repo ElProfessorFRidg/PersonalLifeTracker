@@ -20,7 +20,7 @@ struct AskOutside {
     }
 
     func answer() -> AskAnswer? {
-        for one in [inspection, civicService, youngEnd, youngWage, taxOn, hiring, letter, lateCost, gapAllowed, lastDayOfWeek, newTerms, saving, given] {
+        for one in [inspection, civicService, youngEnd, youngWage, taxOn, hiring, letter, lateCost, gapAllowed, lastDayOfWeek, newTerms, saving, given, roadTime, leaving, cancelPause, goals] {
             if let found = one() { return found }
         }
         return nil
@@ -118,6 +118,32 @@ struct AskOutside {
         }
         guard folded == "je change de taf" || folded == "je change de job" || folded == "je change de travail" else { return nil }
         return reply("Finis le premier proprement, puis ajoute le nouveau contrat.", nil, "leaving_job")
+    }
+
+    /// « Je pars plus tôt aujourd'hui », « une heure de plus ce soir » : il manque l'heure.
+    private func leaving() -> AskAnswer? {
+        let isEarly: Bool = says("je pars plus tot", "je pars en avance", "je finis plus tot", "je finis en avance", "on me libere plus tot")
+        let isLate: Bool = says("je fais une heure de plus", "je reste plus tard", "je finis plus tard", "je reste une heure de plus", "on me garde plus tard")
+        guard isEarly || isLate, !words.contains("veut"), !words.contains("veulent"), !words.contains("si"), !words.contains("peux"), !words.contains("combien"), !words.contains(where: { $0.first?.isNumber == true }) else { return nil }
+        return reply("À quelle heure ? Dis « je finis à \(isEarly ? "16h" : "21h") ».")
+    }
+
+    /// « Annule ma pause ».
+    private func cancelPause() -> AskAnswer? {
+        guard ["annule ma pause", "enleve ma pause", "supprime ma pause", "retire ma pause"].contains(folded) else { return nil }
+        return reply("Tes pauses se corrigent ici.", nil, "breaks")
+    }
+
+    /// « C'est quoi mon objectif ? »
+    private func goals() -> AskAnswer? {
+        guard folded.hasSuffix("mon objectif") || folded.hasSuffix("mes objectifs"), words.count <= 6 else { return nil }
+        return reply("Tes objectifs et leurs dates sont là.", nil, "savings")
+    }
+
+    /// « Quel temps pour aller au taf ? » : le trajet, pas la météo.
+    private func roadTime() -> AskAnswer? {
+        guard says("pour aller au taf", "pour aller au travail", "pour aller bosser", "pour aller au boulot"), says("quel temps", "ca prend combien") else { return nil }
+        return reply("Tes trajets et leurs vrais temps sont là.", nil, "travel_calibration")
     }
 
     /// « Je veux économiser 200 € pour mars ».

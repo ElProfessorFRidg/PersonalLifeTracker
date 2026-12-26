@@ -178,7 +178,7 @@ struct AskDays {
         }
         if let date = AskContext.nextDay(words, now: now, calendar: calendar) {
             let list: [ShiftFact] = shifts.filter { calendar.isDate($0.start, inSameDayAs: date) }
-            guard let one = list.first(where: { fits($0) }) ?? list.first else { return reply("Rien de prévu en taf \(day(date)).", AskDays.basis) }
+            guard let one = list.first(where: { fits($0) }) ?? list.first else { return reply("Rien de prévu en taf \(day(date))\(AskRules.farYear(date, now: now, calendar: calendar)).", AskDays.basis) }
             return reply("\(fits(one) ? "Oui" : "Non"), \(day(date)) c'est \(AskRules.span(one, calendar: calendar)).", AskDays.basis)
         }
         guard words.contains("quand") || has("prochain") else { return nil }

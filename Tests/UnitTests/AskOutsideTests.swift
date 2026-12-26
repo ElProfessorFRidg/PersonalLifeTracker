@@ -65,4 +65,46 @@ final class AskOutsideTests: XCTestCase {
         XCTAssertEqual(names("ajoute lait pain oeufs aux courses").count, 3)
         XCTAssertEqual(names("ajoute du pain aux courses").count, 1)
     }
+
+    func testDaysToComeAreNamedShort() {
+        XCTAssertEqual(BigDays.title("J'ai un examen"), "Examen")
+        XCTAssertEqual(BigDays.title("Il y a une réunion"), "Réunion")
+        XCTAssertEqual(BigDays.title("Mon permis c'est"), "Mon permis")
+        XCTAssertEqual(BigDays.title("unique concert"), "Unique concert")
+        XCTAssertEqual(ask("quel temps pour aller au taf").moduleID, "travel_calibration")
+        XCTAssertTrue(ask("je suis étudiant étranger combien d'heures").text.contains("964 h"))
+    }
+
+    /// « Le 1er janvier » dit quinze jours après parle de celui qui vient de passer.
+    func testANearPastDayIsNotNextYears() {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 16, 10, 0), end: makeDate(calendar, 2027, 1, 16, 18, 0))]
+        let past: AskAnswer = AskRules.answer("je bosse le 1er janvier ?", facts: facts, now: now, calendar: calendar, money: { "\($0)" })
+        XCTAssertEqual(past.text, "Rien de noté en taf vendredi 1er janvier.")
+        XCTAssertEqual(AskRules.farYear(makeDate(calendar, 2028, 1, 1, 0, 0), now: now, calendar: calendar), " 2028")
+        XCTAssertEqual(AskRules.farYear(makeDate(calendar, 2027, 2, 1, 0, 0), now: now, calendar: calendar), "")
+    }
+
+    func testTheSameThingSaidAnotherWay() {
+        XCTAssertEqual(QuickTyping.fixed("mets ma pause à 45 min"), "pause de 45 min")
+        XCTAssertEqual(QuickTyping.fixed("on m'a prolongé jusqu'à 20h"), "je finis à 20h aujourd'hui")
+        XCTAssertEqual(QuickTyping.fixed("je reste jusqu'à 21h30 ce soir"), "je finis à 21h30 aujourd'hui")
+        XCTAssertEqual(QuickTyping.fixed("je suis rentré"), "je sors du taf")
+        XCTAssertEqual(QuickTyping.fixed("je suis rentré à 20h"), "je suis rentré à 20h")
+        XCTAssertEqual(ask("annule ma pause").moduleID, "breaks")
+        XCTAssertEqual(ask("c'est quoi mon objectif").moduleID, "savings")
+        XCTAssertTrue(ask("je pars plus tôt aujourd'hui").text.hasPrefix("À quelle heure"))
+    }
+
+    func testStayingLaterMovesTonightsEnd() {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2027, 1, 13, 15, 0)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 13, 14, 0), end: makeDate(calendar, 2027, 1, 13, 18, 0))]
+        let change: PlanChange? = PlanChange.read(QuickTyping.fixed("on m'a prolongé jusqu'à 20h"), facts: facts, now: now, calendar: calendar)
+        XCTAssertEqual(change?.moved?.end, makeDate(calendar, 2027, 1, 13, 20, 0))
+        XCTAssertNotNil(PlanChange.read(QuickTyping.fixed("je reste jusqu'à 21h30 ce soir"), facts: facts, now: now, calendar: calendar))
+    }
 }

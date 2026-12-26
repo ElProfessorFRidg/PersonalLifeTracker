@@ -54,7 +54,29 @@ enum QuickTyping {
                 out.append(part)
             }
         }
-        return out.joined(separator: " ")
+        return alike(out.joined(separator: " "))
+    }
+
+    /// La même chose dite autrement : ramenée à la phrase que l'app sait déjà lire.
+    private static let sameAs: [(said: String, read: String)] = [
+        ("^(?:mets|met|passe|change) (?:ma|la) pause [aà] (\\d{1,3} ?(?:min(?:utes?)?|mn))$", "pause de $1"),
+        ("^(?:on m['’]a prolong[eé](?:e)?|on me prolonge|je suis prolong[eé]e?|je reste(?: au taf)?|je fais plus|je continue)(?: ce soir)? jusqu['’][aà] (\\d{1,2} ?h ?\\d{0,2})(?: ce soir)?$", "je finis à $1 aujourd'hui"),
+        ("^(?:je suis plus au taf|je ne suis plus au taf|je suis rentr[eé]e?(?: du taf| chez moi)?|je suis sortie? du taf|j['’]ai quitt[eé] le taf)$", "je sors du taf"),
+        ("^(?:mes )?d[eé]penses (?:de la|cette) semaine$", "combien j'ai dépensé cette semaine"),
+        ("^(?:mes )?d[eé]penses (?:du|ce|de ce) mois(?:-ci)?$", "combien j'ai dépensé ce mois-ci"),
+        ("^(?:mes |quels |les )?devoirs (?:pour|de) (demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|la semaine prochaine)$", "j'ai quoi comme devoirs $1"),
+        ("^j['’]ai oubli[eé] de (?:pointer|badger)(?: ce matin| aujourd['’]hui)?,? (?:j['’]ai commenc[eé]|je suis arriv[eé]e?) [aà] (\\d{1,2} ?h ?\\d{0,2})$", "ce matin j'ai commencé à $1")
+    ]
+
+    private static func alike(_ line: String) -> String {
+        let bare: String = line.trimmingCharacters(in: CharacterSet(charactersIn: " ?!."))
+        guard bare.count <= 70 else { return line }
+        for one in sameAs {
+            if let range = bare.range(of: "(?i)" + one.said, options: .regularExpression), range == bare.startIndex..<bare.endIndex {
+                return bare.replacingOccurrences(of: "(?i)" + one.said, with: one.read, options: .regularExpression)
+            }
+        }
+        return line
     }
 
     /// Le jour à venir que dit la phrase : aujourd'hui, demain, samedi, le 14.

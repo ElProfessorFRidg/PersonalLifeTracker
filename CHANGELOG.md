@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 27 décembre
+- « On m'a prolongé jusqu'à 20h », « mets ma pause à 45 min », « je suis rentré », « quels devoirs pour demain » : compris.
+- « Le 1er janvier » dit mi-janvier parle de celui qui vient de passer, plus de l'année d'après.
 - Écris-le : « ajoute lait pain œufs aux courses », « mon taux passe à 13,20 », « j'ai oublié ma pause hier 30 min », « le wifi du taf c'est azerty12 ».
 - Planning collé : une coupure écrite donne deux services. Lus aussi : plusieurs dates sur une ligne, « février : 2, 3, 5 », « 9h45 pour 10h », « à la même heure ». Un échange ne prend plus les heures du collègue.
 - Demande-moi : pendant l'essai, ton employeur n'a pas de raison à donner (la réponse disait l'inverse). En plus : SMIC et heure limite avant 18 ans, coût d'un retard, repos entre deux heures, inspection du travail, service civique, entretien d'embauche.

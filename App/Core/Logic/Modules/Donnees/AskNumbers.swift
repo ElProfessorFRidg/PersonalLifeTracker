@@ -40,7 +40,7 @@ struct AskNumbers {
             let amount: Double = NSDecimalNumber(decimal: gross).doubleValue
             return reply("Le SMIC : environ \(money(amount * ratio / 100)) net de l'heure.", "\(money(amount)) brut. Estimation, à vérifier", "pay")
         }
-        if words.contains("964") || words.contains("964h") || (has("etudiant", "etudiante") && has("heure") && has("peux", "droit", "limite", "max")) {
+        if words.contains("964") || words.contains("964h") || (has("etudiant", "etudiante") && has("heure") && has("peux", "droit", "limite", "max", "etranger", "etrangere", "titre", "sejour")) {
             return reply("Pas de limite spéciale, sauf si t'as un titre de séjour étudiant : 964 h par an.", "À vérifier", "age_rules")
         }
         if has("precarite") || says("prime de fin de cdd", "prime de fin de contrat", "prime fin de cdd", "prime de cdd") {
