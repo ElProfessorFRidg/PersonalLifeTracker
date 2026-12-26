@@ -1,0 +1,12 @@
+ECRAN|weekly_review|6 boutons
+DESACTIVE|weekly_review|Semaine suivante
+ECRAN|leave|6 boutons
+ECRAN|icloud|5 boutons
+ECRAN|rough_day|5 boutons
+ECRAN|exam_budget|11 boutons
+ECRAN|team_swaps|5 boutons
+ECRAN|constraint_counters|6 boutons
+ECRAN|job_hunt|4 boutons
+DESACTIVE|job_hunt|Ajouter la candidature
+ECRAN|debts|5 boutons
+DESACTIVE|debts|Ajouter

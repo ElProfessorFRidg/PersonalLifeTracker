@@ -1,0 +1,10 @@
+ECRAN|recaps|14 boutons
+DESACTIVE|recaps|Période suivante
+ECRAN|simulator|15 boutons
+ECRAN|expenses|11 boutons
+ECRAN|premium_planner|6 boutons
+ECRAN|return_recap|12 boutons
+ECRAN|planning_text|5 boutons
+ECRAN|pay_period|5 boutons
+ECRAN|job_duel|12 boutons
+ECRAN|wallet_cards|4 boutons

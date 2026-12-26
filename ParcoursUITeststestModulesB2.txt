@@ -1,0 +1,12 @@
+ECRAN|search|10 boutons
+ECRAN|multi_employer|7 boutons
+ECRAN|nfc|5 boutons
+ECRAN|end_of_day_countdown|4 boutons
+DEMANDE IOS|end_of_day_countdown|Autoriser les notifications|“Life Tracker” Would Like to Send You Notifications
+ECRAN|load_forecast|10 boutons
+ECRAN|vacation_prep|14 boutons
+ECRAN|extra_time|9 boutons
+ECRAN|parcoursup|5 boutons
+DESACTIVE|parcoursup|Ajouter le vœu
+ECRAN|grades|4 boutons
+DESACTIVE|grades|Ajouter la note
