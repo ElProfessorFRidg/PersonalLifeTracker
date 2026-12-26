@@ -238,6 +238,12 @@ enum IntentActions {
             data.save()
             await ModuleReminderSync.bigDay(facts: facts)
             return IntentDialogs.noted
+        case .driving(let lesson):
+            var data: DrivingData = DrivingData.load()
+            data.lessons.append(lesson)
+            data.save()
+            await ModuleReminderSync.driving(facts: facts)
+            return IntentDialogs.noted
         case .flashcard(let front, let back):
             var data: FlashcardData = FlashcardData.load()
             data.cards += Flashcards.added([Flashcards.Pair(front: front, back: back)], subject: data.cards.last?.subject ?? "", to: data.cards, now: now, calendar: Calendar.current)

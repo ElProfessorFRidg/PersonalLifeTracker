@@ -822,6 +822,37 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// La route du permis : au départ de nuit, à mi-chemin avec des leçons prévues, et arrivée.
+    func test94Permis() {
+        let page: [ShotResult] = shoot("94-permis", height: 1200, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 24) {
+                    PLTHero(tone: .neutral) { DrivingRoad(doneMinutes: 60, plannedMinutes: 0, goalMinutes: 1200, isNight: true) }
+                    PLTHero(tone: .neutral) { DrivingRoad(doneMinutes: 690, plannedMinutes: 240, goalMinutes: 1200, isNight: false) }
+                    PLTHero(tone: .neutral) { DrivingRoad(doneMinutes: 1800, plannedMinutes: 0, goalMinutes: 1800, isNight: false) }
+                }
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+        // L'écran entier, avec des leçons, un prix et la conduite accompagnée.
+        let calendar: Calendar = PlanningSupport.calendar
+        let now: Date = Date()
+        let lessons: [DrivingLesson] = [-9, -2, 3, 10].compactMap { (days: Int) -> DrivingLesson? in
+            calendar.date(byAdding: .day, value: days, to: now).flatMap { calendar.date(bySettingHour: 14, minute: 0, second: 0, of: $0) }.map { DrivingLesson(start: $0, minutes: 120) }
+        }
+        var data: DrivingData = DrivingData(earlierMinutes: 480, lessons: lessons, hourCents: 5_500)
+        data.codeDay = calendar.date(byAdding: .month, value: -3, to: now)
+        data.examDay = calendar.date(byAdding: .day, value: 40, to: now)
+        data.accompaniedFrom = calendar.date(byAdding: .month, value: -2, to: now)
+        data.kilometres = 850
+        data.save()
+        defer { DrivingData().save() }
+        let full: [ShotResult] = shoot("94b-permis-rempli", height: 2700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(DrivingView()) }
+        XCTAssertEqual(full.count, 2)
+        assertRendered(full)
+    }
+
     /// Congé pour un événement de famille : les jours de la loi et le message.
     func test91Famille() {
         let day: Date = Calendar.current.startOfDay(for: Date())

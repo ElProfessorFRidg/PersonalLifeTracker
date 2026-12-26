@@ -196,6 +196,16 @@ enum OutilsValues {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }
 
+    /// La prochaine leçon, sinon les heures faites.
+    static func driving(_ data: DrivingData, now: Date, calendar: Calendar) -> OutilsValue? {
+        if let lesson = Driving.upcoming(data, now: now).first {
+            let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: lesson.start)).day ?? 0
+            return OutilsValue(text: inDays(days), caption: "conduite à \(Formatting.clock(lesson.start, calendar: calendar))", activity: nil)
+        }
+        let done: Int = Driving.doneMinutes(data, now: now)
+        return done > 0 ? OutilsValue(text: Formatting.duration(minutes: done), caption: "sur \(Driving.goalMinutes(data) / 60) h", activity: nil) : nil
+    }
+
     /// La moyenne des notes déjà tapées.
     static func bac(_ grades: BacGrades) -> OutilsValue? {
         let result: BacRules.Result = BacRules.result(BacRules.lines(grades, track: grades.track ?? .general), notes: grades.notes, target: grades.target)

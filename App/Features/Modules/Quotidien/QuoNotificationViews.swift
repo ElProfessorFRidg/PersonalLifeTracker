@@ -26,7 +26,7 @@ struct SmartNotificationsView: View {
     }
 
     private static let reminderModules: Set<String> = [
-        "age_rules", "badge_reminder", "big_day", "breaks", "contract_hours", "departure_checklist", "end_of_day_countdown", "holiday_outlook", "homework", "job_hunt",
+        "age_rules", "badge_reminder", "big_day", "breaks", "contract_hours", "departure_checklist", "driving_licence", "end_of_day_countdown", "holiday_outlook", "homework", "job_hunt",
         "live_activity_widgets", "missing_hours", "morning_brief", "parcoursup", "pay_date", "pay_period", "planning_ocr", "recaps", "shift_swaps",
         "short_night", "travel_departure", "vacation_prep", "weekend_preview"
     ]

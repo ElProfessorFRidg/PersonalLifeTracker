@@ -146,7 +146,8 @@ extension ModuleRegistry {
         ModuleDefinition(id: "flashcards", title: "Fiches", summary: "Une ligne fait une fiche. Chacune revient juste avant que tu l'oublies.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "shopping_list", title: "Courses", summary: "Ta liste rangée par rayon, prête quand tu entres au magasin.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "work_messages", title: "Message au taf", summary: "Retard, maladie, planning, paie : le message est écrit avec tes horaires.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "job_perks", title: "T'as droit à quoi ?", summary: "Mutuelle, visite médicale, compte formation, jours de révision, prime d'activité : ce qu'un job donne en plus.", step: 11, defaultOn: false, requires: [], isAvailable: true)
+        ModuleDefinition(id: "job_perks", title: "T'as droit à quoi ?", summary: "Mutuelle, visite médicale, compte formation, jours de révision, prime d'activité : ce qu'un job donne en plus.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "driving_licence", title: "Mon permis", summary: "Tes heures de conduite, la prochaine leçon dans un trou du planning, le reste en heures de taf.", step: 11, defaultOn: false, requires: [], isAvailable: true)
     ]
 
     static let optionalModules: [ModuleDefinition] = group1 + group2 + group3 + group4 + group5 + group6 + extras

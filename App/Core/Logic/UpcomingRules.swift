@@ -24,6 +24,7 @@ enum UpcomingKind: Int, Equatable {
     case clock
     case bigDay
     case homework
+    case driving
 }
 
 /// Une date à ne pas rater : « Noël, férié », « Demain ».
@@ -58,6 +59,7 @@ struct UpcomingInput {
     var contractEnd: Date? = nil
     var bigDays: [BigDay] = []
     var homework: [Homework] = []
+    var lessons: [DrivingLesson] = []
 }
 
 enum UpcomingRules {
@@ -159,6 +161,11 @@ enum UpcomingRules {
         // Un jour, une ligne : « 2 devoirs, Maths, Anglais ».
         for (due, list) in Dictionary(grouping: i.homework, by: { i.calendar.startOfDay(for: $0.due) }) where (0...homeworkDays).contains(days(to: due, i)) {
             result.append(UpcomingEvent(kind: .homework, day: due, title: Homeworks.count(list.count), detail: Homeworks.names(list), when: when(due, i)))
+        }
+        // La prochaine seulement : une ligne par leçon remplirait la carte.
+        if let lesson = i.lessons.filter({ $0.end > i.now }).min(by: { $0.start < $1.start }), (0...stripDays).contains(days(to: lesson.start, i)) {
+            result.append(UpcomingEvent(kind: .driving, day: i.calendar.startOfDay(for: lesson.start), title: "Conduite", detail: Driving.lessonText(lesson, calendar: i.calendar),
+                                        when: when(lesson.start, i)))
         }
         for big in i.bigDays where (0...bigDayDays).contains(days(to: big.date, i)) {
             result.append(UpcomingEvent(kind: .bigDay, day: i.calendar.startOfDay(for: big.date), title: big.name, detail: "Le jour J", when: when(big.date, i),

@@ -52,6 +52,7 @@ enum ModuleKeywords {
         "job_perks": "droit droits aide aides avantage avantages mutuelle dispense cpf formation caf prime activite visite medicale medecine revision revisions partiels examen etudiant sante",
         "work_messages": "acompte avance augmentation grippe covid message sms texto ecrire prevenir patron chef responsable manager malade maladie arret retard absent absence demander attestation relance accident blessure blesse declaration",
         "shopping_list": "liste course supermarche magasin acheter achat caddie panier manger nourriture bouffe frigo rayon",
+        "driving_licence": "permis conduire conduite voiture auto-ecole ecole lecon lecons code route moniteur heures examen accompagnee boite",
         "big_day": "compte rebours attente concert festival permis anniversaire voyage evenement date combien jours avant noel",
         "job_duel": "comparer comparateur comparaison choisir offre proposition deux jobs boulot changer mieux paye salaire trajet",
         "internship_log": "stage apprenti alternance gratification paye remuneration tuteur",

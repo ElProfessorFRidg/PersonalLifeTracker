@@ -427,6 +427,7 @@ private struct PlanningScreen: View {
     private func weekMenu(_ summary: PlanningWeekSummary) -> some View {
         let start: Date = summary.week.start
         let hasShifts: Bool = data.facts.shifts.contains(where: { $0.start >= summary.week.start && $0.start < summary.week.end })
+        let name: String = "Actions, \(PlanningHorizon.title(start, now: data.now, calendar: calendar).lowercased())"
         return Menu {
             Button("Ajouter un créneau") { route.sheet = .add(max(start, min(data.now, summary.week.end.addingTimeInterval(-1))), isPicked: false) }
             if hasShifts {
@@ -452,9 +453,10 @@ private struct PlanningScreen: View {
                 .foregroundStyle(palette.textSecondary)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
+                .accessibilityLabel(name)
         }
         .buttonStyle(.pltTap)
-        .accessibilityLabel("Actions, \(PlanningHorizon.title(start, now: data.now, calendar: calendar).lowercased())")
+        .accessibilityLabel(name)
         .padding(.trailing, Theme.Spacing.xs)
     }
 

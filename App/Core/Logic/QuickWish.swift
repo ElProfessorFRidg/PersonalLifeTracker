@@ -18,6 +18,8 @@ enum QuickWish: Equatable {
     case groceries([GroceryItem])
     /// « concert le 12 mars ».
     case bigDay(name: String, date: Date)
+    /// « conduite mardi 14h ».
+    case driving(DrivingLesson)
     /// « congé du 10 au 15 février ».
     case leave(LeaveWish)
     case theme(ThemeChoice)
@@ -35,6 +37,7 @@ enum QuickWish: Equatable {
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
+        if let lesson = Driving.read(query, now: now, calendar: calendar) { return .driving(lesson) }
         if let leave = LeaveWish.read(query, now: now, calendar: calendar) { return .leave(leave) }
         if let wish = flashcard(query) { return wish }
         if let items = Groceries.typed(query) { return .groceries(items) }

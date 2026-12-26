@@ -69,10 +69,11 @@ enum QuoBriefRules {
     }
 
     /// Ce que la journée a de particulier : « Jour J : concert. À rendre : maths, ex 12. »
-    static func special(day: Date, homework: [Homework], bigDays: [BigDay], calendar: Calendar) -> String? {
+    static func special(day: Date, homework: [Homework], bigDays: [BigDay], lessons: [DrivingLesson] = [], calendar: Calendar) -> String? {
         let due: [Homework] = homework.filter { $0.doneAt == nil && calendar.isDate($0.due, inSameDayAs: day) }
         let big: [String] = bigDays.filter { calendar.isDate($0.date, inSameDayAs: day) }.map { "Jour J : \($0.name)." }
-        let parts: [String] = big + (due.isEmpty ? [] : ["À rendre : \(Homeworks.names(due))."])
+        let driving: [String] = lessons.filter { calendar.isDate($0.start, inSameDayAs: day) }.map { "Conduite de \(Driving.lessonText($0, calendar: calendar))." }
+        let parts: [String] = big + driving + (due.isEmpty ? [] : ["À rendre : \(Homeworks.names(due))."])
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 

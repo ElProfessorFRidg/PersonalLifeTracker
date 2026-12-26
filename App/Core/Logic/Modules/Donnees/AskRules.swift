@@ -45,7 +45,7 @@ enum AskRules {
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
-                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, birth: Date? = nil,
+                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), birth: Date? = nil,
                        pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
@@ -59,6 +59,9 @@ enum AskRules {
         }
         if let topic = AskTopics(words: words, folded: folded, facts: facts, whole: whole, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
         if let big = AskBigDay(words: words, days: bigDays, facts: facts, now: now, calendar: calendar).answer() { return big }
+        if DonneesText.hasStem(words, ["permis", "conduite", "conduire"]) || folded.contains("auto ecole") {
+            return AskAnswer(text: Driving.answer(driving, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Driving.moduleID)
+        }
         if let homework = homework, DonneesText.hasStem(words, ["devoir"]) || (words.contains("rendre") && !words.contains("me")) {
             return Homeworks.answer(question, items: homework, now: now, calendar: calendar)
         }

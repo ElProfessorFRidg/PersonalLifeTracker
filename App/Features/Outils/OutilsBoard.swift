@@ -133,6 +133,8 @@ final class OutilsCache {
             return OutilsValues.groceries(GroceryData.load())
         case "big_day":
             return OutilsValues.bigDay(BigDaysData.load(), now: now, calendar: calendar)
+        case "driving_licence":
+            return OutilsValues.driving(DrivingData.load(), now: now, calendar: calendar)
         case "bac_grade":
             return OutilsValues.bac(BacGrades.load())
         case "rest_alert":

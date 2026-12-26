@@ -12,6 +12,9 @@ enum AskSource {
         let calendar: Calendar = Calendar.current
         let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
         let payday: Date? = ArgentPayDateData.load().rules[job.employerKey].map { ArgentPayDay.next(after: now, rule: $0, calendar: calendar).date }
+        let driving: DrivingData = DrivingData.load()
+        var bigDays: [BigDay] = ModuleStore.isActive("big_day", in: UserDefaults.standard) ? BigDaysData.load().days : []
+        if ModuleStore.isActive(Driving.moduleID, in: UserDefaults.standard) { bigDays += Driving.asBigDays(driving, now: now, calendar: calendar) }
         let answer: AskAnswer = AskRules.answer(text, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard) * 100, payday: payday,
                                classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),
@@ -20,8 +23,8 @@ enum AskSource {
                                marginMinutes: TravelSettingsStore.shared.settings.marginMinutes,
                                grades: BacRules.filled(BacGrades.load(), from: ExamModeStore().period()), exam: ExamModeStore().period(),
                                leave: LeaveIdeasReader.ask(facts: facts, now: now, calendar: calendar),
-                               bigDays: ModuleStore.isActive("big_day", in: UserDefaults.standard) ? BigDaysData.load().days : [],
-                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, birth: CTPrefs.birthDate(),
+                               bigDays: bigDays,
+                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, birth: CTPrefs.birthDate(),
                                pay: { (interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    if !job.hasRate { return nil }
                                    return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,

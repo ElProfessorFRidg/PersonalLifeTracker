@@ -75,6 +75,7 @@ enum ModuleIcons {
         "interview_prep": ("person.wave.2.fill", "Entretien"),
         "job_hunt": ("paperplane.fill", "Candidatures"),
         "shopping_list": ("cart.fill", "Courses"),
+        "driving_licence": ("car.fill", "Mon permis"),
         "big_day": ("calendar.badge.clock", "Le jour J"),
         "job_duel": ("arrow.triangle.branch", "Deux jobs"),
         "experience_log": ("doc.text.fill", "Mon CV"),

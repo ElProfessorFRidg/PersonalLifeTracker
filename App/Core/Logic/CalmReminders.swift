@@ -10,7 +10,7 @@ enum CalmReminders {
     }
 
     /// Rien à faire dans la minute : ces rappels se lisent aussi bien sans avoir sonné.
-    static let types: Set<String> = ["recaps", "weekend_preview", "holiday_outlook", "parcoursup", "job_hunt", "big_day", "homework", "vacation_prep"]
+    static let types: Set<String> = ["recaps", "weekend_preview", "holiday_outlook", "parcoursup", "job_hunt", "big_day", "homework", "vacation_prep", "driving_licence"]
     static let gap: TimeInterval = 30 * 60
     static let perDay: Int = 2
 

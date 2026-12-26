@@ -13,6 +13,7 @@ enum SaidNote: Equatable {
     /// La phrase, sans « rappelle-moi ».
     case homework(String)
     case bigDay(name: String, date: Date)
+    case driving(DrivingLesson)
     case flashcard(front: String, back: String)
     case start
     case stop
@@ -34,6 +35,7 @@ enum SaidNote: Equatable {
         case .groceries(let items): return .groceries(items)
         case .bigDay(let name, let date): return .bigDay(name: name, date: date)
         case .leave(let leave): return .leave(leave)
+        case .driving(let lesson): return .driving(lesson)
         case .start: return .start
         case .stop: return .stop
         case .price, .theme, .amounts, .wallpaper, .animations, nil: break
@@ -57,6 +59,8 @@ enum SaidNote: Equatable {
             return "\(JobPerks.euros(cents)) de pourboires. Je les note ?"
         case .bigDay(let name, let date):
             return "\(name), \(DonneesText.day(date, calendar: calendar)). Je le note ?"
+        case .driving(let lesson):
+            return "Conduite, \(DonneesText.day(lesson.start, calendar: calendar)), \(Driving.lessonText(lesson, calendar: calendar)). Je la note ?"
         case .unsure, .groceries, .homework, .flashcard, .start, .stop:
             return nil
         }

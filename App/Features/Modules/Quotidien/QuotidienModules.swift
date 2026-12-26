@@ -19,7 +19,8 @@ enum QuotidienModules: ModuleGroup {
         "travel_calibration",
         "wake_alarm",
         "big_day",
-        "shopping_list"
+        "shopping_list",
+        "driving_licence"
     ]
 
     /// Écran d'un module, nil tant qu'il n'est pas construit.
@@ -43,6 +44,7 @@ enum QuotidienModules: ModuleGroup {
         case "wake_alarm": return AnyView(WakeAlarmView())
         case "big_day": return AnyView(BigDayView())
         case "shopping_list": return AnyView(GroceriesView())
+        case "driving_licence": return AnyView(DrivingView())
         default: return nil
         }
     }
@@ -66,8 +68,16 @@ enum QuotidienModules: ModuleGroup {
             if let nudge = prepNudge(data: data, active: active, now: now, calendar: calendar) { result.append(nudge) }
         }
         if active.contains("big_day"), let nudge = BigDays.nudge(BigDaysData.load(), facts: facts, now: now, calendar: calendar) { result.append(nudge) }
+        if active.contains("driving_licence"), let nudge = drivingNudge(facts: facts, now: now, calendar: calendar) { result.append(nudge) }
         if active.contains("shopping_list"), let nudge = Groceries.nudge(GroceryData.load(), facts: facts, now: now, calendar: calendar) { result.append(nudge) }
         return result
+    }
+
+    /// Sans leçon ni code noté, pas la peine de lire les cours.
+    static func drivingNudge(facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
+        let data: DrivingData = DrivingData.load()
+        if data.codeDay == nil && Driving.upcoming(data, now: now).isEmpty { return nil }
+        return Driving.nudge(data, facts: facts.withClassDays(from: now, days: 14, calendar: calendar), now: now, calendar: calendar)
     }
 
     /// Le soir seulement, et seulement si un truc sort de l'ordinaire.

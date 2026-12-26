@@ -60,6 +60,8 @@ struct QuickWishCard: View {
             noting("cart.fill", title: Groceries.summary(items), detail: "Ajouter aux courses", done: "Dans ta liste") { shop(items) }
         case .bigDay(let name, let date):
             noting(BigDays.guess(name), title: name, detail: bigDayDetail(date), done: "Le compte à rebours est lancé") { note(name, date: date) }
+        case .driving(let lesson):
+            noting("car.fill", title: "Conduite, \(DonneesText.day(lesson.start, calendar: Calendar.current))", detail: drivingDetail(lesson), done: "Sur la route du permis") { drive(lesson) }
         case .leave(let leave):
             Button { isPosing = true } label: {
                 let isNoted: Bool = facts.isDayOff(leave.first, calendar: Calendar.current) && facts.isDayOff(leave.last, calendar: Calendar.current)
@@ -111,6 +113,27 @@ struct QuickWishCard: View {
     private func homeworkDetail(_ subject: String, due typed: Date?) -> String {
         let now: Date = Date()
         return "Devoir à noter : \(Homeworks.dueText(due(subject, typed, now: now), now: now, calendar: Calendar.current).lowercased())"
+    }
+
+    private func drivingDetail(_ lesson: DrivingLesson) -> String {
+        let hours: String = Driving.lessonText(lesson, calendar: Calendar.current)
+        guard let clash = Driving.clash(lesson, facts: facts, calendar: Calendar.current) else { return "Noter la leçon, \(hours)" }
+        return clash.activity == .work ? "\(hours), ton taf tombe dessus" : "\(hours), t'as cours"
+    }
+
+    private func drive(_ lesson: DrivingLesson) {
+        var data: DrivingData = DrivingData.load()
+        data.lessons.append(lesson)
+        data.save()
+        turnOn(Driving.moduleID)
+        Task { await ModuleReminderSync.driving(facts: facts) }
+        undoCenter?.register(message: "Leçon notée") {
+            var current: DrivingData = DrivingData.load()
+            current.lessons.removeAll { $0.id == lesson.id }
+            current.save()
+            noted = nil
+            Task { await ModuleReminderSync.driving(facts: facts) }
+        }
     }
 
     private func bigDayDetail(_ date: Date) -> String {
