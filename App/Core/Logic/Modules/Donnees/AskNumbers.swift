@@ -55,6 +55,7 @@ struct AskNumbers {
         }
         if says("l heure", "de l heure"), has("augment", "maintenant", "desormais", "passe"), folded.contains(where: { $0.isNumber }) { return reply("Ton nouveau taux se note dans Paie.", nil, "pay") }
         if words.contains("prime") || words.contains("primes"), folded.contains(where: { $0.isNumber }), !words.contains("combien") { return reply("Tes primes se notent dans Paie.", nil, "pay") }
+        if says("augmentation"), !words.contains("demander"), has("j", "ai", "eu", "obtenu") { return reply("Ton nouveau taux se note dans Paie.", nil, "pay") }
         if says("quoi de neuf") { return reply("Les nouveautés sont dans les Réglages.", nil, page: .settings) }
         if says("fini mes heures") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
         return nil

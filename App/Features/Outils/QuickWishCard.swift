@@ -326,7 +326,7 @@ struct QuickWishCard: View {
 
     private func run(_ change: NotedChange) {
         Task { @MainActor in
-            let back: () -> Void = await NotedActions.run(change, facts: facts)
+            let back: () -> Void = await NotedActions.run(change, facts: facts, context: context)
             undoCenter?.register(message: change.doneText) {
                 back()
                 noted = nil

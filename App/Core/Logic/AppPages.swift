@@ -7,6 +7,7 @@ enum AppPage: String, CaseIterable, Identifiable {
     case setup
     case employment
     case planningImport
+    case shareWeek
     case places
     case diagnostic
     case snapshots
@@ -21,6 +22,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .setup: return "Assistant de configuration"
         case .employment: return "Emploi"
         case .planningImport: return "Importer un planning"
+        case .shareWeek: return "Partager la semaine"
         case .places: return "Lieux"
         case .diagnostic: return "Diagnostic de la détection"
         case .snapshots: return "Instantanés"
@@ -35,6 +37,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .setup: return "wand.and.stars"
         case .employment: return "briefcase"
         case .planningImport: return "calendar.badge.plus"
+        case .shareWeek: return "square.and.arrow.up"
         case .places: return "mappin"
         case .diagnostic: return "stethoscope"
         case .snapshots: return "clock.arrow.circlepath"
@@ -49,11 +52,18 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .setup: return "configurer demarrer autorisation permission onboarding"
         case .employment: return "contrat employeur patron travail job taux salaire smic convention conges fiche"
         case .planningImport: return "photo scan scanner capture excel csv ics pdf fichier coller message horaires calendrier"
+        case .shareWeek: return "envoyer planning horaires affiche image famille amis"
         case .places: return "adresse domicile maison travail ecole lycee carte rayon zone ajouter"
         case .diagnostic: return "bug probleme marche pas gps localisation batterie"
         case .snapshots: return "restaurer annuler retour erreur"
         case .backup: return "backup restaurer telephone transfert importer dossier fichiers excel csv"
         }
+    }
+
+    /// La semaine à envoyer : celle du prochain créneau, sinon celle d'aujourd'hui.
+    static func weekToShare(_ facts: AppFacts, now: Date, calendar: Calendar) -> Date {
+        let next: Date? = facts.shifts.filter { $0.end > now }.map { $0.start }.min()
+        return PlanningRules.weekStart(for: next ?? now, calendar: calendar)
     }
 
     static func search(_ query: String) -> [AppPage] {

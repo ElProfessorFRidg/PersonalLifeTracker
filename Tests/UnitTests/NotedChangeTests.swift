@@ -43,6 +43,36 @@ final class NotedChangeTests: XCTestCase {
         }
     }
 
+    /// Un cours annulé, ou un prof absent.
+    func testClassesThatDoNotHappen() {
+        func course(_ subject: String, _ on: Int, _ hour: Int) -> CourseOccurrence {
+            return CourseOccurrence(courseID: UUID(), subject: subject, start: day(on, hour), end: day(on, hour + 1), placeUID: nil, isCancelled: false)
+        }
+        var things: NotedThings = noted
+        things.classes = [course("Maths", 13, 8), course("Anglais LV1", 14, 9), course("Maths", 14, 10), course("Philosophie", 14, 11), course("Anglais LV1", 21, 9)]
+        func found(_ line: String) -> String? {
+            guard case .noted(let change)? = QuickWish.read(line, categories: ["Repas"], noted: things, isRunning: false, now: now, calendar: cal) else { return nil }
+            return "\(change.title(calendar: cal)) | \(change.detail(calendar: cal))"
+        }
+        for line in ["mon prof d'anglais est absent jeudi", "pas d'anglais jeudi", "annule anglais jeudi", "le cours d'anglais est annulé jeudi", "prof d'anglais absente"] {
+            XCTAssertEqual(found(line), "Pas d'Anglais LV1, jeudi 14 janvier | Annuler 09:00 à 10:00", line)
+        }
+        XCTAssertEqual(found("pas de maths demain"), "Pas de Maths, mercredi 13 janvier | Annuler 08:00 à 09:00")
+        XCTAssertEqual(found("j'ai pas philo jeudi"), "Pas de Philosophie, jeudi 14 janvier | Annuler 11:00 à 12:00")
+        XCTAssertEqual(found("pas cours jeudi"), "Pas cours, jeudi 14 janvier | Annuler 3 cours")
+        for line in ["pas de taf jeudi", "pas cours jeudi ?", "pas de devoirs de maths jeudi", "prof de maths absent hier", "pas cours samedi", "j'ai pas compris les maths", "pas de sport jeudi"] {
+            XCTAssertNil(found(line), line)
+        }
+    }
+
+    /// « Annule maths jeudi » ne touche jamais au taf du jour.
+    func testASubjectNeverCancelsWork() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: day(14, 14), end: day(14, 18), activity: .work)]
+        XCTAssertNil(PlanChange.read("annule maths jeudi", facts: facts, now: now, calendar: cal))
+        XCTAssertNotNil(PlanChange.read("annule jeudi", facts: facts, now: now, calendar: cal))
+    }
+
     /// Dans la recherche, une chose à faire neuve reste une chose à faire.
     func testThroughTheSearch() {
         func wish(_ line: String) -> QuickWish? { return QuickWish.read(line, categories: ["Repas"], noted: noted, isRunning: false, now: now, calendar: cal) }

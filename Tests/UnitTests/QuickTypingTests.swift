@@ -89,6 +89,17 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertEqual(message.entries.flatMap { $0.ranges }.count, 2)
     }
 
+    func testSmallTalk() {
+        for line in ["t'es nul", "T’es nul !", "je t'aime", "ça va ?"] { XCTAssertNotNil(SecretWords.reply(to: line), line) }
+        XCTAssertNotNil(SecretWords.reply(to: "je t aime"))
+        XCTAssertEqual(read("mets le thème sombre"), .theme(.dark))
+        XCTAssertEqual(read("wifi du taf : azerty12"), .memo("Wifi du taf : azerty12"))
+        XCTAssertEqual(AskMiss.answer(DonneesText.words("prof d'anglais absent jeudi"), question: "prof d'anglais absent jeudi", now: now, calendar: calendar)?.moduleID, "school_timetable")
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 23, 13, 0), end: makeDate(calendar, 2027, 1, 23, 17, 0), activity: .work)]
+        XCTAssertEqual(AppPage.weekToShare(facts, now: now, calendar: calendar), makeDate(calendar, 2027, 1, 18, 0, 0))
+    }
+
     func testAMissIsNamed() {
         func ask(_ text: String) -> String { return AskRules.answer(text, facts: AppFacts(), now: now, calendar: calendar, money: { "\($0)" }).text }
         XCTAssertEqual(ask("annule vendredi"), "Rien à enlever vendredi 15 janvier.")

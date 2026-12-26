@@ -661,6 +661,10 @@ struct AppPageScreen: View {
         case .setup: SetupAssistantView()
         case .employment: EmploiView()
         case .planningImport: PlanningImportView()
+        case .shareWeek:
+            FactsReader { (facts: AppFacts) in
+                WeekSharePage(facts: facts, weekStart: AppPage.weekToShare(facts, now: Date(), calendar: PlanningSupport.calendar))
+            }
         case .places: LieuxView()
         case .diagnostic: DiagnosticView()
         case .snapshots: InstantanesView()

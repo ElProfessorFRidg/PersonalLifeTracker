@@ -1,8 +1,25 @@
 import SwiftUI
 
-/// La semaine en affiche, telle qu'elle sera envoyée : glisse pour changer de dessin, touche pour la remonter.
+/// L'affiche dans sa feuille, ouverte depuis le Planning.
 struct PlanningShareSheet: View {
     @Environment(\.dismiss) private var dismiss
+    let facts: AppFacts
+    let weekStart: Date
+
+    var body: some View {
+        NavigationStack {
+            WeekSharePage(facts: facts, weekStart: weekStart)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Fermer") { dismiss() }
+                    }
+                }
+        }
+    }
+}
+
+/// La semaine en affiche, telle qu'elle sera envoyée : glisse pour changer de dessin, touche pour la remonter.
+struct WeekSharePage: View {
     @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
     let facts: AppFacts
@@ -33,7 +50,7 @@ struct PlanningShareSheet: View {
     private var title: String { return DonneesText.weekTitle(weekStart, calendar: calendar) }
 
     var body: some View {
-        NavigationStack {
+        Group {
             PLTScreen(title: "Partager la semaine") {
                 posters
                 Picker("Dessin", selection: Binding<WeekPosterStyle>(get: { style }, set: { (new: WeekPosterStyle) in
@@ -61,11 +78,6 @@ struct PlanningShareSheet: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-            }
         }
         .task(id: "\(style.rawValue)-\(withClasses)") {
             savedStyle = style.rawValue

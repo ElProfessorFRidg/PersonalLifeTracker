@@ -170,6 +170,9 @@ struct AskTopics {
     // MARK: L'app elle-même
 
     private func app() -> AskAnswer? {
+        if has("notif"), has("activ", "allum", "coupe", "desactiv", "regl", "change", "enlev") { return reply("Tu choisis lesquelles et quand.", nil, "smart_notifications") }
+        if has("envoy", "envoi", "partag"), words.contains("planning") || words.contains("horaires"), !has("recu", "mail") { return reply("Ta semaine est prête à envoyer.", nil, nil, page: .shareWeek) }
+        if has("export", "envoy", "envoi", "partag"), has("heure"), !has("mail") { return reply("Ton résumé est prêt à partager.", nil, "share_summary") }
         if has("icone") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
         if has("import", "scann"), has("planning", "horaire", "photo") { return reply("Une photo, un fichier ou un message suffit.", nil, nil, page: .planningImport) }
         if has("sauvegard", "backup") { return reply("Tout tient dans un fichier.", nil, nil, page: .backup) }
@@ -223,6 +226,10 @@ struct AskTopics {
             return reply(isMany ? "Demande-les, le message est prêt." : "Demande-le, le message est prêt.", nil, "work_messages", message: isMany ? .leave : .dayOff)
         }
         if has("demand"), has("conge", "vacance") { return reply("Le message est prêt, avec tes dates.", nil, "work_messages", message: .leave) }
+        // Le taf est trouvé : c'est le contrat qui s'ajoute.
+        if says("j ai trouve", "je commence mon nouveau", "j ai signe", "je suis pris", "je suis prise", "j ai ete pris", "j ai ete prise"), has("taf", "job", "boulot", "travail", "contrat", "cdi", "cdd"), !words.contains("pas") {
+            return reply("Bravo. Une photo du contrat le remplit.", nil, nil, page: .employment)
+        }
         if says("nouveau job", "autre job", "cherche un job", "trouver un job", "nouveau taf") { return reply("Suis tes candidatures au même endroit.", nil, "job_hunt") }
         if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }
         if says("combien de temps"), says("pour aller", "le trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }

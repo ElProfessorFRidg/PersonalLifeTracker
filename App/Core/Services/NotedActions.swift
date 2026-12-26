@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 /// Ce qui était noté quand la phrase a été tapée : la carte reste là après le toucher, avec sa coche.
 @MainActor
@@ -9,7 +10,7 @@ final class NotedHold {
     func things(for query: String) -> NotedThings {
         if self.query != query {
             self.query = query
-            kept = NotedActions.things()
+            kept = NotedActions.things(for: query)
         }
         return kept
     }
@@ -18,8 +19,43 @@ final class NotedHold {
 /// Coche ou enlève ce qu'une phrase a retrouvé. Le même chemin pour la recherche, « Demande-moi » et Siri.
 @MainActor
 enum NotedActions {
-    static func things() -> NotedThings {
-        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons, debts: DebtsData.load(), subscriptions: SubscriptionsData.load())
+    /// `line` : les cours ne sont lus que si la phrase peut en annuler un.
+    static func things(for line: String) -> NotedThings {
+        let said: String = ModuleCatalog.normalize(line)
+        let mayCancel: Bool = PlanChange.isCancel(line) || ["pas", "absent", "malade"].contains { said.contains($0) }
+        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons, debts: DebtsData.load(), subscriptions: SubscriptionsData.load(), classes: mayCancel ? comingClasses() : [])
+    }
+
+    /// Les cours des deux semaines à venir, vacances et fériés retirés.
+    private static func comingClasses(now: Date = Date(), calendar: Calendar = Calendar.current) -> [CourseOccurrence] {
+        let active: Set<String> = Set(EcoleModules.ids.filter { ModuleFlag.isEnabled($0) })
+        let timetable: SchoolTimetable = SchoolTimetableStore.shared.timetable
+        guard active.contains("school_timetable"), !timetable.courses.isEmpty else { return [] }
+        return SchoolTimetableRules.occurrences(timetable, from: now, days: 14, isOff: EcoleClasses.offTest(snapshot: EcoleSnapshotLoader.load(), active: active, calendar: calendar), calendar: calendar)
+            .filter { !$0.isCancelled }
+    }
+
+    /// Ces cours n'ont pas lieu : l'emploi du temps le retient, et leurs créneaux déjà au planning partent. Rend de quoi revenir en arrière.
+    private static func skip(_ classes: [CourseOccurrence], context: ModelContext, calendar: Calendar) -> (() -> Void) {
+        let keys: [String] = classes.map { SchoolTimetableRules.cancelKey(courseID: $0.courseID, day: $0.start, calendar: calendar) }
+        let store: SchoolTimetableStore = SchoolTimetableStore.shared
+        store.update { (t: inout SchoolTimetable) in t.cancelled.append(contentsOf: keys.filter { !t.cancelled.contains($0) }) }
+        let planned: [PlannedShift] = ((try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []).filter { $0.sourceRaw == "timetable" }
+        var removed: [CourseOccurrence] = []
+        for one in classes {
+            for shift in planned where shift.start == one.start && shift.end == one.end && shift.note == one.subject {
+                context.delete(shift)
+                removed.append(one)
+            }
+        }
+        if !removed.isEmpty { context.saveOrReport() }
+        return {
+            store.update { (t: inout SchoolTimetable) in t.cancelled.removeAll { keys.contains($0) } }
+            for one in removed {
+                context.insert(PlannedShift(start: one.start, end: one.end, activity: .education, placeUID: one.placeUID, source: "timetable", note: one.subject))
+            }
+            if !removed.isEmpty { context.saveOrReport() }
+        }
     }
 
     /// Une note de plus, ou plusieurs, dans le trimestre en cours.
@@ -128,7 +164,7 @@ enum NotedActions {
 
     /// Rend de quoi revenir en arrière.
     @discardableResult
-    static func run(_ change: NotedChange, facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async -> (() -> Void) {
+    static func run(_ change: NotedChange, facts: AppFacts, context: ModelContext, now: Date = Date(), calendar: Calendar = Calendar.current) async -> (() -> Void) {
         switch change {
         case .done(let todo):
             let before: TodosData = TodosData.load()
@@ -160,6 +196,8 @@ enum NotedActions {
                 LiveActivityService.shared?.sync()
                 Task { await ModuleReminderSync.bigDay(facts: facts) }
             }
+        case .skipClasses(let classes):
+            return skip(classes, context: context, calendar: calendar)
         case .dropLesson(let lesson):
             let before: DrivingData = DrivingData.load()
             var data: DrivingData = before

@@ -68,6 +68,8 @@ enum QuickWish: Equatable {
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
+        // Un cours d'abord : « annule maths jeudi » ne touche pas au taf de jeudi.
+        if let change = NotedChange.skipped(query, in: noted, now: now, calendar: calendar) { return .noted(change) }
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
         if let debt = Debts.read(query, in: noted.debts, now: now) { return .debt(debt) }
@@ -161,7 +163,9 @@ enum QuickWish: Equatable {
     ]
 
     /// Le texte entier, jamais un bout : « nuit courte » cherche la fonction.
-    private static func named(_ text: String, isRunning: Bool) -> QuickWish? {
+    private static func named(_ whole: String, isRunning: Bool) -> QuickWish? {
+        // « Mets le thème sombre » : le verbe ne change rien.
+        let text: String = whole.replacingOccurrences(of: "^(?:mets?|met|passe|active|activer|remets)(?: l'app)?(?: moi)?(?: en)?(?: le| au)? (?=(?:mode|theme) )", with: "", options: .regularExpression)
         for theme in themes {
             for word in theme.words {
                 if ["mode \(word)", "theme \(word)"].contains(text) { return .theme(theme.choice) }

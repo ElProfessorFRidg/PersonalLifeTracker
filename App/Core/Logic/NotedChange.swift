@@ -8,6 +8,8 @@ struct NotedThings: Equatable {
     var lessons: [DrivingLesson] = []
     var debts: DebtsData = DebtsData()
     var subscriptions: SubscriptionsData = SubscriptionsData()
+    /// Les cours des deux semaines à venir, sans ceux déjà annulés.
+    var classes: [CourseOccurrence] = []
 }
 
 /// « J'ai rendu les clés », « le dm de maths c'est fait », « annule la conduite de mardi » : une chose déjà notée est cochée ou enlevée. Pur.
@@ -17,6 +19,8 @@ enum NotedChange: Equatable {
     case dropTodo(Todo)
     case dropBigDay(BigDay)
     case dropLesson(DrivingLesson)
+    /// « Prof d'anglais absent jeudi » : ces cours n'ont pas lieu, la semaine type ne bouge pas.
+    case skipClasses([CourseOccurrence])
 
     // MARK: Lire
 
@@ -44,6 +48,32 @@ enum NotedChange: Equatable {
         let isFinished: Bool = isTicked || ["fini", "termine", "fait", "rendu", "appris", "revise", "lu"].contains(verb ?? "")
         let left: [Homework] = noted.homework.filter { $0.doneAt == nil }.sorted { $0.due < $1.due }
         return isFinished ? best(left, words: words, verb: nil, name: { $0.title }).map { .doneHomework($0) } : nil
+    }
+
+    /// « Mon prof d'anglais est absent jeudi », « pas de maths demain », « pas cours lundi ». Le jour manque : le prochain cours de cette matière.
+    static func skipped(_ line: String, in noted: NotedThings, now: Date, calendar: Calendar) -> NotedChange? {
+        if noted.classes.isEmpty || line.contains("?") || line.contains("=") || line.count > 120 { return nil }
+        let words: [String] = DonneesText.words(line)
+        let text: String = " " + words.joined(separator: " ") + " "
+        let isAway: Bool = DonneesText.hasStem(words, ["prof"]) && DonneesText.hasStem(words, ["absent", "malade"])
+        let isOff: Bool = isAway || PlanChange.isCancel(line) || [" pas cours ", " pas de ", " pas d "].contains { text.contains($0) }
+            || DonneesText.matches(" (?:ai|a|as|avons) pas ([a-z]{3,})", in: text).contains { $0.count > 1 && Homeworks.subject($0[1], among: noted.classes.map { $0.subject }) != nil }
+        // « Ma prof de maths était absente hier », « si le prof est absent » : rien à enlever.
+        guard isOff, Set(words).isDisjoint(with: ["si", "hier", "etait", "devoir", "devoirs", "dm", "controle", "interro", "exo", "rappelle", "taf", "boulot", "travail", "bosse"]) else { return nil }
+        let day: Date? = AskContext.nextDay(words, now: now, calendar: calendar)
+        let ahead: [CourseOccurrence] = noted.classes.filter { (one: CourseOccurrence) -> Bool in
+            !one.isCancelled && one.end > now && (day.map { calendar.isDate(one.start, inSameDayAs: $0) } ?? true)
+        }.sorted { $0.start < $1.start }
+        let names: [String] = Array(Set(noted.classes.map { $0.subject })).sorted()
+        let said: [String] = words.filter { !small.contains($0) && !["prof", "professeur", "professeure", "cours", "matin", "soir", "absent", "absente", "malade"].contains($0) }
+        if let subject = said.lazy.compactMap({ Homeworks.subject($0, among: names) }).first {
+            let own: [CourseOccurrence] = ahead.filter { $0.subject == subject }
+            guard let first = own.first else { return nil }
+            return .skipClasses(day == nil ? own.filter { calendar.isDate($0.start, inSameDayAs: first.start) } : own)
+        }
+        // Tout le jour, seulement si aucune matière n'est dite.
+        guard day != nil, text.contains(" cours "), said.isEmpty, !isAway, !ahead.isEmpty else { return nil }
+        return .skipClasses(ahead)
     }
 
     private static func dropped(_ words: [String], in noted: NotedThings, now: Date, calendar: Calendar) -> NotedChange? {
@@ -92,6 +122,7 @@ enum NotedChange: Equatable {
         switch self {
         case .done, .doneHomework: return "circle"
         case .dropTodo, .dropBigDay, .dropLesson: return "trash"
+        case .skipClasses: return "graduationcap"
         }
     }
 
@@ -101,6 +132,12 @@ enum NotedChange: Equatable {
         case .doneHomework(let homework): return homework.title
         case .dropBigDay(let day): return day.name
         case .dropLesson(let lesson): return "Conduite, \(DonneesText.day(lesson.start, calendar: calendar))"
+        case .skipClasses(let list):
+            let names: Set<String> = Set(list.map { $0.subject })
+            let day: String = list.first.map { DonneesText.day($0.start, calendar: calendar) } ?? ""
+            guard names.count == 1, let name = names.first else { return "Pas cours, \(day)" }
+            let isLinked: Bool = DonneesText.fold(name).first.map { "aeiouyh".contains($0) } ?? false
+            return "\(isLinked ? "Pas d'" : "Pas de ")\(name), \(day)"
         }
     }
 
@@ -110,6 +147,9 @@ enum NotedChange: Equatable {
         case .dropTodo: return "Enlever de À faire"
         case .dropBigDay(let day): return "Enlever, \(DonneesText.day(day.date, calendar: calendar))"
         case .dropLesson(let lesson): return "Enlever, \(Driving.lessonText(lesson, calendar: calendar))"
+        case .skipClasses(let list):
+            if Set(list.map { $0.subject }).count > 1 { return "Annuler \(DonneesText.plural(list.count, "cours", "cours"))" }
+            return "Annuler \(list.map { "\(Formatting.clock($0.start, calendar: calendar)) à \(Formatting.clock($0.end, calendar: calendar))" }.joined(separator: ", "))"
         }
     }
 
@@ -117,6 +157,7 @@ enum NotedChange: Equatable {
         switch self {
         case .done, .doneHomework: return "Coché"
         case .dropTodo, .dropBigDay, .dropLesson: return "Enlevé"
+        case .skipClasses(let list): return list.count > 1 ? "Cours annulés" : "Cours annulé"
         }
     }
 
@@ -125,6 +166,7 @@ enum NotedChange: Equatable {
         switch self {
         case .done, .doneHomework: return nil
         case .dropTodo, .dropBigDay, .dropLesson: return "J'enlève : \(title(calendar: calendar)) ?"
+        case .skipClasses: return "\(title(calendar: calendar)). Je le note ?"
         }
     }
 }

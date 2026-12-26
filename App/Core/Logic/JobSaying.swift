@@ -51,11 +51,21 @@ enum JobSaying {
     /// « Code du casier 4512 » : un mémo du taf.
     static func memo(_ query: String) -> String? {
         let text: String = query.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "^(?:note|noter|ajoute)\\s*:?\\s+(?:le\\s+|la\\s+|que\\s+)?", with: "", options: [.regularExpression, .caseInsensitive])
+        if let found = wifi(text) { return found }
         let words: [String] = DonneesText.words(text)
         let set: Set<String> = Set(words)
         guard words.count >= 2, words.count <= 9, text.count <= 80, !set.isDisjoint(with: ["code", "digicode", "casier", "cadenas", "alarme"]),
               set.isDisjoint(with: ["promo", "postal", "route", "reduction", "heure", "mets", "sonne", "combien"]), !text.contains("€"), !text.contains("?"), !text.contains("="),
               DonneesText.matches("(?i)\\b[a-z]?\\d{3,8}[a-z]?\\b", in: text).count == 1 else { return nil }
+        return DonneesText.capitalized(text)
+    }
+
+    /// « Wifi du taf : azerty12 » : après les deux-points, le mot de passe reste tel quel.
+    private static func wifi(_ text: String) -> String? {
+        guard let colon = text.firstIndex(of: ":") else { return nil }
+        let name: [String] = DonneesText.words(String(text[..<colon]))
+        let secret: String = text[text.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        guard name.count <= 7, !Set(name).isDisjoint(with: ["wifi", "wi"]), secret.count >= 4, text.count <= 80, !text.contains("?") else { return nil }
         return DonneesText.capitalized(text)
     }
 

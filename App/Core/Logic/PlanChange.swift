@@ -82,6 +82,10 @@ struct PlanChange: Equatable {
         let isStudy: Bool = words.contains("cours") || words.contains("fac")
         let isWork: Bool = DonneesText.hasStem(words, ["taf", "taff", "boulot", "boss", "travail", "shift", "creneau", "service", "job"])
         let list: [ShiftFact] = ahead.filter { $0.activity == (isStudy ? .education : .work) }
+        // « Annule maths jeudi » : une matière que le créneau ne nomme pas, on ne touche à rien.
+        if !isWork, let subject = words.lazy.compactMap({ (word: String) -> String? in word.count >= 4 || word == "svt" || word == "ses" || word == "eps" ? Homeworks.subject(word, among: QuickWish.usualSubjects) : nil }).first {
+            return on(list).filter { (one: ShiftFact) -> Bool in DonneesText.words(one.note).contains { Homeworks.subject($0, among: [subject]) != nil } }
+        }
         if day != nil { return on(list) }
         // « Je finis à 15h » : celui d'aujourd'hui. « Annule mon prochain taf » : le suivant.
         if text.contains(" prochain ") && (isWork || isStudy) { return Array(list.prefix(1)) }
