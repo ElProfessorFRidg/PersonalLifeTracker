@@ -38,6 +38,23 @@ enum NotificationCoordinator {
         }.map { $0.id }
     }
 
+    /// Le même rappel, à la même heure, sans son ni écran allumé.
+    private static func hush(_ center: UNUserNotificationCenter, except removed: Set<String>, calendar: Calendar) async {
+        let kept: [CalmReminders.Item] = await pendingReminders(center).compactMap { (r: PendingReminder) -> CalmReminders.Item? in
+            // iOS retire en différé : un rappel qu'on vient d'enlever ne doit pas revenir.
+            guard let type = r.type, !removed.contains(r.id) else { return nil }
+            return CalmReminders.Item(id: r.id, type: type, date: r.date)
+        }
+        let quiet: Set<String> = Set(CalmReminders.toHush(kept, calendar: calendar))
+        if quiet.isEmpty { return }
+        for request in await center.pendingNotificationRequests() where quiet.contains(request.identifier) && request.content.sound != nil {
+            guard let content = request.content.mutableCopy() as? UNMutableNotificationContent else { continue }
+            content.sound = nil
+            content.interruptionLevel = .passive
+            try? await center.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: request.trigger))
+        }
+    }
+
     /// Rappels datés (déclencheur calendrier). Les minuteurs n'y sont pas : iOS ne redonne pas leur vraie date.
     private static func pendingReminders(_ center: UNUserNotificationCenter) async -> [PendingReminder] {
         let requests: [UNNotificationRequest] = await center.pendingNotificationRequests()
@@ -56,6 +73,7 @@ enum NotificationCoordinator {
         let removed: [String] = toRemove(await pendingReminders(center), preferences: NotificationPreferencesStore(defaults: defaults).effective(),
                                          pause: VacationPauseStore(defaults: defaults).activePause(), calendar: calendar)
         center.removePendingNotificationRequests(withIdentifiers: removed)
+        await hush(center, except: Set(removed), calendar: calendar)
     }
 
     /// L'utilisateur a répondu dans l'app : la notification de cette session n'a plus de raison d'être affichée.
