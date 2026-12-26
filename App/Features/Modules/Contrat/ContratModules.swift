@@ -55,6 +55,7 @@ enum ContratModules: ModuleGroup {
         }
         if active.contains("contract_hours"), let found = HoursRaise.nudge(facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("leave"), let found = SickPay.nudge(facts, now: now, calendar: calendar) { result.append(found) }
+        if active.contains("leave") || active.contains("holiday_outlook"), let found = ClosedHolidays.nudge(facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("job_hunt"), let found = JobHunt.nudge(JobHuntData.load(), now: now, calendar: calendar) { result.append(found) }
         if active.contains("rest_alert") {
             let days: Set<Date> = ContratWork.workedDays(ContratWork.spans(facts: facts, now: now, calendar: calendar), calendar: calendar)

@@ -225,6 +225,7 @@ enum UpcomingRules {
         case "unpaid": return "Congé sans solde"
         case "sick": return "Maladie"
         case "accident": return "Accident du taf"
+        case "holiday": return "Férié, fermé"
         default: return "Congé"
         }
     }

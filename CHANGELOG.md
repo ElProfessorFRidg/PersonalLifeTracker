@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 26 décembre
+- Magasin fermé un jour férié où tu bosses d'habitude : l'app te le demande, garde tes heures payées et ne les compte pas comme manquantes. Avant trois mois de contrat, elle te dit à partir de quand c'est payé.
+- Paie : un jour de congé payé posé sur un férié ne reçoit plus la majoration du férié, réservée aux heures travaillées.
 - Tes données résistent mieux : si un fichier de l'app s'abîme, tout ce qui se lit encore est gardé, et l'original est mis de côté au lieu d'être écrasé.
 - Je pars : ton droit au chômage à la fin du contrat. Une semaine sous contrat compte 5 jours, même à 13 h : 22 semaines suffisent pour un premier droit. Les jours s'additionnent sur tous tes contrats de deux ans.
 - Accident au taf : dans Message au taf, le texte prêt pour prévenir sous 24 h, avec l'heure si tu es en train de bosser. L'arrêt se note comme « Accident du taf » : payé dès le premier jour, 60 % puis 80 %, avec les plafonds en baisse depuis le 1er novembre 2026.

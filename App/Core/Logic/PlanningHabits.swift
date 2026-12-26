@@ -90,13 +90,8 @@ enum PlanningHabits {
         let list: [Entry] = entries(shifts, now: now, calendar: calendar)
         let first: Date = calendar.startOfDay(for: from)
         return (0..<max(0, days)).compactMap { (offset: Int) -> ShiftFact? in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: first) else { return nil }
-            let weekday: Int = calendar.component(.weekday, from: day)
-            let target: Int = week(of: day, now: now, calendar: calendar)
-            // Un seul horaire par jour : le plus fréquent ces six dernières semaines, le plus récent à égalité.
-            let best: Entry? = list.filter { $0.weekday == weekday && isExpected($0, week: target) }
-                .max(by: { (recentCount($0), $0.last) < (recentCount($1), $1.last) })
-            guard let habit = best?.hours, let slot = interval(habit, on: day, calendar: calendar), slot.start > now else { return nil }
+            guard let day = calendar.date(byAdding: .day, value: offset, to: first), let habit = expected(on: day, list: list, now: now, calendar: calendar),
+                  let slot = interval(habit, on: day, calendar: calendar), slot.start > now else { return nil }
             // Le jour a déjà du taf : tu sais déjà quand tu bosses.
             let isTaken: Bool = shifts.contains(where: { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) })
                 || shifts.contains(where: { $0.start < slot.end && $0.end > slot.start })
@@ -104,6 +99,21 @@ enum PlanningHabits {
             if isTaken || PlanningWeekRules.isOnLeave(fact, leaves: leaves, calendar: calendar) { return nil }
             return fact
         }
+    }
+
+    /// Un seul horaire par jour : le plus fréquent ces six dernières semaines, le plus récent à égalité.
+    private static func expected(on day: Date, list: [Entry], now: Date, calendar: Calendar) -> PlanningHabitHours? {
+        let weekday: Int = calendar.component(.weekday, from: day)
+        let target: Int = week(of: day, now: now, calendar: calendar)
+        return list.filter { $0.weekday == weekday && isExpected($0, week: target) }
+            .max(by: { (recentCount($0), $0.last) < (recentCount($1), $1.last) })?.hours
+    }
+
+    /// Le créneau que tu aurais fait ce jour-là d'après ton rythme, passé ou à venir. Nil si ce n'est pas un jour à toi.
+    static func expected(on day: Date, shifts: [ShiftFact], now: Date, calendar: Calendar) -> ShiftFact? {
+        guard let habit = expected(on: day, list: entries(shifts, now: now, calendar: calendar), now: now, calendar: calendar),
+              let slot = interval(habit, on: day, calendar: calendar) else { return nil }
+        return ShiftFact(start: slot.start, end: slot.end, activity: .work, placeID: habit.placeID)
     }
 
     /// Ces heures, ce jour-là. Une nuit finit le lendemain.

@@ -7,11 +7,16 @@ struct BLHolidayView: View {
 
     @State private var showsPast: Bool = false
     @State private var pont: Pont? = nil
+    /// Gardé tel quel après ta réponse : le rideau reste baissé sous tes yeux.
+    @State private var closed: [ClosedHoliday]? = nil
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts)
-                .onAppear { schedule(facts) }
+                .onAppear {
+                    schedule(facts)
+                    if closed == nil { closed = ClosedHolidays.find(facts: facts, now: Date(), calendar: Calendar.current) }
+                }
                 .sheet(item: $pont) { (p: Pont) in CongesEditSheet(entry: nil, defaultDay: p.id) }
         }
     }
@@ -31,6 +36,7 @@ struct BLHolidayView: View {
                         note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
         }, content: {
             NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", onGranted: { schedule(facts) })
+            ForEach(closed ?? []) { (holiday: ClosedHoliday) in ClosedHolidayCard(holiday: holiday) }
             if !coming.isEmpty { section(year, coming, facts) }
             section(year + 1, nextYear, facts)
             if !past.isEmpty {
@@ -85,7 +91,9 @@ struct BLHolidayView: View {
         let calendar: Calendar = Calendar.current
         let isPast: Bool = h.date < calendar.startOfDay(for: Date())
         var parts: [String] = []
-        if isPast {
+        if facts.leaves.contains(where: { $0.kind == LeaveKindChoice.holiday.rawValue && calendar.isDate($0.startDay, inSameDayAs: h.date) }) {
+            parts.append("Fermé, payé.")
+        } else if isPast {
             let minutes: Int = facts.minutes(in: FactPeriods.day(h.date, calendar: calendar), activity: .work, now: Date(), calendar: calendar)
             if minutes > 0 { parts.append("\(Formatting.duration(minutes: minutes)) de taf.") }
         } else {

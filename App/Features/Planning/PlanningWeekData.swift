@@ -430,6 +430,29 @@ enum PlanningActions {
         }
     }
 
+    /// Férié fermé : les heures que tu aurais faites, et le jour payé ou non. Un seul « Annuler » retire tout.
+    static func closeHoliday(_ holiday: ClosedHoliday, context: ModelContext, undo: UndoCenter?) {
+        let kind: LeaveKindChoice = holiday.isPaid ? .holiday : .unpaid
+        let entry: LeaveEntry = LeaveEntry(startDay: holiday.day, endDay: holiday.day, kindRaw: kind.rawValue, note: holiday.isPaid ? "" : "Férié, fermé",
+                                           employerUID: holiday.employerID)
+        // Le jour d'abord : un créneau passé sans lui serait compté comme travaillé.
+        context.insert(entry)
+        var added: UUID? = nil
+        if holiday.shiftID == nil {
+            let shift: PlannedShift = PlannedShift(start: holiday.start, end: holiday.end, activity: .work, placeUID: holiday.placeID, employerUID: holiday.employerID)
+            context.insert(shift)
+            added = shift.uid
+        }
+        context.saveOrReport()
+        PastPlanning.sync(in: context)
+        let id: UUID = entry.uid
+        undo?.register(message: "\(holiday.name), fermé") {
+            if let uid = added, let back = shift(uid, context: context) { context.delete(back) }
+            context.saveOrReport()
+            removeLeave(id, context: context)
+        }
+    }
+
     /// Annule un congé tout juste posé.
     private static func removeLeave(_ id: UUID, context: ModelContext) {
         guard let target = leave(id, context: context) else { return }

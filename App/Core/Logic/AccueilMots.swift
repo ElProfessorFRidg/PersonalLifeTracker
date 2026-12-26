@@ -137,7 +137,7 @@ enum AccueilMots {
         if i.isRough { return .rough }
         if i.isFirstDay { return .firstDay }
         let today: Date = i.calendar.startOfDay(for: i.now)
-        if let leave = i.leave, leave.kind != "paid" { return leave.isIllness ? .sick : .away }
+        if let leave = i.leave, !leave.isPaid { return leave.isIllness ? .sick : .away }
         if i.leave == nil, case .missed(_, let from) = i.idle { return .missed(from: clock(from, i)) }
 
         let days: Int? = i.next.flatMap { i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: $0.start)).day }
@@ -148,6 +148,7 @@ enum AccueilMots {
             return .fete(isHolidayTomorrow && !hasShift && days != 1 ? "\(fete) Demain, c'est férié." : fete, hasShift: hasShift)
         }
         if let contract = i.contract, let years = years(contract, i) { return .anniversary(years: years, employer: contract.employerName) }
+        if i.leave?.kind == LeaveKindChoice.holiday.rawValue { return .holiday }
         if let leave = i.leave {
             let left: Int = i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: leave.endDay)).day ?? 0
             return .leave(daysLeft: left + 1)

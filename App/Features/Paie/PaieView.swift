@@ -393,7 +393,7 @@ struct PaiePage<Top: View>: View {
             PaieMoisLignes(mois: mois)
         }
         if mois.paidLeaveSeconds > 0 {
-            PLTTicketLine(label: "Dont congé payé", value: Formatting.duration(seconds: mois.paidLeaveSeconds))
+            PLTTicketLine(label: "Dont congé ou férié payé", value: Formatting.duration(seconds: mois.paidLeaveSeconds))
         }
         if mois.monthly != nil {
             if let rate = monthlyRate(mois.contract) { rateLink("Taux horaire brut", rate, contract: mois.contract) }

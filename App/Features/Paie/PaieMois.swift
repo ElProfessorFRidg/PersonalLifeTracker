@@ -141,13 +141,15 @@ struct PaieMois {
     private static func planned(_ shifts: [PlannedShift], contract: Contract, leaves: [LeaveFact], counted: Set<UUID>, now: Date) -> [PaySessionInput] {
         let employerUID: UUID? = contract.employer?.uid
         let away: [LeaveFact] = ArgentJob.withoutPay(leaves)
+        let paid: [LeaveFact] = leaves.filter { $0.isPaid }
         return shifts
             .filter { (s: PlannedShift) -> Bool in
                 s.activity == .work && s.end > now && s.end > s.start && !counted.contains(s.uid) && (s.employerUID == nil || s.employerUID == employerUID)
                     && !PlanningWeekRules.isOnLeave(ShiftFact(start: s.start, end: s.end, employerID: s.employerUID), leaves: away, calendar: Calendar.current)
             }
             .map { (s: PlannedShift) -> PaySessionInput in
-                PaySessionInput(id: s.uid, start: max(s.start, now), end: s.end, isConfirmed: true)
+                PaySessionInput(id: s.uid, start: max(s.start, now), end: s.end, isConfirmed: true,
+                                isAbsence: PlanningWeekRules.isOnLeave(ShiftFact(start: s.start, end: s.end, employerID: s.employerUID), leaves: paid, calendar: Calendar.current))
             }
     }
 }

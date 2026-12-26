@@ -11,7 +11,7 @@ enum ModuleKeywords {
         "share_import": "coller pdf csv fichier horaires excel ics mail email",
         "schedule_rotation": "semaine paire impaire alternance",
         "premium_planner": "majoration ferie dimanche prime",
-        "holiday_outlook": "pont ferie noel mai",
+        "holiday_outlook": "pont ferie noel mai ferme chome paye magasin 25 decembre jour an",
         "school_calendar": "zone rentree toussaint noel paques",
         "blocked_periods": "indisponible absence",
         "availability_planner": "dispo dispos indisponible",

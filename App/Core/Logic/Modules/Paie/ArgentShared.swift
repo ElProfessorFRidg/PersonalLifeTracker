@@ -15,6 +15,8 @@ struct ArgentJob {
     var shifts: [ShiftFact] = []
     /// Créneaux tombés sur un congé sans solde ou une maladie : ni travaillés, ni payés.
     var unpaidLeave: [ShiftFact] = []
+    /// Créneaux payés sans être travaillés : congé payé, férié fermé.
+    var absences: Set<UUID> = []
     /// Congés de cet employeur, payés ou non.
     var leaves: [LeaveFact] = []
 
@@ -43,7 +45,9 @@ struct ArgentJob {
         job.paidLeave = ArgentWorkedRules.paidLeave(shifts: facts.shifts, leaves: job.leaves, employerID: c.employerID, sessions: job.sessions,
                                                     now: now, calendar: calendar)
         let away: [LeaveFact] = ArgentJob.withoutPay(job.leaves)
+        let paid: [LeaveFact] = job.leaves.filter { $0.isPaid }
         for s in facts.shifts where s.activity == .work && (s.employerID == nil || s.employerID == c.employerID) {
+            if PlanningWeekRules.isOnLeave(s, leaves: paid, calendar: calendar) { job.absences.insert(s.id) }
             if PlanningWeekRules.isOnLeave(s, leaves: away, calendar: calendar) { job.unpaidLeave.append(s) } else { job.shifts.append(s) }
         }
         return job
@@ -51,7 +55,7 @@ struct ArgentJob {
 
     /// Congés qui retirent un créneau de la paie prévue. Un congé payé garde sa paie : ses créneaux restent comptés.
     static func withoutPay(_ leaves: [LeaveFact]) -> [LeaveFact] {
-        return leaves.filter { $0.kind != LeaveKindChoice.paid.rawValue }
+        return leaves.filter { !$0.isPaid }
     }
 
     /// Ce qui reste à faire après `now`, vu comme des sessions (jamais enregistrées). La fin du créneau en cours compte.
@@ -59,7 +63,7 @@ struct ArgentJob {
         // Un congé payé d'aujourd'hui est déjà compté en entier.
         let counted: Set<UUID> = Set(paidLeave.map { $0.id })
         return shifts.filter { $0.end > now && $0.end > $0.start && !counted.contains($0.id) }.map { (s: ShiftFact) -> PaySessionInput in
-            return PaySessionInput(id: s.id, start: max(s.start, now), end: s.end)
+            return PaySessionInput(id: s.id, start: max(s.start, now), end: s.end, isAbsence: absences.contains(s.id))
         }
     }
 

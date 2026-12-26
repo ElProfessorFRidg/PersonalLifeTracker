@@ -22,9 +22,12 @@ struct PaySessionInput: Equatable {
     let isConfirmed: Bool
     /// Pauses non payées, retirées des heures et de la paie.
     let unpaid: [BreakInterval]
+    /// Payé sans être travaillé (congé, férié fermé) : pas de majoration de férié.
+    let isAbsence: Bool
 
     init(id: UUID = UUID(), start: Date, end: Date?, chosenStart: Date? = nil, chosenEnd: Date? = nil, isConfirmed: Bool = true,
-         unpaid: [BreakInterval] = []) {
+         unpaid: [BreakInterval] = [], isAbsence: Bool = false) {
+        self.isAbsence = isAbsence
         self.id = id
         self.start = start
         self.end = end

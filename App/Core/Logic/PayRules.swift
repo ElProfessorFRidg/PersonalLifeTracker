@@ -44,8 +44,11 @@ struct PayInterval: Equatable {
     let id: UUID
     let start: Date
     let end: Date
+    /// Payé sans être travaillé : pas de majoration de férié.
+    let isAbsence: Bool
 
-    init(id: UUID = UUID(), start: Date, end: Date) {
+    init(id: UUID = UUID(), start: Date, end: Date, isAbsence: Bool = false) {
+        self.isAbsence = isAbsence
         self.id = id
         self.start = start
         self.end = end
@@ -440,6 +443,8 @@ enum PayRules {
 
     static func segments(of interval: PayInterval, rules: ConventionRules, calendar: Calendar) -> [PaySegment] {
         if interval.end <= interval.start { return [] }
+        var rules: ConventionRules = rules
+        if interval.isAbsence { rules.publicHoliday = nil }
         let cuts: [Date] = cutDates(start: interval.start, end: interval.end, night: rules.night, calendar: calendar)
         var out: [PaySegment] = []
         if cuts.count < 2 { return out }
@@ -634,7 +639,7 @@ enum PayRules {
                 }
             }
             for part in BreaksRules.workedIntervals(s.unpaid, from: start, to: end, now: now) {
-                out.append(PayInterval(id: s.id, start: part.start, end: part.end))
+                out.append(PayInterval(id: s.id, start: part.start, end: part.end, isAbsence: s.isAbsence))
             }
         }
         out.sort { (a: PayInterval, b: PayInterval) -> Bool in a.start < b.start }

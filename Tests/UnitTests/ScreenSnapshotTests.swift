@@ -790,6 +790,26 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + message)
     }
 
+    /// Férié tombé sur un jour à toi : la question, le rideau baissé, et avant trois mois.
+    func test90FerieFerme() {
+        let day: Date = Calendar.current.startOfDay(for: Date())
+        let start: Date = day.addingTimeInterval(14 * 3600)
+        let paid: ClosedHoliday = ClosedHoliday(name: "Noël", day: day, start: start, end: start.addingTimeInterval(4 * 3600))
+        let early: ClosedHoliday = ClosedHoliday(name: "Lundi de Pentecôte", day: day, start: start, end: start.addingTimeInterval(4 * 3600),
+                                                 paidFrom: day.addingTimeInterval(40 * 86_400))
+        let page: [ShotResult] = shoot("90-ferie-ferme", height: 1300, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView {
+                VStack(spacing: 16) {
+                    ClosedHolidayCard(holiday: paid)
+                    ClosedHolidayCard(holiday: paid, isClosed: true)
+                    ClosedHolidayCard(holiday: early)
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(page.count, 2)
+        assertRendered(page)
+    }
+
     /// Le droit au chômage : ouvert, presque, et jamais après une démission.
     func test89Chomage() {
         let last: Date = Date().addingTimeInterval(40 * 86_400)

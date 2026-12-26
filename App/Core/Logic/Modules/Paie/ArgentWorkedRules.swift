@@ -18,7 +18,7 @@ enum ArgentWorkedRules {
     static func paidLeave(shifts: [ShiftFact], leaves: [LeaveFact], employerID: UUID?, sessions: [PaySessionInput], now: Date,
                           calendar: Calendar) -> [PaySessionInput] {
         let paid: [LeaveFact] = leaves.filter {
-            $0.kind == LeaveKindChoice.paid.rawValue && ($0.employerID == nil || $0.employerID == employerID)
+            $0.isPaid && ($0.employerID == nil || $0.employerID == employerID)
         }
         if paid.isEmpty { return [] }
         return shifts
@@ -27,6 +27,6 @@ enum ArgentWorkedRules {
                     && PlanningWeekRules.isOnLeave(s, leaves: paid, calendar: calendar)
                     && !sessions.contains(where: { $0.start < s.end && ($0.end ?? now) > s.start })
             }
-            .map { PaySessionInput(id: $0.id, start: $0.start, end: $0.end) }
+            .map { PaySessionInput(id: $0.id, start: $0.start, end: $0.end, isAbsence: true) }
     }
 }
