@@ -262,9 +262,10 @@ enum IntentActions {
             ModuleStore.turnOn(Todos.moduleID)
             await TodoReminder.changed(facts: facts)
             return IntentDialogs.noted
-        case .grade(let grade):
-            NotedActions.add(grade)
+        case .grades(let grades):
+            NotedActions.add(grades)
             ModuleStore.turnOn(Grades.moduleID)
+            guard grades.count == 1, let grade = grades.first else { return IntentDialogs.noted }
             let own: [Grade] = Grades.current(GradesData.load()).filter { $0.subject == grade.subject }
             return Grades.average(own).map { "C'est noté. \(Grades.text($0)) de moyenne en \(grade.subject)." } ?? IntentDialogs.noted
         case .noted(let change):

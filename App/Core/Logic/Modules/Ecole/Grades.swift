@@ -111,6 +111,36 @@ enum Grades {
         return Grade(subject: subject, value: reading.value, outOf: reading.outOf, weight: reading.weight, date: now)
     }
 
+    /// « Maths 14, anglais 12 et philo 8/10 », ou une liste collée. Nil si une seule note, ou si un morceau ne se lit pas.
+    static func readMany(_ line: String, subjects: [String]) -> [Reading]? {
+        if line.contains("?") || line.count > 600 { return nil }
+        // Une liste collée dans un champ d'une ligne perd ses retours : « maths 14,5 SVT 9 ».
+        let isRun: Bool = line.range(of: "^\\s*(?:[^\\d,;]+\\s\\d{1,2}(?:[.,]\\d{1,2})?(?:/\\d{1,3})?(?:\\s+|$)){2,}$", options: .regularExpression) != nil
+        let source: String = isRun ? line.replacingOccurrences(of: "(\\d)\\s+(?=[^\\d\\s])", with: "$1\n", options: .regularExpression) : line
+        let text: String = source.replacingOccurrences(of: "(?:,\\s+|;|\\n|\\s+et\\s+|\\s+puis\\s+)", with: "\n", options: [.regularExpression, .caseInsensitive])
+        let parts: [String] = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard (2...20).contains(parts.count) else { return nil }
+        let list: [Reading] = parts.compactMap { read($0, subjects: subjects) }.filter { $0.subject != nil }
+        return list.count == parts.count ? list : nil
+    }
+
+    /// Dans la recherche ou avec Siri, une ou plusieurs. À plusieurs, toutes les matières sont connues : « lait 2, pain 1 » reste des courses.
+    static func typedList(_ line: String, subjects: [String], now: Date) -> [Grade]? {
+        if let one = typed(line, subjects: subjects, now: now) { return [one] }
+        guard let many = readMany(line, subjects: subjects) else { return nil }
+        let known: [Grade] = many.compactMap { (reading: Reading) -> Grade? in
+            guard let subject = reading.subject, subjects.contains(subject) else { return nil }
+            return Grade(subject: subject, value: reading.value, outOf: reading.outOf, weight: reading.weight, date: now)
+        }
+        return known.count == many.count ? known : nil
+    }
+
+    /// « 14 en Maths, 12 en Anglais ».
+    static func title(_ grades: [Grade]) -> String {
+        let shown: [String] = grades.prefix(3).map { "\(text($0)) en \($0.subject)" }
+        return shown.joined(separator: ", ") + (grades.count > 3 ? " et \(grades.count - 3) de plus" : "")
+    }
+
     /// Avec ses accents, comme écrite.
     private static func typedName(_ folded: [String], in line: String) -> String {
         let typed: [String] = line.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "-" }).map { String($0) }.filter { folded.contains(ModuleCatalog.normalize($0)) }

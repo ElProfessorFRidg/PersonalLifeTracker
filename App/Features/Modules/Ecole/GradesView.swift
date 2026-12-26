@@ -69,16 +69,17 @@ private struct GradesBody: View {
         let own: [String] = subjects
         let reading: Grades.Reading? = Grades.read(line, subjects: own + QuickWish.usualSubjects)
         let name: String? = subject ?? reading?.subject
-        let canAdd: Bool = reading != nil && name != nil
+        let many: [Grades.Reading]? = Grades.readMany(line, subjects: own + QuickWish.usualSubjects)
+        let canAdd: Bool = many != nil || reading != nil && name != nil
         return PLTCard {
             HStack(spacing: Theme.Spacing.s) {
                 PLTTextField("14 en maths", text: $line)
                     .textFieldStyle(.plt)
                     .focused($isTyping)
                     .submitLabel(.done)
-                    .onSubmit { add(reading, name) }
+                    .onSubmit { add(reading, name, many) }
                     .accessibilityLabel("Nouvelle note")
-                Button { add(reading, name) } label: {
+                Button { add(reading, name, many) } label: {
                     Image(systemName: "plus")
                         .font(.headline)
                         .foregroundStyle(palette.accentOn)
@@ -88,9 +89,16 @@ private struct GradesBody: View {
                 .buttonStyle(.pltTap)
                 .disabled(!canAdd)
                 .opacity(canAdd ? 1 : 0.4)
-                .accessibilityLabel("Ajouter la note")
+                .accessibilityLabel(many == nil ? "Ajouter la note" : "Ajouter les notes")
             }
-            if let reading = reading {
+            if let many = many {
+                DOFlowLayout {
+                    ForEach(Array(many.enumerated()), id: \.offset) { (_: Int, one: Grades.Reading) in
+                        choice("\(Grades.text(grade(one, one.subject ?? ""))) en \(one.subject ?? "")", "checkmark", isKnown: true)
+                    }
+                }
+                .transition(.opacity)
+            } else if let reading = reading {
                 DOFlowLayout {
                     Menu {
                         ForEach((own + QuickWish.usualSubjects.filter { !own.contains($0) }).prefix(30), id: \.self) { (one: String) in Button(one) { subject = one } }
@@ -105,6 +113,7 @@ private struct GradesBody: View {
         }
         .animation(.snappy(duration: 0.2), value: reading == nil)
         .animation(.snappy(duration: 0.2), value: name)
+        .animation(.snappy(duration: 0.2), value: many?.count)
     }
 
     private func choice(_ title: String, _ symbol: String, isKnown: Bool) -> some View {
@@ -119,10 +128,19 @@ private struct GradesBody: View {
         .contentShape(Capsule())
     }
 
-    private func add(_ reading: Grades.Reading?, _ name: String?) {
-        guard let reading = reading, let name = name else { return }
-        let grade: Grade = Grade(subject: name, value: reading.value, outOf: reading.outOf, weight: weight ?? reading.weight, date: Date(), term: data.term)
-        withAnimation(.spring(duration: 0.45, bounce: 0.2)) { data.items.append(grade) }
+    private func grade(_ reading: Grades.Reading, _ name: String) -> Grade {
+        return Grade(subject: name, value: reading.value, outOf: reading.outOf, weight: weight ?? reading.weight, date: Date(), term: data.term)
+    }
+
+    private func add(_ reading: Grades.Reading?, _ name: String?, _ many: [Grades.Reading]?) {
+        var grades: [Grade] = []
+        if let many = many {
+            grades = many.map { grade($0, $0.subject ?? "") }
+        } else if let reading = reading, let name = name {
+            grades = [grade(reading, name)]
+        }
+        if grades.isEmpty { return }
+        withAnimation(.spring(duration: 0.45, bounce: 0.2)) { data.items += grades }
         line = ""
         subject = nil
         weight = nil

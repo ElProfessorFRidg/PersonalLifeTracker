@@ -29,7 +29,7 @@ final class GradesTests: XCTestCase {
 
     func testSearchAndQuestions() {
         func wish(_ line: String) -> QuickWish? { return QuickWish.read(line, categories: ["Repas"], isRunning: false, now: now, calendar: TestCalendar.paris) }
-        guard case .grade(let mark)? = wish("14 en maths"), case .homework? = wish("maths ex 12 pour jeudi"), case .expense? = wish("repas 14") else { return XCTFail("Une phrase part au mauvais endroit") }
+        guard case .grades(let marks)? = wish("14 en maths"), let mark = marks.first, case .homework? = wish("maths ex 12 pour jeudi"), case .expense? = wish("repas 14") else { return XCTFail("Une phrase part au mauvais endroit") }
         XCTAssertEqual(mark.on20, 14)
         var data: GradesData = GradesData()
         data.items = [grade("Maths", 12), grade("Anglais", 16)]
@@ -69,12 +69,16 @@ final class GradesTests: XCTestCase {
     /// Les mots de tous les jours, pour noter et pour demander.
     func testEverydayWords() {
         func note(_ line: String) -> String? {
-            guard case .grade(let one)? = QuickWish.read(line, categories: ["Repas"], isRunning: false, now: now, calendar: TestCalendar.paris) else { return nil }
+            guard case .grades(let list)? = QuickWish.read(line, categories: ["Repas"], isRunning: false, now: now, calendar: TestCalendar.paris), let one = list.first else { return nil }
             return "\(one.subject) \(Grades.text(one))"
         }
         XCTAssertEqual(note("18 au ds de maths"), "Maths 18")
         XCTAssertEqual(note("zéro en philo"), "Philo 0")
         XCTAssertEqual(note("le prof a rendu les copies j'ai 13 en svt"), "SVT 13")
+        XCTAssertEqual(Grades.typedList("Maths 14, anglais 12 et philo 8/10", subjects: QuickWish.usualSubjects, now: now).map { Grades.title($0) }, "14 en Maths, 12 en Anglais, 8/10 en Philo")
+        XCTAssertEqual(Grades.typedList("maths 14,5\nSVT 9", subjects: QuickWish.usualSubjects, now: now)?.map { $0.on20 }, [14.5, 9])
+        XCTAssertEqual(Grades.typedList("maths 14,5 SVT 9 Physique 12/20", subjects: QuickWish.usualSubjects, now: now)?.map { $0.on20 }, [14.5, 9, 12])
+        XCTAssertNil(Grades.typedList("lait 2, pain 1", subjects: QuickWish.usualSubjects, now: now))
         for other in ["maths 14h", "12 et 15 en maths", "14 maths", "j'ai eu 25 en maths", "3h de maths demain"] { XCTAssertNil(note(other), other) }
         let data: GradesData = GradesData(items: [grade("Maths", 12), grade("Maths", 9), grade("Anglais", 16), grade("Philo", 8)])
         func ask(_ line: String) -> String? { return Grades.answer(DonneesText.words(line), data: data) }

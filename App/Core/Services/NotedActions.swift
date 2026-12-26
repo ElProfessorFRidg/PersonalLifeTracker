@@ -22,12 +22,14 @@ enum NotedActions {
         return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons)
     }
 
-    /// Une note de plus, dans le trimestre en cours.
-    static func add(_ grade: Grade) {
+    /// Une note de plus, ou plusieurs, dans le trimestre en cours.
+    static func add(_ grades: [Grade]) {
         var data: GradesData = GradesData.load()
-        var next: Grade = grade
-        next.term = data.term
-        data.items.append(next)
+        for grade in grades {
+            var next: Grade = grade
+            next.term = data.term
+            data.items.append(next)
+        }
         data.save()
     }
 
