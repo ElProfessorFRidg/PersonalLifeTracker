@@ -109,6 +109,8 @@ final class PlanningImportModel {
             .filter { !$0.isEmpty }
     }
 
+    private static func clock(_ minutes: Int) -> String { return String(format: "%02d:%02d", minutes / 60 % 24, minutes % 60) }
+
     // MARK: - Job
 
     /// Celui que tu as choisi, sinon celui que le planning laisse deviner. Nil : on demande.
@@ -236,12 +238,13 @@ final class PlanningImportModel {
         }
         let doubt: String = result.isOpenEnded ? "Pas de date de fin écrite : \(PlanningEvery.defaultWeeks) semaines proposées." : result.isHabit ? "Heure de tes autres créneaux." : "« Prochain » peut dire deux semaines. Vérifie la date."
         drafts = result.entries.flatMap { entry in
-            entry.ranges.map { range in
+            let either: String? = entry.other.map { "Ou de \(PlanningImportModel.clock($0.startMinutes)) à \(PlanningImportModel.clock($0.endMinutes)) : garde le bon." }
+            return entry.ranges.map { range in
                 PlanningShiftDraft(id: UUID(), day: entry.day,
                                    startMinutes: range.startMinutes, endMinutes: range.endMinutes,
                                    confidence: range.crossesMidnight ? 0.5 : (entry.isGuessed ? 0.7 : 1),
                                    reason: range.crossesMidnight ? "Cette plage finit le lendemain. Vérifie les deux heures."
-                                       : (entry.isGuessed ? doubt : nil),
+                                       : (entry.isGuessed ? (either ?? doubt) : nil),
                                    isResolved: false, wasEdited: false)
             }
         }.sorted { ($0.day, $0.startMinutes ?? 0) < ($1.day, $1.startMinutes ?? 0) }

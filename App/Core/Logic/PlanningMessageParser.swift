@@ -9,6 +9,8 @@ enum PlanningMessageParser {
         let ranges: [ShiftTimeRange]
         /// « samedi prochain » peut vouloir dire deux samedis : à regarder avant d'enregistrer.
         var isGuessed: Bool = false
+        /// « 14h-18h ou 15h-19h » : l'autre plage proposée.
+        var other: ShiftTimeRange? = nil
     }
 
     struct Result {
@@ -39,7 +41,31 @@ enum PlanningMessageParser {
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
-        return rangesInWords(dayList(halfDays(columns(text))))
+        return rangesInWords(dayList(halfDays(lengths(columns(text)))))
+    }
+
+    private static let lengthPattern: NSRegularExpression? = {
+        let start: String = "(\\d{1,2})\\s?h\\s?([0-5]\\d)?"
+        let length: String = "(\\d{1,2})\\s?h(?:eures?)?\\s?([0-5]\\d)?"
+        let after: String = "(?:à\\s+partir\\s+de|a\\s+partir\\s+de|dès|des)\\s+\(start)(?!\\s?[-–/àa]?\\s?\\d)"
+        return try? NSRegularExpression(pattern: "(?i)(?<![\\d:/–-])\(length)((?:\\s+de\\s+(?:taf|boulot|travail))?\\s+[^\\n\\d]{2,24}?)\\s+\(after)|\(start)\\s+(?:pendant|pour|durant)\\s+\(length)(?!\\s?[-–/àa]?\\s?\\d)")
+    }()
+
+    /// « 4h samedi à partir de 9h », « samedi 9h pendant 4h » : la fin se calcule.
+    private static func lengths(_ text: String) -> String {
+        guard let regex = lengthPattern else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            func number(_ group: Int) -> Int? { return Range(match.range(at: group), in: text).flatMap { Int(text[$0]) } }
+            guard let whole = Range(match.range, in: text) else { continue }
+            let isAfter: Bool = number(1) != nil
+            guard let hours = number(isAfter ? 1 : 8), let start = number(isAfter ? 4 : 6), (1...12).contains(hours), (0...23).contains(start) else { continue }
+            let from: Int = start * 60 + (number(isAfter ? 5 : 7) ?? 0)
+            let to: Int = (from + hours * 60 + (number(isAfter ? 2 : 9) ?? 0)) % 1440
+            let words: String = Range(match.range(at: 3), in: text).map { String(text[$0]) + " " } ?? ""
+            result.replaceSubrange(whole, with: words + String(format: "%dh%02d-%dh%02d", from / 60, from % 60, to / 60, to % 60))
+        }
+        return result
     }
 
     /// « 2027-01-16;09:00;17:30 » : une ligne de tableur. La date se remet à l'endroit, les deux heures se relient.
@@ -101,6 +127,9 @@ enum PlanningMessageParser {
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
         return [
             ("❌|✖️?|🚫|⛔️?", " repos "),
+            ("(?i)\\b(?:tu\\s+)?(?:peux\\s+)?te\\s+repose[sr]?\\b", "repos"),
+            // « 19/01 9h00 17h00 20/01 9h00 17h00 » : une date, une ligne.
+            ("(?i)(?<=\\dh|\\dh\\d\\d|:\\d\\d|repos|off)[ \\t]+(?=\\d{1,2}/(?:0?[1-9]|1[0-2])(?:/\\d{2,4})?[ \\t]*:?[ \\t]*(?:\\d{1,2}\\s?(?:h|:)|repos\\b|off\\b))", "\n"),
             // « SEMAINE 3 (18/01 - 24/01) » est un titre.
             ("(?im)^(?:[^\\p{L}\\d\\n]*)sem(?:aine)?\\.?\\s*(?:n°\\s*)?\\d{1,2}\\s*[(:]?\\s*(?:du\\s+)?(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\s*(?:-|–|—|au|→)\\s*(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\s*\\)?\\s*$", "semaine du $1 au $2"),
             // « Mon dimanche » : « mon » n'est pas le lundi anglais.
@@ -121,9 +150,13 @@ enum PlanningMessageParser {
             // « Tu viens à 14h au lieu de 16h demain, tu finis à 20h » : l'ancienne heure s'en va.
             ("(?i)(\(first)[^\\n\\d]{0,30}?\(time))\\s+(?:au\\s+lieu\\s+de|et\\s+pas|plut[oô]t\\s+que)\\s+\\d{1,2}\\s?h\\s?(?:\\d{2})?(?=[^\\n\\d]{0,40}?\(last)[^\\n\\d]{0,20}?\(time))", "$1"),
             // « Samedi à 9h ? Tu fais jusqu'à 17h ».
+            // « Demain 7h pile, on finit vers 15h ».
+            ("(?i)(\\b(?:\(weekday)|demain|aujourd'hui)[^\\n\\d]{0,12}?)\(time)((?:(?!\(day))[^\\n\\d]){1,25}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1$2-$4$3"),
             ("(?i)\\bà\\s+\(time)((?:(?!\(day))[^\\n\\d]){1,30}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1-$3 $2"),
             // « Mardi même horaire » : idem.
             ("(?i)(\(weekday))\\s*:?\\s*(?:aux\\s+|les\\s+)?m[eê]mes?\\s+(?:horaires?|heures?)\\b(?!\\s+que)", "$1 idem"),
+            // « 9-13/14-18 » : deux plages, pas le 13/14.
+            ("(?<![\\d/:h-])(\\d{1,2}-\\d{1,2})/(?=\\d{1,2}-\\d{1,2}(?![\\d/]))", "$1 et "),
             // Un jour entre les deux heures ne compte que s'il est le seul de la ligne.
             ("(?im)^((?:(?!\(day))[^\\n\\d])*?)\(first)((?:(?!\(day))[^\\n\\d]){0,30}?)\(time)([^\\n\\d]{0,40}?)\(last)[^\\n\\d]{0,20}?\(time)", "$1 $2 $4 $3-$5"),
             ("(?i)\(first)([^\\n\\d]{0,30}?)\(time)((?:(?!\(day))[^\\n\\d]){0,30}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1 $3 $2-$4")
@@ -138,7 +171,7 @@ enum PlanningMessageParser {
 
     private static let letterDay: NSRegularExpression? = try? NSRegularExpression(
         // « S2 : » est la semaine 2, pas un samedi. « M - » est un repos.
-        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|[LMJVSD])\\s*:?\\s*(?:(?=\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off)\\b)|([-–—xX])(?=\\s*(?:[/,;|]|$)))")
+        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off)\\b)|([-–—xX])(?=\\s*(?:[/,;|]|$)))")
 
     /// « L 9h-12h M 9h-12h M repos J 14h-18h » sur une seule ligne : chaque lettre devient son jour. Une lettre par ligne est déjà lue.
     private static func lettersInLine(_ raw: String) -> String {
@@ -146,13 +179,14 @@ enum PlanningMessageParser {
         return raw.components(separatedBy: "\n").map { (line: String) -> String in
             let found: [NSTextCheckingResult] = regex.matches(in: line, range: NSRange(line.startIndex..., in: line))
             // Deux lettres suffisent si la ligne ouvre dessus : « S 9h-18h D 9h-13h ».
-            if found.count < (found.first?.range.location == 0 ? 2 : 3) { return line }
+            let isShort: Bool = found.allSatisfy { $0.range(at: 1).length == 2 }
+            if found.count < (found.first?.range.location == 0 || isShort ? 2 : 3) { return line }
             var result: String = ""
             var from: String.Index = line.startIndex
             var last: Int = -1
             for match in found {
                 guard let range = Range(match.range(at: 1), in: line) else { return line }
-                let index: Int = line[range] == "M" ? (last == 1 ? 2 : 1) : (["L": 0, "Lu": 0, "Ma": 1, "Me": 2, "J": 3, "Je": 3, "V": 4, "Ve": 4, "S": 5, "Sa": 5, "D": 6, "Di": 6][String(line[range])] ?? 0)
+                let index: Int = line[range] == "M" ? (last == 1 ? 2 : 1) : (["L": 0, "Lu": 0, "Ma": 1, "Me": 2, "J": 3, "Je": 3, "V": 4, "Ve": 4, "S": 5, "Sa": 5, "D": 6, "Di": 6][line[range].capitalized] ?? 0)
                 // Les jours doivent se suivre, sinon ces lettres veulent dire autre chose.
                 if index <= last { return line }
                 result += line[from..<range.lowerBound] + letterNames[index]
@@ -326,12 +360,18 @@ enum PlanningMessageParser {
         for item in kept {
             if byDay[item.day] == nil { order.append(item.day) }
             if byDay[item.day, default: []].contains(where: { $0.range == item.range }) { continue }
+            // « 14h-18h ou 15h-19h » : une seule des deux, à regarder.
+            if let twin = byDay[item.day]?.firstIndex(where: { $0.line == item.line && $0.owners == item.owners && $0.range.startMinutes < item.range.endMinutes && item.range.startMinutes < $0.range.endMinutes }) {
+                byDay[item.day]?[twin].isGuessed = true
+                byDay[item.day]?[twin].other = item.range
+                continue
+            }
             byDay[item.day, default: []].append(item)
         }
         for (index, day) in order.enumerated() {
             let items: [MessageReader.Found] = byDay[day] ?? []
             result.entries.append(Entry(id: index, day: day, ranges: items.map { $0.range },
-                                        isGuessed: items.contains { $0.isGuessed }))
+                                        isGuessed: items.contains { $0.isGuessed }, other: items.compactMap { $0.other }.first))
         }
         let useful: Set<Int> = mine.others.union(kept.map { $0.line })
         for (index, line) in lines.enumerated() where bad.contains(index) || (reader.withHours.contains(index) && !useful.contains(index)) {
@@ -380,6 +420,7 @@ struct MessageReader {
         /// Prénom donné en tête de ligne ou seul sur sa ligne, et non collé aux heures.
         var isHeading: Bool = false
         var isGuessed: Bool = false
+        var other: ShiftTimeRange? = nil
     }
 
     private(set) var monday: Date
@@ -595,6 +636,8 @@ struct MessageReader {
             }
             return
         }
+        let known: Int = days.count
+        let isRun: Bool = state.isSpan
         if isOpen && !state.isSpan {
             days = []
             isOpen = false
@@ -613,7 +656,8 @@ struct MessageReader {
             days.append(day)
         }
         if !state.buffer.isEmpty {
-            state.waiting.append(day)
+            // « 9h-17h du lundi au jeudi » : tous les jours entre les deux.
+            state.waiting += isRun ? days.dropFirst(known) : [day]
             state.waitingChunk = state.chunk
         }
     }

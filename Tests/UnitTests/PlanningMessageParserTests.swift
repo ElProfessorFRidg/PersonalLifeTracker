@@ -18,6 +18,28 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(result.skippedLines, [])
     }
 
+    /// Des tournures de vrais messages, lues de travers jusqu'au 26 décembre.
+    func testMoreBossMessages() {
+        let calendar = TestCalendar.paris
+        let now = makeDate(calendar, 2027, 1, 13, 11, 0)
+        func read(_ text: String) -> [String] {
+            return PlanningMessageParser.read(text, week: now, calendar: calendar, now: now, guessesWeek: true, names: ["Aubin"]).entries.flatMap { (e: PlanningMessageParser.Entry) in
+                e.ranges.map { "\(calendar.component(.day, from: e.day)) \(Formatting.duration(minutes: $0.startMinutes))-\(Formatting.duration(minutes: $0.endMinutes))" }
+            }
+        }
+        XCTAssertEqual(read("Aubin : ma 17-21, sa 9-13/14-18, di repos"), ["12 17 h-21 h", "16 9 h-13 h", "16 14 h-18 h"])
+        XCTAssertEqual(read("Planning S3 : LU 14h-20h30 / JE 14h-20h30"), ["18 14 h-20 h 30", "21 14 h-20 h 30"])
+        XCTAssertEqual(read("19/01 9h00 17h00 20/01 9h00 17h00 21/01 repos"), ["19 9 h-17 h", "20 9 h-17 h"])
+        XCTAssertEqual(read("Je te mets 18h-23h ven et sam, dimanche tu te reposes"), ["15 18 h-23 h", "16 18 h-23 h"])
+        XCTAssertEqual(read("8h-12h tous les matins de lundi à jeudi"), ["11 8 h-12 h", "12 8 h-12 h", "13 8 h-12 h", "14 8 h-12 h"])
+        XCTAssertEqual(read("Demain 7h pile stp, on finit vers 15h"), ["14 7 h-15 h"])
+        XCTAssertEqual(read("4h samedi à partir de 9h"), ["16 9 h-13 h"])
+        XCTAssertEqual(read("Dimanche 14h pour 3h30"), ["17 14 h-17 h 30"])
+        let either = PlanningMessageParser.read("Vendredi 14h-18h ou 15h-19h", week: now, calendar: calendar, now: now)
+        XCTAssertEqual(either.entries.map { $0.ranges.count }, [1])
+        XCTAssertEqual(either.entries.first?.isGuessed, true)
+    }
+
     func testHoursInWordsAndWrongDates() {
         let calendar = TestCalendar.paris
         let week = makeDate(calendar, 2026, 11, 18, 11, 0)
