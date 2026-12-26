@@ -24,6 +24,7 @@
 - Partout : « Hier », « Aujourd'hui », « Demain » à la place de la date complète.
 - Planning collé : « LU 14h-20h30 », « 19/01 9h 17h 20/01 9h 17h », « demain 7h, on finit vers 15h », « 4h samedi à partir de 9h », « 14h-18h ou 15h-19h ».
 - Deux services dans la journée : l'Accueil a un mot pour ta coupure, et « Demande-moi » en dit l'heure, la règle, le repas, les pourboires, les extras et ta prochaine nuit.
+- « Demande-moi » pour l'alternance (salaire selon ton âge et ton année, jours de CFA payés, semaine école ou entreprise, rupture), l'intérim, la bourse et les allocs de tes parents.
 - Taf de week-end ou journées toutes pareilles : plus de phrases ni de « record » qui n'apprennent rien.
 - « Pour toi » : une carte vue quatre jours sans être touchée laisse sa place à une autre sur l'Accueil ; son écran la garde.
 - Deux jobs : importer le planning de l'un ne touche plus aux créneaux de l'autre. L'app reconnaît le job au nom écrit ou aux heures habituelles, sinon elle demande.
