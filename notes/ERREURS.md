@@ -115,3 +115,7 @@ Le module `trophees` a fait échouer `ModuleCatalogTests` : il compte les foncti
 
 La bannière d'annulation et l'historique restent après la fermeture d'un écran, mais une quinzaine d'écrans n'enregistrent leurs données que dans `.onChange(of: data)`, qui ne se déclenche plus sur une vue fermée. Trouvé en relisant le code, pas sur un iPhone.
 `$data.undo { … }` (`App/Core/Undo/SavedUndo.swift`) relit le fichier, le modifie et l'enregistre. À retenir : une action d'annulation enregistre elle-même, et ne remet que ce que l'action a touché (`ItemRevert`).
+
+## 2026-12-26 : une fonction du fil principal appelée depuis un calcul
+
+`NotedActions` est `@MainActor` : `NotedActions.untilPayday` appelée par `PaieModules.nudges`, qui ne l'est pas, build Mac perdu. Règle : une fonction qui ne fait que lire et calculer s'écrit `nonisolated static` dans une classe d'actions.

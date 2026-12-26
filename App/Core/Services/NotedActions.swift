@@ -76,13 +76,13 @@ enum NotedActions {
     }
 
     /// Le jour de paie de l'employeur du moment.
-    static func paydayRule(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) -> ArgentPayDayRule? {
+    nonisolated static func paydayRule(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) -> ArgentPayDayRule? {
         let rules: [String: ArgentPayDayRule] = ArgentPayDateData.load().rules
         return rules.isEmpty ? nil : rules[ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey]
     }
 
     /// Nil sans solde, ou sans jour de paie.
-    static func untilPayday(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) -> UntilPayday.Plan? {
+    nonisolated static func untilPayday(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) -> UntilPayday.Plan? {
         let data: UntilPaydayData = UntilPaydayData.load()
         guard data.cents != nil, let rule = paydayRule(facts: facts, now: now, calendar: calendar) else { return nil }
         return UntilPayday.plan(data, rule: rule, subscriptions: SubscriptionsData.load(), expenses: ArgentExpensesData.load().expenses, now: now, calendar: calendar)
