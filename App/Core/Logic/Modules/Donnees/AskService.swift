@@ -90,7 +90,7 @@ struct AskService {
         let isFed: Bool = words.contains("nourri") || words.contains("nourrie") || words.contains("nourrir")
         let isMeal: Bool = has("repas") && (asksRight || has("offert", "gratuit", "fourni", "paye"))
         guard isFed || isMeal, !has("ticket", "titre", "cheque") else { return nil }
-        return reply("En café, hôtel ou resto, oui : un repas si t'es là pendant le service, sinon une indemnité.", "Ailleurs, ça dépend de ton taf. À vérifier", source: boss)
+        return reply("En café, hôtel ou resto, oui : un repas si t'es là pendant le service, sinon une indemnité.", "Ailleurs, pas d'office : ta convention peut prévoir un repas ou une prime. À vérifier", source: boss)
     }
 
     private func tips() -> AskAnswer? {
