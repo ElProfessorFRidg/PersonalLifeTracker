@@ -24,6 +24,8 @@ enum QuickWish: Equatable {
     case driving(DrivingLesson)
     /// « dentiste jeudi 15h ».
     case moment(PersonalMoment)
+    /// « 2h de sport jeudi » : l'app cherche le trou.
+    case time(TimeWish)
     /// « rappelle-moi de rendre les clés vendredi ».
     case todo(Todo)
     /// « j'ai rendu les clés », « annule la conduite de mardi ».
@@ -49,6 +51,7 @@ enum QuickWish: Equatable {
         if let wish = named(clean, isRunning: isRunning) { return wish }
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
+        if let time = TimeWish.read(query, jobs: facts.jobNames, now: now, calendar: calendar) { return .time(time) }
         let todo: Todo? = Todos.typed(query, now: now, calendar: calendar)
         // « Rappelle-moi d'annuler mon abonnement » se note, « annule la conduite » s'enlève.
         if todo == nil || PlanChange.isCancel(query) && !Todos.isAsked(query, hasMoment: false),
@@ -78,7 +81,7 @@ enum QuickWish: Equatable {
     static func forPlanning(_ query: String, facts: AppFacts, now: Date, calendar: Calendar) -> QuickWish? {
         guard let wish = read(query, categories: [], facts: facts, isRunning: facts.running != nil, now: now, calendar: calendar) else { return nil }
         switch wish {
-        case .slots, .plan, .moment, .driving, .leave, .bigDay: return wish
+        case .slots, .plan, .moment, .time, .driving, .leave, .bigDay: return wish
         case .todo(let todo): return todo.day == nil ? nil : wish
         default: return nil
         }

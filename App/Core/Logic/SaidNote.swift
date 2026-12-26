@@ -42,6 +42,8 @@ enum SaidNote: Equatable {
         case .leave(let leave): return .leave(leave)
         case .driving(let lesson): return .driving(lesson)
         case .moment(let moment): return .moment(moment)
+        case .time(let time):
+            return time.options(facts: facts, now: now, calendar: calendar).first.map { .moment(time.moment(at: $0)) } ?? .unsure("J'ai pas trouvé de trou assez long.")
         case .plan(let change): return .plan(change)
         case .todo(let todo): return .todo(todo)
         case .grade(let grade): return .grade(grade)

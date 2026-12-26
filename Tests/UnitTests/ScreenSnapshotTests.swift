@@ -937,6 +937,22 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// « 2h de sport demain » et « ce week-end » : la journée, le trou et les autres heures.
+    func test99bTrouverUnTrou() {
+        let calendar: Calendar = PlanningSupport.calendar
+        let now: Date = Date()
+        let day: Date = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: day.addingTimeInterval(9 * 3_600), end: day.addingTimeInterval(13 * 3_600), activity: .work)]
+        let wishes: [TimeWish] = [TimeWish(name: "Sport", minutes: 120, days: [day]),
+                                  TimeWish(name: "Réviser la philo", minutes: 90, days: (1...4).compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: now)) })]
+        let shots: [ShotResult] = shoot("99b-trouver-un-trou", height: 1000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 16) { ForEach(wishes, id: \.name) { (wish: TimeWish) in TimeWishCard(wish: wish, facts: facts) } }.padding() })
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// Congé pour un événement de famille : les jours de la loi et le message.
     func test91Famille() {
         let day: Date = Calendar.current.startOfDay(for: Date())

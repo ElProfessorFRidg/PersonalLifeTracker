@@ -67,6 +67,8 @@ struct PersonalMoment: Equatable {
             }
         }
         guard !days.isEmpty, times.count == 1 || times.count == 2 else { return nil }
+        // « 10h de sommeil », « 3h avec Léa » : une durée, pas une heure.
+        if times.count == 1, times[0] < 360 || text.range(of: "\\d(?:h|h\\d{2}) d(?:e |')", options: [.regularExpression, .caseInsensitive]) != nil { return nil }
         while let first = names.first, opening.contains(ModuleCatalog.normalize(first)) { names.removeFirst() }
         while let last = names.last, closing.contains(ModuleCatalog.normalize(last)) { names.removeLast() }
         if let first = names.first, let range = first.range(of: "^(?:l'|d'|j')", options: [.regularExpression, .caseInsensitive]) { names[0] = String(first[range.upperBound...]) }

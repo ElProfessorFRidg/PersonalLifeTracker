@@ -73,6 +73,8 @@ struct QuickWishCard: View {
                 turnOn(Appointments.moduleID)
                 PlanningActions.add([moment.shift], message: "\(moment.name) au planning", context: context, undo: undoCenter)
             }
+        case .time(let time):
+            TimeWishCard(wish: time, facts: facts).id(query)
         case .todo(let todo):
             noting("checklist.unchecked", title: todo.text, detail: Todos.summary(todo, facts: facts.withClassDays(from: Date(), days: 15, calendar: Calendar.current), now: Date(), calendar: Calendar.current),
                    done: todo.day == nil && todo.cue == nil ? "Dans ta liste" : "Je te le rappelle") { remember(todo) }

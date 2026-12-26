@@ -194,11 +194,18 @@ enum IntentActions {
         }
     }
 
+    /// Chercher un trou demande aussi les heures de cours.
+    private static func known(_ line: String, facts: AppFacts) -> AppFacts {
+        let calendar: Calendar = Calendar.current
+        guard let time = TimeWish.read(line, jobs: facts.jobNames, now: Date(), calendar: calendar), let first = time.days.first else { return facts }
+        return facts.withClassDays(from: first, days: time.days.count, calendar: calendar).withLessons()
+    }
+
     /// Ce que la phrase note, avec tes données pour la relire.
     static func read(_ line: String) -> (note: SaidNote, facts: AppFacts)? {
         guard let context = try? IntentStore.sharedContainer().mainContext,
               let facts = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase),
-              let note = SaidNote.read(line, facts: facts, categories: ArgentExpensesData.load().categories, subjects: NotedActions.gradeSubjects(), noted: NotedActions.things(), now: Date(), calendar: Calendar.current) else { return nil }
+              let note = SaidNote.read(line, facts: known(line, facts: facts), categories: ArgentExpensesData.load().categories, subjects: NotedActions.gradeSubjects(), noted: NotedActions.things(), now: Date(), calendar: Calendar.current) else { return nil }
         return (note, facts)
     }
 
