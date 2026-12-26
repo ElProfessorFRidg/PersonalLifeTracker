@@ -79,6 +79,58 @@ final class AskRightsTests: XCTestCase {
 }
 
 /// Les heures de nuit et le contrat, à part : ils lisent les sessions.
+/// La vie au taf : chaque question a sa réponse, et les phrases voisines gardent la leur.
+final class AskWorkdayTests: XCTestCase {
+    private let calendar: Calendar = TestCalendar.paris
+    private var now: Date { return makeDate(calendar, 2027, 1, 13, 15, 0) }
+
+    private func ask(_ question: String, hours: Double = 12, end: Date? = nil) -> AskAnswer {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(id: UUID(), kind: end == nil ? .cdi : .cdd, start: makeDate(calendar, 2026, 9, 1, 0, 0), end: end, weeklyHours: hours, hourlyGross: 12.51, trialEnd: nil,
+                                        employerID: nil, employerName: "Supérette", placeIDs: [])]
+        facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 16, 14, 0), end: makeDate(calendar, 2027, 1, 16, 18, 0), activity: .work)]
+        return AskRules.answer(question, facts: facts, now: now, calendar: calendar) { (value: Double) -> String in "\(Int(value)) €" }
+    }
+
+    func testEachQuestionHasItsPage() {
+        let pages: [(String, String)] = [
+            ("Je suis en arrêt je peux sortir ?", "F12415"), ("Je dois rattraper mes heures ?", "F125"), ("On peut m'appeler pendant mon repos ?", "F20873"),
+            ("Le temps d'habillage est payé ?", "F18211"), ("Je suis payé si le magasin ferme ?", "F13898"), ("Je peux porter un short au taf ?", "A18391"),
+            ("Mon patron peut lire mes messages ?", "cnil.fr"), ("Je peux m'asseoir à la caisse ?", "LEGIARTI000018532161"), ("Je peux travailler pendant mes congés ?", "LEGIARTI000039348464"),
+            ("Mon patron peut me prévenir la veille ?", "F876")]
+        for (question, page) in pages {
+            let answer: AskAnswer = ask(question)
+            XCTAssertTrue(answer.source?.url.contains(page) == true, question)
+            XCTAssertTrue(answer.basis?.contains("À vérifier") == true, question)
+        }
+    }
+
+    func testImposedHoursDependOnTheContract() {
+        XCTAssertTrue(ask("On peut m'imposer des heures sup ?").text.contains("3 jours avant"))
+        XCTAssertTrue(ask("On peut m'imposer des heures sup ?", hours: 35).text.hasPrefix("En principe oui"))
+    }
+
+    func testMissingHoursAreNotGroceries() {
+        for one in ["Il manque des heures sur ma paie", "Il me manque 3 heures sur ma fiche de paie"] {
+            XCTAssertEqual(ask(one).message, .pay, one)
+            XCTAssertNil(Groceries.typed(one), one)
+        }
+        XCTAssertNotNil(Groceries.typed("Il manque du lait"))
+    }
+
+    func testSummerJobReadsTheContract() {
+        XCTAssertEqual(ask("Je peux garder mon job l'été ?").text, "Oui, ton contrat n'a pas de fin.")
+        XCTAssertTrue(ask("Je peux garder mon job l'été ?", end: makeDate(calendar, 2027, 6, 30, 0, 0)).text.contains("30 juin"))
+    }
+
+    func testNeighboursKeepTheirAnswer() {
+        XCTAssertTrue(ask("Je peux sortir vendredi ?").text.contains("Oui"))
+        XCTAssertEqual(ask("Mes heures sup sont payées ?").moduleID, "pay")
+        XCTAssertNil(ask("Je finis à quelle heure ?").source)
+        XCTAssertNil(ask("J'ai droit à combien de jours de congé ?").source?.url.contains("LEGIARTI000039348464") == true ? "volé" : nil)
+    }
+}
+
 final class AskNightTests: XCTestCase {
     private let calendar: Calendar = TestCalendar.paris
 

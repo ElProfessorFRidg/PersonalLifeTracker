@@ -67,6 +67,7 @@ enum AskRules {
         if let text = WalletCards.answer(words, data: cards) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: WalletCards.moduleID) }
         if let text = Debts.answer(words, data: debts, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Debts.moduleID) }
         if let right = AskRights(words: words, folded: folded, facts: facts, birth: birth, now: now, calendar: calendar).answer() { return right }
+        if let day = AskWorkday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return day }
         if let common = AskEveryday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return common }
         let number: AskAnswer? = withoutActuallyEscaping(money) { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskNumbers(words: words, folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer()

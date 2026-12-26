@@ -219,6 +219,8 @@ enum Groceries {
         guard let rest = DonneesText.matches(opening, in: query).first?[1] else { return told(query) }
         // « Il faut appeler la banque », « il faut que… » : une chose à faire.
         if let first = DonneesText.words(rest).first, first == "que" || first == "qu" || Todos.isOrder(first) { return nil }
+        // « Il manque des heures sur ma paie » : rien à acheter.
+        if DonneesText.hasStem(DonneesText.words(rest), ["heure", "paie", "salaire", "contrat", "planning", "fiche"]) { return nil }
         let items: [GroceryItem] = read(rest)
         let isFood: Bool = items.allSatisfy { (item: GroceryItem) -> Bool in item.name.contains(where: { $0.isLetter }) && item.name.count <= 40 }
         return items.isEmpty || !isFood || DonneesText.matches("(?i)\\b\\d{1,2}\\s*h\\b", in: rest).first != nil ? nil : items

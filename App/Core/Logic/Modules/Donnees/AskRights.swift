@@ -45,7 +45,7 @@ struct AskRights {
 
     private func payslip() -> AskAnswer? {
         guard has("fiche", "bulletin"), has("paie", "paye", "salaire"), words.contains("pas") || words.contains("jamais") || words.contains("manque"),
-              words.contains("eu") || has("recu", "recois", "donne", "envoy", "manque"), !has("erreur", "juste", "correct", "compri") else { return nil }
+              words.contains("eu") || has("recu", "recois", "donne", "envoy", "manque"), !has("erreur", "juste", "correct", "compri", "heure") else { return nil }
         let text: String = "On te la doit à chaque paie. Le message est prêt."
         return AskAnswer(text: text, basis: "À vérifier", understood: true, moduleID: "work_messages", message: .payslip,
                          source: ContratSource(title: "Code du travail, L3243-2", url: "https://www.legifrance.gouv.fr/codes/id/LEGISCTA000006178028"))

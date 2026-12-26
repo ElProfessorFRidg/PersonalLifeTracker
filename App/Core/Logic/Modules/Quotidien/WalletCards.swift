@@ -132,6 +132,9 @@ enum WalletCards {
 
     static func answer(_ words: [String], data: WalletCardsData) -> String? {
         if let card = asked(words, data: data) { return "Ta carte \(card.name) est prête." }
+        // « Ma carte Sephora », pas encore rangée.
+        let others: Set<String> = ["bancaire", "bleue", "vitale", "identite", "credit", "grise", "sejour", "sim", "cb"]
+        if words.count <= 4, words.contains("carte"), words.contains("ma"), others.isDisjoint(with: words), words.last != "carte", !words.contains("fidelite") { return "Elle est pas encore rangée. Scanne-la une fois et je la garde." }
         let isMine: Bool = words.contains("carte") && ["fidelite", "magasin", "scanner", "ajouter", "ranger"].contains { words.contains($0) } || words == ["mes", "cartes"]
         if !isMine { return nil }
         return data.cards.isEmpty ? "Scanne-la une fois, elle reste dans l'app." : "T'as \(DonneesText.plural(data.cards.count, "carte rangée", "cartes rangées"))."
