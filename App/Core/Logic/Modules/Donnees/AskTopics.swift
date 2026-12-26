@@ -53,6 +53,7 @@ struct AskTopics {
 
     private func trouble() -> AskAnswer? {
         if has("accident", "blesse") {
+            if asksMoney { return reply("60 % de ton salaire dès le premier jour d'arrêt.", "80 % après 28 jours. À vérifier", "leave") }
             return reply("Soigne-toi, puis préviens ton taf sous 24 h.", "Un arrêt est payé dès le premier jour. À vérifier", "work_messages", message: .accident)
         }
         if has("malade", "maladie") || says("en arret", "arret de travail") {

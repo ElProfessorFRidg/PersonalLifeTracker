@@ -150,7 +150,9 @@ struct AskView: View {
     }
 
     private func suggestions(_ facts: AppFacts) -> some View {
-        let items: [String] = AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current)
+        let next: [String] = exchanges.first.map { AskMoment.next(after: $0.question) } ?? []
+        let ready: [String] = AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current)
+        let items: [String] = Array((next + ready.filter { !next.contains($0) }).prefix(6))
         let asked: Set<String> = Set(exchanges.map { $0.question })
         return DOSuggestions(items: items.filter { !asked.contains($0) }) { ask($0, facts: facts) }
     }

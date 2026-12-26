@@ -47,6 +47,22 @@ final class AskMomentTests: XCTestCase {
         }
     }
 
+    /// Une suite proposée a une réponse, et ne répète pas la question.
+    func testTheNextQuestionsAreAnswered() {
+        XCTAssertEqual(AskMoment.next(after: "Je suis malade, je fais quoi ?").first, "Combien je touche si je suis malade ?")
+        XCTAssertTrue(AskMoment.next(after: "Il fait beau ?").isEmpty)
+        var known: AppFacts = AppFacts()
+        known.contracts = [ContractFact(kind: .cdi, start: makeDate(cal, 2026, 9, 7, 0, 0), weeklyHours: 13, hourlyGross: 12.51)]
+        for start in ["malade", "accident", "démission", "chômage", "mutuelle", "smic", "pause", "ma paie", "demain", "samedi", "mes heures"] {
+            let next: [String] = AskMoment.next(after: start)
+            XCTAssertEqual(next.count, 2, start)
+            for question in next {
+                XCTAssertTrue(AskRules.answer(question, facts: known, now: makeDate(cal, 2026, 12, 16, 15, 0), calendar: cal, money: { "\($0) €" }).understood, question)
+                XCTAssertFalse(AskMoment.next(after: question).contains(question), question)
+            }
+        }
+    }
+
     /// Touchée dans la recherche des Outils, une question prête a toujours sa réponse sur place.
     func testEveryReadyQuestionIsReadAsAQuestion() {
         XCTAssertTrue(AskRules.suggestions.allSatisfy { AskContext.isQuestion($0) })
