@@ -31,6 +31,14 @@ final class AgencyMessageTests: XCTestCase {
         XCTAssertEqual(read("Poste du matin toute la semaine prochaine (6h-14h)").count, 5)
     }
 
+    func testHoursBeforeTheirDayAfterARest() {
+        XCTAssertEqual(read("tu es off jeudi, et tu fais 12h-20h vendredi à la place"), ["15 12.0-20.0", "14 repos"])
+        XCTAssertEqual(read("off jeudi, 12h-20h vendredi, 10h-14h samedi"), ["15 12.0-20.0", "16 10.0-14.0", "14 repos"])
+        XCTAssertEqual(read("Merci de venir samedi pour 9h, tu repars à 17h"), ["16 9.0-17.0"])
+        XCTAssertEqual(read("Semaine du 18 au 24 janvier : Lu 06:00-13:30 Ma 06:00-13:30 Me RH Je 13:30-21:00 Ve 13:30-21:00 Sa RH Di RH"),
+                       ["18 6.0-13.5", "19 6.0-13.5", "21 13.5-21.0", "22 13.5-21.0", "20 repos", "23 repos", "24 repos"])
+    }
+
     func testANameAfterASentenceIsStillAName() {
         XCTAssertEqual(read("Léa samedi 9h-13h. Tom 14h-18h").first, "16 9.0-13.0")
     }

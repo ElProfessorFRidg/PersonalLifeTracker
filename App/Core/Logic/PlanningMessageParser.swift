@@ -121,7 +121,7 @@ enum PlanningMessageParser {
         let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
         let day: String = "\\b(?:lun|mar|mer|jeu|ven|sam|dim|demain|apr[eè]s)"
         let first: String = "\\b(?:d[ée]but|arriv[ée]e|commences?|d[ée]butes?|embauches?|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
-        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?)\\b"
+        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
@@ -173,7 +173,7 @@ enum PlanningMessageParser {
 
     private static let letterDay: NSRegularExpression? = try? NSRegularExpression(
         // « S2 : » est la semaine 2, pas un samedi. « M - » est un repos.
-        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off)\\b)|([-–—xX])(?=\\s*(?:[/,;|]|$)))")
+        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off|rh|cp|cong[ée]s?)\\b)|([-–—xX])(?=\\s*(?:[/,;|]|$)))")
 
     /// « L 9h-12h M 9h-12h M repos J 14h-18h » sur une seule ligne : chaque lettre devient son jour. Une lettre par ligne est déjà lue.
     private static func lettersInLine(_ raw: String) -> String {
@@ -695,6 +695,12 @@ struct MessageReader {
         if !state.replaced.isEmpty { days = state.replaced }
         state.replaced = []
         state.isSpan = false
+        // « Off jeudi, et 12h-20h vendredi à la place » : les heures attendent aussi leur jour après un repos.
+        if !state.isRangeFirst, !state.waiting.isEmpty { attachBuffered(&state, line) }
+        if !state.isRangeFirst, days.isEmpty, state.hasDayAhead {
+            state.buffer.append((range, state.chunk))
+            return
+        }
         if state.isRangeFirst {
             // « 9h-13h samedi, 14h-18h dimanche » : les heures attendent leur jour.
             // « 9h-17h samedi et dimanche tu fais 10h-14h » : plus aucun jour après, ces heures vont au dernier nommé.
