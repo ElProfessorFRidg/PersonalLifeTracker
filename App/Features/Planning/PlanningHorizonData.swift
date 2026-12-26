@@ -56,8 +56,7 @@ struct PlanningHorizonData {
         self.schoolBreak = active.contains("school_calendar")
             ? SchoolCalendarRules.breakTest(in: source.snapshot.breaks, zone: source.snapshot.zone, calendar: calendar) : nil
         self.weeks = source.build(from: range.first, count: range.count)
-        self.personal = PlanningPersonal.list(driving: active.contains(Driving.moduleID) ? DrivingData.load().lessons : [],
-                                              bigDays: active.contains("big_day") ? BigDaysData.load().days : [], facts: facts, calendar: calendar)
+        self.personal = PlanningPersonal.load(active: active, facts: facts, calendar: calendar)
         let none: HorRotation = HorRotation(anchor: now, weeks: [])
         self.cycle = PlanningCycle.of(shifts: facts.shifts, leaves: facts.leaves,
                                       saved: active.contains("schedule_rotation") ? HorStores.rotation.load(defaultValue: none) : none,

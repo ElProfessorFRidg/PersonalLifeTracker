@@ -62,6 +62,7 @@ private struct PlanningDayScreen: View {
             hero
         } content: {
             ribbons
+            personal
             PlanningDayCard(day: day, data: data, shifts: shifts, sessions: sessions,
                             actions: PlanningDayActions.standard(route: $route, day: day, hasSwaps: modules.isActive("shift_swaps"),
                                                                  context: context, undo: undoCenter))
@@ -82,6 +83,24 @@ private struct PlanningDayScreen: View {
                                     horizon: { PlanningHorizonData(facts: facts, active: planningActiveIDs(modules), now: data.now, calendar: calendar) },
                                     moves: { (clash: PlanningClash) in data.moves(for: clash) }, show: { (saved: Date) in day = calendar.startOfDay(for: saved) },
                                     refresh: refresh))
+    }
+
+    /// Leçon de conduite, jour J : à ce jour-là, avec leur écran.
+    @ViewBuilder
+    private var personal: some View {
+        let items: [PlanningPersonal] = PlanningPersonal.load(active: modules.enabledIDs, facts: facts, calendar: calendar)
+            .filter { calendar.isDate($0.start, inSameDayAs: day) }
+        if !items.isEmpty {
+            PLTListGroup {
+                ForEach(items) { (item: PlanningPersonal) in
+                    NavigationLink { ModuleScreenHost(moduleID: item.moduleID) } label: {
+                        PLTRow(symbol: item.symbol, title: item.title, value: item.end.map { PlanningSupport.range(start: item.start, end: $0) },
+                               showsChevron: true, showsSeparator: item.id != items.last?.id)
+                    }
+                    .buttonStyle(.pltRow)
+                }
+            }
+        }
     }
 
     @ViewBuilder

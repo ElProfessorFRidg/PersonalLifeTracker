@@ -45,6 +45,12 @@ struct PlanningPersonal: Equatable, Identifiable {
     /// L'écran qui s'ouvre.
     let moduleID: String
 
+    /// Seulement ce que les fonctions actives connaissent.
+    static func load(active: Set<String>, facts: AppFacts, calendar: Calendar) -> [PlanningPersonal] {
+        return list(driving: active.contains(Driving.moduleID) ? DrivingData.load().lessons : [],
+                    bigDays: active.contains("big_day") ? BigDaysData.load().days : [], facts: facts, calendar: calendar)
+    }
+
     static func list(driving: [DrivingLesson], bigDays: [BigDay], facts: AppFacts, calendar: Calendar) -> [PlanningPersonal] {
         let lessons: [PlanningPersonal] = driving.map { (lesson: DrivingLesson) -> PlanningPersonal in
             PlanningPersonal(id: lesson.id, title: "Conduite", start: lesson.start, end: lesson.end, symbol: "car.fill",
