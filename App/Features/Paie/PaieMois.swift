@@ -107,6 +107,13 @@ struct PaieMois {
         return ((try? context.fetch(FetchDescriptor<WorkSession>.near(span))) ?? [], (try? context.fetch(shifts)) ?? [])
     }
 
+    /// Le mois à ouvrir : celui qui vient de finir tant que le nouveau n'a pas de taf.
+    static func opening(context: ModelContext, now: Date = Date(), calendar: Calendar) -> Date {
+        let span: DateInterval = DateInterval(start: FactPeriods.month(now, calendar: calendar, offset: -1).start, end: FactPeriods.month(now, calendar: calendar).end)
+        let found: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>.near(span))) ?? []
+        return OpeningMonth.start(workStarts: found.filter { $0.activity == .work }.map { $0.startDate }, now: now, calendar: calendar)
+    }
+
     /// Deux semaines de chaque côté du mois : la semaine des heures en plus, et un arrondi qui déborde.
     static func window(_ monthStart: Date, calendar: Calendar) -> DateInterval {
         let end: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart

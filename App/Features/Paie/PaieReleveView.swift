@@ -11,6 +11,7 @@ struct PaieReleveView: View {
     @Environment(\.modelContext) private var context
 
     @State private var monthStart: Date = PaieView.firstOfMonth(Date())
+    @State private var hasOpened: Bool = false
     @State private var csvURL: URL? = nil
     @State private var exportFailed: Bool = false
     @State private var reviewWeek: Date? = nil
@@ -38,6 +39,11 @@ struct PaieReleveView: View {
 
     var body: some View {
         FactsReader { (_: AppFacts) in page }
+            .onAppear {
+                if hasOpened { return }
+                hasOpened = true
+                monthStart = PaieMois.opening(context: context, calendar: calendar)
+            }
     }
 
     private var page: some View {

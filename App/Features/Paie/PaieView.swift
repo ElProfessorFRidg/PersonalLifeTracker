@@ -89,6 +89,7 @@ struct PaiePage<Top: View>: View {
     @AppStorage(PayPreferences.Key.smicOverride) private var smicOverride: Double = 0
 
     @State private var monthStart: Date = PaieView.firstOfMonth(Date())
+    @State private var hasOpened: Bool = false
     @State private var selectedContractUID: UUID? = nil
     @State private var formRequest: PaieRateFormRequest? = nil
     @State private var monthRate: PaieMonthRateRequest? = nil
@@ -153,6 +154,10 @@ struct PaiePage<Top: View>: View {
     var body: some View {
         page
             .onAppear {
+                if !hasOpened {
+                    hasOpened = true
+                    monthStart = PaieMois.opening(context: context, calendar: calendar)
+                }
                 basis = ArgentPayBasisData.load()
                 PaieTauxActions.followInternship(context: context)
             }
