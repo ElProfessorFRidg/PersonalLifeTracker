@@ -124,4 +124,33 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertTrue(ask("j'ai fini plus tard hier").text.contains("19h"))
         XCTAssertNil(QuickWish.read("combien si je bosse samedi 14h 18h", categories: [], isRunning: false, now: now, calendar: cal))
     }
+
+    func testPhrasesThatWereNotUnderstood() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 18, 0)
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 11, 2, 0, 0), weeklyHours: 8, hourlyGross: 12)]
+        func ask(_ text: String) -> AskAnswer { return AskRules.answer(text, facts: facts, now: now, calendar: cal, money: { "\(Int($0.rounded())) €" }) }
+        func wish(_ text: String) -> QuickWish? { return QuickWish.read(text, categories: [], facts: facts, isRunning: false, now: now, calendar: cal) }
+        XCTAssertEqual(wish("mets l'app en sombre"), .theme(.dark))
+        XCTAssertEqual(wish("passe en clair"), .theme(.light))
+        guard case .homework(let subject, _, let due)? = wish("j'ai un contrôle de maths vendredi") else { return XCTFail("Un contrôle se note dans les devoirs") }
+        XCTAssertEqual(subject, "Maths")
+        XCTAssertEqual(due.map { cal.startOfDay(for: $0) }, makeDate(cal, 2027, 1, 15, 0, 0))
+        XCTAssertEqual(ask("combien je dois à paul").text, "Rien de noté à ce nom.")
+        XCTAssertNotEqual(ask("combien je dois bosser à noël").text, "Rien de noté à ce nom.")
+        XCTAssertTrue(ask("combien d'heures pour des chaussures à 120").text.contains("10 h"))
+        for text in ["fais moi un résumé de la semaine", "montre moi mon année", "mes stats du mois"] { XCTAssertEqual(ask(text).moduleID, "recaps", text) }
+        XCTAssertEqual(ask("comment je change mon prénom").page, .settings)
+        XCTAssertEqual(ask("décale le coiffeur à 11h").text, "Pas trouvé au planning.")
+        XCTAssertEqual(ask("mon exam de philo c'est quand").moduleID, "homework")
+        let noted: [Homework] = [Homework(subject: "Maths", text: "contrôle de maths", due: makeDate(cal, 2027, 1, 15, 0, 0)), Homework(subject: "Philo", text: "exam de philo", due: makeDate(cal, 2027, 1, 20, 0, 0)),
+                                 Homework(subject: "Maths", text: "ex 12", due: makeDate(cal, 2027, 1, 14, 0, 0))]
+        func when(_ text: String) -> String { return AskRules.answer(text, facts: facts, now: now, calendar: cal, homework: noted, money: { "\($0)" }).text }
+        XCTAssertEqual(when("mon exam de philo c'est quand"), "Exam de philo : mercredi 20 janvier, dans 7 jours.")
+        XCTAssertEqual(when("c'est quand mon contrôle de maths ?"), "Contrôle de maths : vendredi 15 janvier, dans 2 jours.")
+        XCTAssertEqual(when("c'est quand mon prochain contrôle"), "Contrôle de maths : vendredi 15 janvier, dans 2 jours.")
+        XCTAssertEqual(ask("objectif 1000 euros pour les vacances").moduleID, "savings")
+        XCTAssertTrue(ask("je suis au contrat ou pas").text.contains("8 h"))
+    }
 }

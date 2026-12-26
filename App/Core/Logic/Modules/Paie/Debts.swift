@@ -365,6 +365,10 @@ enum Debts {
            !["ils", "elles", "il", "elle", "patron", "boss", "chef", "cheffe", "employeur", "employeuse", "manager", "directeur", "directrice", "taf", "travail", "boulot", "job", "boite", "entreprise", "heures", "jours", "paie", "paye", "salaire", "etat", "caf", "bourse"].contains(name) {
             return "Rien de noté à ce nom."
         }
+        // « Combien je dois à Paul ? » : le nom suit le « à ».
+        if isOwing, all.contains("combien"), others.count == 1, let name = others.first, words.last == name, words.dropLast().last == "a", name.count > 1, !name.contains(where: { $0.isNumber }) {
+            return "Rien de noté à ce nom."
+        }
         guard others.isEmpty else { return nil }
         let side: [Person] = isOwed ? list.filter { $0.isOwed } : (isOwing ? list.filter { !$0.isOwed } : list)
         if side.isEmpty { return isOwed ? "Personne ne te doit rien." : (isOwing ? "Tu dois rien à personne." : "Aucune dette notée.") }

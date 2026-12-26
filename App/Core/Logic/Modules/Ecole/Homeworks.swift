@@ -253,6 +253,17 @@ enum Homeworks {
     }
 
     /// « J'ai quoi à rendre demain ? », « mes devoirs de maths ».
+    /// « C'est quand mon contrôle de maths ? » : noté avec les devoirs, retrouvé par son nom.
+    static func test(_ words: [String], items: [Homework], now: Date, calendar: Calendar) -> AskAnswer? {
+        let names: [String] = ["exam", "controle", "partiel", "epreuve", "interro", "oral", "ds", "eval"]
+        guard words.contains("quand") || words.contains("date") || words.contains("jours"), DonneesText.hasStem(words, names) else { return nil }
+        let ahead: [Homework] = open(HomeworkData(items: items)).filter { $0.due >= calendar.startOfDay(for: now) && DonneesText.hasStem(DonneesText.words($0.text), names) }
+        let asked: String? = words.lazy.compactMap { (word: String) -> String? in word.count >= 3 && !DonneesText.hasStem([word], names) ? subject(word, among: ahead.map { $0.subject } + QuickWish.usualSubjects) : nil }.first
+        guard let found = ahead.filter({ asked == nil || $0.subject == asked }).min(by: { $0.due < $1.due }) else { return nil }
+        let left: Int = daysLeft(found, now: now, calendar: calendar)
+        return AskAnswer(text: "\(DonneesText.capitalized(found.text)) : \(DonneesText.day(found.due, calendar: calendar))\(left > 1 ? ", dans \(left) jours" : "").", basis: nil, understood: true, moduleID: "homework")
+    }
+
     static func answer(_ question: String, items: [Homework], now: Date, calendar: Calendar) -> AskAnswer {
         let asked: Reading = read(question.replacingOccurrences(of: "?", with: " "), subjects: subjects(classes: [], items: items), now: now, calendar: calendar)
         let isToday: Bool = ModuleCatalog.normalize(question).contains("aujourd")

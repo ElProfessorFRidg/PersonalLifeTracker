@@ -148,7 +148,9 @@ enum QuickWish: Equatable {
     }
 
     /// La ligne ouvre sur une matière ou une tâche, et dit quoi faire : « maths demain » seul parle du cours, pas d'un devoir.
-    private static func homework(_ query: String, subjects: [String], now: Date, calendar: Calendar) -> QuickWish? {
+    private static func homework(_ typed: String, subjects: [String], now: Date, calendar: Calendar) -> QuickWish? {
+        // « J'ai un contrôle de maths vendredi » : le contrôle.
+        let query: String = typed.replacingOccurrences(of: "^\\s*(?:j['\u{2019} ]?ai|on a|(?:il )?y a) (?:un|une|des|mon|ma) ", with: "", options: [.regularExpression, .caseInsensitive])
         let known: [String] = subjects + usualSubjects
         let words: [String] = ModuleCatalog.normalize(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { String($0) }
         guard words.count >= 2, let first = words.first else { return nil }
@@ -171,6 +173,7 @@ enum QuickWish: Equatable {
     private static func named(_ whole: String, isRunning: Bool) -> QuickWish? {
         // « Mets le thème sombre » : le verbe ne change rien.
         let text: String = whole.replacingOccurrences(of: "^(?:mets?|met|passe|active|activer|remets)(?: l'app)?(?: moi)?(?: en)?(?: le| au)? (?=(?:mode|theme) )", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "^(?:mets?|met|passe|remets) (?:l'app |l'appli |tout |moi )?en (?=(?:sombre|dark|clair|noir|light)$)", with: "", options: .regularExpression)
         for theme in themes {
             for word in theme.words {
                 if ["mode \(word)", "theme \(word)"].contains(text) { return .theme(theme.choice) }

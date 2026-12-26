@@ -63,7 +63,7 @@ enum AskRules {
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
         let isLeftover: Bool = DonneesText.hasStem(words, ["rest"]) && DonneesText.hasStem(words, ["loyer", "apres"])
-        if !isLeftover, let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) {
+        if !isLeftover, let price = AskPrice.cents(in: question) ?? AskPrice.bare(folded), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) {
             let asksCan: Bool = words.contains("peux") && !DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"])
             if asksCan, let text = UntilPayday.afford(price, plan: budget, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: "Estimation, d'après ton solde noté.", understood: true, moduleID: UntilPayday.moduleID) }
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
@@ -98,6 +98,7 @@ enum AskRules {
         if [" a faire ", " ma liste ", " dois faire "].contains(where: { (" " + folded + " ").contains($0) }), !DonneesText.hasStem(words, ["devoir", "maths"]), !words.contains("si"), !words.contains("combien") {
             return AskAnswer(text: Todos.answer(todos, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Todos.moduleID)
         }
+        if let homework = homework, let test = Homeworks.test(words, items: homework, now: now, calendar: calendar) { return test }
         if let homework = homework, DonneesText.hasStem(words, ["devoir"]) || (words.contains("rendre") && !words.contains("me")) {
             return Homeworks.answer(question, items: homework, now: now, calendar: calendar)
         }

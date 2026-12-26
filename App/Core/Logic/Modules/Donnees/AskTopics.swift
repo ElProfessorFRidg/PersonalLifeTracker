@@ -174,6 +174,10 @@ struct AskTopics {
         if has("envoy", "envoi", "partag"), words.contains("planning") || words.contains("horaires"), !has("recu", "mail") { return reply("Ta semaine est prête à envoyer.", nil, nil, page: .shareWeek) }
         if has("export", "envoy", "envoi", "partag"), has("heure"), !has("mail") { return reply("Ton résumé est prêt à partager.", nil, "share_summary") }
         if says("une alarme", "un reveil", "le reveil", "reveille moi", "mon reveil"), has("mets", "mettre", "regle", "reveille", "change", "active") { return reply("Ton réveil se règle ici.", nil, "wake_alarm") }
+        if has("resum", "bilan", "stat", "recap", "retro") || says("montre moi mon annee", "montre moi mon mois", "montre moi ma semaine"), has("semaine", "mois", "annee"), !has("combien", "partag", "envoy", "export") {
+            return reply("Ton récap est prêt.", nil, "recaps")
+        }
+        if has("prenom"), has("change", "modifi", "mettre", "comment") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
         if has("icone") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
         if has("import", "scann") || words.contains("photo"), has("planning", "horaire", "import", "scann") { return reply("Une photo, un fichier ou un message suffit.", nil, nil, page: .planningImport) }
         if has("sauvegard", "backup") { return reply("Tout tient dans un fichier.", nil, nil, page: .backup) }

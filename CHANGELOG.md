@@ -9,6 +9,7 @@
 - Une tâche, un devoir, une leçon ou un rendez-vous ajouté sonne tout de suite : plus besoin de toucher « Activer » avant.
 - « Foot tous les mardis et jeudis 18h 20h » se note chaque semaine, dans tes rendez-vous et plus jamais en taf.
 - Codes de caisse : tape ou photographie ta liste (« banane 4011 »), retrouve un code d'un mot, et apprends-les sur un pavé comme en caisse. « Code banane 4011 » se note aussi depuis la recherche ou Siri.
+- « C'est quand mon contrôle de maths ? » : retrouvé dans tes devoirs. « J'ai un contrôle de maths vendredi » et « mets l'app en sombre » se comprennent aussi.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.

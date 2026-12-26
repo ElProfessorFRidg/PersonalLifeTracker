@@ -13,6 +13,12 @@ enum AskPrice {
         return cents > 0 ? cents : nil
     }
 
+    /// « Combien d'heures pour des chaussures à 120 » : un prix sans sa devise, au bout de la phrase.
+    static func bare(_ folded: String) -> Int? {
+        guard let found = DonneesText.matches("combien d heures .*pour .* a (\\d{2,5})$", in: folded).first, found.count > 1 else { return nil }
+        return Int(found[1]).map { $0 * 100 }
+    }
+
     /// `netRatio` en pour cent. Sans lui, le calcul se fait au brut et le dit.
     static func answer(cents: Int, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?, money: (Double) -> String) -> AskAnswer {
         guard let contract = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: contract), rate > 0 else {

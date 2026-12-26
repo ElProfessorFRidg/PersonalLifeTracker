@@ -222,6 +222,7 @@ struct AskNumbers {
         if says("par semaine"), says("je dois faire", "je dois bosser", "je suis cense faire", "je dois travailler") {
             return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractHours()
         }
+        if says("au contrat"), has("suis", "est"), !words.contains("quand") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
         guard !has("contrat", "gagn", "paye", "touch", "droit", "max"), !words.contains("ai") else { return nil }
         if says("par semaine"), has("fais", "boss", "travail", "heure") {
             return AskContext(words: words + ["moyenne"], folded: folded + " moyenne", facts: facts, now: now, calendar: calendar).special()

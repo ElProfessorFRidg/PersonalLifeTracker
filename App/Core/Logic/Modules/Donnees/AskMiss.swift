@@ -17,6 +17,7 @@ enum AskMiss {
         if has("salaire", "taux"), says("a augmente", "a change", "a monte", "a ete augmente") { return reply("Dis-moi le nouveau, « je gagne 12,80 de l'heure ».", page: .employment) }
         let isDated: Bool = words.contains { (word: String) -> Bool in Int(word) != nil || DonneesText.months.contains { DonneesText.fold($0) == word } }
         if words.contains("contrat"), isDated, has("termine", "fini", "arrete", "prolong", "renouvel") { return reply("Mets la date dans ton contrat.", page: .employment) }
+        if words.first == "objectif", words.contains(where: { Int($0) != nil }) { return reply("Pose-le dans Épargne, je te donne la date.", "savings") }
         if has("badg"), has("rappel") { return reply("Allume la Badgeuse, elle sonne à l'heure.", "badge_reminder") }
         if says("plus tard", "plus tot"), says("j ai fini", "j ai commence", "je suis parti", "je suis arrive") {
             return reply("Dis-moi l'heure, « j'ai \(says("j ai commence", "je suis arrive") ? "commencé à 9h" : "fini à 19h") hier ».")
@@ -51,6 +52,9 @@ enum AskMiss {
         if isClassOff, !AskReading.asks(question), words.contains(where: { $0.count >= 4 && Homeworks.subject($0, among: QuickWish.usualSubjects) != nil }) {
             return reply("Ce cours n'est pas dans ton emploi du temps.", "school_timetable")
         }
+        if has("exam", "epreuve", "partiel"), words.contains("quand") { return reply("Pas noté. Écris « exam de philo le 17 juin ».", "homework") }
+        // Déplacer un truc que le planning n'a pas.
+        if let verb = words.first, ["decale", "deplace", "repousse", "avance"].contains(verb), words.count > 2 { return reply("Pas trouvé au planning.", "") }
         if PlanChange.isCancel(question), let day = QuickTyping.day(words, now: now, calendar: calendar) {
             return reply("Rien à enlever \(DonneesText.day(day, calendar: calendar)).", "")
         }
