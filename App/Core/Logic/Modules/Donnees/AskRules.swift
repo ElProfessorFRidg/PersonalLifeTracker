@@ -95,6 +95,7 @@ enum AskRules {
         if words.contains("solde"), DonneesText.hasStem(words, ["conge"]), !folded.contains("sans solde"), !folded.contains("tout compte") {
             return leave?.answer(words, calendar: calendar) ?? AskAnswer(text: "Ton solde est dans Congés.", basis: nil, understood: true, moduleID: "leave")
         }
+        if let outside = AskOutside(words: words, folded: folded, facts: facts, now: now, calendar: calendar, birth: birth).answer() { return outside }
         if let straight = AskStraight(words: words, folded: folded, facts: facts, classes: classes, now: now, calendar: calendar).answer() { return straight }
         if let plain = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskPlain(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer()

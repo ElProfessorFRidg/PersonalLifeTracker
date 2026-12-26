@@ -447,8 +447,10 @@ struct AskRights {
             return reply("Garde tout par écrit. Ta dernière paie et tes papiers sont à vérifier.", nil, "leaving_job")
         }
         guard has("vire", "licenci", "renvoy"), asksRight || says("me faire virer", "etre vire", "etre viree"), !words.contains("argent"), !has("virement") else { return nil }
+        // Pas de raison à donner pendant l'essai, seulement un délai (article L1221-25).
+        if has("essai") { return reply("Oui, sans donner de raison, mais en te prévenant avant.", "24 h la première semaine, 48 h le premier mois, puis deux semaines. À vérifier", source: "F1643") }
         if let end = contract?.trialEnd, calendar.startOfDay(for: end) >= calendar.startOfDay(for: now) {
-            return reply("Pendant ta période d'essai, oui, en te prévenant avant.", "24 h la première semaine, puis plus. À vérifier", source: "F1643")
+            return reply("Pendant ta période d'essai, oui, en te prévenant avant.", "24 h la première semaine, 48 h le premier mois, puis deux semaines. À vérifier", source: "F1643")
         }
         if let one = contract, LeavingJob.hasTerm(one.kind) {
             return reply("Avant la fin, surtout pour une faute grave.", "Ou avec ton accord. À vérifier", source: "F40")
