@@ -130,4 +130,30 @@ final class AskFeastsTests: XCTestCase {
         hard.isRough = true
         XCTAssertNil(AccueilMots.feast(hard))
     }
+
+    /// Un proche, un train, la neige, un rhume : la règle, et le bon message.
+    func testLifeHappens() {
+        XCTAssertTrue(ask("Mon père est décédé").text.hasSuffix("3 jours, payés."))
+        XCTAssertTrue(ask("Ma grand-mère est morte").text.contains("La loi ne prévoit rien"))
+        XCTAssertEqual(ask("J'ai un enterrement vendredi").source?.title, "service-public F2278")
+        XCTAssertFalse(ask("Je suis mort").text.hasPrefix("Courage à toi"))
+        XCTAssertFalse(ask("Mon téléphone est mort").text.hasPrefix("Courage à toi"))
+        XCTAssertTrue(ask("Je me marie").text.contains("4 jours"))
+        XCTAssertEqual(ask("Mon train est supprimé").message, .late)
+        XCTAssertEqual(ask("Grève demain").source?.title, "service-public F21019")
+        XCTAssertEqual(ask("J'ai le droit de faire grève ?").source?.title, "service-public F117")
+        XCTAssertEqual(ask("Il neige, je peux pas venir").source?.title, "service-public F17047")
+        XCTAssertEqual(ask("J'ai de la fièvre").message, .sick)
+        XCTAssertEqual(ask("J'ai un contrôle vendredi, je peux pas bosser").message, .dayOff)
+        XCTAssertEqual(ask("Je peux avoir un jour pour déménager ?").source?.title, "service-public F33902")
+    }
+
+    /// Brut, net, et un mois à 20 h par semaine.
+    func testPayConversions() {
+        XCTAssertEqual(ask("Combien net pour 1000 brut ?").text, "Environ 790.0 net.")
+        XCTAssertTrue(ask("1 580 euros net ça fait combien en brut ?").text.hasPrefix("Environ 2000"))
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(cal, 2026, 1, 1, 0, 0), end: nil, weeklyHours: 12, hourlyGross: 12, trialEnd: nil, employerID: nil, employerName: nil, placeIDs: [])]
+        XCTAssertTrue(ask("Si je bosse 20h par semaine je gagne combien par mois ?", facts).text.hasPrefix("Environ 1040"))
+    }
 }

@@ -1,0 +1,104 @@
+import Foundation
+
+/// Ce qui arrive dans la vraie vie : un deuil, un mariage, un train supprimé, la neige, un rhume. Ce que dit la loi, et le message prêt. Pur.
+struct AskLife {
+    let words: [String]
+    let folded: String
+
+    private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
+    private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
+    private func any(_ list: Set<String>) -> Bool { return !list.isDisjoint(with: words) }
+
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "leave", message: WorkMessageKind? = nil, source: String? = nil) -> AskAnswer {
+        let known: ContratSource? = source.map { ContratSource(title: "service-public \($0)", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/\($0)") }
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, source: known)
+    }
+
+    func answer() -> AskAnswer? {
+        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam] {
+            if let found = one() { return found }
+        }
+        return nil
+    }
+
+    // MARK: Un proche
+
+    private static let parents: Set<String> = ["pere", "mere", "papa", "maman", "parents", "frere", "soeur", "mari", "femme", "conjoint", "conjointe", "compagnon", "compagne"]
+    private static let children: Set<String> = ["enfant", "fils", "fille", "bebe"]
+    private static let others: Set<String> = ["mamie", "papi", "papy", "mami", "mamy", "oncle", "tante", "cousin", "cousine", "ami", "amie", "pote"]
+
+    /// « Ma grand-mère est morte », « j'ai un enterrement vendredi ».
+    private func loss() -> AskAnswer? {
+        let isFuneral: Bool = has("enterrement", "obseque", "funerail") || any(["deces", "deuil"])
+        let isDeath: Bool = any(["mort", "morte", "decede", "decedee"]) || says("a perdu", "ai perdu") && (any(AskLife.parents) || any(AskLife.others))
+        let isGrand: Bool = has("grand") || any(AskLife.others)
+        guard isFuneral || isDeath && (isGrand || any(AskLife.parents) || any(AskLife.children)) else { return nil }
+        let text: String
+        if isGrand {
+            text = "Courage à toi. La loi ne prévoit rien pour ce proche, mais ta convention peut donner un jour."
+        } else if any(AskLife.children) {
+            text = "Courage à toi. T'as droit à 12 jours au moins, payés."
+        } else if any(AskLife.parents) {
+            text = "Courage à toi. T'as droit à 3 jours, payés."
+        } else {
+            text = "Courage à toi. C'est 3 jours payés pour un parent, un frère, une sœur ou ton conjoint."
+        }
+        return reply(text, "Ta convention peut en donner plus. À vérifier", source: "F2278")
+    }
+
+    /// « Je me marie », « j'ai droit à combien de jours pour mon pacs ? »
+    private func wedding() -> AskAnswer? {
+        guard says("je me marie", "je vais me marier", "mon mariage", "on se marie", "je me pacse", "on se pacse", "mon pacs", "me pacser") else { return nil }
+        return reply("Félicitations ! T'as droit à 4 jours, payés, en plus de tes congés.", "Ta convention peut en donner plus. À vérifier", source: "F34154")
+    }
+
+    /// « Ma femme accouche », « je suis papa ».
+    private func birth() -> AskAnswer? {
+        guard has("accouch") || says("je suis papa", "je vais etre papa", "je deviens papa", "mon bebe est ne", "ma fille est nee", "mon fils est ne", "conge de naissance", "conge naissance") else { return nil }
+        return reply("Félicitations ! 3 jours de congé de naissance, payés, puis le congé paternité.", "À vérifier", source: "F2266")
+    }
+
+    /// « Je peux avoir un jour pour déménager ? »
+    private func moving() -> AskAnswer? {
+        guard has("demenag"), has("jour", "conge", "absen"), has("droit", "avoir", "prendre", "peux", "combien", "pose") else { return nil }
+        return reply("La loi ne le prévoit pas. Ta convention, parfois : un ou deux jours payés.", "Sinon, demande un jour libre. À vérifier", "work_messages", message: .dayOff, source: "F33902")
+    }
+
+    // MARK: Pour venir
+
+    private static let rides: Set<String> = ["train", "trains", "bus", "metro", "metros", "rer", "tram", "tramway", "car", "ter"]
+
+    /// « Mon train est supprimé », « grève demain », « j'ai raté mon bus ».
+    private func stuck() -> AskAnswer? {
+        let isRide: Bool = any(AskLife.rides) || has("transport", "sncf", "ratp")
+        let isStrike: Bool = has("greve") && !has("droit", "faire", "fais")
+        if has("greve"), has("droit", "faire", "fais") {
+            return reply("Oui, dès qu'au moins deux salariés demandent la même chose. Sans prévenir avant.", "On peut pas te sanctionner, mais le temps de grève n'est pas payé. À vérifier", "age_rules", source: "F117")
+        }
+        guard isStrike || isRide && has("supprim", "annul", "rate", "loupe", "manque", "bloque", "panne", "retard"), !words.contains("quand"), !has("prix", "abonnement") else { return nil }
+        if isStrike { return reply("Préviens-les dès que tu sais, le message est prêt.", "Tu risques rien si tu préviens, mais le temps manqué n'est pas payé. À vérifier", "work_messages", message: .late, source: "F21019") }
+        return reply("Préviens-les, le message est prêt.", "Garde la preuve : une capture de l'appli suffit souvent.", "work_messages", message: .late)
+    }
+
+    /// « Il neige, je peux pas venir ».
+    private func weather() -> AskAnswer? {
+        if says("il neige", "il va neiger", "de la neige"), !has("ven", "aller", "bloqu", "route", "taf", "boulot", "travail", "boss") { return reply("J'ai pas la météo.", nil, "") }
+        guard has("neige", "verglas", "tempete", "inondation", "inonde", "orage", "intemperie"), has("ven", "aller", "bloqu", "route", "rouler", "taf", "boulot", "travail", "boss", "coince") else { return nil }
+        return reply("Préviens-les. Si c'est vraiment impossible de venir, c'est pas une faute.", "Le temps manqué n'est pas forcément payé. À vérifier", "work_messages", message: .late, source: "F17047")
+    }
+
+    // MARK: Pas en forme
+
+    /// « J'ai de la fièvre », « je suis enrhumé ».
+    private func unwell() -> AskAnswer? {
+        let isIll: Bool = has("fievre", "enrhum", "grippe", "gastro", "covid", "angine", "vomi", "nausee") || says("mal a la gorge", "mal au ventre", "mal a la tete", "une migraine", "mal aux dents")
+        guard isIll, !has("vaccin"), !words.contains("combien") else { return nil }
+        return reply("Soigne-toi. Si tu peux pas venir, préviens-les maintenant.", "Un arrêt s'envoie sous 48 h.", "work_messages", message: .sick)
+    }
+
+    /// « J'ai un contrôle vendredi, je peux pas bosser ».
+    private func exam() -> AskAnswer? {
+        guard has("controle", "examen", "partiel", "interro", "exam", "bac", "oral"), says("peux pas", "pourrai pas", "pourrais pas"), has("boss", "taf", "ven", "travail") else { return nil }
+        return reply("Demande ta journée au plus tôt, le message est prêt.", nil, "work_messages", message: .dayOff)
+    }
+}

@@ -25,7 +25,7 @@ struct AskSums {
     }
 
     func answer() -> AskAnswer? {
-        for one in [hoursTimesRate, decimal, eachMinute, eachYear, weeksWorked, nextBigWeek] {
+        for one in [hoursTimesRate, grossOrNet, hoursEachWeek, decimal, eachMinute, eachYear, weeksWorked, nextBigWeek] {
             if let found = one() { return found }
         }
         return nil
@@ -42,6 +42,25 @@ struct AskSums {
               found.count > 3, let whole = AskSums.number(found[1]), let price = AskSums.number(found[3]), whole > 0, price >= 4 else { return nil }
         let length: Int = Int((whole * 60).rounded()) + (Int(found[2]) ?? 0)
         return reply("\(pay(price * Double(length) / 60)).", "\(Formatting.duration(minutes: length)) à \(money(price)), sans majoration.", "simulator")
+    }
+
+    /// « 1000 brut ça fait combien net ? », et dans l'autre sens.
+    private func grossOrNet() -> AskAnswer? {
+        guard words.contains("brut"), words.contains("net"), has("combien", "fait", "convert", "donne", "en"),
+              let found = DonneesText.matches("[^0-9.,](\\d{1,3} \\d{3}|\\d{1,5}(?:[.,]\\d{1,2})?) ?(?:€|euros?|balles|e)? ?(?:de l'heure |de l heure |par mois )?(?:en )?(brut|net)", in: typed).first,
+              found.count > 2, let value = AskSums.number(found[1].replacingOccurrences(of: " ", with: "")), value > 0 else { return nil }
+        let ratio: Double = netRatio ?? PayPreferences.defaultNetRatio * 100
+        guard ratio > 0 else { return nil }
+        let isGross: Bool = found[2] == "brut"
+        return reply("Environ \(money(isGross ? value * ratio / 100 : value * 100 / ratio)) \(isGross ? "net" : "brut").", "Estimation avant impôt : tu gardes \(Int(ratio.rounded()))\u{00A0}% du brut.", "pay")
+    }
+
+    /// « Si je bosse 20 h par semaine, je gagne combien par mois ? » : 52 semaines sur 12 mois, à ton taux.
+    private func hoursEachWeek() -> AskAnswer? {
+        guard words.contains("combien"), !words.contains("ai"), says("par mois", "au mois", "dans le mois", "a la fin du mois"), let rate = rate,
+              let found = DonneesText.matches("[^0-9.,](\\d{1,2}) ?(?:heures?|h)(?: ?([0-5]\\d))? (?:par|la|/) ?semaine", in: typed).first, found.count > 2, let whole = Int(found[1]), whole > 0 else { return nil }
+        let length: Int = whole * 60 + (Int(found[2]) ?? 0)
+        return reply("Environ \(pay(rate * Double(length) / 60 * 52 / 12)) par mois.", "\(Formatting.duration(minutes: length)) par semaine à ton taux. Estimation", "simulator")
     }
 
     /// Sur une fiche de paie, 7,5 h veut dire 7 h 30.
