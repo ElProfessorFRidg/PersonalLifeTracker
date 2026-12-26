@@ -20,7 +20,7 @@ struct AskOutside {
     }
 
     func answer() -> AskAnswer? {
-        for one in [inspection, civicService, youngEnd, youngWage, taxOn, hiring, letter, lateCost, gapAllowed, lastDayOfWeek] {
+        for one in [inspection, civicService, youngEnd, youngWage, taxOn, hiring, letter, lateCost, gapAllowed, lastDayOfWeek, newTerms, saving, given] {
             if let found = one() { return found }
         }
         return nil
@@ -107,6 +107,30 @@ struct AskOutside {
         let least: Int = years < 16 ? 14 : (years < 18 ? 12 : 11)
         return reply(gap >= least * 60 ? "Oui : \(length) de repos, il en faut \(least)." : "Non : \(length) de repos, il en faut \(least).",
                      "Des accords prévoient parfois moins. À vérifier", "short_night", sheet: "F990")
+    }
+
+    /// « Mon contrat passe à 15h », « je change de taf » : ça se note dans le contrat, à sa date.
+    private func newTerms() -> AskAnswer? {
+        if says("mon contrat passe", "mon contrat est passe", "mon contrat va passer"), has("heure") || folded.range(of: "\\d ?h\\b", options: .regularExpression) != nil, !words.contains("combien"), !words.contains("si") {
+            var answer: AskAnswer = reply("Change-le dans ton contrat, avec sa date.")
+            answer.page = .employment
+            return answer
+        }
+        guard folded == "je change de taf" || folded == "je change de job" || folded == "je change de travail" else { return nil }
+        return reply("Finis le premier proprement, puis ajoute le nouveau contrat.", nil, "leaving_job")
+    }
+
+    /// « Je veux économiser 200 € pour mars ».
+    private func saving() -> AskAnswer? {
+        guard has("econom", "epargn") || says("mettre de cote"), words.contains("veux") || words.contains("voudrais") || words.contains("dois") || words.contains("objectif"), words.contains(where: { Int($0) != nil }), !words.contains("combien") else { return nil }
+        return reply("Pose-le dans Épargne, je te donne la date.", nil, "savings")
+    }
+
+    /// « J'ai donné 20 € à Tom » : prêté, ou rendu ?
+    private func given() -> AskAnswer? {
+        guard let found = DonneesText.matches("\\b(?:donne|file|note) (\\d{1,4}) ?(?:€|e|euros?|balles)? ?a (?!manger|la|ma|mon|un|une)([a-z]{2,20})$", in: folded.replacingOccurrences(of: "€", with: " €")).first, found.count > 2 else { return nil }
+        let name: String = DonneesText.capitalized(found[2])
+        return reply("Prêté ou rendu ? Dis « \(name) me doit \(found[1]) » ou « j'ai rendu \(found[1]) à \(name) ».", nil, "debts")
     }
 
     /// « Je finis à quelle heure le dernier jour de la semaine ? »

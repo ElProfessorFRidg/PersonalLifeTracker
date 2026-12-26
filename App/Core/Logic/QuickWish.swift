@@ -211,7 +211,7 @@ enum QuickWish: Equatable {
     /// Un nombre et un seul : minutes de concentration, minutes de retard, euros mis de côté.
     private static func short(_ text: String) -> QuickWish? {
         if text.contains("?") || text.contains("combien") { return nil }
-        if text == "pomodoro" { return .focus(minutes: 25) }
+        if ["pomodoro", "lance le minuteur", "lance un minuteur", "lance le chrono", "demarre le minuteur"].contains(text) { return .focus(minutes: 25) }
         if let found = DonneesText.matches("^(?:lance |mets |demarre |fais )?(?:un |une )?(?:focus|minuteur|timer|concentration|pomodoro)(?: de| pendant)? (\\d{1,3}) ?(min|mn|minutes?|h|heures?)?$", in: text).first, found.count > 1, let number = Int(found[1]) {
             let minutes: Int = found.count > 2 && found[2].hasPrefix("h") ? number * 60 : number
             return (5...240).contains(minutes) ? .focus(minutes: minutes) : nil

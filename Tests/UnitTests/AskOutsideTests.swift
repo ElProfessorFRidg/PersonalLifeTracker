@@ -48,4 +48,21 @@ final class AskOutsideTests: XCTestCase {
         XCTAssertEqual(ask("que mettre dans une lettre de motivation").moduleID, "experience_log")
         XCTAssertEqual(ask("combien d'impôt sur 500 euros").moduleID, "tax_threshold")
     }
+
+    func testWhatChangesAtWorkFindsItsPlace() {
+        XCTAssertEqual(JobSaying.hourly("mon nouveau taux est 13 euros"), 1300)
+        XCTAssertEqual(JobSaying.hourly("mon taux passe a 13,20"), 1320)
+        XCTAssertEqual(JobSaying.memo("le wifi du taf c'est motdepasse123"), "Le wifi du taf : motdepasse123")
+        XCTAssertNil(JobSaying.memo("le wifi du taf c'est quoi"))
+        XCTAssertEqual(ask("mon contrat passe à 15h").page, .employment)
+        XCTAssertEqual(ask("je change de taf").moduleID, "leaving_job")
+        XCTAssertEqual(ask("je veux économiser 200 euros pour mars").moduleID, "savings")
+        XCTAssertEqual(ask("j'ai donné 20€ à Tom").moduleID, "debts")
+    }
+
+    func testGroceriesWithoutCommas() {
+        func names(_ text: String) -> [String] { return Groceries.typed(text)?.map { $0.name } ?? [] }
+        XCTAssertEqual(names("ajoute lait pain oeufs aux courses").count, 3)
+        XCTAssertEqual(names("ajoute du pain aux courses").count, 1)
+    }
 }

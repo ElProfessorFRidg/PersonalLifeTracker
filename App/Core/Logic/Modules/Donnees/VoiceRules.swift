@@ -49,6 +49,8 @@ enum VoiceRules {
         if text.isEmpty { return .failure(help) }
         for form in ["apres-midi", "apres midi"] { text = text.replacingOccurrences(of: form, with: "aprem") }
         text = text.replacingOccurrences(of: "midi", with: "12 h").replacingOccurrences(of: "minuit", with: "0 h")
+        // « J'ai oublié ma pause hier, 30 min » : la durée se remet avec le mot.
+        text = text.replacingOccurrences(of: "\\boublie (?:de noter |de mettre )?(?:ma |la |une )?pause( [a-z' ]{0,20}?)?,? ?(?:de )?(\\d{1,3} ?(?:min(?:utes?)?|mn)|une heure|1 ?h)$", with: "pris une pause de $2$1", options: .regularExpression)
         let pause: Int? = pauseMinutes(text)
         if pause != nil {
             for form in [pausePattern, pauseFirstPattern] { text = text.replacingOccurrences(of: form, with: " ", options: .regularExpression) }

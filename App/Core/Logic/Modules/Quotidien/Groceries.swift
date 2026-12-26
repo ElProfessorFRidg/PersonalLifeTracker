@@ -229,9 +229,12 @@ enum Groceries {
     /// « ajoute du pain à ma liste », « ajoute du lait », « j'ai plus de shampoing », « lait, œufs, pain ». Sans le mot liste, chaque article doit être connu : « j'ai plus de temps » n'en est pas un.
     private static func told(_ said: String) -> [GroceryItem]? {
         let query: String = said.replacingOccurrences(of: "(?i)\\s+à\\s+(?:r?acheter|prendre)\\s*$", with: "", options: .regularExpression)
-        let listed: String = "(?i)^\\s*(?:r?ajouter?|rajoute|mets|mettre|note)\\s+(\\S.*?)\\s+(?:à|a|dans|sur)\\s+(?:ma|la)\\s+liste(?:\\s+de\\s+courses?)?\\s*$"
+        let listed: String = "(?i)^\\s*(?:r?ajouter?|rajoute|mets|mettre|note)\\s+(\\S.*?)\\s+(?:(?:à|a|dans|sur)\\s+(?:ma|la)\\s+liste(?:\\s+de\\s+courses?)?|aux\\s+courses)\\s*$"
         if let rest = DonneesText.matches(listed, in: query).first?[1] {
-            let items: [GroceryItem] = read(rest)
+            var items: [GroceryItem] = read(rest)
+            // « Ajoute lait pain œufs aux courses » : trois articles, si chaque mot en est un.
+            let words: [Substring] = rest.split(separator: " ")
+            if items.count == 1, words.count > 1, words.allSatisfy({ $0.count >= 3 && aisle(String($0)) != .other }) { items = words.map { GroceryItem(name: DonneesText.capitalized(String($0))) } }
             return items.isEmpty ? nil : items
         }
         let missing: String = "(?i)^\\s*(?:(?:j['’]ai|je n['’]ai|on a|on n['’]a|y a|il y a|il n['’]y a)\\s+plus\\s+(?:de\\s+|d['’]\\s*)|(?:r?ajoute|note|prends|pense à acheter)\\s+)(\\S.*)$"

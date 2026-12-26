@@ -43,7 +43,7 @@ enum JobSaying {
         if DonneesText.words(text).contains("net") { return nil }
         let amount: String = "(\\d{1,3}(?:[.,]\\d{1,2})?)"
         // « Je suis payé 12,80 » : avec des centimes, c'est un taux.
-        let patterns: [String] = ["^je suis payee?(?: a)? (\\d{1,2}[.,]\\d{1,2}) ?(?:€|e|euros?)?(?: brut)?$", "\(amount) ?(?:€|e|euros?)? ?(?:brut )?(?:de l'|par |/ ?|l')(?:h|heure)$", "^(?:mon )?taux(?: horaire)?(?: brut)?(?: est| c'est)?(?: a| de| :|:)? ?\(amount) ?(?:€|e|euros?)?(?: brut)?$"]
+        let patterns: [String] = ["^je suis payee?(?: a)? (\\d{1,2}[.,]\\d{1,2}) ?(?:€|e|euros?)?(?: brut)?$", "\(amount) ?(?:€|e|euros?)? ?(?:brut )?(?:de l'|par |/ ?|l')(?:h|heure)$", "^(?:mon )?(?:nouveau )?taux(?: horaire)?(?: brut)?(?: est| c'est| passe| est passe)?(?: a| de| :|:)? ?\(amount) ?(?:€|e|euros?)?(?: brut)?$"]
         for pattern in patterns {
             if let found = DonneesText.matches(pattern, in: text).first, found.count > 1, let cents = ArgentParse.cents(found[1]) { return (300...10_000).contains(cents) ? cents : nil }
         }
@@ -70,6 +70,8 @@ enum JobSaying {
 
     /// « Wifi du taf : azerty12 » : après les deux-points, le mot de passe reste tel quel.
     private static func wifi(_ text: String) -> String? {
+        // « Le wifi du taf c'est azerty12 » : comme avec deux-points.
+        let text: String = text.replacingOccurrences(of: "(?i)^((?:le )?(?:code |mot de passe )?(?:du )?wi-?fi [\\p{L}' ]{0,30}?)\\s*\\b(?:c['’]est|est)\\s+(?!quoi|quel|lequel|combien|nul|mort|lent)(?=\\S{4,40}$)", with: "$1 : ", options: .regularExpression)
         guard let colon = text.firstIndex(of: ":") else {
             // « Wifi du taf azerty12 » : le dernier mot mêle lettres et chiffres, c'est le mot de passe.
             guard !text.contains("?"), text.count <= 80,
