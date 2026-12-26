@@ -66,7 +66,7 @@ final class PlaceProposalRulesTests: XCTestCase {
         let made: [PlaceProposal] = proposals([work, other], decisions: [work.id: decision(.taf)], here: here(), spot: .suggested(other.id),
                                               missing: [.taf])
         XCTAssertEqual(made.map { $0.id }, [other.id.uuidString, work.id.uuidString])
-        XCTAssertEqual(made.map { $0.presence }, ["Tu y es", nil])
+        XCTAssertEqual(made.map { $0.presence }, ["Tu y es depuis au moins 15:00", nil])
     }
 
     /// Un arrêt sans avis, pendant un créneau : l'heure aide, mais pas pour les autres arrêts.
