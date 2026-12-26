@@ -30,6 +30,10 @@ enum NotificationCoordinator {
     /// Lancés exprès par l'utilisateur, ou annonce de la reprise : jamais retirés.
     static let untouchable: Set<String> = ["focus", "vacation_mode", "wake_alarm"]
 
+    /// Collés à un créneau ou à une session : tu es forcément debout. « Pars maintenant » à 4 h 40, la fin de pause ou la fin de service à 23 h 15
+    /// sonnent même pendant les heures calmes.
+    static let whileAwake: Set<String> = ["travel_departure", "breaks", "end_of_day_countdown", "departure_checklist", "badge_reminder"]
+
     /// Pur : identifiants à retirer (type coupé, heure silencieuse ou vacances).
     static func toRemove(_ pending: [PendingReminder], preferences: NotificationPreferences, pause: VacationPause?,
                          calendar: Calendar) -> [String] {
@@ -37,7 +41,7 @@ enum NotificationCoordinator {
             guard let type = r.type, !untouchable.contains(type) else { return false }
             return !preferences.allows(type)
                 || (pause?.contains(r.date) ?? false)
-                || (!r.isAsked && DetectionNotificationRules.isQuietHour(r.date, calendar: calendar, preferences: preferences))
+                || (!r.isAsked && !whileAwake.contains(type) && DetectionNotificationRules.isQuietHour(r.date, calendar: calendar, preferences: preferences))
         }.map { $0.id }
     }
 

@@ -66,6 +66,8 @@ struct BLWeekendView: View {
         let calendar: Calendar = Calendar.current
         let shifts: [ShiftFact] = facts.shifts(in: FactPeriods.day(day, calendar: calendar))
         var parts: [String] = shifts.map { (s: ShiftFact) -> String in
+            // La nuit commencée la veille : ce jour-là, il n'en reste que la fin.
+            if !calendar.isDate(s.start, inSameDayAs: day) { return "\(s.activity.title) jusqu'à \(Formatting.clock(s.end, calendar: calendar))" }
             return "\(s.activity.title) \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock(s.end, calendar: calendar))"
         }
         let year: Int = calendar.component(.year, from: day)

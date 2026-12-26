@@ -137,6 +137,17 @@ final class DetectionNotificationTests: XCTestCase {
                        ["plt.module.notes.a"])
     }
 
+    /// Un service qui finit à minuit : la fin de pause et la fin de service sonnent, le reste se tait.
+    func testRemindersOfAShiftRingAtNight() {
+        let night: Date = nov16(23, 15)
+        let pending: [PendingReminder] = ["travel_departure", "breaks", "end_of_day_countdown", "departure_checklist", "badge_reminder", "notes"]
+            .map { PendingReminder(id: "plt.module.\($0).a", date: night) }
+        XCTAssertEqual(NotificationCoordinator.toRemove(pending, preferences: .standard, pause: nil, calendar: utc), ["plt.module.notes.a"])
+        let one: [ModuleReminder] = [ModuleReminder(key: "a", date: night, title: "", body: "")]
+        XCTAssertTrue(ModuleReminderScheduler.usable(one, now: nov16(12, 0), calendar: utc).isEmpty)
+        XCTAssertEqual(ModuleReminderScheduler.usable(one, now: nov16(12, 0), calendar: utc, isAwake: true).count, 1)
+    }
+
     func testPauseIsIgnoredWhenTheModuleIsOff() {
         let isolated = makeIsolatedDefaults()
         defer { isolated.defaults.removePersistentDomain(forName: isolated.name) }

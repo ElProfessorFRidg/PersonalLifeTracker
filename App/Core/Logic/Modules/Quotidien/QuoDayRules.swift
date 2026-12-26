@@ -117,19 +117,43 @@ enum QuoBriefRules {
         return max(wanted, earliest)
     }
 
+    /// Après une nuit de taf, on dort : pas avant huit heures de sommeil, mais toujours avant l'heure de se préparer.
+    static let sleepAfterNight: TimeInterval = 8 * 3600
+    static let eveHour: Int = 20
+
+    /// L'heure voulue si elle ne tombe pas dans les heures calmes ni pendant le sommeil d'après une nuit. Sinon la fin du silence,
+    /// ou la veille au soir quand il faudra déjà être en route.
+    static func sendDate(_ wanted: Date, day: Date, leave: Date, facts: AppFacts, isQuiet: (Date) -> Bool, calendar: Calendar) -> (date: Date, isEve: Bool)? {
+        var date: Date = wanted
+        let night: ShiftFact? = facts.withoutLeaveShifts(calendar: calendar).shifts.last { (one: ShiftFact) -> Bool in
+            one.activity == .work && one.end <= wanted && !calendar.isDate(one.start, inSameDayAs: day) && calendar.isDate(one.end, inSameDayAs: day)
+        }
+        if let night { date = max(date, min(night.end.addingTimeInterval(sleepAfterNight), leave.addingTimeInterval(-2 * 3600))) }
+        let limit: Date = leave.addingTimeInterval(-600)
+        while isQuiet(date), date <= limit { date = date.addingTimeInterval(300) }
+        if date <= limit { return (date, false) }
+        guard let eve = calendar.date(byAdding: .day, value: -1, to: day) else { return nil }
+        for hour in stride(from: eveHour, through: 17, by: -1) {
+            if let evening = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: eve), !isQuiet(evening) { return (evening, true) }
+        }
+        return nil
+    }
+
     /// Briefs des 7 prochains jours où quelque chose est prévu. Rien après le début du premier créneau : ce serait trop tard.
     static func reminders(facts: AppFacts, settings: QuoBriefSettings, title: String = "Ta journée", now: Date, calendar: Calendar,
+                          isQuiet: (Date) -> Bool = { _ in false },
                           departure: (ShiftFact) -> Date? = { _ in nil }, extra: (Date) -> String? = { _ in nil }) -> [ModuleReminder] {
         var result: [ModuleReminder] = []
         let today: Date = calendar.startOfDay(for: now)
         for offset in 0..<7 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
-                  let date = fireDate(day: day, facts: facts, settings: settings, calendar: calendar, departure: departure), date > now,
-                  let first = shifts(on: day, facts: facts, calendar: calendar).first, date <= first.start,
+                  let wanted = fireDate(day: day, facts: facts, settings: settings, calendar: calendar, departure: departure),
+                  let first = shifts(on: day, facts: facts, calendar: calendar).first, wanted <= first.start,
+                  let (date, isEve) = sendDate(wanted, day: day, leave: departure(first) ?? first.start, facts: facts, isQuiet: isQuiet, calendar: calendar), date > now,
                   let text = body(day: day, facts: facts, settings: settings, withPending: result.isEmpty, calendar: calendar,
                                   departure: departure, extra: extra)
             else { continue }
-            result.append(ModuleReminder(key: QuoText.dayKey(day, calendar: calendar), date: date, title: title, body: text))
+            result.append(ModuleReminder(key: QuoText.dayKey(day, calendar: calendar), date: date, title: isEve ? "Demain" : title, body: text))
         }
         return Array(result.prefix(5))
     }

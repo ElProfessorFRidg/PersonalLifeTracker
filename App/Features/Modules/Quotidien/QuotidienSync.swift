@@ -61,9 +61,11 @@ enum QuotidienReminders {
         let homework: [Homework] = ModuleFlag.isEnabled("homework") ? HomeworkData.load().items : []
         let bigDays: [BigDay] = ModuleFlag.isEnabled("big_day") ? BigDaysData.load().days : []
         let lessons: [DrivingLesson] = ModuleFlag.isEnabled(Driving.moduleID) ? DrivingData.load().lessons : []
+        let preferences: NotificationPreferences = NotificationPreferencesStore().effective()
         return QuoBriefRules.reminders(facts: facts.withClassDays(from: now, days: 8, calendar: calendar), settings: settings,
                                        title: name.map { "Bonjour \($0)" } ?? "Ta journée",
-                                       now: now, calendar: calendar, departure: { (shift: ShiftFact) -> Date? in
+                                       now: now, calendar: calendar,
+                                       isQuiet: { DetectionNotificationRules.isQuietHour($0, calendar: calendar, preferences: preferences) }, departure: { (shift: ShiftFact) -> Date? in
             guard let travel, let place = shift.placeID, facts.place(place)?.type != .domicile else { return nil }
             return TravelDepartureRules.departure(shiftStart: shift.start,
                                                   travelSeconds: HomeTravel.estimate(to: place, arrival: shift.start, places: facts.places,

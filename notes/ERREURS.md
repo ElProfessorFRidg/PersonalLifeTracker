@@ -151,3 +151,7 @@ Le widget (« Prochain »), la charge à venir, le week-end, les places pour ré
 ## 2026-12-26 : l'Accueil essayé avec d'autres vies que celle d'un étudiant
 
 Nuits, resto en coupure, contrat fini, nouveau taf, congé, arrêt : rejoués jour par jour au banc. Trouvé : « 16 h prévues » pour deux nuits de suite (`shifts(in:)` rend les créneaux qui touchent le jour, pas ceux qui y commencent), « demande un week-end » alors que le contrat est fini, « ta prochaine journée sans rien » un jour déjà vide. À retenir : un écran qui parle se relit avec cinq profils, pas un.
+
+## 2026-12-26 : des rappels de créneau avalés par les heures calmes
+
+« Pars maintenant » avant 5 h, la fin de pause et la fin de service après 22 h étaient jetés sans rien dire : le filtre des heures calmes ne regardait pas à quoi servait le rappel. Trouvé en rejouant une semaine de nuits. À retenir : un rappel collé à un créneau sonne toujours (`NotificationCoordinator.whileAwake`). NON TESTÉ sur un vrai iPhone.

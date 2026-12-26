@@ -19,10 +19,11 @@ enum ModuleReminderScheduler {
     static func prefix(_ moduleID: String) -> String { return "plt.module.\(moduleID)." }
 
     /// Pur : garde les dates futures, hors heures silencieuses, au plus `limit` (iOS n'accepte que 64 rappels en attente au total).
+    /// `isAwake` : le rappel accompagne un créneau, il sonne aussi pendant ces heures.
     static func usable(_ reminders: [ModuleReminder], now: Date, calendar: Calendar, limit: Int = 5,
-                       preferences: NotificationPreferences = .standard) -> [ModuleReminder] {
+                       preferences: NotificationPreferences = .standard, isAwake: Bool = false) -> [ModuleReminder] {
         let kept: [ModuleReminder] = reminders
-            .filter { $0.date > now && ($0.isAsked || !DetectionNotificationRules.isQuietHour($0.date, calendar: calendar, preferences: preferences)) }
+            .filter { $0.date > now && ($0.isAsked || isAwake || !DetectionNotificationRules.isQuietHour($0.date, calendar: calendar, preferences: preferences)) }
             .sorted { $0.date < $1.date }
         return Array(kept.prefix(limit))
     }
@@ -60,7 +61,8 @@ enum ModuleReminderScheduler {
         guard ModuleFlag.isEnabled(moduleID) else { return }
         let settings: UNNotificationSettings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
-        let wanted: [ModuleReminder] = usable(reminders, now: now, calendar: calendar, preferences: NotificationPreferencesStore().effective())
+        let wanted: [ModuleReminder] = usable(reminders, now: now, calendar: calendar, preferences: NotificationPreferencesStore().effective(),
+                                              isAwake: NotificationCoordinator.whileAwake.contains(moduleID))
         if wanted.isEmpty { return }
         // Même clé : l'ancien est remplacé, il ne prend pas de place en plus.
         let own: Set<String> = Set(wanted.map { start + $0.key })

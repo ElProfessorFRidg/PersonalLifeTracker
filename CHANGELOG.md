@@ -10,6 +10,8 @@
 - Un planning collé qui finit par « sauf mercredi » ne met plus de taf ce jour-là. « Sauf mercredi 9h-12h » lui donne ses heures à lui.
 - « Lundi mardi mercredi 9h 17h » dit mercredi soir vise la semaine d'après au lieu de ne rien donner.
 - « Partiel de droit le 22 janvier 9h 12h », « oral d'anglais dans 2 semaines » et « bac blanc du 1er au 5 février » gardent leur date. « Samedi c'est mort » propose d'enlever le créneau, « note : demander mes dispos » devient une tâche.
+- « Pars maintenant », fin de pause, fin de service et sac à préparer sonnent aussi entre 22 h et 5 h : t'es forcément debout.
+- Le résumé du matin arrive la veille au soir quand tu commences à 6 h, et après ton sommeil quand tu bosses de nuit.
 - Nouveau taf : l'Accueil a un mot pour la veille, le premier jour et le soir. Contrat fini : pareil, et il oublie tes anciennes habitudes.
 - Nuits de taf : « Bonne nuit, même s'il fait jour » le matin, et deux nuits de suite ne font plus « 16 h prévues ».
 - En congé ou en arrêt, l'Accueil range les chiffres du taf.
