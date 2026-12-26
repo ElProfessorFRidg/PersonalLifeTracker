@@ -45,7 +45,15 @@ struct DaySkyView: View {
                         cover(block, width: width, growth: growth)
                     }
                     if let now = day.now {
-                        Capsule().fill(.white)
+                        // Dans un créneau, le trait s'ouvre au milieu pour laisser lire l'heure.
+                        let isInside: Bool = day.blocks.contains { $0.range.contains(now) }
+                        VStack(spacing: 0) {
+                            Capsule().fill(.white).frame(maxHeight: isInside ? 7 : .infinity)
+                            if isInside {
+                                Spacer(minLength: 0)
+                                Capsule().fill(.white).frame(height: 7)
+                            }
+                        }
                             .frame(width: 3)
                             .padding(.vertical, 4)
                             .shadow(color: .black.opacity(0.4), radius: 2)

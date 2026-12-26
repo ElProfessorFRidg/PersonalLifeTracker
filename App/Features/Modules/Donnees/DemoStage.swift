@@ -44,7 +44,7 @@ struct DemoStage {
         context.insert(employer)
         let start: Date = calendar.date(byAdding: .month, value: -3, to: today) ?? today
         let contract: Contract = Contract(kind: .cdi, startDate: start, endDate: nil, weeklyHours: 12, employer: nil)
-        contract.hourlyGrossRate = 12.5
+        contract.hourlyGrossRate = 12.8
         contract.placeUIDs = [shop.uid]
         context.insert(contract)
         contract.employer = employer
