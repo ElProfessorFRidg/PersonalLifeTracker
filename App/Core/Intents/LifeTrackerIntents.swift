@@ -243,6 +243,9 @@ enum IntentActions {
             PlanningActions.add([moment.shift], message: "", context: context, undo: nil)
             if let fresh = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase) { await ModuleReminderSync.appointments(facts: fresh) }
             return IntentDialogs.noted
+        case .plan(let change):
+            guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
+            return PlanningActions.apply(change, context: context, undo: nil) ? IntentDialogs.noted : "Je ne retrouve plus ce créneau."
         case .driving(let lesson):
             var data: DrivingData = DrivingData.load()
             data.lessons.append(lesson)

@@ -27,7 +27,6 @@ private struct DrivingBody: View {
         _price = State(initialValue: known.map { $0 % 100 == 0 ? "\($0 / 100)" : ArgentParse.text(cents: $0) } ?? "")
     }
 
-    private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
 
     var body: some View {
         let facts: AppFacts = ctx.facts.withClassDays(from: ctx.now, days: 21, calendar: ctx.calendar)
@@ -121,7 +120,7 @@ private struct DrivingBody: View {
         let warning: String? = clash.map { ($0.activity == .work ? "ton taf tombe dessus" : "t'as cours") }
         return Button { edited = lesson } label: {
             PLTRow(symbol: clash == nil ? "car.fill" : "exclamationmark.triangle.fill", tone: clash == nil ? .accent : .danger,
-                   title: DonneesText.dayTitle(lesson.start, calendar: ctx.calendar), subtitle: [hours, warning].compactMap { $0 }.joined(separator: ", "),
+                   title: DonneesText.capitalized(DonneesText.dayTitle(lesson.start, calendar: ctx.calendar)), subtitle: [hours, warning].compactMap { $0 }.joined(separator: ", "),
                    value: Formatting.duration(minutes: lesson.minutes), showsSeparator: !isLast)
         }
         .buttonStyle(.pltRow)
@@ -152,7 +151,7 @@ private struct DrivingBody: View {
             PLTCard {
                 if let cents = cents {
                     HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                        figure(money.about(cents), "pour \(Formatting.duration(minutes: Driving.leftMinutes(data, now: ctx.now)))", palette.textPrimary)
+                        figure(hidden ? "••••" : "≈\u{00A0}" + settings.roughMoney(PayMath.units(fromCents: cents)), "pour \(Formatting.duration(minutes: Driving.leftMinutes(data, now: ctx.now)))", palette.textPrimary)
                         if let work = work { figure("≈\u{00A0}\(max(1, Int((Double(work) / 60).rounded())))\u{00A0}h", "de taf", palette.work) }
                     }
                 }

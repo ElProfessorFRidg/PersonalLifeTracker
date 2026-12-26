@@ -22,6 +22,8 @@ enum QuickWish: Equatable {
     case driving(DrivingLesson)
     /// « dentiste jeudi 15h ».
     case moment(PersonalMoment)
+    /// « annule mon taf de samedi », « décale le dentiste à 16h ».
+    case plan(PlanChange)
     /// « congé du 10 au 15 février ».
     case leave(LeaveWish)
     case theme(ThemeChoice)
@@ -34,20 +36,22 @@ enum QuickWish: Equatable {
 
     /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
     /// `subjects` : les matières de l'emploi du temps, en plus des plus courantes.
-    static func read(_ query: String, categories: [String], subjects: [String] = [], jobs: [String] = [], isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+    static func read(_ query: String, categories: [String], subjects: [String] = [], facts: AppFacts = AppFacts(), isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
         let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
+        if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
+        if PlanChange.isCancel(query) { return nil }
         if let lesson = Driving.read(query, now: now, calendar: calendar) { return .driving(lesson) }
         if let leave = LeaveWish.read(query, now: now, calendar: calendar) { return .leave(leave) }
         if let wish = flashcard(query) { return wish }
-        if let items = Groceries.typed(query) { return .groceries(items) }
+        if let items = Groceries.typed(query) ?? Groceries.typed(bare(query)) { return .groceries(items) }
         if !query.contains("?"), let wish = homework(bare(query), subjects: subjects, now: now, calendar: calendar) { return wish }
         if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
         if let wish = expense(clean, categories: categories) { return wish }
         // Deux heures sans mot connu : un créneau de taf, s'il se lit comme tel.
-        if let moment = PersonalMoment.read(query, jobs: jobs, subjects: subjects, now: now, calendar: calendar),
+        if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar),
            moment.isGuessedEnd || PersonalMoment.isSure(moment.name) || hours(query, now: now, calendar: calendar) == nil { return .moment(moment) }
         if !query.contains("?"), let big = BigDays.read(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
         return slots(query, now: now, calendar: calendar)
@@ -70,7 +74,8 @@ enum QuickWish: Equatable {
                                                   "SVT", "SES", "Philo", "EPS", "Techno", "Musique", "Latin", "Droit", "Économie", "Gestion", "Informatique"]
     private static let tasks: Set<String> = ["ex", "exo", "exos", "exercice", "exercices", "dm", "devoir", "lire", "apprendre", "reviser", "revoir", "rendre", "finir", "faire",
                                              "fiche", "fiches", "chapitre", "chap", "page", "pages", "p", "lecon", "redaction", "expose", "vocabulaire", "vocab", "controle", "ds",
-                                             "interro", "tp", "td", "compte", "commentaire", "dissertation", "dissert"]
+                                             "interro", "tp", "td", "compte", "commentaire", "dissertation", "dissert",
+                                             "exam", "examen", "partiel", "oral", "eval", "evaluation"]
 
     /// « Rappelle-moi le contrôle de maths jeudi » : la demande s'enlève, le devoir reste.
     static func bare(_ query: String) -> String {
@@ -178,9 +183,9 @@ enum QuickWish: Equatable {
                 return DateInterval(start: start, end: max(start, ScheduleTextParser.date(day: entry.day, minutes: range.endMinutes, calendar: calendar)))
             }
         }
-        // Une date passée, c'est une session qu'on cherche.
-        if found.isEmpty || !read.skippedLines.isEmpty || found.contains(where: { $0.end <= now }) { return nil }
-        return found.sorted { $0.start < $1.start }
+        // Une date passée, c'est une session qu'on cherche. « Du lundi au vendredi » dit un mardi : les jours qui restent.
+        let ahead: [DateInterval] = found.filter { $0.end > now }.sorted { $0.start < $1.start }
+        return read.skippedLines.isEmpty && !ahead.isEmpty ? ahead : nil
     }
 
     /// Tous déjà notés en taf, à la même heure.

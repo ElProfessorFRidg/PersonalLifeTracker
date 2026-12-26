@@ -13,8 +13,14 @@ final class AppointmentsTests: XCTestCase {
         return ShiftFact(start: at(day, hour), end: at(day, hour).addingTimeInterval(Double(minutes) * 60), activity: .personal, source: source, note: name)
     }
 
+    private func facts(_ jobs: [String]) -> AppFacts {
+        var facts: AppFacts = AppFacts()
+        facts.employers = jobs.map { EmployerFact(id: UUID(), name: $0) }
+        return facts
+    }
+
     private func read(_ line: String, jobs: [String] = []) -> String {
-        guard case .moment(let one)? = QuickWish.read(line, categories: ["Repas", "Transport"], subjects: ["Maths"], jobs: jobs, isRunning: false, now: now, calendar: cal) else { return "rien" }
+        guard case .moment(let one)? = QuickWish.read(line, categories: ["Repas", "Transport"], subjects: ["Maths"], facts: facts(jobs), isRunning: false, now: now, calendar: cal) else { return "rien" }
         let c: DateComponents = cal.dateComponents([.month, .day], from: one.start)
         return "\(one.name), \(c.day ?? 0)/\(c.month ?? 0), \(Appointments.hours(one.start, one.end, calendar: cal))"
     }

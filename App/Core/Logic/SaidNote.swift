@@ -15,6 +15,7 @@ enum SaidNote: Equatable {
     case bigDay(name: String, date: Date)
     case driving(DrivingLesson)
     case moment(PersonalMoment)
+    case plan(PlanChange)
     case flashcard(front: String, back: String)
     case start
     case stop
@@ -27,7 +28,7 @@ enum SaidNote: Equatable {
         case .choose(let text, _): return .unsure(text)
         case .failure, nil: break
         }
-        switch QuickWish.read(line, categories: categories, subjects: subjects, jobs: facts.jobNames, isRunning: facts.running != nil, now: now, calendar: calendar) {
+        switch QuickWish.read(line, categories: categories, subjects: subjects, facts: facts, isRunning: facts.running != nil, now: now, calendar: calendar) {
         case .slots(let slots): return .slots(slots)
         case .expense(let cents, let category): return .expense(cents: cents, category: category ?? categories.first ?? "Repas")
         case .tip(let cents): return .tip(cents: cents)
@@ -38,6 +39,7 @@ enum SaidNote: Equatable {
         case .leave(let leave): return .leave(leave)
         case .driving(let lesson): return .driving(lesson)
         case .moment(let moment): return .moment(moment)
+        case .plan(let change): return .plan(change)
         case .start: return .start
         case .stop: return .stop
         case .price, .theme, .amounts, .wallpaper, .animations, nil: break
@@ -50,6 +52,8 @@ enum SaidNote: Equatable {
         switch self {
         case .change(let change):
             return change.summary
+        case .plan(let change):
+            return change.question(calendar: calendar)
         case .slots(let slots):
             let clash: ShiftFact? = facts.shifts.first { (shift: ShiftFact) -> Bool in slots.contains { $0.start < shift.end && shift.start < $0.end } }
             return IntentDialogs.askShifts(slots, clash: clash, calendar: calendar)

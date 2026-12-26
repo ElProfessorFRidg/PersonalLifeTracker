@@ -375,21 +375,38 @@ enum PlanningActions {
     }
 
     static func delete(_ target: PlannedShift, context: ModelContext, undo: UndoCenter?) {
-        let uid: UUID = target.uid
-        let created: Date = target.createdAt
-        let copy: PlannedShift = PlannedShift(start: target.start, end: target.end, activity: target.activity,
-                                              placeUID: target.placeUID, employerUID: target.employerUID,
-                                              source: target.sourceRaw, note: target.note)
-        context.delete(target)
+        delete([target], message: "Créneau supprimé", context: context, undo: undo)
+    }
+
+    /// Un seul « Annuler » pour tous.
+    static func delete(_ targets: [PlannedShift], message: String, context: ModelContext, undo: UndoCenter?) {
+        let copies: [PlannedShift] = targets.map { (target: PlannedShift) -> PlannedShift in
+            let copy: PlannedShift = PlannedShift(start: target.start, end: target.end, activity: target.activity, placeUID: target.placeUID,
+                                                  employerUID: target.employerUID, source: target.sourceRaw, note: target.note)
+            copy.uid = target.uid
+            copy.createdAt = target.createdAt
+            return copy
+        }
+        for target in targets { context.delete(target) }
         context.saveOrReport()
         PastPlanning.sync(in: context, dropsOrphans: true)
-        undo?.register(message: "Créneau supprimé") {
-            copy.uid = uid
-            copy.createdAt = created
-            context.insert(copy)
+        undo?.register(message: message) {
+            for copy in copies { context.insert(copy) }
             context.saveOrReport()
             PastPlanning.sync(in: context)
         }
+    }
+
+    /// Ce que ta phrase change. Faux si le créneau n'est plus là.
+    static func apply(_ change: PlanChange, context: ModelContext, undo: UndoCenter?) -> Bool {
+        let found: [PlannedShift] = change.shifts.compactMap { shift($0.id, context: context) }
+        guard let first = found.first else { return false }
+        if let new = change.moved {
+            move(first.uid, start: new.start, end: new.end, message: "\(change.name) de \(PlanningSupport.range(start: new.start, end: new.end))", context: context, undo: undo)
+        } else {
+            delete(found, message: "\(change.name) enlevé du planning", context: context, undo: undo)
+        }
+        return true
     }
 
     /// Conflit de cours marqué réglé, dans la mémoire de l'écran « Cours ou travail ».

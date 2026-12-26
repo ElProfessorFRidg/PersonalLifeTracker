@@ -1,0 +1,158 @@
+import Foundation
+
+/// « Annule mon taf de samedi », « décale le dentiste à 16h », « je finis à 15h jeudi » : un créneau déjà posé qui change. Pur : rien n'est écrit ici.
+struct PlanChange: Equatable {
+    /// Le créneau visé. Plusieurs seulement pour une annulation : une journée coupée en deux s'enlève entière.
+    let shifts: [ShiftFact]
+    /// Nil : on l'enlève.
+    let moved: DateInterval?
+
+    // MARK: Lire
+
+    private static let cancels: [String] = [" annule ", " annulee ", " annuler ", " supprime ", " enleve ", " retire ", " bosse pas ", " bosse plus ", " travaille pas ", " travaille plus ", " tombe a l eau ", " saute "]
+    private static let slides: [String] = [" decale ", " decalee ", " deplace ", " deplacee ", " repousse ", " repoussee ", " avance ", " avancee ", " recule ", " reculee ", " passe ", " change "]
+    private static let earlier: [String] = [" avance ", " avancee ", " plus tot "]
+    /// Une demande, une condition ou un autre sujet : rien à changer.
+    private static let excluded: Set<String> = ["si", "peux", "peut", "veux", "veut", "voudrais", "faudrait", "faut", "demande", "demander", "pourrais", "conge", "conges", "vacances", "vacance", "session", "pause", "hier",
+                                                "matinee", "rappelle", "heures", "euros", "alarme", "reveil", "rappel"]
+    private static let day: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|apres demain|\\d{1,2}(?: [a-z]{3,9})?)"
+
+    /// « Annule le concert du 5 mars » : rien à noter, même si le créneau n'est pas trouvé.
+    static func isCancel(_ line: String) -> Bool {
+        let text: String = " " + DonneesText.words(line).joined(separator: " ") + " "
+        return cancels.contains { text.contains($0) }
+    }
+
+    static func read(_ line: String, facts: AppFacts, now: Date, calendar: Calendar) -> PlanChange? {
+        if line.contains("?") || line.contains("€") || line.contains("=") || line.contains("\n") || line.count > 120 || AskReading.asks(line) { return nil }
+        // « 9h15 », « 9:15 » et « 9 h 15 » deviennent « 9h15 » ; le reste perd sa ponctuation.
+        let clock: String = ModuleCatalog.normalize(line)
+            .replacingOccurrences(of: "(\\d{1,2}) ?(?:heures?|h|:) ?([0-5]\\d)\\b", with: "$1h$2", options: .regularExpression)
+            .replacingOccurrences(of: "(\\d{1,2}) ?(?:heures?|h)\\b", with: "$1h", options: .regularExpression)
+        let words: [String] = clock.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { String($0) }
+        guard words.count >= 2, excluded.isDisjoint(with: words) else { return nil }
+        let text: String = " " + words.joined(separator: " ") + " "
+
+        if cancels.contains(where: { text.contains($0) }) {
+            let found: [ShiftFact] = targets(text, facts: facts, now: now, calendar: calendar)
+            return found.isEmpty ? nil : PlanChange(shifts: found, moved: nil)
+        }
+        let isSlide: Bool = slides.contains { text.contains($0) }
+        let setsStart: Bool = DonneesText.hasStem(words, ["commenc", "debut", "embauch"])
+        let setsEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "debauch"])
+        let isNews: Bool = words.contains("finalement") || text.contains(" en fait ") || text.contains(" plutot ")
+        guard isSlide || setsStart || setsEnd || isNews else { return nil }
+
+        // Le jour d'arrivée s'enlève d'abord : « décale samedi à dimanche » parle du créneau de samedi.
+        var rest: String = text
+        var newDay: Date? = nil
+        if isSlide, let found = DonneesText.matches(" (?:a|au|pour|vers) (?:le )?(\(day)) ", in: text).first, found.count > 1 {
+            let name: [String] = found[1].split(separator: " ").map { String($0) }
+            newDay = AskContext.nextDay((Int(name[0]) != nil ? ["le"] : []) + name, now: now, calendar: calendar)
+            rest = text.replacingOccurrences(of: found[0], with: " ")
+        }
+        let pool: [ShiftFact] = targets(rest, facts: facts, now: now, calendar: calendar)
+        guard let one = setsEnd && !setsStart ? pool.last : pool.first else { return nil }
+        guard let new = interval(one, text: rest, newDay: newDay, isSlide: isSlide, setsStart: setsStart, setsEnd: setsEnd, calendar: calendar) else { return nil }
+        if new == DateInterval(start: one.start, end: one.end) || new.end <= now { return nil }
+        return PlanChange(shifts: [one], moved: new)
+    }
+
+    /// Le créneau que la phrase nomme : par son nom (« le dentiste »), sinon par son jour. Rien de nommé : rien à changer.
+    private static func targets(_ text: String, facts: AppFacts, now: Date, calendar: Calendar) -> [ShiftFact] {
+        let words: [String] = text.split(separator: " ").map { String($0) }
+        let ahead: [ShiftFact] = facts.shifts.filter { $0.end > now }.sorted { $0.start < $1.start }
+        let day: Date? = AskContext.nextDay(words, now: now, calendar: calendar)
+        func on(_ list: [ShiftFact]) -> [ShiftFact] { return day.map { (d: Date) in list.filter { calendar.isDate($0.start, inSameDayAs: d) } } ?? list }
+        let named: [ShiftFact] = ahead.filter { (s: ShiftFact) -> Bool in
+            s.activity == .personal && DonneesText.words(s.note).contains { $0.count >= 3 && words.contains($0) }
+        }
+        if !named.isEmpty { return Array((on(named).isEmpty ? named : on(named)).prefix(1)) }
+        let isStudy: Bool = words.contains("cours") || words.contains("fac")
+        let isWork: Bool = DonneesText.hasStem(words, ["taf", "taff", "boulot", "boss", "travail", "shift", "creneau", "service", "job"])
+        let list: [ShiftFact] = ahead.filter { $0.activity == (isStudy ? .education : .work) }
+        if day != nil { return on(list) }
+        // « Je finis à 15h » : celui d'aujourd'hui. « Annule mon prochain taf » : le suivant.
+        if text.contains(" prochain ") && (isWork || isStudy) { return Array(list.prefix(1)) }
+        let saysMe: Bool = text.contains(" je commence ") || text.contains(" je finis ") || text.contains(" je termine ") || text.contains(" j embauche ") || text.contains(" je debauche ")
+        return saysMe ? list.filter { calendar.isDate($0.start, inSameDayAs: now) } : []
+    }
+
+    private static func interval(_ one: ShiftFact, text: String, newDay: Date?, isSlide: Bool, setsStart: Bool, setsEnd: Bool, calendar: Calendar) -> DateInterval? {
+        let length: TimeInterval = one.end.timeIntervalSince(one.start)
+        func at(_ minutes: Int, _ day: Date) -> Date? { return calendar.date(bySettingHour: minutes / 60 % 24, minute: minutes % 60, second: 0, of: day) }
+        func checked(_ start: Date, _ end: Date) -> DateInterval? {
+            let hours: Double = end.timeIntervalSince(start) / 3600
+            return hours >= 0.25 && hours <= 16 ? DateInterval(start: start, end: end) : nil
+        }
+        // « D'une heure », « de 30 min », « 1h plus tôt ».
+        if let minutes = offset(text) {
+            let isEarlier: Bool = earlier.contains { text.contains($0) }
+            let step: TimeInterval = Double(isEarlier ? -minutes : minutes) * 60
+            if setsStart != setsEnd { return checked(setsStart ? one.start.addingTimeInterval(step) : one.start, setsEnd ? one.end.addingTimeInterval(step) : one.end) }
+            return checked(one.start.addingTimeInterval(step), one.end.addingTimeInterval(step))
+        }
+        let times: [Int] = DonneesText.matches(" (\\d{1,2})h(\\d{2})?(?= )", in: text).compactMap { (m: [String]) -> Int? in
+            guard m.count > 2, let hour = Int(m[1]), hour < 24 else { return nil }
+            return hour * 60 + (Int(m[2]) ?? 0)
+        } + (text.contains(" midi ") ? [12 * 60] : []) + (text.contains(" minuit ") ? [0] : [])
+        let target: Date = newDay ?? one.start
+        if times.count == 2, let start = at(times[0], target), let sameDay = at(times[1], target) {
+            return checked(start, sameDay > start ? sameDay : calendar.date(byAdding: .day, value: 1, to: sameDay) ?? sameDay)
+        }
+        if times.isEmpty {
+            guard let day = newDay else { return nil }
+            let c: DateComponents = calendar.dateComponents([.hour, .minute], from: one.start)
+            return at((c.hour ?? 0) * 60 + (c.minute ?? 0), day).flatMap { checked($0, $0.addingTimeInterval(length)) }
+        }
+        guard times.count == 1, let time = at(times[0], target) else { return nil }
+        if setsStart && !setsEnd { return checked(time, one.end) }
+        if setsEnd && !setsStart { return checked(one.start, time > one.start ? time : calendar.date(byAdding: .day, value: 1, to: time) ?? time) }
+        return checked(time, time.addingTimeInterval(length))
+    }
+
+    private static func offset(_ text: String) -> Int? {
+        let isSide: Bool = text.contains(" plus tot ") || text.contains(" plus tard ")
+        let isShifted: Bool = isSide || slides.contains { text.contains($0) }
+        guard isShifted else { return nil }
+        let lead: String = isSide ? " (?:de |d )?" : " (?:de |d )"
+        if !DonneesText.matches("\(lead)(?:une )?demi heure ", in: text).isEmpty { return 30 }
+        if !DonneesText.matches("\(lead)(?:un )?quart d heure ", in: text).isEmpty { return 15 }
+        if !DonneesText.matches("\(lead)une heure ", in: text).isEmpty { return 60 }
+        if let m = DonneesText.matches("\(lead)(\\d{1,3}) ?(?:min|mn|minutes?) ", in: text).first, let minutes = Int(m[1]) { return minutes }
+        // « 1h plus tard » est une durée, « à 15h plus tôt » reste une heure.
+        if let m = DonneesText.matches("(?<! a)\(lead)(\\d{1,2})h(\\d{2})? \(isSide ? "plus (?:tot|tard) " : "")", in: text).first, let hours = Int(m[1]), hours <= 6 { return hours * 60 + (Int(m[2]) ?? 0) }
+        return nil
+    }
+
+    // MARK: Dire
+
+    private var one: ShiftFact { return shifts[0] }
+
+    /// « Taf », « Cours », « Dentiste ».
+    var name: String { return DonneesText.capitalized(AskContext.name(one)) }
+
+    func symbol() -> String {
+        if moved == nil { return "calendar.badge.minus" }
+        return one.activity == .personal ? PersonalMoment.symbol(one.note) : "calendar.badge.clock"
+    }
+
+    private func hours(_ start: Date, _ end: Date, calendar: Calendar) -> String { return Appointments.hours(start, end, calendar: calendar) }
+
+    func title(calendar: Calendar) -> String {
+        let start: Date = moved?.start ?? one.start
+        let times: String = moved.map { hours($0.start, $0.end, calendar: calendar) } ?? shifts.map { hours($0.start, $0.end, calendar: calendar) }.joined(separator: ", ")
+        return "\(name), \(DonneesText.day(start, calendar: calendar)), \(times)"
+    }
+
+    func detail(calendar: Calendar) -> String {
+        guard let new = moved else { return "Enlever du planning" }
+        let before: String = hours(one.start, one.end, calendar: calendar)
+        return calendar.isDate(new.start, inSameDayAs: one.start) ? "Au lieu de \(before)" : "Au lieu de \(DonneesText.day(one.start, calendar: calendar)), \(before)"
+    }
+
+    /// Relu par Siri avant d'écrire.
+    func question(calendar: Calendar) -> String {
+        return moved == nil ? "J'enlève : \(title(calendar: calendar)) ?" : "\(title(calendar: calendar)), \(detail(calendar: calendar).lowercased()). Je change ?"
+    }
+}

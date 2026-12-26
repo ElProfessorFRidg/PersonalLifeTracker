@@ -85,7 +85,9 @@ enum Homeworks {
         let name: String = "(\(weekdays.joined(separator: "|")))\\s+"
         let month: String = "(\\s*/\\s*\\d{1,2}|\\s+(\(months.joined(separator: "|")))[a-zéû]*)"
         // « pour 3 pages » n'est pas une date : il faut un mois, « le » ou un jour.
-        let dated: [String] = ["(^|\\s)pour\\s+(le\\s+)?(\(name))?\\d{1,2}(er)?\(month)", "(^|\\s)pour\\s+(le\\s+(\(name))?|\(name))\\d{1,2}(er)?"]
+        let dated: [String] = ["(^|\\s)pour\\s+(le\\s+)?(\(name))?\\d{1,2}(er)?\(month)", "(^|\\s)pour\\s+(le\\s+(\(name))?|\(name))\\d{1,2}(er)?",
+                               // « Exam d'anglais le 25 » : à la fin de la ligne, rien d'autre qu'une date.
+                               "(^|\\s)le\\s+(\(name))?\\d{1,2}(er)?(\(month))?\\s*$"]
         if let range = dated.lazy.compactMap({ find($0 + end) }).first {
             let part: String = ModuleCatalog.normalize(String(line[range]))
             let numbers: [Int] = part.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }

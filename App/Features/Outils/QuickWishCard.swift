@@ -10,6 +10,8 @@ struct QuickWishCard: View {
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesAmounts: Bool = false
     /// Le vœu noté à l'instant : un deuxième toucher n'en note pas un autre.
     @State private var noted: QuickWish? = nil
+    /// Un créneau décalé se relit sur le nouveau planning : la phrase déjà faite garde sa carte, sinon elle décalerait encore.
+    @State private var notedQuery: String = ""
     /// La feuille du congé, dates déjà remplies.
     @State private var isPosing: Bool = false
     let wish: QuickWish
@@ -25,7 +27,11 @@ struct QuickWishCard: View {
 
     @ViewBuilder
     private var content: some View {
-        switch wish {
+        switch current {
+        case .plan(let change):
+            noting(change.symbol(), title: change.title(calendar: Calendar.current), detail: change.detail(calendar: Calendar.current), done: change.moved == nil ? "Enlevé du planning" : "Planning corrigé") {
+                _ = PlanningActions.apply(change, context: context, undo: undoCenter)
+            }
         case .slots(let slots):
             NavigationLink { PlanningImportView(message: query) } label: {
                 let isPlanned: Bool = QuickWish.isPlanned(slots, shifts: facts.shifts)
@@ -95,13 +101,18 @@ struct QuickWishCard: View {
         }
     }
 
+    private var current: QuickWish { return notedQuery == query ? noted ?? wish : wish }
+
     // MARK: Noter d'un toucher
 
     private func noting(_ symbol: String, title: String, detail: String, done: String, action: @escaping () -> Void) -> some View {
-        let isDone: Bool = noted == wish
+        let isDone: Bool = noted == current
         return Button {
             if isDone { return }
-            withAnimation(.snappy) { noted = wish }
+            withAnimation(.snappy) {
+                noted = wish
+                notedQuery = query
+            }
             action()
         } label: {
             face(isDone ? "checkmark" : symbol, tone: .study, title: title, detail: isDone ? done : detail, opens: false)
