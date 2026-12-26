@@ -98,7 +98,7 @@ enum QuickWish: Equatable {
     // MARK: Un devoir
 
     static let usualSubjects: [String] = ["Maths", "Français", "Anglais", "Espagnol", "Allemand", "Italien", "Histoire", "Géographie", "Physique", "Chimie",
-                                                  "SVT", "SES", "Philo", "EPS", "Techno", "Musique", "Latin", "Droit", "Économie", "Gestion", "Informatique"]
+                                                  "SVT", "SES", "Philo", "EPS", "Sport", "Techno", "Musique", "Latin", "Droit", "Économie", "Gestion", "Informatique"]
     private static let tasks: Set<String> = ["ex", "exo", "exos", "exercice", "exercices", "dm", "devoir", "lire", "apprendre", "reviser", "revoir", "rendre", "finir", "faire",
                                              "fiche", "fiches", "chapitre", "chap", "page", "pages", "p", "lecon", "redaction", "expose", "vocabulaire", "vocab", "controle", "ds",
                                              "interro", "tp", "td", "compte", "commentaire", "dissertation", "dissert",

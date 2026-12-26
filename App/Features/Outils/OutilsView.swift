@@ -70,7 +70,7 @@ struct OutilsView: View {
             ToolSearchField(placeholder: typeSize.isAccessibilitySize ? "Chercher" : "Outil, session, horaire", query: $query, call: searchCall)
         } content: {
             if isSearching {
-                OutilsSearchResults(query: query, facts: facts, board: board, index: searchIndex(facts), ask: { query = $0 })
+                OutilsSearchResults(query: query, facts: facts, board: board, index: searchIndex(facts), hold: hold, ask: { query = $0 })
             } else {
                 if !isEditing { SmartStrip(spot: .home) }
                 favorites(board, isNew: facts.sessions.isEmpty && facts.shifts.isEmpty,
@@ -401,6 +401,7 @@ private struct OutilsSearchResults: View {
     let facts: AppFacts
     let board: OutilsBoard
     let index: BLSearchIndex
+    let hold: NotedHold
     /// Remplace la recherche par une question, qui a sa réponse sur place.
     let ask: (String) -> Void
 

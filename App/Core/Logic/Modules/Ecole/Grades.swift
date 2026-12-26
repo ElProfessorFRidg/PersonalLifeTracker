@@ -50,7 +50,11 @@ enum Grades {
     }
 
     private static let small: Set<String> = ["j", "ai", "eu", "un", "une", "au", "a", "l", "la", "le", "les", "en", "de", "d", "du", "des", "controle", "ds", "dm", "interro", "eval", "evaluation", "oral", "devoir", "note", "moi", "nouvelle", "mon", "ma",
-                                             "ajoute", "sur", "recu", "obtenu", "dernier", "derniere", "test", "tp", "exam", "examen", "partiel", "points", "pts"]
+                                             "ajoute", "sur", "recu", "obtenu", "dernier", "derniere", "test", "tp", "exam", "examen", "partiel", "points", "pts",
+                                             "bac", "blanc", "brevet", "pris", "chope", "tape", "rendu", "copie", "copies", "prof", "matiere", "cette", "fois"]
+
+    /// Avec un de ces mots, le nombre est bien une note.
+    private static let proof: Set<String> = ["note", "controle", "ds", "dm", "interro", "eval", "evaluation", "oral", "partiel", "examen", "exam", "bac", "brevet", "copie", "copies", "test"]
 
     static func read(_ line: String, subjects: [String]) -> Reading? {
         if line.contains("?") || line.contains("€") || line.contains("=") || line.contains("\n") || line.count > 80 { return nil }
@@ -69,6 +73,7 @@ enum Grades {
                 text = text.replacingOccurrences(of: folded, with: " ")
             }
         }
+        text = text.replacingOccurrences(of: " zero ", with: " 0 ")
         let weight: Int = take("\\s\\(?coef(?:f|ficient)?\\.?\\s*(\\d{1,2}(?:[.,]\\d{1,2})?)\\)?(?=\\s)").flatMap { cents($0[1]) } ?? 100
         var value: Int? = nil
         var outOf: Int = full
@@ -97,7 +102,7 @@ enum Grades {
             return nil
         }
         let folded: String = " " + words.joined(separator: " ") + " "
-        return Reading(value: value, outOf: outOf, weight: weight, subject: subject, isSure: isKnown && (isSure || folded.contains(" j ai eu ") || folded.contains(" en ") || words.contains("note")))
+        return Reading(value: value, outOf: outOf, weight: weight, subject: subject, isSure: isKnown && (isSure || folded.contains(" j ai eu ") || folded.contains(" en ") || !words.allSatisfy { !proof.contains($0) }))
     }
 
     /// Dans la recherche ou avec Siri : seulement une matière connue, et une phrase qui parle bien d'une note.
@@ -261,15 +266,44 @@ enum Grades {
     /// « Ma moyenne en maths ? », « il me faut combien en anglais pour avoir 14 ? ». Nil : la question parle d'autre chose.
     static func answer(_ words: [String], data: GradesData) -> String? {
         let items: [Grade] = current(data)
-        if items.isEmpty || words.contains("bac") || DonneesText.hasStem(words, ["heure", "gagn", "boss", "travail", "taf", "dors", "sommeil", "semaine", "mois", "jour", "paie", "euro"]) { return nil }
+        if items.isEmpty || words.contains("bac") || DonneesText.hasStem(words, ["heure", "gagn", "boss", "travail", "taf", "dors", "sommeil", "semaine", "mois", "jour", "paie", "euro", "cours", "devoir", "coute"]) { return nil }
         let list: [Subject] = subjects(items)
         let subject: Subject? = words.lazy.compactMap { Homeworks.subject($0, among: list.map { $0.name }) }.first.flatMap { (name: String) in list.first { $0.name == name } }
         let asksNeed: Bool = words.contains("faut")
-        let asksAverage: Bool = DonneesText.hasStem(words, ["moyenne", "note"])
-        guard asksAverage || (asksNeed && subject != nil) else { return nil }
+        let numbers: [Int] = words.compactMap { Int($0) }.filter { (0...20).contains($0) }
+        // « Si j'ai 15 en maths ça fait combien ? » : la matière et la moyenne générale, avant et après.
+        if let subject = subject, let first = numbers.first, words.contains("si") {
+            let more: [Grade] = items + [Grade(subject: subject.name, value: first * 100, date: .distantFuture, term: data.term)]
+            guard let own = average(more.filter { $0.subject == subject.name }), let all = overall(more, weights: data.weights) else { return nil }
+            return "\(text(own)) en \(subject.name) au lieu de \(text(subject.average)), et \(text(all)) de moyenne générale."
+        }
+        let ranked: [Subject] = list.sorted { $0.average > $1.average }
+        if words.contains("matiere") || words.contains("matieres") || words.contains("nul") || words.contains("nulle") {
+            let isLow: Bool = DonneesText.hasStem(words, ["nul", "pire", "mauvais", "faibl", "bass"])
+            guard isLow || DonneesText.hasStem(words, ["meilleur", "fort", "bon"]) else { return nil }
+            guard let one = isLow ? ranked.last : ranked.first else { return nil }
+            if !isLow { return "\(one.name), \(text(one.average)) de moyenne." }
+            let target: Int = data.targets[one.name] ?? usualTarget(one.average)
+            return "\(one.name), \(text(one.average)). \(DonneesText.capitalized(needText(need(one.items, target: target), target: target)))."
+        }
+        if DonneesText.hasStem(words, ["derni"]), DonneesText.hasStem(words, ["note"]), let last = items.last(where: { subject == nil || $0.subject == subject?.name }) {
+            return "\(text(last)) en \(last.subject). \(change(items, weights: data.weights).map { changeText($0) + "." } ?? "")".trimmingCharacters(in: .whitespaces)
+        }
+        if DonneesText.hasStem(words, ["baiss", "mont", "augment", "remont", "chut"]), DonneesText.hasStem(words, ["moyenne", "note"]) {
+            let steps: [Double] = path(subject?.items ?? [])
+            let list: [Double] = subject == nil ? overallPath(items, weights: data.weights) : steps
+            guard let first = list.first, let now = list.last, list.count > 1 else { return "Il me faut au moins deux notes." }
+            let gap: Double = now - first
+            return abs(gap) < 0.005 ? "Stable, \(text(now))." : "\(gap > 0 ? "Oui, elle monte" : "Elle descend") : \(text(first)) au début, \(text(now)) maintenant."
+        }
+        let asksAverage: Bool = DonneesText.hasStem(words, ["moyenne", "note", "bulletin"])
+        guard asksAverage || ((asksNeed || words.contains("combien")) && subject != nil) else { return nil }
         if let subject = subject {
-            let target: Int = words.compactMap { Int($0) }.first { (1...20).contains($0) }.map { $0 * 100 } ?? data.targets[subject.name] ?? usualTarget(subject.average)
-            return "\(text(subject.average)) en \(subject.name). \(DonneesText.capitalized(needText(need(subject.items, target: target), target: target)))."
+            let target: Int = numbers.first { $0 > 0 }.map { $0 * 100 } ?? data.targets[subject.name] ?? usualTarget(subject.average)
+            // « Pour avoir la moyenne » : 10.
+            let wantsPass: Bool = numbers.isEmpty && words.contains("moyenne") && (asksNeed || words.contains("dois")) && subject.average < 10
+            let goal: Int = wantsPass ? 1000 : target
+            return "\(text(subject.average)) en \(subject.name). \(DonneesText.capitalized(needText(need(subject.items, target: goal), target: goal)))."
         }
         guard asksAverage, let all = overall(items, weights: data.weights) else { return nil }
         guard list.count > 1, let best = list.max(by: { $0.average < $1.average }), let low = list.min(by: { $0.average < $1.average }) else { return "\(text(all)) de moyenne." }

@@ -52,6 +52,25 @@ final class GradesTests: XCTestCase {
         XCTAssertNil(Grades.nudge(homework: [item("contrôle chapitre 4", 5)], data: GradesData(items: [grade("Maths", 12)]), now: now, calendar: cal))
     }
 
+    /// Les mots de tous les jours, pour noter et pour demander.
+    func testEverydayWords() {
+        func note(_ line: String) -> String? {
+            guard case .grade(let one)? = QuickWish.read(line, categories: ["Repas"], isRunning: false, now: now, calendar: TestCalendar.paris) else { return nil }
+            return "\(one.subject) \(Grades.text(one))"
+        }
+        XCTAssertEqual(note("18 au ds de maths"), "Maths 18")
+        XCTAssertEqual(note("zéro en philo"), "Philo 0")
+        XCTAssertEqual(note("le prof a rendu les copies j'ai 13 en svt"), "SVT 13")
+        for other in ["maths 14h", "12 et 15 en maths", "14 maths", "j'ai eu 25 en maths", "3h de maths demain"] { XCTAssertNil(note(other), other) }
+        let data: GradesData = GradesData(items: [grade("Maths", 12), grade("Maths", 9), grade("Anglais", 16), grade("Philo", 8)])
+        func ask(_ line: String) -> String? { return Grades.answer(DonneesText.words(line), data: data) }
+        XCTAssertEqual(ask("si j'ai 15 en maths ça fait combien"), "12 en Maths au lieu de 10,5, et 12 de moyenne générale.")
+        XCTAssertEqual(ask("combien je dois avoir en philo pour avoir la moyenne"), "8 en Philo. 12 au prochain pour avoir 10.")
+        XCTAssertEqual(ask("ma meilleure matière"), "Anglais, 16 de moyenne.")
+        XCTAssertEqual(ask("ma pire matière"), "Philo, 8. 10 au prochain pour avoir 9.")
+        XCTAssertNil(ask("combien d'heures de maths cette semaine"))
+    }
+
     func testAverages() {
         let items: [Grade] = [grade("Maths", 10), grade("Maths", 16, weight: 2), grade("Anglais", 8, over: 10)]
         XCTAssertEqual(Grades.average(Array(items.prefix(2))) ?? 0, 14, accuracy: 0.0001)
