@@ -218,6 +218,15 @@ struct AskNumbers {
             let weeks: Double = says("par semaine") ? 1 : (says("par mois") ? 52.0 / 12 : 52)
             return reply("Environ \(pay(one.weeklyHours * rate * weeks)), avec les \(hours(Int((one.weeklyHours * 60).rounded()))) de ton contrat.", "Sans majoration ni heures en plus. Estimation", "pay")
         }
+        // « Combien me rapporte un dimanche ? » : tes heures d'habitude ce jour-là.
+        if let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) }), says("un \(DonneesText.weekdays[index])", "le \(DonneesText.weekdays[index])", "chaque \(DonneesText.weekdays[index])"), has("rapport", "vaut"), let one = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: one) {
+            let since: Date = calendar.date(byAdding: .month, value: -6, to: now) ?? now
+            let same: [SessionFact] = worked.filter { $0.start >= since && $0.end != nil && calendar.component(.weekday, from: $0.start) == index + 1 }
+            let count: Int = Set(same.map { calendar.startOfDay(for: $0.start) }).count
+            if count == 0 { return reply("Aucun \(DonneesText.weekdays[index]) bossé depuis six mois.", nil, "simulator") }
+            let mean: Int = same.reduce(0) { $0 + minutes($1) } / count
+            return reply("Environ \(pay(rate * Double(mean) / 60)), pour \(hours(mean)).", index == 0 ? "Ta moyenne du dimanche, sans ta majoration." : "Ta moyenne du \(DonneesText.weekdays[index]).", "simulator")
+        }
         // « Je gagne combien par jour ? » : ta journée moyenne, à ton taux.
         if says("par jour", "par journee", "en une journee", "une journee de taf", "une journee de travail"), has("gagn", "touch", "vaut", "rapport", "paye"), !words.contains("ai"), let one = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: one) {
             let since: Date = calendar.date(byAdding: .month, value: -2, to: now) ?? now

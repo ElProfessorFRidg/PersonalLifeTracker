@@ -232,4 +232,15 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(QuickTyping.fixed("jai pa mon planing"), "j'ai pas mon planning")
         XCTAssertEqual(QuickTyping.fixed("kombien jgagn"), "combien je gagne")
     }
+
+    /// Le prochain samedi libre, ceux du mois, et les jours où cours et taf se suivent.
+    func testFreeWeekdays() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [16, 30].map { ShiftFact(start: makeDate(cal, 2027, 1, $0, 14, 0), end: makeDate(cal, 2027, 1, $0, 18, 0), activity: .work) }
+        facts.shifts.append(ShiftFact(start: makeDate(cal, 2027, 1, 30, 9, 0), end: makeDate(cal, 2027, 1, 30, 11, 0), activity: .education))
+        XCTAssertEqual(ask("Mon prochain samedi libre ?", facts).text, "Samedi 23 janvier.")
+        XCTAssertEqual(ask("Combien de samedis libres ce mois ?", facts).text, "1 samedi libre d'ici la fin du mois.")
+        XCTAssertEqual(ask("J'ai cours et taf le même jour ?", facts).text, "Un seul jour : samedi 30 janvier.")
+        XCTAssertFalse(ask("Je suis libre samedi prochain ?", facts).text.hasPrefix("Samedi 23"))
+    }
 }

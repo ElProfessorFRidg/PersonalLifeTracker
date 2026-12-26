@@ -971,6 +971,14 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(shots)
     }
 
+    /// Demande-moi : un dessin, une règle, sa source, et le repos en barres.
+    func test114DemandeMoiLaVraieVie() {
+        let first: [ShotResult] = shoot("114-train-supprime", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(AskView(asked: "Grève demain")) }
+        let second: [ShotResult] = shoot("114-repos-court", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(AskView(asked: "J'ai fini à minuit et je recommence à 7h")) }
+        XCTAssertEqual(first.count + second.count, 4)
+        assertRendered(first + second)
+    }
+
     /// Le haut de l'Accueil trois jours de fête : le dessin à droite de la phrase.
     func test112AccueilDesFetes() {
         let calendar: Calendar = TestCalendar.utc

@@ -23,7 +23,7 @@ struct AskDays {
     private func plus(_ days: Int, _ date: Date) -> Date { return calendar.date(byAdding: .day, value: days, to: date) ?? date }
 
     func answer() -> AskAnswer? {
-        for one in [freeRun, lazyMorning, openingOrClosing, workedDays, breaksTaken, holesThatDay, daysOffThisMonth, weekendsBeforeBreak, schoolBreak, exam, studyTime] {
+        for one in [freeRun, lazyMorning, openingOrClosing, workedDays, breaksTaken, holesThatDay, daysOffThisMonth, freeWeekday, bothSameDay, weekendsBeforeBreak, schoolBreak, exam, studyTime] {
             if let found = one() { return found }
         }
         return nil
@@ -48,6 +48,42 @@ struct AskDays {
     }
 
     // MARK: Les libres
+
+    /// « Mon prochain samedi libre », « combien de samedis libres ce mois ? » : ceux dont le planning est connu.
+    private func freeWeekday() -> AskAnswer? {
+        guard has("libre", "repos", "off"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }) else { return nil }
+        let name: String = DonneesText.weekdays[index]
+        let counts: Bool = words.contains("combien")
+        guard counts || says("prochain \(name)") || words.contains("quand") else { return nil }
+        guard let known = facts.shifts.filter({ $0.activity != .personal && $0.start > now }).map({ calendar.startOfDay(for: $0.start) }).max() else { return reply("Rien de prévu, donc tout est libre pour l'instant.", AskDays.basis, "rest_alert") }
+        let end: Date = counts ? FactPeriods.month(now, calendar: calendar).end : plus(1, known)
+        var free: [Date] = []
+        var cursor: Date = today
+        while cursor < end {
+            if calendar.component(.weekday, from: cursor) == index + 1, busy(cursor).isEmpty { free.append(cursor) }
+            cursor = plus(1, cursor)
+        }
+        if counts {
+            let list: String = DonneesText.joined(free.map { (one: Date) -> String in
+                let number: Int = calendar.component(.day, from: one)
+                return number == 1 ? "1er" : "\(number)"
+            })
+            return reply(free.isEmpty ? "Plus aucun \(name) libre ce mois-ci." : "\(DonneesText.plural(free.count, "\(name) libre", "\(name)s libres")) d'ici la fin du mois.", free.isEmpty ? AskDays.basis : "Le \(list)." + (free.contains { $0 > known } ? " Planning connu jusqu'au \(day(known))." : ""), "rest_alert")
+        }
+        guard let first = free.first else { return reply("Aucun \(name) libre dans ton planning.", "Connu jusqu'au \(day(known)).", "rest_alert") }
+        return reply("\(DonneesText.capitalized(day(first))).", AskDays.basis, "rest_alert")
+    }
+
+    /// « J'ai cours et taf le même jour ? »
+    private func bothSameDay() -> AskAnswer? {
+        guard says("meme jour", "meme journee", "memes jours"), has("cours", "lycee", "fac"), has("taf", "boss", "travail", "boulot") else { return nil }
+        let days: [Date] = (0..<28).map { plus($0, today) }.filter { (one: Date) -> Bool in
+            let all: [(start: Date, end: Date, isClass: Bool)] = busy(one)
+            return all.contains { $0.isClass } && all.contains { !$0.isClass }
+        }
+        guard let first = days.first else { return reply("Non, pas dans les quatre semaines qui viennent.", AskDays.basis, "class_work_tradeoff") }
+        return reply(days.count == 1 ? "Un seul jour : \(day(first))." : "\(days.count) jours sur quatre semaines. Le premier : \(day(first)).", AskDays.basis, "class_work_tradeoff")
+    }
 
     private static let numbers: [String: Int] = ["deux": 2, "2": 2, "trois": 3, "3": 3, "quatre": 4, "4": 4, "cinq": 5, "5": 5]
 
