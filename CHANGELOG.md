@@ -27,6 +27,7 @@
 - « Demande-moi » pour l'alternance (salaire selon ton âge et ton année, jours de CFA payés, semaine école ou entreprise, rupture), l'intérim, la bourse et les allocs de tes parents.
 - Notifications : « Taf 11:30 à 15:00 et 18:30 à 23:00 » au lieu de répéter, le nom du job quand t'en as deux, et le sac du taf rappelé le matin quand tu y vas direct après les cours.
 - Badgeuse : s'ouvre sur ton dernier jour de taf pas encore pointé. Deux jobs, lequel : demande ce que paie l'offre au lieu d'annoncer « pareil ». Un bouton éteint ne laisse plus voir la liste derrière lui.
+- « Demande-moi » connaît l'intérim et le stage : fin de ta mission, renouvellement, refus, essai, IFM, impôts, congés. Et aussi le froid ou la chaleur au taf, « 52 h c'est légal ? », « combien de samedis avant mars ? ».
 - Intérim : la fin annoncée est celle de la mission en cours, jamais celle qui n'a pas commencé. Chaque mission dans un nouvel endroit a son premier jour, au nom du lieu et pas de l'agence.
 - « Demande-moi » répond quand ça coince au taf : caméras, coupure, chute en allant bosser, salaire en liquide, contrat jamais donné, tenue à laver, faute grave, abandon de poste, licenciement selon ton ancienneté, préavis, solde pas reçu, titre de séjour étudiant. Chaque règle a sa source.
 - Rejouer ma journée : les noms de lieux ne se couvrent plus en grand texte.
