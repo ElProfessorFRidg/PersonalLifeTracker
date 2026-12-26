@@ -158,6 +158,12 @@ struct AskNumbers {
         let isStart: Bool = ["j ai commence quand", "quand j ai commence", "quand est ce que j ai commence", "j ai commence a bosser quand", "j ai commence ce taf quand"].contains(folded)
         guard isStart || says("premier jour", "combien de temps que", "depuis combien de temps", "depuis quand") || has("anciennete"), isStart || has("boss", "travail", "taf", "jour", "anciennete", "job", "la") else { return nil }
         guard let start = facts.contract(on: now, calendar: calendar)?.start ?? worked.map({ $0.start }).min() else { return nil }
+        // « Mon premier jour de taf en 2027 » : celui de l'année demandée, fait ou prévu.
+        if says("premier jour"), let span = AskRules.namedSpan(words, now: now, calendar: calendar) {
+            let days: [Date] = worked.map { $0.start } + facts.shifts.filter { $0.activity == .work && $0.start > now }.map { $0.start }
+            guard let first = days.filter({ $0 >= span.interval.start && $0 < span.interval.end }).min() else { return reply("Aucun jour de taf \(span.label).", "D'après tes heures et ton planning.") }
+            return reply("\(DonneesText.capitalized(DonneesText.day(first, calendar: calendar))), à \(Formatting.clock(first, calendar: calendar)).", "Ton premier jour de taf \(span.label).", first > now ? "" : "day_replay")
+        }
         let gap: DateComponents = calendar.dateComponents([.year, .month, .day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now))
         let parts: [String] = [(gap.year ?? 0) > 0 ? DonneesText.plural(gap.year ?? 0, "an", "ans") : nil, (gap.month ?? 0) > 0 ? "\(gap.month ?? 0) mois" : nil].compactMap { $0 }
         let age: String = parts.isEmpty ? DonneesText.plural(gap.day ?? 0, "jour", "jours") : parts.joined(separator: " et ")
@@ -170,8 +176,10 @@ struct AskNumbers {
     private func record() -> AskAnswer? {
         let isRecord: Bool = has("record") || ((words.contains("plus") || has("pire", "meilleur")) && has("grosse", "gros", "long", "chargee", "pire", "meilleur"))
         guard isRecord, !has("affile", "suite", "conge", "vacance", "pose", "repos", "pont", "date", "moment") else { return nil }
-        let list: [SessionFact] = worked
-        if list.isEmpty { return nil }
+        // « Mon meilleur mois de 2026 » : seulement cette année-là.
+        let span: AskPeriod? = AskRules.namedSpan(words, now: now, calendar: calendar)
+        let list: [SessionFact] = worked.filter { (s: SessionFact) -> Bool in span.map { s.start >= $0.interval.start && s.start < $0.interval.end } ?? true }
+        if list.isEmpty { return span.map { reply("J'ai aucune heure de taf notée \($0.label).") } }
         let isDay: Bool = has("journee", "jour", "shift", "service")
         let isMonth: Bool = words.contains("mois")
         var totals: [Date: Int] = [:]

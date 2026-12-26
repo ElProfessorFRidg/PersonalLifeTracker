@@ -90,11 +90,14 @@ struct AskPurse {
     /// « Le mois où j'ai le plus gagné » : sur un an, au taux de chaque mois.
     private func bestMonth() -> AskAnswer? {
         guard words.contains("mois"), says("le plus", "le mieux", "meilleur mois", "plus gros mois"), has("gagn", "touch", "paye", "paie", "salaire") else { return nil }
-        let earned: [(month: DateInterval, gross: Double)] = (0..<12).compactMap { (back: Int) -> (month: DateInterval, gross: Double)? in
+        // « En 2026 » : les douze mois de cette année-là.
+        let span: AskPeriod? = AskRules.namedSpan(words, now: now, calendar: calendar)
+        let earned: [(month: DateInterval, gross: Double)] = (0..<24).compactMap { (back: Int) -> (month: DateInterval, gross: Double)? in
             let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -back)
+            guard span.map({ month.start >= $0.interval.start && month.start < $0.interval.end }) ?? (back < 12) else { return nil }
             return facts.grossEstimate(in: month, now: now, calendar: calendar).map { (month: month, gross: $0) }
         }.filter { $0.gross > 0 }
-        guard let best = earned.max(by: { $0.gross < $1.gross }) else { return nil }
+        guard let best = earned.max(by: { $0.gross < $1.gross }) else { return span.map { reply("J'ai aucune heure de taf notée \($0.label).", nil, "") } }
         return reply("\(DonneesText.capitalized(ArgentPeriod.monthTitle(best.month.start, calendar: calendar))) : environ \(money(best.gross.rounded())) brut.",
                      earned.count > 1 ? "Sur \(DonneesText.plural(earned.count, "mois travaillé", "mois travaillés")), sans majoration." : "Sans majoration.", "recaps")
     }

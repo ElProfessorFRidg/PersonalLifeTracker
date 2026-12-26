@@ -34,6 +34,7 @@
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
 - Correction : dans un tableau reçu, les colonnes « Pause » et « Durée » ajoutaient un faux créneau de nuit, et le numéro de semaine passait pour une heure.
 - Accueil : une fois ton créneau fini, « Démarrer » redevient un petit bouton.
+- Demande-moi : « mon meilleur mois de 2026 », « mon premier jour de taf en 2027 », « quel jour je peux voir mes potes ».
 - Demande-moi : « combien d'heures avant la fin du contrat », « j'ai cours et taf en même temps mardi ? », « quand je peux prendre ma pause », « à quelle heure j'ai pris ma pause hier », « c'est normal d'être payé le 10 ».
 - Contrat d'apprentissage en photo : la date de fin est celle du contrat, plus celle de la première année.
 - Fiche de paie d'intérim en photo : une ligne d'heures par semaine, elles s'additionnent. « Heures majorées 110 % » comptent aussi.

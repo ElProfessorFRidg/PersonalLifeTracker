@@ -143,7 +143,12 @@ struct AskTopics {
         if has("fiche", "bulletin", "paie", "paye"), has("erreur", "juste", "fausse", "faux", "correct", "bizarre") {
             return reply("Prends ta fiche en photo, je la compare à tes heures.", nil, "payslip_check")
         }
-        if has("ferie", "janvier", "mai", "noel"), has("paye"), !has("combien", "quand", "gagn") { return reply("Ça dépend du jour et de ton planning.", nil, "holiday_outlook") }
+        // « Le 1er janvier, c'est payé double ? » : la règle, pas une somme.
+        if has("double") && has("paye") || has("major"), !has("combien", "quand", "gagn"), says("1er janvier", "jour de l an", "nouvel an", "noel", "25 decembre", "1er novembre", "11 novembre", "14 juillet", "15 aout", "8 mai") {
+            return AskAnswer(text: "La loi ne double que le 1er mai. Les autres, c'est ta convention.", basis: "À vérifier", understood: true, moduleID: "holiday_outlook",
+                             source: ContratSource(title: "service-public F2405", url: AskRights.site + "F2405"))
+        }
+        if has("ferie", "janvier", "mai", "noel"), has("paye"), !has("combien", "quand", "gagn", "double", "major") { return reply("Ça dépend du jour et de ton planning.", nil, "holiday_outlook") }
         if says("mis de cote", "mettre de cote", "mes economies", "mon epargne") { return reply("Tes objectifs et leurs dates sont là.", nil, "savings") }
         if says("m acheter", "me payer", "m offrir") { return reply("Donne-moi le prix, je le compte en heures de taf.", nil, "price_tag") }
         return nil

@@ -12,7 +12,7 @@ struct AskRights {
     let now: Date
     let calendar: Calendar
 
-    private static let site: String = "https://www.service-public.gouv.fr/particuliers/vosdroits/"
+    static let site: String = "https://www.service-public.gouv.fr/particuliers/vosdroits/"
 
     private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
     private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }

@@ -47,4 +47,23 @@ final class AskStraightTests: XCTestCase {
         XCTAssertEqual(ask("j'arrive à quelle heure chez moi ce soir", today: true).text, "Tu finis à 20:00, puis le trajet.")
         XCTAssertEqual(ask("le wifi de la salle de pause c'est quoi").moduleID, "place_memos")
     }
+
+    /// Une année ou un mois nommé : on ne répond pas sur un autre.
+    func testANamedYearIsKept() {
+        XCTAssertEqual(ask("c'est quoi mon premier jour de taf en 2027").text, "Mardi 12 janvier, à 09:00.")
+        XCTAssertEqual(ask("mon premier jour").text, "Dimanche 1er novembre, il y a 2 mois.")
+        XCTAssertEqual(ask("mon meilleur mois de 2026").text, "J'ai aucune heure de taf notée en 2026.")
+        XCTAssertEqual(ask("mon meilleur mois").text, "7 h en janvier 2027.")
+        XCTAssertEqual(ask("quel mois j'ai le plus gagné en 2026").text, "J'ai aucune heure de taf notée en 2026.")
+    }
+
+    func testHolidayPayMeetingsAndBalance() {
+        let law: AskAnswer = ask("le 1er janvier c'est payé double")
+        XCTAssertEqual(law.text, "La loi ne double que le 1er mai. Les autres, c'est ta convention.")
+        XCTAssertNotNil(law.source)
+        XCTAssertEqual(ask("c'est majoré le 11 novembre").text, law.text)
+        XCTAssertEqual(ask("j'ai combien de jours de congés à poser").moduleID, "leave")
+        XCTAssertEqual(ask("c'est quand les prochaines vacances").moduleID, "school_calendar")
+        XCTAssertTrue(ask("quel jour je peux voir mes potes cette semaine").text.contains("13 janvier"))
+    }
 }

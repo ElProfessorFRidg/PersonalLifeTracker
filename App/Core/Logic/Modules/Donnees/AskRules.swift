@@ -228,6 +228,14 @@ enum AskRules {
     // MARK: Périodes
 
     /// Nil si la question ne nomme aucune période.
+    /// L'année ou le mois nommé dans « mon meilleur mois de 2026 », « mon premier jour en janvier ». Nil sans rien de nommé.
+    static func namedSpan(_ words: [String], now: Date, calendar: Calendar) -> AskPeriod? {
+        let hasYear: Bool = words.contains("annee") || words.contains { Int($0).map { $0 >= 2000 && $0 < 2100 } ?? false }
+        guard hasYear || DonneesText.months.contains(where: { words.contains(DonneesText.fold($0)) }) else { return nil }
+        let vague: Set<String> = ["mois", "semaine", "semaines", "jour", "jours", "journee", "premier"]
+        return period(words.filter { !vague.contains($0) }, now: now, calendar: calendar)
+    }
+
     static func period(_ words: [String], now: Date, calendar: Calendar) -> AskPeriod? {
         let text: String = " " + words.joined(separator: " ") + " "
         let isLast: Bool = text.contains(" dernier") || text.contains(" passe")
@@ -483,6 +491,10 @@ enum AskRules {
                 return AskAnswer(text: "Jusqu'au \(DonneesText.day(next.endDay, calendar: calendar)).\(resumed)", basis: basis, understood: true)
             }
             return AskAnswer(text: "Ton prochain congé noté : \(span).", basis: basis, understood: true)
+        }
+        // « Combien de jours à poser ? » sans contrat : le solde, pas les congés notés.
+        if remaining == nil, words.contains("combien"), !words.contains("avant"), words.contains("poser") || words.contains("reste") || words.contains("solde") {
+            return AskAnswer(text: "Ton solde est dans Congés.", basis: "Il me faut ton contrat pour le compter.", understood: true, moduleID: "leave")
         }
         return AskAnswer(text: "T'as aucun congé à venir noté.", basis: basis, understood: true)
     }
