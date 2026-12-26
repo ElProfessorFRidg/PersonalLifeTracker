@@ -320,7 +320,8 @@ struct SmartMoment {
 
     private var dispos: SmartPick? {
         // En congé, on ne parle pas du taf d'après.
-        guard let next = nextWeek, next.minutes <= next.quota - 120, !facts.isDayOff(now, calendar: calendar) else { return nil }
+        // Un temps plein ne donne pas de dispos : ses heures arrivent avec le planning.
+        guard let next = nextWeek, next.quota < 35 * 60, next.minutes <= next.quota - 120, !facts.isDayOff(now, calendar: calendar) else { return nil }
         return SmartPick("availability_planner", key: dayKey(next.week.start), title: "Envoie tes dispos", reason: "\(hours(next.minutes)) prévues sur \(hours(next.quota))",
                          score: 58, tone: .work)
             .showing(.share(Double(next.minutes) / Double(next.quota)))

@@ -133,8 +133,8 @@ final class LexiqueTests: XCTestCase {
             life({ (d: Int, w: Int) -> [SessionFact] in
                 (w >= 2 && w <= 5 ? [self.taf(d, 8, 12, .education)] : []) + (w == 6 || w == 7 || w == 1 || w == 4 ? [self.taf(d, 18, 22.5)] : [])
             }, shifts: ahead),
-            // Lève-tôt, du lundi au vendredi.
-            life({ (d: Int, w: Int) -> [SessionFact] in w >= 2 && w <= 6 ? [self.taf(d, d % 7 == 0 ? 5.5 : 6, 14)] : [] }, shifts: ahead),
+            // Lève-tôt, du lundi au vendredi, avec une fermeture de temps en temps.
+            life({ (d: Int, w: Int) -> [SessionFact] in w >= 2 && w <= 6 ? [d % 6 == 0 ? self.taf(d, 13, 21) : self.taf(d, d % 7 == 0 ? 5.5 : 6, 14)] : [] }, shifts: ahead),
             // Presque tous les jours, longues journées.
             life({ (d: Int, w: Int) -> [SessionFact] in w == 2 && d % 5 != 0 ? [] : [self.taf(d, d % 3 == 0 ? 8.5 : 11, d % 3 == 0 ? 18.5 : 21.5)] }),
             // Nuits du jeudi au samedi.
@@ -154,6 +154,16 @@ final class LexiqueTests: XCTestCase {
                 (w == 6 || w == 7) && (abs(d) / 7 % 2 == 0 || d > -16) || (d > -16 && w == 2) ? [self.taf(d, 17, 22)] : []
             }, shifts: [shift(20, 9, 12)])
         ]
+    }
+
+    /// Du lundi au vendredi en journée : « 100 % de tes mardis au taf » et « 28 soirs libres » n'apprennent rien.
+    func testAnOfficeWeekIsNotNews() throws {
+        let sessions: [SessionFact] = (-80..<0).flatMap { (d: Int) -> [SessionFact] in (2...6).contains(weekday(d)) ? [taf(d, 9, 16)] : [] }
+        let shifts: [ShiftFact] = (0..<14).compactMap { (d: Int) -> ShiftFact? in (2...6).contains(weekday(d)) ? shift(d, 9, 16) : nil }
+        let facts: AppFacts = AppFacts(sessions: sessions, shifts: shifts, base: .exact)
+        for offset in 0..<7 {
+            for id in ["jourPris", "soirsLibres", "finTot"] { XCTAssertNil(fact(id, facts, now: at(offset, 18.5)), "\(id) à J+\(offset)") }
+        }
     }
 
     func testEveryPhraseIsReachedAndFollowsTheHouseRules() {

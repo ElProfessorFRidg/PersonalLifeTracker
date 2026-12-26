@@ -192,7 +192,8 @@ enum Lexique {
             "{J}, jour de taf {p} % du temps. Courage."
         ]) { (h: Habitudes) -> Fait? in
             let part: Part = h.share(h.today.weekday)
-            guard h.hasWorkToday, part.total >= 4, part.percent >= 60 else { return nil }
+            // Du lundi au vendredi, ce n'est pas une surprise.
+            guard h.hasWorkToday, part.total >= 4, part.percent >= 60, !(h.isOfficeWeek && (2...6).contains(h.today.weekday)) else { return nil }
             return Fait(share(part, day: h.today.weekday), .week)
         },
         LexiqueTheme(id: "jourTranquille", phrases: [
@@ -282,7 +283,7 @@ enum Lexique {
             "Tes jours de taf te laissent la soirée {p} % du temps."
         ]) { (h: Habitudes) -> Fait? in
             let part: Part = h.working { $0.to < 17 * 60 }
-            return part.percent >= 60 && part.count >= 3 ? Fait(share(part), h.hour >= 12 ? .now : .any) : nil
+            return part.percent >= 60 && part.percent <= 95 && part.count >= 3 ? Fait(share(part), h.hour >= 12 ? .now : .any) : nil
         },
         LexiqueTheme(id: "midi", phrases: [
             "À midi, t'es au taf {p} % de tes journées. Le micro-ondes t'adore.",
@@ -583,7 +584,7 @@ enum Lexique {
             "T'as eu {o} soirs sans taf en 4 semaines. T'en as fait quoi ?"
         ]) { (h: Habitudes) -> Fait? in
             let part: Part = h.recentEvenings
-            return part.total >= 20 && part.rest >= 60 ? Fait(share(part), h.hour >= 17 ? .now : .any) : nil
+            return part.total >= 20 && part.rest >= 60 && part.count > 0 ? Fait(share(part), h.hour >= 17 ? .now : .any) : nil
         },
         LexiqueTheme(id: "soirsPris", phrases: [
             "{n} soirs au taf en 4 semaines. Garde-toi une soirée.",
@@ -599,6 +600,8 @@ extension Habitudes {
     func isDay(_ weekday: Int) -> Bool { return today.weekday == weekday }
     /// La veille, à partir de midi.
     func isEve(_ weekday: Int) -> Bool { return today.weekday == (weekday + 5) % 7 + 1 && hour >= 12 }
+    /// Au moins quatre jours sur cinq au taf chaque semaine.
+    var isOfficeWeek: Bool { return (2...6).filter { share($0).percent >= 60 }.count >= 4 }
     var isWeekendTime: Bool { return today.weekday == 6 || today.weekday == 7 || today.weekday == 1 }
     /// Les cinq derniers jours du mois.
     var isMonthEnd: Bool {
