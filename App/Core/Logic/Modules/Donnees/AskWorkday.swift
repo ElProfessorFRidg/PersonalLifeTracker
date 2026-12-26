@@ -21,7 +21,7 @@ struct AskWorkday {
     private var asksRight: Bool { return words.contains("peux") || words.contains("peut") || words.contains("peuvent") || words.contains("puis") || has("droit", "interdit", "autoris", "legal", "oblige", "obligatoire", "normal") }
 
     func answer() -> AskAnswer? {
-        for one in [missingHours, fewerHours, tillGap, sickOuting, workOnLeave, clothes, phone, readMessages, makeUpHours, calledAtRest, shortRest, daysInRow, arriveLate, imposedExtra, leavingEmpty, scheduleNotice, smoke, dressing, closed, standing, signing, summerJob, eating, raise] {
+        for one in [missingHours, fewerHours, tillGap, workWhileSick, contractTerm, untilDay, shiftsLeft, pastLate, music, sickOuting, workOnLeave, clothes, phone, readMessages, makeUpHours, calledAtRest, shortRest, daysInRow, arriveLate, imposedExtra, leavingEmpty, scheduleNotice, smoke, dressing, closed, standing, signing, summerJob, eating, raise] {
             if let found = one() { return found }
         }
         return nil
@@ -39,6 +39,66 @@ struct AskWorkday {
         let isCut: Bool = has("enleve", "retire", "baisse", "reduit", "reduire", "diminu", "coupe", "sucr") && (says("on m a", "ils m ont", "mes heures", "on me", "il m a", "elle m a", "on peut me") || isWork)
         guard isCut || says("moins d heures", "pas assez d heures") && (words.contains("contrat") || says("me donne", "me donnent", "me fait", "me font", "me met", "me mettent")) else { return nil }
         return reply("Les heures de ton contrat te sont dues. Les baisser, c'est avec ton accord.", "Les heures en plus du contrat, elles, peuvent s'arrêter. À vérifier", "work_messages", message: .schedule, source: official("F2339"))
+    }
+
+    /// « Je peux bosser pendant mon arrêt ? », « je peux partir en vacances en arrêt ? », « c'est quoi la carence ? »
+    private func workWhileSick() -> AskAnswer? {
+        if has("carence"), !words.contains("cdd") {
+            return reply("Les 3 premiers jours d'un arrêt maladie : la Sécu ne les paie pas.", "Ton taf peut les payer, ta convention le dit. À vérifier", "leave", source: official("F3053"))
+        }
+        guard words.contains("arret") || says("arret maladie"), words.contains("peux") || asksRight else { return nil }
+        if has("bosser", "travailler", "taffer") {
+            return reply("Non, sauf si ton médecin l'autorise.", "Même ailleurs, même pas payé. Sinon la Sécu te réclame l'argent. À vérifier", source: official("F18724"))
+        }
+        if has("vacance", "voyage", "partir", "etranger") {
+            return reply("Pas sans l'accord de ta caisse d'assurance maladie. Demande-lui avant de partir.", "Et suis ce que dit ton médecin. À vérifier", source: official("F303"))
+        }
+        return nil
+    }
+
+    /// « Mon CDD finit quand ? », « est-ce que mon CDD va être renouvelé ? »
+    private func contractTerm() -> AskAnswer? {
+        guard words.contains("cdd") || words.contains("contrat") else { return nil }
+        if has("renouvel", "prolong"), asksRight || words.contains("combien") || words.contains("est") || words.contains("va") {
+            return reply("Ton taf décide. Deux fois au plus, 18 mois en tout.", "Sauf si ta convention dit autre chose. À vérifier", page: .employment, source: official("F38"))
+        }
+        guard words.contains("quand"), has("fini", "termin", "arret", "fin"), !has("essai", "heure", "paie", "paye") else { return nil }
+        guard let one = contract else { return nil }
+        guard let end = one.end else { return reply("Pas de date de fin notée.", "Ajoute-la dans ton contrat si t'es en CDD.", page: .employment) }
+        let left: Int = SchoolCalendarRules.daysBetween(now, end, calendar: calendar)
+        return reply("\(DonneesText.capitalized(DonneesText.day(end, calendar: calendar))).", left > 0 ? "Dans \(DonneesText.plural(left, "jour", "jours"))." : nil, page: .employment)
+    }
+
+    /// « Je bosse combien d'heures d'ici Noël ? »
+    private func untilDay() -> AskAnswer? {
+        guard says("d ici"), words.contains("combien"), has("heure", "boss", "travail", "taf", "taff", "jour", "creneau", "shift"), !has("gagn", "touch", "paie", "paye", "euro"),
+              let day = AskContext.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true), day > now else { return nil }
+        let coming: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start > now && $0.start < day }
+        let when: String = "D'ici \(DonneesText.day(day, calendar: calendar))"
+        if coming.isEmpty { return reply("Rien de noté en taf d'ici là.", "\(when), d'après ton planning dans l'app.") }
+        return reply("\(Formatting.duration(minutes: coming.reduce(0) { $0 + $1.minutes })), en \(DonneesText.plural(coming.count, "créneau", "créneaux")).", "\(when), d'après ton planning dans l'app.")
+    }
+
+    /// « Combien de shifts il me reste ce mois ? » : on compte les créneaux, pas les heures.
+    private func shiftsLeft() -> AskAnswer? {
+        guard says("combien de shifts", "combien de creneaux", "combien de services", "combien de fois je bosse"), has("rest", "encore", "boss"), !words.contains("ai") else { return nil }
+        let isWeek: Bool = words.contains("semaine")
+        let span: DateInterval = isWeek ? FactPeriods.week(now, calendar: calendar) : FactPeriods.month(now, calendar: calendar)
+        let coming: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start > now && $0.start < span.end }
+        let when: String = isWeek ? "cette semaine" : "ce mois-ci"
+        if coming.isEmpty { return reply("Plus aucun \(when).", "D'après ton planning dans l'app.") }
+        return reply("\(DonneesText.plural(coming.count, "créneau", "créneaux")) \(when), \(Formatting.duration(minutes: coming.reduce(0) { $0 + $1.minutes })).", "Le prochain : \(DonneesText.day(coming.map { $0.start }.min() ?? now, calendar: calendar)).")
+    }
+
+    /// « J'ai été en retard hier » : c'est passé, le message ne sert plus.
+    private func pastLate() -> AskAnswer? {
+        guard says("en retard", "a la bourre"), says("j ai ete", "j etais", "je suis arrive", "je suis arrivee"), !words.contains("combien"), words.contains("hier") || words.contains(where: { DonneesText.weekdays.contains($0) }) else { return nil }
+        return reply("Ça se note dans ton carnet de retards.", nil, "delay_log")
+    }
+
+    private func music() -> AskAnswer? {
+        guard has("musique", "ecouteur", "casque", "podcast", "radio"), asksRight, isWork else { return nil }
+        return reply("Demande à ton responsable, c'est à lui de dire.", "Souvent non face aux clients ou près des machines.")
     }
 
     private func sickOuting() -> AskAnswer? {

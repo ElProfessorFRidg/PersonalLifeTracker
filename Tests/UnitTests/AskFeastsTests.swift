@@ -187,4 +187,25 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertTrue(known.text.hasPrefix("Il manque environ 300"), known.text)
         XCTAssertEqual(ask("Combien il me reste après le loyer ?", facts).moduleID, "subscriptions")
     }
+
+    /// Un CDD ne se quitte pas comme un CDI, et un arrêt n'est ni du taf ni des vacances.
+    func testContractAndSickRules() {
+        XCTAssertTrue(ask("Je peux démissionner en CDD ?").text.hasPrefix("Avant la fin, il faut l'accord"))
+        XCTAssertTrue(ask("J'ai droit au chômage si je démissionne ?").text.hasPrefix("Non, en principe"))
+        XCTAssertEqual(ask("Est-ce que mon CDD va être renouvelé ?").source?.title, "service-public F38")
+        XCTAssertTrue(ask("Je peux bosser pendant mon arrêt ?").text.hasPrefix("Non"))
+        XCTAssertTrue(ask("Je peux partir en vacances en arrêt ?").text.hasPrefix("Pas sans l'accord"))
+        XCTAssertTrue(ask("C'est quoi la carence ?").text.hasPrefix("Les 3 premiers jours"))
+        XCTAssertEqual(ask("J'ai été en retard hier").moduleID, "delay_log")
+        XCTAssertEqual(ask("Je suis en retard").message, .late)
+    }
+
+    /// Les créneaux d'ici un jour, et ceux qui restent dans le mois.
+    func testShiftsAreCounted() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [16, 20, 30].map { ShiftFact(start: makeDate(cal, 2027, 1, $0, 14, 0), end: makeDate(cal, 2027, 1, $0, 18, 0), activity: .work) }
+        XCTAssertEqual(ask("Combien de shifts il me reste ce mois ?", facts).text, "3 créneaux ce mois-ci, 12 h.")
+        XCTAssertEqual(ask("Je bosse combien d'heures d'ici dimanche ?", facts).text, "4 h, en 1 créneau.")
+        XCTAssertEqual(ask("Je bosse combien d'heures d'ici Noël ?", facts).text, "12 h, en 3 créneaux.")
+    }
 }

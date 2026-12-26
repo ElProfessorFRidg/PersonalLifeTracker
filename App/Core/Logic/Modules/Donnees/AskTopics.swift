@@ -72,6 +72,7 @@ struct AskTopics {
 
     private func leaving() -> AskAnswer? {
         if has("chomage") {
+            if has("demission") { return reply("Non, en principe. Quelques cas l'ouvrent, comme suivre ton conjoint qui déménage.", "À vérifier avec France Travail avant de partir.", "leaving_job") }
             guard let one = contract, let right = JobLossRight.of(contracts: facts.contracts, leaving: one, lastDay: one.end ?? now, leavesEarly: false, calendar: calendar) else {
                 return reply("Il faut \(JobLossRight.neededDays) jours de contrat en deux ans.", "Pas après une démission, sauf exceptions. À vérifier", "leaving_job")
             }
@@ -80,7 +81,7 @@ struct AskTopics {
                          "\(DonneesText.plural(right.days, "jour compté", "jours comptés")) \(when), il en faut \(JobLossRight.neededDays). Pas après une démission, sauf exceptions. À vérifier", "leaving_job")
         }
         if has("demission", "preavis") || says("quitter mon job", "quitter mon taf", "quitter mon travail", "arreter mon job", "arreter mon taf") || [" je veux partir ", " comment partir ", " je veux me barrer ", " je veux quitter "].contains(" " + folded + " ") {
-            if let one = contract, LeavingJob.hasTerm(one.kind) {
+            if words.contains("cdd") || contract.map({ LeavingJob.hasTerm($0.kind) }) == true {
                 return reply("Avant la fin, il faut l'accord de ton taf, ou un CDI signé ailleurs.", "La lettre et ta dernière paie sont prêtes. À vérifier", "leaving_job")
             }
             return reply("Une lettre, puis un préavis.", "Sa durée est dans ta convention. La lettre et ta dernière paie sont prêtes.", "leaving_job")
