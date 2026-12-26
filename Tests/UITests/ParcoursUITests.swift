@@ -146,7 +146,8 @@ final class ParcoursUITests: XCTestCase {
     private func crosses(_ frame: CGRect, _ node: XCUIElementSnapshot) -> Bool {
         let isControl: Bool = node.elementType == .button || node.elementType == .textField
         let isApart: Bool = !node.frame.contains(frame) && !frame.contains(node.frame)
-        if isControl && isApart && node.frame.contains(CGPoint(x: frame.midX, y: frame.midY)) { return true }
+        // Entre deux contrôles d'une barre, c'est encore la barre qui prend le toucher.
+        if isControl && isApart && node.frame.insetBy(dx: 0, dy: -14).contains(CGPoint(x: frame.midX, y: frame.midY)) { return true }
         return node.children.contains { crosses(frame, $0) }
     }
 
