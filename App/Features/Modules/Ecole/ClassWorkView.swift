@@ -27,7 +27,7 @@ struct ClassWorkView: View {
         let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: snapshot, active: ecoleActiveIDs(modules),
                                                       from: now, days: ClassWorkRules.horizonDays, calendar: calendar)
-        let conflicts: [ClassWorkConflict] = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
+        let conflicts: [ClassWorkConflict] = ClassWorkRules.conflicts(shifts: facts.withoutLeaveShifts(calendar: calendar).shifts, classes: classes, now: now)
         let open: Int = conflicts.filter { !decided.contains($0.id) }.count
         return PLTHeroScreen(title: "Cours ou taf") {
             if conflicts.isEmpty {

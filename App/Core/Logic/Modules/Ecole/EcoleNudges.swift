@@ -83,7 +83,7 @@ enum EcoleNudges {
 
     static func nightNudge(_ facts: AppFacts, _ s: EcoleSnapshot, _ classes: [ClassSlot],
                            _ now: Date, _ calendar: Calendar) -> ModuleNudge? {
-        let slots: [ShortNightSlot] = EcoleClasses.nightSlots(facts: facts, classes: classes)
+        let slots: [ShortNightSlot] = EcoleClasses.nightSlots(facts: facts, classes: classes, calendar: calendar)
         guard let night = ShortNightRules.alert(now: now, slots: slots, thresholdMinutes: s.nightThresholdMinutes,
                                                 calendar: calendar) else { return nil }
         return ModuleNudge(id: "short_night-\(dayKey(night.nextStart, calendar))", moduleID: "short_night", priority: 70,
@@ -104,7 +104,7 @@ enum EcoleNudges {
     static func travelNudge(_ facts: AppFacts, _ s: EcoleSnapshot, _ classes: [ClassSlot],
                             _ now: Date, _ calendar: Calendar) -> ModuleNudge? {
         if facts.running != nil { return nil }
-        let shifts: [TravelShift] = EcoleClasses.travelShifts(facts: facts, classes: classes)
+        let shifts: [TravelShift] = EcoleClasses.travelShifts(facts: facts, classes: classes, calendar: calendar)
         guard let shift = TravelDepartureRules.nextShift(shifts: shifts, now: now) else { return nil }
         let seconds: Int = HomeTravel.estimate(to: shift.placeUID, arrival: shift.start, places: facts.places,
                                                  settings: s.travel, calendar: calendar).seconds
@@ -157,7 +157,7 @@ enum EcoleNudges {
 
     static func conflictNudge(_ facts: AppFacts, _ s: EcoleSnapshot, _ classes: [ClassSlot],
                               _ now: Date, _ calendar: Calendar) -> ModuleNudge? {
-        let open: [ClassWorkConflict] = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
+        let open: [ClassWorkConflict] = ClassWorkRules.conflicts(shifts: facts.withoutLeaveShifts(calendar: calendar).shifts, classes: classes, now: now)
             .filter { !s.decidedConflicts.contains($0.id) }
         guard let first = open.first else { return nil }
         let soon: Bool = first.shift.start.timeIntervalSince(now) <= 48 * 3600

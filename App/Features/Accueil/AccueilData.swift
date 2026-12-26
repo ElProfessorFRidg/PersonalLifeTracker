@@ -58,9 +58,11 @@ struct AccueilData {
         self.facts = facts
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: snapshot, active: active,
                                                       from: calendar.startOfDay(for: now), days: AccueilData.horizonDays, calendar: calendar)
-        let slots: [AccueilSlot] = AccueilRules.slots(shifts: facts.shifts, classes: classes)
+        // Un créneau posé un jour de congé n'est pas le prochain.
+        let expected: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts
+        let slots: [AccueilSlot] = AccueilRules.slots(shifts: expected, classes: classes)
         self.slots = slots
-        planned = ClassDayRules.planned(facts.shifts, classes: classes, from: calendar.startOfDay(for: now), calendar: calendar)
+        planned = ClassDayRules.planned(expected, classes: classes, from: calendar.startOfDay(for: now), calendar: calendar)
         // Avec les cours de l'emploi du temps : « rien ce matin » doit être vrai.
         var known: AppFacts = facts
         known.shifts = planned
@@ -95,7 +97,7 @@ struct AccueilData {
                                                  now: now, calendar: calendar).workSeconds
         nextWork = slots.first(where: { $0.activity == .work && $0.start > now })
         nextSchoolDay = AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: now)
-        conflict = ClassWorkRules.conflicts(shifts: facts.shifts, classes: classes, now: now)
+        conflict = ClassWorkRules.conflicts(shifts: expected, classes: classes, now: now)
             .first(where: { !snapshot.decidedConflicts.contains($0.id) })
         let hasRecaps: Bool = active.contains("recaps")
         retro = !hasRecaps ? nil : AccueilData.keptRetro(SlowKey(facts, now: now, every: 900, calendar: calendar, extra: [openedRetros, hiddenRetros])) {

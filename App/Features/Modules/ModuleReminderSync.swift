@@ -50,7 +50,7 @@ enum ModuleReminderSync {
         let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
         let active: Set<String> = Set(EcoleModules.ids.filter { ModuleFlag.isEnabled($0) })
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: snapshot, active: active, from: now, days: 14, calendar: calendar)
-        let slots: [ShortNightSlot] = EcoleClasses.nightSlots(facts: facts, classes: classes)
+        let slots: [ShortNightSlot] = EcoleClasses.nightSlots(facts: facts, classes: classes, calendar: calendar)
         let list: [ModuleReminder] = EcoleReminders.shortNights(slots: slots, snapshot: snapshot, active: active, now: now, calendar: calendar)
         await ModuleReminderScheduler.replace(moduleID: "short_night", with: list, now: now, calendar: calendar)
     }
@@ -60,7 +60,7 @@ enum ModuleReminderSync {
         let active: Set<String> = Set(EcoleModules.ids.filter { ModuleFlag.isEnabled($0) })
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active,
                                                       from: now, days: 14, calendar: calendar)
-        let shifts: [TravelShift] = EcoleClasses.travelShifts(facts: facts, classes: classes)
+        let shifts: [TravelShift] = EcoleClasses.travelShifts(facts: facts, classes: classes, calendar: calendar)
         await TravelReminderSync.run(facts: facts, shifts: shifts, known: [:], active: active)
     }
 

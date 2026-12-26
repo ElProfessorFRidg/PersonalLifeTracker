@@ -24,6 +24,8 @@
 - Recherche des Outils : le mot entier passe d'abord (« caf » ne donne plus « café ») et une trentaine de mots courants trouvent leur fonction : acompte, uber, démission, job d'été, 18 ans, stress.
 - Deux rappels tranquilles à la même heure ne sonnent plus l'un derrière l'autre : un seul sonne, l'autre arrive en silence. Deux par jour au plus.
 - Le rappel du bilan du mois donne le vrai chiffre : « ≈ 52 h de taf, 8 h de plus que le mois d'avant ».
+- En congé ou en arrêt, plus aucun rappel ne parle du taf prévu ce jour-là : ni le résumé du matin, ni « Pars maintenant », ni la liste avant de partir, ni « Ta semaine ». L'Accueil et « Demande-moi » le savent aussi.
+- Avec un long trajet, le résumé du matin arrive au moins une demi-heure avant de partir.
 - « Le jour J » et « Deux jobs, lequel ? » marchent sans contrat.
 
 ### 25 décembre

@@ -34,7 +34,7 @@ enum WeekAheadRules {
 
     /// « 12 h de taf sur 3 jours, 20 h de cours. Ça commence lundi, cours à 08:00. »
     static func summary(_ week: DateInterval, facts: AppFacts, calendar: Calendar) -> String? {
-        let list: [ShiftFact] = facts.shifts.filter { $0.start >= week.start && $0.start < week.end && ($0.activity == .work || $0.activity == .education) }
+        let list: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.start >= week.start && $0.start < week.end && ($0.activity == .work || $0.activity == .education) }
             .sorted { $0.start < $1.start }
         guard let first = list.first else { return nil }
         var parts: [String] = []
@@ -50,16 +50,17 @@ enum WeekAheadRules {
     /// Trois jours avant un férié : est-ce que tu bosses ce jour-là ?
     static func holiday(_ day: Date, facts: AppFacts, calendar: Calendar) -> String {
         let text: String = days([day], facts: facts, calendar: calendar)
-        return facts.shifts.contains { $0.start >= day } ? text : "\(DonneesText.capitalized(DonneesText.day(day, calendar: calendar))). Pas encore de planning."
+        return facts.shifts.contains { $0.start >= day } || facts.isDayOff(day, calendar: calendar) ? text : "\(DonneesText.capitalized(DonneesText.day(day, calendar: calendar))). Pas encore de planning."
     }
 
     /// « Samedi : Taf 10:00 à 18:00. Dimanche : rien de prévu. »
     static func days(_ block: [Date], facts: AppFacts, calendar: Calendar) -> String {
+        let known: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts
         return block.map { (day: Date) -> String in
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
-            let list: [String] = facts.shifts.filter { $0.start >= interval.start && $0.start < interval.end }.sorted { $0.start < $1.start }
+            let list: [String] = known.filter { $0.start >= interval.start && $0.start < interval.end }.sorted { $0.start < $1.start }
                 .map { "\($0.activity.title) \(Formatting.clock($0.start, calendar: calendar)) à \(Formatting.clock($0.end, calendar: calendar))" }
-            return "\(DonneesText.capitalized(weekday(day, calendar))) : \(list.isEmpty ? "rien de prévu" : list.joined(separator: ", "))."
+            return "\(DonneesText.capitalized(weekday(day, calendar))) : \(list.isEmpty ? (facts.isDayOff(day, calendar: calendar) ? "en congé" : "rien de prévu") : list.joined(separator: ", "))."
         }.joined(separator: " ")
     }
 

@@ -5,6 +5,8 @@ struct AskContext {
     let words: [String]
     let folded: String
     let facts: AppFacts
+    /// Avec les créneaux posés un jour de congé : le contrat les compte à sa façon.
+    var whole: AppFacts? = nil
     let now: Date
     let calendar: Calendar
 
@@ -118,7 +120,7 @@ struct AskContext {
             $0.activity == .work && $0.end > now && $0.start < week.end && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar)
         }.reduce(0) { $0 + $1.minutesLeft(now) }
         let basis: String = "\(Formatting.duration(minutes: done)) faites, \(Formatting.duration(minutes: ahead)) prévues."
-        guard let target = ContractHoursInputs.target(facts: facts, week: week, now: now, calendar: calendar) else {
+        guard let target = ContractHoursInputs.target(facts: whole ?? facts, week: week, now: now, calendar: calendar) else {
             return AskAnswer(text: "Rien à rattraper, t'es en congé cette semaine.", basis: basis, understood: true)
         }
         let hours: String = Formatting.duration(minutes: target.minutes)

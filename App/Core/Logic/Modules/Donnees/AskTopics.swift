@@ -5,6 +5,7 @@ struct AskTopics {
     let words: [String]
     let folded: String
     let facts: AppFacts
+    var whole: AppFacts? = nil
     var birth: Date? = nil
     var knowsTeam: Bool = true
     let now: Date
@@ -118,7 +119,7 @@ struct AskTopics {
         if has("impot") { return reply("Rien à payer tant que tu restes sous le seuil étudiant.", "Je compte tes salaires de l'année. À vérifier", "tax_threshold") }
         if words.contains("doivent") || says("on me doit", "il me doit", "elle me doit", "doit de l argent") { return reply("Tout ce qu'on te doit est réuni dans Paie.", nil, "pay") }
         if says("il me manque", "il manque", "me manque t il"), words.contains("heures") || words.contains("heure") {
-            return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft()
+            return AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar).contractLeft()
         }
         if words.contains("smic"), !says("c est quoi"), let floor = SmicReference.hourlyGross(on: now, calendar: calendar) {
             let least: Double = NSDecimalNumber(decimal: floor).doubleValue

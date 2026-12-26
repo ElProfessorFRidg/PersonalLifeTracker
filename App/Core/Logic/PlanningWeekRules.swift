@@ -338,3 +338,18 @@ enum PlanningWeekRules {
             .reduce(0) { (sum: Int, b: PlanningBusy) -> Int in sum + Int(b.end.timeIntervalSince(b.start)) / 60 }
     }
 }
+
+extension AppFacts {
+    /// Le planning sans les créneaux de taf posés un jour de congé : personne ne t'y attend.
+    func withoutLeaveShifts(calendar: Calendar) -> AppFacts {
+        if leaves.isEmpty { return self }
+        var result: AppFacts = self
+        result.shifts = shifts.filter { !PlanningWeekRules.isOnLeave($0, leaves: leaves, calendar: calendar) }
+        return result
+    }
+
+    /// Un congé couvre ce jour.
+    func isDayOff(_ day: Date, calendar: Calendar) -> Bool {
+        return leaves.contains { PlanningRules.leaveCovers(day: day, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }
+    }
+}

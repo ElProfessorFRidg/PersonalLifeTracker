@@ -49,10 +49,11 @@ enum QuoBriefRules {
     /// Un premier créneau à 18:00 se lit le matin, pas à 17:00.
     static let latestMinutes: Int = 10 * 60
 
-    /// Créneaux de taf et de cours qui commencent ce jour-là.
+    /// Créneaux de taf et de cours qui commencent ce jour-là, dans l'ordre. Un jour de congé n'en a pas pour le taf.
     static func shifts(on day: Date, facts: AppFacts, calendar: Calendar) -> [ShiftFact] {
         let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
-        return facts.shifts.filter { $0.start >= interval.start && $0.start < interval.end }
+        return facts.shifts.filter { $0.start >= interval.start && $0.start < interval.end && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar) }
+            .sorted { $0.start < $1.start }
     }
 
     /// "Cours 08:00 à 17:00, taf 18:00 à 22:00." nil si rien n'est prévu.
@@ -102,10 +103,14 @@ enum QuoBriefRules {
         return text
     }
 
-    static func fireDate(day: Date, facts: AppFacts, settings: QuoBriefSettings, calendar: Calendar) -> Date? {
+    /// Une demi-heure au moins avant de partir.
+    static let beforeLeaving: TimeInterval = 30 * 60
+
+    static func fireDate(day: Date, facts: AppFacts, settings: QuoBriefSettings, calendar: Calendar, departure: (ShiftFact) -> Date? = { _ in nil }) -> Date? {
         guard let first = shifts(on: day, facts: facts, calendar: calendar).first else { return nil }
         if !settings.isAutomatic { return QuoText.date(on: day, minutes: settings.fixedMinutes, calendar: calendar) }
-        let lead: Date = first.start.addingTimeInterval(-Double(settings.leadMinutes) * 60)
+        let usual: Date = first.start.addingTimeInterval(-Double(settings.leadMinutes) * 60)
+        let lead: Date = departure(first).map { min(usual, $0.addingTimeInterval(-beforeLeaving)) } ?? usual
         let wanted: Date = min(lead, QuoText.date(on: day, minutes: latestMinutes, calendar: calendar) ?? lead)
         guard let earliest = QuoText.date(on: day, minutes: settings.earliestMinutes, calendar: calendar) else { return wanted }
         return max(wanted, earliest)
@@ -118,7 +123,7 @@ enum QuoBriefRules {
         let today: Date = calendar.startOfDay(for: now)
         for offset in 0..<7 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
-                  let date = fireDate(day: day, facts: facts, settings: settings, calendar: calendar), date > now,
+                  let date = fireDate(day: day, facts: facts, settings: settings, calendar: calendar, departure: departure), date > now,
                   let first = shifts(on: day, facts: facts, calendar: calendar).first, date <= first.start,
                   let text = body(day: day, facts: facts, settings: settings, withPending: result.isEmpty, calendar: calendar,
                                   departure: departure, extra: extra)

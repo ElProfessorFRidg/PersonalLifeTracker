@@ -50,12 +50,14 @@ enum AskRules {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
         let folded: String = words.joined(separator: " ")
-        let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar)
+        let whole: AppFacts = facts
+        let facts: AppFacts = facts.withoutLeaveShifts(calendar: calendar)
+        let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
         if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) {
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
-        if let topic = AskTopics(words: words, folded: folded, facts: facts, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
+        if let topic = AskTopics(words: words, folded: folded, facts: facts, whole: whole, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
         if let big = AskBigDay(words: words, days: bigDays, facts: facts, now: now, calendar: calendar).answer() { return big }
         if let homework = homework, DonneesText.hasStem(words, ["devoir"]) || (words.contains("rendre") && !words.contains("me")) {
             return Homeworks.answer(question, items: homework, now: now, calendar: calendar)
@@ -286,6 +288,7 @@ enum AskRules {
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
             let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= interval.start && $0.start < interval.end }
             let name: String = DonneesText.day(day, calendar: calendar)
+            if list.isEmpty, kind == .work, facts.isDayOff(day, calendar: calendar) { return AskAnswer(text: "T'es en congé \(name).", basis: nil, understood: true) }
             if list.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(name).", basis: "D'après ton planning dans l'app.", understood: true) }
             // « Je finis à quelle heure demain ? » : l'heure demandée, le reste en dessous.
             let asksEnd: Bool = DonneesText.hasStem(words, ["fini", "termin"])

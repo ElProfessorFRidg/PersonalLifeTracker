@@ -76,9 +76,9 @@ enum EcoleClasses {
     }
 
     /// Fins et débuts de journée pour l'alerte nuit courte : taf et cours, prévus ou faits.
-    static func nightSlots(facts: AppFacts, classes: [ClassSlot]) -> [ShortNightSlot] {
+    static func nightSlots(facts: AppFacts, classes: [ClassSlot], calendar: Calendar = Calendar.current) -> [ShortNightSlot] {
         var result: [ShortNightSlot] = []
-        for s in facts.shifts where s.activity == .work || (s.activity == .education && s.note != revisionNote) {
+        for s in facts.withoutLeaveShifts(calendar: calendar).shifts where s.activity == .work || (s.activity == .education && s.note != revisionNote) {
             result.append(ShortNightSlot(start: s.start, end: s.end))
         }
         for s in facts.sessions where s.activity == .work || s.activity == .education {
@@ -91,9 +91,9 @@ enum EcoleClasses {
     }
 
     /// Prises de poste et de cours qui ont un lieu.
-    static func travelShifts(facts: AppFacts, classes: [ClassSlot]) -> [TravelShift] {
+    static func travelShifts(facts: AppFacts, classes: [ClassSlot], calendar: Calendar = Calendar.current) -> [TravelShift] {
         var result: [TravelShift] = []
-        for s in facts.shifts where s.activity == .work && s.end > s.start {
+        for s in facts.withoutLeaveShifts(calendar: calendar).shifts where s.activity == .work && s.end > s.start {
             guard let place = s.placeID else { continue }
             result.append(TravelShift(id: s.id, start: s.start, end: s.end, placeUID: place, activity: s.activity))
         }
