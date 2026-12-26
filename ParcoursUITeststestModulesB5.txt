@@ -1,0 +1,11 @@
+ECRAN|live_activity_widgets|12 boutons
+ECRAN|pay_date|39 boutons
+ECRAN|replacements|9 boutons
+ECRAN|month_forecast|5 boutons
+DESACTIVE|month_forecast|Prendre en compte
+ECRAN|heatmap|16 boutons
+ECRAN|live_earnings|4 boutons
+ECRAN|contract_check|14 boutons
+ECRAN|big_day|9 boutons
+ECRAN|subscriptions|11 boutons
+DESACTIVE|subscriptions|Ajouter

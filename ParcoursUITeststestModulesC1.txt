@@ -1,0 +1,13 @@
+ECRAN|missing_hours|6 boutons
+DESACTIVE|missing_hours|Semaine suivante
+ECRAN|tax_threshold|8 boutons
+DESACTIVE|tax_threshold|Enregistrer
+ECRAN|regularity|7 boutons
+ECRAN|morning_brief|8 boutons
+DEMANDE IOS|morning_brief|Autoriser les notifications|“Life Tracker” Would Like to Send You Notifications
+ECRAN|place_memos|4 boutons
+ECRAN|true_hourly_rate|9 boutons
+ECRAN|internship_log|12 boutons
+ECRAN|homework|8 boutons
+DESACTIVE|homework|Ajouter le devoir
+ECRAN|until_payday|37 boutons

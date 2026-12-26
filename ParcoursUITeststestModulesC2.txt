@@ -1,0 +1,9 @@
+ECRAN|contract_hours|17 boutons
+ECRAN|exam_mode|10 boutons
+ECRAN|contract_journal|6 boutons
+ECRAN|schedule_rotation|7 boutons
+ECRAN|travel_calibration|4 boutons
+ECRAN|notice_check|9 boutons
+ECRAN|day_replay|10 boutons
+ECRAN|meet_up|5 boutons
+ECRAN|till_codes|4 boutons
