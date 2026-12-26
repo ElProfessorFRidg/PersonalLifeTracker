@@ -275,12 +275,13 @@ private struct ArgentLiveBody: View {
         } else if let next = ctx.facts.nextShift(after: ctx.now, activity: .work), worth(next) > 0 {
             // Rien en cours : ce que le prochain créneau va remplir.
             FonctionPage(title: "Gains en direct", hero: {
-                Button { revealed.toggle() } label: {
-                    ReponseHero(label: "Ton prochain taf", value: ArgentMoney(settings: settings, hidden: hidden && !revealed).about(worth(next)),
-                                note: "\(DonneesText.capitalized(DonneesText.nearDay(next.start, calendar: ctx.calendar))), \(Formatting.clock(next.start, calendar: ctx.calendar)) à \(Formatting.clock(next.end, calendar: ctx.calendar))")
+                if hidden {
+                    Button { revealed.toggle() } label: { nextHero(next) }
+                        .buttonStyle(.pltTap)
+                        .accessibilityHint(revealed ? "" : "Afficher le montant")
+                } else {
+                    nextHero(next)
                 }
-                .buttonStyle(.pltTap)
-                .accessibilityHint(hidden && !revealed ? "Afficher le montant" : "")
             }, content: {
                 PLTCoinJar(savedCents: 0, targetCents: worth(next), symbol: settings.currency.symbol)
                     .frame(width: 190)
@@ -293,6 +294,11 @@ private struct ArgentLiveBody: View {
                 CTEmpty(symbol: "timer", title: "Aucune session de taf en cours")
             }
         }
+    }
+
+    private func nextHero(_ next: ShiftFact) -> some View {
+        return ReponseHero(label: "Ton prochain taf", value: ArgentMoney(settings: settings, hidden: hidden && !revealed).about(worth(next)),
+                           note: "\(DonneesText.capitalized(DonneesText.nearDay(next.start, calendar: ctx.calendar))), \(Formatting.clock(next.start, calendar: ctx.calendar)) à \(Formatting.clock(next.end, calendar: ctx.calendar))")
     }
 
     /// Un créneau entier, au net de l'heure.
