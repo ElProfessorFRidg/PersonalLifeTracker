@@ -62,6 +62,8 @@ enum AskRules {
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
         if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) {
+            let asksCan: Bool = words.contains("peux") && !DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"])
+            if asksCan, let text = UntilPayday.afford(price, plan: budget, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: "Estimation, d'après ton solde noté.", understood: true, moduleID: UntilPayday.moduleID) }
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
         if let text = WalletCards.answer(words, data: cards) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: WalletCards.moduleID) }
@@ -128,7 +130,7 @@ enum AskRules {
         }
         if isMoney {
             // « Je suis payé le 25 ? » demande la date, pas un montant.
-            if asksWhen || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
+            if asksWhen || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
             return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),

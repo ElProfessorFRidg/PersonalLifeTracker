@@ -60,7 +60,10 @@ final class UntilPaydayTests: XCTestCase {
         XCTAssertEqual(UntilPayday.read("J'ai 1 200 € en banque"), 120_000)
         XCTAssertEqual(UntilPayday.read("solde 210,50"), 21_050)
         XCTAssertEqual(UntilPayday.read("mon compte est à 40€50"), 4_050)
-        for line in ["Il me reste 3 heures", "Il me reste combien sur mon compte ?", "J'ai 15 en maths", "Mets 50 € de côté", "Paul me doit 15 €", "J'ai reçu 612 € sur mon compte", "Resto 15 €"] {
+        XCTAssertEqual(UntilPayday.read("j'ai plus que 32 € sur mon compte"), 3_200)
+        XCTAssertEqual(UntilPayday.read("il me reste 1200 balles"), 120_000)
+        XCTAssertEqual(UntilPayday.read("j'ai 0 € sur mon compte"), 0)
+        for line in ["Il me reste 3 heures", "Il me reste combien sur mon compte ?", "J'ai 15 en maths", "Mets 50 € de côté", "Paul me doit 15 €", "J'ai reçu 612 € sur mon compte", "Resto 15 €", "Il me reste 50 € à rendre à Paul", "Il me reste 20 € à payer pour la salle", "J'ai 300 € sur mon livret", "J'ai 80 € sur mon compte épargne", "Il me reste 40 € de crédit resto", "J'ai payé 30 € avec mon compte", "Il me manque 20 € sur mon compte", "J'ai 18 ans et un compte", "Mon patron a viré 612 € sur mon compte"] {
             XCTAssertNil(UntilPayday.read(line), line)
         }
     }
@@ -80,5 +83,25 @@ final class UntilPaydayTests: XCTestCase {
         XCTAssertEqual(ask("Il me reste combien sur mon compte ?", nil), "Dis-moi « il me reste 140 € sur mon compte ».")
         XCTAssertNil(ask("Combien de jours jusqu'à la paie ?", plan(18_000)))
         XCTAssertNil(ask("Combien j'ai gagné ?", nil))
+        XCTAssertEqual(ask("Je vais finir le mois ?", plan(18_000)), "10 € par jour jusqu'à la paie, vendredi 29 janvier.")
+        XCTAssertNil(ask("Il me faut combien d'heures pour finir le mois à 400 € ?", plan(18_000)))
+    }
+
+    func testDaysBeforePayAndUnknownNames() {
+        func say(_ text: String) -> String {
+            return AskRules.answer(text, facts: AppFacts(), now: now, calendar: calendar, payday: makeDate(calendar, 2027, 1, 29, 0, 0), money: { "\($0)" }).text
+        }
+        XCTAssertEqual(say("Combien de jours avant la paie ?"), "Ta paie : vendredi 29 janvier, dans 18 jours.")
+        XCTAssertEqual(say("Combien me doit Paul ?"), "Rien de noté à ce nom.")
+        XCTAssertNotEqual(say("Combien me doit mon patron ?"), "Rien de noté à ce nom.")
+    }
+
+    func testCanIBuyIt() {
+        func ask(_ cents: Int?) -> String {
+            return AskRules.answer("Je peux m'acheter un jeu à 40 € ?", facts: AppFacts(), now: now, calendar: calendar, netRatio: nil, budget: cents.flatMap { plan($0) }, money: { self.money(Int(($0 * 100).rounded())) }).text
+        }
+        XCTAssertEqual(ask(22_000), "Oui, il te resterait 10 € par jour jusqu'à la paie.")
+        XCTAssertEqual(ask(3_000), "Pas avant la paie : il manquerait 10 €.")
+        XCTAssertEqual(ask(nil), "Je connais pas ton taux horaire. Ajoute-le dans ton contrat et je te réponds.")
     }
 }

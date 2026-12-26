@@ -359,7 +359,13 @@ enum Debts {
         if let one = list.first(where: { (person: Person) -> Bool in !all.isDisjoint(with: DonneesText.words(person.name).filter { !articles.contains($0) }) }) { return title(one, money: money) + "." }
         let small: Set<String> = ["combien", "je", "dois", "me", "on", "doit", "doivent", "qui", "a", "de", "des", "du", "l", "d", "argent", "sous", "thune", "thunes", "encore", "en", "tout", "est", "ce", "que", "qu", "y", "t", "il", "les", "gens",
                                   "mes", "dette", "dettes", "au", "total", "quoi", "j", "ai", "as"]
-        guard all.isSubset(of: small) else { return nil }
+        let others: Set<String> = all.subtracting(small)
+        // « Combien me doit Paul ? » sans rien de noté : un seul nom inconnu, et pas le patron.
+        if isOwed, all.contains("combien"), others.count == 1, let name = others.first, !name.contains(where: { $0.isNumber }),
+           !["ils", "elles", "il", "elle", "patron", "boss", "chef", "cheffe", "employeur", "employeuse", "manager", "directeur", "directrice", "taf", "travail", "boulot", "job", "boite", "entreprise", "heures", "jours", "paie", "paye", "salaire", "etat", "caf", "bourse"].contains(name) {
+            return "Rien de noté à ce nom."
+        }
+        guard others.isEmpty else { return nil }
         let side: [Person] = isOwed ? list.filter { $0.isOwed } : (isOwing ? list.filter { !$0.isOwed } : list)
         if side.isEmpty { return isOwed ? "Personne ne te doit rien." : (isOwing ? "Tu dois rien à personne." : "Aucune dette notée.") }
         let lines: String = side.prefix(4).map { title($0, money: money) }.joined(separator: ". ")

@@ -188,11 +188,11 @@ struct AskContext {
 
     func payday(_ date: Date?) -> AskAnswer {
         guard let date = date else {
-            return AskAnswer(text: "Je connais pas ton jour de paie. Note-le dans l'outil Date de paie.", basis: nil, understood: true)
+            return AskAnswer(text: "Je connais pas ton jour de paie. Note-le dans l'outil Date de paie.", basis: nil, understood: true, moduleID: "pay_date")
         }
         let days: Int = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: date)).day ?? 0
         let left: String = days <= 0 ? "c'est aujourd'hui" : "dans \(DonneesText.plural(days, "jour", "jours"))"
-        return AskAnswer(text: "Ta paie : \(DonneesText.day(date, calendar: calendar)), \(left).", basis: "D'après l'outil Date de paie.", understood: true)
+        return AskAnswer(text: "Ta paie : \(DonneesText.day(date, calendar: calendar)), \(left).", basis: "D'après l'outil Date de paie.", understood: true, moduleID: "pay_date")
     }
 
     private func hoursText(_ c: ContractFact) -> String { return Formatting.duration(minutes: Int((c.weeklyHours * 60).rounded())) }

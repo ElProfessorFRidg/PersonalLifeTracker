@@ -97,14 +97,18 @@ enum UntilPayday {
 
     // MARK: Lire
 
+    private static let balanceWords: Set<String> = ["il", "me", "reste", "sur", "mon", "le", "compte", "courant", "bancaire", "en", "a", "la", "ma", "banque", "solde", "j", "ai", "est", "de", "du", "euro", "euros", "balles", "encore",
+                                                    "plus", "que", "qu", "environ", "a", "peu", "pres", "maintenant", "la", "jusqu", "paie", "paye", "pour", "finir", "mois", "ce", "matin", "soir", "aujourd", "hui", "e", "y", "ya", "juste", "tout"]
+
     /// « Il me reste 140 € sur mon compte », « j'ai 80 € en banque », « solde 210,50 ».
     static func read(_ line: String) -> Int? {
         if line.contains("?") || line.count > 90 { return nil }
         let text: String = " " + DonneesText.fold(line).replacingOccurrences(of: "\u{2019}", with: " ").replacingOccurrences(of: "'", with: " ") + " "
-        let words: Set<String> = Set(DonneesText.words(line))
+        let words: Set<String> = Set(DonneesText.words(line).filter { !$0.contains { $0.isNumber } })
         let isAccount: Bool = !words.isDisjoint(with: ["compte", "banque", "solde", "bancaire"])
         let isMoney: Bool = text.contains("€") || !words.isDisjoint(with: ["euro", "euros", "balles"])
-        guard isAccount || isMoney && text.contains(" il me reste "), words.isDisjoint(with: ["heure", "heures", "h", "jours", "conge", "conges", "cote", "epargne", "dois", "doit", "recu", "paie", "salaire", "objectif", "par"]) else { return nil }
+        // Un seul mot de trop (rendre, livret, crédit, ans) et ce n'est plus ton solde.
+        guard isAccount || isMoney && text.contains(" il me reste "), words.isSubset(of: balanceWords), isMoney || text.contains(" solde ") || text.contains(" compte est a ") || text.contains(" compte a ") || text.contains(" sur mon compte ") || text.contains(" en banque ") else { return nil }
         guard isAccount && words.contains("solde") || text.contains(" il me reste ") || text.contains(" j ai ") || text.contains(" compte est a ") || text.contains(" compte a ") else { return nil }
         let found: [[String]] = DonneesText.matches("(?<![\\d.,])(\\d{1,3}(?: \\d{3})|\\d{1,6})(?:[.,](\\d{1,2}))? ?(?:€|euros?|balles)?(\\d{2})?(?![\\d])", in: text)
         guard found.count == 1, let one = found.first, one.count > 3, let whole = Int(one[1].replacingOccurrences(of: " ", with: "")) else { return nil }
@@ -122,13 +126,22 @@ enum UntilPayday {
 
     static func answer(_ words: [String], plan: Plan?, calendar: Calendar, money: (Int) -> String) -> String? {
         let text: String = " " + words.joined(separator: " ") + " "
-        let asks: Bool = [" jusqu a la paie ", " jusqu a la paye ", " jusqu a ma paie ", " jusqu a ma paye ", " jusqu a la prochaine paie "].contains { text.contains($0) } && DonneesText.hasStem(words, ["tien", "tenir", "reste", "combien", "assez", "depens"])
+        let isShort: Bool = [" a decouvert ", " finir le mois ", " tenir le mois ", " tenir jusqu a la fin du mois ", " finir ce mois "].contains { text.contains($0) } && !words.contains { $0.contains { $0.isNumber } }
+        let asks: Bool = isShort || [" jusqu a la paie ", " jusqu a la paye ", " jusqu a ma paie ", " jusqu a ma paye ", " jusqu a la prochaine paie "].contains { text.contains($0) } && DonneesText.hasStem(words, ["tien", "tenir", "reste", "combien", "assez", "depens"])
             || text.contains(" je peux depenser ") || words.contains("combien") && !Set(words).isDisjoint(with: ["compte", "solde", "banque"])
         guard asks, !words.contains("heures"), !words.contains("jours") || text.contains(" depenser ") else { return nil }
         guard let plan = plan else { return "Dis-moi « il me reste 140 € sur mon compte »." }
         let date: String = DonneesText.day(plan.payday, calendar: calendar)
         if plan.free < 0 { return "Ça coince : il manque \(money(-plan.free)) avant la paie, \(date)." }
         return "\(money(plan.perDay)) par jour jusqu'à la paie, \(date)."
+    }
+
+    /// « Je peux m'acheter un truc à 40 € ? » : ce qui resterait par jour. Nil quand l'achat n'est pas pour tout de suite.
+    static func afford(_ cents: Int, plan: Plan?, money: (Int) -> String) -> String? {
+        guard let plan = plan else { return nil }
+        let left: Int = plan.free - cents
+        if left < 0 { return "Pas avant la paie : il manquerait \(money(-left))." }
+        return "Oui, il te resterait \(money(left / max(1, plan.days.count))) par jour jusqu'à la paie."
     }
 
     /// Sans montant : l'Accueil peut se lire par-dessus l'épaule.
