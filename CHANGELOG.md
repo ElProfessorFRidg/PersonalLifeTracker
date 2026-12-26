@@ -33,6 +33,7 @@
 - Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
 - Correction : dans un tableau reçu, les colonnes « Pause » et « Durée » ajoutaient un faux créneau de nuit, et le numéro de semaine passait pour une heure.
+- Demande-moi : « combien d'heures avant la fin du contrat », « j'ai cours et taf en même temps mardi ? », « quand je peux prendre ma pause », « à quelle heure j'ai pris ma pause hier », « c'est normal d'être payé le 10 ».
 - Contrat d'apprentissage en photo : la date de fin est celle du contrat, plus celle de la première année.
 - Fiche de paie d'intérim en photo : une ligne d'heures par semaine, elles s'additionnent. « Heures majorées 110 % » comptent aussi.
 - « Moins d'animations », et « Réduire les animations » de l'iPhone, arrêtent maintenant les mouvements de tous les écrans.

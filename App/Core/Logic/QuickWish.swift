@@ -241,7 +241,7 @@ enum QuickWish: Equatable {
 
     private static let expenseWords: Set<String> = ["frais", "depense"]
     private static let tipWords: Set<String> = ["pourboire", "pourboires", "tip", "tips"]
-    private static let linkWords: Set<String> = ["un", "une", "de", "d", "du", "pour", "le", "la", "note", "noter", "ajoute", "ajouter", "euro", "euros", "e", "a"]
+    private static let linkWords: Set<String> = ["un", "une", "de", "d", "du", "pour", "le", "la", "note", "noter", "ajoute", "ajouter", "rajoute", "rajouter", "mets", "euro", "euros", "e", "a"]
 
     /// Ce qu'on raconte autour d'un montant : « j'ai eu 15 € de tips », « j'ai payé 12 € de kebab ».
     private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "achete", "mis", "mon", "ma", "mes", "des", "au", "en", "aujourd", "hui"]

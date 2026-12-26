@@ -88,6 +88,7 @@ enum AskRules {
         if let status = AskApprentice(words: words, folded: folded, facts: facts, classes: classes, birth: birth, now: now, calendar: calendar).answer() { return status }
         if let trouble = AskTrouble(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer() { return trouble }
         if let season = AskSeason(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer() { return season }
+        if let straight = AskStraight(words: words, folded: folded, facts: facts, classes: classes, now: now, calendar: calendar).answer() { return straight }
         if let plain = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskPlain(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer()
         }) { return plain }

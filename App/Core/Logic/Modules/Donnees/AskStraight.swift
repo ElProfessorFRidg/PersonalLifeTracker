@@ -1,0 +1,106 @@
+import Foundation
+
+/// Des questions courantes qui tombaient à côté : la fin du contrat, la pause d'aujourd'hui, le jour de paie, deux choses à la même heure. Pur.
+struct AskStraight {
+    let words: [String]
+    let folded: String
+    let facts: AppFacts
+    var classes: [ClassSlot] = []
+    let now: Date
+    let calendar: Calendar
+
+    private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
+    private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil, page: AppPage? = nil) -> AskAnswer {
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, page: page)
+    }
+
+    func answer() -> AskAnswer? {
+        for one in [tillTheEnd, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi] {
+            if let found = one() { return found }
+        }
+        return nil
+    }
+
+    /// « Combien d'heures il me reste avant la fin du contrat ? » : pas celles de la semaine.
+    private func tillTheEnd() -> AskAnswer? {
+        guard says("fin du contrat", "fin de mon contrat", "fin du cdd", "fin de mon cdd", "fin de la mission", "fin de ma mission"), words.contains("combien"), has("rest", "avant", "encore"),
+              has("heure", "jour", "semaine", "creneau", "shift", "service"), !has("prime", "conge", "gagn", "touch"),
+              let contract = facts.contract(on: now, calendar: calendar) else { return nil }
+        guard let end = contract.end else { return has("jour") ? nil : reply("Ton contrat n'a pas de fin notée.", nil, page: .employment) }
+        let left: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 0
+        if left < 0 { return nil }
+        let day: String = DonneesText.day(end, calendar: calendar)
+        let after: Date = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: end)) ?? end
+        let coming: [ShiftFact] = facts.only(contract, on: now, calendar: calendar).shifts.filter { $0.activity == .work && $0.start > now && $0.start < after }
+        let time: String = left == 0 ? "C'est aujourd'hui" : left < 14 ? DonneesText.plural(left, "jour", "jours") : "\(left / 7) semaines"
+        if coming.isEmpty || left == 0 { return reply("\(time)\(left == 0 ? "" : ", jusqu'au \(day)").", "Rien au planning d'ici là.", page: .employment) }
+        return reply("\(time), et \(Formatting.duration(minutes: coming.reduce(0) { $0 + $1.minutes })) de taf notées.", "Jusqu'au \(day). \(DonneesText.plural(coming.count, "créneau", "créneaux")) au planning.", page: .employment)
+    }
+
+    /// « Je gagne combien par heure en comptant les trajets ? »
+    private func trueRate() -> AskAnswer? {
+        guard has("trajet", "transport", "deplacement"), says("par heure", "de l heure", "l heure", "taux horaire", "vrai taux", "mon taux"), has("gagn", "touch", "taux", "rapport", "paye", "vaut") else { return nil }
+        return reply("Trajets et frais comptés, ton vrai taux est là.", nil, "true_hourly_rate")
+    }
+
+    /// « Quand est-ce que je peux prendre ma pause ? » : la règle, avec le créneau du jour.
+    private func pauseTime() -> AskAnswer? {
+        guard words.contains("pause"), says("ma pause", "une pause", "la pause"), words.contains("quand") || says("quelle heure"), has("prend", "pris", "droit", "avoir", "faire"), !has("dernier", "hier", "fini") else { return nil }
+        let limit: Date? = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: now) && $0.end > now && $0.minutes >= 6 * 60 }
+            .map { $0.start }.min().flatMap { calendar.date(byAdding: .hour, value: 6, to: $0) }
+        return reply(limit.map { "Aujourd'hui, avant \(Formatting.clock($0, calendar: calendar))." } ?? "Ton taf choisit le moment, avant 6 h de suite.", "20 minutes au moins, dès 6 h de taf. Avant 18 ans, 30 minutes dès 4 h 30. À vérifier", "breaks")
+    }
+
+    /// « Ils m'ont enlevé une heure sur ma paie. »
+    private func takenHours() -> AskAnswer? {
+        guard says("m ont enleve", "m a enleve", "ont enleve", "m ont retire", "m a retire", "ont retire", "m ont sucre", "m a sucre", "m ont pas compte", "m a pas compte", "ont pas compte"),
+              has("heure", "jour", "dimanche", "minute"), has("paie", "paye", "salaire", "fiche", "bulletin") else { return nil }
+        return reply("Compare avec les heures que t'as notées. Le message est prêt.", "T'as 3 ans pour réclamer. À vérifier", "work_messages", message: .pay)
+    }
+
+    /// « C'est normal d'être payé le 10 ? »
+    private func payDay() -> AskAnswer? {
+        guard says("c est normal", "normal que", "normal d etre", "ont le droit", "a le droit", "pas le droit", "me paye le", "me payer le"), !has("retard", "moins", "ferie", "dimanche"),
+              !DonneesText.matches("\\b(?:pay\\w*|salaire|virement) (?:\\w+ )?le \\d{1,2}\\b", in: folded).isEmpty else { return nil }
+        return reply("\(words.contains("pas") ? "Si" : "Oui"), tant que c'est la même date chaque mois.", "La paie tombe une fois par mois, le jour est au choix du taf. À vérifier", "until_payday")
+    }
+
+    /// « Je peux bosser dans un autre magasin en même temps ? »
+    private func elsewhere() -> AskAnswer? {
+        guard says("un autre magasin", "une autre boite", "un autre endroit", "un autre resto", "une autre enseigne", "une autre entreprise", "chez un autre"), has("boss", "travail", "taf"),
+              words.contains("peux") || words.contains("puis") || has("droit") else { return nil }
+        return reply("Oui, mais 10 h par jour et 48 h par semaine en tout.", "Avant 18 ans : 8 h et 35 h. Regarde si ton contrat a une clause d'exclusivité. À vérifier", "age_rules")
+    }
+
+    /// « J'arrive à quelle heure chez moi ce soir ? »
+    private func homeTonight() -> AskAnswer? {
+        guard says("chez moi", "a la maison"), says("quelle heure"), has("arriv", "rentr"), !words.contains("demain"), !words.contains(where: { DonneesText.weekdays.contains($0) }) else { return nil }
+        let today: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: now) && $0.end > now }
+        guard let last = today.max(by: { $0.end < $1.end }) else { return reply("Rien de prévu en taf d'ici ce soir.", nil, "going_home") }
+        return reply("Tu finis à \(Formatting.clock(last.end, calendar: calendar)), puis le trajet.", nil, "going_home")
+    }
+
+    /// « J'ai cours et taf en même temps mardi ? » : les deux créneaux, à la même heure ou pas.
+    private func sameTime() -> AskAnswer? {
+        guard says("en meme temps", "a la meme heure", "se chevauchent", "ca se chevauche"), words.contains("cours"), has("taf", "travail", "boulot", "boss", "job"),
+              let day = AskContext.nextDay(words, now: now, calendar: calendar) else { return nil }
+        let name: String = DonneesText.nearDay(day, now: now, calendar: calendar)
+        func isThatDay(_ date: Date) -> Bool { return calendar.isDate(date, inSameDayAs: day) }
+        let work: [DateInterval] = facts.shifts.filter { $0.activity == .work && isThatDay($0.start) }.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
+        let lessons: [DateInterval] = facts.shifts.filter { $0.activity == .education && isThatDay($0.start) }.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
+            + classes.filter { isThatDay($0.start) }.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
+        if work.isEmpty { return reply("Pas de taf noté \(name).", "D'après ton planning dans l'app.") }
+        if lessons.isEmpty { return reply("Pas de cours noté \(name).", "D'après ton emploi du temps.") }
+        for one in work {
+            guard let clash = lessons.compactMap({ one.intersection(with: $0) }).first(where: { $0.duration > 0 }) else { continue }
+            return reply("Oui, \(name) de \(Formatting.clock(clash.start, calendar: calendar)) à \(Formatting.clock(clash.end, calendar: calendar)).", "Tes cours passent avant : le message est prêt.", "work_messages", message: .schedule)
+        }
+        return reply("Non, rien ne se chevauche \(name).", "D'après ton planning et ton emploi du temps.")
+    }
+
+    private func wifi() -> AskAnswer? {
+        guard words.contains("wifi"), !words.contains("code"), !words.contains("passe"), !words.contains(where: { $0.count >= 4 && $0.contains(where: { $0.isNumber }) }), words.contains("quoi") || has("quel", "code", "mot") else { return nil }
+        return reply("Note-le une fois, « wifi du taf : azerty12 ».", nil, "place_memos")
+    }
+}

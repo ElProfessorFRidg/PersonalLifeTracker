@@ -201,10 +201,15 @@ struct AskDays {
     }
 
     private func breaksTaken() -> AskAnswer? {
-        guard words.contains("pause") || words.contains("pauses"), words.contains("combien"), words.contains("ai") || has("pris", "prise"), !has("droit", "paye", "major") else { return nil }
+        let asksWhen: Bool = says("quelle heure") || words.contains("quand")
+        guard words.contains("pause") || words.contains("pauses"), words.contains("combien") || asksWhen, words.contains("ai") || has("pris", "prise"), !has("droit", "paye", "major") else { return nil }
         let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
         let found: [BreakInterval] = facts.sessions.filter { $0.activity == .work && $0.start >= period.interval.start && $0.start < period.interval.end }.flatMap { $0.unpaid }
         if found.isEmpty { return reply("Aucune pause notée \(period.label).", nil, "breaks") }
+        if asksWhen, let last = found.max(by: { $0.start < $1.start }) {
+            let hours: String = last.end.map { "de \(Formatting.clock(last.start, calendar: calendar)) à \(Formatting.clock($0, calendar: calendar))" } ?? "depuis \(Formatting.clock(last.start, calendar: calendar))"
+            return reply("\(DonneesText.capitalized(DonneesText.nearDay(last.start, now: now, calendar: calendar))), \(hours).", nil, "breaks")
+        }
         let minutes: Int = Int(found.reduce(0) { $0 + ($1.end ?? now).timeIntervalSince($1.start) } / 60)
         return reply("\(DonneesText.plural(found.count, "pause", "pauses")) \(period.label), \(Formatting.duration(minutes: minutes)) en tout.", "Les pauses non payées.", "breaks")
     }
