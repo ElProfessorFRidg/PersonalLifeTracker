@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept C, listes denses</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#8f8f8f;font:15px/1.3 -apple-system,system-ui,"SF Pro Text",sans-serif;padding:24px}
+#board{display:flex;flex-wrap:wrap;gap:32px 28px}
+figure{width:390px}figcaption{font-size:14px;font-weight:600;color:#000;padding:0 2px 8px}
+.f{--k:1;--bg:#fff;--ink:#111;--sec:#595959;--dim:#666;--line:#d9d9d9;--fill:#f0f0f0;--mid:#858585;--on:#fff;--bar:#f7f7f7;
+ width:390px;height:844px;background:var(--bg);color:var(--ink);position:relative;overflow:hidden;font-size:calc(17px*var(--k));line-height:1.25;font-variant-numeric:tabular-nums}
+.dark{--bg:#0c0c0c;--ink:#f3f3f3;--sec:#b0b0b0;--dim:#a6a6a6;--line:#303030;--fill:#222;--mid:#7d7d7d;--on:#111;--bar:#161616}
+.sb{height:50px;padding:17px 28px 0 34px;display:flex;justify-content:space-between;font-size:16px;font-weight:600}
+.bat{width:25px;height:12px;border:1.5px solid currentColor;border-radius:3.5px;padding:1.5px;margin-top:4px}.bat i{display:block;height:100%;width:72%;background:currentColor;border-radius:1px}
+.nav{min-height:48px;display:flex;align-items:center;padding:0 6px 0 16px}
+.nav h1{font-size:calc(22px*var(--k));font-weight:700;flex:1;letter-spacing:-.2px}
+.nav.push{padding-left:4px}.nav.push h1{font-size:17px;font-weight:600;text-align:center;flex:1}
+.ib{min-width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:17px;color:var(--ink);background:none;border:0}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.s{width:14px;height:14px;color:var(--mid);stroke-width:2.2}
+.h{padding:18px 16px 5px;font-size:calc(14px*var(--k));font-weight:600;color:var(--sec);display:flex;justify-content:space-between;gap:12px}
+.r{min-height:44px;margin-left:16px;padding:6px 16px 6px 0;display:flex;align-items:center;gap:10px;border-bottom:.5px solid var(--line)}
+.r .l{flex:1;min-width:0}.r .v{text-align:right;white-space:nowrap;font-weight:500}
+.r small{display:block;font-size:calc(14px*var(--k));color:var(--sec);line-height:1.3;font-weight:400}
+.r .d{width:74px;white-space:nowrap;flex:none;color:var(--ink);font-weight:500}
+.r .l:has(.day)+.v{width:92px}.now .w svg.s{margin:0 0 -1px 5px}
+.g{color:var(--dim);font-weight:400!important}.b{font-weight:700!important}
+.last{border-bottom:0}.in{background:var(--fill);margin-left:0;padding-left:32px}.open{border-bottom-color:transparent}
+.btn{min-height:44px;border-radius:10px;border:1.5px solid var(--ink);background:none;color:var(--ink);font-weight:600;font-size:calc(16px*var(--k));line-height:1.2;font-family:inherit;padding:8px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.pri{background:var(--ink);color:var(--on);width:100%;min-height:50px;font-size:calc(17px*var(--k))}
+.lnk{font-weight:600;min-height:44px;display:inline-flex;align-items:center;font-size:calc(16px*var(--k))}
+.pad{padding:0 16px}.sp{justify-content:space-between}
+.big{font-size:calc(44px*var(--k));font-weight:700;letter-spacing:-1.2px;line-height:1.05}
+.now{padding:6px 16px 14px;border-bottom:.5px solid var(--line)}
+.now .t{display:flex;align-items:center;gap:12px}.now .t>div{flex:1}
+.now .w{font-weight:600}.now .s2{color:var(--sec);font-size:calc(15px*var(--k))}.now .mb{margin-bottom:12px}
+.now .alt{display:flex;justify-content:space-between;margin-bottom:-12px}
+.pg{height:6px;background:var(--line);border-radius:3px;margin-top:12px;position:relative}.pg i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:3px}
+.pl{display:flex;justify-content:space-between;font-size:calc(14px*var(--k));color:var(--sec);margin-top:5px}
+.two{display:flex;gap:8px;padding:2px 16px 12px;border-bottom:.5px solid var(--line)}
+.two .btn{flex:1;padding:7px 12px;justify-content:space-between;min-height:48px}
+.two .btn span{font-weight:500}.two .btn span:last-child{font-weight:700}
+.tab{position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--bar);border-top:.5px solid var(--line);display:flex;padding-top:6px}
+.tab div{flex:1;text-align:center;font-size:11px;font-weight:500;color:var(--dim)}.tab div.on{color:var(--ink);font-weight:700}.tab svg{display:block;margin:0 auto 2px;width:25px;height:25px}
+.tab .on svg{stroke-width:2.5}
+.day{height:6px;background:var(--fill);border-radius:2px;position:relative;margin-top:5px}.day i{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:2px}.day i.p{background:var(--bg);border:1.5px solid var(--ink)}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;flex:1;height:44px}.seg b{flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;border-radius:7px}.seg b.on{background:var(--bg);font-weight:700;border:.5px solid var(--mid)}
+.pill{background:var(--fill);border-radius:8px;padding:7px 11px;font-weight:500;white-space:nowrap}.in .pill{background:var(--bg)}
+.srch{margin:2px 16px 4px;height:44px;border-radius:10px;background:var(--fill);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--dim)}
+.srch svg{width:18px;height:18px}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 34px;background:var(--bg);border-top:.5px solid var(--line)}
+.toast{position:absolute;left:12px;right:12px;bottom:90px;background:var(--ink);color:var(--on);border-radius:12px;min-height:50px;padding:0 6px 0 16px;display:flex;align-items:center;justify-content:space-between;font-size:16px}.toast b{padding:12px}
+.kb{position:absolute;left:0;right:0;bottom:0;height:300px;background:#cfcfcf;padding:8px 4px 0;color:#111}.kb .k{display:flex;justify-content:center;gap:6px;margin-bottom:11px}.kb i{font-style:normal;height:42px;width:32px;background:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.kb.num .k{gap:6px;margin-bottom:7px;padding:0 3px}.kb.num i{flex:1;height:47px;font-size:25px}.kb.num i.x{background:none}
+.tog{width:51px;height:31px;border-radius:16px;background:var(--mid);position:relative;flex:none}.tog:after{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:#fff;top:2px;left:2px}.tog.on{background:var(--ink)}.tog.on:after{left:22px;background:var(--bg)}
+.ck{width:24px;height:24px;border-radius:50%;border:1.7px solid var(--mid);flex:none;display:flex;align-items:center;justify-content:center}.ck.on{background:var(--ink);border-color:var(--ink);color:var(--on)}.ck svg{width:14px;height:14px;stroke-width:3}
+.add{width:24px;display:flex}
+.done .l{color:var(--dim);text-decoration:line-through}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:14px 14px 0 0;padding:6px 0 40px;box-shadow:0 0 0 844px rgba(0,0,0,.42)}
+.sheet h1{font-size:17px}
+.step{display:flex;background:var(--bg);border-radius:8px;height:44px}.step b{width:46px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:500}.step b+b{border-left:1px solid var(--line)}
+.map{height:104px;background:repeating-linear-gradient(28deg,var(--line) 0 2px,transparent 2px 34px),repeating-linear-gradient(118deg,var(--line) 0 2px,transparent 2px 46px),var(--fill);position:relative}.map i{position:absolute;left:153px;top:10px;width:84px;height:84px;border:2px solid var(--ink);border-radius:50%;background:rgba(0,0,0,.12)}.map:after{content:"";position:absolute;left:190px;top:47px;width:10px;height:10px;background:var(--ink);border-radius:50%}
+.c1{width:84px}.c2{width:72px}.c3{width:14px}
+.ax{--k:2}.ax .r,.ax .now .t{flex-direction:column;align-items:flex-start;gap:2px}.ax .r .v{text-align:left;white-space:normal}.ax .r{position:relative;padding:12px 16px 12px 0}.ax .big{font-size:64px}.ax .nav h1{font-size:32px}.ax .btn{width:100%}.ax .r>svg.s{position:absolute;right:16px;top:24px;width:20px;height:20px}.ax .r>.ib{position:absolute;right:4px;top:10px}.ax .now .t{gap:12px}.ax .now .t>div{flex:none}
+.ax .two{flex-direction:column}.ax .r .d{width:auto}.ax .pl{flex-wrap:wrap}.ax .pl span:nth-child(2){order:3;width:100%}.ax small{font-size:28px}.ax .r .d{font-weight:700}.ax .now .btn{margin-top:4px}.ax .now .w svg.s{display:none}
+</style></head><body><div id="board"></div>
+<script>
+const sv=(p,c='')=>`<svg ${c} viewBox="0 0 24 24">${p}</svg>`,pa=d=>`<path d="${d}"/>`;
+const I={
+ r:sv(pa('M9 5l7 7-7 7'),'class="s"'),d:sv(pa('M5 9l7 7 7-7'),'class="s"'),u:sv(pa('M5 15l7-7 7 7'),'class="s"'),
+ m:sv(pa('M7 9l5-5 5 5M7 15l5 5 5-5'),'class="s"'),
+ plus:sv(pa('M12 4v16M4 12h16')),
+ set:sv(pa('M4 7h9M19 7h1M4 17h1M11 17h9')+'<circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'),
+ dots:sv(pa('M5 12h.01M12 12h.01M19 12h.01'),'style="stroke-width:3.4"'),
+ back:sv(pa('M15 4l-8 8 8 8')),
+ eye:sv(pa('M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z')+'<circle cx="12" cy="12" r="2.8"/>'),
+ share:sv(pa('M12 15V3M8 6.5L12 3l4 3.5M7 10H5v11h14V10h-2')),
+ s:sv('<circle cx="10.5" cy="10.5" r="6.5"/>'+pa('M15.5 15.5L21 21')),
+ cam:sv(pa('M3 7h4l2-3h6l2 3h4v13H3z')+'<circle cx="12" cy="13" r="3.6"/>'),
+ ok:sv(pa('M5 12.5l5 5L19.5 7')),
+ play:sv(pa('M6 4l14 8-14 8z'),'style="width:16px;height:16px;fill:currentColor"'),
+ t1:sv(pa('M3 11l9-8 9 8M5.5 9.5V20h13V9.5')),
+ t2:sv('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/>'+pa('M3.5 10h17M8 2.8V6M16 2.8V6')),
+ t3:sv(pa('M5 20v-7M12 20V4M19 20v-11')),
+ t4:sv(pa('M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01'))};
+const sb=(t='19:12')=>`<div class="sb"><span>${t}</span><span class="bat"><i></i></span></div>`;
+const ib=(k,l)=>`<button class="ib" aria-label="${l}">${I[k]}</button>`;
+const nav=(t,...b)=>`<div class="nav"><h1>${t}</h1>${b.join('')}</div>`;
+const push=(t,b='<span class="ib"></span>')=>`<div class="nav push">${ib('back','Retour')}<h1>${t}</h1>${b}</div>`;
+const h=(a,b='')=>`<div class="h"><span>${a}</span><span>${b}</span></div>`;
+/* r(libellé, valeur, {i: indicateur, s: sous-texte, vs: sous-texte de la valeur, d: colonne date, c/vc: classes, pre/x: html avant/après, b: barre}) */
+const r=(l,v='',o={})=>`<div class="r ${o.c||''}">${o.pre||''}${o.d?`<span class="d">${o.d}</span>`:''}<div class="l">${l}${o.s?`<small>${o.s}</small>`:''}${o.b||''}</div>${v?`<div class="v ${o.vc||''}">${v}${o.vs?`<small>${o.vs}</small>`:''}</div>`:''}${o.x||''}${o.i?I[o.i]:''}</div>`;
+const acts=(...a)=>`<div class="r in sp">${a.map(x=>`<span class="lnk">${x}</span>`).join('')}</div>`;
+const pri=t=>`<button class="btn pri">${t}</button>`;
+const tab=n=>`<div class="tab">${['Accueil','Planning','Bilan','Outils'].map((t,i)=>`<div class="${i==n?'on':''}">${I['t'+(i+1)]}${t}</div>`).join('')}</div>`;
+const day=(...s)=>`<div class="day">${s.map(([a,b,p])=>`<i class="${p?'p':''}" style="left:${(a-6)/18*100}%;width:${(b-a)/18*100}%"></i>`).join('')}</div>`;
+const tog=on=>`<span class="tog ${on?'on':''}"></span>`;
+const kb=()=>`<div class="kb">${['azertyuiop','qsdfghjklm','wxcvbn’'].map(l=>`<div class="k">${[...l].map(c=>`<i>${c}</i>`).join('')}</div>`).join('')}<div class="k"><i style="width:88px;font-size:16px">123</i><i style="width:186px;font-size:16px">espace</i><i style="width:88px;font-size:16px">chercher</i></div></div>`;
+const num=()=>`<div class="kb num">${['123','456','789',',0<'].map(l=>`<div class="k">${[...l].map(c=>`<i class="${/[,<]/.test(c)?'x':''}">${c=='<'?'⌫':c}</i>`).join('')}</div>`).join('')}</div>`;
+const seg=(n,b)=>`<div class="nav" style="gap:4px"><div class="seg">${['Heures','Paie'].map((t,i)=>`<b class="${i==n?'on':''}">${t}</b>`).join('')}</div>${b}</div>`;
+const col=(l,a,b,i,c='')=>`<div class="r ${c}"><div class="l">${l}</div><div class="v c1">${a}</div><div class="v c2 g">${b}</div>${i?I[i]:'<span class="c3"></span>'}</div>`;
+
+const bar=`<div class="pg"><i style="width:39%"></i></div><div class="pl"><span>18:04</span><span>reste 1 h 48</span><span>21:00</span></div>`;
+const now=`<div class="now"><div class="t"><div><div class="w">Taf, Marché du Canal${I.r}</div><div class="big">1 h 08</div></div><button class="btn">Arrêter</button></div>${bar}</div>`;
+const doubt=h('À confirmer')+r('Hier, 12:04 à 12:29','',{s:'Marché du Canal',c:'open',x:ib('dots','Corriger, plus tard, pourquoi')})+`<div class="two"><button class="btn"><span>Pleine</span><span>1 h 00</span></button><button class="btn"><span>Exacte</span><span>25 min</span></button></div>`;
+const next=h('Ensuite')+r('18:00 à 21:00','3 h 00',{d:'Ven. 25',i:'d',vs:'férié'})+r('18:00 à 21:00','3 h 00',{d:'Mer. 30',i:'d'})+r('Vacances',"jusqu'au 3 janv.",{d:'Cours',i:'d',vc:'g'});
+const cnt=(a='10 h 49',b='13 h 49',c='130,98')=>h('Compteurs')+r('Semaine',`${a} <span class="g">/ 13 h</span>`,{i:'d'})+r('Décembre',b,{i:'d'})+r('Net estimé',`≈ ${c} €`,{i:'d'});
+const homeNav=(d='Mer. 23 décembre')=>nav(d,ib('plus','Ajouter'),ib('set','Réglages'));
+const planNav=nav('Planning',ib('cam','Importer un planning'),ib('plus','Ajouter un créneau'),ib('dots','Copier la semaine, poser un congé, revoir la semaine'));
+const no=(d,v='')=>r('Rien',v,{d,i:'d',c:'g',vc:'g'});
+const srch=`<div class="srch">${I.s}Férié, frais, congés</div>`;
+const theme=a=>a.map(([x,y])=>r(x,''+y,{i:'d',vc:'g'})).join('');
+const toolNav=nav('Outils',ib('dots','Modifier les épinglés'));
+const fset=ib('set','Réglages de la fonction');
+const refus=r('Détection arrêtée','',{s:'Localisation refusée',x:'<button class="btn">Autoriser</button>'});
+
+const S=[
+['01-accueil','Accueil, normal','',sb()+homeNav()+now+doubt+next+cnt()+tab(0)],
+['02-accueil-deplie','Accueil, confirmé, semaine dépliée','',sb()+homeNav()+now+next+h('Compteurs')+
+  r('Semaine','11 h 14 <span class="g">/ 13 h</span>',{i:'u',c:'open'})+
+  r('Lun. 21','3 h 35',{c:'in'})+r('Mar. 22','6 h 31',{c:'in'})+r("Aujourd'hui",'1 h 08',{c:'in'})+r('Prévu dimanche','16 h 02',{c:'in',vs:'3 h 02 au-dessus'})+
+  r('Décembre','14 h 14',{i:'d'})+r('Net estimé','≈ 134,93 €',{i:'d'})+
+  `<div class="toast">25 min comptées<b>Annuler</b></div>`+tab(0)],
+['03-accueil-rien-en-cours','Accueil, rien en cours (21:06)','',sb('21:06')+homeNav()+
+  `<div class="now"><div class="w">Rien en cours</div><div class="s2 mb">Taf fini à 21:00, 2 h 56</div>${pri(I.play+'Démarrer au Marché du Canal')}<div class="alt"><span class="lnk">Autre activité ou lieu</span></div></div>`+doubt+next+cnt('12 h 37','15 h 37','148,05')+tab(0)],
+['04-accueil-localisation-refusee','Accueil, localisation refusée','',sb()+homeNav()+refus+
+  `<div class="now" style="padding-top:12px"><div class="t mb"><div class="w">Taf prévu à 18:00, pas démarré</div></div>${pri(I.play+'Démarrer à 18:00')}<div class="alt"><span class="lnk">Autre heure</span><span class="lnk">Pas venu</span></div></div>`+doubt+next+cnt('9 h 41','12 h 41','120,24')+tab(0)],
+['05-accueil-premier-jour','Accueil, premier jour','',sb()+homeNav()+
+  `<div class="now"><div class="w mb">Rien en cours</div>${pri('Ajouter ton lieu de taf')}<div class="alt"><span class="lnk">Démarrer sans lieu</span></div></div>`+
+  h('À régler')+r('Localisation','À autoriser',{i:'r'})+r('Notifications','À autoriser',{i:'r'})+r('Heures du contrat','À renseigner',{i:'r'})+r('Taux horaire brut','12,51 € (SMIC)',{i:'r',vc:'g'})+r('Planning','À importer',{i:'r'})+
+  h('Compteurs')+r('Semaine','0 h',{vc:'g'})+r('Décembre','0 h',{vc:'g'})+r('Net estimé','0,00 €',{vc:'g'})+tab(0)],
+['06-planning','Planning, semaines à la suite','',sb()+planNav+
+  h('Semaine 52','15 h 37 prévues / 13 h')+
+  r('14:28 à 18:03','3 h 35',{d:'Lun. 21',i:'d',b:day([14.47,18.05])})+
+  r('12:04 à 12:29<br>14:54 à 21:00','à confirmer<br>6 h 06',{d:'Mar. 22',i:'d',b:day([12.07,12.5,1],[14.9,21])})+
+  r('18:04 à 21:00','1 h 08',{d:'Auj. 23',i:'d',c:'b',b:day([18.07,19.2],[19.2,21,1])})+
+  no('Jeu. 24')+
+  r('18:00 à 21:00','3 h 00',{d:'Ven. 25',i:'d',vs:'férié',b:day([18,21,1])})+
+  no('26 et 27')+
+  h('Semaine 53','3 h 00 prévues / 13 h')+
+  no('28 et 29')+
+  r('18:00 à 21:00','3 h 00',{d:'Mer. 30',i:'d',b:day([18,21,1])})+
+  no('31 au 3')+
+  h('Semaine 1','rien de saisi')+r('Cours','reprise',{d:'Lun. 4',i:'d',vc:'g'})+tab(1)],
+['07-planning-jour-deplie','Planning, vendredi déplié','',sb()+planNav+
+  h('Semaine 52','15 h 37 prévues / 13 h')+no('Jeu. 24')+
+  r('18:00 à 21:00','3 h 00',{d:'Ven. 25',i:'u',vs:'férié',c:'open',b:day([18,21,1])})+
+  r('Horaires','<span class="pill">18:00</span> <span class="pill">21:00</span>',{c:'in'})+
+  r('Cours','Aucun conflit',{c:'in'})+
+  r('Semaine avec ce créneau','15 h 37',{c:'in',vs:'2 h 37 au-dessus'})+
+  r('Majoration férié','À renseigner',{c:'in',i:'r',vc:'g'})+
+  acts('Poser un congé','Échanger','Supprimer')+
+  no('26 et 27')+
+  h('Semaine 53','3 h 00 prévues / 13 h')+no('28 et 29')+r('18:00 à 21:00','3 h 00',{d:'Mer. 30',i:'d',b:day([18,21,1])})+no('31 au 3')+tab(1)],
+['08-planning-vide','Planning, premier jour','',sb()+nav('Planning',ib('dots','Poser un congé'))+
+  `<div class="now"><div class="w mb">Aucun planning</div>${pri('Importer une photo')}<div class="alt"><span class="lnk">Coller un texte</span><span class="lnk">Saisir à la main</span></div></div>`+
+  h('Semaine 52')+no('Auj. 23')+no('Jeu. 24')+no('Ven. 25','férié')+no('26 et 27')+
+  h('Semaine 53')+no('28 au 31')+no('Ven. 1','férié')+no('2 et 3')+tab(1)],
+['09-stats','Bilan, heures','',sb()+seg(0,ib('share','Partager mes heures'))+
+  `<div class="h" style="gap:10px"><span style="flex:1">Décembre</span><span class="c1" style="text-align:right">Taf</span><span class="c2" style="text-align:right">Cours</span><span class="c3"></span></div>`+
+  col('Total','13 h 49','8 h 00','','b')+
+  col('21 au 27','10 h 49','0 h','u','open')+
+  col('Lun. 21','3 h 35','','','in')+col('Mar. 22','6 h 06','','','in')+col("Aujourd'hui",'1 h 08','','','in')+
+  r('À confirmer, pas compté','25 min',{c:'in',i:'r'})+
+  r('Moyenne par jour travaillé','3 h 36',{c:'in'})+r('Contrat','13 h',{c:'in',vs:'reste 2 h 11'})+r("Semaine d'avant",'+ 7 h 49',{c:'in'})+
+  col('14 au 20','3 h 00','8 h 00','d')+col('7 au 13','0 h','0 h','d')+col('1er au 6','0 h','0 h','d')+tab(2)],
+['10-stats-vide','Bilan, premier jour','',sb()+seg(0,ib('share','Partager mes heures'))+h('Décembre')+r('Aucune session','',{c:'g'})+r('Ajouter une session passée','',{i:'r'})+tab(2)],
+['11-paie','Bilan, paie, calcul déplié','',sb()+seg(1,ib('eye','Masquer les montants'))+
+  h('2026','net estimé')+
+  r('Décembre','≈ 130,98 €',{c:'open b',i:'u'})+
+  r('Heures','13 h 49',{c:'in'})+r('Taux brut','× 12,00 €',{c:'in'})+r('Brut','≈ 165,80 €',{c:'in'})+r('Ratio net','× 0,79',{c:'in',i:'r'})+
+  r('Prévu au 31','≈ 204,93 €',{c:'in',vs:'21 h 37'})+r('À confirmer, pas compté','25 min',{c:'in',i:'r'})+
+  r('Novembre','0,00 €',{i:'d',vc:'g'})+
+  h('Calcul')+r('Taux horaire','12,00 €',{i:'r',vs:'sous le SMIC, 12,51 €'})+r('Convention','Code du travail',{i:'r'})+r('Primes','Aucune',{i:'r',vc:'g'})+
+  r("Relevé d'heures",'CSV, JSON',{i:'r',vc:'g'})+tab(2)],
+['12-paie-sans-taux','Bilan, paie, premier jour','',sb()+seg(1,ib('eye','Masquer les montants'))+
+  r('Taux horaire brut','<span class="pill g">12,51 €</span>',{c:'last'})+`<div class="now">${pri('Enregistrer')}</div>`+
+  h('2026','net estimé')+r('Décembre','0,00 €',{vc:'g'})+tab(2)],
+['13-outils','Outils','',sb()+toolNav+srch+
+  h('Épinglés')+r('Heures du contrat','reste 2 h 11',{i:'r'})+r('Gains en direct','≈ 10,74 €',{i:'r'})+r('Emploi du temps','Vacances',{i:'r'})+r('Mes dispos','',{i:'r'})+
+  h('Toutes les fonctions','108')+theme([['Paie',14],['Contrat',14],['Au taf',14],['Planning',16],['Études',5],['Trajets',7],['Lieux et détection',12],['Confort',18]])+tab(3)],
+['14-outils-theme-deplie','Outils, Paie dépliée','',sb()+toolNav+srch+
+  r('Paie','14',{i:'u',vc:'g',c:'open b'})+
+  [['Paie du mois','≈ 130,98 €'],['Fin de mois','≈ 204,93 €'],['Gains en direct','≈ 10,74 €'],['Vrai taux horaire','≈ 9,48 €'],['Primes à venir','ven. 25'],['Date de paie','À renseigner',1],['Période de paie','1er au 31'],['Frais','0,00 €'],['Vérifier ma fiche','Aucune fiche',1],['Heures payées','À saisir',1],["Objectifs d'épargne",'Aucun',1],['Seuil fiscal','À renseigner',1],['Envoi des heures','31 déc., 18:00']].map(([a,b,g])=>r(a,b,{c:'in',i:'r',vc:g?'g':''})).join('')+tab(3)],
+['15-outils-recherche','Outils, recherche','',sb()+`<div style="display:flex;align-items:center"><div class="srch" style="flex:1;margin-right:0;color:var(--ink)">${I.s}<span>férié</span></div><span class="lnk" style="padding:0 16px">Annuler</span></div>`+
+  h('Fonctions')+r("Fériés de l'année",'ven. 25, Noël',{i:'r'})+r('Vacances et fériés','ven. 25, Noël',{i:'r'})+r('Primes à venir','ven. 25',{i:'r'})+
+  h('Dans tes données')+r('Taf, 18:00 à 21:00','3 h 00',{d:'Ven. 25',i:'r'})+kb()],
+['16-outils-bas','Outils, bas de liste','',sb()+toolNav+
+  theme([['Au taf',14],['Planning',16],['Études',5],['Trajets',7],['Lieux et détection',12],['Confort',18],['Sécurité et données',8]])+
+  h('Ton app')+r('Lieux','3',{i:'r'})+r('Emploi','13 h par semaine',{i:'r'})+r('Détection','Active',{i:'r'})+r('Activer ou couper','108 sur 108',{i:'r'})+r('Réglages','',{i:'r'})+tab(3)],
+['17-lieux','Lieux','',sb()+push('Lieux',ib('plus','Ajouter un lieu'))+
+  h('À régler')+r('Deux zones se touchent','',{s:'Marché et Supérette du Canal',x:'<button class="btn">Réduire</button>'})+
+  h('Tes lieux')+r('Marché du Canal','Taf',{vs:'en cours',i:'d'})+r('Fac de lettres','Cours',{vs:'sam. 19',i:'d'})+r('Supérette du Canal','Courses',{vs:'pas compté',i:'d'})+
+  h('Options')+r('Découvrir les nouveaux lieux','',{x:tog(1)})+r('Chercher les noms dans Plans','',{x:tog(0)})+r('Lieux ignorés','0',{i:'r',vc:'g'})+tab(3)],
+['18-lieu-deplie','Lieux, un lieu déplié','',sb()+push('Lieux',ib('plus','Ajouter un lieu'))+
+  h('Tes lieux')+r('Marché du Canal','Taf',{vs:'en cours',i:'u',c:'open'})+`<div class="map"><i></i></div>`+
+  r('Rayon','100 m',{c:'in',x:'<span class="step"><b>−</b><b>+</b></span>'})+r('Type','Taf',{c:'in',i:'m'})+r('Décembre','13 h 49',{c:'in',i:'r'})+r('Dernier passage',"aujourd'hui, 18:04",{c:'in',i:'r'})+r('Détection','Fiable',{c:'in',i:'r'})+
+  acts('Renommer','Fusionner','Supprimer')+
+  r('Fac de lettres','Cours',{vs:'sam. 19',i:'d'})+r('Supérette du Canal','Courses',{vs:'pas compté',i:'d'})+tab(3)],
+['19-lieux-refuse-vide','Lieux, localisation refusée, sans lieu','',sb()+push('Lieux')+refus+
+  `<div class="now" style="padding-top:16px;border:0"><div class="w mb">Aucun lieu</div>${pri('Ajouter ton lieu de taf')}</div>`+tab(3)],
+['20-session-en-cours','Session en cours','',sb()+push("Aujourd'hui",ib('dots','Dupliquer, supprimer'))+
+  `<div class="now"><div class="w">Taf, Marché du Canal</div><div class="big">1 h 08</div>${bar}</div>`+
+  r('Arrivée détectée','<span class="pill">18:04</span>')+r('Départ prévu','<span class="pill g">21:00</span>')+r('Type','Taf',{i:'m'})+r('Lieu','Marché du Canal',{i:'m'})+
+  r('Pause','Aucune',{i:'d',vc:'g'})+r('Net estimé','≈ 10,74 €',{i:'d'})+r('<span class="g">Note</span>','')+
+  `<div class="foot">${pri('Arrêter')}</div>`],
+['21-session-a-confirmer','Session à confirmer','',sb()+push('Hier',ib('dots','Dupliquer, supprimer'))+
+  `<div class="now"><div class="w">Taf, Marché du Canal</div><div class="big">25 min</div><div class="s2">à confirmer</div></div>`+
+  h('Compter')+r('Heure pleine','1 h 00',{s:'12:00 à 13:00',pre:'<span class="ck"></span>'})+r('Heure exacte','25 min',{s:'12:04 à 12:29',pre:'<span class="ck on">'+I.ok+'</span>'})+
+  h('Corriger')+r('Arrivée détectée','<span class="pill">12:04</span>')+r('Départ détecté','<span class="pill">12:29</span>')+r('Type','Taf',{i:'m'})+r('Lieu','Marché du Canal',{i:'m'})+r('Pause','Aucune',{i:'d',vc:'g'})+r('<span class="g">Note</span>','')+
+  `<div class="foot">${pri('Confirmer 25 min')}</div>`],
+['22-fonction-reponse','Fonction, type réponse','',sb()+push('Gains en direct',fset)+
+  `<div class="now"><div class="w">Net estimé depuis 18:04</div><div class="big">≈ 10,74 €</div></div>`+
+  r('Temps','1 h 08')+r('Net par heure','× 9,48 €',{i:'r'})+r('À 21:00','≈ 27,81 €')+r('Décembre','≈ 130,98 €',{i:'r'})+tab(3)],
+['23-fonction-reglages','Fonction, réglages hors du flux','',sb()+push('Gains en direct',fset)+
+  `<div class="now"><div class="w">Net estimé depuis 18:04</div><div class="big">≈ 10,74 €</div></div>`+r('Temps','1 h 08')+
+  `<div class="sheet"><div class="nav"><h1>Réglages</h1><span class="lnk" style="padding:0 10px">Fermer</span></div>`+
+  r('Montant','<span class="seg" style="width:150px"><b class="on">Net</b><b>Brut</b></span>')+r('Épinglé dans Outils','',{x:tog(1)})+r('Fonction active','',{x:tog(1)})+`</div>`],
+['24-fonction-liste','Fonction, type liste à suivre','',sb()+push('Avant de partir',fset)+
+  `<div class="now"><div class="w">Taf, ven. 25 à 18:00</div><div class="big">3 sur 5</div></div>`+
+  [['Clés',1],['Badge',1],['Tenue',1],['Sac',0],['Carte',0]].map(([a,o])=>r(a,'',{c:o?'done':'',pre:`<span class="ck ${o?'on':''}">${o?I.ok:''}</span>`})).join('')+r('Ajouter un objet','',{c:'g',pre:`<span class="add">${I.plus}</span>`})+tab(3)],
+['25-fonction-liste-vide','Fonction, liste sans données','',sb()+push('Avant de partir',fset)+
+  h('Liste vide')+['Clés','Badge','Tenue','Sac','Carte','Chargeur','Autre objet'].map(a=>r(a,'',{c:'g',pre:`<span class="add">${I.plus}</span>`})).join('')+tab(3)],
+['26-fonction-formulaire','Fonction, type formulaire','',sb()+push('Frais',fset)+
+  `<div class="now"><div class="w">Nouveau frais</div><div class="big">12,50<span style="font-weight:300">|</span><span class="g"> €</span></div></div>`+
+  r('Catégorie','Repas',{i:'m',vc:'g'})+r('Date',"aujourd'hui",{i:'m',vc:'g'})+r('Remboursable','',{x:tog(0)})+
+  `<div class="pad" style="padding-top:12px">${pri('Enregistrer 12,50 €')}</div>`+
+  h('Décembre, à ta charge','0,00 €')+num()],
+['27-accueil-sombre','Accueil, sombre','dark',sb()+homeNav()+now+doubt+next+cnt()+tab(0)],
+['28-accueil-texte-200','Accueil, texte à 200 %','ax',sb()+homeNav('Mer. 23 déc.')+now+h('À confirmer')+r('Hier, 12:04<br>à 12:29','',{s:'Marché du Canal',c:'open',x:ib('dots','Corriger')})+`<div class="two"><button class="btn"><span>Pleine</span><span>1 h 00</span></button><button class="btn"><span>Exacte</span><span>25 min</span></button></div>`+tab(0)],
+['29-planning-texte-200','Planning, texte à 200 %','ax',sb()+nav('Planning',ib('plus','Ajouter'),ib('dots','Plus'))+h('Semaine 52','15 h 37')+r('18:04 à 21:00','1 h 08 faites',{d:'Auj. 23',i:'d'})+r('18:00 à 21:00','3 h 00',{d:'Ven. 25',i:'d',vs:'férié'})+h('Semaine 53','3 h 00')+r('18:00 à 21:00','3 h 00',{d:'Mer. 30',i:'d'})+tab(1)]
+];
+/* durées et montants insécables */
+const nb=s=>s.replace(/(\d) h (\d\d)/g,'$1\u00a0h\u00a0$2').replace(/(\d) (h|min|m|€)(?![\wé])/g,'$1\u00a0$2').replace(/([≈×+/]) (?=\d)/g,'$1\u00a0');
+document.getElementById('board').innerHTML=S.map(([id,t,c,x])=>`<figure><figcaption>${id.slice(0,2)} ${t}</figcaption><div class="f ${c}" id="s${id}">${nb(x)}</div></figure>`).join('');
+</script></body></html>

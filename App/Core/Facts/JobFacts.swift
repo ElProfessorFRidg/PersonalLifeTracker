@@ -1,0 +1,61 @@
+import Foundation
+
+/// Plusieurs jobs en même temps : la semaine se compare à la somme des contrats, Mon contrat à ses seules heures. Pur.
+extension AppFacts {
+    /// Un contrat par employeur ce jour-là, le plus ancien d'abord. Un vieux contrat resté sans date de fin ne compte que s'il a encore
+    /// des heures autour de ce jour.
+    func liveJobs(on day: Date, calendar: Calendar) -> [ContractFact] {
+        let active: [ContractFact] = contracts(on: day, calendar: calendar).sorted { $0.start < $1.start }
+        guard active.count > 1, let latest = active.last else { return active }
+        var kept: [ContractFact] = []
+        for c in active {
+            // Un avenant remplace le contrat d'avant chez le même employeur.
+            if active.contains(where: { $0.employerID == c.employerID && $0.start > c.start }) { continue }
+            if c.id == latest.id || hasWork(c, around: day) { kept.append(c) }
+        }
+        return kept
+    }
+
+    private static let nearby: Double = 45 * 86_400
+
+    private func hasWork(_ c: ContractFact, around day: Date) -> Bool {
+        let from: Date = day.addingTimeInterval(-AppFacts.nearby)
+        let to: Date = day.addingTimeInterval(AppFacts.nearby)
+        func isHere(_ place: UUID?) -> Bool { return place.map { c.placeIDs.contains($0) } ?? false }
+        if sessions.contains(where: { $0.activity == .work && $0.start >= from && $0.start < to && isHere($0.placeID) }) { return true }
+        return shifts.contains { (s: ShiftFact) -> Bool in
+            s.activity == .work && s.start >= from && s.start < to && ((s.employerID != nil && s.employerID == c.employerID) || isHere(s.placeID))
+        }
+    }
+
+    /// Le contrat auquel comparer une semaine entière : le seul, ou la somme de tous. Un contrat sans heures rend la somme inconnue.
+    func weekContract(on day: Date, calendar: Calendar) -> ContractFact? {
+        let jobs: [ContractFact] = liveJobs(on: day, calendar: calendar)
+        guard jobs.count > 1, let first = jobs.first, let latest = jobs.last else { return contract(on: day, calendar: calendar) }
+        let isKnown: Bool = jobs.allSatisfy { $0.weeklyHours > 0 }
+        let ends: [Date] = jobs.compactMap { $0.end }
+        return ContractFact(id: latest.id, kind: latest.kind, start: first.start, end: ends.count == jobs.count ? ends.max() : nil,
+                            weeklyHours: isKnown ? jobs.reduce(0) { $0 + $1.weeklyHours } : 0, placeIDs: jobs.flatMap { $0.placeIDs }, isSum: true)
+    }
+
+    /// Les données d'un seul job : ses sessions, ses créneaux, ses congés. Les cours restent. Un seul job : rien ne change.
+    func only(_ contract: ContractFact, on day: Date, calendar: Calendar) -> AppFacts {
+        if liveJobs(on: day, calendar: calendar).count < 2 { return self }
+        var kept: AppFacts = self
+        kept.contracts = contracts.filter { $0.employerID == contract.employerID }
+        kept.employers = employers.filter { $0.id == contract.employerID }
+        kept.leaves = leaves.filter { $0.employerID == nil || $0.employerID == contract.employerID }
+        kept.sessions = sessions.filter { (s: SessionFact) -> Bool in
+            if s.activity != .work { return true }
+            // Un contrat sans lieu ne prend pas les heures du lieu d'un autre.
+            if let place = s.placeID, !contract.placeIDs.contains(place), contracts.contains(where: { $0.placeIDs.contains(place) }) { return false }
+            return ArgentWorkedRules.isPaid(place: s.placeID, start: s.start, by: contract, among: contracts, calendar: calendar)
+        }
+        kept.shifts = shifts.filter { (s: ShiftFact) -> Bool in
+            if s.activity != .work { return true }
+            if let employer = s.employerID { return employer == contract.employerID }
+            return s.placeID.map { contract.placeIDs.contains($0) } ?? false
+        }
+        return kept
+    }
+}

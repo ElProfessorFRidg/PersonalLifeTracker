@@ -1,0 +1,79 @@
+import SwiftUI
+
+struct BLRegularityView: View {
+    @State private var weeks: Int = 4
+    @State private var activity: ActivityType = .work
+
+    var body: some View {
+        FactsReader { (facts: AppFacts) in
+            page(facts)
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ facts: AppFacts) -> some View {
+        let r: BLRegularity = BilansStats.regularity(facts: facts, activity: activity, weeks: weeks, now: Date(), calendar: Calendar.current)
+        let isReady: Bool = r.sample >= BilansStats.minimumSample
+        FonctionPage(title: "Régularité", hero: {
+            ReponseHero(label: isReady ? "Arrivée, par rapport au prévu" : "Sessions confirmées",
+                        value: isReady ? arrivalText(r) : "\(r.sample) sur \(BilansStats.minimumSample)",
+                        note: isReady ? "Médiane sur \(DonneesText.plural(r.plannedSample, "créneau", "créneaux"))" : nil)
+            if !isReady { PLTSegmentBar(done: r.sample, total: BilansStats.minimumSample) }
+            pickers
+        }, content: {
+            if isReady {
+                if r.medianArrivalDelta != nil { PLTCard { BLArrivalDots(deltas: r.arrivalDeltas, tone: activity.tone) } }
+                chart(r)
+                weekdays(r)
+            } else {
+                BLAddSessionButton()
+            }
+        })
+    }
+
+    @ViewBuilder
+    private var pickers: some View {
+        Picker("Activité", selection: $activity) {
+            Text("Taf").tag(ActivityType.work)
+            Text("Cours").tag(ActivityType.education)
+        }
+        .pickerStyle(.segmented)
+        Picker("Tendance", selection: $weeks) {
+            Text("4 semaines").tag(4)
+            Text("12 semaines").tag(12)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private func weekdays(_ r: BLRegularity) -> some View {
+        PLTListGroup {
+            ForEach(r.weekdays) { row in
+                PLTRow(title: BilansStats.weekdayNames[row.id - 1].capitalized,
+                       subtitle: "\(DonneesText.plural(row.count, "session", "sessions")), \(Formatting.duration(minutes: row.meanDuration))",
+                       value: "\(Formatting.clock(minutesFromMidnight: row.meanArrival)) à \(Formatting.clock(minutesFromMidnight: row.meanDeparture))",
+                       showsSeparator: row.id != r.weekdays.last?.id)
+            }
+        }
+    }
+
+    private func arrivalText(_ r: BLRegularity) -> String {
+        guard let delta = r.medianArrivalDelta else { return "Pas assez de créneaux" }
+        if delta == 0 { return "Pile à l'heure" }
+        return delta < 0 ? "\(-delta) min avant" : "\(delta) min après"
+    }
+
+    private func chart(_ r: BLRegularity) -> some View {
+        let perWeek: String = String(format: "%.1f", r.daysPerWeek).replacingOccurrences(of: ".", with: ",")
+        let items: [PLTBarItem] = (1...7).map { (index: Int) -> PLTBarItem in
+            let mean: Int = r.weekdays.first(where: { $0.id == index })?.meanDuration ?? 0
+            let name: String = BilansStats.weekdayNames[index - 1]
+            return PLTBarItem(id: index, label: String(name.prefix(3)).capitalized, done: Double(mean),
+                              summary: "\(name), \(Formatting.duration(minutes: mean)) en moyenne")
+        }
+        return PLTCard {
+            PLTTwinFigures(left: (label: "Session moyenne", value: Formatting.duration(minutes: r.meanDurationMinutes)),
+                           right: (label: "Jours par semaine", value: perWeek))
+            PLTBarChart(items: items, tone: activity.tone)
+        }
+    }
+}

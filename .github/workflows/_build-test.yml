@@ -1,0 +1,118 @@
+name: Build and Test
+on:
+  workflow_call:
+    inputs:
+      build_ipa:
+        type: boolean
+        default: false
+      version:
+        description: "App version in x.y.z format (without a suffix)"
+        type: string
+        default: "0.0.0"
+permissions:
+  contents: read
+jobs:
+  # Deux moitiés en parallèle. La seconde prend tout sauf le test de la première : un nouveau test n'est jamais oublié.
+  # Les tests 23 et 24 tournent dans captures-extremes.yml.
+  build-test:
+    name: Tests ${{ matrix.part }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: fonctions, selection: "-only-testing:UnitTests/ScreenSnapshotTests/test22ChaqueFonction" }
+          - { part: reste, selection: "-skip-testing:UnitTests/ScreenSnapshotTests/test22ChaqueFonction -skip-testing:UnitTests/ScreenSnapshotTests/test23SansDonnees -skip-testing:UnitTests/ScreenSnapshotTests/test24NomsInterminables" }
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate repository policies
+        run: |
+          python3 scripts/check_tests_integrity.py
+          python3 scripts/check_progress.py
+          python3 scripts/validate_altstore_source.py --self-test
+      - name: Select latest installed Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Xcode choisi: $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Run simulator tests
+        run: |
+          UDID=$(scripts/pick_simulator.sh)
+          # Le simulateur démarre pendant que xcodebuild compile.
+          xcrun simctl boot "$UDID" > /dev/null 2>&1 || true
+          mkdir -p build
+          STATUS=0
+          # Module entier d'un bloc : sur une machine vierge, bien plus rapide que fichier par fichier.
+          xcodebuild test -project PersonalLifeTracker.xcodeproj -scheme PersonalLifeTracker \
+            -destination "id=$UDID" -resultBundlePath build/tests.xcresult \
+            -IDEBuildingContinueBuildingAfterErrors=YES ${{ matrix.selection }} \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=wholemodule GCC_GENERATE_DEBUGGING_SYMBOLS=NO > build/xcodebuild.log 2>&1 || STATUS=$?
+          echo "=== erreurs ==="
+          grep -E "error: |: fatal|Fatal error" build/xcodebuild.log | sort -u | head -150 || true
+          echo "=== fin du journal ==="
+          tail -40 build/xcodebuild.log | cut -c1-400
+          exit $STATUS
+      - name: Show slowest tests
+        if: always()
+        run: |
+          echo "=== 25 tests les plus lents ==="
+          grep -E "^Test [Cc]ase .*(passed|failed) .*\([0-9]+\.[0-9]+ seconds\)" build/xcodebuild.log 2>/dev/null \
+            | sed -E "s/^Test [Cc]ase '-?\[?([^]']*)\]?'.*\(([0-9]+\.[0-9]+) seconds\).*$/\2 s  \1/" \
+            | sort -rn | head -25 || true
+      - name: Collect crash reports
+        if: always()
+        run: |
+          mkdir -p build/screens/crashes
+          find "$HOME/Library/Logs/DiagnosticReports" -name '*.ips' -mmin -40 -exec cp {} build/screens/crashes/ \; 2>/dev/null || true
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ matrix.part }}
+          path: build/screens
+          if-no-files-found: ignore
+      - name: Summarize test results
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results summary --path build/tests.xcresult 2>/dev/null | head -60 || echo "xcresult absent"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-xcresult-${{ matrix.part }}
+          path: build/tests.xcresult
+          if-no-files-found: ignore
+  # À part : l'archive Release se fait pendant les tests. La publication attend les deux jobs.
+  build-ipa:
+    name: Build IPA
+    if: inputs.build_ipa
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Select latest installed Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Xcode choisi: $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build unsigned IPA
+        run: scripts/build_ipa.sh "${{ inputs.version }}" "${{ github.run_number }}" PersonalLifeTracker.ipa
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: PersonalLifeTracker.ipa
+          if-no-files-found: error

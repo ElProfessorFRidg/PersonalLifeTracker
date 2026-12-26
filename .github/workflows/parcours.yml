@@ -1,0 +1,78 @@
+name: Parcours
+# Robot qui touche chaque bouton dans le simulateur. Lancé quand Tests/UITests/PASSAGE change, ou à la main.
+# Résultats (journal et captures) sur les branches ci-parcours-<partie>.
+on:
+  push:
+    paths: ['Tests/UITests/PASSAGE']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: parcours-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # GitHub ne donne que 5 machines macOS à la fois : les jobs de la PR les prennent d'abord, la bêta n'attend pas le robot.
+  attente:
+    name: Attente
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 90
+  robot:
+    name: Robot ${{ matrix.part }}
+    needs: attente
+    runs-on: macos-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - { part: ecrans, tests: "testFirstLaunchAsksNothingByItself testEveryFeatureTurnsOnFromItsRow testScreenAccueil testScreenPlanning testScreenLieux testScreenStats testScreenOutils" }
+          - { part: ecrans-b, tests: "testScreenReglages testScreenSessions testScreenSessionAjout testEmptyAccueil testEmptyPlanning testEmptyLieux testEmptyStats testEmptyOutils" }
+          - { part: modules-a, tests: "testModulesA1 testModulesA2 testModulesA3" }
+          - { part: modules-b, tests: "testModulesA4 testModulesA5 testModulesB1" }
+          - { part: modules-c, tests: "testModulesB2 testModulesB3 testModulesB4" }
+          - { part: modules-d, tests: "testModulesB5 testModulesC1 testModulesC2" }
+          - { part: modules-e, tests: "testModulesC3 testModulesC4 testModulesC5" }
+          - { part: recap, tests: "testRecapPlaysToTheJar testRecapCanBeSeenAgain" }
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Select latest installed Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"
+      - name: Generate Xcode project
+        run: brew install xcodegen && xcodegen generate
+      - name: Run the robot
+        run: |
+          UDID=$(scripts/pick_simulator.sh)
+          # Le simulateur démarre pendant la compilation.
+          xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 &
+          BOOT=$!
+          only=(); for t in ${{ matrix.tests }}; do only+=("-only-testing:UITests/ParcoursUITests/$t"); done
+          rm -rf /tmp/parcours; mkdir -p /tmp/parcours build
+          STATUS=0
+          xcodebuild build-for-testing -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
+            COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=wholemodule GCC_GENERATE_DEBUGGING_SYMBOLS=NO > build/robot.log 2>&1 || STATUS=$?
+          # Un simulateur qui vient de démarrer rate des captures : on attend qu'il se calme.
+          wait $BOOT || true
+          sleep 60
+          if [ "$STATUS" -eq 0 ]; then
+            xcodebuild test-without-building -project PersonalLifeTracker.xcodeproj -scheme Parcours -destination "id=$UDID" \
+              -parallel-testing-enabled NO "${only[@]}" >> build/robot.log 2>&1 || STATUS=$?
+          fi
+          cp build/robot.log /tmp/parcours/xcodebuild.log
+          grep -E "error: |Executed" build/robot.log | sort -u | head -60 || true
+          cat /tmp/parcours/*.txt 2>/dev/null | grep -v "^ECRAN" | sort | head -200 || true
+          exit $STATUS
+      - name: Publish results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ci-parcours-${{ matrix.part }}
+        run: |
+          cd /tmp/parcours
+          find . -name '*.png' -exec sips -Z 1000 {} \; >/dev/null 2>&1 || true
+          git init -q && git checkout -q -b "$BRANCH"
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Parcours pour ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"

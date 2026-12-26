@@ -1,0 +1,614 @@
+# Changelog
+
+## Unreleased
+
+### 26 décembre
+- Arrivée ou départ que l'iPhone a raté : quand iOS livre la vraie heure plus tard, elle remplace celle que l'app avait proposée. Et si seule ta sortie a été vue, ta journée est proposée au lieu d'être perdue. Toujours à confirmer. NON TESTÉ sur un vrai iPhone.
+- Demande-moi répond à une vingtaine de questions de plus : « je finis avant 20h quel jour ? », « à quelle heure je peux manger ce soir ? », « on peut me faire venir au dernier moment ? », « on m'a pas donné mon contrat », « donne mes dispos », « ma semaine la plus calme ? ». « Bonne année » et « joyeux Noël » se rendent, avec le dessin de la fête.
+- « J'ai bossé combien ce week-end ? » en semaine parle du week-end passé, et « je suis dispo quand ? » ne propose plus un jour déjà fini.
+- iOS ne garde que 64 rappels programmés : l'app garde les plus proches et ceux que tu as demandés, au lieu de laisser iOS en jeter au hasard.
+- Un planning collé qui finit par « sauf mercredi » ne met plus de taf ce jour-là. « Sauf mercredi 9h-12h » lui donne ses heures à lui.
+- « Lundi mardi mercredi 9h 17h » dit mercredi soir vise la semaine d'après au lieu de ne rien donner.
+- « Partiel de droit le 22 janvier 9h 12h », « oral d'anglais dans 2 semaines » et « bac blanc du 1er au 5 février » gardent leur date. « Samedi c'est mort » propose d'enlever le créneau, « note : demander mes dispos » devient une tâche.
+- « Pars maintenant », fin de pause, fin de service et sac à préparer sonnent aussi entre 22 h et 5 h : t'es forcément debout.
+- Le résumé du matin arrive la veille au soir quand tu commences à 6 h, et après ton sommeil quand tu bosses de nuit.
+- Demande-moi : à 2 h du matin, « combien j'ai fait aujourd'hui » compte ta nuit en cours, et en congé il dit jusqu'à quand et quand tu reprends.
+- Les rappels tranquilles (rétro, week-end, jour J, conduite, abonnement) attendent la fin de ton service au lieu de sonner à 18 h pile.
+- Demande-moi autour du 1er janvier : le jour de la semaine passée au lieu de celui dans un an, « je bosse en janvier » compte les jours, « avant 2027 » compte les jours.
+- Paie et relevé d'heures : le 1er du mois, ils s'ouvrent sur le mois qui vient de finir au lieu d'un mois vide.
+- Pendant un cours que tu ne comptes pas, l'Accueil dit à quelle heure il finit au lieu de demander « T'y es ? ».
+- De nouvelles phrases pour ceux qui bossent de nuit, et plus de « grasse mat » mal placée.
+- Deux jobs : la semaine se compare à la somme des deux contrats (Accueil, Planning, Stats, rétro, Outils), et Mon contrat ne compte que ses heures.
+- Temps plein : plus de phrases évidentes (« 100 % de tes mardis au taf ») ni de « Envoie tes dispos ».
+- « Demande-moi » : RTT, rupture conventionnelle, télétravail, retraite, cotisations, prélèvement à la source, burn-out. Des mots graves donnent d'abord le 3114.
+- Partout : « Hier », « Aujourd'hui », « Demain » à la place de la date complète.
+- Planning collé : « LU 14h-20h30 », « 19/01 9h 17h 20/01 9h 17h », « demain 7h, on finit vers 15h », « 4h samedi à partir de 9h », « 14h-18h ou 15h-19h ».
+- Deux services dans la journée : l'Accueil a un mot pour ta coupure, et « Demande-moi » en dit l'heure, la règle, le repas, les pourboires, les extras et ta prochaine nuit.
+- « Demande-moi » pour l'alternance (salaire selon ton âge et ton année, jours de CFA payés, semaine école ou entreprise, rupture), l'intérim, la bourse et les allocs de tes parents.
+- Notifications : « Taf 11:30 à 15:00 et 18:30 à 23:00 » au lieu de répéter, le nom du job quand t'en as deux, et le sac du taf rappelé le matin quand tu y vas direct après les cours.
+- Badgeuse : s'ouvre sur ton dernier jour de taf pas encore pointé. Deux jobs, lequel : demande ce que paie l'offre au lieu d'annoncer « pareil ». Un bouton éteint ne laisse plus voir la liste derrière lui.
+- « Demande-moi » connaît l'intérim et le stage : fin de ta mission, renouvellement, refus, essai, IFM, impôts, congés. Et aussi le froid ou la chaleur au taf, « 52 h c'est légal ? », « combien de samedis avant mars ? ».
+- Nouvel An : l'app ouverte le 31 au soir lance un feu d'artifice à minuit pile (NON TESTÉ sur un vrai iPhone).
+- Nouvel An : le compte à rebours à 23 h, un mot si tu bosses à minuit, et ton année entière en chiffre du jour le 31 et le 1er. Passé minuit, l'Accueil t'envoie dormir.
+- Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
+- Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
+- Correction : dans un tableau reçu, les colonnes « Pause » et « Durée » ajoutaient un faux créneau de nuit, et le numéro de semaine passait pour une heure.
+- Accueil : une fois ton créneau fini, « Démarrer » redevient un petit bouton.
+- Demande-moi : « mon meilleur mois de 2026 », « mon premier jour de taf en 2027 », « quel jour je peux voir mes potes ».
+- Demande-moi : « combien d'heures avant la fin du contrat », « j'ai cours et taf en même temps mardi ? », « quand je peux prendre ma pause », « à quelle heure j'ai pris ma pause hier », « c'est normal d'être payé le 10 ».
+- Contrat d'apprentissage en photo : la date de fin est celle du contrat, plus celle de la première année.
+- Fiche de paie d'intérim en photo : une ligne d'heures par semaine, elles s'additionnent. « Heures majorées 110 % » comptent aussi.
+- « Moins d'animations », et « Réduire les animations » de l'iPhone, arrêtent maintenant les mouvements de tous les écrans.
+- Message du chef : « semaine paire : lundi 9h-17h, semaine impaire : jeudi 14h-20h » (ou A et B) va aux bonnes semaines, « tous les samedis sauf le 23 » saute le 23, et « Lundi : 9h » prend la fin que tu fais d'habitude, à vérifier.
+- Tableau d'équipe reçu : les gens en colonnes et les jours en lignes, « Lundi début » et « Lundi fin », des dates sans le nom du jour, « Matin » et « Après-midi » sous chaque jour, et des cases « Matin » ou « Soir » expliquées en bas. Avant, l'app pouvait prendre l'horaire d'un collègue.
+- Dit ou tapé : « j'ai oublié de pointer hier 14h 18h », « j'ai pas été au taf samedi », « j'ai conduit 2h ». Correction : « j'ai pas bossé hier » ne vise plus un cours du même jour.
+- Message du chef : « ton 14h-18h de samedi devient 10h-14h » remplace au lieu d'ajouter, « décale samedi de 14h à 16h » bouge tout le créneau, et un tarif (« 12,50 €/h ») n'est plus pris pour une heure.
+- Demande-moi : fiche de paie perdue, eau pendant le service, « combien de CP il me reste », « j'ai un samedi libre bientôt ? ».
+- Planning en très grand texte : une journée prend moitié moins de place.
+- Planning dans un message : « lundi matin, mardi aprem, samedi journée » sans heures prend celles que tu fais d'habitude, à vérifier avant d'enregistrer.
+- Fichier de calendrier : « Repos », « Indisponible » ou « Congé » avec des heures n'est plus lu comme du taf.
+- « Les mardis et jeudis 18h-22h jusqu'au 30 juin » remplit chaque semaine, plus une seule. « Pose le 15 mars », « lait œufs pain à acheter » se notent d'une phrase.
+- Planning reçu : la discussion exportée de WhatsApp (.zip ou .txt) s'ouvre avec l'app, seule la fin est lue. Une longue discussion collée ne ralentit plus l'écran, et ses messages récents ne sont plus oubliés.
+- Demande-moi : « combien je perds si je loupe demain », « il manque 30 € sur ma paie », « ma fiche dit 82 h », « compare décembre et novembre », « j'ai deux patrons ».
+- Correction : « ton shift de samedi 10h-18h a été annulé » ajoutait le créneau au lieu de l'enlever.
+- Planning dans un message : « toi et Léa 9h-13h » compte pour toi, « tu peux samedi ? » puis « 9h-17h » se lisent ensemble, tout comme le mois en titre et les heures sur deux lignes.
+- Planning dans un message : codes d'équipe (« 18/01 M, M = 6h-14h »), « Lu 18 9-13 14-18 », « week-end du 23/24 », « ouverture 8h30, fermeture 13h », « repos mercredi, sinon 10h-18h ».
+- Planning dans un message : les SMS d'agence sont lus (« mission du 18/01 au 22/01 de 13h à 20h chez… », adresse, « site Gare »), comme « le 20, 21 et 22 », « off jeudi et 12h-20h vendredi », « Me RH ». « RDV à 7h45 » n'est plus pris pour un horaire.
+- Reprise après un arrêt ou des congés : l'Accueil a le bon mot la veille, le jour et le soir. En arrêt, plus de « Samedi soir est libre ».
+- Intérim : du taf prévu après ta mission ? « Nouvelle mission ? » remplit les dates et le lieu depuis ton planning.
+- Intérim : la fin annoncée est celle de la mission en cours, jamais celle qui n'a pas commencé. Chaque mission dans un nouvel endroit a son premier jour, au nom du lieu et pas de l'agence.
+- « Demande-moi » répond quand ça coince au taf : caméras, coupure, chute en allant bosser, salaire en liquide, contrat jamais donné, tenue à laver, faute grave, abandon de poste, licenciement selon ton ancienneté, préavis, solde pas reçu, titre de séjour étudiant. Chaque règle a sa source.
+- Rejouer ma journée : les noms de lieux ne se couvrent plus en grand texte.
+- « Partager mes heures » a son écran : semaine ou mois, avec ou sans les horaires, un job ou tous, et le message part au patron. Le rappel mensuel l'ouvre directement.
+- Récap de fin de contrat : ta saison, ton CDD ou ta mission racontés en entier, dans une valise qui se remplit de tee-shirts. Sur l'Accueil dès le dernier service, puis dans Bilans.
+- « Demande-moi » : partir avant la fin d'un CDD, revenir la saison d'après, être logé, paie pas arrivée, délai pour réclamer, « j'ai fait 45 h, combien en plus ? ».
+- Après les cours, l'Accueil dit « Cours finis » au lieu de « Journée à toi », et ne parle plus de grasse mat à qui a cours à 8 h.
+- Contrat court : un mot pour ton dernier service, avant, pendant et après. Plus de « 8 semaines » ou « 3 mois » quand t'as commencé il y a trois semaines, et ton CV proposé vers la fin, pas dès la deuxième semaine.
+- Taf de week-end ou journées toutes pareilles : plus de phrases ni de « record » qui n'apprennent rien.
+- « Pour toi » : une carte vue quatre jours sans être touchée laisse sa place à une autre sur l'Accueil ; son écran la garde.
+- Deux jobs : importer le planning de l'un ne touche plus aux créneaux de l'autre. L'app reconnaît le job au nom écrit ou aux heures habituelles, sinon elle demande.
+- Deux jobs : l'écran Paie montre le net de chacun et le total ; l'Accueil, les Outils, le ticket et le détail d'une session prennent le bon taux.
+- Deux jobs : Demande-moi répond pour celui que tu nommes, et le brut du mois prend le bon taux pour chacun, dans la rétro aussi.
+- Nouveau taf : l'Accueil a un mot pour la veille, le premier jour et le soir. Contrat fini : pareil, et il oublie tes anciennes habitudes.
+- Nuits de taf : « Bonne nuit, même s'il fait jour » le matin, et deux nuits de suite ne font plus « 16 h prévues ».
+- En congé ou en arrêt, l'Accueil range les chiffres du taf.
+- En congé, le widget « Prochain », la charge à venir, ton week-end et les places pour réviser oublient les créneaux où tu n'iras pas.
+- « Grosse journée mardi » ne reste plus affichée toute la semaine quand c'est ton rythme de chaque semaine.
+- « Mercredi 14h-fermeture » : l'heure de fermeture vient de tes autres créneaux, à vérifier avant d'ajouter. « Ouverture-14h » aussi.
+- Planning collé : un tableau copié d'un mail ou d'un tableur se lit (une ligne de jours, une ligne par personne), avec ses totaux « 6,50 » laissés de côté.
+- « Les 16, 23 et 30 janvier » garde les trois dates, « tous les mercredis de janvier » s'arrête fin janvier, « 19/01 : OFF » n'est plus un créneau de 19 h à 1 h.
+- « Dimanche idem mais fin 17h », « mardi même horaire », « pas samedi mais dimanche 9h-13h », « samedi à 9h, tu fais jusqu'à 17h », « ouverture 8h45 fin 13h15 » et « 9:00 AM - 5:00 PM » sont compris.
+- Notifications rangées par thème : « Tout couper » ou « Tout remettre » d'un toucher.
+- Gains en direct, sans taf en cours, montre ce que vaut ton prochain créneau. Fin de journée dit à quelle heure il finit.
+- Rejouer ma journée s'ouvre sur le temps total de la journée, plus sur « 24:00 ».
+- Deux jobs : quelques centimes d'écart ne font plus un gagnant.
+- Un nombre et ce qu'il compte ne se séparent plus en fin de ligne : « 1 session », « 4 sur 5 ».
+- Revue de la semaine, rappel d'envoi des heures et instantanés proposent aussi la suite en bas de l'écran.
+- Écris comme tu parles : « jdois 20 balles a lea », « mcdo 11,50 », « ctrl maths vendredi », « ajd 9h 13h ». « Taf demain 14h » suffit, la fin vient de tes journées d'habitude.
+- « Prof d'anglais absent jeudi » : le cours s'annule d'un geste, ta semaine type ne bouge pas.
+- « Envoie mon planning » ouvre l'affiche de ta semaine, prête à partager.
+- Une tâche, un devoir, une leçon ou un rendez-vous ajouté sonne tout de suite : plus besoin de toucher « Activer » avant.
+- « Foot tous les mardis et jeudis 18h 20h » se note chaque semaine, dans tes rendez-vous et plus jamais en taf.
+- Codes de caisse : tape ou photographie ta liste (« banane 4011 »), retrouve un code d'un mot, et apprends-les sur un pavé comme en caisse. « Code banane 4011 » se note aussi depuis la recherche ou Siri.
+- « C'est quand mon contrôle de maths ? » : retrouvé dans tes devoirs. « J'ai un contrôle de maths vendredi » et « mets l'app en sombre » se comprennent aussi.
+- « Lundi mardi jeudi 9h 12h » dit en milieu de semaine note bien les trois jours, plus seulement jeudi.
+- « dem1 14h 18h », « jbosse kan », « jme casse à 18h » : écrit comme un SMS, ça se lit aussi.
+- L'œil qui masque les montants n'apparaît plus là où il n'y en a pas.
+- « Un samedi sur deux 9h 13h », « toute la semaine prochaine 9h 17h », « nuit de samedi à dimanche 22h 6h », « je prends mon vendredi » : lus comme il faut.
+- « Mon loyer 420 par mois » compte dans Jusqu'à la paie. « Resto 13 avec Léa, elle me doit la moitié » note 6,50 €.
+- « J'ai fait une erreur de caisse » : personne peut te la retirer de ta paie, avec l'article de loi.
+- « 18h minuit vendredi » est un créneau, « foot un mardi sur deux 18h 20h » saute bien une semaine.
+- Nouvelle fonction « Mes résolutions » : 2 dimanches au plus, un week-end libre, finir à l'heure, du sport. L'app compte avec tes vraies heures, te prévient si le planning va la faire tomber, et chaque mois tenu allume une ampoule. Ou d'une phrase : « résolution sport 2 fois par semaine », puis « sport fait ».
+- Cours ou taf montre tes quatre prochaines semaines : un trait de cours, un trait de taf, un rond rouge là où ça coince.
+- Délai de prévenance : les dates de réception devinées se confirment d'un seul toucher.
+- Demande-moi garde les questions que tu poses souvent, à reposer d'un toucher. Sa bulle cligne des yeux, et penche la tête quand elle n'a pas compris.
+- Onze écrans ont leur objet, qui bouge avec l'état et répond au doigt : cadenas, pancarte de porte, réveil qui dort, soleil en vacances, tirelire, nuage, portefeuille, équipe, échange, éphéméride, chemise.
+- Compteurs de contraintes ne s'ouvre plus sur « 0 dimanche » quand t'as fait des soirées ou des fériés.
+- « Je veux gagner 300 € de plus » : combien d'heures ça fait. « Combien je gagne samedi » parle du samedi qui vient, « demain je finis à 21h » te dit comment le noter.
+- « Ça marche pas », « j'ai perdu mon badge », « appelle mon chef », « mes stats » : la réponse ou le bon écran. « Je suis sous le SMIC » ne répond plus oui quand c'est non.
+- « Essence 45 », « courses 32 », « ciné 20h », « mémo prendre mon badge » : notés tels quels.
+- Une correction qui ne passe pas dit pourquoi : « C'est déjà noté comme ça. »
+- « Qu'est-ce que j'ai demain ? », « j'ai rien samedi ? » : même réponse que « j'ai quoi demain ». Le nom d'un écran, « mes trophées », l'ouvre.
+- « Karim prend mon samedi » enlève ton samedi. « Demain 8h » demande l'heure de fin. « Repos mardi » parle bien de mardi. « Resto 15 » est une dépense.
+- « Rappelle-moi demain d'appeler la banque » s'écrit « Appeler la banque ».
+- Demande-moi n'a pas compris ? Trois questions qui ressemblent à la tienne, même mal tapée.
+- Mes résolutions : un mot le week-end s'il manque une fois, et quand un mois est tenu.
+- Demande-moi répond sur le solde de tout compte, l'attestation France Travail, les congés pas pris, le 13e mois, les jobs de vacances et la rentrée, avec la source officielle.
+- Demande-moi sait si on est en semaine A ou B, paire ou impaire, pour tes cours et ton taf.
+- Demande-moi fait la calculette : « 12 h à 13 euros », « 7h30 en décimal », ta paie à la minute ou à l'année.
+- Demande-moi répond sur le droit de t'asseoir, l'abonnement de transport remboursé et la pause d'une longue journée.
+- Avant et maintenant compare dès deux semaines de taf, plus besoin d'attendre six.
+- Temps de trajet : ton bus, ta voiture ou toi à pied faites la route. Touche, ça repart dans l'autre sens.
+- Demande-moi connaît les fêtes, le prochain pont et le changement d'heure, et dit si tu bosses ce jour-là.
+- Trois mots suffisent : « casier 42 », « paie 620 euros », « j'ai mis 100 sur mon livret », « j'ai dépensé 12 euros ».
+- Demande-moi sait aussi pour une accusation, une fouille du sac, un planning reçu trop tard ou un exam pendant le taf, avec le lien officiel.
+- « Combien je gagne par mois ? » compte ton contrat, plus le mois en cours.
+- Message au taf : moins de sujets d'un coup, le texte se voit tout de suite.
+- Le message au taf reprend ce que tu viens de dire : le jour, les minutes de retard, les dates de vacances.
+- « Je viens de commencer » et « lance le taf » démarrent la session, « je viens de finir » l'arrête.
+- « Combien j'aurai en juin ? » : sans planning, l'estimation part des heures de ton contrat.
+- Rejouer ma journée s'ouvre directement à l'heure qu'il est.
+- Demande-moi suit la discussion : « combien je gagne samedi ? », puis « et dimanche ? », « et le mois d'avant ? », « et pour 800 € ? ». La suite probable est proposée à toucher.
+- Demande-moi répond aux coups durs et aux bonnes nouvelles : décès, mariage, naissance, train supprimé, grève, neige, fièvre. La règle, sa source, et le message déjà écrit.
+- « 1000 brut, combien net ? », « 20 h par semaine, combien par mois ? » : le calcul est fait.
+- « J'ai fini à minuit et je recommence à 7 h » : ton repos est mesuré, avec la règle. Quitter un CDD, bosser pendant un arrêt, les jours d'affilée : Demande-moi répond juste.
+- Un dessin animé avec la réponse : train arrêté, neige, thermomètre, alliances, bougie, landau. Ton repos face au minimum, en barres.
+- « J'ai acheté une lampe 25 € » se note en frais, et ton loyer noté sert à calculer ce qu'il te reste.
+- Les jours de fête, l'Accueil s'anime à l'ouverture : cœurs, pétales, œufs, chauves-souris, feu d'artifice.
+- Chaque fête a son dessin animé, du sapin au feu d'artifice : sur l'Accueil le jour même, dans Fériés de l'année et dans Demande-moi. Touche-le, il recommence.
+- Anciens plannings s'ouvre sur ton dernier mois rempli.
+- Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
+- « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.
+- « J'arrête le foot » ou « annule tous les foots » enlève toutes les fois à venir. Dans Mes rendez-vous, ce qui revient se replie.
+- « Fac lundi 8h 12h », « repas de famille dimanche » ou « jeux avec Tom samedi » ne comptent plus comme des heures de taf.
+- « Je suis en pause » et « fin de pause » marchent pendant une session, à l'écrit et avec Siri.
+- « Pain lait œufs », sans virgule, part dans ta liste de courses.
+- « Samedi 14h-18h au lieu de 13h-17h » corrige le créneau, au lieu d'en ajouter un deuxième. Aussi dans un message collé.
+- « Courses 32,40 », « loyer 420 € », « 2 pizzas 24 € » : la catégorie se choisit toute seule.
+- Nouveau widget « Jusqu'à la paie » : une pièce par jour qui reste, creuse si le compte sera à sec. Jamais un montant.
+- « Repas 8,50 » se note en un toucher, et te dit ce qu'il reste par jour jusqu'à la paie.
+- Demande-moi donne le chiffre : prix du trajet, épargne, frais du mois, jour qui paie le mieux, et « je peux m'acheter un truc à 40 € ? ».
+- Jusqu'à la paie : dis « il me reste 140 € sur mon compte », l'app enlève les abonnements et les frais qui partent, et te dit combien dépenser par jour. Si ça coince : qui relancer, l'acompte à demander.
+- Mes abonnements : « Spotify 5,99 par mois », le total en heures de taf dans un seau percé, un rappel avant qu'un essai devienne payant ou qu'une année reparte, et le message pour résilier. « Fin de mois » les enlève tout seul.
+- Mes cartes : scanne ta carte de fidélité, d'étudiant ou de bibliothèque une fois, ou prends-la sur une photo, et elle reste dans l'app. Dans un magasin suivi, la bonne s'affiche toute seule. Touche-la : l'écran passe à fond pour la caisse. La notification d'arrivée l'annonce, et la toucher ouvre ta liste ou ta carte. Son nom la trouve aussi dans la recherche de l'iPhone.
+- Demande-moi sur la vie au taf : la tenue, le téléphone, sortir pendant un arrêt, les heures à rattraper, le siège à la caisse, l'habillage, les appels pendant tes repos, avec le lien officiel. « Il manque des heures sur ma paie » prépare le message.
+- Demande-moi connaît tes jours : deux jours libres d'affilée, la prochaine grasse mat, l'ouverture ou la fermeture, les jours bossés la semaine dernière, Pâques, les vacances scolaires ce que tu gagnes par jour, l'heure où t'as fini hier, ta semaine type et ce que rapporterait samedi.
+- Mes rendez-vous : écris « dentiste jeudi 15h » ou « foot mardi 18h 20h », dans son écran, la recherche ou à Siri, et c'est au planning sans compter comme du taf. Une horloge se met à l'heure du prochain, le rappel sonne une heure avant (ou deux, ou la veille), et du taf dessus se voit tout de suite.
+- Demande-moi répond à « Je peux sortir vendredi ? », « C'est quoi mon prochain jour de repos ? », « Combien de jours d'affilée je bosse ? », « Je peux poser un congé le 20 ? », « Les heures sup sont payées combien ? », « Mon patron me paie pas », « Bonne nuit », et un soir à moitié pris donne l'heure où t'es libre.
+- Change ton planning d'une phrase, dans la recherche, Demande-moi ou à Siri : « annule mon taf de samedi », « décale jeudi d'une heure », « le dentiste c'est à 17h finalement », « je finis à 15h jeudi ». Tu vois l'ancien et le nouvel horaire avant de valider, et « Annuler » remet tout. Dans Planning, « + » a un champ pour ça : « samedi 14h 18h » se pose direct sur le calendrier.
+- « Rappelle-moi d'acheter du pain » va aux courses, « exam d'anglais le 25 » dans les devoirs, et « du lundi au vendredi 9h-17h » écrit un mardi garde les jours qui restent.
+- Nouvelle fonction « Qui doit quoi » : écris « Paul me doit 15 € », « je dois 10 à Tom » ou « pizza 45 € à partager avec Paul et Léa ». Une balance penche du côté le plus lourd, le message pour relancer est déjà écrit, et « Paul m'a remboursé » range tout. Aussi dans la recherche, « Demande-moi » et Siri.
+- Une phrase suffit aussi pour : « resto vendredi soir », « faut que j'appelle la CAF », « mets 50 de côté pour la moto », « focus 25 min », « en retard de 10 min », « RTT vendredi », « mercredi j'y vais pas », « virement reçu 612,40 », « je gagne 12,50 de l'heure », « code du casier 4512 », « j'ai oublié de pointer ».
+- Demande-moi : les vraies questions du taf ont une vraie réponse, avec le lien officiel. Refuser un créneau ou des heures en plus, deux jobs, être viré, contrat pas signé, fiche de paie pas reçue, nuit avant 18 ans, tickets resto, déclaration de revenus, formation, férié payé double.
+- Demande-moi compte tes heures de nuit, te dit si t'as droit à une pause aujourd'hui, et compare ta semaine à d'habitude.
+- Message au taf : « Fiche de paie », prêt à envoyer.
+- Date de paie : tes dernières paies en barres, le reçu à côté de l'attendu. Touche un mois pour le lire ou le corriger, et le total de l'année est en haut.
+- Lieux : plus jamais « Tu y es » sans heure quand ta position est lue.
+- « Annuler » marche aussi une fois l'écran quitté, ou depuis l'historique (à faire, courses, devoirs, notes, retards, candidatures…).
+- Demande-moi sait dire si ton chef peut changer ton planning, dans combien de temps tu bosses, et combien de semaines avant l'été.
+- Devoirs : un contrôle montre la note à viser, compte une heure de révision, et « Mes moyennes » connaît son jour.
+- Outils : la barre de recherche fait défiler des phrases qu'elle comprend, avec tes jours et tes créneaux.
+- « 2h de sport jeudi », « trouve 1h30 pour réviser ce week-end » : l'app cherche le trou entre ton taf et tes cours, montre la journée et te laisse glisser le bloc avant de l'ajouter.
+- Mes moyennes, une nouvelle fonction : écris « 14 en maths », « maths 14, anglais 12 », « 7,5/10 en philo coef 2 » ou dis-le à Siri. Le tableau noir trace ta moyenne générale, et chaque matière dit la note qu'il te faut au prochain contrôle. « Il me faut combien en maths pour avoir 14 ? » a sa réponse. Après un contrôle noté dans Devoirs, l'Accueil demande « T'as eu combien ? ». Un toucher passe l'éponge.
+- À faire, une nouvelle fonction : écris « rendre les clés vendredi » ou « payer le loyer le 5 de chaque mois ». Le rappel tombe quand tu ne bosses pas et que t'as pas cours, à l'heure que tu dis, ou « en arrivant au taf » et « en sortant du taf », même si ton planning change. Sous la notification : « C'est fait », « Dans 1 h », « Demain ». La feuille finit froissée dans la corbeille. Son widget montre la liste et se coche sans ouvrir l'app.
+- « J'ai rendu les clés » ou « le dm de maths c'est fait » coche ce qui était noté. « Annule la conduite de mardi » ou « supprime le concert » l'enlève. Pareil avec Siri.
+- « Mêmes horaires que la semaine dernière » ou « samedi pareil que la semaine dernière » : les créneaux sont repris, sans ceux déjà posés. « Paul me remplace samedi » enlève ton créneau. « Anniv de Léa samedi » lance un compte à rebours.
+- Un rendez-vous, un jour J ou une leçon notés avec Siri allument leur fonction : le rappel sonne vraiment.
+- Demande-moi dessine ses chiffres : une semaine jour par jour, un mois en semaines, une année en mois, deux périodes côte à côte, ou le podium de tes plus grosses semaines. Les barres poussent à l'arrivée, aussi dans la recherche des Outils.
+- Demande-moi compare et compte : « Je gagne plus que le mois dernier ? » (au même jour du mois), « Ma plus grosse semaine ? », « Combien de fois j'ai fini après 21h ? », « 8h30 de taf ça fait combien ? », « Je finis à quelle heure d'habitude ? », « Ça fait combien de temps que je bosse là ? ». « Demain », « samedi ? » ou « ma semaine » suffisent.
+- Mon permis : tes heures de conduite sur une route qui avance, les moments libres du planning pour la prochaine leçon, ce qu'il reste à payer en heures de taf, le code, l'examen et la conduite accompagnée. Du taf posé sur une leçon est signalé. « conduite jeudi 14h » se note depuis la recherche ou Siri.
+- Planning : tes leçons de conduite et tes jours J ont leur ligne, à leur jour. Touche-la pour ouvrir l'écran qui va avec. Du taf ou un cours dessus se voit tout de suite.
+- « Demande-moi » : « j'ai quoi cette semaine ? » liste taf, cours, conduite, congés et jours J, un jour par ligne. « Je suis libre samedi à 14 h ? » ou « samedi matin ? » répond pour ce moment-là.
+- « Après-demain » et « demain soir » étaient compris de travers dans « Demande-moi », et un rendez-vous noté (« Avec Léa ») était oublié ou appelé « cours ». C'est corrigé.
+- Un moment perso du Planning porte ce que tu as noté (« Révision », « Avec Léa ») au lieu de « Perso ». Une leçon de conduite compte comme un moment pris pour réviser, faire un devoir ou se voir.
+- « T'as droit à quoi ? » : ce qu'un job donne en plus et que personne ne dit. Mutuelle à refuser à l'arrivée, visite médicale et sa date limite, argent du compte formation calculé sur tes heures, jours de révision, prime d'activité. Le message est prêt, et chaque coupon réglé prend un coup de tampon.
+- Congés : « Famille ou JDC » pour un décès, une naissance, un mariage ou la journée de mobilisation. Les jours payés de la loi se posent tout seuls, sans toucher à ton solde, et le message pour ton taf est prêt.
+- Magasin fermé un jour férié où tu bosses d'habitude : l'app te le demande, garde tes heures payées et ne les compte pas comme manquantes. Avant trois mois de contrat, elle te dit à partir de quand c'est payé.
+- Paie : un jour de congé payé posé sur un férié ne reçoit plus la majoration du férié, réservée aux heures travaillées.
+- Tes données résistent mieux : si un fichier de l'app s'abîme, tout ce qui se lit encore est gardé, et l'original est mis de côté au lieu d'être écrasé.
+- Je pars : ton droit au chômage à la fin du contrat. Une semaine sous contrat compte 5 jours, même à 13 h : 22 semaines suffisent pour un premier droit. Les jours s'additionnent sur tous tes contrats de deux ans.
+- Accident au taf : dans Message au taf, le texte prêt pour prévenir sous 24 h, avec l'heure si tu es en train de bosser. L'arrêt se note comme « Accident du taf » : payé dès le premier jour, 60 % puis 80 %, avec les plafonds en baisse depuis le 1er novembre 2026.
+- Les phrases à pourcentage se lisent mieux (« 67 % du temps, tu finis avant 17 h »).
+- Coller un planning avec un « + » (« lundi 9h-12h + 14h-18h ») bloquait l'app. C'est corrigé, et les deux horaires sont lus.
+- Une session de quelques minutes, arrondie à zéro en heures pleines, n'est plus payée en heure exacte. Une pause à cheval sur minuit est retirée pareil partout. Des milliers de semaines et de mois tirés au hasard donnent maintenant le même total dans Stats, Contrat et Paie. Une nuit prévue du dimanche au lundi se partage entre les deux semaines dans Planning, comme dans Contrat et sur l'Accueil.
+- Arrêt maladie : en notant un congé « Maladie », tu vois ce que la Sécu verse, si tes 150 heures y sont et avant quand envoyer l'arrêt. Un rappel reste dans « Pour toi » les deux premiers jours.
+- « Heures du contrat » : si tu fais en moyenne deux heures de plus que ton contrat pendant douze semaines, la loi dit que ton contrat passe à cette durée. L'app le calcule, le montre semaine par semaine et prépare le message.
+- « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive. Déjà payé au SMIC ? Un toucher corrige le taux de l'app aux bonnes dates.
+- « Ton année 2026 » a une page de plus : ta ville, bâtie de janvier à décembre.
+- « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image.
+- Heures du contrat : plus de créneau impossible proposé (« 15 h, soit un créneau »), et les semaines mini et maxi en heures et minutes. Rodage terminé : la suite est proposée.
+- « Demande-moi » répond aux questions du taf : malade, accident, en retard, démission, chômage, mutuelle, pause, nombre de jours de suite, impôts. Avec la réponse, l'écran ou le message déjà prêt. Une question pas comprise mène à la bonne fonction.
+- Il sait aussi dire si t'es au SMIC, ce que rapportent 4 h de plus, ta moyenne par mois, ton nombre de week-ends travaillés et ton soir le plus tardif. Sous la réponse, la question qu'on pose juste après.
+- Recherche des Outils : le mot entier passe d'abord (« caf » ne donne plus « café ») et une trentaine de mots courants trouvent leur fonction : acompte, uber, démission, job d'été, 18 ans, stress.
+- Deux rappels tranquilles à la même heure ne sonnent plus l'un derrière l'autre : un seul sonne, l'autre arrive en silence. Deux par jour au plus.
+- Le rappel du bilan du mois donne le vrai chiffre : « ≈ 52 h de taf, 8 h de plus que le mois d'avant ».
+- En congé ou en arrêt, plus aucun rappel ne parle du taf prévu ce jour-là : ni le résumé du matin, ni « Pars maintenant », ni la liste avant de partir, ni « Ta semaine ». L'Accueil et « Demande-moi » le savent aussi.
+- Recherche et « Demande-moi » : écris « congé du 10 au 15 février », « malade demain » ou « en vacances la semaine prochaine », la feuille s'ouvre avec les bonnes dates. Et « Le demander à mon taf » écrit le message avec ces dates. « Kebab 8€50 », « j'ai plus de shampoing », « lait, œufs, pain » « je commence le taf », « j'ai fait 5h hier », « fini 21h » et « pause de 20 min ce soir » marchent aussi.
+- Siri : « Note un truc dans Life Tracker », puis « samedi de 14 h à 18 h », « j'ai fini à 21 h », « malade demain », « ajoute du lait » ou « maths ex 12 pour jeudi ». Il relit avant d'écrire.
+- Planning collé : « 1ère semaine… 2ème semaine… », « L 9-13 / M - / Me 14-20 » et « off dimanche » après un horaire sont bien lus. Un lundi écrit après un samedi est le lundi suivant.
+- L'Accueil : une autre phrase le soir que le matin, et le dernier taf avant tes congés se fête (« Le taf est derrière toi, place aux congés. »). En congé, plus de « Envoie tes dispos » ni de clin d'œil sur le taf. Ta grosse journée de tous les samedis se dit deux jours avant, pas toute la semaine. « Pour toi » change aussi plus souvent : une carte vraie tout le mois n'y reste que quelques jours, et garde sa place dans son onglet.
+- Avec un long trajet, le résumé du matin arrive au moins une demi-heure avant de partir.
+- « Le jour J » et « Deux jobs, lequel ? » marchent sans contrat.
+- L'Accueil s'affiche plus vite : une lecture lente d'iOS se faisait à chaque fois, elle passe en arrière-plan.
+- Fiche de paie en photo : une colonne « Cumul » n'est plus prise pour ton mois, les heures « HC » et les absences en négatif sont comptées, et un net écrit en décalé se lit.
+- Contrat en photo ou en PDF : le nom de l'employeur, les avenants (« portée de 10 à 14 heures »), les heures avec minutes, les extras d'un soir et les stages sont mieux lus.
+
+### 25 décembre
+- « Message au taf » : en retard, malade, un jour libre, le planning, une paie pas reçue, des heures manquantes, une attestation. Le message est écrit avec tes vrais horaires, en « tu » ou en « vous », et tu le changes dans la bulle avant de l'envoyer. Malade ? Un toucher note aussi la journée dans ton planning.
+- Paie : une carte « On te doit » réunit les heures pas payées, les frais avancés et la part de l'abonnement. Chaque ligne ouvre de quoi la réclamer. Rien à réclamer, pas de carte.
+- « Coût du trajet » : avec un abonnement de transport, l'app calcule la part que ton employeur doit payer (la moitié, au prorata sous un mi-temps) et prépare le message pour la demander. Avant, elle proposait la moitié à tout le monde : c'était faux pour un petit contrat.
+- « Message au taf » : deux sujets de plus, « Transport » et « Un acompte », avec tes chiffres dedans.
+- « Stage ou alternance » : au-delà de deux mois ou 308 heures, ton stage doit être payé. L'app montre combien, et écrit le message pour le demander.
+- « Paie » : un stage payé au minimum garde tout son brut, sans les 21 % de cotisations d'un salaire.
+- « Avant de signer » : une convention de stage n'est plus comparée au SMIC.
+- « Ta ville du mois » : « Rejouer » reconstruit le mois jour après jour, avec les heures qui s'additionnent.
+- Nouveau widget « Ta ville du mois », en trois tailles. Le ciel suit l'heure : bleu, coucher de soleil, étoiles.
+- « Assistant du jour » : un taf prévu sans rien de noté se règle sur place, « Fait », « Autres heures » ou « J'y étais pas ». Une réponse déjà donnée sur l'Accueil n'est plus redemandée.
+- « Carte de l'année » a sa ville du mois : un immeuble par journée, plus haut si tu as fait plus d'heures, vert pour le taf, rose pour les cours, fenêtres allumées si tu as fini tard. Les repos sont des arbres, le prévu est en pointillés, une grue tourne sur aujourd'hui pendant ta session. Touche un immeuble pour lire la journée, glisse pour changer de mois, envoie-la en image.
+- Siri : « Je suis en retard avec Life Tracker » ou « Je suis malade avec Life Tracker » ouvre le message prêt. Rien ne part sans toi.
+- La notification « Ton taf a commencé, tu y es ? » a une réponse de plus : « En retard, prévenir » ouvre « Retards » avec ton heure d'arrivée et le message prêts. Le message se lit et se corrige avant de partir.
+- « Mon CV » (l'ancien « Carnet d'expériences ») : une vraie feuille A4 déjà remplie avec tes contrats, leurs dates et ton bac. Touche un bloc pour le compléter, choisis ta couleur, envoie le PDF.
+- Lieux : « Tu y es depuis 14:28 » s'affiche même quand iOS n'a pas livré la visite. L'app suit elle-même tes arrivées avec les positions qu'elle reçoit déjà : « depuis environ », « depuis au moins » ou « arrivée après », selon ce qu'elle a vraiment vu.
+- « Courses » : tape « lait, 2 baguettes, pâtes », la liste se range par rayon. Coche, ça tombe dans le caddie. Quand tu entres au magasin, la notification d'arrivée te la donne, et à force d'acheter, l'app devine ce qui va manquer. « acheter du lait » marche aussi dans la recherche, et avec Siri.
+- « Mémos de lieu » : de vrais post-it. Touche, la feuille se soulève. Vu, il se décolle, et « Annuler » le recolle.
+- « Frais » : chaque dépense s'embroche sur un pique-notes. Ce qu'on te doit reste jaune.
+- « Badgeuse » : une vraie borne. Touche le badge, il se pose, le voyant passe au vert et ton pointage est noté.
+- « Pars maintenant » : quand rien ne presse, l'heure du prochain départ de la semaine, avec sa route, au lieu d'un écran vide.
+- « Agenda perso » : tes rendez-vous jour par jour, et une alerte quand l'un tombe pendant ton taf.
+- « Anciens plannings » : chaque semaine en sept barres, le prévu en contour et le fait en plein. « Règles selon l'âge » : ta plus longue journée, ta plus grosse semaine et ton plus petit repos face aux limites.
+- « Changements de planning » : chaque créneau glisse de l'ancienne heure à la nouvelle (« 1 h plus tôt »), et tu gardes ou remets chaque changement séparément.
+- « Demande de dernière minute » : le message reçu et tes réponses en bulles, comme dans une conversation. Tu lis le texte exact, un toucher l'envoie.
+- « Remplacements » : qui tu as dépanné, et combien d'heures. « Entre deux sites » : la route entre tes deux lieux de taf.
+- « Temps annexes » : l'app voit les fois où tu as fini plus tard que prévu et te les propose. Un toucher dit pourquoi (rangement, attente…), et ce qui n'est pas payé s'affiche en euros (estimation).
+- « Stage ou alternance » : ta semaine sur une page de cahier. Touche un jour pour écrire, touche le rond quand ton tuteur a vu : le tampon tombe.
+- « Mon équipe » : le tableau du jour. Chacun sur sa ligne d'heures, qui est déjà là quand tu arrives et qui prend ta suite.
+- « Fiches », pour apprendre : une ligne fait une fiche (« mitose = division d'une cellule »), ou colle toute une liste. Touche la carte, elle se retourne ; pousse-la à droite si tu sais, à gauche si c'est à revoir. Elle change de pile et revient au bon moment, jamais après ton épreuve. Dans la recherche, « dog = chien » suffit.
+- « Avant de partir » : quand ta liste est vide, le sac propose quoi prendre, en pointillé autour. Touche un objet, ou prends les 5 d'un coup.
+- « Coût du trajet » : une petite route avec ta voiture, ton tram, ton vélo ou toi à pied. Le prix bouge pendant que tu tapes, et à vélo, à pied ou en transports, tu vois ce que tu économises par rapport à la voiture.
+- « Plusieurs employeurs » : la part de chacun en un dessin, et l'ajout du deuxième sur place.
+- « Bon moment pour poser » : les cases pleines sont les jours vraiment retirés de ton solde. Un dimanche sauté qui ne coûte rien est juste entouré.
+- « Demande-moi » et la recherche corrigent aussi : « j'ai fini à 21 h 30 hier », « ajoute 30 minutes ». Tu dis oui, c'est fait, avec « Annuler ». « Pourboire 14 » ou « maths ex 12 pour jeudi » se notent au même endroit, et chaque réponse propose l'écran qui va avec.
+- La carte « Pour toi » et la case du mois grandissent jusqu'à devenir la page (iOS 26).
+- Départ en vacances : une valise, un autocollant par étape faite. Tout collé, l'avion passe.
+- Pauses : une tasse qui se vide pendant que tu souffles. Touche-la pour démarrer ou finir.
+- Plus rapide : l'Accueil, les onglets et le mois du planning ne refont plus un calcul déjà fait.
+- Retards : déjà arrivé, l'app affiche ton heure d'arrivée au lieu de demander dans combien de temps tu arrives.
+- Entretien : la moyenne par semaine ne compte plus les semaines d'avant l'app.
+- Rejouer ma journée : un vrai film. Tes lieux sur un plan, un point qui refait ton trajet, le jour qui tombe, et le jour d'avant d'un glissement.
+- Trophées : 13 pin's émaillés gagnés avec tes vraies heures confirmées. Heures de taf, arrivées à l'heure, contrat rempli, fins après 21 h, dimanches, week-ends sans taf… Le bord change de métal à chaque palier, du bronze à l'opale. Touche-en un : il penche sous ton doigt et se retourne, la date est gravée au dos. Chacun se partage en image. Dans Outils, et en bas des stats du mois.
+- Épargne : chaque objectif a son bocal. Touche « + 20 € » et les pièces tombent dedans, le couvercle se pose quand tu y es, « Annuler » reprend le dernier montant. Tape le verre pour voir.
+- Fin de journée : un sablier coule de ton arrivée à ta fin prévue. Touche-le ou mets le téléphone la tête en bas, il se retourne et montre le temps déjà fait.
+- Au taf sans créneau prévu : l'app demande à quelle heure tu finis, touche-la et le compte à rebours part.
+- Widget « Bocal d'épargne » : ton objectif se remplit sur l'écran d'accueil. Le pourcentage seulement, jamais le montant.
+- Concentration : une plante pousse pendant que tu bosses et fleurit à la fin. Six espèces, une autre graine d'un toucher. Chaque séance rejoint ton jardin, avec ton temps de la semaine. Arrêtée avant, la plante garde sa taille. Le temps qui reste s'affiche sur l'écran verrouillé et dans la Dynamic Island.
+- Simulateur : choisis un jour, tes horaires habituels s'affichent avec ce qu'ils rapportent. Un toucher et la semaine se recalcule.
+- Coût du trajet : touche la puissance de ta voiture, le barème 2026 donne le coût au km. En transports, la moitié remboursée se remplit d'un toucher.
+- Temps annexes : le type et la durée en boutons, un toucher et c'est noté, « Annuler » reprend.
+- Ta fin de semaine : de quand à quand tu es libre, « Libre de samedi 21:00 à lundi 18:00 ».
+- Le prix en heures : tape un prix, l'étiquette se retourne et donne tes heures de taf. Tes prochains créneaux se remplissent un par un jusqu'au jour où c'est payé, et un toucher en fait un objectif d'épargne. Marche aussi en tapant « 120 € » dans la recherche. Et l'assistant répond à « je dois bosser combien pour 500 € ? ».
+- Mode examens : bac général, techno ou pro, brevet, CAP. Touche le tien, les épreuves de 2027 se posent aux dates officielles, puis chaque jour restant a sa case, avec ton taf et tes vacances.
+- « Parcoursup » : toutes les dates 2027 sur une frise, tes vœux et leur état, des rappels avant chaque date limite. Rien n'est envoyé.
+- « Ma note au bac » : tape tes notes, chaque case vide affiche celle qu'il te faut pour la mention visée (coefficients 2027, voies générale et techno).
+- Jours d'affilée et repos : trois semaines dessinées en chaîne, un repos la casse. Le repos le plus court est affiché.
+- « Mes candidatures » : une piste où chaque candidature avance, la relance rappelée au bout d'une semaine avec le message prêt, l'entretien posé dans le planning et le créneau qu'il gêne.
+- Préparer un entretien : l'embauche, avec huit questions à trier en cartes et tes preuves tirées de tes vraies heures.
+- Journal du contrat : une frise avec aujourd'hui dessus, les jours qui restent et tes caps d'heures.
+- Alerte nuit courte : la nuit en dessin, et l'heure où te coucher pour dormir 8 h, trajet et préparation compris. L'assistant le dit aussi : « je me couche à quelle heure ? »
+- Session finie : ta présence dessinée par-dessus le créneau prévu, avec l'avance, le retard et les pauses.
+- Temps de trajet : chacun de tes trajets en point sur une ligne, avec ton temps habituel et celui de Plans.
+- Vérifier ma fiche : chaque ligne payée posée sur l'estimation, l'écart se voit d'un coup.
+- Compteurs de contraintes : dimanches, fériés, soirées et nuits de ton année, mois par mois.
+- Carnet d'échanges : une balance qui penche du côté de celui qui doit des heures.
+- Assistant : « il me reste combien de congés ? » donne le chiffre, « je pose mes congés quand ? » donne la meilleure date.
+- Emploi du temps : « Tout ajouter » pose d'un coup les cours que tu as déjà suivis.
+- Fériés de l'année : empilés par jour de la semaine, les ponts en jaune.
+- Devoirs : tape « maths ex 12 pour jeudi », ou rien que « ex 12 » en sortant de cours. La matière, le jour et un moment libre viennent de ton emploi du temps et de ton planning. Fini, la copie part en avion en papier. Rappel la veille quand tu as la place, réponse à « j'ai quoi à rendre demain ? ».
+- On se voit quand ? Montre ton code, un pote le scanne avec son appareil photo, et vos deux semaines se comparent. Seules les heures prises sont dans le code, rien ne passe par internet.
+- Recherche : tape « maths ex 12 pour jeudi » ou « concert le 12 mars », un toucher et c'est noté.
+- « Pourboires » : touche les pièces et les billets, ils tombent dans un verre. L'app les range avec le bon service, dit combien ça fait de plus par heure, et quel jour rapporte le plus. « pourboire 14 » dans la recherche marche aussi.
+- Ta semaine en fond d'écran : chaque journée de taf est une montagne, plus haute quand elle est longue, avec de la neige sur les grosses. Le soleil se lève derrière ton jour le plus libre. Quatre ciels. Dans Planning, Partager, « En fond d'écran ». Et dans l'app Raccourcis, « Fond d'écran de ma semaine » donne l'image toute seule : à brancher sur une automatisation du dimanche.
+- « Je pars » : ta dernière paie quand un job se termine, avec la prime de fin et les congés pas pris (règles de service-public, à vérifier), le préavis, le message prêt à envoyer. Chaque papier récupéré tombe dans le carton, et quand tout y est il se ferme.
+- Siri : « Note un devoir dans Life Tracker », puis dis-le comme il vient.
+- Siri : « Ajoute un créneau dans Life Tracker », puis « samedi de 14 h à 18 h ». Il relit avant d'ajouter.
+- Créneaux de révision : ta semaine en colonnes, un toucher sur un trou le réserve, un autre le rend. Ou l'app en place trois, un jour sur deux.
+- Brief du matin : il rappelle aussi ce que tu as à rendre et le jour J.
+- Charge à venir : taf et cours ont chacun leur couleur, et une semaine légère est dite légère.
+- Vrai taux horaire : tes frais de transport ne comptent plus deux fois quand le coût du trajet est rempli.
+- Le jour J : concert, permis, voyage. Un éphéméride perd ses pages jusqu'au jour, avec ton taf et tes jours libres d'ici là, et l'alerte si tu bosses ce jour-là. Il a son widget, écran d'accueil et écran verrouillé.
+- Session passée : ta journée sur une ligne, tu étires ou déplaces la session au doigt. Elle se cale sur le prévu et sur les autres sessions. Pareil pour un créneau du planning.
+- Outils : choisis tes favoris en glissant des cartes, à droite tu gardes, à gauche tu passes.
+- Deux jobs, lequel ? Ton job et une offre face à face : la paie, le temps, et ton heure une fois le trajet compté.
+- Ta fin de semaine : le ciel de tes jours, caché par tes créneaux.
+- Réveil : glisse-le sur ta matinée, l'heure suit.
+- Pars maintenant et Je rentre : ta route dessinée, avec la marge et où tu devrais en être.
+- Régularité : un point par arrivée, en avance ou en retard.
+- Quoi de neuf : les six premières lignes, le reste se déplie.
+- Bilans s'ouvre sans attendre le dessin des récaps.
+- Avant et maintenant : ta semaine type d'avant et celle de maintenant, l'une sur l'autre.
+- Centre de fiabilité : cinq voyants disent ce qui marche et ce qui manque.
+- Widget Planning : tes sept prochains jours sur l'écran d'accueil, taf et cours, en trois tailles et sur l'écran verrouillé.
+- Vrai taux horaire : une pièce qui montre la part mangée par le trajet et les frais.
+- Fin de mois : ta paie en courbe, faite en plein et prévue en pointillés.
+- Vacances et fériés : toute l'année dessinée en un ruban.
+- Accueil : la meilleure date de congé proposée tant qu'il est temps de la demander.
+- Congés : trois bonnes dates pour poser, d'après tes vrais jours de taf, les fériés et les vacances scolaires. Touche-en une, le congé est déjà rempli.
+- Journée difficile : souffler une minute, une fleur qui s'ouvre et se ferme avec ta respiration.
+- Avant de partir : un sac qui se remplit objet par objet et se ferme quand tout y est, avec des idées différentes pour le taf et les cours.
+- « Pour toi » : chaque carte dessine son fait, une jauge, une page de calendrier, un cadran ou des barres.
+- L'assistant raconte une journée (« j'ai fait quoi hier ? »), donne les dates du bac et de Parcoursup, et la note à viser.
+- Termes expliqués : une liste de mots, un toucher ouvre l'explication. Assistant du jour : le haut ne dit que ce qui mérite un regard.
+- Widget « Examens » : les jours avant ta prochaine épreuve, une case par jour, avec ton taf et les vacances. Il avance tout seul chaque nuit, et va aussi sur l'écran verrouillé.
+- Avant de signer : une carte par point du contrat. À droite si c'est écrit, à gauche si ça manque, et les questions à poser se rédigent.
+- Moments de révision : proposés au quart d'heure rond.
+- Sessions : choisis un mois, ou glisse en haut pour passer de l'un à l'autre. Ses heures s'affichent en grand, et un jour en deux fois donne son total.
+- Ticket de fin de service : tu finis le taf, il s'imprime sur l'Accueil. Arrivée, départ, pause, heures comptées, net estimé, où en est ta semaine et ton prochain créneau. Un tampon tombe les jours fériés, les dimanches, tous les 50 tafs ou quand tu bats ton record. Détache-le, partage-le en image, ou réimprime n'importe quelle session depuis son détail.
+- Accueil : garde le doigt sur l'anneau et tourne. L'heure, le lieu et ce qui est prévu ou libre s'affichent au centre, avec un cran à chaque heure.
+- Session : ta note et celles du jour sont au même endroit. Session passée : tes lieux d'abord, « Aucun lieu » en dernier.
+- Planning : plusieurs créneaux le même jour se regroupent, le jour ne s'écrit qu'une fois et aujourd'hui ressort.
+- Retards : touche « 15 min », ton heure d'arrivée et ton retard s'affichent. « Prévenir » ouvre le SMS prêt de ton responsable et note le retard.
+- Carte Maintenant et reprise : confirme chaque session sur place, la suivante remonte.
+- Contacts du taf : choisis quelqu'un dans les contacts du téléphone, nom et numéro se posent tout seuls. L'app ne voit que lui.
+- Frais : ce qu'on te doit en haut, soldé d'un toucher, et les catégories en boutons. L'app te le rappelle après deux semaines.
+- Jour de paie : « Pour toi » propose de remplir ton bocal.
+- Gains en direct : le même bocal se remplit pendant ton taf, plein à la fin du créneau.
+- Anciens plannings : seulement les semaines derrière toi, sans les ronds vides.
+- Date de paie et clôture : touche le jour sur une grille, plus de « + » vingt-cinq fois.
+- Tout s'ouvre plus vite : Accueil, Planning, Stats, Paie, Réglages et tes fonctions lisent tes heures une seule fois pour toute l'app.
+- Réglages : l'export s'écrit quand tu le demandes.
+- Recherche : les résultats se calculent bien plus vite à chaque lettre, même avec deux ans d'heures.
+- Planning du mois : garde le doigt sur un jour de taf à venir et pose-le sur un autre, aux mêmes heures. « Annuler » le remet.
+- Équilibre de la semaine : touche une barre, le détail du jour se lit au-dessus.
+- Créneau : touche le jour pour le changer, la date ne s'écrit plus deux fois.
+- Partager la semaine : trois affiches au choix, tableau de gare, frigo ou grille.
+- Primes à venir : les dimanches et fériés de ton planning comptent d'office, avec tes vraies heures.
+- Tes fonctions disent leur chiffre avant d'être ouvertes : jours d'affilée, réveil, épargne, frais, trophées.
+- Accueil : la même session n'est plus demandée à deux endroits.
+- Emploi : tes heures de la semaine, ton prochain congé et ta paie se lisent sans ouvrir. Stats : plus d'écart face à une semaine vide.
+- Un champ posé sur l'écran se voit enfin (la note d'une session était de la couleur du fond).
+- « Quoi de neuf » suit chaque bêta : les nouveautés par date, un point sur celles que tu n'as pas lues, et une ligne sur l'Accueil dès qu'il y en a une. AltStore n'affiche plus que ce qui vient de changer.
+- L'Accueil te parle de tes vrais horaires : 197 phrases, « 54 % de tes samedis soir, t'as pas pu sortir », « T'as eu 7 jours de repos ce mois-ci », « La grasse mat, c'est pas pour toi ». Celles du jour et de l'heure passent devant, et chacune ne sort que si tes sessions la rendent vraie. Touche la phrase pour la suivante.
+- Récap du mois et de l'année : une page pour tes samedis et tes dimanches au taf, avec tes jours de repos.
+- « Pour toi » : l'app propose la bonne fonction au bon moment, avec la raison tirée de tes données. En retard sur ton taf, minutes faites en plus, semaine prochaine vide à scanner, dispos à envoyer, fiche de paie à vérifier, heures à envoyer en fin de mois, férié au taf, examen qui approche, contrat qui finit. Elle retient aussi ce que tu ouvres d'habitude tel jour à telle heure, sur ton téléphone seulement. En haut de l'Accueil et d'Outils, et dans Planning, Stats, Paie, Emploi, Congés et Emploi du temps, chacun avec ce qui le concerne. Appui long sur une carte pour la masquer. Remplace « À savoir » et la suggestion tout en bas de l'Accueil.
+- Les champs se complètent : tes réponses d'avant et ce que l'app sait déjà se posent d'un toucher. Collègues, matières et salles, motifs, tags, employeur, notes de créneau, montants par catégorie, épreuves.
+- Notifications : le grand chiffre compte ce que tu as activé, même quand l'iPhone les bloque.
+- Plannings proposés : la date tient sur une ligne, avec les heures dessous et la durée à droite.
+- Une estimation sans convention dit « selon le Code du travail ».
+- Plus rapide quand tu as des mois d'heures : l'Accueil et le Planning se calculent environ quatre fois plus vite, et seulement quand quelque chose a changé. L'Accueil ne relit plus tout ton historique toutes les 30 secondes. Tes données ne sont plus relues à chaque écran ouvert. La Paie ne regarde que son mois.
+- En très grand texte : plus de mot coupé en deux (Photo, Fichier, jours de « Mes dispos »), plus de complément tronqué, les pictogrammes larges ne touchent plus le titre, et le bouton pour ajouter un lieu devient un « + ».
+- « 7 h 35 » ou « 12 m » ne se coupent plus en fin de ligne.
+- Pendant un service, Planning et Paie comptent aussi les heures qui restent jusqu'à ta fin prévue, comme Stats et Mon contrat.
+- Plannings proposés : « Comme d'habitude » arrive en premier, tes jours à tes heures. Les autres partent aussi de ton horaire le plus fréquent.
+- Simulateur : il s'ouvre sur ton prochain jour libre et ne propose plus des heures déjà prises.
+- Mes disponibilités : touche un jour, ou « Soir », et toute la ligne ou la colonne change d'un coup.
+
+### 24 décembre
+- Session passée : elle s'ouvre sur ton planning du jour ou tes horaires habituels à ce lieu, les autres se posent d'un toucher. Rien aujourd'hui ? Elle remonte à ton dernier jour habituel resté sans session.
+- Taf fini : le net estimé du jour reste sur le cadran après l'arrêt.
+- Revenir en arrière : glisse vers la droite depuis n'importe où, même une ligne, l'écran suit ton doigt.
+- Demande de dernière minute et échanges : tes heures habituelles et tes prochains créneaux remplissent ce qui manque.
+- Temps annexes s'ouvre sur les minutes faites après l'heure prévue, et « J'arrive dans » sur ton trajet habituel.
+- Widgets : une ligne touchée dans l'aperçu ouvre sa fonction.
+- Dans les listes, un titre comme « Vendredi 25 décembre » tient sur une ligne.
+- Fériés de l'année : « Faire le pont » ouvre le congé, déjà rempli au bon jour.
+- Une ligne qui parle d'un jour ouvre ce jour. Une semaine sans planning ouvre l'import de cette semaine, un mois sans fiche ouvre sa saisie.
+- Tickets de paie : une ligne à zéro ne s'affiche plus.
+- Départ en vacances : la date vient de ton congé noté, avec le nombre de jours qui restent. Une vieille liste repart de zéro.
+- Plus d'écran vide sans rien à faire : échanger un de tes prochains créneaux, écrire sur tes dernières journées, bloquer le prochain week-end ou le réveillon, tes collègues déjà connus, des idées d'objectif et de mémo.
+- Planning sans rien de prévu : « Remplir la semaine prochaine » d'un toucher, avec tes horaires habituels.
+- Tes fonctions se trouvent dans la recherche de l'iPhone (« frais », « réveil », « majoration »). Seulement leur nom, l'index reste sur le téléphone.
+- Premier jour : le planning propose de lire une photo, et un favori sans chiffre dit ce qui lui manque (« Ajoute ton taux »).
+- Dans Outils, la tuile touchée grandit jusqu'à l'écran (iOS 26).
+- Nouveau widget « Pour toi » : ce qui sert maintenant, sur l'écran d'accueil ou verrouillé. Un toucher ouvre la fonction. Préparé d'avance pour trois jours, sans aucun montant.
+- Siri : « Ouvre mes frais dans Life Tracker », avec le nom de chaque fonction.
+- La recherche d'Outils agit : « samedi 14h 18h » prépare le créneau, « frais 12 » ou « repas 8,50 » remplit le frais, « sombre » change le thème, « démarrer » lance la session.
+- Retoucher l'onglet Outils ouvre la recherche.
+- Premier jour : Outils propose de lire ton planning, au lieu d'une date de vacances en grand.
+- La neige et les confettis tombent derrière les cartes et les boutons, jamais devant.
+- Plus de trou en haut d'Outils ou des Stats quand rien n'est à proposer.
+- Thème clair : les boutons secondaires se détachent du fond.
+- Le bouton d'un bandeau d'alerte se voit enfin : une pilule, plus un simple texte.
+- Les cinq onglets ont un titre de même taille, « Statistiques » compris.
+- Recherche sans résultat : trois questions du moment, avec leur réponse d'un toucher.
+- Très grand texte et petit iPhone : plus de mot coupé en deux ni d'heure tronquée dans les listes, les récaps et les titres.
+- Les durées rondes s'écrivent « 4 h » partout, au lieu de « 4 h 00 ».
+- « Quoi de neuf » : annoncé une fois sur l'Accueil, puis dans Réglages. Chaque ligne joue le geste ou ouvre la fonction.
+- Fini le taf, rien derrière : « Dis que tu rentres », le message est prêt.
+- Coût du trajet, temps de trajet, réveil et vrai taux horaire : « Ajouter mon domicile » quand il manque, il remplit la distance et la durée.
+- Emploi du temps : les cours que l'app t'a déjà vu suivre se posent d'un toucher, il ne manque que la matière.
+- Appui long sur l'icône : en plus de Démarrer et Importer, les deux fonctions les plus utiles sur le moment.
+- L'iPhone peut proposer une fonction aux heures où tu l'ouvres d'habitude.
+- Chaque écran porte le même nom que la ligne qui l'ouvre, et le même haut d'écran partout.
+- La pluie surprise prend les objets du mois : cadeaux et boules en décembre, citrouilles en octobre, glaces en juillet.
+- Diagnostic : l'explication d'un problème prend toute la largeur, sous son titre.
+- « Demande-moi » propose les questions du moment : la fin quand tu bosses, demain le soir, la paie en fin de mois, samedi le jeudi.
+- Chaque ligne et chaque carte réagit sous le doigt, les chiffres roulent quand ils changent. Heures du contrat atteintes : une petite fête, une fois par semaine.
+- Emploi du temps en vacances : le jour de la reprise. Barres des 7 prochains jours sans vide au-dessus. Les Favoris ne laissent plus de trou.
+- « Et aussi » : en bas de chaque fonction, les deux ou trois qui vont avec, et leur valeur quand elles en ont une. Plus de cul-de-sac.
+- Petites surprises : touche la phrase de l'Accueil pour en lire une autre, et quelques clins d'œil à trouver.
+- Outils : chaque thème fermé dit ce qu'il contient, et les fonctions posées dans Paie, Emploi et Emploi du temps montrent leur valeur (jour de paie, heures encore prévues, férié au taf, jours avant l'examen).
+- Gestes : glisse vers la droite n'importe où pour revenir, de côté sur une période pour en changer, vers la gauche sur une session, un créneau ou une note pour ses actions. Touche l'onglet déjà ouvert pour remonter en haut. Balaie « Annuler » vers le bas pour le ranger.
+- Secoue ton téléphone pour annuler ta dernière action. Rien à annuler : une surprise.
+- L'Accueil te dit bonjour par ton prénom, avec une phrase qui part de ta vraie journée : le temps qu'il te reste, demain qui commence tôt, un congé, un férié, un an dans ton taf. Plus de 90 phrases, une différente chaque jour. Le prénom se change dans Réglages, Préférences.
+- Chiffre du jour, sur l'Accueil : une découverte par jour sur ton taf et tes cours (ton jour le plus chargé, ta plus longue journée, un cap de 100 h passé). Un toucher ouvre le détail.
+- Ta semaine, ton mois et ton année en récap plein écran, comme une story : chaque heure est une petite pièce avec des yeux, un carré pour le taf, un rond pour les cours, un triangle pour les courses. Elles tombent en tas, se rangent par mois, par jour, par lieu ou autour du cadran, puis remplissent un bocal. Devinette, heure de pointe, jour record, plus longue coupure. Penche ton téléphone, le tas suit ; pose ton doigt, les pièces s'écartent. À la fin, ton bocal à garder ou à partager, sans lieu ni argent. Touche à droite ou à gauche, reste appuyé pour arrêter, glisse vers le bas pour fermer. Grande carte sur l'Accueil le dimanche soir, en fin de mois et du 20 décembre au 10 janvier ; une fois ouvert, il reste là pour être revu. À tout moment dans Stats pour la semaine et le mois, et dans Bilans.
+- Un récap par mois, chacun avec son monde : ses objets, ses couleurs, son écriture, son décor et ce qu'on remplit à la fin. Boule à neige en janvier, boîte de chocolats en février, pot de fleurs, aquarium, panier de pique-nique, montgolfière où les ballons montent, coupe glacée, seau de plage, cartable, chaudron, brouette et sapin. L'année garde son bocal. Tous affichés ensemble dans Bilans.
+- Rappels : le dimanche à 18 h, ta semaine et celle qui vient. Le dernier soir du mois, ton mois ou ton année. Pas de rappel quand il n'y a rien à montrer. Le brief du matin commence par « Bonjour » et ton prénom.
+- « Tout supprimer » efface aussi ton prénom et ton nom sur le planning.
+- Icône de l'app : dix nouvelles au choix dans Réglages, Apparence. Chacune a sa version sombre et teintée. Celle d'origine reste là par défaut. L'app ne se fige plus pendant le changement.
+- Widgets : ils restaient sur « Ouvre l'app » quand l'app est signée par un certificat (Ksign, Feather). Ils lisent maintenant le dossier que ta signature accorde, ou passent par le trousseau de l'iPhone. Outils, Widgets dit à quelle heure un widget a lu tes données.
+- Planning refait : ton prochain taf en grand, ce qui attend une réponse, puis tes semaines à la suite avec ce qui est fait et prévu face au contrat. Touche « Décembre » pour voir tout le mois.
+- « Fait » se met tout seul quand tu étais au taf pendant le créneau, avec tes vraies heures d'arrivée et de départ : jusqu'à 1 h d'avance, 30 min de retard, ou resté 1 h 30 de plus. Avant, il fallait coller à 15 min près. L'app ne demande plus que si elle ne t'a pas vu partir, ou si l'écart est plus gros. Un créneau où la position t'a vu sans qu'une session démarre est noté aussi.
+- Heures en plus et en moins : les mêmes mots partout (Planning, Accueil, Stats, Mon contrat), « 2 h en plus », « 4 h en moins » ou « Pile ton contrat », avec sous la barre ce qui est fait, prévu et à confirmer. Un créneau fait dit aussi « +15 min » ou « −15 min » face au planning. Et tes 8 dernières semaines sont additionnées. Un taf dont l'arrondi reste à choisir compte partout, l'Accueil et Mon contrat l'oubliaient.
+- Rotation : « 1 semaine de planning », plus « 1 semaines ».
+- Rotation : si toutes tes semaines se ressemblent, l'écran dit « Pareil chaque semaine » au lieu d'un « A » tout seul.
+- Rejouer ma journée s'ouvre sur ta dernière journée notée quand il n'y a encore rien aujourd'hui. « Suivant » repart au début quand tu es à la fin.
+- Les fonctions viennent à toi : elles sont posées là où elles servent et s'ouvrent d'un toucher, sans les activer avant. Réveil et heure de départ sous ton prochain taf et dans chaque créneau, « Je suis en retard » dans l'heure, rejouer ou bloquer un jour, mémos et contacts dans un lieu, vérification de fiche et date de paie dans Paie, comparaisons dans Stats, repos et journal dans Emploi. Celles qui sonnent gardent un interrupteur. Outils ne change pas.
+- Planning : une semaine vide se remplit d'après ton rythme (« Remplir en semaine B »), une seule ou les quatre prochaines, même avec un férié ou des cours dedans, au bon lieu et sans toucher aux congés ni aux jours bloqués. La lettre s'affiche à côté du titre quand tes semaines alternent.
+- Importer un planning : coller un message est toujours proposé.
+- Mon contrat, Planning et Stats : ta première semaine de taf compte dès que les heures du contrat y sont faites, même commencée en milieu de semaine. Elle entre dans la moyenne, les heures en plus et les dépassements.
+- Accueil, « Les 7 prochains jours » : tes heures de taf et de cours en barres, jour par jour, avec les fériés et les congés. Dessous, les dates à ne pas rater : « Noël, férié, demain », début et fin des vacances, jour de paie, examens, fin de contrat, changement d'heure. Toucher un jour l'ouvre.
+- Férié : la veille, l'Accueil te le dit dans sa phrase. Et un taf posé sur un férié l'affiche, dans Planning comme sur l'Accueil.
+- L'app bouge : le cadran, les jauges et les barres se remplissent, les cartes montent quand tu fais défiler, les chiffres roulent, les boutons s'enfoncent, démarrer et arrêter vibrent. Neige à Noël et confettis au Nouvel An, quelques secondes à l'ouverture. Rien ne bouge si tu as réduit les animations.
+- Accueil, un jour sans rien : ton prochain taf en grand (« Dimanche 27, dans 3 jours, 08:00 à 13:00 ») remplace le cadran vide, et « Démarrer » n'est plus le bouton principal. Le cadran revient dès qu'il y a quelque chose dans ta journée. Pour un taf plus loin que demain, il montre le jour en grand au lieu de l'heure.
+- Accueil, « Cette semaine » : ce qui manque ou dépasse s'écrit sous la barre, en face de son vide. La semaine prochaine s'affiche aussi, face à ton contrat, congés retirés. Le net du mois est arrondi à l'euro.
+- Accueil : « Démarrer le taf » au lieu du nom du lieu quand il n'y en a qu'un, la rétro tient sur une ligne, et un jour sans session n'affiche plus de titre ni de carte vide.
+- Ce qui défile s'efface sous l'heure de l'iPhone au lieu d'être coupé net.
+- Noms des lieux : un lieu qui s'appelle « Taf » ou « Cours 2 » te propose de vrais noms à toucher : ton employeur, les commerces et écoles que Plans connaît autour, la rue. Pareil en l'ajoutant et dans « Renommer », avec « Annuler ». Une école ne prend plus le nom de la boulangerie d'à côté. Le journal suit le nouveau nom.
+- Diagnostic : fini « L'autorisation de localisation a changé » en rouge à chaque ouverture. Le journal ne note que les vrais changements, les anciennes répétitions sont cachées, et chaque ligne a son icône (arrivée, départ, session, notification).
+- Lieux : l'onglet propose lui-même quoi ajouter. L'endroit où tu es vient en premier s'il est inconnu (« Tu y es depuis 14:28 »), puis les lieux repérés, avec la carte, l'adresse si elle est connue, les jours et les heures où tu y passes. Un toucher suffit : « Oui, l'ajouter », un autre type, ou « Ignorer ».
+- Lieux : domicile, taf ou cours manquants sont proposés, masquables. Le « + » devient un bouton « Ajouter », et sa fiche montre d'abord les lieux repérés. Le nom est facultatif.
+- Lieux : chaque ligne dit ton dernier passage (« Tu y es depuis 14:28 », « Hier, 14:28 à 18:03 ») et tes heures du mois. Chez toi compris : il restait sur « Pas encore de visite ». Le lieu où tu es passe en premier.
+- Lieux : le type écrit deux fois (« Domicile, Domicile ») et « 11 créneaux sur 11 correspondent » sont partis. « Incertain » n'est plus dans la liste, et ne juge plus un lieu sur des heures ajoutées avant qu'il soit détecté. Sur la fiche, un toucher donne les raisons.
+- Lieux : une épingle touchée sur la carte ouvre le lieu, et un doigt posé dessus fait défiler la page. Le contenu ne passe plus sous l'heure et la batterie de l'iPhone.
+- Premier lancement : le domicile a sa propre étape juste après la localisation (« Tu es chez toi ? » avec la carte, sinon ton adresse), « Plus tard » possible.
+- Notifications : plus de maximum par jour, tu reçois tout. La nuit, tes arrivées et tes départs arrivent sans son au lieu d'être perdus. L'écran liste toutes les fonctions qui rappellent, à couper une par une. L'app ne demande plus si elle doit couper un rappel resté sans réponse.
+- « Mode économie d'énergie » retiré de Réglages, du diagnostic et du dépannage.
+- Fini le faux « Ton horloge semble décalée » quand l'iPhone s'est éteint ou a redémarré. Celui déjà affiché disparaît tout seul.
+- Jour de paie : depuis « Dernier du mois », le moins passe au 31 au lieu de ne rien faire.
+- Ajouter à la main : touche un ou plusieurs jours, les heures et le lieu se remplissent avec ce que tu fais d'habitude ce jour-là, semaines A, B, C, D comprises. Tes autres horaires sont dessous, à un toucher, et « Comme d'habitude » remplit tout. Le total de chaque semaine face au contrat se met à jour pendant que tu choisis.
+- Toucher un créneau ouvre une seule feuille : ses heures, « Fait », « J'y étais pas », et le conflit à régler avec les horaires qui passent.
+- Planning : ton heure d'arrivée et de départ s'affichent quand la position t'a vu sur place, même si tu avais oublié de noter. Tu peux valider ces heures-là plutôt que celles du planning.
+- Planning : quand tes heures sont arrondies ou qu'il y a une pause, la durée dit « 4 h 00 comptées », au lieu d'un total qui ne colle pas avec les heures écrites.
+- « J'y étais pas » : congé, malade, annulé ou remplacé, et le planning se met à jour. La question ne revient pas.
+- Taux : depuis la paie d'un mois, touche le taux. Le SMIC de ce mois-là se met en un toucher, pour ce mois seulement ou à partir de là. Les anciens SMIC sont connus depuis janvier 2022.
+- Taux : l'historique montre chaque période, le SMIC de l'époque et ce qui était en dessous. Quand le SMIC monte, un contrat au SMIC suit tout seul.
+- Lieux : une journée coupée par une petite sortie compte en entier (8 h à 9 h 40 puis 9 h 55 à 18 h ne comptait que 1 h 40). Taf du soir reconnu plus tôt avec ton planning, poste de nuit et internat plus jamais pris pour ton domicile, maison toujours sûre après des vacances ailleurs.
+- Semaines A, B, C et D dans l'ordre que tu veux (C A B, A B B A), pour le taf et pour les cours. L'ordre du taf est reconnu dans ton planning, et les six prochaines semaines s'affichent.
+- Paie : si ton salaire est le même chaque mois, le net affiché est celui du mois entier (13 h par semaine font 56 h 20), avec les heures en plus et les absences non payées à part. L'app le voit sur ta fiche de paie, ou tu le choisis dans Paie, ligne « Salaire ». Accueil, Outils, Stats, fin de mois et seuil d'impôt donnent le même montant.
+- Stats, mois : « Taf par semaine » face au mois d'avant, sur des semaines entières, au lieu de comparer du 1er au même jour.
+- Demande-moi : « combien j'ai gagné » donne le montant de l'écran Paie. Le net était affiché cent fois trop petit.
+- Mon contrat : tes heures tombent sur deux ou trois jours, l'app raisonne comme ça. Fini « 1 h 48 par jour sur 5 jours » et les 13 h coupées en morceaux : « Il manque 9 h au planning, soit 2 créneaux de 4 h 30 environ », d'après tes vrais créneaux.
+- Congé ou maladie : les heures des créneaux tombés dessus ne sont plus réclamées. Accueil, Planning, Mon contrat, Stats, semaines creuses, Bilans, Demande-moi et l'alerte d'heures suivent la même règle.
+- Paie : un congé payé reste compté une fois le jour passé, avec sa ligne « Dont congé payé ». Des heures notées sans lieu sont payées par ton seul employeur au lieu d'être oubliées.
+- Fiche de paie : l'app voit si tu es payé pareil chaque mois ou selon tes heures, et compare avec la bonne base. 13 h par semaine font 56 h 20 par mois, en février comme en mars.
+- Fin de mois sans planning : seuls tes jours habituels comptent, au lieu d'un petit bout de chaque jour.
+- Moyennes : Demande-moi et « Comparaison avec ton passé » ne prennent que des semaines entières et notées, sans les semaines vides ni les congés.
+- Jour férié avec un créneau prévu : l'app te demande aussi si tu y étais.
+- Bac en approche : « Encore possible » tient compte du temps qu'il reste vraiment d'ici dimanche soir.
+- Planning : un créneau déjà passé que tu ajoutes (à la main, en photo, par message) compte tout de suite comme fait. Tu le modifies ou le supprimes, tes heures suivent. Une session que tu as corrigée toi-même ne bouge plus.
+- Planning : un créneau passé sans rien de noté a son bouton « C'est fait » sous les heures.
+- Mon contrat : plus de « 0 h sur 5 h 34 » ni de « -13 h » sur des semaines vides. Rien de noté s'affiche comme ça, avec un accès pour ajouter le planning. La moyenne et les compteurs ne prennent que les semaines entières et suivies, et Stats suit la même règle.
+- Réveil : le trajet vient d'Apple Plans, à l'heure où tu dois arriver, plus de la distance à vol d'oiseau. Tu vois le trajet et la marge séparés, tu choisis à pied, voiture ou transports, ou tu mets ta propre durée. Sans réseau, il garde le dernier trajet connu. « Pars maintenant » s'en sert aussi.
+- Conventions : 47 remplies avec les valeurs en vigueur, chacune datée et avec sa source, dont l'IDCC 1505 (supérettes et épiceries). Nuit à plusieurs taux, jours fériés à part, heures complémentaires d'un temps partiel : comptés dans ta paie.
+- Conventions : quand ça dépend de ta situation (taille du magasin, ton niveau, repos ou paiement), tu choisis dans une liste au lieu de taper un chiffre.
+- Lieux : rester chez toi ne crée plus de faux passages quand tu ouvres l'app. Ceux déjà notés disparaissent, et la page du domicile ne parle plus de sessions quand il n'y en a pas.
+- Accueil : ton contrat affiche ses vraies heures dès la première semaine (13 h, plus 9 h 17), comme dans Planning.
+- Corrigé : l'app se figeait sur l'Accueil ou sur Lieux, puis restait noire à l'ouverture. Tes données ne sont pas touchées.
+- Chaque bêta a son propre numéro (0.2.130, 0.2.131…) : ton installateur voit enfin les mises à jour.
+- « T'as fini ? » : si ta session tourne encore 45 min après la fin prévue, une notif te le demande. Tu réponds dessus, « Oui, à l'heure prévue » ou « Encore là ». Sans planning, elle se base sur ta fin habituelle.
+- Lieux : domicile, taf, école et courses reconnus avec tes nuits, ton planning et ton emploi du temps. Deux bâtiments d'une même école font un seul lieu. Quand l'app hésite, une seule question. Des courses dans ton magasin ne comptent plus comme du taf.
+- Détection reliée au planning : la notification rappelle l'heure prévue. Arrivée et départ à moins de 15 min du planning : confirmés tout seuls (réglable). Le planning importé après coup confirme les sessions déjà faites qui le suivent.
+- Fonctionnalités : toute la ligne active la fonction, un toucher de plus l'ouvre. 21 fonctions utiles activées d'office.
+- Import de planning : une date cachée ou mal lue ne décale plus la semaine, les noms restent propres. Tu dis une fois qui tu es, les photos suivantes trouvent ta ligne toutes seules. Si le total de la feuille ne colle pas, les créneaux passent « à vérifier ».
+- Premier lancement : retour en arrière partout, la question d'iOS s'ouvre directement au bouton, sans texte à chercher.
+- Configuration : « Recommandé » est coché d'office, avec le nombre de fonctions de chaque choix. « L'essentiel » reste vraiment l'essentiel, plus rien ne s'allume après.
+- Départ raté par l'iPhone : la session se ferme quand tu arrives ailleurs, à l'heure prévue du planning, et te demande de confirmer. Arrivée ratée : elle propose le début du créneau.
+- Réveil automatique : un vrai réveil iPhone (iOS 26) réglé d'après ton premier taf ou cours, ton trajet et ton temps de préparation. Tu coupes un jour en un toucher. Avant iOS 26, c'est une notification.
+- Demande-moi comprend beaucoup plus de questions : ce qu'il te reste cette semaine, la semaine prochaine, « je bosse à Noël ? », « je suis libre samedi ? », ta moyenne, ton taux, tes heures au-dessus du contrat, la date de paie, et combien tu vas gagner avec ton planning, en net.
+- Coller un message lit les vraies phrases : « tu bosses samedi 10h 18h et dimanche 9h 13h », « demain de 17h à 21h », « du lundi au vendredi », dates, abréviations, fautes. La bonne semaine est devinée. Si le message parle de plusieurs personnes, l'app demande qui tu es et s'en souvient.
+- Coller un message, corrigé : « 18 heures 30 » n'est plus lu 18 h, « WE du 21-22 nov » n'est plus lu 21 h à 22 h, et « planning du 16 au 22 : lundi 9h-12h » ne remplit plus toute la semaine. Lit aussi « arrivée 9h45, départ 18h », « samedi 11h au lieu de 10h », « 30 min plus tard demain ».
+- Coller un message : « tous les samedis 10h-18h jusqu'à Noël » crée chaque samedi. Sans date de fin, quatre semaines sont proposées. « 17h-21h et pas 18h-22h » ne garde que la bonne plage.
+- Emploi du temps en photo : une capture de Pronote ou EcoleDirecte, ou la feuille du lycée. Jours, heures, semaines A et B lus sur l'iPhone, tu vérifies puis tu ajoutes. Une photo donnée à l'import de planning est reconnue toute seule.
+- Fiche de paie en photo ou en PDF : heures, taux, brut, net et mois se remplissent, tu vérifies puis tu compares. Partagée avec l'app, elle est reconnue toute seule. Elle remplit aussi ton contrat : taux horaire et heures par semaine.
+- « Pars maintenant » ne sonne plus avant chaque cours de la journée : un seul départ par lieu.
+- Autorisations : rien n'est demandé sans que tu touches un bouton. « Tester une notification » dans Réglages.
+- Emploi du temps : toucher un cours pour le modifier, dupliquer, copier une journée ; le planning suit. Tes cours comptent dans tes disponibilités.
+- Sauvegarde : restaurer après une réinstallation ne crée plus de doublons.
+- Diagnostic et Réglages : une ligne en défaut se répare en la touchant.
+- Planning depuis le Calendrier de l'iPhone : choisis « Taf » ou « Cours » pour un calendrier (Pronote, Skello, Combo…), tes créneaux suivent tout seuls, même quand ils changent.
+- Fichier de calendrier (.ics) : s'ouvre directement avec l'app, cours répétés chaque semaine compris.
+- Accueil : ta prochaine journée de cours s'affiche à côté du prochain taf. Au lycée, la fin prévue est celle du dernier cours, dans les widgets et l'activité en direct aussi. Le brief du matin, la liste avant de partir et « Demande-moi » parlent aussi de tes cours.
+- Planning : touche une heure vide du jour choisi dans la grille, le créneau s'ouvre à cette heure.
+- Vacances scolaires : ta zone est trouvée avec l'adresse de ton école.
+- Rappel d'envoi des heures : son écran s'ouvre directement. « Enregistré » s'affiche quand c'est fait.
+- Cours : ton arrivée et ton départ se comparent directement à ton emploi du temps, même la pause de midi.
+- Rien détecté 20 min après le début prévu : « Tu y es ? », et « Oui, depuis le début » démarre la session.
+- Sortir manger et revenir en moins de 45 min garde une seule session, avec la pause notée (durée réglable).
+- Arrêter ou supprimer une session sans quitter le lieu n'en relance plus une à la réouverture de l'app.
+- Confirmer une session : les heures du planning sont proposées en premier quand elles donnent une autre durée.
+- Trois fois la même réponse au même endroit : l'app propose directement tes heures d'habitude.
+- Du taf un jour non prévu au planning : « Tu remplaçais quelqu'un ? », et les heures se comptent aussi à part.
+- L'alerte de quota sonne pendant ta session, app ouverte ou non (« Plus que 2 h avant ton quota de la semaine »).
+- En retard : un bouton prépare le message pour ton responsable, tu n'as plus qu'à l'envoyer.
+- Un taf prévu sans rien de noté : « Tu y étais ? » s'affiche aussi sur l'Accueil.
+- iOS 18 : un bouton « Session » pour le Centre de contrôle, l'écran verrouillé et le bouton Action.
+- Allumer une fonction qui sonne ouvre tout de suite la demande d'autorisation.
+- Le brief du matin donne l'heure de départ.
+- Planning : « Partager la semaine » en image, ou en fichier à ajouter dans un agenda.
+- Photo ou PDF de ton contrat : type, employeur, dates, heures, taux et fin d'essai se remplissent. « Avant de signer » coche ce que le contrat contient et garde le reste à vérifier.
+- Assistant de journée : le déroulé du jour, prévu et réel ensemble. Recherche : tes lieux et dernières sessions dès l'ouverture.
+- Toucher un rappel ouvre l'écran dont il parle, pas seulement l'app.
+- Après un import : « Me prévenir si le prochain planning manque », au jour et à l'heure où tu le reçois d'habitude.
+- Planning refait par le responsable : la nouvelle photo remplace l'ancien planning (avant, elle était refusée). Tu vois ce qui change, tu peux garder un créneau, et annuler.
+- Une conversation WhatsApp ou SMS copiée telle quelle se lit message par message : « demain » compte depuis le jour d'envoi, et le dernier message corrige les précédents.
+- « Pas besoin de toi samedi » propose de retirer le créneau. « Tu finis à 17h samedi » ou « 1h plus tard samedi » change seulement cette heure.
+- CDD terminé alors que tu bosses encore : « Ton contrat continue ? », renouvelé ou CDI en un toucher, dates déjà remplies.
+- Brief du matin : un premier créneau le soir s'annonce le matin. Calendrier scolaire : ce qui est déjà passé n'encombre plus la liste.
+- Planning d'équipe : « Retenir ton équipe ? » après l'import. L'Accueil et le Planning disent avec qui tu bosses, et Demande-moi répond à « avec qui je bosse samedi ? », « qui bosse demain ? », « qui peut me remplacer ? ». Tout reste sur l'iPhone, rien n'est gardé sans ton oui.
+- Demande-moi : « je me lève à quelle heure demain ? », « je pars à quelle heure ? », taf et cours additionnés, et juste l'heure demandée au lieu du créneau entier.
+- L'Accueil propose une fonction quand elle servirait : réveil si tu commences tôt, départ, nuit courte, pauses, congé qui arrive… Un appui l'allume, « Non » et elle n'est plus proposée.
+- Mode vacances : les dates viennent de ton congé noté ou des vacances scolaires.
+- Fin de semaine et jours fériés : le rappel dit ce qui est prévu, au lieu de « viens voir ». Le dimanche, il résume ta semaine, taf et cours.
+- Deux créneaux qui se suivent (10 h à 14 h, puis 14 h à 18 h) comptent comme une seule journée : la bonne fin prévue, sur l'Accueil, les widgets et la détection.
+- Journée coupée (10 h à 14 h, puis 15 h à 19 h) sans quitter le lieu : la fin prévue passe à 19 h, et la session se confirme toute seule.
+- Badgeuse : les boutons + et - du pointage gardent ta saisie. Rejouer ma journée : la lecture ne s'arrête plus toute seule.
+- Lieux : un internat est reconnu comme ton école, plus comme ton domicile. Un endroit où tu commences avant 6 h 45 (boulangerie, ménage) penche pour le taf, plus pour l'école. Quelques nuits à l'hôtel ou à l'hôpital ne donnent plus « Tu habites ici ? ».
+- Fiche de paie : le mois se lit aussi quand il est seul sur sa ligne. Contrat : « horaire mensuel » et « essai de 1 mois » sont compris.
+- Demande : « il me reste combien d'heures dans mon contrat », « quel jour j'ai le plus bossé », « combien d'heures avant vendredi », « combien de jours avant mes congés ».
+- Corriger à la voix ou au clavier : « ajoute 30 minutes », « enlève 20 minutes hier », « resté jusqu'à 19h », « là depuis 13h45 », « note : inventaire ». Dire sa pause (« pause de 16h à 16h20 ») ajoute la pause au lieu de changer les heures de la session.
+- Assistant de journée : une session du matin n'est plus prise pour le créneau du soir.
+- Deux employeurs le même jour : la session va au bon, même si tu arrives cinq minutes avant la fin du créneau de l'autre.
+- Préparer un entretien : ton taux est comparé au SMIC au centime près, même quand il est juste en dessous.
+- Je rentre : pendant ton service, le message dit « Je finis à 21:00, j'arrive vers 21:20 ».
+- Barre du bas : le contenu ne réapparaît plus sous les boutons.
+- Journée oubliée : la saisie à la main s'ouvre sur toute la journée prévue, pas seulement le dernier créneau.
+- Fin probable : deux créneaux d'affilée ne faussent plus ton heure de sortie habituelle.
+- Prêt à partir : congé posé, période bloquée et pause programmée se cochent tout seuls, la date de départ vient de ton congé.
+- Vrai taux horaire : le trajet compte même sans rien saisir, estimé entre Maison et ton taf.
+- Coût du trajet : distance et durée estimées d'après tes lieux, en grisé.
+- Demande de dernière minute : « dispo 2main 18h 22h ? » ou une conversation WhatsApp collée se comprennent, jour et heures remplis.
+- Corriger une session comprend « j'ai pas bossé hier », « supprime ma session de samedi », « j'ai fini 20 minutes plus tard », « le 16 », « hier c'était 14h-19h », « 2h de plus », « j'étais malade hier », « avec 1h de pause ».
+- Un tableau Excel de toute l'équipe (CSV) se lit dans n'importe quel ordre de colonnes et ne garde que tes lignes.
+- La recherche des Outils répond à une question (« je bosse quand ? »), trouve les réglages et les écrans, propose d'activer une fonction éteinte et comprend une faute de frappe.
+- Seuil fiscal montre aussi tes trimestres de retraite validés dans l'année, et ce qu'il manque pour le suivant.
+- Les heures et montants tapés passent comme ils viennent : « 930 », « 9 h 30 », « 9.30 », « 12,02 € », « 86 h 40 ».
+- Siri répond : « Demande à Life Tracker », « Mon prochain créneau avec Life Tracker », « Ma paie du mois avec Life Tracker ».
+- « Masquer les montants » les cache aussi dans Outils, Bilans, les conflits de cours, les périodes bloquées et les offres.
+- Outils affiche le prochain férié, les jours avant la paie et avant la fin d'un CDD.
+- Accueil : un message « à savoir » que tu as ouvert ne revient plus, les choses à faire restent.
+- Un planning importé sait où tu travailles : trajet, « Pars maintenant », brief et réveil marchent aussi avec un planning photo.
+- Partage une photo ou un PDF de planning vers l'app, ou colle une capture copiée. Appui long sur l'icône : démarrer, arrêter, importer.
+- Taille et position des lieux ajustées avec tes vraies arrivées.
+- Pause et reprise depuis l'activité en direct.
+- Rappels : activer un rappel demande l'autorisation tout de suite, au bon moment.
+- Contrat, objectifs d'épargne, frais, examens et créneaux se modifient au lieu de se recréer. La date de paie se choisit avant d'enregistrer.
+- Planning Excel (.xlsx) ou tableau .csv : ouvert directement avec l'app ou depuis Fichiers. Toutes les feuilles à venir se relisent l'une après l'autre, les semaines passées sont laissées de côté.
+- Import de planning : week-end seul (deux jours), créneaux en rangées avec les prénoms dans les cases, noms en colonnes, « Début » et « Fin » dans deux colonnes, mois entier.
+- Codes d'horaires (« M », « S1 », « Matin ») : lus dans la légende, sinon tu donnes leurs heures une fois et l'app les retient.
+- Fichier de toute l'équipe sans nom reconnu : « Tu es qui ? », jamais les heures d'un collègue. « 8,5-12 » et « 13.30-20 » sont lus juste.
+- Contrat en photo : CDD courts, missions d'intérim, apprentissage et contrats étudiants reconnus ; taux, essai et convention lus même écrits autrement.
+- Fiche de paie en photo : libellés abrégés ou inconnus, heures rondes et montants à l'anglaise (« 1,986.88 ») lus aussi.
+- Message « mêmes horaires que la semaine dernière, sauf samedi 10h-14h » : la semaine est recopiée avec tes exceptions.
+- Emploi du temps : la salle est lue sur la photo, dans un fichier ou dans le calendrier Pronote, et affichée avec le prochain cours. Captures d'une seule journée et plannings de fac (CM, TD, TP) reconnus.
+- Demande-moi : « j'ai quoi demain ? », « j'ai maths quand ? », « quelle salle ? ».
+- Lieux : un stage aux heures de cours n'est plus pris pour l'école ; soirées chez un ami, arrêt de bus et repas du dimanche ne sont plus proposés comme taf ou courses.
+
+## 0.2.0
+- Nouveau design partout, sombre par défaut : journée sur un cadran 24 h, semaine en grille, jauge des heures, courbe de l'argent du mois, cartes arrondies.
+- Toutes les fonctions de la liste ont leur écran : contrat, équipe, école, trajets, épargne, bilans, sauvegarde et le reste.
+- Pauses non payées retirées des heures, de la paie, du contrat et des widgets.
+- Les mêmes heures et les mêmes montants d'un écran à l'autre. Les semaines d'avant l'installation ne comptent plus comme des heures à rattraper.
+- Saisie à la main préremplie dans le dernier trou libre. Le taf à confirmer passe avant les courses.
+- Import de planning : tableaux d'équipe, semaine d'une seule personne, plusieurs semaines sur une page, calendrier du mois, listes et captures d'apps. Photo de travers, en perspective ou tournée, heures mal lues réparées, école, congé paternité et mise à pied reconnus. Le total imprimé sous ton nom est comparé aux heures lues.
+- Import de plusieurs photos d'affilée, de toutes les pages d'un scan et des PDF.
+- Widgets et activité en direct redessinés.
+- Pas testé sur un iPhone réel par l'équipe : détection en arrière-plan, notifications, widgets, Siri.
+
+## 0.1.0
+- Icône de l'app : un cadran avec un ruban horaire (vert taf, prune cours, ocre courses).
+- Petites fonctions pratiques : partage de tes heures en texte, Siri et Raccourcis (démarrer, arrêter, heures du jour), démarrage « comme la dernière fois », dupliquer une session, rappel mensuel d'envoi des heures.
+- Lieux : une seule suggestion pour deux bâtiments voisins, taf ou école devinés avec une question quand l'app hésite, nettoyage des doublons et fusion de lieux.
+- Interface alignée sur la maquette validée, assistant de configuration sur l'Accueil, modules livrés activés automatiquement.
+- Emploi, paie estimée, conventions et primes, heures du contrat, congés, planning et import de planning.
+- Pas testé sur un iPhone réel par l'équipe : détection en arrière-plan, notifications, Siri en français.
+
+## 0.0.1-beta.5
+- Toute l'interface est réalignée sur la maquette validée : en-têtes compacts, ordre des blocs, lignes et pastilles de statut, onboarding.
+- Les modules livrés depuis ta première installation s'activent tout seuls (emploi, paie, planning, etc.).
+- Assistant de configuration sur l'Accueil : détecte ce qui manque et propose « Tout configurer pour moi ».
+- Détection et découverte des lieux améliorées, import de planning par photo ou message.
+
+## 0.0.1-beta.4
+- Étape 3 : classification travail, études, courses avec apprentissage, calibration des lieux, récupération après batterie vide, contrôle de l'horloge, assistant de dépannage.
+- Étape 5 : emploi (employeur, contrat, fin de contrat), paie de base (estimations), onglet Statistiques.
+
+## 0.0.1-beta.3
+- Étape 2 : détection automatique des arrivées et départs par géorepérage, notifications de confirmation, écran de diagnostic, annuler partout et instantanés quotidiens.
+- Détection jamais testée sur un vrai iPhone à ce stade.
+
+## 0.0.1-beta.2
+- Noyau, étape 1 : onboarding, Accueil avec démarrage et arrêt manuel, lieux sur carte, sessions, saisie manuelle, choix de l'heure pleine en zone de doute, Fonctionnalités, Réglages (thème, devise, base de calcul, export JSON).
+- Pas encore de détection automatique (géorepérage) : elle arrive à l'étape 2.
+
+## 0.0.1-beta.1
+- Squelette technique (CI/CD, source AltStore, arrondi en heures pleines).

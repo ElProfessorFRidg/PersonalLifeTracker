@@ -1,0 +1,61 @@
+import SwiftUI
+import SwiftData
+
+/// Feuille « Fusionner deux lieux » : on coche les lieux à réunir, le lieu qui a le plus de sessions est conservé,
+/// toutes les sessions sont rattachées à lui. L'action est annulable via UndoCenter.
+struct LieuFusionView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @Environment(GeofenceService.self) private var geofence
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Query(sort: \Place.name) private var places: [Place]
+    @State private var selected: Set<UUID>
+
+    init(preselected: [UUID] = []) {
+        _selected = State(initialValue: Set(preselected))
+    }
+
+    private var chosenPlaces: [Place] {
+        return places.filter { (p: Place) -> Bool in return selected.contains(p.uid) }
+    }
+
+    private var plan: PlaceMergePlan? {
+        return PlaceMerge.plan(chosenPlaces.map { (p: Place) -> PlaceSnapshot in return p.snapshot })
+    }
+
+    var body: some View {
+        PlanningFormSheet(title: "Fusionner des lieux", actionTitle: "Fusionner", isEnabled: plan != nil, action: { performMerge() }) {
+            PLTListGroup {
+                ForEach(places) { place in
+                    PLTRow(symbol: selected.contains(place.uid) ? "checkmark.circle.fill" : place.type.symbolName,
+                           tone: place.type.tone,
+                           title: place.name,
+                           subtitle: "\(place.type.title), \(DonneesText.plural(place.sessions.count, "session", "sessions"))",
+                           value: selected.contains(place.uid) ? "Choisi" : nil,
+                           showsSeparator: place.id != places.last?.id,
+                           action: { toggle(place.uid) })
+                }
+            }
+            if let plan = plan {
+                Text(summary(plan))
+                    .font(.subheadline)
+            }
+        }
+    }
+
+    private func summary(_ plan: PlaceMergePlan) -> String {
+        let removedNames: [String] = chosenPlaces.filter { (p: Place) -> Bool in
+            return p.uid != plan.keeperID
+        }.map { (p: Place) -> String in return "« \(p.name) »" }
+        return PlaceMerge.summary(plan, removedNames: removedNames)
+    }
+
+    private func toggle(_ uid: UUID) {
+        if selected.contains(uid) { selected.remove(uid) } else { selected.insert(uid) }
+    }
+
+    private func performMerge() {
+        PlaceFixActions.merge(placeIDs: Array(selected), context: context, undo: undoCenter, geofence: geofence)
+        dismiss()
+    }
+}

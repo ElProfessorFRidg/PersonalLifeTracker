@@ -1,0 +1,106 @@
+import Foundation
+
+/// Ce qu'une phrase veut : corriger une session, noter quelque chose, ou une réponse. Pur : rien n'est écrit ici.
+enum AskReading: Equatable {
+    case correction(VoiceResult)
+    case wish(QuickWish)
+    case question
+
+    static func read(_ text: String, facts: AppFacts, categories: [String], subjects: [String], noted: NotedThings = NotedThings(), now: Date, calendar: Calendar) -> AskReading {
+        if let found = correction(text, facts: facts, now: now, calendar: calendar) { return .correction(found) }
+        if let wish = QuickWish.read(text, categories: categories, subjects: subjects, facts: facts, noted: noted, isRunning: facts.running != nil, now: now, calendar: calendar) { return .wish(wish) }
+        return .question
+    }
+
+    /// Une phrase au passé dont la correction se lit entièrement. « J'ai fini » tout seul arrête la session, « samedi 14h 18h » va au planning.
+    static func correction(_ typed: String, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult? {
+        let text: String = QuickTyping.fixed(typed)
+        if JobSaying.isForgotten(text) {
+            // « J'ai oublié de pointer hier 14h 18h » donne déjà les heures.
+            if let rest = JobSaying.afterForgotten(text), DonneesText.matches("\\d{1,2} ?(?:h|:)", in: rest.lowercased()).count == 2,
+               case .change(let change) = VoiceRules.parse("j'ai bossé " + rest, facts: facts, now: now, calendar: calendar) { return .change(change) }
+            guard let shift = JobSaying.forgottenShift(facts, now: now, calendar: calendar) else { return nil }
+            return .change(VoiceChange(sessionID: nil, action: .create(start: shift.start, end: shift.end, activity: .work),
+                                       summary: "J'ajoute \(DonneesText.day(shift.start, calendar: calendar)), \(AskRules.span(shift, calendar: calendar)) ?"))
+        }
+        // « Note : code du casier 4512 » est un mémo, pas la note d'une session.
+        guard isTold(text) || QuickTyping.isDoneToday(text, now: now, calendar: calendar), JobSaying.memo(text) == nil else { return nil }
+        // « J'ai fini à minuit et je recommence à 7h » demande si le repos est assez long.
+        if DonneesText.hasStem(DonneesText.words(text), ["recommence", "reprend", "rebosse", "retravaill"]) { return nil }
+        let result: VoiceResult = VoiceRules.parse(text, facts: facts, now: now, calendar: calendar)
+        if case .failure = result { return nil }
+        return result
+    }
+
+    /// Une correction qui ne passe pas dit pourquoi : « C'est déjà noté comme ça. »
+    static func refusal(_ text: String, facts: AppFacts, now: Date, calendar: Calendar) -> String? {
+        let words: [String] = DonneesText.words(text)
+        if JobSaying.isForgotten(text), let rest = JobSaying.afterForgotten(text), DonneesText.matches("\\d{1,2} ?(?:h|:)", in: rest.lowercased()).count == 2,
+           case .failure(let why) = VoiceRules.parse("j'ai bossé " + rest, facts: facts, now: now, calendar: calendar) { return why }
+        let isAbsence: Bool = !DonneesText.matches(" pas (?:allee? |venue?\\b|ete au )", in: " " + words.joined(separator: " ")).isEmpty
+        guard isTold(text), text.contains(where: { $0.isNumber }) || words.contains("session") || isAbsence, JobSaying.memo(text) == nil,
+              case .failure(let why) = VoiceRules.parse(text, facts: facts, now: now, calendar: calendar) else { return nil }
+        return why
+    }
+
+    private static let questions: Set<String> = ["combien", "quand", "quoi", "quel", "quelle", "quels", "quelles", "pourquoi", "comment"]
+    private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session", "fait", "debauch", "embauch"]
+    private static let edits: Set<String> = ["ajoute", "rajoute", "ajouter", "enleve", "enlever", "retire", "retirer", "supprime", "supprimer", "annule", "annuler", "decale", "decaler"]
+    private static let targets: Set<String> = ["minute", "minutes", "min", "mn", "session", "pause", "note", "hier", "matin", "heure", "demi"]
+
+    /// « Qu'est-ce que j'ai demain », « j'ai rien samedi ? » : la même question que « j'ai quoi demain ».
+    static func turned(_ words: [String]) -> [String] {
+        let text: String = words.joined(separator: " ")
+        // « Combien j'aurai en juin ? » : ce que ce mois rapporte.
+        if text.hasPrefix("combien j aurai en ") { return DonneesText.words("combien je vais gagner en") + words.dropFirst(4) }
+        for (from, to) in [("qu est ce que j ai de prevu", "j ai quoi"), ("qu est ce qu il y a de prevu", "j ai quoi"), ("qu est ce qui est prevu", "j ai quoi"), ("qu est ce que j ai", "j ai quoi"),
+                           ("qu est ce que je fais", "je fais quoi"), ("j ai rien", "j ai quoi"), ("qu est ce que j avais", "j ai fait quoi"), ("j avais quoi", "j ai fait quoi"), ("je fais rien", "je fais quoi")] {
+            guard text.hasPrefix(from) else { continue }
+            let rest: [String] = DonneesText.words(String(text.dropFirst(from.count)))
+            // Un jour doit suivre : « qu'est-ce que j'ai à faire » a sa propre réponse, « j'ai rien compris » n'en a pas.
+            let days: Set<String> = Set(DonneesText.weekdays + ["demain", "hier", "aujourd", "soir", "aprem", "week", "weekend", "semaine", "matin"])
+            if from.hasSuffix("prevu") || !days.isDisjoint(with: rest), !rest.contains("fait") { return DonneesText.words(to) + rest }
+        }
+        return words
+    }
+
+    /// « Combien je gagne samedi », dit sans point d'interrogation.
+    static func asks(_ text: String) -> Bool {
+        return DonneesText.words(text).contains { questions.contains($0) } || text.lowercased().hasPrefix("est-ce")
+    }
+
+    /// Raconté au passé, ou un ordre sur une session.
+    static func isTold(_ text: String) -> Bool {
+        if text.contains("?") { return false }
+        let words: [String] = DonneesText.words(text)
+        guard let first = words.first, words.count >= 2, !words.contains(where: { questions.contains($0) }) else { return false }
+        if first == "note" { return text.contains(":") }
+        if edits.contains(first) { return words.contains { targets.contains($0) } }
+        // « Fini 21h », « pause de 20 min ce soir ».
+        if ["fini", "termine", "debauche", "pause"].contains(first), text.contains(where: { $0.isNumber }) { return true }
+        let folded: String = " " + words.joined(separator: " ")
+        if folded.contains(" c etait ") { return true }
+        // « J'ai cours lundi » parle de ce qui vient.
+        if folded.contains(" j ai cours "), !words.contains("hier") { return false }
+        // « Mardi dernier 9h 13h ».
+        if words.contains("dernier"), words.contains(where: { DonneesText.weekdays.contains($0) }), DonneesText.matches("\\d{1,2} ?(?:h|:)", in: text.lowercased()).count == 2 { return true }
+        let isPast: Bool = words.contains("hier") || [" j ai ", " j etais ", " je suis reste", " je suis arrive", " je suis parti", " je suis la depuis ", " je suis pas alle", " je suis pas venu"].contains { folded.contains($0) }
+        // « J'ai pas été au taf samedi ».
+        if isPast, !DonneesText.matches(" pas (?:allee? |venue?\\b|ete au (?:taf|travail|boulot))", in: folded).isEmpty { return true }
+        return isPast && (DonneesText.hasStem(words, deeds) || words.contains("depuis") || words.contains("hier"))
+    }
+}
+
+/// L'écran qui va avec une question : la réponse y est, avec tout le reste.
+enum AskLinks {
+    private static let links: [(stems: [String], id: String)] = [
+        (["leve", "lever", "reveil"], "wake_alarm"), (["couche", "dorm", "sommeil"], "short_night"), (["conge", "vacance"], "leave"),
+        (["bac", "mention"], "bac_grade"), (["devoir"], "homework"), (["gagn", "salaire"], "month_forecast"), (["paie", "paye"], "pay_date"),
+        (["moyenne", "bosse", "travaille"], "weekly_balance"), (["libre"], "weekend_preview"), (["planning", "creneau"], "load_forecast")
+    ]
+
+    static func module(_ question: String, active: Set<String>) -> String? {
+        let words: [String] = DonneesText.words(question)
+        return links.first { (link: (stems: [String], id: String)) -> Bool in active.contains(link.id) && DonneesText.hasStem(words, link.stems) }?.id
+    }
+}
