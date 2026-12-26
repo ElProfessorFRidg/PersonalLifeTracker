@@ -86,6 +86,12 @@ struct CongesEditSheet: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .onChange(of: kind) { (_: LeaveKindChoice, picked: LeaveKindChoice) in
+            // Finalement pas un événement de famille : sa note part avec lui.
+            if picked == .family || event == nil { return }
+            if FamilyEvent.noted(note) != nil { note = "" }
+            event = nil
+        }
         .confirmationDialog("Supprimer ce congé ?", isPresented: $showDelete, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { delete() }
             Button("Annuler", role: .cancel) { }
@@ -111,8 +117,8 @@ struct CongesEditSheet: View {
     private var startBinding: Binding<Date> {
         return Binding<Date>(get: { return startDay }, set: { (picked: Date) in
             let shift: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: startDay), to: calendar.startOfDay(for: picked)).day ?? 0
-            endDay = kind == .family ? (event?.lastDay(from: picked, calendar: calendar) ?? picked)
-                : (calendar.date(byAdding: .day, value: shift, to: endDay) ?? picked)
+            let known: Date? = kind == .family ? event?.lastDay(from: picked, calendar: calendar) : nil
+            endDay = known ?? calendar.date(byAdding: .day, value: shift, to: endDay) ?? picked
             startDay = picked
         })
     }
