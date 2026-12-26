@@ -1,0 +1,55 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Rater un shift, une paie trop courte, deux mois à comparer. Mercredi 13 janvier 2027, midi, contrat à 10 h et 12 € de l'heure.
+final class AskPlainTests: XCTestCase {
+    private let calendar: Calendar = TestCalendar.paris
+
+    private func ask(_ question: String) -> AskAnswer {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 12, 0)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 16, 14, 0), end: makeDate(calendar, 2027, 1, 16, 18, 0), activity: .work)]
+        facts.contracts = [ContractFact(start: makeDate(calendar, 2026, 11, 1, 0, 0), weeklyHours: 10, hourlyGross: 12)]
+        facts.sessions = [
+            SessionFact(activity: .work, start: makeDate(calendar, 2026, 11, 7, 14, 0), end: makeDate(calendar, 2026, 11, 7, 20, 0)),
+            SessionFact(activity: .work, start: makeDate(calendar, 2026, 12, 5, 9, 0), end: makeDate(calendar, 2026, 12, 5, 19, 0))
+        ]
+        return AskRules.answer(question, facts: facts, now: now, calendar: calendar) { (value: Double) -> String in "\(Int(value.rounded())) €" }
+    }
+
+    func testAMissedShift() {
+        XCTAssertEqual(ask("combien je perds si je loupe samedi").text, "Environ 48 € brut, samedi 16 janvier.")
+        XCTAssertEqual(ask("combien je perds si je loupe demain").text, "Rien, t'as pas de taf jeudi 14 janvier.")
+    }
+
+    func testAShortPay() {
+        XCTAssertEqual(ask("il manque 30 euros sur ma paie").moduleID, "payslip_check")
+        XCTAssertEqual(ask("ma fiche de paie dit 7 heures").text, "T'as noté 10 h en décembre : 3 h de moins sur la fiche.")
+        XCTAssertEqual(ask("ma fiche de paie dit 7 heures").message, .pay)
+        XCTAssertEqual(ask("ma fiche de paie dit 10h c'est normal ?").text, "Oui, t'as noté 10 h en décembre.")
+    }
+
+    func testTwoNamedMonths() {
+        let found: AskAnswer = ask("compare décembre et novembre")
+        XCTAssertEqual(found.text, "Décembre : 10 h. Novembre : 6 h.")
+        XCTAssertEqual(found.bars.count, 2)
+        XCTAssertEqual(ask("j'ai plus gagné en novembre ou en décembre").text, "Novembre : 72 € brut. Décembre : 120 € brut.")
+    }
+
+    func testReceivedOrChanged() {
+        XCTAssertEqual(ask("mon manager m'a envoyé le planning par sms").moduleID, "planning_text")
+        XCTAssertEqual(ask("mon chef m'a envoyé une photo du planning").page, .planningImport)
+        XCTAssertEqual(ask("ils m'ont ajouté des heures sans me demander").moduleID, "notice_check")
+    }
+
+    func testASecondJob() {
+        XCTAssertEqual(ask("je peux avoir un deuxième boulot").moduleID, "age_rules")
+        XCTAssertEqual(ask("j'ai deux patrons c'est légal").moduleID, "age_rules")
+    }
+
+    func testInPassing() {
+        XCTAssertEqual(ask("donne moi une raison d'y aller").text, "Environ 48 € brut, et à 18:00 c'est plié.")
+        XCTAssertTrue(ask("tu sers à quoi").understood)
+        XCTAssertTrue(ask("le dernier métro est à quelle heure").understood)
+    }
+}

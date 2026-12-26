@@ -359,7 +359,7 @@ struct AskRights {
     }
 
     private func twoJobs() -> AskAnswer? {
-        let isTwo: Bool = says("deux jobs", "2 jobs", "deux tafs", "2 tafs", "deux boulots", "2 boulots", "deux emplois", "2 emplois", "deux contrats", "2 contrats", "deuxieme job", "deuxieme taf", "second job", "autre job en meme temps", "deux employeurs") || has("cumul")
+        let isTwo: Bool = says("deux jobs", "2 jobs", "deux tafs", "2 tafs", "deux boulots", "2 boulots", "deux emplois", "2 emplois", "deux contrats", "2 contrats", "deuxieme job", "deuxieme taf", "second job", "autre job en meme temps", "deux employeurs", "deux patrons", "2 patrons", "deuxieme boulot", "deuxieme travail", "second taf", "second boulot", "2e job", "2eme job", "2e taf", "2eme taf", "autre job a cote", "autre taf a cote") || has("cumul")
         guard isTwo, asksRight else { return nil }
         if let years = age, years < 18 { return reply("Oui, mais 8 h par jour et 35 h par semaine en tout.", "Avant 18 ans. À vérifier", "age_rules", source: "F1945") }
         return reply("Oui, mais 10 h par jour et 48 h par semaine en tout.", "44 h en moyenne sur 12 semaines. Regarde si ton contrat a une clause d'exclusivité. À vérifier", "age_rules", source: "F1945")

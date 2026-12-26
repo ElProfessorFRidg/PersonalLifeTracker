@@ -32,6 +32,7 @@
 - Nouvel An : le compte à rebours à 23 h, un mot si tu bosses à minuit, et ton année entière en chiffre du jour le 31 et le 1er. Passé minuit, l'Accueil t'envoie dormir.
 - Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
+- Demande-moi : « combien je perds si je loupe demain », « il manque 30 € sur ma paie », « ma fiche dit 82 h », « compare décembre et novembre », « j'ai deux patrons ».
 - Correction : « ton shift de samedi 10h-18h a été annulé » ajoutait le créneau au lieu de l'enlever.
 - Planning dans un message : « toi et Léa 9h-13h » compte pour toi, « tu peux samedi ? » puis « 9h-17h » se lisent ensemble, tout comme le mois en titre et les heures sur deux lignes.
 - Planning dans un message : codes d'équipe (« 18/01 M, M = 6h-14h »), « Lu 18 9-13 14-18 », « week-end du 23/24 », « ouverture 8h30, fermeture 13h », « repos mercredi, sinon 10h-18h ».
