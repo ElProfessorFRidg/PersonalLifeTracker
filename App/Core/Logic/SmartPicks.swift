@@ -138,6 +138,7 @@ enum SmartPicks {
         var said: Set<String> = []
         let kept: [SmartPick] = all.filter { (p: SmartPick) -> Bool in
             if context.hidden.contains(p.id) { return false }
+            if spot == .home && moment.canWait(p.moduleID) { return false }
             if let ids = allowed, !ids.contains(p.moduleID) { return false }
             // Une fonction coupée qui sonne ou change un calcul se propose ailleurs, avec son interrupteur.
             return context.active.contains(p.moduleID) || !ToolSpots.switched.contains(p.moduleID)
@@ -177,6 +178,17 @@ struct SmartMoment {
         let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, askPlanning, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, leaving, jobHunt, holiday, revising, revision(exam),
                                    busyDay, replay, balance, freeSaturday, twoPlaces]
         return found.compactMap { $0 }
+    }
+
+    /// Vrai pendant des semaines : l'Accueil le dit quelques jours, l'écran concerné le garde tout le temps.
+    func canWait(_ id: String) -> Bool {
+        switch id {
+        case "contract_journal": return weekday > 2
+        case "month_forecast": return day < monthDays - 6
+        case "payslip_check": return day > 10
+        case "meet_up": return weekday < 4
+        default: return false
+        }
     }
 
     // MARK: Autour d'un créneau

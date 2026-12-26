@@ -178,6 +178,16 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertEqual(pick("payslip_check", picks(april, at: at(3, 10, month: 5)))?.title, "Vérifie ta fiche d'avril")
     }
 
+    /// Ce qui reste vrai des semaines ne squatte pas l'Accueil : la fin du mois dans sa dernière semaine, la fiche jusqu'au 10.
+    func testTheHomeDoesNotRepeatTheSameCardForWeeks() {
+        let data: AppFacts = facts(sessions: [worked(3, 10, 14)], shifts: [planned(28, 9, 12)])
+        XCTAssertNil(pick("month_forecast", picks(data, at: at(19, 10))))
+        XCTAssertNotNil(pick("month_forecast", picks(data, at: at(19, 10), spot: .pay)))
+        XCTAssertNotNil(pick("month_forecast", picks(data, at: at(25, 10))))
+        XCTAssertNil(pick("payslip_check", picks(data, at: at(12, 10, month: 12))))
+        XCTAssertNotNil(pick("payslip_check", picks(data, at: at(12, 10, month: 12), spot: .pay)))
+    }
+
     func testWorkOnAHoliday() {
         let list: [SmartPick] = picks(facts(shifts: [planned(25, 8, 13, month: 12)]), at: at(18, 10, month: 12))
         XCTAssertEqual(pick("premium_planner", list)?.reason, "Vendredi 25, 5\u{00A0}h")
