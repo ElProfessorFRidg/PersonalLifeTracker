@@ -33,6 +33,8 @@ struct AskContext {
     private static let named: [(String, Int, Int)] = [("noel", 12, 25), ("saint sylvestre", 12, 31), ("nouvel an", 12, 31), ("jour de l an", 1, 1),
                                                      ("14 juillet", 7, 14), ("toussaint", 11, 1), ("assomption", 8, 15), ("armistice", 11, 11)]
 
+    static func namesDay(_ text: String) -> Bool { return named.contains { text.contains(" \($0.0) ") } }
+
     /// « à Noël », « le 26 », « le 30 décembre ». Le jour le plus proche, devant ou derrière.
     static func namedDay(_ words: [String], now: Date, calendar: Calendar, future: Bool) -> Date? {
         let text: String = " " + words.joined(separator: " ") + " "

@@ -66,6 +66,28 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertTrue(ask("aide").understood)
     }
 
+    func testCountdowns() {
+        XCTAssertEqual(ask("combien de semaines avant l'été ?").text, "22 semaines et 6 jours. Lundi 21 juin.")
+        XCTAssertEqual(ask("combien de jours avant noël ?").text, "347 jours. Samedi 25 décembre.")
+        XCTAssertTrue(ask("combien de temps avant mon prochain taf ?").text.hasPrefix("Dans "))
+        XCTAssertFalse(ask("combien de jours de taf avant noël ?").text.hasPrefix("347"))
+    }
+
+    func testChiefChangesThePlanning() {
+        XCTAssertEqual(ask("mon chef peut changer mon planning ?").text, "Oui, mais 7 jours ouvrés avant. 3 au moins si un accord le prévoit.")
+        XCTAssertEqual(ask("mon chef peut changer mon planning ?").moduleID, "notice_check")
+    }
+
+    func testMoods() {
+        XCTAssertTrue(ask("j'en ai marre").text.hasPrefix("Je comprends."))
+        XCTAssertTrue(AskEveryday.jokes.contains(ask("raconte une blague").text))
+        XCTAssertEqual(ask("il fait beau demain ?").text, "J'ai pas la météo.")
+    }
+
+    func testLeavingWithoutATrip() {
+        XCTAssertFalse(ask("je pars à quelle heure demain ?").text.hasPrefix("Pars à"))
+    }
+
     func testUsualDay() {
         XCTAssertEqual(ask("quel jour je bosse le plus ?").text, "Le lundi : 7 h en moyenne.")
         XCTAssertEqual(ask("quel jour j'ai le plus bossé ?").text, "Lundi 4 janvier, 8 h.")

@@ -81,7 +81,7 @@ final class AskReadingTests: XCTestCase {
         XCTAssertFalse(said("Comment j'échange mon créneau ?").understood)
         // Ce que tu as fait se compte toujours.
         XCTAssertNil(said("Combien j'ai bossé ce mois-ci ?").moduleID)
-        XCTAssertEqual(said("Il fait beau ?"), AskRules.unknown)
+        XCTAssertEqual(said("Il fait beau ?").text, "J'ai pas la météo.")
         XCTAssertEqual(said("Combien j'ai mangé ?"), AskRules.unknown)
     }
 

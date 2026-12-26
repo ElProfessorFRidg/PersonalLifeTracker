@@ -20,7 +20,7 @@ struct AskEveryday {
     func answer() -> AskAnswer? {
         // « Combien de jours d'affilée j'ai le droit » : la règle, dans AskTopics.
         if has("droit", "legal", "obligatoire", "interdit", "maximum") || words.contains("max") { return nil }
-        for one in [small, unpaid, extraRate, paidBreak, dayToPose, streak, rest, goingOut, usualDay] {
+        for one in [small, planningChange, countdown, untilNext, unpaid, extraRate, paidBreak, dayToPose, streak, rest, goingOut, usualDay] {
             if let found = one() { return found }
         }
         return nil
@@ -34,13 +34,67 @@ struct AskEveryday {
         }
         if says("quelle heure il est", "il est quelle heure", "quelle heure est il") { return reply("\(Formatting.clock(now, calendar: calendar)).") }
         if says("on est quel jour", "quel jour on est", "quel jour sommes nous", "on est le combien", "quelle date on est") { return reply("\(DonneesText.capitalized(day(now))).") }
-        if says("meteo") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
+        if says("blague", "blagues", "fais moi rire", "une vanne") {
+            let index: Int = abs(calendar.dateComponents([.day], from: Date(timeIntervalSinceReferenceDate: 0), to: now).day ?? 0) + calendar.component(.minute, from: now)
+            return reply(AskEveryday.jokes[index % AskEveryday.jokes.count])
+        }
+        if says("j en ai marre", "ras le bol", "j en ai ras le bol", "ca me saoule", "ca me soule", "j ai pas envie d y aller", "pas envie d aller bosser", "pas envie de bosser") {
+            guard let next = nextFreeDay else { return reply("Je comprends. Souffle, ça va passer.") }
+            let left: Int = calendar.dateComponents([.day], from: today, to: next).day ?? 0
+            return reply("Je comprends. T'es libre \(left == 1 ? "demain" : day(next)).", nil, "rest_alert")
+        }
+        if says("meteo", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
         if says("bonne nuit", "je vais dormir", "je vais me coucher"), !words.contains("quelle") { return goodNight() }
         if says("je suis fatigue", "je suis fatiguee", "je suis creve", "je suis crevee", "je suis mort", "je suis morte", "j en peux plus", "je suis ko", "je suis epuise", "je suis epuisee") {
             guard let next = nextFreeDay else { return reply("Souffle un peu.", nil, "rest_alert") }
             return reply("Tiens bon. Ton prochain jour libre : \(day(next)).", nil, "rest_alert")
         }
         return nil
+    }
+
+    static let jokes: [String] = [
+        "Mon chef m'a dit : passe une bonne journée. Alors je suis rentré chez moi.",
+        "Le réveil et moi, c'est compliqué. Lui il insiste, moi je repousse.",
+        "J'ai demandé une augmentation. On m'a donné plus d'heures.",
+        "La pause de 20 minutes, c'est comme les vacances. Ça passe toujours trop vite.",
+        "C'est l'histoire d'un créneau de 5 h du matin. Personne n'a ri.",
+        "Le dimanche, je dors. Le lundi aussi, mais debout."
+    ]
+
+    /// « Mon chef peut changer mon planning ? » : le délai, pas la semaine.
+    private func planningChange() -> AskAnswer? {
+        guard words.contains("planning") || words.contains("horaires") || words.contains("horaire") || has("creneau"), has("chang", "modif", "prevenir", "prevenu"),
+              has("chef", "patron", "manager", "responsable", "employeur") || says("on peut me", "ils peuvent me", "a la derniere minute", "au dernier moment"), !words.contains("dit") else { return nil }
+        let hours: Double = facts.contract(on: now, calendar: calendar)?.weeklyHours ?? 0
+        if hours >= HorNoticeLaw.fullTimeWeeklyHours { return reply("Oui, en te prévenant assez tôt. Le délai est dans ta convention.", "Temps plein. À vérifier", "notice_check") }
+        return reply("Oui, mais \(HorNoticeLaw.defaultWorkingDays) jours ouvrés avant. \(HorNoticeLaw.floorWorkingDays) au moins si un accord le prévoit.", "Temps partiel. À vérifier", "notice_check")
+    }
+
+    /// « Combien de semaines avant l'été ? », « c'est dans combien de temps Noël ? »
+    private func countdown() -> AskAnswer? {
+        guard words.contains("combien"), words.contains("avant") || words.contains("dans"), words.contains("jours") || words.contains("semaines") || words.contains("temps") || words.contains("dodos"),
+              !has("boss", "travail", "taf", "conge", "repos", "paye", "cours") else { return nil }
+        let isSummer: Bool = words.contains("ete")
+        let text: String = " " + folded + " "
+        guard isSummer || AskContext.namesDay(text), let date = AskContext.namedDay(isSummer ? ["21", "juin"] : words, now: now, calendar: calendar, future: true) else { return nil }
+        let days: Int = calendar.dateComponents([.day], from: today, to: date).day ?? 0
+        if days == 0 { return reply("C'est aujourd'hui.") }
+        if words.contains("semaines"), days >= 14 {
+            let rest: Int = days % 7
+            return reply("\(days / 7) semaines\(rest == 0 ? "" : " et \(DonneesText.plural(rest, "jour", "jours"))"). \(DonneesText.capitalized(day(date))).")
+        }
+        return reply("\(DonneesText.plural(days, words.contains("dodos") ? "dodo" : "jour", words.contains("dodos") ? "dodos" : "jours")). \(DonneesText.capitalized(day(date))).")
+    }
+
+    /// « Combien de temps avant mon prochain taf ? » : la durée, pas le total du mois.
+    private func untilNext() -> AskAnswer? {
+        guard says("combien de temps avant", "dans combien de temps"), has("taf", "boss", "travail", "service", "creneau", "commence", "cours") else { return nil }
+        let isStudy: Bool = words.contains("cours")
+        guard let next = facts.nextShift(after: now, activity: isStudy ? .education : .work) else { return nil }
+        let minutes: Int = Int(next.start.timeIntervalSince(now) / 60)
+        let hours: Int = minutes / 60
+        let length: String = minutes < 60 ? "\(minutes) min" : (hours < 24 ? Formatting.duration(minutes: minutes) : DonneesText.plural(hours / 24, "jour", "jours") + (hours % 24 == 0 ? "" : " et \(hours % 24) h"))
+        return reply("Dans \(length) : \(day(next.start)) à \(Formatting.clock(next.start, calendar: calendar)).", "D'après ton planning dans l'app.")
     }
 
     /// Demain, dit au moment de se coucher. Après minuit, la nuit est déjà celle d'aujourd'hui.

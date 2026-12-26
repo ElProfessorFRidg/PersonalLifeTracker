@@ -31,6 +31,10 @@ struct AskDeparture {
         let margin: String = marginMinutes > 0 ? ", \(Formatting.duration(minutes: marginMinutes)) de marge" : ""
         let trip: String = minutes > 0 ? "\(Formatting.duration(minutes: max(0, minutes - marginMinutes))) pour y aller\(margin)" : "trajet inconnu"
         if asksLeaving {
+            // Sans trajet connu, l'heure du créneau n'est pas une heure de départ.
+            if minutes == 0 {
+                return AskAnswer(text: "Tu commences à \(Formatting.clock(shift.start, calendar: calendar)) \(name). Donne-moi ton trajet et je te dis quand partir.", basis: nil, understood: true, moduleID: "travel_departure")
+            }
             return AskAnswer(text: "Pars à \(Formatting.clock(leaving, calendar: calendar)) \(name).", basis: "\(what), \(trip).", understood: true)
         }
         let wake: Date = leaving.addingTimeInterval(TimeInterval(-settings.prepMinutes * 60))
