@@ -104,7 +104,6 @@ private struct ArgentPayDateBody: View {
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
     let ctx: ArgentContext
     @State private var data: ArgentPayDateData = ArgentPayDateData.load()
-    @State private var receivedText: String = ""
     /// Premier réglage, tant qu'il n'est pas enregistré.
     @State private var draft: ArgentPayDayRule = ArgentPayDayRule()
 
@@ -165,36 +164,18 @@ private struct ArgentPayDateBody: View {
     }
 
     private func receivedCard(_ rule: ArgentPayDayRule) -> some View {
-        let month: Date = lastPayment(rule)
-        let key: String = ctx.job.employerKey + "|" + ArgentPeriod.key(month, calendar: ctx.calendar)
-        let expected: Int = estimate(closingMonth: month).netCents
-        let showsExpected: Bool = !hidden && expected > 0 && data.received[key] == nil
-        // L'estimation reste un repère : seul un montant tapé est noté comme reçu.
-        let typed: Int? = ArgentParse.cents(receivedText)
-        return PLTCard {
-            PLTSectionHeader(title: "Reçu pour " + ArgentPeriod.monthTitle(month, calendar: ctx.calendar))
-            if let got = data.received[key] {
-                Text(verbatim: receivedLine(got: got, expected: expected))
-                    .font(.body.monospacedDigit())
-            }
-            ArgentField(label: "Montant net reçu", text: $receivedText,
-                        placeholder: showsExpected ? ArgentParse.text(cents: expected) : nil)
-            Button("Enregistrer le montant") {
-                guard let cents = typed else { return }
-                data.received[key] = cents
-                receivedText = ""
+        let months: [PaidMonth] = PaidMonths.list(received: data.received, employerKey: ctx.job.employerKey, last: lastPayment(rule), calendar: ctx.calendar) { (month: Date) -> Int in
+            estimate(closingMonth: month).netCents
+        }
+        let year: Int = ctx.calendar.component(.year, from: ctx.now)
+        let total: Int = PaidMonths.yearTotal(received: data.received, employerKey: ctx.job.employerKey, year: year)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Reçu", value: total > 0 ? "\(money.text(total)) en \(String(year))" : nil)
+            PaidMonthsCard(months: months, calendar: ctx.calendar, money: money) { (key: String, cents: Int) in
+                withAnimation(.snappy) { data.received[key] = cents }
                 save()
             }
-            .buttonStyle(.pltSecondary)
-            .disabled(typed == nil)
         }
-    }
-
-    private func receivedLine(got: Int, expected: Int) -> String {
-        let a: String = money.text(got)
-        let b: String = money.text(expected)
-        let c: String = money.text(got - expected)
-        return "Reçu \(a), estimé \(b), écart \(c)."
     }
 
     private func binding<V>(_ keyPath: WritableKeyPath<ArgentPayDayRule, V>, _ rule: ArgentPayDayRule) -> Binding<V> {

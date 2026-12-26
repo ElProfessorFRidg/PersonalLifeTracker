@@ -994,6 +994,28 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(shots)
     }
 
+    /// Date de paie : les paies reçues à côté de l'attendu, un mois en moins, et le dernier à remplir.
+    func test102PaiesRecues() {
+        let calendar: Calendar = Calendar.current
+        let last: Date = ArgentPeriod.monthStart(Date(), calendar: calendar)
+        let got: [Int?] = [38_200, 41_250, 40_100, 29_800, 46_000, nil]
+        let expected: [Int] = [38_600, 40_900, 41_000, 39_500, 42_000, 41_800]
+        let months: [PaidMonth] = got.indices.map { (index: Int) -> PaidMonth in
+            PaidMonth(month: ArgentPeriod.addMonths(index - 5, to: last, calendar: calendar), key: "k\(index)", expectedCents: expected[index], receivedCents: got[index])
+        }
+        let shots: [ShotResult] = shoot("102-paies-recues", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            let money: ArgentMoney = ArgentMoney(settings: AppSettings(), hidden: false)
+            return AnyView(ScrollView {
+                VStack(spacing: 24) {
+                    PaidMonthsCard(months: months, calendar: calendar, money: money) { _, _ in }
+                    PaidMonthsCard(months: Array(months.prefix(4)), calendar: calendar, money: money) { _, _ in }
+                }.padding(16)
+            })
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// Congé pour un événement de famille : les jours de la loi et le message.
     func test91Famille() {
         let day: Date = Calendar.current.startOfDay(for: Date())
