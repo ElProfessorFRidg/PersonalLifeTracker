@@ -55,11 +55,11 @@ enum ChiffreDuJourRules {
         let recent: [Day] = work.filter { $0.session.start >= recentStart }
         let found: [ChiffreDuJour?] = [
             sinceStart(work, now: now, calendar: calendar),
-            busiestWeekday(recent, calendar: calendar),
+            busiestWeekday(recent, now: now, calendar: calendar),
             againstLastMonth(work, now: now, calendar: calendar),
             longestDay(work + study, calendar: calendar),
             // Aujourd'hui n'est peut-être pas fini : une demi-journée ferait baisser la moyenne.
-            usualDay(recent.filter { !calendar.isDate($0.session.start, inSameDayAs: now) }, calendar: calendar),
+            usualDay(recent.filter { !calendar.isDate($0.session.start, inSameDayAs: now) }, now: now, calendar: calendar),
             nextFreeDay(facts, now: now, calendar: calendar),
             early(recent, shifts: facts.shifts),
             yearDays(work, now: now, calendar: calendar),
@@ -70,6 +70,13 @@ enum ChiffreDuJourRules {
         return found.compactMap { $0 }
     }
 
+    /// Trois semaines de taf ne font pas « 8 semaines ».
+    private static func tracked(_ recent: [Day], now: Date, calendar: Calendar) -> Int {
+        guard let first = recent.first?.session.start else { return recentWeeks }
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: first), to: calendar.startOfDay(for: now)).day ?? 0
+        return min(recentWeeks, max(2, (days + 6) / 7))
+    }
+
     // MARK: Un chiffre chacun
 
     private static func sinceStart(_ work: [Day], now: Date, calendar: Calendar) -> ChiffreDuJour? {
@@ -77,7 +84,7 @@ enum ChiffreDuJourRules {
         return ChiffreDuJour(id: "total", value: "\(sum(work) / 60) h", label: "de taf depuis le \(date(first, now: now, calendar: calendar))")
     }
 
-    private static func busiestWeekday(_ recent: [Day], calendar: Calendar) -> ChiffreDuJour? {
+    private static func busiestWeekday(_ recent: [Day], now: Date, calendar: Calendar) -> ChiffreDuJour? {
         if recent.count < 6 { return nil }
         var totals: [Int: Int] = [:]
         for d in recent { totals[calendar.component(.weekday, from: d.session.start), default: 0] += d.minutes }
@@ -85,7 +92,7 @@ enum ChiffreDuJourRules {
         // Deux jours à égalité : aucun n'est « le plus chargé ».
         guard ranked.count >= 2, ranked[0].value > ranked[1].value else { return nil }
         return ChiffreDuJour(id: "jour", value: DonneesText.capitalized(DonneesText.weekdays[ranked[0].key - 1]),
-                             label: "ton jour le plus chargé, \(hours(ranked[0].value)) en \(recentWeeks) semaines")
+                             label: "ton jour le plus chargé, \(hours(ranked[0].value)) en \(tracked(recent, now: now, calendar: calendar)) semaines")
     }
 
     /// Du 1er à aujourd'hui, face aux mêmes jours du mois d'avant. Il faut que le mois d'avant soit suivi en entier.
@@ -110,10 +117,10 @@ enum ChiffreDuJourRules {
                              day: best.key)
     }
 
-    private static func usualDay(_ recent: [Day], calendar: Calendar) -> ChiffreDuJour? {
+    private static func usualDay(_ recent: [Day], now: Date, calendar: Calendar) -> ChiffreDuJour? {
         let count: Int = Set(recent.map { calendar.startOfDay(for: $0.session.start) }).count
         if count < 5 { return nil }
-        return ChiffreDuJour(id: "moyenne", value: hours(sum(recent) / count), label: "par jour travaillé, en moyenne depuis \(recentWeeks) semaines")
+        return ChiffreDuJour(id: "moyenne", value: hours(sum(recent) / count), label: "par jour travaillé, en moyenne depuis \(tracked(recent, now: now, calendar: calendar)) semaines")
     }
 
     /// Le prochain jour sans rien, seulement si le planning est connu au-delà : sinon c'est peut-être juste pas encore rempli.

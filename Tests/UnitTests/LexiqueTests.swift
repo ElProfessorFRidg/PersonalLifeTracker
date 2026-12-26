@@ -131,7 +131,7 @@ final class LexiqueTests: XCTestCase {
         return [
             // Lycée la semaine, resto le week-end jusqu'à tard.
             life({ (d: Int, w: Int) -> [SessionFact] in
-                (w >= 2 && w <= 5 ? [self.taf(d, 8, 12, .education)] : []) + (w == 6 || w == 7 || w == 1 || w == 4 ? [self.taf(d, 18, 22.5)] : [])
+                (w >= 2 && w <= 5 ? [self.taf(d, 8, 12, .education)] : []) + (w == 6 || w == 7 || w == 1 || w == 4 ? [self.taf(d, 18, w == 7 ? 23.5 : 22.5)] : [])
             }, shifts: ahead),
             // Lève-tôt, du lundi au vendredi, avec une fermeture de temps en temps.
             life({ (d: Int, w: Int) -> [SessionFact] in w >= 2 && w <= 6 ? [d % 6 == 0 ? self.taf(d, 13, 21) : self.taf(d, d % 7 == 0 ? 5.5 : 6, 14)] : [] }, shifts: ahead),
@@ -174,6 +174,16 @@ final class LexiqueTests: XCTestCase {
         for offset in 0..<7 {
             for id in ["weekendJamais", "dimancheLibre"] { XCTAssertNil(fact(id, facts, now: at(offset, 18.5)), "\(id) à J+\(offset)") }
         }
+    }
+
+    /// Un mois à 8 h pile, badge à 7 h 56 : ni « avant 8 h », ni « record », ni « en 3 mois ».
+    func testASeasonOfSameMorningsHasNoRecord() throws {
+        let sessions: [SessionFact] = (-27..<0).flatMap { (d: Int) -> [SessionFact] in weekday(d) == 5 || weekday(d) == 1 ? [] : [taf(d, 7.93, 12), taf(d, 16.5, 20.4)] }
+        let facts: AppFacts = AppFacts(sessions: sessions, base: .exact)
+        for id in ["matins", "plusTot", "plusTard"] { XCTAssertNil(fact(id, facts, now: at(0, 9)), id) }
+        let h: Habitudes = try XCTUnwrap(Habitudes(facts: facts, now: at(0, 9), calendar: cal))
+        XCTAssertEqual(h.spanText, "4 semaines")
+        XCTAssertFalse(Lexique.lines(h).contains { $0.contains("3 mois") })
     }
 
     func testEveryPhraseIsReachedAndFollowsTheHouseRules() {

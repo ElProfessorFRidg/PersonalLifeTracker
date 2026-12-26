@@ -38,7 +38,7 @@ enum Lexique {
     /// Tout ce qui est vrai maintenant, ce qui parle d'aujourd'hui d'abord. Un thème ne revient qu'après tous les autres.
     static func lines(facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
         // Contrat fini et plus rien de prévu : ces habitudes sont celles d'un taf passé.
-        if FinishedContract.last(facts, now: now, calendar: calendar) != nil { return [] }
+        if FinishedContract.last(facts, now: now, calendar: calendar) ?? FinishedContract.afterLastService(facts, now: now, calendar: calendar) != nil { return [] }
         guard let habits = Habitudes(facts: facts, now: now, calendar: calendar) else { return [] }
         return lines(habits)
     }
@@ -57,7 +57,7 @@ enum Lexique {
         for round in 0..<(ordered.map { $0.phrases.count }.max() ?? 0) {
             for item in ordered where round < item.phrases.count {
                 let start: Int = item.fact.moment == .week || item.fact.moment == .off ? day / 7 : day
-                result.append(filled(item.phrases[(start + round) % item.phrases.count], item.fact.values))
+                result.append(filled(item.phrases[(start + round) % item.phrases.count].replacingOccurrences(of: "3 mois", with: h.spanText), item.fact.values))
             }
         }
         return result
@@ -234,7 +234,7 @@ enum Lexique {
             "Ton réveil sonne tôt : {p} % de tes journées avant 8 h.",
             "{p} % de débuts avant 8 h. Ton oreiller se sent délaissé."
         ]) { (h: Habitudes) -> Fait? in
-            let part: Part = h.working { $0.from < 8 * 60 && $0.from >= 4 * 60 }
+            let part: Part = h.working { ($0.from + 7) / 15 * 15 < 8 * 60 && $0.from >= 4 * 60 }
             return part.percent >= 40 && part.count >= 3 ? Fait(share(part), h.hour < 12 ? .now : .any) : nil
         },
         LexiqueTheme(id: "grasseMat", phrases: [
@@ -513,14 +513,16 @@ enum Lexique {
             "Ton record du matin : {c}, un {j}. Ça pique.",
             "Le plus tôt au taf en 3 mois : {c}. Même le pain dormait."
         ]) { (h: Habitudes) -> Fait? in
-            guard let first = h.worked.min(by: { $0.from < $1.from }), first.from < 8 * 60, first.from >= 4 * 60 else { return nil }
+            guard let first = h.worked.min(by: { $0.from < $1.from }), first.from < 8 * 60, first.from >= 4 * 60,
+                  h.worked.map({ $0.from }).sorted()[h.worked.count / 2] - first.from >= 30 else { return nil }
             return Fait(day(first.weekday, ["c": clock(first.from)]), h.hour < 10 ? .now : .any)
         },
         LexiqueTheme(id: "plusTard", phrases: [
             "Ta fin la plus tardive en 3 mois : {c}, un {j}.",
             "T'as déjà fini à {c}. Le frigo dormait."
         ]) { (h: Habitudes) -> Fait? in
-            guard let last = h.worked.max(by: { $0.to < $1.to }), last.to >= 22 * 60 else { return nil }
+            guard let last = h.worked.max(by: { $0.to < $1.to }), last.to >= 22 * 60,
+                  last.to - h.worked.map({ $0.to }).sorted()[h.worked.count / 2] >= 30 else { return nil }
             return Fait(day(last.weekday, ["c": clock(last.to)]), h.hour >= 20 ? .now : .any)
         },
         LexiqueTheme(id: "plus", phrases: [

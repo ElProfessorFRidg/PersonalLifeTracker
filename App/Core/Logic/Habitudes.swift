@@ -168,6 +168,9 @@ struct Habitudes {
         return result
     }
 
+    /// « 3 mois », ou « 5 semaines » quand tu suis tes heures depuis moins longtemps.
+    var spanText: String { return days.count >= 80 ? "3 mois" : "\(max(3, (days.count + 6) / 7)) semaines" }
+
     // MARK: Comptes
 
     /// Un ou deux jours fixes dont le samedi ou le dimanche : bosser le week-end est le job même.

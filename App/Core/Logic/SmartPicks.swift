@@ -336,7 +336,9 @@ struct SmartMoment {
         }
         let over: Int = weeks.filter { $0 >= quota + 60 }.count
         if over < 4 { return nil }
-        return SmartPick("contract_journal", key: monthKey(now), title: "Souvent au-dessus", reason: "\(over) semaines sur 6 au-delà de \(hours(quota))", score: 48, tone: .work)
+        // Embauche récente : les semaines d'avant ne comptent pas.
+        let known: Int = weeks.lastIndex(where: { $0 > 0 }).map { $0 + 1 } ?? weeks.count
+        return SmartPick("contract_journal", key: monthKey(now), title: "Souvent au-dessus", reason: "\(over) semaines sur \(known) au-delà de \(hours(quota))", score: 48, tone: .work)
             .showing(.bars(of: weeks.reversed()))
     }
 
@@ -436,9 +438,11 @@ struct SmartMoment {
         let ends: [Date] = facts.contracts.compactMap { $0.end }.filter { $0 > now }
         guard let end = ends.min(), !facts.contracts.contains(where: { $0.start <= now && $0.end == nil }) else { return nil }
         let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 99
+        // Un contrat de deux mois : pas dès la deuxième semaine.
+        let length: Int = facts.contracts.first(where: { $0.end == end }).flatMap { calendar.dateComponents([.day], from: $0.start, to: end).day } ?? 0
         // Le module Emploi parle déjà des tout derniers jours.
-        if days > 45 { return nil }
-        return SmartPick("experience_log", key: dayKey(end), title: "Ton CV est presque prêt", reason: "Contrat fini le \(DonneesText.day(end, calendar: calendar))", score: 55, tone: .work)
+        if days > min(45, max(10, length / 3)) { return nil }
+        return SmartPick("experience_log", key: dayKey(end), title: "Ton CV est presque prêt", reason: "Fin de contrat \(DonneesText.nearDay(end, now: now, calendar: calendar))", score: 55, tone: .work)
             .showing(.day(end))
     }
 

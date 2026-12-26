@@ -30,6 +30,8 @@ struct MotsInput {
     var isAfterNight: Bool = false
     /// Contrat fini depuis peu, sans suite.
     var finished: FinishedContract? = nil
+    /// Le dernier service du contrat, aujourd'hui.
+    var lastService: ShiftFact? = nil
     /// La veille, le jour ou le soir du premier créneau d'un nouveau taf.
     var debut: NewJobDay? = nil
     /// Phrases tirées de tes habitudes, celles qui tombent bien d'abord.
@@ -63,7 +65,10 @@ enum MotsMoment: Equatable {
     case done(minutes: Int, gap: HoursGap?)
     /// Le matin, après une nuit de taf.
     case nightDone
-    case contractOver(minutes: Int)
+    /// `isEarly` : dernier service fait, le contrat finit demain ou après.
+    case contractOver(minutes: Int, isEarly: Bool)
+    /// Le dernier service du contrat, avant ou pendant.
+    case lastService(at: String, isRunning: Bool)
     /// En cours, sans rien à démarrer.
     case inClass(until: String)
     case debut(NewJobDay)
@@ -199,6 +204,7 @@ enum AccueilMots {
         }
         if let slot = i.next, days == 0 {
             let wait: Int = max(1, Int(slot.start.timeIntervalSince(i.now)) / 60)
+            if let last = i.lastService, last.start == slot.start { return .lastService(at: clock(last.start, i), isRunning: false) }
             if wait > soonMinutes, slot.activity == .work, i.isBetweenServices { return .split(minutes: rounded(wait), at: clock(slot.start, i)) }
             return wait <= soonMinutes ? .soon(minutes: wait) : .later(minutes: rounded(wait), at: clock(slot.start, i), activity: slot.activity)
         }
@@ -207,9 +213,10 @@ enum AccueilMots {
             return .earlyTomorrow(at: clock(slot.start, i))
         }
         if isHolidayTomorrow { return .holidayTomorrow(at: days == 1 ? i.next.map { clock($0.start, i) } : nil) }
+        if let finished = i.finished, finished.isAfterLastService { return .contractOver(minutes: finished.minutes, isEarly: true) }
         if i.doneMinutes > 0 { return .done(minutes: i.doneMinutes, gap: i.weekGap) }
         if SchoolCalendarRules.isPublicHoliday(i.now, calendar: i.calendar) { return .holiday }
-        if let finished = i.finished, finished.days <= FinishedContract.farewellDays { return .contractOver(minutes: finished.minutes) }
+        if let finished = i.finished, finished.days <= FinishedContract.farewellDays { return .contractOver(minutes: finished.minutes, isEarly: false) }
         guard let slot = i.next, let wait = days else { return .nothing }
         if wait == 1 { return .tomorrow(at: clock(slot.start, i), activity: slot.activity) }
         return .free(days: wait, until: dayWord(slot.start, days: wait, calendar: i.calendar))
@@ -233,6 +240,7 @@ enum AccueilMots {
         if let end = i.plannedEnd {
             if end <= i.now { return .overdue }
             let left: Int = max(1, Int(end.timeIntervalSince(i.now)) / 60)
+            if let last = i.lastService, end == last.end { return .lastService(at: clock(end, i), isRunning: true) }
             if elapsed < startedMinutes && left > lastStretchMinutes { return .started }
             return .remaining(minutes: left > soonMinutes ? rounded(left) : left, end: clock(end, i), isPastHalf: elapsed > left)
         }
@@ -323,8 +331,11 @@ enum AccueilMots {
             return ["Nuit finie. Volets fermés, téléphone loin.", "T'as fait ta nuit, va dormir tranquille.", "Les autres se lèvent, toi tu vas te coucher.",
                     "Bonne nuit, même s'il fait jour."]
         case .debut(let day): return day.lines
-        case .contractOver(let minutes):
-            var list: [String] = ["Contrat fini, bien joué.", "Un taf de plus au compteur. Souffle un peu."]
+        case .lastService(let at, let isRunning):
+            if isRunning { return ["Dernier service. À \(at), c'est plié.", "La dernière ligne droite, jusqu'à \(at).", "Le tout dernier. Fin à \(at), et bravo."] }
+            return ["Dernier service du contrat, à \(at).", "Le tout dernier service, à \(at). Savoure.", "Encore un, à \(at), et c'est fini."]
+        case .contractOver(let minutes, let isEarly):
+            var list: [String] = [isEarly ? "Dernier service fait. Range le badge, bien joué." : "Contrat fini, bien joué.", "Un taf de plus au compteur. Souffle un peu."]
             if minutes >= 10 * 60 { list.append("\(ContractHoursText.hours(minutes / 60 * 60)) dans ce contrat. Ça se raconte sur un CV.") }
             return list
         case .holiday:

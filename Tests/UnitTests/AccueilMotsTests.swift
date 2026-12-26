@@ -223,6 +223,38 @@ final class AccueilMotsTests: XCTestCase {
         XCTAssertNil(FinishedContract.last(facts, now: after, calendar: cal))
     }
 
+    /// Le dernier service d'un contrat : dit le jour même, avant et pendant, jamais si le planning s'arrête bien avant la fin.
+    func testTheLastServiceOfAContractGetsAWord() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(kind: .saisonnier, start: makeDate(cal, 2026, 9, 1, 0, 0), end: makeDate(cal, 2026, 11, 18, 0, 0), weeklyHours: 35)]
+        facts.shifts = (12...16).map { ShiftFact(start: makeDate(cal, 2026, 11, $0, 14, 0), end: makeDate(cal, 2026, 11, $0, 20, 0)) }
+        XCTAssertEqual(FinishedContract.lastService(facts, now: nov16(10, 0), calendar: cal), facts.shifts.last)
+        XCTAssertNil(FinishedContract.lastService(facts, now: makeDate(cal, 2026, 11, 15, 10, 0), calendar: cal), "La veille")
+        var i: MotsInput = MotsInput(now: nov16(10, 0), calendar: cal)
+        i.lastService = facts.shifts.last
+        i.next = AccueilSlot(start: nov16(14, 0), end: nov16(20, 0), activity: .work)
+        XCTAssertEqual(AccueilMots.moment(i), .lastService(at: "14:00", isRunning: false))
+        i.now = nov16(16, 0)
+        i.next = nil
+        i.running = SessionFact(start: nov16(14, 0), end: nil)
+        i.plannedEnd = nov16(20, 0)
+        XCTAssertEqual(AccueilMots.moment(i), .lastService(at: "20:00", isRunning: true))
+        let after: Date = nov16(21, 0)
+        i = MotsInput(now: after, calendar: cal)
+        i.finished = FinishedContract.afterLastService(facts, now: after, calendar: cal)
+        i.doneMinutes = 360
+        XCTAssertEqual(AccueilMots.moment(i), .contractOver(minutes: 0, isEarly: true))
+        XCTAssertTrue(AccueilMots.lines(AccueilMots.moment(i), i).contains("Dernier service fait. Range le badge, bien joué."))
+        XCTAssertEqual(i.finished?.isAfterLastService, true)
+        XCTAssertTrue(Lexique.lines(facts: facts, now: after, calendar: cal).isEmpty)
+        XCTAssertNil(FinishedContract.afterLastService(facts, now: nov16(10, 0), calendar: cal))
+        facts.contracts[0].end = makeDate(cal, 2027, 2, 1, 0, 0)
+        XCTAssertNil(FinishedContract.lastService(facts, now: nov16(10, 0), calendar: cal), "Planning pas encore rempli")
+        facts.contracts[0].end = makeDate(cal, 2026, 11, 18, 0, 0)
+        facts.contracts.append(ContractFact(start: makeDate(cal, 2026, 11, 19, 0, 0), weeklyHours: 35))
+        XCTAssertNil(FinishedContract.lastService(facts, now: nov16(10, 0), calendar: cal), "Un contrat prend la suite")
+    }
+
     func testAFirstDayIsNotADayLikeAnother() {
         let shop: UUID = UUID()
         var facts: AppFacts = AppFacts()
@@ -256,7 +288,7 @@ final class AccueilMotsTests: XCTestCase {
                                   .missed(from: "18:00"), .inClass(until: "10:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .leaveAhead(days: 1, from: "demain"), .leaveAhead(days: 9, from: "lundi"), .soon(minutes: 45),
                                   .earlyTomorrow(at: "07:00"), .holiday, .holidayTomorrow(at: nil), .holidayTomorrow(at: "08:00"),
                                   .nothing, .nightDone, .debut(.done), .debut(.eve(at: "17:00", place: "Boulangerie du Lac")), .debut(.today(at: "17:00", minutes: 300, place: "Boulangerie du Lac")),
-                                  .debut(.today(at: "17:00", minutes: 40, place: nil)), .contractOver(minutes: 85 * 60), .contractOver(minutes: 60), .free(days: 12, until: "le 12 septembre"),
+                                  .debut(.today(at: "17:00", minutes: 40, place: nil)), .contractOver(minutes: 85 * 60, isEarly: false), .contractOver(minutes: 60, isEarly: false), .free(days: 12, until: "le 12 septembre"),
                                   .anniversary(years: 2, employer: nil), .fete("Bon réveillon ce soir !", hasShift: true)]
         for minutes in [20, 155] {
             for half in [true, false] { list.append(.remaining(minutes: minutes, end: "21:00", isPastHalf: half)) }
