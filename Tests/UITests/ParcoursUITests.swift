@@ -137,6 +137,23 @@ final class ParcoursUITests: XCTestCase {
         return element.exists && window.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) && element.isHittable
     }
 
+    /// Amène une ligne loin des barres : glissée sous le titre, elle se dit touchable mais c'est la barre qui prend le toucher.
+    private func center(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        let height: CGFloat = app.windows.firstMatch.frame.height
+        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<24 {
+            if !element.exists { return false }
+            let y: CGFloat = element.frame.midY
+            if y > height * 0.18 && y < height * 0.8 { return element.isHittable }
+            let move: CGFloat = max(-height * 0.4, min(height * 0.4, height * 0.5 - y))
+            let from: CGFloat = move > 0 ? height * 0.35 : height * 0.75
+            // Sur le bord gauche des lignes, pour ne pas toucher un interrupteur en passant.
+            origin.withOffset(CGVector(dx: 60, dy: from)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 60, dy: from + move)))
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        return false
+    }
+
     /// Vrai si un autre bouton ou un champ passe au milieu de ce cadre, sans être dedans ni autour.
     private func isCovered(_ frame: CGRect, in app: XCUIApplication) -> Bool {
         guard let root = try? app.snapshot() else { return false }
@@ -485,7 +502,8 @@ final class ParcoursUITests: XCTestCase {
         for name in names {
             let element: XCUIElement = app.switches[name].firstMatch
             guard (element.value as? String) == "0" else { continue }
-            guard reveal(element, in: app) else {
+            _ = reveal(element, in: app)
+            guard center(element, in: app) else {
                 stuck.append("\(name) (inatteignable)")
                 continue
             }
