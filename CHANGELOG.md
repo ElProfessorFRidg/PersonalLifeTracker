@@ -10,6 +10,9 @@
 - Un planning collé qui finit par « sauf mercredi » ne met plus de taf ce jour-là. « Sauf mercredi 9h-12h » lui donne ses heures à lui.
 - « Lundi mardi mercredi 9h 17h » dit mercredi soir vise la semaine d'après au lieu de ne rien donner.
 - « Partiel de droit le 22 janvier 9h 12h », « oral d'anglais dans 2 semaines » et « bac blanc du 1er au 5 février » gardent leur date. « Samedi c'est mort » propose d'enlever le créneau, « note : demander mes dispos » devient une tâche.
+- Planning collé : un tableau copié d'un mail ou d'un tableur se lit (une ligne de jours, une ligne par personne), avec ses totaux « 6,50 » laissés de côté.
+- « Les 16, 23 et 30 janvier » garde les trois dates, « tous les mercredis de janvier » s'arrête fin janvier, « 19/01 : OFF » n'est plus un créneau de 19 h à 1 h.
+- « Dimanche idem mais fin 17h », « mardi même horaire », « pas samedi mais dimanche 9h-13h », « samedi à 9h, tu fais jusqu'à 17h », « ouverture 8h45 fin 13h15 » et « 9:00 AM - 5:00 PM » sont compris.
 - Notifications rangées par thème : « Tout couper » ou « Tout remettre » d'un toucher.
 - Gains en direct, sans taf en cours, montre ce que vaut ton prochain créneau. Fin de journée dit à quelle heure il finit.
 - Rejouer ma journée s'ouvre sur le temps total de la journée, plus sur « 24:00 ».

@@ -135,3 +135,7 @@ Passage 24, « Demande-moi » : « Corriger à la voix » dit sans effet. La lig
 ## 2026-12-26 : « sauf mercredi » écrit après les heures
 
 « Du lundi au vendredi 9h-17h sauf mercredi » posait aussi le mercredi : l'exception n'était lue que si elle venait avant les heures. Trouvé en essayant des phrases au banc. À retenir : tester une règle de lecture dans les deux ordres.
+
+## 2026-12-26 : des créneaux perdus ou inventés sans rien dire
+
+Soixante vrais messages de responsable essayés au banc : « les 16, 23 et 30 janvier » perdait le 23, « 19/01 : OFF » posait 19 h à 1 h, « Lun. 18 janv. » posait deux lundis, un tableau donnait les heures des autres. À retenir : pour un lecteur de texte, essayer de vrais formats collés, et comparer le nombre de créneaux attendus, pas seulement « ça a lu quelque chose ».

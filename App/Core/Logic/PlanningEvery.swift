@@ -4,6 +4,8 @@ import Foundation
 struct PlanningEvery: Equatable {
     /// Jours répétés, 0 = lundi.
     let days: Set<Int>
+    /// « Tous les samedis de février » : pas avant le 1er.
+    var from: Date? = nil
     /// Dernier jour écrit, nil si le message n'en donne pas.
     let until: Date?
     /// 2 : une semaine sur deux.
@@ -34,8 +36,10 @@ struct PlanningEvery: Equatable {
         if days.isEmpty { return nil }
         var rest: String = folded.replacingOccurrences(of: "\\b(?:tous les|chaque)\\s+(?=\(day)\\b)", with: "", options: .regularExpression)
         var until: Date? = nil
+        var from: Date? = nil
         let forms: [String] = ["jusqu'?\\s?au (\\d{1,2})(?:er)?\\s?/\\s?(\\d{1,2})\\b", "jusqu'?\\s?au (\\d{1,2})(?:er)? \(months)\\b",
-                               "jusqu'?\\s?a (?:la )?fin (?:de |d')?\(months)\\b", "jusqu'?\\s?a noel\\b"]
+                               "jusqu'?\\s?a (?:la )?fin (?:de |d')?\(months)\\b", "jusqu'?\\s?a noel\\b",
+                               "jusqu'?\\s?en \(months)\\b", "\\b(?:de|d'|en|du mois de|du mois d'|au mois de) ?\(months)\\b", "\\bjusqu'?\\s?a la fin du mois\\b|\\b(?:du|ce) mois(?:[- ]ci)?\\b"]
         let plain: String = rest.replacingOccurrences(of: "’", with: "'")
         for (index, form) in forms.enumerated() {
             guard let range = plain.range(of: form, options: .regularExpression), let m = DonneesText.matches(form, in: plain).first else { continue }
@@ -44,12 +48,17 @@ struct PlanningEvery: Equatable {
             case 0: until = next(day: Int(m[1]) ?? 0, month: Int(m[2]) ?? 0, now: now, calendar: calendar)
             case 1: until = next(day: Int(m[1]) ?? 0, month: number(ofMonth: m[2]), now: now, calendar: calendar)
             case 2: until = next(day: 0, month: number(ofMonth: m[1]), now: now, calendar: calendar)
+            case 4: until = next(day: 0, month: number(ofMonth: m[1]), now: now, calendar: calendar)
+            case 5:
+                until = next(day: 0, month: number(ofMonth: m[1]), now: now, calendar: calendar)
+                from = until.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }
+            case 6: until = next(day: 0, month: calendar.component(.month, from: now), now: now, calendar: calendar)
             default: until = next(day: 25, month: 12, now: now, calendar: calendar)
             }
             rest = plain.replacingCharacters(in: range, with: " ")
             break
         }
-        return PlanningEvery(days: days, until: until, step: isAlternate ? 2 : 1, rest: rest)
+        return PlanningEvery(days: days, from: from, until: until, step: isAlternate ? 2 : 1, rest: rest)
     }
 
     /// La prochaine fois que ce jour arrive. Jour 0 : dernier jour du mois.
@@ -74,7 +83,7 @@ struct PlanningEvery: Equatable {
         var date: Date = calendar.startOfDay(for: first)
         while result.count < (until == nil ? Self.defaultWeeks : Self.maxWeeks) {
             if let until = until, date > until { break }
-            if date >= today { result.append(date) }
+            if date >= max(today, from ?? today) { result.append(date) }
             guard let following = calendar.date(byAdding: .day, value: 7 * step, to: date) else { break }
             date = following
         }

@@ -93,6 +93,7 @@ struct MessageScanner {
     private static let monthDate = make("(\\d{1,2})(?:er)?\\s+\(month)(?:\\s+(\\d{4}))?")
     private static let slashDate = make("(\\d{1,2})\\s?[/.]\\s?(\\d{1,2})(?:\\s?[/.]\\s?(\\d{4}|\\d{2}))?(?!\\d|\\s?h|:\\d)")
     private static let dashDate = make("(\\d{1,2})-(\\d{1,2})(?:-(\\d{4}|\\d{2}))?(?!\\d|\\s?h|:\\d)")
+    private static let decimal = make("\\d{1,2}[.,]\\d{1,2}(?:\\s?h(?:eures?)?)?(?![\\dh:a-z]|\\s*[-/]\\s*\\d)")
     private static let dayNumber = make("(\\d{1,2})(?:er)?(?![\\dh:]|\\s?h\\b|\\s*[-/]\\s*\\d|\\s+a\\s+\\d|\\s?[ap]m\\b)|(\\d{1,2})(?=\\s*:\\s+)")
     private static let time = make("(\\d{1,2})(?:[h:]|\\sh\\s|\\s?heures?\\s)([0-5]\\d)(?!\\d|\\s?h)|(\\d{1,2})\\s?h(?:eures?|rs?)?(?![a-z])|(\\d{1,2})\\s?([ap])m\\b|(midi|minuit)\\b|(\\d{1,2})(?!\\d)")
     private static let joint = make("\\s*(?:-+>?|=*>|/|jusqu'?\\s*(?:a|au)\\b|jusque\\b|a(?=\\s|\\d)|to\\b)\\s*(?:la\\s+)?(?:(?:fermeture|ferm\\w*|fin)\\b)?\\s*\\(?\\s*(?=\\d|mi)")
@@ -209,6 +210,8 @@ struct MessageScanner {
             return take(m, .date(day: day, month: month, year: year(m, 3)))
         }
         if let date = numericDate() { return take(date.0, date.1) }
+        // « 14:00 20:30 6,50 » : le total de la ligne, pas une heure impossible.
+        if tokens.last?.isRange == true, let m = match(Self.decimal) { return skip(m) }
         if let range = range() { return range }
         if let m = match(Self.dayNumber), let day = value(m, 1) ?? value(m, 2), (1...31).contains(day), isAfterWeekday || isAfterArticle {
             return take(m, .date(day: day, month: nil, year: nil))
@@ -239,7 +242,9 @@ struct MessageScanner {
             let end: Int = m.range.location + m.range.length
             // « samedi 21/11 CP » : le 21 novembre est bien un samedi, et 21 h à 11 h n'est pas un service.
             let isNoShift: Bool = day >= month && day - month < 12
-            let isSure: Bool = day > 24 || value(m, 3) != nil || isAfterArticle || (isAfterWeekday && isNoShift && fits(day: day, month: month))
+            // « Mer 20/01 Repos » : un mois écrit « 01 » et un jour qui tombe juste.
+            let isWritten: Bool = group(m, 1)?.count == 2 && group(m, 2)?.hasPrefix("0") == true && (isAfterWeekday && fits(day: day, month: month) || opensLine(before: end))
+            let isSure: Bool = isWritten || day > 24 || value(m, 3) != nil || isAfterArticle || (isAfterWeekday && isNoShift && fits(day: day, month: month))
             if isSure || (hasTime(after: end) && !(tokens.last?.isRange ?? false) && !hasRangeJoint(after: end) && fits(day: day, month: month)) {
                 return (m, .date(day: day, month: month, year: year(m, 3)))
             }
@@ -248,6 +253,11 @@ struct MessageScanner {
             return (m, .date(day: day, month: month, year: year(m, 3)))
         }
         return nil
+    }
+
+    /// « 19/01 : OFF » en début de ligne : une date, pas 19 h à 1 h.
+    private func opensLine(before end: Int) -> Bool {
+        return tokens.allSatisfy { $0 == .link } && folded.substring(from: min(end, folded.length)).range(of: "^\\s*(?::|[a-z])", options: .regularExpression) != nil
     }
 
     private func hasRangeJoint(after end: Int) -> Bool { return match(Self.endsRange, at: end) != nil }
@@ -391,6 +401,8 @@ struct MessageScanner {
         if Self.secondWords.contains(word) { return take(m, .second) }
         switch word {
         case "et": return take(m, .and)
+        // « Pas samedi mais dimanche 9h-13h » : ce qui suit repart de zéro.
+        case "mais": return take(m, .comma)
         case "au", "a", "jusqu'a", "jusqu'au": return take(m, tokens.last?.isDay == true ? .to : .word)
         case "sauf", "hors", "excepte": return take(m, .except)
         case "idem", "pareil": return take(m, .same)

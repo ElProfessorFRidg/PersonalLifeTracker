@@ -37,6 +37,7 @@ enum News {
     static let editions: [NewsEdition] = [
         NewsEdition(title: "26 décembre", items: [
             NewsItem(id: "latehours", title: "Arrivée ratée : la vraie heure est retrouvée après", symbol: "clock.arrow.circlepath", moduleID: "missing_hours"),
+            NewsItem(id: "pastedtable", title: "Planning collé : tableau et « sauf jeudi » compris", symbol: "tablecells", moduleID: "planning_text"),
             NewsItem(id: "askwishes", title: "Dis « bonne année » à l'app, pour voir", symbol: "party.popper.fill", moduleID: "ask_assistant"),
             NewsItem(id: "notifthemes", title: "Notifications : tout un thème coupé d'un toucher", symbol: "bell.badge.fill", moduleID: "smart_notifications"),
             NewsItem(id: "nextjar", title: "Gains en direct dit ce que vaut ton prochain taf", symbol: "eurosign.circle.fill", moduleID: "live_earnings"),

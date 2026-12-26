@@ -26,6 +26,10 @@ final class PlanningEveryTests: XCTestCase {
 
     /// Sans date de fin : quatre semaines, marquées à vérifier.
     func testWithoutAnEndDateItAsksToCheck() {
+        // « De décembre » : ni avant, ni après.
+        XCTAssertEqual(read("tous les samedis de décembre 10h-18h").days.count, 4)
+        XCTAssertFalse(read("tous les samedis de décembre 10h-18h").guessed)
+        XCTAssertEqual(read("tous les samedis 10h-18h jusqu'en novembre").days.count, read("tous les samedis 10h-18h jusqu'à fin novembre").days.count)
         let open = read("Tu bosses tous les samedis 10h-18h")
         XCTAssertEqual(open.days, ["21/11 600-1080", "28/11 600-1080", "5/12 600-1080", "12/12 600-1080"])
         XCTAssertTrue(open.guessed)

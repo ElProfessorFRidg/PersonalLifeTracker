@@ -37,7 +37,46 @@ enum PlanningMessageParser {
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
-        return rangesInWords(text)
+        return rangesInWords(dayList(halfDays(columns(text))))
+    }
+
+    /// « 2027-01-16;09:00;17:30 » : une ligne de tableur. La date se remet à l'endroit, les deux heures se relient.
+    private static func columns(_ text: String) -> String {
+        let clock: String = "(\\d{1,2}[:hH][0-5]\\d)(?::00)?"
+        return text.replacingOccurrences(of: "(?<!\\d)(20\\d{2})-(\\d{2})-(\\d{2})(?!\\d)T?", with: "$3/$2/$1 ", options: .regularExpression)
+            .replacingOccurrences(of: "(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\s*[;|,]\\s*(?=\\d{1,2}[:hH]\\d{2})", with: "$1 ", options: .regularExpression)
+            .replacingOccurrences(of: "(?<![-–/à\\d])\(clock)(?:\\s*[;|]\\s*|,(?=\\d))\(clock)(?!\\s*[-–/]\\s*\\d)", with: "$1-$2", options: .regularExpression)
+    }
+
+    private static let monthWords: String = "(?:janv(?:ier)?|f[ée]vr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[uû]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?)\\b\\.?"
+
+    /// « Les 16, 23 et 30 janvier » : le mois vaut pour chaque date. Sans mois, il faut « les ».
+    private static func dayList(_ text: String) -> String {
+        let list: String = "\\d{1,2}(?:er)?(?:\\s*(?:,|\\bet\\b|&)\\s*(?:le\\s+)?\\d{1,2}(?:er)?)+"
+        let after: String = "(?!\\s?(?:h|:\\d|\\d|/|-|–|à\\s?\\d))"
+        guard let regex = try? NSRegularExpression(pattern: "(?i)(?<![\\dh:/.,–-])(?:(\(list))\\s+(\(monthWords))|(?<=\\bles )(\(list))\(after))") else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let whole = Range(match.range, in: text), let days = Range(match.range(at: 1), in: text) ?? Range(match.range(at: 3), in: text) else { continue }
+            let month: String = Range(match.range(at: 2), in: text).map { " " + text[$0] } ?? ""
+            let numbers: [Int] = text[days].split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+            guard numbers.allSatisfy({ (1...31).contains($0) }) else { continue }
+            result.replaceSubrange(whole, with: numbers.enumerated().map { ($0.offset == 0 ? "" : "le ") + "\($0.element)" + month }.joined(separator: " et "))
+        }
+        return result
+    }
+
+    /// « 9:00 AM - 5:00 PM » : l'heure sur vingt-quatre.
+    private static func halfDays(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "(?i)(?<![\\d:])(\\d{1,2})(?::([0-5]\\d))?\\s?([ap])\\.?m\\b\\.?") else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let whole = Range(match.range, in: text), let hour = Range(match.range(at: 1), in: text).flatMap({ Int(text[$0]) }), (1...12).contains(hour),
+                  let half = Range(match.range(at: 3), in: text) else { continue }
+            let minutes: String = Range(match.range(at: 2), in: text).map { String(text[$0]) } ?? "00"
+            result.replaceSubrange(whole, with: "\(hour % 12 + (text[half].lowercased() == "p" ? 12 : 0))h\(minutes)")
+        }
+        return result
     }
 
     /// Ce qui se dit en mots devient une plage : « 18 heures et demie », « tu commences à 8h demain et tu finis à midi »,
@@ -47,12 +86,15 @@ enum PlanningMessageParser {
         let month: String = "((?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*)"
         let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
         let day: String = "\\b(?:lun|mar|mer|jeu|ven|sam|dim|demain|apr[eè]s)"
-        let first: String = "\\b(?:d[ée]but|arriv[ée]e|commences?|d[ée]butes?|embauches?|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
+        let first: String = "\\b(?:d[ée]but|arriv[ée]e|commences?|d[ée]butes?|embauches?|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
         let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
         return [
+            ("❌|✖️?|🚫|⛔️?", " repos "),
+            // « SEMAINE 3 (18/01 - 24/01) » est un titre.
+            ("(?im)^(?:[^\\p{L}\\d\\n]*)sem(?:aine)?\\.?\\s*(?:n°\\s*)?\\d{1,2}\\s*[(:]?\\s*(?:du\\s+)?(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\s*(?:-|–|—|au|→)\\s*(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\s*\\)?\\s*$", "semaine du $1 au $2"),
             // « Mon dimanche » : « mon » n'est pas le lundi anglais.
             // « Nuit de samedi à dimanche » : une seule, celle qui commence samedi.
             ("(?i)\\bnuits?\\s+d[eu]\\s+(\(weekday))\\s+(?:à|a|au)\\s+\(weekday)\\b", "nuit $1"),
@@ -68,6 +110,12 @@ enum PlanningMessageParser {
             ("(?<![\\d./])(\\d{1,2})\\.\(minutes)(\\s*(?:-|–|—|/|à|a)\\s*)(\\d{1,2})\\.\(minutes)(?![\\d./])", "$1h$2$3$4h$5"),
             ("(?i)\\b(?:we|week[- ]?end)\\s+(?:du|des)\\s+(\\d{1,2})\\s*(?:-|/|&|au|et)\\s*\\d{1,2}\\s+\(month)", "semaine du $1 $2"),
             ("(?i)(?<![\\dh:/])(\\d{1,2})\\s*-\\s*(\\d{1,2})\\s+\(month)", "du $1 au $2 $3"),
+            // « Tu viens à 14h au lieu de 16h demain, tu finis à 20h » : l'ancienne heure s'en va.
+            ("(?i)(\(first)[^\\n\\d]{0,30}?\(time))\\s+(?:au\\s+lieu\\s+de|et\\s+pas|plut[oô]t\\s+que)\\s+\\d{1,2}\\s?h\\s?(?:\\d{2})?(?=[^\\n\\d]{0,40}?\(last)[^\\n\\d]{0,20}?\(time))", "$1"),
+            // « Samedi à 9h ? Tu fais jusqu'à 17h ».
+            ("(?i)\\bà\\s+\(time)((?:(?!\(day))[^\\n\\d]){1,30}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1-$3 $2"),
+            // « Mardi même horaire » : idem.
+            ("(?i)(\(weekday))\\s*:?\\s*(?:aux\\s+|les\\s+)?m[eê]mes?\\s+(?:horaires?|heures?)\\b(?!\\s+que)", "$1 idem"),
             // Un jour entre les deux heures ne compte que s'il est le seul de la ligne.
             ("(?im)^((?:(?!\(day))[^\\n\\d])*?)\(first)((?:(?!\(day))[^\\n\\d]){0,30}?)\(time)([^\\n\\d]{0,40}?)\(last)[^\\n\\d]{0,20}?\(time)", "$1 $2 $4 $3-$5"),
             ("(?i)\(first)([^\\n\\d]{0,30}?)\(time)((?:(?!\(day))[^\\n\\d]){0,30}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1 $3 $2-$4")
@@ -115,7 +163,7 @@ enum PlanningMessageParser {
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
-        let text: String = withoutOldHours(spelled(raw))
+        let text: String = withoutOldHours(spelled(PastedTable.flattened(raw)))
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }
@@ -309,7 +357,7 @@ struct MessageReader {
     struct Found: Equatable {
         let line: Int
         let day: Date
-        let range: ShiftTimeRange
+        var range: ShiftTimeRange
         var owners: [String] = []
         /// Prénom donné en tête de ligne ou seul sur sa ligne, et non collé aux heures.
         var isHeading: Bool = false
@@ -425,12 +473,14 @@ struct MessageReader {
         case .same:
             guard let last = found.last?.day, !isOpen else { return }
             for item in found.filter({ $0.day == last }) { attach(item.range, &state, line) }
+            state.copied = days
         case .comma:
             state.chunk += 1
             state.replaced = []
             state.restLeads = false
         case .and: state.chunk += 1
-        case .hour, .number, .word, .second, .link: break
+        case .hour(let minutes): correctCopy(minutes, state.copied, line)
+        case .number, .word, .second, .link: break
         }
     }
 
@@ -471,6 +521,11 @@ struct MessageReader {
 
     private mutating func add(weekday index: Int, _ state: inout LineState, _ line: Int) {
         lastLetter = index
+        // « Lun. 18 janv. », « samedi, 16 janvier » : la même date dite deux fois.
+        if state.peek == .comma, case .date(let day, let month?, let year)? = state.second,
+           let date = ScheduleTextParser.resolveDay(day: day, month: month, year: year, near: near(month: month), calendar: calendar), ScheduleTextParser.weekdayIndex(date, calendar) == index {
+            _ = state.next()
+        }
         if case .date(let day, let month, let year)? = state.peek {
             _ = state.next()
             let date: Date? = month == nil && year == nil
@@ -484,6 +539,11 @@ struct MessageReader {
             return
         }
         usesWeekday = true
+        // « Du 18 au 23, sauf mercredi » : celui de ces dates-là.
+        if state.excludes, let same = (days + found.filter { $0.line == line }.map { $0.day }).first(where: { ScheduleTextParser.weekdayIndex($0, calendar) == index }) {
+            add(same, &state, line)
+            return
+        }
         let date: Date = calendar.date(byAdding: .day, value: index, to: monday) ?? monday
         // « samedi 9h-13h, lundi 14h-18h » : un lundi passé, écrit après un samedi à venir, c'est le suivant.
         let isExcluded: Bool = state.excludes && found.contains { $0.line == line && $0.day == calendar.startOfDay(for: date) }
@@ -494,6 +554,7 @@ struct MessageReader {
     private mutating func add(_ date: Date, _ state: inout LineState, _ line: Int) {
         let day: Date = calendar.startOfDay(for: date)
         lastWritten = day
+        state.copied = []
         defer {
             state.lastDay = day
             state.previousIsDay = true
@@ -550,6 +611,19 @@ struct MessageReader {
 
     // MARK: Heures
 
+    /// « Dimanche idem mais fin 17h » : l'heure donnée remplace la plus proche des deux.
+    private mutating func correctCopy(_ minutes: Int, _ copied: [Date], _ line: Int) {
+        for day in copied {
+            let spots: [Int] = found.indices.filter { found[$0].line == line && found[$0].day == day }
+            guard spots.count == 1, let spot = spots.first else { continue }
+            let old: ShiftTimeRange = found[spot].range
+            let isEnd: Bool = abs(old.endMinutes - minutes) < abs(old.startMinutes - minutes)
+            let start: Int = isEnd ? old.startMinutes : minutes
+            let end: Int = isEnd ? minutes : old.endMinutes
+            if end > start { found[spot].range = ShiftTimeRange(startMinutes: start, endMinutes: end, crossesMidnight: end > 1440) }
+        }
+    }
+
     private mutating func attach(_ range: ShiftTimeRange, _ state: inout LineState, _ line: Int) {
         state.previousIsDay = false
         state.excludes = false
@@ -559,6 +633,14 @@ struct MessageReader {
         state.isSpan = false
         if state.isRangeFirst {
             // « 9h-13h samedi, 14h-18h dimanche » : les heures attendent leur jour.
+            // « 9h-17h samedi et dimanche tu fais 10h-14h » : plus aucun jour après, ces heures vont au dernier nommé.
+            if !state.hasDayAhead, let last = state.waiting.last ?? (state.buffer.isEmpty ? days.last : nil) {
+                if state.waiting.count > 1 { state.waiting.removeLast() }
+                attachBuffered(&state, line)
+                days = [last]
+                found.append(entry(range, day: last, chunk: state.chunk, state, line))
+                return
+            }
             if !state.waiting.isEmpty { attachBuffered(&state, line) }
             state.buffer.append((range, state.chunk))
             return
@@ -599,6 +681,8 @@ struct MessageReader {
         var previousIsDay: Bool = false
         var isSpan: Bool = false
         var excludes: Bool = false
+        /// Jours qui viennent de recevoir « idem ».
+        var copied: [Date] = []
         /// Jours retirés après coup, qui peuvent recevoir leurs propres heures.
         var replaced: [Date] = []
         var restLeads: Bool = false
@@ -644,6 +728,12 @@ struct MessageReader {
             self.ranges = ranges
             busyChunks = busy
         }
+
+        /// Un jour reste à lire sur la ligne.
+        var hasDayAhead: Bool { return tokens[min(index, tokens.count)...].contains { $0.isDay } }
+
+        /// Le mot d'après le prochain.
+        var second: MessageToken? { return index + 1 < tokens.count ? tokens[index + 1] : nil }
 
         var peek: MessageToken? { return index < tokens.count ? tokens[index] : nil }
 
