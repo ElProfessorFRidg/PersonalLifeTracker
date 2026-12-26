@@ -20,6 +20,19 @@ struct PLTGrow<Content: View>: View {
     }
 }
 
+/// Les deux réglages d'un seul coup : aucun `withAnimation` ne passe outre. Posé à la racine et sur chaque écran, une feuille n'hérite pas de la racine.
+struct PLTStill: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.pltReduceAnimations) private var reducesAnimations
+
+    func body(content: Content) -> some View {
+        let isStill: Bool = reducesMotion || reducesAnimations
+        content.transaction { (change: inout Transaction) in
+            if isStill { change.animation = nil }
+        }
+    }
+}
+
 /// `.animation(_:value:)` qui respecte les deux réglages.
 private struct PLTAnimated<Value: Equatable>: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion

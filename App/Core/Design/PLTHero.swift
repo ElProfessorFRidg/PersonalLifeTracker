@@ -252,6 +252,7 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
                 .ignoresSafeArea(edges: .bottom)
         }
         .background(SwipeSupport())
+        .modifier(PLTStill())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(isRoot ? .hidden : .automatic, for: .navigationBar)

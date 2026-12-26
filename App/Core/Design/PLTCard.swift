@@ -181,6 +181,7 @@ struct PLTScreen<Content: View>: View {
                 .ignoresSafeArea()
         }
         .background(SwipeSupport())
+        .modifier(PLTStill())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(hidesNavigationBar ? .hidden : .automatic, for: .navigationBar)
