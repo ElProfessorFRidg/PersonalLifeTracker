@@ -12,7 +12,7 @@ enum AskSource {
         let calendar: Calendar = Calendar.current
         let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
         let payday: Date? = ArgentPayDateData.load().rules[job.employerKey].map { ArgentPayDay.next(after: now, rule: $0, calendar: calendar).date }
-        return AskRules.answer(text, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
+        let answer: AskAnswer = AskRules.answer(text, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard) * 100, payday: payday,
                                classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),
                                team: ModuleStore.isActive("team_swaps", in: UserDefaults.standard) ? EchStores.team.load(defaultValue: []) : nil,
@@ -21,7 +21,7 @@ enum AskSource {
                                grades: BacRules.filled(BacGrades.load(), from: ExamModeStore().period()), exam: ExamModeStore().period(),
                                leave: LeaveIdeasReader.ask(facts: facts, now: now, calendar: calendar),
                                bigDays: ModuleStore.isActive("big_day", in: UserDefaults.standard) ? BigDaysData.load().days : [],
-                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil,
+                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, birth: CTPrefs.birthDate(),
                                pay: { (interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    if !job.hasRate { return nil }
                                    return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,
@@ -29,6 +29,7 @@ enum AskSource {
                                                                     interval: interval, now: now, calendar: calendar)
                                },
                                money: { amounts.text(Int(($0 * 100).rounded())) })
+        return AskTopics.orClosest(answer, question: text)
     }
 }
 
@@ -64,7 +65,7 @@ struct AskView: View {
         } content: {
             if let module = followUp {
                 PLTListGroup {
-                    NavigationLink { ModuleScreenHost(moduleID: module.id) } label: {
+                    NavigationLink { followUpScreen(module) } label: {
                         PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), showsChevron: true, showsSeparator: false)
                     }
                     .buttonStyle(.pltRow)
@@ -88,9 +89,17 @@ struct AskView: View {
 
     /// L'écran qui va avec la dernière réponse.
     private var followUp: ModuleDefinition? {
-        guard let last = exchanges.first, last.answer?.understood == true else { return nil }
+        guard let last = exchanges.first, let answer = last.answer else { return nil }
+        if let known = answer.moduleID { return ModuleRegistry.definition(for: known) }
+        if !answer.understood { return nil }
         let id: String? = AskLinks.module(last.question, active: Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) }))
         return ModuleRegistry.all.first { $0.id == id }
+    }
+
+    /// Malade, en retard, accident : le message s'ouvre déjà écrit.
+    @ViewBuilder
+    private func followUpScreen(_ module: ModuleDefinition) -> some View {
+        if let message = exchanges.first?.answer?.message { WorkMessageView(kind: message) } else { ModuleScreenHost(moduleID: module.id) }
     }
 
     /// La dernière réponse, en grand. Une question pas comprise reste en taille normale.

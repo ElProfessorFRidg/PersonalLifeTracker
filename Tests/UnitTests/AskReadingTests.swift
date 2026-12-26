@@ -38,6 +38,38 @@ final class AskReadingTests: XCTestCase {
         for text in AskRules.suggestions { XCTAssertEqual(read(text), .question, text) }
     }
 
+    /// Les questions de la vraie vie : une réponse, et l'écran qui la règle.
+    func testRealLifeQuestionsLeadSomewhere() {
+        var known: AppFacts = facts()
+        known.contracts = [ContractFact(kind: .cdi, start: makeDate(calendar, 2026, 9, 7, 0, 0), weeklyHours: 13, hourlyGross: 12.51)]
+        func said(_ text: String, birth: Date? = nil) -> AskAnswer {
+            let answer: AskAnswer = AskRules.answer(text, facts: known, now: nov17(12, 0), calendar: calendar, birth: birth, money: { "\($0) €" })
+            return AskTopics.orClosest(answer, question: text)
+        }
+        let wanted: [(String, String)] = [
+            ("J'ai droit à la mutuelle ?", "job_perks"), ("C'est quoi le CPF ?", "job_perks"), ("Quand est ma visite médicale ?", "job_perks"),
+            ("J'ai droit à des jours de révision ?", "job_perks"), ("Je suis malade, je fais quoi ?", "work_messages"), ("Combien je touche si je suis malade ?", "leave"),
+            ("Comment je démissionne ?", "leaving_job"), ("J'ai droit au chômage ?", "leaving_job"), ("Je suis en retard", "work_messages"),
+            ("J'ai eu un accident au taf", "work_messages"), ("Ils me doivent combien ?", "pay"), ("Je vais payer des impôts ?", "tax_threshold"),
+            ("C'est légal de bosser 7 jours ?", "rest_alert"), ("J'ai droit à une pause ?", "breaks"), ("Fais mon CV", "experience_log"),
+            ("Mon patron veut que je vienne dimanche", "last_minute_offer"), ("Qui bosse avec moi vendredi ?", "team_swaps"), ("Je dois faire les courses", "shopping_list"),
+            ("Combien j'ai mis de côté ?", "savings"), ("Je rentre à quelle heure ?", "going_home")
+        ]
+        for (text, id) in wanted {
+            XCTAssertEqual(said(text).moduleID, id, text)
+            XCTAssertTrue(said(text).understood, text)
+        }
+        XCTAssertEqual(said("J'ai eu un accident au taf").message, .accident)
+        XCTAssertEqual(said("J'ai droit à une pause ?", birth: makeDate(calendar, 2009, 5, 1, 0, 0)).text, "30 minutes au moins, dès 4 h 30 de taf.")
+        // Pas compris, mais un écran en parle.
+        XCTAssertEqual(said("Comment j'échange mon créneau ?").moduleID, "shift_swaps")
+        XCTAssertFalse(said("Comment j'échange mon créneau ?").understood)
+        // Ce que tu as fait se compte toujours.
+        XCTAssertNil(said("Combien j'ai bossé ce mois-ci ?").moduleID)
+        XCTAssertEqual(said("Il fait beau ?"), AskRules.unknown)
+        XCTAssertEqual(said("Combien j'ai mangé ?"), AskRules.unknown)
+    }
+
     func testTheRightScreenFollowsTheAnswer() {
         let all: Set<String> = Set(ModuleCatalog.themeByID.keys)
         XCTAssertEqual(AskLinks.module("Je me lève à quelle heure demain ?", active: all), "wake_alarm")

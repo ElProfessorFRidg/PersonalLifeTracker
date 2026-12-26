@@ -5,6 +5,10 @@ struct AskAnswer: Equatable {
     /// Sur quoi le calcul s'appuie.
     let basis: String?
     let understood: Bool
+    /// L'écran qui va avec. Nil : celui que la question laisse deviner.
+    var moduleID: String? = nil
+    /// Le message au taf déjà choisi.
+    var message: WorkMessageKind? = nil
 }
 
 struct AskPeriod: Equatable {
@@ -36,7 +40,7 @@ enum AskRules {
     static func answer(_ question: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
-                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil,
+                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, birth: Date? = nil,
                        pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: (Double) -> String) -> AskAnswer {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
@@ -46,6 +50,7 @@ enum AskRules {
         if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) {
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
+        if let topic = AskTopics(words: words, folded: folded, facts: facts, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
         if let big = AskBigDay(words: words, days: bigDays, facts: facts, now: now, calendar: calendar).answer() { return big }
         if let homework = homework, DonneesText.hasStem(words, ["devoir"]) || (words.contains("rendre") && !words.contains("me")) {
             return Homeworks.answer(question, items: homework, now: now, calendar: calendar)
@@ -83,7 +88,8 @@ enum AskRules {
             return leaves(words, facts: facts, now: now, calendar: calendar, remaining: leave?.remaining)
         }
         if isMoney {
-            if asksWhen { return ask.payday(payday) }
+            // « Je suis payé le 25 ? » demande la date, pas un montant.
+            if asksWhen || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
             return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),

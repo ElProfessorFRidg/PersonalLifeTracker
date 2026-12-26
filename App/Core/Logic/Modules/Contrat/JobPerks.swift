@@ -182,7 +182,7 @@ enum JobPerks {
         }
         let number: Int = calendar.component(.year, from: now)
         let credited: String = "Pour \(number), versé entre fin janvier et mi-juin \(number + 1)."
-        return JobPerk(kind: .training, value: "≈\u{00A0}\(euros(own)) cette année", detail: all > own ? "\(credited) Depuis le début : ≈\u{00A0}\(euros(all))." : credited,
+        return JobPerk(kind: .training, value: "≈\u{00A0}\(rounded(own)) cette année", detail: all > own ? "\(credited) Depuis le début : ≈\u{00A0}\(rounded(all))." : credited,
                        isOpen: true, source: source)
     }
 
@@ -228,6 +228,9 @@ enum JobPerks {
         return JobPerk(kind: .bonus, value: "Dès \(euros(floor)) net par mois", detail: "Trois mois de suite, si t'es étudiant ou en alternance. Études finies : plus de minimum.", isOpen: false,
                        progress: min(1, max(0, Double(least) / Double(floor))), source: source)
     }
+
+    /// Une estimation, à l'euro.
+    private static func rounded(_ cents: Int) -> String { return euros((cents + 50) / 100 * 100) }
 
     /// « 500 € », « 1 162,80 € » : les centimes seulement s'il y en a.
     static func euros(_ cents: Int) -> String {
