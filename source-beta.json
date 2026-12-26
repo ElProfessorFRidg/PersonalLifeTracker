@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.236",
+          "buildVersion": "236",
+          "marketingVersion": "0.2.236-beta",
+          "date": "2026-12-26T00:30:09Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.236-beta/PersonalLifeTracker-0.2.236-beta.ipa",
+          "size": 13152402,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- « On te doit » compte aussi le rattrapage quand ton taux est resté sous le SMIC, avec le message prêt à envoyer. « Pour toi » te prévient dès que ça arrive.\n- « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image."
+        },
+        {
           "version": "0.2.235",
           "buildVersion": "235",
           "marketingVersion": "0.2.235-beta",
