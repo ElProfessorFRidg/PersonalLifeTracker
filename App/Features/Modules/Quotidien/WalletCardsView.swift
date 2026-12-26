@@ -16,6 +16,7 @@ private struct WalletCardsBody: View {
     @State private var data: WalletCardsData = WalletCardsData.load()
     @State private var opened: WalletCard? = nil
     @State private var editing: WalletCard? = nil
+    @State private var next: WalletCard? = nil
     @State private var isAdding: Bool = false
 
     var body: some View {
@@ -43,10 +44,11 @@ private struct WalletCardsBody: View {
             if let here = WalletCards.here(data, facts: facts) { data = WalletCards.used(here.id, in: data, facts: facts, now: Date()) }
         }
         .onChange(of: data) { (_: WalletCardsData, value: WalletCardsData) in value.save() }
-        .sheet(item: $opened) { (card: WalletCard) in
-            WalletCodeSheet(card: card) { edit in
+        // Une feuille à la fois : la suivante attend que celle-ci soit partie.
+        .sheet(item: $opened, onDismiss: { editing = next; next = nil }) { (card: WalletCard) in
+            WalletCodeSheet(card: card) { (isEdit: Bool) in
+                if isEdit { next = data.cards.first { $0.id == card.id } } else { remove(card) }
                 opened = nil
-                if edit { editing = card } else { remove(card) }
             }
         }
         .sheet(item: $editing) { (card: WalletCard) in
