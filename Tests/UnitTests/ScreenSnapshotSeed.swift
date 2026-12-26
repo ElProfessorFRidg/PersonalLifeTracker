@@ -12,12 +12,54 @@ struct ScreenSnapshotSeedHandles {
     let contract: Contract
 }
 
+/// `empty` : l'app juste installée. `heavy` : un an de taf presque tous les jours, avec des noms qui n'en finissent pas.
+enum ScreenSeedKind { case usual, empty, heavy }
+
 /// Jeu d'exemple de la maquette (design/prototype/README.md, "Données d'exemple communes").
 /// Tout est calculé à partir de `now` : "maintenant" vaut 19:10 dans la maquette, ici c'est l'heure réelle de la CI,
 /// et les écarts sont gardés (taf en cours depuis 1 h 14, cours de 3 h 57, etc.). Les écrans lisent Date() eux-mêmes,
 /// donc on ne peut pas figer l'horloge : c'est pour cela que les données sont relatives à `now`.
 @MainActor
 enum ScreenSnapshotSeed {
+    static func seed(_ kind: ScreenSeedKind, into container: ModelContainer, now: Date, calendar: Calendar) throws -> ScreenSnapshotSeedHandles {
+        // Les objets de `empty` vivent dans une autre base : l'écran n'en voit aucun.
+        let target: ModelContainer = kind == .empty ? try AppModelContainer.make(inMemory: true) : container
+        if kind == .empty { spare.append(target) }
+        let handles: ScreenSnapshotSeedHandles = try seed(into: target, now: now, calendar: calendar)
+        if kind == .heavy { try addYear(handles, to: target.mainContext, now: now, calendar: calendar) }
+        return handles
+    }
+
+    private static var spare: [ModelContainer] = []
+
+    private static func addYear(_ h: ScreenSnapshotSeedHandles, to context: ModelContext, now: Date, calendar: Calendar) throws {
+        let longName: String = "Boulangerie-pâtisserie artisanale de la Grande Rue Saint-Barthélemy"
+        h.tafPlace.name = longName
+        h.tafPlace.address = "1284 bis avenue du Maréchal de Lattre de Tassigny, bâtiment C, 59493 Villeneuve-d'Ascq"
+        h.coursPlace.name = "Institut universitaire de technologie, campus des Sciences et des Humanités"
+        h.employer.name = longName
+        h.contract.weeklyHours = 35
+        h.contract.hourlyGrossRate = 128.75
+        h.contract.startDate = calendar.date(byAdding: .day, value: -400, to: now) ?? now
+        let today: Date = calendar.startOfDay(for: now)
+        for offset in 8..<400 where offset % 7 != 3 {
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today),
+                  let start = calendar.date(bySettingHour: 7, minute: 55, second: 0, of: day) else { continue }
+            let isWork: Bool = offset % 3 != 0
+            let session: WorkSession = WorkSession(activity: isWork ? .work : .education, start: start, end: start.addingTimeInterval(11.4 * 3600),
+                                                   place: nil, source: .gps)
+            context.insert(session)
+            session.place = isWork ? h.tafPlace : h.coursPlace
+            session.note = offset % 5 == 0 ? "Inventaire de fin de mois avec toute l'équipe, puis fermeture tout seul" : ""
+        }
+        for offset in 2..<40 where offset % 7 != 5 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let start = calendar.date(bySettingHour: 13, minute: 45, second: 0, of: day) else { continue }
+            context.insert(PlannedShift(start: start, end: start.addingTimeInterval(10.75 * 3600), activity: .work, placeUID: h.tafPlace.uid,
+                                        employerUID: h.employer.uid))
+        }
+        try context.save()
+    }
 
     static func seed(into container: ModelContainer, now: Date, calendar: Calendar) throws -> ScreenSnapshotSeedHandles {
         let context: ModelContext = container.mainContext

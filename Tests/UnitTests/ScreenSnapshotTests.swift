@@ -1820,6 +1820,30 @@ final class ScreenSnapshotTests: XCTestCase {
         }
     }
 
+    /// Les mêmes écrans dans une app juste installée (`mv-`) : rien ne doit rester blanc ni montrer un chiffre inventé.
+    /// À part des autres : lancé par « Captures extrêmes ».
+    func test23SansDonnees() { extremes("mv", .empty) }
+
+    /// Et avec un an de taf et des noms interminables (`ml-`).
+    func test24NomsInterminables() { extremes("ml", .heavy) }
+
+    private func extremes(_ prefix: String, _ kind: ScreenSeedKind) {
+        seeding = kind
+        for name in ScreenSnapshotTests.tightScreens {
+            let results: [ShotResult] = shoot("\(prefix)-ecran-\(name)", height: 1300, themes: [ShotTheme.dark], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                return self.tightScreen(name)
+            }
+            assertRendered(results)
+        }
+        for id in ModuleScreens.groups.flatMap({ $0.ids }) {
+            let results: [ShotResult] = shoot("\(prefix)-\(id)", height: 1100, themes: [ShotTheme.dark], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                return AnyView(ModuleScreenHost(moduleID: id))
+            }
+            assertRendered(results)
+            for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+        }
+    }
+
     // MARK: Lieux repérés
 
     private static let stopsKey: String = "plt.discovery.stops.v1"
@@ -1872,6 +1896,8 @@ final class ScreenSnapshotTests: XCTestCase {
     /// Rend l'écran dans chaque thème, écrit `<name>-<thème>.png` et un `<name>.report.txt`.
     /// `navigation` : enveloppe dans une NavigationStack (écrans poussés). Si l'image est unie (écran vide),
     /// un second essai sans NavigationStack est tenté et gardé s'il montre quelque chose.
+    private var seeding: ScreenSeedKind = .usual
+
     private func shoot(_ name: String,
                        height: CGFloat,
                        themes: [ShotTheme],
@@ -1881,7 +1907,7 @@ final class ScreenSnapshotTests: XCTestCase {
         let handles: ScreenSnapshotSeedHandles
         do {
             container = try AppModelContainer.make(inMemory: true)
-            handles = try ScreenSnapshotSeed.seed(into: container, now: Date(), calendar: Calendar.current)
+            handles = try ScreenSnapshotSeed.seed(seeding, into: container, now: Date(), calendar: Calendar.current)
         } catch {
             XCTFail("\(name) : base en mémoire ou jeu d'exemple impossible : \(error)")
             return []

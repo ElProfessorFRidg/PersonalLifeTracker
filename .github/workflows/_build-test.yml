@@ -13,6 +13,7 @@ permissions:
   contents: read
 jobs:
   # Deux moitiés en parallèle. La seconde prend tout sauf le test de la première : un nouveau test n'est jamais oublié.
+  # Les tests 23 et 24 tournent dans captures-extremes.yml.
   build-test:
     name: Tests ${{ matrix.part }}
     runs-on: macos-latest
@@ -22,7 +23,7 @@ jobs:
       matrix:
         include:
           - { part: fonctions, selection: "-only-testing:UnitTests/ScreenSnapshotTests/test22ChaqueFonction" }
-          - { part: reste, selection: "-skip-testing:UnitTests/ScreenSnapshotTests/test22ChaqueFonction" }
+          - { part: reste, selection: "-skip-testing:UnitTests/ScreenSnapshotTests/test22ChaqueFonction -skip-testing:UnitTests/ScreenSnapshotTests/test23SansDonnees -skip-testing:UnitTests/ScreenSnapshotTests/test24NomsInterminables" }
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
