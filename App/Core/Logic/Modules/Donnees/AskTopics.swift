@@ -177,7 +177,7 @@ struct AskTopics {
         if has("envoy", "envoi", "partag"), words.contains("planning") || words.contains("horaires"), !has("recu", "mail") { return reply("Ta semaine est prête à envoyer.", nil, nil, page: .shareWeek) }
         if has("export", "envoy", "envoi", "partag"), has("heure"), !has("mail") { return reply("Ton résumé est prêt à partager.", nil, "share_summary") }
         if says("une alarme", "un reveil", "le reveil", "reveille moi", "mon reveil"), has("mets", "mettre", "regle", "reveille", "change", "active") { return reply("Ton réveil se règle ici.", nil, "wake_alarm") }
-        if has("resum", "bilan", "stat", "recap", "retro") || says("montre moi mon annee", "montre moi mon mois", "montre moi ma semaine"), has("semaine", "mois", "annee"), !has("combien", "partag", "envoy", "export") {
+        if has("resum", "bilan", "stat", "recap", "retro") || says("montre moi mon annee", "montre moi mon mois", "montre moi ma semaine", "voir mon annee", "voir mon mois", "voir ma semaine"), has("semaine", "mois", "annee"), !has("combien", "partag", "envoy", "export") {
             return reply("Ton récap est prêt.", nil, "recaps")
         }
         if says("mes stats", "mes statistiques", "mes recaps", "mes bilans"), !has("combien", "partag", "envoy", "export") { return reply("Tes chiffres sont là.", nil, "recaps") }

@@ -385,6 +385,16 @@ struct AskRights {
     // MARK: L'app
 
     private func aboutTheApp() -> AskAnswer? {
+        if says("comment je m appelle", "c est quoi mon prenom", "tu connais mon prenom") { return AskAnswer(text: "Ton prénom se règle dans les Réglages.", basis: nil, understood: true, page: .settings) }
+        if says("quel age j ai", "j ai quel age") {
+            guard let years = JobPerks.age(birth: birth, on: now, calendar: calendar) else { return reply("Pas noté. Ta date de naissance se règle ici.", nil, "age_rules") }
+            return reply("\(years) ans.", nil, "age_rules")
+        }
+        // « Je suis en CDI ou en CDD ? »
+        if says("je suis en", "j ai quoi comme contrat", "c est quoi mon contrat", "quel type de contrat"), words.contains("ou") || has("quoi", "quel"), words.contains("cdd") || words.contains("cdi") || has("contrat") {
+            guard let one = facts.contract(on: now, calendar: calendar) else { return AskAnswer(text: "J'ai aucun contrat en cours noté.", basis: nil, understood: true, page: .employment) }
+            return AskAnswer(text: "\(one.kind.title), \(Formatting.duration(minutes: Int((one.weeklyHours * 60).rounded()))) par semaine.", basis: "Depuis le \(DonneesText.day(one.start, calendar: calendar)).", understood: true, page: .employment)
+        }
         if says("mes donnees", "mes infos"), !has("sauvegard", "export") { return reply("Sur ton téléphone, nulle part ailleurs.", page: .backup) }
         if says("change de telephone", "nouveau telephone", "nouvel iphone", "changer de telephone", "changer d iphone", "change d iphone") { return reply("Fais une sauvegarde ici, puis ouvre le fichier sur le nouveau.", page: .backup) }
         if says("ouvre les reglages", "ouvre reglages", "va dans les reglages", "ou sont les reglages") { return reply("C'est ici.", page: .settings) }

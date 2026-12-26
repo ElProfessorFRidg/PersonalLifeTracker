@@ -23,7 +23,7 @@ struct AskDays {
     private func plus(_ days: Int, _ date: Date) -> Date { return calendar.date(byAdding: .day, value: days, to: date) ?? date }
 
     func answer() -> AskAnswer? {
-        for one in [freeRun, lazyMorning, openingOrClosing, workedDays, breaksTaken, holesThatDay, daysOffThisMonth, freeWeekday, bothSameDay, weekendsBeforeBreak, schoolBreak, exam, studyTime] {
+        for one in [freeRun, lazyMorning, morningsOrEvenings, workedWeekdays, openingOrClosing, workedDays, breaksTaken, holesThatDay, daysOffThisMonth, freeWeekday, bothSameDay, weekendsBeforeBreak, schoolBreak, exam, studyTime] {
             if let found = one() { return found }
         }
         return nil
@@ -133,6 +133,30 @@ struct AskDays {
     }
 
     // MARK: Le taf
+
+    /// « Combien de matins ce mois ? », « combien de soirs cette semaine ? » : tes créneaux du matin, ou ceux qui finissent tard.
+    private func morningsOrEvenings() -> AskAnswer? {
+        let isMorning: Bool = words.contains("matins") || words.contains("matinees")
+        let isEvening: Bool = words.contains("soirs") || words.contains("soirees")
+        guard words.contains("combien"), isMorning != isEvening, !has("libre", "repos", "gagn", "paye") else { return nil }
+        let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
+        let days: Set<Date> = Set(facts.shifts.filter { (one: ShiftFact) -> Bool in
+            guard one.activity == .work, one.start >= period.interval.start, one.start < period.interval.end else { return false }
+            let ends: Bool = calendar.component(.hour, from: one.end) >= 20 || !calendar.isDate(one.start, inSameDayAs: one.end)
+            return isMorning ? calendar.component(.hour, from: one.start) < 12 : ends
+        }.map { calendar.startOfDay(for: $0.start) })
+        let word: String = isMorning ? "matin" : "soir"
+        return reply(days.isEmpty ? "Aucun \(word) au taf \(period.label)." : "\(DonneesText.plural(days.count, "\(word) au taf", "\(word)s au taf")) \(period.label).", isMorning ? "Créneaux qui commencent avant midi." : "Créneaux qui finissent à 20 h ou après.")
+    }
+
+    /// « Mes dimanches travaillés », « mes samedis bossés ».
+    private func workedWeekdays() -> AskAnswer? {
+        guard words.contains("mes"), has("travaille", "bosse"), !words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0 + "s") }) else { return nil }
+        let name: String = DonneesText.weekdays[index]
+        let period: AskPeriod = AskRules.period(words.filter { $0 != name + "s" }, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.year(now, calendar: calendar), label: "cette année")
+        let days: Set<Date> = Set(facts.sessions.filter { $0.activity == .work && $0.start >= period.interval.start && $0.start < period.interval.end && calendar.component(.weekday, from: $0.start) == index + 1 }.map { calendar.startOfDay(for: $0.start) })
+        return reply(days.isEmpty ? "Aucun \(name) travaillé \(period.label)." : "\(DonneesText.plural(days.count, "\(name) travaillé", "\(name)s travaillés")) \(period.label).", days.max().map { "Le dernier : \(day($0))." }, "recaps")
+    }
 
     /// « C'est quand ma prochaine fermeture ? », « je fais l'ouverture demain ? » : tes heures les plus tôt et les plus tard.
     private func openingOrClosing() -> AskAnswer? {

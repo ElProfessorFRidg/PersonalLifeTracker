@@ -278,4 +278,18 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertTrue(ask("Je veux mon dimanche", facts).text.hasPrefix("Pas besoin"))
         XCTAssertEqual(ask("Je veux des congés du 3 au 10 août", facts).message, .leave)
     }
+
+    /// Matins, soirs et dimanches : comptés, pas confondus avec le prochain créneau.
+    func testMorningsEveningsAndSundays() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 16, 8, 0), end: makeDate(cal, 2027, 1, 16, 12, 0), activity: .work),
+                        ShiftFact(start: makeDate(cal, 2027, 1, 18, 17, 0), end: makeDate(cal, 2027, 1, 18, 21, 0), activity: .work),
+                        ShiftFact(start: makeDate(cal, 2027, 1, 20, 17, 0), end: makeDate(cal, 2027, 1, 20, 20, 0), activity: .work)]
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 10, 9, 0), end: makeDate(cal, 2027, 1, 10, 13, 0))]
+        XCTAssertEqual(ask("Combien de matins ce mois ?", facts).text, "1 matin au taf ce mois-ci.")
+        XCTAssertEqual(ask("Combien de soirs ce mois ?", facts).text, "2 soirs au taf ce mois-ci.")
+        XCTAssertEqual(ask("Mes dimanches travaillés", facts).text, "1 dimanche travaillé cette année.")
+        XCTAssertEqual(ask("Je suis en CDI ou en CDD ?", facts).page, .employment)
+        XCTAssertEqual(ask("Quel âge j'ai ?", facts).moduleID, "age_rules")
+    }
 }
