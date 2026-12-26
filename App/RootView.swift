@@ -144,6 +144,7 @@ struct MainTabView: View {
                 let open: [ModuleDefinition] = ModuleRegistry.all.filter { modules.isActive($0.id) && ModuleScreens.hasScreen($0.id) }
                 AppEntry.refreshShortcuts(isRunning: !running.isEmpty, active: Set(open.map { $0.id }))
                 ToolSpotlight.refresh(active: open)
+                ToolSpotlight.refresh(cards: WalletCardsData.load().cards)
                 if phase == .background { LiveActivityService.shared?.preparePicks(base: settings.calculationBase) }
             }
             // Une fonction touchée dans la recherche ou les suggestions de l'iPhone.
@@ -174,6 +175,10 @@ struct MainTabView: View {
     }
 
     private func show(_ activity: NSUserActivity) {
+        if let card = ToolSpotlight.cardID(activity) {
+            entry.wantedCard = card
+            entry.openedModule = OpenedModule(id: WalletCards.moduleID)
+        }
         if let id = ToolSpotlight.moduleID(activity) { entry.openedModule = OpenedModule(id: id) }
     }
 

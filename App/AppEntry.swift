@@ -24,6 +24,8 @@ final class AppEntry {
     /// Widget Planning touché.
     var showsPlanning: Bool = false
     var openedModule: OpenedModule?
+    /// Une carte touchée dans la recherche de l'iPhone : son écran la montre en arrivant.
+    var wantedCard: String?
     /// Monte à chaque code de planning scanné.
     private(set) var receivedCodes: Int = 0
     /// Les propositions de l'Accueil, pour l'appui long sur l'icône.

@@ -43,6 +43,12 @@ private struct WalletCardsBody: View {
             // Au magasin, le code est déjà sous les yeux : c'est montré.
             if let here = WalletCards.here(data, facts: facts) { data = WalletCards.used(here.id, in: data, facts: facts, now: Date()) }
         }
+        // Suivie aussi une fois l'écran ouvert : une autre carte peut être touchée entre-temps.
+        .onChange(of: AppEntry.shared.wantedCard, initial: true) { (_: String?, id: String?) in
+            guard let id = id else { return }
+            AppEntry.shared.wantedCard = nil
+            if let card = data.cards.first(where: { $0.id == id }) { open(card) }
+        }
         .onChange(of: data) { (_: WalletCardsData, value: WalletCardsData) in value.save() }
         // Une feuille à la fois : la suivante attend que celle-ci soit partie.
         .sheet(item: $opened, onDismiss: { editing = next; next = nil }) { (card: WalletCard) in

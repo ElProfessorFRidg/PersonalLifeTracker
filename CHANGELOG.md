@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
-- Mes cartes : scanne ta carte de fidélité, d'étudiant ou de bibliothèque une fois, ou prends-la sur une photo, et elle reste dans l'app. Dans un magasin suivi, la bonne s'affiche toute seule. Touche-la : l'écran passe à fond pour la caisse. La notification d'arrivée l'annonce, et la toucher ouvre ta liste ou ta carte.
+- Mes cartes : scanne ta carte de fidélité, d'étudiant ou de bibliothèque une fois, ou prends-la sur une photo, et elle reste dans l'app. Dans un magasin suivi, la bonne s'affiche toute seule. Touche-la : l'écran passe à fond pour la caisse. La notification d'arrivée l'annonce, et la toucher ouvre ta liste ou ta carte. Son nom la trouve aussi dans la recherche de l'iPhone.
 - Demande-moi sur la vie au taf : la tenue, le téléphone, sortir pendant un arrêt, les heures à rattraper, le siège à la caisse, l'habillage, les appels pendant tes repos, avec le lien officiel. « Il manque des heures sur ma paie » prépare le message.
 - Mes rendez-vous : écris « dentiste jeudi 15h » ou « foot mardi 18h 20h », dans son écran, la recherche ou à Siri, et c'est au planning sans compter comme du taf. Une horloge se met à l'heure du prochain, le rappel sonne une heure avant (ou deux, ou la veille), et du taf dessus se voit tout de suite.
 - Demande-moi répond à « Je peux sortir vendredi ? », « C'est quoi mon prochain jour de repos ? », « Combien de jours d'affilée je bosse ? », « Je peux poser un congé le 20 ? », « Les heures sup sont payées combien ? », « Mon patron me paie pas », « Bonne nuit », et un soir à moitié pris donne l'heure où t'es libre.

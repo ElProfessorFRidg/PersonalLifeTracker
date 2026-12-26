@@ -25,6 +25,40 @@ enum ToolSpotlight {
         }
     }
 
+    // MARK: Les cartes
+
+    private static let cardDomain: String = "plt.cards"
+    nonisolated private static let cardKey: String = "plt.spotlight.cards"
+    private static let cardPrefix: String = "carte:"
+
+    /// « Fnac » dans la recherche de l'iPhone ouvre la carte. Son nom seulement, jamais son numéro.
+    static func refresh(cards: [WalletCard], defaults: UserDefaults = UserDefaults.standard) {
+        guard CSSearchableIndex.isIndexingAvailable() else { return }
+        let wanted: String = cards.map { "\($0.id)\($0.name)" }.sorted().joined(separator: "|")
+        if (defaults.string(forKey: cardKey) ?? "") == wanted { return }
+        let items: [CSSearchableItem] = cards.map { (card: WalletCard) -> CSSearchableItem in
+            let about: CSSearchableItemAttributeSet = CSSearchableItemAttributeSet(contentType: UTType.content)
+            about.title = card.name
+            about.contentDescription = "Ta carte, prête à scanner"
+            about.keywords = ["carte", "fidélité", card.name]
+            let item: CSSearchableItem = CSSearchableItem(uniqueIdentifier: cardPrefix + card.id, domainIdentifier: cardDomain, attributeSet: about)
+            item.expirationDate = Date.distantFuture
+            return item
+        }
+        let index: CSSearchableIndex = CSSearchableIndex.default()
+        index.deleteSearchableItems(withDomainIdentifiers: [cardDomain]) { (_: Error?) in
+            index.indexSearchableItems(items) { (error: Error?) in
+                if error == nil { UserDefaults.standard.set(wanted, forKey: ToolSpotlight.cardKey) }
+            }
+        }
+    }
+
+    /// La carte touchée dans la recherche de l'iPhone.
+    static func cardID(_ activity: NSUserActivity) -> String? {
+        guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, id.hasPrefix(cardPrefix) else { return nil }
+        return String(id.dropFirst(cardPrefix.count))
+    }
+
     private static func item(_ module: ModuleDefinition) -> CSSearchableItem {
         let about: CSSearchableItemAttributeSet = CSSearchableItemAttributeSet(contentType: UTType.content)
         about.title = ModuleIcons.shortTitle(for: module)
