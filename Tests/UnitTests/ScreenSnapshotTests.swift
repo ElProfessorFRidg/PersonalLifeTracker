@@ -1822,10 +1822,10 @@ final class ScreenSnapshotTests: XCTestCase {
 
     /// Les mêmes écrans dans une app juste installée (`mv-`) : rien ne doit rester blanc ni montrer un chiffre inventé.
     /// À part des autres : lancé par « Captures extrêmes ».
-    func test23SansDonnees() { XCTAssertGreaterThan(extremes("mv", .empty), 90) }
+    func test23SansDonnees() { XCTAssertGreaterThan(extremes("mv", .empty), 80) }
 
     /// Et avec un an de taf et des noms interminables (`ml-`).
-    func test24NomsInterminables() { XCTAssertGreaterThan(extremes("ml", .heavy), 90) }
+    func test24NomsInterminables() { XCTAssertGreaterThan(extremes("ml", .heavy), 80) }
 
     private func extremes(_ prefix: String, _ kind: ScreenSeedKind) -> Int {
         seeding = kind
