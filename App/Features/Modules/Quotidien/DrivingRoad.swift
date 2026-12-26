@@ -100,7 +100,7 @@ struct DrivingRoad: View {
 
     private func scenery(_ curve: RoadCurve) -> some View {
         let hours: Int = goalMinutes / 60
-        let stones: [Int] = hours > 5 ? Array(stride(from: 5, to: hours, by: hours > 30 ? 10 : 5)) : []
+        let stones: [Int] = hours > 5 ? Array(stride(from: 5, to: hours, by: hours > 20 ? 10 : 5)) : []
         return ZStack {
             ForEach(DrivingRoad.trees, id: \.self) { (part: Double) in
                 RoadTree(size: part > 0.4 && part < 0.7 ? 20 : 15)
