@@ -66,4 +66,21 @@ final class AskStraightTests: XCTestCase {
         XCTAssertEqual(ask("c'est quand les prochaines vacances").moduleID, "school_calendar")
         XCTAssertTrue(ask("quel jour je peux voir mes potes cette semaine").text.contains("13 janvier"))
     }
+
+    func testTheLatestDayAndTheRestBetween() {
+        XCTAssertEqual(ask("je finis tard quel jour", today: true).text, "Samedi 16 janvier : tu finis à 18:00.")
+        XCTAssertEqual(ask("je commence tôt quel jour").text, "Samedi 16 janvier : tu commences à 14:00.")
+        XCTAssertEqual(ask("combien d'heures entre samedi et mardi").text, "68 h de repos, de 18:00 à 14:00.")
+    }
+
+    func testPapersRaiseAndYear() {
+        XCTAssertEqual(ask("comment je lis ma fiche de paie").moduleID, "payslip_check")
+        XCTAssertEqual(ask("j'ai fini mon contrat je fais quoi").moduleID, "leaving_job")
+        XCTAssertNotNil(ask("j'ai fini mon contrat je fais quoi").source)
+        XCTAssertEqual(ask("combien de jours pour prévenir un changement").moduleID, "notice_check")
+        XCTAssertEqual(ask("je veux changer d'horaires").moduleID, "availability_planner")
+        XCTAssertTrue(ask("comment je demande une augmentation").text.contains("SMIC"))
+        XCTAssertEqual(ask("c'est quoi mon salaire annuel").text, "Environ 6240 € brut.")
+        XCTAssertEqual(ask("prime de fin de cdd combien", ends: at(1, 31, 0)).moduleID, "leaving_job")
+    }
 }

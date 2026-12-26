@@ -43,7 +43,7 @@ struct AskNumbers {
         if words.contains("964") || words.contains("964h") || (has("etudiant", "etudiante") && has("heure") && has("peux", "droit", "limite", "max")) {
             return reply("Pas de limite spéciale, sauf si t'as un titre de séjour étudiant : 964 h par an.", "À vérifier", "age_rules")
         }
-        if has("precarite") {
+        if has("precarite") || says("prime de fin de cdd", "prime de fin de contrat", "prime fin de cdd", "prime de cdd") {
             guard let one = facts.contract(on: now, calendar: calendar) else { return reply("10 % de ta paie, à la fin d'un CDD.", "Pas pour un job de vacances. À vérifier", "leaving_job") }
             return one.kind == .cdd || one.kind == .interim
                 ? reply("10 % de tout ce que t'as gagné, à la fin du contrat.", "Pas pour un job de vacances, ni si tu refuses un CDI. À vérifier", "leaving_job")
@@ -59,7 +59,7 @@ struct AskNumbers {
         }
         if says("l heure", "de l heure"), has("augment", "maintenant", "desormais", "passe"), folded.contains(where: { $0.isNumber }) { return reply("Ton nouveau taux se note dans Paie.", nil, "pay") }
         if words.contains("prime") || words.contains("primes"), folded.contains(where: { $0.isNumber }), !words.contains("combien") { return reply("Tes primes se notent dans Paie.", nil, "pay") }
-        if says("augmentation"), !words.contains("demander"), has("j", "ai", "eu", "obtenu") { return reply("Ton nouveau taux se note dans Paie.", nil, "pay") }
+        if says("augmentation"), !has("demand"), has("j", "ai", "eu", "obtenu") { return reply("Ton nouveau taux se note dans Paie.", nil, "pay") }
         if says("quoi de neuf") { return reply("Les nouveautés sont dans les Réglages.", nil, page: .settings) }
         if says("fini mes heures") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
         return nil

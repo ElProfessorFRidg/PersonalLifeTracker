@@ -204,7 +204,7 @@ struct AskWorkday {
         if has("prevenir", "previen"), says("pour partir", "avant de partir", "pour quitter", "pour demissionner", "avant de demissionner", "pour arreter") {
             return reply("Ton préavis dépend de ton contrat et de ton ancienneté.", "À vérifier", "leaving_job")
         }
-        guard says("a l avance", "en avance", "avant"), has("planning", "horaire", "prevenir", "prevenu"), says("combien de temps", "combien de jours", "quand on doit", "quel delai"), !has("train", "bus", "trajet") else { return nil }
+        guard says("a l avance", "en avance", "avant", "un changement", "d un changement"), has("planning", "horaire", "prevenir", "prevenu"), says("combien de temps", "combien de jours", "quand on doit", "quel delai"), !has("train", "bus", "trajet") else { return nil }
         return reply("7 jours ouvrés avant un changement. 3 au moins si un accord le prévoit.", "Temps partiel. À vérifier", "notice_check", source: official("F876"))
     }
 
@@ -253,7 +253,7 @@ struct AskWorkday {
     }
 
     private func raise() -> AskAnswer? {
-        guard words.contains("augmentation"), words.contains("quand") || asksRight || has("demander") || words.contains("veux") || words.contains("voudrais"), !folded.contains(where: { $0.isNumber }) else { return nil }
+        guard words.contains("augmentation"), words.contains("quand") || asksRight || has("demand") || words.contains("veux") || words.contains("voudrais"), !folded.contains(where: { $0.isNumber }) else { return nil }
         return reply("Payé au SMIC, tu montes avec lui le 1er janvier. Sinon, ça se demande.", "À vérifier", source: ContratSource(title: "service-public F2300", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2300"))
     }
 }

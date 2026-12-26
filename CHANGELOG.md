@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Demande-moi répond à « je finis tard quel jour », « combien d'heures entre samedi et mardi », « c'est quoi mon salaire annuel », « j'ai fini mon contrat, je fais quoi ».
 - Widget : pendant un service prévu et pas pointé, il dit « Taf jusqu'à 21:00 » au lieu du service suivant.
 - Sans pointer, « Bientôt fini » sonne quand même avant la fin du service, et « Je rentre » connaît ton heure de fin.
 - Messages du chef : « viens dimanche à la place de vendredi, mêmes horaires » déplace le service. « Décale samedi d'une heure », « rajoute 1h samedi » et « viens 15 min avant demain » sont lus aussi.

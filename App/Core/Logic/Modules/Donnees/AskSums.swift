@@ -86,7 +86,8 @@ struct AskSums {
 
     /// « Combien je gagne par an ? » : ton contrat sur 52 semaines, pas ce qui est tombé depuis janvier.
     private func eachYear() -> AskAnswer? {
-        guard asksMoney, says("par an", "par annee", "a l annee", "sur un an", "sur une annee"), !words.contains("ai"), let hours = contract?.weeklyHours, hours > 0, let rate = rate else { return nil }
+        let isYearly: Bool = says("salaire annuel", "brut annuel", "revenu annuel", "ca fait par an")
+        guard isYearly || asksMoney && says("par an", "par annee", "a l annee", "sur un an", "sur une annee"), !words.contains("ai"), let hours = contract?.weeklyHours, hours > 0, let rate = rate else { return nil }
         return reply("Environ \(pay(rate * hours * 52)).", "\(Formatting.duration(minutes: Int((hours * 60).rounded()))) par semaine, congés payés compris. Estimation", "simulator")
     }
 

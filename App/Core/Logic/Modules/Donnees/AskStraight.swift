@@ -16,7 +16,7 @@ struct AskStraight {
     }
 
     func answer() -> AskAnswer? {
-        for one in [tillTheEnd, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi] {
+        for one in [tillTheEnd, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, restBetween, readSlip, otherHours, contractOver] {
             if let found = one() { return found }
         }
         return nil
@@ -97,6 +97,56 @@ struct AskStraight {
             return reply("Oui, \(name) de \(Formatting.clock(clash.start, calendar: calendar)) à \(Formatting.clock(clash.end, calendar: calendar)).", "Tes cours passent avant : le message est prêt.", "work_messages", message: .schedule)
         }
         return reply("Non, rien ne se chevauche \(name).", "D'après ton planning et ton emploi du temps.")
+    }
+
+    /// « Je finis tard quel jour ? », « je commence tôt quand ? » : parmi les jours prévus.
+    private func edgeDay() -> AskAnswer? {
+        let isLate: Bool = has("fini", "termin", "ferm") && words.contains("tard")
+        let isEarly: Bool = has("commenc", "embauch") && words.contains("tot")
+        guard isLate != isEarly, words.contains("quand") || says("quel jour", "quels jours"), !has("plus") else { return nil }
+        let ahead: [ShiftFact] = ShiftChain.merged(facts.shifts).filter { $0.activity == .work && $0.start > now }
+        func minutes(_ date: Date) -> Int { return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date) }
+        // Fini à 2 h du matin : plus tard que 23 h.
+        func end(_ shift: ShiftFact) -> Int { return minutes(shift.end) + (calendar.isDate(shift.end, inSameDayAs: shift.start) ? 0 : 1440) }
+        guard let found = isLate ? ahead.max(by: { end($0) < end($1) }) : ahead.min(by: { minutes($0.start) < minutes($1.start) }) else {
+            return reply("Aucun créneau à venir.", "D'après ton planning dans l'app.")
+        }
+        let day: String = DonneesText.capitalized(DonneesText.day(found.start, calendar: calendar))
+        return reply(isLate ? "\(day) : tu finis à \(Formatting.clock(found.end, calendar: calendar))." : "\(day) : tu commences à \(Formatting.clock(found.start, calendar: calendar)).",
+                     "Le plus \(isLate ? "tard" : "tôt") de ton planning.")
+    }
+
+    /// « Combien d'heures entre samedi et dimanche ? » : le repos entre les deux services.
+    private func restBetween() -> AskAnswer? {
+        let days: [String] = words.filter { DonneesText.weekdays.contains($0) }
+        guard words.contains("entre"), days.count == 2, days[0] != days[1], words.contains("combien"), !has("boss", "taf", "gagn", "travail"),
+              let first = DonneesText.weekdayDate([days[0]], now: now, calendar: calendar, future: true),
+              let second = (1...6).compactMap({ calendar.date(byAdding: .day, value: $0, to: first) }).first(where: { DonneesText.weekdays[calendar.component(.weekday, from: $0) - 1] == days[1] }) else { return nil }
+        let work: [ShiftFact] = facts.shifts.filter { $0.activity == .work }
+        guard let end = work.filter({ calendar.isDate($0.start, inSameDayAs: first) }).map({ $0.end }).max(),
+              let start = work.filter({ calendar.isDate($0.start, inSameDayAs: second) }).map({ $0.start }).min(), start > end else { return nil }
+        let rest: Int = Int(start.timeIntervalSince(end) / 60)
+        return reply("\(Formatting.duration(minutes: rest)) de repos, de \(Formatting.clock(end, calendar: calendar)) à \(Formatting.clock(start, calendar: calendar)).",
+                     rest < 11 * 60 ? "Il faut 11 h entre deux jours, 12 h avant 18 ans. À vérifier" : "D'après ton planning dans l'app.", "rest_alert")
+    }
+
+    /// « Comment je lis ma fiche de paie ? »
+    private func readSlip() -> AskAnswer? {
+        guard says("fiche de paie", "fiche de paye", "bulletin de paie", "bulletin de salaire"), has("lire", "lis", "compren", "expliqu"), !words.contains("pourquoi") else { return nil }
+        return reply("Compare-la à tes heures, ligne par ligne.", nil, "payslip_check")
+    }
+
+    /// « Je veux changer d'horaires » : ça se demande.
+    private func otherHours() -> AskAnswer? {
+        guard says("changer d horaires", "changer d horaire", "changer mes horaires", "d autres horaires", "changer mes heures"), words.contains("veux") || words.contains("voudrais") || words.contains("aimerais") || says("comment je", "comment", "je peux") else { return nil }
+        return reply("Demande par écrit, avec tes jours libres.", nil, "availability_planner")
+    }
+
+    /// « J'ai fini mon contrat, je fais quoi ? »
+    private func contractOver() -> AskAnswer? {
+        guard says("fini mon contrat", "contrat est fini", "contrat est termine", "cdd est fini", "fini mon cdd", "termine mon contrat"), says("quoi", "comment", "et apres", "et maintenant") else { return nil }
+        return AskAnswer(text: "Récupère tes trois papiers : certificat de travail, attestation France Travail, solde de tout compte.", basis: "Vérifie aussi tes congés pas pris. À vérifier",
+                         understood: true, moduleID: "leaving_job", source: ContratSource(title: "service-public F2867", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2867"))
     }
 
     private func wifi() -> AskAnswer? {
