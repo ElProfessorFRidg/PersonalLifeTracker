@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 26 décembre
+- Quoi de neuf : au-delà des six premières, les nouveautés d'une grosse date sont rangées par thème.
+- Planning, Sessions, Accueil : une course de 25 min n'affiche plus « 0 min ».
 - Demande-moi compte tes week-ends libres du mois, donne ton dernier jour de taf avant les vacances et ton mois le plus bossé.
 - Messages du chef : « samedi 23 à 7h » est le 23, pas 23 h. « Repos dimanche et tu viens lundi 9h-17h » n'efface plus lundi. « En plus de samedi, tu peux faire dimanche ? » laisse samedi tranquille. « Tom te remplace samedi » libère le jour.
 - Planning collé rangé par créneau (« ouverture 9h-15h : Léa, Tom ») : tes services sont trouvés avec ton prénom. Lus aussi : « Heure de début / Heure de fin » sur deux lignes, « L18, M19, M20 », « matin = 6h-13h », « aux mêmes horaires ».

@@ -2,9 +2,10 @@ import SwiftUI
 
 /// « Quoi de neuf » : chaque ligne montre le geste ou ouvre la fonction.
 struct NewsView: View {
+    @Environment(\.palette) private var palette
     /// Pas encore lues à l'ouverture : elles gardent leur point tant que l'écran est là.
     @State private var fresh: Set<String> = Set(News.fresh(stored: News.stored()).map { $0.id })
-    /// Dates dépliées.
+    /// Dates et thèmes dépliés.
     @State private var opened: Set<String> = []
 
     var body: some View {
@@ -14,7 +15,9 @@ struct NewsView: View {
                 PLTSectionHeader(title: edition.title)
                 LazyVStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
                     ForEach(edition.first) { (item: NewsItem) in line(item) }
-                    if isOpen {
+                    if !edition.themes.isEmpty {
+                        themes(edition)
+                    } else if isOpen {
                         ForEach(edition.others) { (item: NewsItem) in line(item) }
                     } else if !edition.others.isEmpty {
                         Button("\(edition.others.count) autres") { opened.insert(edition.id) }
@@ -27,6 +30,63 @@ struct NewsView: View {
         .onAppear { News.markRead() }
     }
 
+    private func themes(_ edition: NewsEdition) -> some View {
+        PLTListGroup {
+            ForEach(edition.themes) { (theme: NewsTheme) in
+                let key: String = edition.id + theme.id
+                let isOpen: Bool = opened.contains(key)
+                header(theme, key: key, isOpen: isOpen, isLast: theme.id == edition.themes.last?.id && !isOpen)
+                if isOpen {
+                    ForEach(theme.items) { (item: NewsItem) in small(item, isLast: theme.id == edition.themes.last?.id && item.id == theme.items.last?.id) }
+                }
+            }
+        }
+        .pltAnimation(.smooth(duration: 0.35), value: opened)
+    }
+
+    private func header(_ theme: NewsTheme, key: String, isOpen: Bool, isLast: Bool) -> some View {
+        Button {
+            if isOpen { opened.remove(key) } else { opened.insert(key) }
+        } label: {
+            HStack(spacing: Theme.Spacing.s) {
+                Text(theme.name)
+                    .font(.headline)
+                    .foregroundStyle(palette.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: Theme.Spacing.s)
+                if theme.items.contains(where: { fresh.contains($0.id) }) { NewsDot() }
+                Text("\(theme.items.count)")
+                    .font(.system(.body, design: .rounded).monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+                Image(systemName: "chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                    .rotationEffect(.degrees(isOpen ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.Spacing.m)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pltTap)
+        .overlay(alignment: .bottom) { if !isLast { DODivider() } }
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityValue(isOpen ? "Ouvert" : "Fermé")
+    }
+
+    /// Une ligne simple : l'icône de la fonction et son nom.
+    @ViewBuilder
+    private func small(_ item: NewsItem, isLast: Bool) -> some View {
+        if let id = item.moduleID {
+            NavigationLink { ModuleScreenHost(moduleID: id).modifier(ToolOpening(id: id)) } label: {
+                PLTRow(symbol: item.demo == nil ? item.symbol : ModuleIcons.symbol(for: id), title: item.title, showsChevron: true, showsSeparator: !isLast)
+            }
+            .buttonStyle(.pltRow)
+        } else {
+            PLTRow(symbol: item.symbol, title: item.title, showsSeparator: !isLast)
+        }
+    }
+
     @ViewBuilder
     private func line(_ item: NewsItem) -> some View {
         let isFresh: Bool = fresh.contains(item.id)
@@ -36,6 +96,17 @@ struct NewsView: View {
         } else {
             NewsRow(item: item, isFresh: isFresh)
         }
+    }
+}
+
+private struct NewsDot: View {
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        Circle()
+            .fill(palette.study)
+            .frame(width: 9, height: 9)
+            .accessibilityLabel("Nouveau")
     }
 }
 
@@ -70,10 +141,7 @@ private struct NewsRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if isFresh {
-                Circle()
-                    .fill(palette.study)
-                    .frame(width: 9, height: 9)
-                    .accessibilityLabel("Nouveau")
+                NewsDot()
             }
             if item.moduleID != nil {
                 Image(systemName: "chevron.right")

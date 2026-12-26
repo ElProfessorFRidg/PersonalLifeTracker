@@ -313,7 +313,7 @@ struct PlanningDayCard: View {
     }
 
     private func workedMinutes(_ session: WorkSession) -> Int {
-        return session.worked(base: settings.calculationBase, now: data.now).seconds / 60
+        return SessionDurations.shown(session.worked(base: settings.calculationBase, now: data.now).seconds, exact: session.exactSeconds(now: data.now), activity: session.activity) / 60
     }
 
     private func minutes(_ item: Item) -> Int {

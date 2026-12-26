@@ -20,7 +20,7 @@ enum SessionDisplay {
     /// Durée dans la base retenue. Une session en cours donne "En cours".
     static func durationText(_ session: WorkSession, base: CalculationBase, now: Date) -> String {
         if session.isOngoing { return "En cours" }
-        return Formatting.duration(seconds: session.worked(base: base, now: now).seconds)
+        return Formatting.duration(seconds: SessionDurations.shown(session.worked(base: base, now: now).seconds, exact: session.exactSeconds(now: now), activity: session.activity))
     }
 
     /// "08:05 à 12:02" ou "depuis 17:56".

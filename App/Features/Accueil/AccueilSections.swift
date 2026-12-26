@@ -313,7 +313,7 @@ struct AccueilTodaySection: View {
                                    tone: session.activity.tone,
                                    title: SessionDisplay.title(session),
                                    subtitle: subtitle(session),
-                                   value: Formatting.duration(seconds: session.worked(base: data.facts.base, now: data.now).seconds),
+                                   value: Formatting.duration(seconds: SessionDurations.shown(session.worked(base: data.facts.base, now: data.now).seconds, exact: session.exactSeconds(now: data.now), activity: session.activity)),
                                    showsChevron: true,
                                    showsSeparator: session.uid != sessions.last?.uid)
                         }

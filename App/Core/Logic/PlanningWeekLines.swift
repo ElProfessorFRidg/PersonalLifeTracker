@@ -119,7 +119,7 @@ enum PlanningWeekLines {
 
     private static func line(_ s: SessionFact, sessions: [SessionFact], busy: [PlanningBusy], visits: (UUID) -> [PlaceVisitObservation],
                              base: CalculationBase, now: Date, calendar: Calendar) -> PlanningWeekLine {
-        let minutes: Int = s.countedMinutes(base: base, now: now, calendar: calendar)
+        let minutes: Int = SessionDurations.shown(s.countedMinutes(base: base, now: now, calendar: calendar), exact: s.exactMinutes(now: now), activity: s.activity)
         let match: PlannedMatch? = PlanningEditRules.match(session: s, minutes: minutes, sessions: sessions, busy: busy)
         let state: PlanningWeekLine.State = s.end == nil ? .running : (s.isConfirmed ? .done : .toConfirm)
         // En cours : le créneau d'aujourd'hui, pour dire jusqu'à quand.

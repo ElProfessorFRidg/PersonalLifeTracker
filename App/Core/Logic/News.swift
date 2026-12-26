@@ -13,6 +13,14 @@ struct NewsItem: Identifiable, Equatable {
     var moduleID: String? = nil
 }
 
+/// Les nouveautés d'un même thème, dans une date.
+struct NewsTheme: Identifiable, Equatable {
+    static let everywhere: String = "Dans toute l'app"
+    let name: String
+    let items: [NewsItem]
+    var id: String { return name }
+}
+
 /// Les nouveautés d'une même date. Le titre est aussi celui de la section du CHANGELOG.
 struct NewsEdition: Identifiable, Equatable {
     var id: String { return title }
@@ -24,6 +32,13 @@ struct NewsEdition: Identifiable, Equatable {
 
     var first: ArraySlice<NewsItem> { return items.count <= NewsEdition.shown + 1 ? items[...] : items.prefix(NewsEdition.shown) }
     var others: ArraySlice<NewsItem> { return items.dropFirst(first.count) }
+
+    /// La suite, rangée comme les outils : ce qui t'intéresse se trouve sans tout lire. Vide pour une suite courte, un bouton la déplie.
+    var themes: [NewsTheme] {
+        if others.count <= NewsEdition.shown * 2 { return [] }
+        let known: [String: [NewsItem]] = Dictionary(grouping: others) { (item: NewsItem) -> String in item.moduleID.map { ModuleCatalog.theme(for: $0) } ?? NewsTheme.everywhere }
+        return (ModuleCatalog.themeOrder + [NewsTheme.everywhere]).compactMap { (name: String) -> NewsTheme? in known[name].map { NewsTheme(name: name, items: $0) } }
+    }
 }
 
 /// « Quoi de neuf » : annoncé sur l'Accueil tant qu'une nouveauté n'a pas été lue, puis rangé dans Réglages.

@@ -91,6 +91,11 @@ enum SessionDurations {
 
     // MARK: Base retenue
 
+    /// À l'écran seulement : 25 min de courses arrondies à zéro se lisent « 25 min ». Taf et cours gardent l'arrondi qui les paie.
+    static func shown(_ counted: Int, exact: Int, activity: ActivityType) -> Int {
+        return counted == 0 && activity != .work && activity != .education ? exact : counted
+    }
+
     /// Durée selon la base retenue. En heures pleines avec doute non résolu, retombe sur l'exact et `isProvisional` vaut vrai.
     static func retained(base: CalculationBase, start: Date, end: Date, chosenStart: Date?, chosenEnd: Date?, calendar: Calendar) -> (seconds: Int, isProvisional: Bool) {
         let exact = exactSeconds(start: start, end: end)
