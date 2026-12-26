@@ -80,15 +80,22 @@ enum MissedShiftReminder {
         guard activity == .work, ModuleFlag.isEnabled(moduleID) else { return }
         let from: Date = calendar.startOfDay(for: end)
         let to: Date = end.addingTimeInterval(MissedShiftRules.runningCover)
-        let query = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start >= from && $0.start < to })
-        let shifts: [ShiftFact] = ((try? context.fetch(query)) ?? []).map { (s: PlannedShift) -> ShiftFact in
+        // Un mois de planning : c'est ce qui dit si t'as deux jobs, donc s'il faut nommer le bon.
+        let since: Date = calendar.date(byAdding: .day, value: -30, to: from) ?? from
+        let query = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start >= since && $0.start < to })
+        var known: AppFacts = AppFacts()
+        known.shifts = ((try? context.fetch(query)) ?? []).map { (s: PlannedShift) -> ShiftFact in
             ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID)
         }
+        known.places = ((try? context.fetch(FetchDescriptor<Place>())) ?? []).map { (p: Place) -> PlaceFact in
+            PlaceFact(id: p.uid, name: p.name, type: p.type, latitude: p.latitude, longitude: p.longitude, radius: p.radius, address: p.address)
+        }
+        let shifts: [ShiftFact] = known.shifts.filter { $0.start >= from }
         // Le créneau que la session vient de couvrir ne compte pas comme manqué.
         let done: SessionFact = SessionFact(activity: activity, start: from, end: end)
         let list: [ModuleReminder] = MissedShiftRules.pending(shifts: shifts, sessions: [done], leaves: [], tracksClasses: false,
                                                               now: max(end, Date()), calendar: calendar)
-            .map { reminder($0, calendar: calendar) }
+            .map { reminder($0, facts: known, calendar: calendar) }
         if list.isEmpty { return }
         Task { await ModuleReminderScheduler.add(moduleID: moduleID, reminders: list, now: Date(), calendar: calendar) }
     }

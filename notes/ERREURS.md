@@ -163,3 +163,7 @@ Nuits, resto en coupure, contrat fini, nouveau taf, congé, arrêt : rejoués jo
 ## 2026-12-26 : une variable sortie de son bloc, trouvée trop tard
 
 La date de paie de l'Accueil lisait encore `job`, devenu la variable d'une boucle : aucun Mac n'a pu construire l'app. Cause : ce fichier n'est compilé que sur Mac. À retenir : `swiftc -frontend -typecheck -primary-file` avec des modules Apple vides signale déjà les noms introuvables, sans Mac.
+
+## 2026-12-26 : un paramètre ajouté, un appel oublié
+
+`MissedShiftReminder.reminder` a reçu `facts`, mais l'appel de `sessionStopped` était resté sans : pas de version construite. La vérification locale ne gardait que les noms introuvables. À retenir : elle garde aussi les arguments manquants ou en trop, qui ne dépendent pas des modules Apple.

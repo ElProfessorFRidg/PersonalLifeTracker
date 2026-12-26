@@ -84,6 +84,7 @@ enum AskRules {
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
         if let status = AskApprentice(words: words, folded: folded, facts: facts, classes: classes, birth: birth, now: now, calendar: calendar).answer() { return status }
+        if let trouble = AskTrouble(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer() { return trouble }
         if let season = AskSeason(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer() { return season }
         if let service = AskService(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return service }
         if let night = AskNight(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer(money: money) { return night }

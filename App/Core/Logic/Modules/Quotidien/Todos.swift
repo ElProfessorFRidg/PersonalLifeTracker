@@ -107,6 +107,9 @@ enum Todos {
         if words.count < 2 || DonneesText.hasStem(Array(words.prefix(2)), elsewhere) { return nil }
         // « Faut finir à quelle heure » : une question sans point d'interrogation.
         if words.contains(where: { ["quoi", "combien", "quand", "quel", "quelle", "comment", "si"].contains($0) }) { return nil }
+        // « Je dois laver ma tenue moi-même », « je dois déclarer mon job aux impôts » : tu demandes si t'es obligé.
+        let folded: String = " " + DonneesText.words(line).joined(separator: " ") + " "
+        if item.day == nil, item.minutes == nil, folded.hasPrefix(" je dois "), [" moi meme ", " aux impots ", " c est normal ", " c est legal ", " ou pas "].contains(where: { folded.contains($0) }) { return nil }
         // « Je dois 20 € à Paul » n'est pas un ordre.
         guard let first = words.first, verbs.contains(first) || (first.count > 3 && ["er", "ir", "re"].contains { first.hasSuffix($0) }) || line.lowercased().contains("rappelle") || line.lowercased().contains("que je ") else { return nil }
         return isAsked(line, hasMoment: item.day != nil || item.minutes != nil || item.cue != nil) ? item : nil
