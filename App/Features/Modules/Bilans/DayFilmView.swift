@@ -44,8 +44,9 @@ private struct DayFilmDrawing: View, Animatable {
             }
             path(&context, points: points, ink: ink)
             for index in film.spots.indices {
-                place(&context, index: index, at: points[index], size: size, ink: ink)
+                place(&context, index: index, at: points[index], ink: ink)
             }
+            names(&context, points: points, size: size)
             walker(&context, points: points)
             star(&context, size: size, ink: ink)
         }
@@ -87,7 +88,7 @@ private struct DayFilmDrawing: View, Animatable {
         }
     }
 
-    private func place(_ context: inout GraphicsContext, index: Int, at point: CGPoint, size: CGSize, ink: FilmInk) {
+    private func place(_ context: inout GraphicsContext, index: Int, at point: CGPoint, ink: FilmInk) {
         let spot: DayFilm.Spot = film.spots[index]
         let tone: Color = spot.activity.tone.chart(palette)
         if ink.night > 0.1 {
@@ -105,15 +106,19 @@ private struct DayFilmDrawing: View, Animatable {
         let ratio: CGFloat = icon.size.height > 0 ? icon.size.width / icon.size.height : 1
         let box: CGSize = ratio > 1 ? CGSize(width: side, height: side / ratio) : CGSize(width: side * ratio, height: side)
         context.draw(icon, in: CGRect(x: point.x - box.width / 2, y: point.y - box.height / 2, width: box.width, height: box.height))
+    }
 
-        let name: GraphicsContext.ResolvedText = context.resolve(Text(spot.name).font(.caption.weight(.semibold)).foregroundStyle(Color.white))
-        let wanted: CGSize = name.measure(in: CGSize(width: size.width * 0.5, height: 18))
-        let width: CGFloat = wanted.width + 16
-        let high: CGFloat = wanted.height + 5
-        let left: CGFloat = min(size.width - width - 8, max(8, point.x - width / 2))
-        let plate: CGRect = CGRect(x: left, y: point.y + 29, width: width, height: high)
-        context.fill(Path(roundedRect: plate, cornerRadius: high / 2, style: .continuous), with: .color(Color(hex: 0x141824).opacity(0.82)))
-        context.draw(name, in: CGRect(x: plate.minX + 8, y: plate.minY + 2.5, width: wanted.width, height: wanted.height))
+    /// Les noms passent après tous les lieux : aucun rond ne coupe un nom.
+    private func names(_ context: inout GraphicsContext, points: [CGPoint], size: CGSize) {
+        let texts: [GraphicsContext.ResolvedText] = film.spots.map { (spot: DayFilm.Spot) -> GraphicsContext.ResolvedText in
+            return context.resolve(Text(spot.name).font(.caption.weight(.semibold)).foregroundStyle(Color.white))
+        }
+        let wanted: [CGSize] = texts.map { $0.measure(in: CGSize(width: size.width * 0.5, height: 18)) }
+        let plates: [CGRect] = DayFilm.plates(points: points, sizes: wanted.map { CGSize(width: $0.width + 16, height: $0.height + 5) }, frame: size)
+        for (index, plate) in plates.enumerated() {
+            context.fill(Path(roundedRect: plate, cornerRadius: plate.height / 2, style: .continuous), with: .color(Color(hex: 0x141824).opacity(0.82)))
+            context.draw(texts[index], in: CGRect(x: plate.minX + 8, y: plate.minY + 2.5, width: wanted[index].width, height: wanted[index].height))
+        }
     }
 
     /// Sur le bord du lieu quand tu y es, sur la courbe quand tu bouges.

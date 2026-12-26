@@ -95,6 +95,32 @@ struct DayFilm: Equatable {
         return spots
     }
 
+    /// Où écrire chaque nom : dessous, sinon dessus, à droite ou à gauche, là où il ne couvre ni un autre nom ni un lieu.
+    static func plates(points: [CGPoint], sizes: [CGSize], frame: CGSize) -> [CGRect] {
+        var kept: [CGRect] = []
+        for (index, point) in points.enumerated() {
+            let size: CGSize = sizes[index]
+            func put(_ x: CGFloat, _ y: CGFloat) -> CGRect {
+                return CGRect(x: max(8, min(frame.width - size.width - 8, x)), y: max(6, min(frame.height - size.height - 6, y)), width: size.width, height: size.height)
+            }
+            let choices: [CGRect] = [
+                put(point.x - size.width / 2, point.y + 29), put(point.x - size.width / 2, point.y - 29 - size.height),
+                put(point.x + 29, point.y - size.height / 2), put(point.x - 29 - size.width, point.y - size.height / 2)
+            ]
+            let taken: [CGRect] = kept + points.map { CGRect(x: $0.x - 24, y: $0.y - 24, width: 48, height: 48) }
+            func covered(_ rect: CGRect) -> CGFloat {
+                return taken.reduce(0) { (sum: CGFloat, other: CGRect) -> CGFloat in
+                    let both: CGRect = rect.intersection(other)
+                    return both.isNull ? sum : sum + both.width * both.height
+                }
+            }
+            var best: CGRect = choices[0]
+            for choice in choices.dropFirst() where covered(choice) < covered(best) - 0.5 { best = choice }
+            kept.append(best)
+        }
+        return kept
+    }
+
     private static func clamp(_ value: Double) -> Double {
         return min(1, max(0, value))
     }

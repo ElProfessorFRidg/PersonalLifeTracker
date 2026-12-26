@@ -76,4 +76,17 @@ final class DayFilmTests: XCTestCase {
         XCTAssertNil(next(nov16(12, 0), -1))
         XCTAssertNil(next(nov17(10, 0), 1))
     }
+
+    /// En très grand texte, trois lieux voisins : chaque nom reste lisible et dans le cadre.
+    func testNamesNeverCoverEachOther() {
+        let frame: CGSize = CGSize(width: 361, height: 300)
+        let points: [CGPoint] = [CGPoint(x: 175, y: 46), CGPoint(x: 284, y: 66), CGPoint(x: 128, y: 238)]
+        let plates: [CGRect] = DayFilm.plates(points: points, sizes: [CGSize(width: 180, height: 32), CGSize(width: 180, height: 32), CGSize(width: 165, height: 32)], frame: frame)
+        XCTAssertEqual(plates.count, 3)
+        for a in plates.indices {
+            XCTAssertTrue(CGRect(origin: .zero, size: frame).contains(plates[a]), "\(plates[a])")
+            for b in plates.indices where b > a { XCTAssertFalse(plates[a].intersects(plates[b]), "\(plates[a]) \(plates[b])") }
+        }
+        XCTAssertEqual(DayFilm.plates(points: [CGPoint(x: 180, y: 100)], sizes: [CGSize(width: 80, height: 20)], frame: frame), [CGRect(x: 140, y: 129, width: 80, height: 20)])
+    }
 }
