@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Si tu ne pointes pas : pendant ton service, « Fin de journée » lance son sablier et « Gains en direct » remplit son bocal d'après ton planning. Le total de la semaine ne baisse plus en plein service.
 - Stats et Mon contrat : les heures à confirmer se voient à leur jour, en pointillé orange. Je pars : les lignes en brut font bien le total brut. Jours d'affilée : un service en cours compte.
 - Messages du chef : « le magasin sera fermé lundi », « congé du 25 au 30 » et « repos du 18 au 20 » enlèvent bien tous ces jours. Deux prénoms sur une même ligne gardent chacun leurs heures.
 - Arrivée ou départ que l'iPhone a raté : quand iOS livre la vraie heure plus tard, elle remplace celle que l'app avait proposée. Et si seule ta sortie a été vue, ta journée est proposée au lieu d'être perdue. Toujours à confirmer. NON TESTÉ sur un vrai iPhone.

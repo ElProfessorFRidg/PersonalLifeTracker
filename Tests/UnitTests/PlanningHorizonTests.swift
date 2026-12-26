@@ -46,8 +46,8 @@ final class PlanningHorizonTests: XCTestCase {
         XCTAssertEqual(list.map { $0.waitingMinutes }, [0, 540, 0, 0, 0])
         XCTAssertEqual(list.map { $0.upcomingMinutes }, [0, 0, 300, 540, 240])
         // Les barres de Stats et de Mon contrat montrent ces heures à leur jour.
-        XCTAssertEqual(list[1].waitingByDay, [at(12, 19): 240, at(12, 20): 300])
-        XCTAssertTrue(list[0].waitingByDay.isEmpty)
+        XCTAssertEqual(list[1].waitingByDay(now), [at(12, 19): 240, at(12, 20): 300])
+        XCTAssertTrue(list[0].waitingByDay(now).isEmpty)
         // 4 + 5 sur 13 : il reste 4 h à placer cette semaine, et autant la suivante.
         XCTAssertEqual(list[2].contractMinutes, 780)
         XCTAssertEqual(list[2].freeMinutes, 240)
@@ -71,6 +71,22 @@ final class PlanningHorizonTests: XCTestCase {
         XCTAssertEqual(december, PlanningMonthSummary(doneMinutes: 480, waitingMinutes: 540, upcomingMinutes: 840))
         let january: PlanningMonthSummary = PlanningHorizon.month(of: at(1, 8), weeks: list, facts: facts, now: now, calendar: utc)
         XCTAssertEqual(january, PlanningMonthSummary(doneMinutes: 0, waitingMinutes: 0, upcomingMinutes: 240))
+    }
+
+    /// 19:15, service de 18 à 21 h que rien ne pointe : le passé attend une réponse, le reste est prévu, et la semaine garde ses 6 h.
+    func testAnUnclockedRunningShiftKeepsTheWeekWhole() {
+        let during: Date = at(12, 22, 19, 15)
+        var f: AppFacts = AppFacts()
+        f.contracts = [ContractFact(start: at(11, 2), weeklyHours: 6)]
+        f.shifts = [work(12, 22, 18, 21), work(12, 26, 18, 21)]
+        let week: PlanningWeekSummary = PlanningHorizon.weeks(from: at(12, 21), count: 1, facts: f, classes: [], visits: { _ in [] }, skipped: [],
+                                                               ignoredConflicts: [], now: during, calendar: utc)[0]
+        XCTAssertEqual([week.doneMinutes, week.waitingMinutes, week.upcomingMinutes], [0, 75, 285])
+        XCTAssertEqual(week.gap, HoursGap.even)
+        XCTAssertEqual(f.unclocked(at: during, calendar: utc)?.start, at(12, 22, 18))
+        XCTAssertNil(f.unclocked(at: at(12, 22, 21, 5), calendar: utc))
+        f.sessions = [SessionFact(start: at(12, 22, 18), end: at(12, 22, 19))]
+        XCTAssertNil(f.unclocked(at: during, calendar: utc), "Parti plus tôt : ce service a déjà sa session.")
     }
 
     /// 19:15, service de 18 à 21 h en cours : Planning, Stats et les outils gardent tous les 1 h 45 qui restent.

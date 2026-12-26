@@ -29,9 +29,9 @@ struct PlanningWeekSummary: Equatable, Identifiable {
     var lines: [PlanningWeekLine] { return days.flatMap { $0.lines } }
     var waiting: [PlanningWeekLine] { return lines.filter { $0.isWaiting } }
     /// Minutes à confirmer, au jour où elles commencent.
-    var waitingByDay: [Date: Int] {
+    func waitingByDay(_ now: Date) -> [Date: Int] {
         return Dictionary(uniqueKeysWithValues: days.map { (day: PlanningWeekDay) -> (Date, Int) in
-            (day.day, day.lines.filter { $0.isWaiting }.reduce(0) { $0 + $1.minutes })
+            (day.day, day.lines.reduce(0) { $0 + $1.unsureMinutes(now) })
         }).filter { $0.value > 0 }
     }
     /// Tout le taf de la semaine, fait ou pas encore.
@@ -111,7 +111,7 @@ enum PlanningHorizon {
                 // Une nuit du dimanche au lundi reste dans la semaine où elle commence, jamais dans les deux.
                 .map { (d: PlanningWeekDay) -> PlanningWeekDay in PlanningWeekDay(day: d.day, lines: d.lines.filter { $0.start >= week.start }) }
             let totals: StatsResult = totals(.week, reference: week.start, sessions: sessions, base: facts.base, now: now, calendar: calendar)
-            let waiting: Int = days.flatMap { $0.lines }.filter { $0.isWaiting && $0.activity == .work }.reduce(0) { $0 + $1.minutes }
+            let waiting: Int = days.flatMap { $0.lines }.reduce(0) { $0 + $1.unsureMinutes(now) }
             let away: [PlanningAwayShift] = near.filter { $0.start >= week.start }.compactMap { (s: ShiftFact) -> PlanningAwayShift? in
                 facts.leaves.first(where: { PlanningWeekRules.isOnLeave(s, leaves: [$0], calendar: calendar) }).map { PlanningAwayShift(shift: s, leave: $0) }
             }
@@ -147,7 +147,7 @@ enum PlanningHorizon {
             .filter { $0.activity == .work && $0.start >= range.start && $0.start < range.end }
         return PlanningMonthSummary(
             doneMinutes: done.workSeconds / 60,
-            waitingMinutes: lines.filter { $0.isWaiting }.reduce(0) { $0 + $1.minutes },
+            waitingMinutes: lines.reduce(0) { $0 + $1.unsureMinutes(now) },
             upcomingMinutes: lines.reduce(0) { $0 + $1.minutesLeft(now) })
     }
 

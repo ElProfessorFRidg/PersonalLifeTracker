@@ -367,6 +367,8 @@ private struct EndOfDayCountdownContent: View {
             } else {
                 ToolHeadline("Tu finis à quelle heure ?")
             }
+        } else if let plan = HoursWaiting.unclocked(facts: facts.withClassDays(calendar: Calendar.current), now: now, calendar: Calendar.current) {
+            gauge(SessionFact(activity: plan.activity, start: plan.start, end: nil), end: QuoExpectedEnd(date: plan.end, isPlanned: true), now: now)
         } else if let next = facts.nextShift(after: now) {
             PLTHeroCaption(next.activity == .work ? "Ton prochain taf finit à" : (next.activity == .education ? "Tes prochains cours finissent à" : "Prochaine fin à"))
             PLTHeroFigure(Formatting.clock(next.end, calendar: Calendar.current))

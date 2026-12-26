@@ -52,7 +52,7 @@ private struct BLShareHoursPage: View {
     var body: some View {
         let ready: HoursMessage = message
         return PLTHeroScreen(title: "Partager mes heures") {
-            ReponseHero(label: DonneesText.capitalized(HoursMessage.name(interval, isMonth: isMonth, calendar: calendar)),
+            ReponseHero(label: "Tes heures " + HoursMessage.name(interval, isMonth: isMonth, calendar: calendar),
                         value: ready.isEmpty ? "Aucune heure" : Formatting.duration(minutes: ready.minutes),
                         note: ready.isEmpty ? nil : DonneesText.plural(ready.days, "jour", "jours"))
             Picker("Période", selection: periodBinding) {

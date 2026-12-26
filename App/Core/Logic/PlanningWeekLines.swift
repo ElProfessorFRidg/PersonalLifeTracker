@@ -52,6 +52,13 @@ struct PlanningWeekLine: Equatable, Identifiable {
         return max(0, Int(known.end.timeIntervalSince(max(known.start, now))) / 60)
     }
 
+    /// Minutes de taf sans réponse. Un service en cours que rien ne pointe compte ce qui est déjà passé : le total de la semaine ne bouge pas.
+    func unsureMinutes(_ now: Date) -> Int {
+        if activity != .work { return 0 }
+        if isWaiting { return minutes }
+        return state == .plain && sessionID == nil && start < now ? max(0, minutes - minutesLeft(now)) : 0
+    }
+
     /// La durée n'est pas celle des heures affichées : heures arrondies, pause ou écart avec le planning.
     var isRecounted: Bool {
         guard state != .running, let end = end else { return false }

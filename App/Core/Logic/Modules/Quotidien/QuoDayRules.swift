@@ -206,7 +206,7 @@ enum QuoDayStory {
         }
         for p in planned where !done.contains(where: { ShiftChain.covers($0, p, now: now) }) {
             rows.append(QuoDayRow(id: p.id, start: p.start, activity: p.activity, place: facts.place(p.placeID)?.name, hours: span(p.start, p.end),
-                                  status: p.end > now ? "À venir" : "Pas noté", sessionID: nil))
+                                  status: p.start > now ? "À venir" : p.end > now ? "En cours, pas noté" : "Pas noté", sessionID: nil))
         }
         return rows.sorted { $0.start < $1.start }
     }

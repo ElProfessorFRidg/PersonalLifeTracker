@@ -252,7 +252,21 @@ private struct ArgentLiveBody: View {
     @State private var revealed: Bool = false
 
     private var running: PaySessionInput? {
-        return ctx.job.sessions.last(where: { $0.end == nil && $0.isConfirmed })
+        return ctx.job.sessions.last(where: { $0.end == nil && $0.isConfirmed }) ?? planned
+    }
+
+    /// Pas pointé, mais le créneau tourne : le bocal se remplit d'après le planning.
+    private var planned: PaySessionInput? {
+        guard let shift = HoursWaiting.unclocked(facts: ctx.facts, now: ctx.now, calendar: ctx.calendar), shift.activity == .work,
+              ctx.job.shifts.contains(where: { $0.id == shift.id }) else { return nil }
+        return PaySessionInput(id: shift.id, start: shift.start, end: nil)
+    }
+
+    private var job: ArgentJob {
+        guard let session = planned else { return ctx.job }
+        var known: ArgentJob = ctx.job
+        known.sessions.append(session)
+        return known
     }
 
     var body: some View {
@@ -270,7 +284,7 @@ private struct ArgentLiveBody: View {
                 TimelineView(.periodic(from: session.start, by: 5)) { timeline in
                     jar(now: timeline.date, start: session.start)
                 }
-                ArgentNote("Estimation avant impôt.")
+                ArgentNote(planned == nil ? "Estimation avant impôt." : "Estimation d'après ton planning, avant impôt.")
             })
         } else if let next = ctx.facts.nextShift(after: ctx.now, activity: .work), worth(next) > 0 {
             // Rien en cours : ce que le prochain créneau va remplir.
@@ -318,12 +332,12 @@ private struct ArgentLiveBody: View {
     }
 
     private func cents(at date: Date) -> Int? {
-        let gain: ArgentEstimate? = ArgentLive.gain(job: ctx.job, config: ctx.config, base: ctx.base, now: date, calendar: ctx.calendar)
+        let gain: ArgentEstimate? = ArgentLive.gain(job: job, config: ctx.config, base: ctx.base, now: date, calendar: ctx.calendar)
         return showsGross ? gain?.grossCents : gain?.netCents
     }
 
     private func counter(now: Date, start: Date) -> some View {
-        let gain: ArgentEstimate? = ArgentLive.gain(job: ctx.job, config: ctx.config, base: ctx.base, now: now, calendar: ctx.calendar)
+        let gain: ArgentEstimate? = ArgentLive.gain(job: job, config: ctx.config, base: ctx.base, now: now, calendar: ctx.calendar)
         let masked: Bool = hidden && !revealed
         let money: ArgentMoney = ArgentMoney(settings: settings, hidden: masked)
         let cents: Int = (showsGross ? gain?.grossCents : gain?.netCents) ?? 0

@@ -159,9 +159,8 @@ struct CalendrierScolaireView: View {
             })
             let days: Int = SchoolCalendarRules.daysBetween(now, start, calendar: calendar)
             let range: String = DonneesText.ordinal(SchoolCalendarRules.rangeText(start: start, end: end, calendar: calendar))
-            if hidesZone {
-                PLTHeroCaption("Choisis ta zone pour voir les prochaines vacances")
-            } else {
+            // Le mot sous le choix de la zone le dit déjà.
+            if !hidesZone {
                 PLTHeroCaption("Prochaines vacances")
                 PLTHeroFigure("\(days)", suffix: days > 1 ? "jours" : "jour")
                 PLTHeroCaption("\(next.name), \(range)")

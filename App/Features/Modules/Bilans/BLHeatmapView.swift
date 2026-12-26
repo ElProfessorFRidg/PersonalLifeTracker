@@ -371,7 +371,7 @@ struct BLHeatmapView: View {
             PlanningJourView(day: day)
         } label: {
             PLTRow(symbol: shift.activity.symbolName, tone: shift.activity.tone, title: "\(shift.activity.title) prévu", subtitle: hours(shift.start, shift.end),
-                   value: Formatting.duration(minutes: shift.minutesLeft(Date())), showsChevron: true, showsSeparator: false)
+                   value: (shift.start < Date() ? "encore " : "") + Formatting.duration(minutes: shift.minutesLeft(Date())), showsChevron: true, showsSeparator: false)
         }
         .buttonStyle(.pltRow)
     }

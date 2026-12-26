@@ -82,3 +82,17 @@ enum ShiftChain {
         return now.map { reached(slot, in: around, by: $0).end } ?? slot.end
     }
 }
+
+extension AppFacts {
+    /// Le créneau de taf ou de cours en ce moment, sans session pour lui : tu ne pointes pas, mais t'y es sûrement.
+    /// `skipped` : clés de `PlannedWorkDismissals`, « j'y étais pas ».
+    func unclocked(at now: Date, skipped: Set<String> = [], calendar: Calendar) -> ShiftFact? {
+        if running != nil { return nil }
+        return withoutLeaveShifts(calendar: calendar).shifts.last { (shift: ShiftFact) -> Bool in
+            if shift.activity != .work && shift.activity != .education { return false }
+            if shift.start > now || shift.end <= now { return false }
+            if skipped.contains(PlannedWorkDismissals.id(shift: shift.id, start: shift.start, end: shift.end)) { return false }
+            return !sessions.contains { ShiftChain.covers($0, shift, now: now) }
+        }
+    }
+}
