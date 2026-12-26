@@ -58,10 +58,12 @@ struct EchTeamView: View {
     @ViewBuilder
     private func hero(_ next: ShiftFact?) -> some View {
         if team.isEmpty {
+            CrewFaces(names: [])
             ToolHeadline("Personne dans ton équipe")
         } else if let shift = next {
             let mates: [String] = EchTeamRules.present(team, start: shift.start, end: shift.end)
             PLTHeroCaption("\(HorText.day(shift.start)), \(HorText.span(shift.start, shift.end))")
+            if !mates.isEmpty { CrewFaces(names: mates) }
             ToolHeadline(mates.isEmpty ? "Personne de connu" : "Avec \(mates.joined(separator: ", "))")
         } else {
             ToolHeadline("Aucun créneau à venir de ton côté")

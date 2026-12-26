@@ -54,6 +54,7 @@ private struct WakeAlarmContent: View {
                                 destination: next.first.activity.symbolName, onMove: { hold($0) })
                 PLTHeroCaption(detail(next))
             } else {
+                SleepingClock()
                 ToolHeadline("Aucun réveil cette semaine")
             }
         } content: {

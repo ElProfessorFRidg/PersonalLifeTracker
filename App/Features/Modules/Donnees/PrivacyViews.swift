@@ -52,6 +52,8 @@ struct BiometricLockView: View {
 
     var body: some View {
         PLTHeroScreen(title: "Verrouillage") {
+            PadlockDrawing(isLocked: isOn && isAvailable && modules.isActive("biometric_lock")) { toggle() }
+                .disabled(isTesting || !isAvailable)
             ToolHeadline(isOn && isAvailable ? "L'app est verrouillée quand tu pars" : "L'app s'ouvre sans rien demander")
         } content: {
             if !isAvailable {

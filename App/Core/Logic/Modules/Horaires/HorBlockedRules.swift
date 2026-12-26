@@ -19,6 +19,14 @@ enum HorBlockedRules {
         return (calendar.component(.weekday, from: date) + 5) % 7
     }
 
+    /// Vrai si l'un des blocages couvre cet instant.
+    static func isBlocked(_ blocks: [HorBlock], at date: Date, calendar: Calendar) -> Bool {
+        let instant: DateInterval = DateInterval(start: date, duration: 1)
+        return blocks.contains { (block: HorBlock) in
+            intervals(block, in: instant, calendar: calendar).contains { $0.start <= date && date < $0.end }
+        }
+    }
+
     /// Intervalles réellement bloqués par `block` à l'intérieur de `range`.
     static func intervals(_ block: HorBlock, in range: DateInterval, calendar: Calendar) -> [DateInterval] {
         var result: [DateInterval] = []

@@ -946,6 +946,36 @@ final class ScreenSnapshotTests: XCTestCase {
     }
 
     /// L'afficheur et la liste, puis la partie avec son ticket.
+    func test108PetitsObjets() {
+        let shots: [ShotResult] = shoot("108-objets", height: 1500, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView {
+                VStack(spacing: Theme.Spacing.m) {
+                    HStack { PadlockDrawing(isLocked: false) { }; PadlockDrawing(isLocked: true) { } }
+                    HStack { DoorHanger(side: .free); DoorHanger(side: .busy) }
+                    HStack { DoorHanger(side: .soon); SleepingClock() }
+                    HStack { HolidaySun(glasses: .off); HolidaySun(glasses: .on) }
+                    HolidaySun(glasses: .ready)
+                }.padding(Theme.Spacing.m)
+            })
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+        let scenes: [ShotResult] = shoot("108b-scenes", height: 1500, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView {
+                VStack(spacing: Theme.Spacing.m) {
+                    PiggyBank(savedCents: 0)
+                    HStack { RoughCloud(isTold: false); RoughCloud(isTold: true) }
+                    OpenWallet()
+                    CrewFaces(names: [])
+                    CrewFaces(names: ["Lina", "Karim", "Tom"])
+                    SwapSlots()
+                }.padding(Theme.Spacing.m)
+            })
+        }
+        XCTAssertEqual(scenes.count, 2)
+        assertRendered(scenes)
+    }
+
     func test107CodesDeCaisse() {
         var data: TillCodesData = TillCodes.added(TillCodes.read("banane 4011, kiwi 4030, citron 4053, pomme golden 4020, baguette 12, avocat 4225").codes, to: TillCodesData())
         for _ in 0..<3 { data = TillCodes.answered(data.codes[0].id, isRight: true, in: data) }

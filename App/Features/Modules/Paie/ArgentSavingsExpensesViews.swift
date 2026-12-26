@@ -41,6 +41,7 @@ private struct ArgentSavingsBody: View {
         let saved: Int = data.goals.reduce(0) { $0 + $1.savedCents }
         let target: Int = data.goals.reduce(0) { $0 + $1.targetCents }
         FonctionPage(title: "Épargne", hero: {
+            PiggyBank(savedCents: saved)
             ReponseHero(label: "Mis de côté", value: data.goals.isEmpty ? "Aucun objectif" : money.text(saved),
                         note: data.goals.isEmpty ? nil : "Sur " + money.text(target))
         }, content: {

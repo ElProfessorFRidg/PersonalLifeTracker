@@ -111,6 +111,7 @@ struct VacationModeView: View {
 
     var body: some View {
         PLTHeroScreen(title: "Mode vacances") {
+            HolidaySun(glasses: current == nil ? .off : (isScheduled ? .ready : .on))
             ToolHeadline(QuoVacationRules.stateText(current, now: Date(), calendar: Calendar.current))
         } content: {
             FactsReader { facts in

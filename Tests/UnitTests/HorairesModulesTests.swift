@@ -12,6 +12,17 @@ final class HorairesModulesTests: XCTestCase {
         return ShiftFact(start: at(day, from, month: month), end: at(day, to, month: month))
     }
 
+    func testDoorIsBusyOnlyDuringTheBlockEvenPastMidnight() {
+        var night = HorBlock(startDay: at(18, 0), endDay: at(18, 0))
+        night.startMinute = 22 * 60
+        night.endMinute = 6 * 60
+        XCTAssertFalse(HorBlockedRules.isBlocked([night], at: at(18, 21), calendar: cal))
+        XCTAssertTrue(HorBlockedRules.isBlocked([night], at: at(18, 22), calendar: cal))
+        XCTAssertTrue(HorBlockedRules.isBlocked([night], at: at(19, 5), calendar: cal))
+        XCTAssertFalse(HorBlockedRules.isBlocked([night], at: at(19, 6), calendar: cal))
+        XCTAssertFalse(HorBlockedRules.isBlocked([], at: at(18, 22), calendar: cal))
+    }
+
     func testBlockedEveningTouchesOnlyOverlappingShift() {
         var block = HorBlock(startDay: at(16, 0), endDay: at(30, 0))
         block.startMinute = 18 * 60

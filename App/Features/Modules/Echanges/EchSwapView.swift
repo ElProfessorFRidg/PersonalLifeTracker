@@ -46,6 +46,7 @@ struct EchSwapView: View {
     private var balance: some View {
         let b: EchBalance = EchSwapRules.balance(swaps)
         if swaps.isEmpty {
+            SwapSlots()
             ToolHeadline("Aucun échange")
         } else if b.iOwe > 0 || b.owedToMe > 0 {
             EchScaleView(balance: b)

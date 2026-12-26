@@ -28,6 +28,7 @@ struct HorBlockedView: View {
 
     var body: some View {
         PLTHeroScreen(title: "Périodes bloquées") {
+            DoorHanger(side: side)
             if current.isEmpty {
                 ToolHeadline("Rien de bloqué")
             } else {
@@ -71,6 +72,12 @@ struct HorBlockedView: View {
 
     private var current: [HorBlock] {
         return blocks.filter { HorBlockedRules.isCurrent($0, now: Date(), calendar: Calendar.current) }
+    }
+
+    /// La pancarte de la porte : occupé pendant un blocage, bientôt s'il y en a un devant.
+    private var side: DoorHanger.Side {
+        if current.isEmpty { return .free }
+        return HorBlockedRules.isBlocked(current, at: Date(), calendar: Calendar.current) ? .busy : .soon
     }
 
     private var blocksSomething: Bool {

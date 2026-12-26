@@ -14,6 +14,7 @@ struct RoughDayView: View {
 
     var body: some View {
         PLTHeroScreen(title: "Journée difficile") {
+            RoughCloud(isTold: todayIndex != nil)
             ToolHeadline(todayIndex == nil ? "Journée compliquée ?" : RoughDayStore.word(for: Date(), calendar: Calendar.current))
         } content: {
             PLTListGroup {
