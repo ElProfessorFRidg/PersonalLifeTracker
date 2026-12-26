@@ -216,6 +216,19 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertEqual(ask("j'ai pas reçu de notif").moduleID, "smart_notifications")
     }
 
+    func testWhatIHaveIsAskedInEveryWay() {
+        let wanted: String = ask("j'ai quoi demain").text
+        for text in ["qu'est-ce que j'ai demain", "qu'est-ce que j'ai de prévu demain", "qu'est-ce que je fais demain", "j'ai rien demain ?", "qu'est-ce qu'il y a de prévu demain"] {
+            XCTAssertEqual(ask(text).text, wanted, text)
+        }
+        XCTAssertEqual(ask("qu'est-ce que j'ai à faire").moduleID, Todos.moduleID)
+        XCTAssertFalse(ask("j'ai rien compris").understood)
+        XCTAssertTrue(ask("je veux acheter une switch à 300").text.contains("300 €, c'est 24 h"))
+        XCTAssertEqual(ask("mes trophées").moduleID, "trophees")
+        XCTAssertEqual(ask("annule netflix").moduleID, Subscriptions.moduleID)
+        XCTAssertEqual(ask("j'ai perdu mes heures").page, .backup)
+    }
+
     func testNeverYesWhenItIsNo() {
         XCTAssertTrue(ask("je suis sous le smic ?").text.hasPrefix(facts.contracts[0].hourlyGross ?? 0 < 12.51 ? "T'es" : "Non"))
         let net: AskAnswer = AskRules.answer("combien le smic net", facts: facts, now: now, calendar: cal, netRatio: 80, money: { "\($0)" })

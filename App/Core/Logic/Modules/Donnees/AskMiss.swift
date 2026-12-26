@@ -37,6 +37,11 @@ enum AskMiss {
         if ["j ai fini", "fini", "je pars", "je m en vais", "j ai termine", "je debauche", "termine"].contains(text.trimmingCharacters(in: .whitespaces)) { return reply("Aucune session en cours.") }
         if has("pourboire", "tips"), words.contains("hier") || words.contains(where: { DonneesText.weekdays.contains($0) }) { return reply("Le jour se choisit dans Pourboires.", "tips") }
         if says("mot de passe", "code wifi", "code du wifi"), has("wifi", "wi") { return reply("Note-le, « wifi du taf : azerty12 ».", "place_memos") }
+        if says("j ai perdu mes heures", "j ai perdu mes donnees", "mes heures ont disparu", "mes donnees ont disparu", "tout a disparu") { return reply("Une copie les remet, si t'en as une.", page: .backup) }
+        if says("en anglais", "en espagnol", "en arabe"), has("mets", "passe", "parle", "change") { return reply("Je parle que français.") }
+        if has("couleur", "theme"), has("change", "mets", "modifi") { return reply("Clair ou sombre, dans les Réglages.", page: .settings) }
+        if says("rembourse moi", "rends moi", "rend moi") { return reply("Dis « Léa me doit 10 € », je m'en souviens.", Debts.moduleID) }
+        if has("revise", "revisons", "interroge"), says("avec moi", "moi") { return reply("Tes fiches t'attendent.", "flashcards") }
         if says("j ai perdu") {
             if words.contains("carte"), !has("identite", "etudiant", "fidelite", "cantine", "vitale") { return reply("Ta carte bancaire ? Bloque-la tout de suite dans l'app de ta banque.") }
             if has("etudiant") { return reply("Ta scolarité t'en refait une.") }
@@ -69,6 +74,10 @@ enum AskMiss {
             if has("depens") { return reply("Aucun frais noté. Dis « repas 8,50 ».", "expenses") }
             if words.contains("quand"), words.contains("voir") || has("revoi", "revoir") || words.contains("vois"), !has("medecin", "docteur", "dentiste") { return reply("Échangez vos plannings, je trouve le trou commun.", "meet_up") }
         }
+        if has("objectif"), !has("contrat", "heure") { return reply("Ton objectif et sa date sont là.", "savings") }
+        if has("anniversaire", "anniv") { return reply("Aucun de noté. Écris « anniv de Léa le 14 mars ».", "big_day") }
+        if has("epreuve"), !words.contains("quand") { return reply("Tes épreuves et leurs dates sont là.", "exam_mode") }
+        if has("loyer", "forfait", "abonnement", "preleve", "prelevement"), words.contains("quand") { return reply("Pas noté. Dis « forfait 12 par mois ».", Subscriptions.moduleID) }
         if text == " mes notes " || text == " mes notes en cours " { return reply("Dis-moi « 14 en maths », je compte la suite.", Grades.moduleID) }
         if has("stage"), words.contains(where: { $0.contains(where: { $0.isNumber }) }) || DonneesText.months.contains(where: { words.contains(DonneesText.fold($0)) }) { return reply("Tes dates de stage vont dans son carnet.", "internship_log") }
         if [" je suis en pause ", " je pars en pause ", " je prends ma pause ", " fin de pause ", " j ai fini ma pause "].contains(text) { return reply("Aucune session en cours.", "breaks") }
@@ -84,9 +93,10 @@ enum AskMiss {
             return reply("Rien à enlever \(DonneesText.day(day, calendar: calendar)).", "")
         }
         if text.contains(" m a rendu ") || text.contains(" m a rembourse ") || text.contains(" j ai rembourse ") { return reply("Rien de noté à ce nom.", Debts.moduleID) }
+        if let name = words.last, words.count == 2, ["annule", "resilie", "supprime"].contains(words[0]), ["netflix", "spotify", "deezer", "disney", "youtube", "prime", "canal", "basicfit", "icloud", "forfait"].contains(name) { return reply("Pas trouvé dans tes abonnements.", Subscriptions.moduleID) }
         if text.contains(" j arrete ") || DonneesText.hasStem(words, ["resili"]), !DonneesText.hasStem(words, ["taf", "boulot", "job", "travail", "cours"]) { return reply("Pas trouvé dans tes abonnements.", Subscriptions.moduleID) }
         // « Mémos de lieu » : le nom d'un écran.
-        if words.count <= 3, !AskReading.asks(question), !question.contains(where: { $0.isNumber }), let screen = ModuleCatalog.ranked(query: question).first(where: { $0.isAvailable }) {
+        if words.count <= 3, !AskReading.asks(question), !question.contains(where: { $0.isNumber }), let screen = ModuleCatalog.ranked(query: words.drop(while: { ["mes", "mon", "ma", "les", "le", "la", "ouvre", "montre", "voir"].contains($0) }).joined(separator: " ")).first(where: { $0.isAvailable }) {
             return reply("\(screen.title), c'est ici.", screen.id)
         }
         return nil

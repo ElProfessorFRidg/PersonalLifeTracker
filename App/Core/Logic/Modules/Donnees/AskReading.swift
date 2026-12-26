@@ -40,6 +40,20 @@ enum AskReading: Equatable {
     private static let edits: Set<String> = ["ajoute", "rajoute", "ajouter", "enleve", "enlever", "retire", "retirer", "supprime", "supprimer", "annule", "annuler", "decale", "decaler"]
     private static let targets: Set<String> = ["minute", "minutes", "min", "mn", "session", "pause", "note", "hier", "matin", "heure", "demi"]
 
+    /// « Qu'est-ce que j'ai demain », « j'ai rien samedi ? » : la même question que « j'ai quoi demain ».
+    static func turned(_ words: [String]) -> [String] {
+        let text: String = words.joined(separator: " ")
+        for (from, to) in [("qu est ce que j ai de prevu", "j ai quoi"), ("qu est ce qu il y a de prevu", "j ai quoi"), ("qu est ce qui est prevu", "j ai quoi"), ("qu est ce que j ai", "j ai quoi"),
+                           ("qu est ce que je fais", "je fais quoi"), ("j ai rien", "j ai quoi"), ("je fais rien", "je fais quoi")] {
+            guard text.hasPrefix(from) else { continue }
+            let rest: [String] = DonneesText.words(String(text.dropFirst(from.count)))
+            // Un jour doit suivre : « qu'est-ce que j'ai à faire » a sa propre réponse, « j'ai rien compris » n'en a pas.
+            let days: Set<String> = Set(DonneesText.weekdays + ["demain", "aujourd", "soir", "aprem", "week", "weekend", "semaine", "matin"])
+            if from.hasSuffix("prevu") || !days.isDisjoint(with: rest), !rest.contains("fait") { return DonneesText.words(to) + rest }
+        }
+        return words
+    }
+
     /// « Combien je gagne samedi », dit sans point d'interrogation.
     static func asks(_ text: String) -> Bool {
         return DonneesText.words(text).contains { questions.contains($0) } || text.lowercased().hasPrefix("est-ce")

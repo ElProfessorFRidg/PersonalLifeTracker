@@ -947,7 +947,7 @@ final class ScreenSnapshotTests: XCTestCase {
 
     /// L'afficheur et la liste, puis la partie avec son ticket.
     func test108PetitsObjets() {
-        let shots: [ShotResult] = shoot("108-objets", height: 1500, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let shots: [ShotResult] = shoot("108-objets", height: 1650, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             AnyView(ScrollView {
                 VStack(spacing: Theme.Spacing.m) {
                     HStack { PadlockDrawing(isLocked: false) { }; PadlockDrawing(isLocked: true) { } }
@@ -955,6 +955,7 @@ final class ScreenSnapshotTests: XCTestCase {
                     HStack { DoorHanger(side: .soon); SleepingClock() }
                     HStack { HolidaySun(glasses: .off); HolidaySun(glasses: .on) }
                     HolidaySun(glasses: .ready)
+                    HStack { AskBubble(isPuzzled: false); AskBubble(isPuzzled: true) }
                 }.padding(Theme.Spacing.m)
             })
         }

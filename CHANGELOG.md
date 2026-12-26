@@ -17,12 +17,14 @@
 - « Mon loyer 420 par mois » compte dans Jusqu'à la paie. « Resto 13 avec Léa, elle me doit la moitié » note 6,50 €.
 - « J'ai fait une erreur de caisse » : personne peut te la retirer de ta paie, avec l'article de loi.
 - « 18h minuit vendredi » est un créneau, « foot un mardi sur deux 18h 20h » saute bien une semaine.
+- Demande-moi garde les questions que tu poses souvent, à reposer d'un toucher. Sa bulle cligne des yeux, et penche la tête quand elle n'a pas compris.
 - Onze écrans ont leur objet, qui bouge avec l'état et répond au doigt : cadenas, pancarte de porte, réveil qui dort, soleil en vacances, tirelire, nuage, portefeuille, équipe, échange, éphéméride, chemise.
 - Compteurs de contraintes ne s'ouvre plus sur « 0 dimanche » quand t'as fait des soirées ou des fériés.
 - « Je veux gagner 300 € de plus » : combien d'heures ça fait. « Combien je gagne samedi » parle du samedi qui vient, « demain je finis à 21h » te dit comment le noter.
 - « Ça marche pas », « j'ai perdu mon badge », « appelle mon chef », « mes stats » : la réponse ou le bon écran. « Je suis sous le SMIC » ne répond plus oui quand c'est non.
 - « Essence 45 », « courses 32 », « ciné 20h », « mémo prendre mon badge » : notés tels quels.
 - Une correction qui ne passe pas dit pourquoi : « C'est déjà noté comme ça. »
+- « Qu'est-ce que j'ai demain ? », « j'ai rien samedi ? » : même réponse que « j'ai quoi demain ». Le nom d'un écran, « mes trophées », l'ouvre.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.

@@ -54,7 +54,7 @@ enum AskRules {
         let question: String = QuickTyping.fixed(typed)
         let asked: [String] = DonneesText.words(question)
         if asked.isEmpty { return unknown }
-        let words: [String] = AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked
+        let words: [String] = AskReading.turned(AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked)
         let folded: String = words.joined(separator: " ")
         var facts: AppFacts = facts
         facts.shifts = (facts.shifts + Driving.shifts(driving)).sorted { $0.start < $1.start }

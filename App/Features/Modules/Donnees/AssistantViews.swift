@@ -92,6 +92,9 @@ struct AskView: View {
     @Environment(\.palette) private var palette
     @State private var question: String = ""
     @State private var exchanges: [Exchange] = []
+    @State private var history: AskHistory = AskView.store.load(defaultValue: AskHistory())
+
+    private static let store: JSONFileStore<AskHistory> = JSONFileStore<AskHistory>(fileName: "module_ask_history.json")
 
     init(asked: String? = nil) {
         self.asked = asked
@@ -109,6 +112,7 @@ struct AskView: View {
             if let last = exchanges.first {
                 reply(last, facts: facts).id(last.id)
             } else {
+                AskBubble(isPuzzled: false)
                 ToolHeadline("Quelle question ?")
             }
         } content: {
@@ -147,6 +151,7 @@ struct AskView: View {
                     ToolHeadline(answer.text)
                     if !answer.bars.isEmpty { AskBarsView(bars: answer.bars) }
                 } else {
+                    AskBubble(isPuzzled: true)
                     Text(answer.text).font(.body)
                 }
                 if let basis = answer.basis { PLTHeroCaption(basis) }
@@ -178,7 +183,10 @@ struct AskView: View {
     private func suggestions(_ facts: AppFacts) -> some View {
         let next: [String] = exchanges.first.map { AskMoment.next(after: $0.question) } ?? []
         let ready: [String] = AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current)
-        let items: [String] = Array((next + ready.filter { !next.contains($0) }).prefix(6))
+        // Tes habituelles d'abord : elles se reposent d'un toucher.
+        let mine: [String] = history.usual(now: Date())
+        let known: Set<String> = Set(mine.map { AskHistory.key($0) })
+        let items: [String] = Array((mine + (next + ready.filter { !next.contains($0) }).filter { !known.contains(AskHistory.key($0)) }).prefix(7))
         let asked: Set<String> = Set(exchanges.map { $0.question })
         return DOSuggestions(items: items.filter { !asked.contains($0) }) { ask($0, facts: facts) }
     }
@@ -191,6 +199,10 @@ struct AskView: View {
         let answer: AskAnswer? = reading == .question ? AskSource.answer(clean, facts: facts, settings: settings) : nil
         withAnimation(.snappy) { exchanges.insert(Exchange(question: clean, reading: reading, answer: answer), at: 0) }
         question = ""
+        if let answer = answer, answer.understood {
+            history = history.adding(clean, now: Date())
+            AskView.store.save(history)
+        }
         if let answer = answer { UIAccessibility.post(notification: .announcement, argument: answer.text) }
     }
 }

@@ -15,7 +15,7 @@ enum AskPrice {
 
     /// « Combien d'heures pour des chaussures à 120 » : un prix sans sa devise, au bout de la phrase.
     static func bare(_ folded: String) -> Int? {
-        guard let found = DonneesText.matches("combien d heures .*pour .* a (\\d{2,5})$", in: folded).first, found.count > 1 else { return nil }
+        guard let found = DonneesText.matches("(?:combien d heures .*pour|veux acheter|veux m acheter|veux m offrir|veux me payer|voudrais acheter|voudrais m acheter) .* a (\\d{2,5})$", in: folded).first, found.count > 1 else { return nil }
         return Int(found[1]).map { $0 * 100 }
     }
 

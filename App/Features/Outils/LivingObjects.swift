@@ -326,3 +326,73 @@ struct HolidaySun: View {
             .frame(width: 38, height: 27)
     }
 }
+
+// MARK: Bulle
+
+/// La bulle de Demande-moi : elle cligne, penche la tête quand elle n'a pas compris.
+struct AskBubble: View {
+    let isPuzzled: Bool
+    @State private var taps: Int = 0
+    @State private var isBlinking: Bool = false
+    private let ink: Color = Color(hex: 0x1E2A44)
+
+    var body: some View {
+        Button { taps += 1 } label: {
+            ZStack {
+                BubbleTail().fill(Color(hex: 0x4E84F0)).frame(width: 34, height: 30).offset(x: -34, y: 48)
+                RoundedRectangle(cornerRadius: 38, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(hex: 0x86B4FF), Color(hex: 0x4E84F0)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 146, height: 98)
+                VStack(spacing: 9) {
+                    HStack(spacing: 30) {
+                        eye(height: isPuzzled ? 9 : 15)
+                        eye(height: 15)
+                    }
+                    if isPuzzled {
+                        Capsule().fill(ink).frame(width: 18, height: 5).rotationEffect(.degrees(-10))
+                    } else {
+                        SmileArc().stroke(ink, style: StrokeStyle(lineWidth: 5, lineCap: .round)).frame(width: 28, height: 8)
+                    }
+                }
+                .offset(y: 2)
+            }
+            .rotationEffect(.degrees(isPuzzled ? -8 : 0))
+            .modifier(ObjectSway(trigger: taps, angle: 7, anchor: .bottomLeading))
+            .pltAnimation(.spring(duration: 0.45, bounce: 0.35), value: isPuzzled)
+            .frame(width: 190, height: 136)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pltTap)
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(.impact(weight: .light), trigger: taps)
+        // Deux clins d'œil à l'ouverture et à chaque doigt, puis elle attend : rien ne tourne en fond.
+        .task(id: taps) {
+            for pause in [0.9, 0.35] {
+                try? await Task.sleep(for: .seconds(pause))
+                if Task.isCancelled { return }
+                isBlinking = true
+                try? await Task.sleep(for: .seconds(0.13))
+                isBlinking = false
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func eye(height: CGFloat) -> some View {
+        return Capsule().fill(ink).frame(width: 11, height: isBlinking ? 3 : height)
+            .frame(height: 16)
+            .pltAnimation(.easeOut(duration: 0.1), value: isBlinking)
+    }
+}
+
+private struct BubbleTail: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path: Path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addQuadCurve(to: CGPoint(x: rect.minX - rect.width * 0.25, y: rect.maxY), control: CGPoint(x: rect.midX, y: rect.maxY * 0.9))
+        path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.minY), control: CGPoint(x: rect.minX + rect.width * 0.12, y: rect.midY))
+        path.closeSubpath()
+        return path
+    }
+}
