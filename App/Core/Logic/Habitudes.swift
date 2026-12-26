@@ -217,6 +217,25 @@ struct Habitudes {
         return part
     }
 
+    /// Les derniers week-ends d'affilée avec du taf. Un congé ou un week-end à moitié connu coupe la suite.
+    var busyWeekendsInARow: Int {
+        var count: Int = 0
+        for (sunday, saturday) in zip(days.reversed(), days.reversed().dropFirst()) where saturday.weekday == 7 {
+            if saturday.kind == .unknown || sunday.kind == .unknown || !(saturday.kind.hasWork || sunday.kind.hasWork) { break }
+            count += 1
+        }
+        return count
+    }
+
+    /// Le samedi et le dimanche qui viennent sont libres, et le planning va plus loin : ce n'est pas juste pas rempli.
+    var isNextWeekendFree: Bool {
+        let weekday: Int = calendar.component(.weekday, from: now)
+        let saturday: Date = date((7 - weekday) % 7)
+        let sunday: Date = date((8 - weekday) % 7)
+        if weekday == 1 || weekday == 7 { return !hasWorkToday && !workAhead.contains(sunday) }
+        return (lastPlanned.map { $0 > sunday } ?? false) && !workAhead.contains(saturday) && !workAhead.contains(sunday)
+    }
+
     /// Fini après 21 h, repris avant 9 h le lendemain.
     var shortNights: Int {
         return zip(days, days.dropFirst()).filter { $0.kind.hasWork && $0.to >= Habitudes.lateEnd && $1.kind.hasWork && $1.from <= 9 * 60 }.count

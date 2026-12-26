@@ -23,6 +23,8 @@ enum ChiffreDuJourRules {
 
     /// Un cap franchi hier ou aujourd'hui passe devant. Sinon ils se suivent, un par jour.
     static func today(facts: AppFacts, now: Date, calendar: Calendar) -> ChiffreDuJour? {
+        // En congé ou en arrêt, pas de chiffre du taf.
+        if facts.running == nil, facts.isDayOff(calendar.startOfDay(for: now), calendar: calendar) { return nil }
         let work: [Day] = days(facts, .work, now: now, calendar: calendar)
         if let cap = milestone(work, now: now, calendar: calendar) { return cap }
         let list: [ChiffreDuJour] = all(facts: facts, work: work, now: now, calendar: calendar)
@@ -56,7 +58,8 @@ enum ChiffreDuJourRules {
             busiestWeekday(recent, calendar: calendar),
             againstLastMonth(work, now: now, calendar: calendar),
             longestDay(work + study, calendar: calendar),
-            usualDay(recent, calendar: calendar),
+            // Aujourd'hui n'est peut-être pas fini : une demi-journée ferait baisser la moyenne.
+            usualDay(recent.filter { !calendar.isDate($0.session.start, inSameDayAs: now) }, calendar: calendar),
             nextFreeDay(facts, now: now, calendar: calendar),
             early(recent, shifts: facts.shifts),
             yearDays(work, now: now, calendar: calendar),
@@ -114,7 +117,8 @@ enum ChiffreDuJourRules {
     /// Le prochain jour sans rien, seulement si le planning est connu au-delà : sinon c'est peut-être juste pas encore rempli.
     private static func nextFreeDay(_ facts: AppFacts, now: Date, calendar: Calendar) -> ChiffreDuJour? {
         let today: Date = calendar.startOfDay(for: now)
-        guard let last = facts.shifts.last?.start else { return nil }
+        // Rien aujourd'hui non plus : la prochaine journée sans rien, c'est celle-ci.
+        guard let last = facts.shifts.last?.start, !facts.shifts(in: FactPeriods.day(now, calendar: calendar)).isEmpty else { return nil }
         for offset in 1...13 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
             let span: DateInterval = FactPeriods.day(day, calendar: calendar)

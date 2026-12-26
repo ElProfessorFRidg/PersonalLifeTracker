@@ -10,6 +10,9 @@
 - Un planning collé qui finit par « sauf mercredi » ne met plus de taf ce jour-là. « Sauf mercredi 9h-12h » lui donne ses heures à lui.
 - « Lundi mardi mercredi 9h 17h » dit mercredi soir vise la semaine d'après au lieu de ne rien donner.
 - « Partiel de droit le 22 janvier 9h 12h », « oral d'anglais dans 2 semaines » et « bac blanc du 1er au 5 février » gardent leur date. « Samedi c'est mort » propose d'enlever le créneau, « note : demander mes dispos » devient une tâche.
+- Nouveau taf : l'Accueil a un mot pour la veille, le premier jour et le soir. Contrat fini : pareil, et il oublie tes anciennes habitudes.
+- Nuits de taf : « Bonne nuit, même s'il fait jour » le matin, et deux nuits de suite ne font plus « 16 h prévues ».
+- En congé ou en arrêt, l'Accueil range les chiffres du taf.
 - En congé, le widget « Prochain », la charge à venir, ton week-end et les places pour réviser oublient les créneaux où tu n'iras pas.
 - « Grosse journée mardi » ne reste plus affichée toute la semaine quand c'est ton rythme de chaque semaine.
 - « Mercredi 14h-fermeture » : l'heure de fermeture vient de tes autres créneaux, à vérifier avant d'ajouter. « Ouverture-14h » aussi.

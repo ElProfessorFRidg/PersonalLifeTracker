@@ -147,3 +147,7 @@ L'habitude se lisait dans les sessions badgées. Les cours ne se badgent pas : u
 ## 2026-12-26 : un créneau posé pendant un congé, annoncé quand même
 
 Le widget (« Prochain »), la charge à venir, le week-end, les places pour réviser, le retard, le carnet d'échanges et la semaine à envoyer lisaient `facts.shifts` sans retirer les jours de congé. À retenir : tout ce qui parle d'un taf à venir lit `facts.withoutLeaveShifts(calendar:)`. Garde : `ShiftsOnLeaveTests`.
+
+## 2026-12-26 : l'Accueil essayé avec d'autres vies que celle d'un étudiant
+
+Nuits, resto en coupure, contrat fini, nouveau taf, congé, arrêt : rejoués jour par jour au banc. Trouvé : « 16 h prévues » pour deux nuits de suite (`shifts(in:)` rend les créneaux qui touchent le jour, pas ceux qui y commencent), « demande un week-end » alors que le contrat est fini, « ta prochaine journée sans rien » un jour déjà vide. À retenir : un écran qui parle se relit avec cinq profils, pas un.

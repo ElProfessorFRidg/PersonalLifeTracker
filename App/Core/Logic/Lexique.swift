@@ -37,6 +37,8 @@ struct LexiqueTheme {
 enum Lexique {
     /// Tout ce qui est vrai maintenant, ce qui parle d'aujourd'hui d'abord. Un thème ne revient qu'après tous les autres.
     static func lines(facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
+        // Contrat fini et plus rien de prévu : ces habitudes sont celles d'un taf passé.
+        if FinishedContract.last(facts, now: now, calendar: calendar) != nil { return [] }
         guard let habits = Habitudes(facts: facts, now: now, calendar: calendar) else { return [] }
         return lines(habits)
     }
@@ -364,8 +366,8 @@ enum Lexique {
             "Un week-end entier sans taf ? Pas vu depuis {t} semaines.",
             "{t} week-ends de suite avec du taf. Demande-en un."
         ]) { (h: Habitudes) -> Fait? in
-            let part: Part = h.weekends
-            return part.total >= 4 && part.count == 0 ? Fait(share(part), h.isWeekendTime ? .week : .any) : nil
+            let row: Int = h.busyWeekendsInARow
+            return row >= 4 && !h.isNextWeekendFree ? Fait(["t": "\(row)"], h.isWeekendTime ? .week : .any) : nil
         },
         LexiqueTheme(id: "weekendParfois", phrases: [
             "{n} week-ends complets sur {t}. Rares, donc précieux.",

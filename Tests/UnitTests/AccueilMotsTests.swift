@@ -197,11 +197,61 @@ final class AccueilMotsTests: XCTestCase {
         XCTAssertNotEqual(AccueilMots.moment(i), .leaveAhead(days: 7, from: "lundi"), "Encore un samedi de taf")
     }
 
+    func testAFinishedContractGetsAWordNotOldHabits() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 9, 1, 0, 0), end: nov16(0, 0), weeklyHours: 14)]
+        facts.sessions = (0..<10).map { (week: Int) -> SessionFact in
+            let day: Date = cal.date(byAdding: .day, value: -7 * week, to: makeDate(cal, 2026, 11, 14, 9, 0)) ?? nov16(9, 0)
+            return SessionFact(start: day, end: day.addingTimeInterval(8 * 3600))
+        }.reversed()
+        let after: Date = makeDate(cal, 2026, 11, 17, 10, 0)
+        let found: FinishedContract? = FinishedContract.last(facts, now: after, calendar: cal)
+        XCTAssertEqual(found?.days, 1)
+        XCTAssertEqual(found?.minutes, 80 * 60)
+        XCTAssertTrue(Lexique.lines(facts: facts, now: after, calendar: cal).isEmpty)
+        XCTAssertFalse(Lexique.lines(facts: facts, now: makeDate(cal, 2026, 11, 14, 20, 0), calendar: cal).isEmpty, "Contrat en cours")
+        // Encore du taf prévu, ou un autre contrat : rien n'est fini.
+        var busy: AppFacts = facts
+        busy.shifts = [ShiftFact(start: makeDate(cal, 2026, 11, 20, 9, 0), end: makeDate(cal, 2026, 11, 20, 12, 0))]
+        XCTAssertNil(FinishedContract.last(busy, now: after, calendar: cal))
+        facts.contracts.append(ContractFact(start: makeDate(cal, 2026, 10, 1, 0, 0), weeklyHours: 5))
+        XCTAssertNil(FinishedContract.last(facts, now: after, calendar: cal))
+    }
+
+    func testAFirstDayIsNotADayLikeAnother() {
+        let shop: UUID = UUID()
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: nov16(0, 0), weeklyHours: 14, employerID: shop)]
+        facts.shifts = [17, 21].map { ShiftFact(start: makeDate(cal, 2026, 11, $0, 17, 0), end: makeDate(cal, 2026, 11, $0, 20, 0)) }
+        func said(_ day: Int, _ hour: Int) -> NewJobDay? { return NewJobDay.of(facts, now: makeDate(cal, 2026, 11, day, hour, 0), calendar: cal) }
+        XCTAssertNil(said(15, 10))
+        XCTAssertEqual(said(16, 10), .eve(at: "17:00", place: nil))
+        XCTAssertEqual(said(17, 10), .today(at: "17:00", minutes: 420, place: nil))
+        XCTAssertNil(said(17, 19), "Pas badgé : rien à fêter, rien à deviner")
+        facts.sessions = [SessionFact(start: makeDate(cal, 2026, 11, 17, 17, 0), end: makeDate(cal, 2026, 11, 17, 20, 0))]
+        XCTAssertEqual(said(17, 21), .done)
+        XCTAssertNil(said(18, 10))
+        // Le même employeur avant : un renouvellement.
+        facts.sessions = []
+        facts.contracts.insert(ContractFact(start: makeDate(cal, 2026, 6, 1, 0, 0), end: nov16(0, 0), weeklyHours: 14, employerID: shop), at: 0)
+        XCTAssertNil(said(17, 10))
+    }
+
+    func testAfterANightTheAppSaysGoodNight() {
+        let night: SessionFact = SessionFact(start: nov16(21, 0), end: makeDate(cal, 2026, 11, 17, 5, 0))
+        func said(_ hour: Int) -> Bool { return AccueilMots.isAfterNight([night], now: makeDate(cal, 2026, 11, 17, hour, 0), calendar: cal) }
+        XCTAssertTrue(said(6))
+        XCTAssertFalse(said(11), "Déjà dormi")
+        XCTAssertFalse(AccueilMots.isAfterNight([SessionFact(start: nov16(5, 0), end: nov16(9, 0))], now: nov16(9, 30), calendar: cal), "Un matin tôt n'est pas une nuit")
+        XCTAssertFalse(AccueilMots.isAfterNight([SessionFact(start: nov16(18, 0), end: makeDate(cal, 2026, 11, 17, 0, 30))], now: makeDate(cal, 2026, 11, 17, 1, 0), calendar: cal))
+    }
+
     private var everyMoment: [MotsMoment] {
         var list: [MotsMoment] = [.firstDay, .rough, .paused, .started, .running(since: "18:00"), .overdue, .errand(since: "18:00"),
                                   .missed(from: "18:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .leaveAhead(days: 1, from: "demain"), .leaveAhead(days: 9, from: "lundi"), .soon(minutes: 45),
                                   .earlyTomorrow(at: "07:00"), .holiday, .holidayTomorrow(at: nil), .holidayTomorrow(at: "08:00"),
-                                  .nothing, .free(days: 12, until: "le 12 septembre"),
+                                  .nothing, .nightDone, .debut(.done), .debut(.eve(at: "17:00", place: "Boulangerie du Lac")), .debut(.today(at: "17:00", minutes: 300, place: "Boulangerie du Lac")),
+                                  .debut(.today(at: "17:00", minutes: 40, place: nil)), .contractOver(minutes: 85 * 60), .contractOver(minutes: 60), .free(days: 12, until: "le 12 septembre"),
                                   .anniversary(years: 2, employer: nil), .fete("Bon réveillon ce soir !", hasShift: true)]
         for minutes in [20, 155] {
             for half in [true, false] { list.append(.remaining(minutes: minutes, end: "21:00", isPastHalf: half)) }

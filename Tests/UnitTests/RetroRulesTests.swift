@@ -420,7 +420,10 @@ final class RetroRulesTests: XCTestCase {
         func free(_ shifts: [ShiftFact]) -> ChiffreDuJour? {
             return ChiffreDuJourRules.all(facts: facts(sessions, shifts: shifts), now: nov16(9, 0), calendar: cal).first(where: { $0.id == "libre" })
         }
-        XCTAssertNil(free(short))
-        XCTAssertEqual(free(long)?.value, "3 jours")
+        let today: [ShiftFact] = [ShiftFact(start: nov16(18, 0), end: nov16(21, 0))]
+        XCTAssertNil(free(today + short))
+        XCTAssertEqual(free(today + long)?.value, "3 jours")
+        // Rien aujourd'hui non plus : la prochaine journée libre, c'est celle-ci.
+        XCTAssertNil(free(long))
     }
 }

@@ -50,6 +50,23 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertNotNil(pick("load_forecast", picks(facts(sessions: [worked(12, 9, 12)], shifts: tuesdays), at: at(23, 12))))
     }
 
+    /// Deux nuits de suite font deux fois huit heures, pas une journée de seize.
+    func testTwoNightsInARowAreNotABigDay() {
+        let nights: [ShiftFact] = [17, 18].map { ShiftFact(start: at($0, 21), end: at($0 + 1, 5), placeID: shop.id) }
+        XCTAssertNil(pick("load_forecast", picks(facts(sessions: [worked(12, 9, 12)], shifts: nights), at: at(16, 12))))
+    }
+
+    /// En congé, l'Accueil n'étale pas les chiffres du taf.
+    func testNoWorkDiscoveriesOnADayOff() {
+        var data: AppFacts = facts(sessions: (2...13).map { worked($0, 9, 12) })
+        XCTAssertNotNil(ChiffreDuJourRules.today(facts: data, now: at(18, 12), calendar: cal))
+        XCTAssertTrue(picks(data, at: at(18, 12)).contains { $0.score == 20 })
+        data.leaves = [LeaveFact(startDay: at(16, 0), endDay: at(20, 0))]
+        XCTAssertNil(ChiffreDuJourRules.today(facts: data, now: at(18, 12), calendar: cal))
+        XCTAssertFalse(picks(data, at: at(18, 12)).contains { $0.score == 20 })
+        XCTAssertTrue(picks(data, at: at(18, 12), spot: .stats).contains { $0.score == 20 }, "Les Bilans les gardent")
+    }
+
     func testAFreeSaturdayNightIsSaidOnce() {
         func said(_ shifts: [ShiftFact], _ now: Date) -> SmartPick? {
             return SmartPicks.list(spot: .planning, facts: facts(sessions: [worked(10, 9, 12)], shifts: shifts), nudges: [], context: SmartContext(active: []), now: now, calendar: cal)

@@ -131,7 +131,9 @@ enum SmartPicks {
             if let first = moment.firstPlanning { all.append(first) }
             all += ToolHabits.usual(context.habits, active: context.active, now: now, calendar: calendar)
         }
-        if spot == .home || spot == .stats {
+        // En congé ou en arrêt, l'Accueil laisse les chiffres du taf dans les Bilans.
+        let isOff: Bool = facts.running == nil && facts.isDayOff(calendar.startOfDay(for: now), calendar: calendar)
+        if spot == .stats || (spot == .home && !isOff) {
             all += moment.discoveries(seen: Set(context.habits.map { $0.id }), hidden: context.hidden, hasWidget: context.hasWidget)
         }
         let allowed: Set<String>? = spot.moduleIDs
@@ -360,8 +362,11 @@ struct SmartMoment {
         return facts.minutes(in: span, activity: .work, now: now, calendar: calendar) + facts.minutes(in: span, activity: .education, now: now, calendar: calendar)
     }
 
+    /// Une nuit compte le jour où elle commence, sinon deux nuits de suite font seize heures.
     private func plannedMinutes(_ date: Date) -> Int {
-        return facts.shifts(in: FactPeriods.day(date, calendar: calendar)).filter { $0.activity == .work || $0.activity == .education }.reduce(0) { $0 + $1.minutes }
+        let span: DateInterval = FactPeriods.day(date, calendar: calendar)
+        return facts.shifts.filter { $0.start >= span.start && $0.start < span.end && ($0.activity == .education || !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar))
+            && ($0.activity == .work || $0.activity == .education) }.reduce(0) { $0 + $1.minutes }
     }
 
     /// Dix heures ce même jour au moins deux autres semaines, faites ou prévues : les cours ne se badgent pas toujours.

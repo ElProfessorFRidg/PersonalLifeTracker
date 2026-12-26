@@ -24,6 +24,12 @@ struct MotsInput {
     var contract: ContractFact? = nil
     var isRough: Bool = false
     var isFirstDay: Bool = false
+    /// Une nuit de taf vient de finir.
+    var isAfterNight: Bool = false
+    /// Contrat fini depuis peu, sans suite.
+    var finished: FinishedContract? = nil
+    /// La veille, le jour ou le soir du premier créneau d'un nouveau taf.
+    var debut: NewJobDay? = nil
     /// Phrases tirées de tes habitudes, celles qui tombent bien d'abord.
     var lexique: [String] = []
 }
@@ -51,6 +57,10 @@ enum MotsMoment: Equatable {
     case later(minutes: Int, at: String, activity: ActivityType)
     case earlyTomorrow(at: String)
     case done(minutes: Int, gap: HoursGap?)
+    /// Le matin, après une nuit de taf.
+    case nightDone
+    case contractOver(minutes: Int)
+    case debut(NewJobDay)
     case holiday
     /// Férié demain : `at`, l'heure du taf ou des cours s'il y en a quand même.
     case holidayTomorrow(at: String?)
@@ -71,6 +81,13 @@ enum AccueilMots {
         let hour: Int = calendar.component(.hour, from: now)
         let word: String = hour >= 18 || hour < 5 ? "Bonsoir" : dayNumber(now, calendar: calendar) % 3 == 2 ? "Salut" : "Bonjour"
         return name.map { "\(word) \($0)" } ?? word
+    }
+
+    /// Une nuit de trois heures au moins, commencée la veille au soir ou avant 3 h, finie entre 4 h et 11 h il y a moins de cinq heures.
+    static func isAfterNight(_ sessions: [SessionFact], now: Date, calendar: Calendar) -> Bool {
+        guard let last = sessions.last(where: { $0.activity == .work && $0.end != nil }), let end = last.end, end <= now, now.timeIntervalSince(end) < 5 * 3600,
+              end.timeIntervalSince(last.start) >= 3 * 3600, calendar.isDate(end, inSameDayAs: now), (4..<11).contains(calendar.component(.hour, from: end)) else { return false }
+        return !calendar.isDate(last.start, inSameDayAs: end) || calendar.component(.hour, from: last.start) < 3
     }
 
     // MARK: Phrase
@@ -113,7 +130,7 @@ enum AccueilMots {
     /// Un arrêt, une journée difficile ou une arrivée à confirmer : pas de clin d'œil sur le rythme. En congé, on ne parle pas du taf.
     static func accepts(_ moment: MotsMoment) -> Bool {
         switch moment {
-        case .rough, .sick, .away, .firstDay, .missed, .leave, .leaveAhead: return false
+        case .rough, .sick, .away, .firstDay, .missed, .leave, .leaveAhead, .nightDone, .debut: return false
         default: return true
         }
     }
@@ -161,10 +178,12 @@ enum AccueilMots {
         let days: Int? = i.next.flatMap { i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: $0.start)).day }
         let tomorrow: Date = i.calendar.date(byAdding: .day, value: 1, to: today) ?? today
         let isHolidayTomorrow: Bool = SchoolCalendarRules.isPublicHoliday(tomorrow, calendar: i.calendar)
+        if i.leave == nil, let debut = i.debut { return .debut(debut) }
         if let fete = fete(i.now, calendar: i.calendar) {
             let hasShift: Bool = days == 0 && i.leave == nil
             return .fete(isHolidayTomorrow && !hasShift && days != 1 ? "\(fete) Demain, c'est férié." : fete, hasShift: hasShift)
         }
+        if i.isAfterNight { return .nightDone }
         if let contract = i.contract, let years = years(contract, i) { return .anniversary(years: years, employer: contract.employerName) }
         if i.leave?.kind == LeaveKindChoice.holiday.rawValue { return .holiday }
         if let leave = i.leave {
@@ -182,6 +201,7 @@ enum AccueilMots {
         if isHolidayTomorrow { return .holidayTomorrow(at: days == 1 ? i.next.map { clock($0.start, i) } : nil) }
         if i.doneMinutes > 0 { return .done(minutes: i.doneMinutes, gap: i.weekGap) }
         if SchoolCalendarRules.isPublicHoliday(i.now, calendar: i.calendar) { return .holiday }
+        if let finished = i.finished, finished.days <= FinishedContract.farewellDays { return .contractOver(minutes: finished.minutes) }
         guard let slot = i.next, let wait = days else { return .nothing }
         if wait == 1 { return .tomorrow(at: clock(slot.start, i), activity: slot.activity) }
         return .free(days: wait, until: dayWord(slot.start, days: wait, calendar: i.calendar))
@@ -283,6 +303,14 @@ enum AccueilMots {
             return ["Ça commence à \(at) demain, bonne nuit.", "Demain \(at), pense au réveil.", "C'est tôt demain, \(at). Repose-toi."]
         case .done(let minutes, let gap):
             return doneVariants(minutes, gap: gap, isEvening: calendar.component(.hour, from: now) >= 17)
+        case .nightDone:
+            return ["Nuit finie. Volets fermés, téléphone loin.", "T'as fait ta nuit, va dormir tranquille.", "Les autres se lèvent, toi tu vas te coucher.",
+                    "Bonne nuit, même s'il fait jour."]
+        case .debut(let day): return day.lines
+        case .contractOver(let minutes):
+            var list: [String] = ["Contrat fini, bien joué.", "Un taf de plus au compteur. Souffle un peu."]
+            if minutes >= 10 * 60 { list.append("\(ContractHoursText.hours(minutes / 60 * 60)) dans ce contrat. Ça se raconte sur un CV.") }
+            return list
         case .holiday:
             return ["C'est férié aujourd'hui, profite.", "Jour férié, rien ne presse.", "Férié et rien de prévu, la belle vie."]
         case .holidayTomorrow(let at):
@@ -373,10 +401,11 @@ enum AccueilMots {
         return years >= 1 ? years : nil
     }
 
-    /// Du vendredi 17 h au dimanche soir.
+    /// Du vendredi 17 h au dimanche 15 h : après, on ne souhaite plus un bon week-end.
     private static func isWeekend(_ now: Date, calendar: Calendar) -> Bool {
         let weekday: Int = calendar.component(.weekday, from: now)
-        return weekday == 7 || weekday == 1 || (weekday == 6 && calendar.component(.hour, from: now) >= 17)
+        let hour: Int = calendar.component(.hour, from: now)
+        return weekday == 7 || (weekday == 1 && hour < 15) || (weekday == 6 && hour >= 17)
     }
 
     /// « samedi » dans la semaine qui vient, sinon « le 3 janvier ».
