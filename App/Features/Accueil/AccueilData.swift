@@ -151,8 +151,12 @@ struct AccueilData {
         if active.contains(Driving.moduleID) { coming.lessons = DrivingData.load().lessons }
         if active.contains("big_day") { coming.bigDays = BigDaysData.load().days }
         coming.contractEnd = facts.contract(on: now, calendar: calendar)?.end
-        if active.contains("pay_date"), let rule = ArgentPayDateData.load().rules[job.employerKey] {
-            coming.payday = ArgentPayDay.next(after: now, rule: rule, calendar: calendar).date
+        if active.contains("pay_date") {
+            let rules: [String: ArgentPayDayRule] = ArgentPayDateData.load().rules
+            let paid: [ArgentJob] = jobs.isEmpty ? [ArgentJob.from(facts: facts, now: now, calendar: calendar)] : jobs
+            coming.payday = paid.compactMap { (job: ArgentJob) -> Date? in
+                rules[job.employerKey].map { (rule: ArgentPayDayRule) -> Date in ArgentPayDay.next(after: now, rule: rule, calendar: calendar).date }
+            }.min()
         }
         days = UpcomingRules.days(coming)
         events = UpcomingRules.events(coming)

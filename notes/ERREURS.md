@@ -159,3 +159,7 @@ Nuits, resto en coupure, contrat fini, nouveau taf, congé, arrêt : rejoués jo
 ## 2026-12-26 : deux jobs, un seul taux
 
 `AppFacts.grossEstimate` prenait le contrat le plus récent pour toutes les sessions : avec deux employeurs, le brut de « Demande-moi » et de la rétro était faux. Trouvé en jouant une étudiante à deux jobs. À retenir : une session a son contrat, trouvé par le lieu ou l'employeur (`contract(on:placeID:employerID:)`), jamais « le contrat du jour ». Même oubli pour les heures : le total des deux jobs était comparé à un seul contrat, et Mon contrat comptait aussi les heures de l'autre. Une semaine se compare à `weekContract`, un contrat à `only(contract)`. Et un planning importé pour un job retirait les créneaux de l'autre de la même semaine : tout ce qui remplace un planning passe par `PlanningJob.owns`.
+
+## 2026-12-26 : une variable sortie de son bloc, trouvée trop tard
+
+La date de paie de l'Accueil lisait encore `job`, devenu la variable d'une boucle : aucun Mac n'a pu construire l'app. Cause : ce fichier n'est compilé que sur Mac. À retenir : `swiftc -frontend -typecheck -primary-file` avec des modules Apple vides signale déjà les noms introuvables, sans Mac.
