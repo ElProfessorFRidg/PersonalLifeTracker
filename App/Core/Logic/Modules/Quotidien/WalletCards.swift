@@ -48,8 +48,9 @@ enum WalletCards {
     }
 
     /// La carte du magasin où tu es. Celle qui y a déjà servi passe devant un nom qui ressemble.
-    static func here(_ data: WalletCardsData, facts: AppFacts) -> WalletCard? {
-        guard let place = shop(facts) else { return nil }
+    static func here(_ data: WalletCardsData, facts: AppFacts) -> WalletCard? { return shop(facts).flatMap { card(for: $0, in: data) } }
+
+    static func card(for place: PlaceFact, in data: WalletCardsData) -> WalletCard? {
         let good: [WalletCard] = data.cards.filter { fits($0, place: place) }
         return good.max { (a: WalletCard, b: WalletCard) -> Bool in
             if (a.placeID == place.id) != (b.placeID == place.id) { return b.placeID == place.id }
@@ -77,6 +78,11 @@ enum WalletCards {
         next.cards[index].lastUsed = now
         if next.cards[index].placeID == nil, let place = shop(facts) { next.cards[index].placeID = place.id }
         return next
+    }
+
+    /// Ce que la notification d'arrivée ajoute. Vide : pas de carte pour ce magasin.
+    static func arrival(_ data: WalletCardsData, place: PlaceFact) -> String {
+        return card(for: place, in: data).map { "\nTa carte \($0.name) est prête." } ?? ""
     }
 
     // MARK: Ajouter

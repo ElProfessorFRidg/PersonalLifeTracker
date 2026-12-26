@@ -75,6 +75,29 @@ final class WalletCardsTests: XCTestCase {
         XCTAssertNil(WalletCards.here(WalletCardsData(cards: [WalletCard(name: "Carte de fidélité", code: "2", kind: .qr)]), facts: facts), "un nom vague ne reconnaît rien")
     }
 
+    func testArrivalSaysTheCard() {
+        let data: WalletCardsData = WalletCardsData(cards: [WalletCard(name: "Fnac", code: "2", kind: .qr)])
+        XCTAssertEqual(WalletCards.arrival(data, place: PlaceFact(name: "Fnac Bellecour", type: .courses)), "\nTa carte Fnac est prête.")
+        XCTAssertEqual(WalletCards.arrival(data, place: PlaceFact(name: "Monoprix", type: .courses)), "")
+    }
+
+    /// Proposée au quatrième passage au même magasin, une fois la liste de courses déjà vue.
+    func testSuggestedToRegulars() {
+        var facts: AppFacts = AppFacts()
+        let place: PlaceFact = PlaceFact(name: "Monoprix", type: .courses)
+        facts.places = [place]
+        func next() -> FeatureSuggestion? {
+            return FeatureSuggestionRules.next(facts: facts, active: ["shopping_list"], answered: [], lastAnswer: nil, now: now, calendar: calendar)
+        }
+        func visits(_ count: Int) -> [SessionFact] {
+            return (1...count).map { SessionFact(activity: .shopping, start: now.addingTimeInterval(Double($0) * -5 * 86_400), end: now.addingTimeInterval(Double($0) * -5 * 86_400 + 1800), placeID: place.id) }
+        }
+        facts.sessions = visits(3)
+        XCTAssertNotEqual(next()?.moduleID, "wallet_cards")
+        facts.sessions = visits(4)
+        XCTAssertEqual(next()?.reason, "4 passages en un mois, Monoprix")
+    }
+
     func testAdding() {
         let (facts, place) = shopping("Fnac Bellecour")
         XCTAssertEqual(WalletCards.shops(WalletCardsData(), facts: facts).map { $0.name }, ["Fnac Bellecour"])

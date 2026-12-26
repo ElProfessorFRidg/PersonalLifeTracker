@@ -128,8 +128,14 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         content.title = text.title
         content.body = text.body
         // Tu entres au magasin : ta liste vient avec. Elle peut venir de Siri, sans que l'écran ait été ouvert : seule la liste compte.
+        var opens: String? = nil
         if kind == .arrival && placeType == .courses {
-            content.body += Groceries.arrival(GroceryData.load())
+            let list: String = Groceries.arrival(GroceryData.load())
+            let shop: PlaceFact = PlaceFact(id: session(with: sessionUID)?.place?.uid ?? UUID(), name: placeName, type: .courses)
+            let card: String = WalletCards.arrival(WalletCardsData.load(), place: shop)
+            content.body += list + card
+            // La liste montre aussi la carte : elle passe devant.
+            opens = !list.isEmpty ? "shopping_list" : (card.isEmpty ? nil : WalletCards.moduleID)
         }
         if verdict == .quietHours {
             content.interruptionLevel = .passive
@@ -137,7 +143,9 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
             content.sound = UNNotificationSound.default
         }
         content.categoryIdentifier = category
-        content.userInfo = ["sessionUID": sessionUID.uuidString, "kind": kind.rawValue, "doubt": inDoubt]
+        var info: [String: Any] = ["sessionUID": sessionUID.uuidString, "kind": kind.rawValue, "doubt": inDoubt]
+        if let opens = opens { info["module"] = opens }
+        content.userInfo = info
         let identifier: String = "plt.\(kind.rawValue).\(sessionUID.uuidString)"
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         center.add(request) { _ in }
@@ -216,6 +224,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         let doubt: Bool = (response.notification.request.content.userInfo["doubt"] as? Bool) ?? false
         let shiftInfo: [String: String]? = MissedShiftReminder.info(response.notification.request.content)
         let lateInfo: [String: String]? = LateEndReminder.info(response.notification.request.content)
+        let module: String? = response.notification.request.content.userInfo["module"] as? String
         let todoID: String? = response.notification.request.content.userInfo[TodoReminder.key] as? String
         Task { @MainActor in
             if let id = todoID, let facts = try? FactsBuilder.load(context: self.container.mainContext, base: AppSettings().calculationBase) {
@@ -227,7 +236,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
             if let info = lateInfo {
                 LateEndReminder.answer(actionID: actionID, info: info, context: self.container.mainContext)
             }
-            if actionID == UNNotificationDefaultActionIdentifier, let screen = PendingReminder.screen(for: identifier) {
+            if actionID == UNNotificationDefaultActionIdentifier, let screen = module ?? PendingReminder.screen(for: identifier) {
                 AppEntry.shared.openedModule = OpenedModule(id: screen)
             }
             self.handleResponse(actionID: actionID, sessionUIDText: uidText,

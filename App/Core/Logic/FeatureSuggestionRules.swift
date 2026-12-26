@@ -26,7 +26,7 @@ enum FeatureSuggestionRules {
         let checks: [(String, (AppFacts, Date, Calendar) -> FeatureSuggestion?)] = [
             ("parcoursup", isBac ? parcoursup : { (_: AppFacts, _: Date, _: Calendar) in nil }), ("job_hunt", jobHunt),
             ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("big_day", bigDay), ("multi_employer", employers),
-            ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("shopping_list", groceries),
+            ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("shopping_list", groceries), ("wallet_cards", cards),
             ("flashcards", { (_: AppFacts, now: Date, calendar: Calendar) in flashcards(exam, now: now, calendar: calendar) }), ("homework", homework), ("morning_brief", brief)
         ]
         for (id, check) in checks where !active.contains(id) && !answered.contains(id) {
@@ -177,6 +177,18 @@ enum FeatureSuggestionRules {
         guard visits.count >= 3, let last = visits.max(by: { $0.start < $1.start }) else { return nil }
         let place: String = facts.place(last.placeID).map { ", \($0.name)" } ?? ""
         return FeatureSuggestion(moduleID: "shopping_list", title: "Ta liste de courses à l'entrée du magasin ?", reason: "\(visits.count) passages en un mois\(place)")
+    }
+
+    /// Quatre passages au même magasin dans le mois : sa carte sert à chaque fois.
+    private static func cards(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        let from: Date = calendar.date(byAdding: .day, value: -30, to: now) ?? now
+        let visits: [SessionFact] = facts.sessions.filter { $0.activity == .shopping && $0.start >= from && $0.start <= now }
+        let shops: [(name: String, count: Int)] = Dictionary(grouping: visits, by: { $0.placeID }).compactMap { (id: UUID?, found: [SessionFact]) -> (name: String, count: Int)? in
+            guard found.count >= 4, let place = facts.place(id) else { return nil }
+            return (name: place.name, count: found.count)
+        }
+        guard let best = shops.max(by: { ($0.count, $1.name) < ($1.count, $0.name) }) else { return nil }
+        return FeatureSuggestion(moduleID: WalletCards.moduleID, title: "Ta carte de fidélité dans l'app ?", reason: "\(best.count) passages en un mois, \(best.name)")
     }
 
     /// Un examen dans le mois : il reste le temps de revoir chaque fiche plusieurs fois.
