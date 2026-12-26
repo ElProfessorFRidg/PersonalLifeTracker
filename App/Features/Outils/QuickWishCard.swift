@@ -39,6 +39,15 @@ struct QuickWishCard: View {
                      detail: isPlanned ? "Déjà au planning" : "Ajouter au planning", opens: true)
             }
             .buttonStyle(.pltTap)
+        case .expense(let cents, let category?):
+            noting("creditcard", title: "\(category), \(amount(cents))", detail: "Noter ce frais", done: balanceDone) {
+                let back: () -> Void = NotedActions.expense(cents, category: category)
+                turnOn("expenses")
+                undoCenter?.register(message: "Frais noté") {
+                    back()
+                    noted = nil
+                }
+            }
         case .expense(let cents, let category):
             NavigationLink {
                 ArgentExpensesView(typed: (cents: cents, category: category))
@@ -146,8 +155,10 @@ struct QuickWishCard: View {
 
     // MARK: Noter d'un toucher
 
-    private func noting(_ symbol: String, title: String, detail: String, done: String, action: @escaping () -> Void) -> some View {
+    private func noting(_ symbol: String, title: String, detail: String, done: @autoclosure () -> String, action: @escaping () -> Void) -> some View {
         let isDone: Bool = noted == current
+        // Ce qu'il reste par jour se calcule une fois noté, pas à chaque lettre tapée.
+        let shown: String = isDone ? done() : detail
         return Button {
             if isDone { return }
             withAnimation(.snappy) {
@@ -156,7 +167,7 @@ struct QuickWishCard: View {
             }
             action()
         } label: {
-            face(isDone ? "checkmark" : symbol, tone: .study, title: title, detail: isDone ? done : detail, opens: false)
+            face(isDone ? "checkmark" : symbol, tone: .study, title: title, detail: shown, opens: false)
         }
         .buttonStyle(.pltTap)
         .accessibilityHint(isDone ? "" : "Noter")

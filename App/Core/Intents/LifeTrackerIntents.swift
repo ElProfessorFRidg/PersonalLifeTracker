@@ -228,11 +228,9 @@ enum IntentActions {
             PlanningActions.addLeave(from: leave.first, to: leave.last, kind: leave.kind.rawValue, message: "", context: context, undo: nil)
             return IntentDialogs.noted
         case .expense(let cents, let category):
-            var data: ArgentExpensesData = ArgentExpensesData.load()
-            data.expenses.append(ArgentExpense(date: now, cents: cents, category: category))
-            let store: JSONFileStore<ArgentExpensesData> = ArgentStore.file("expenses")
-            store.save(data)
-            return IntentDialogs.noted
+            NotedActions.expense(cents, category: category, now: now)
+            guard let plan = NotedActions.untilPayday(facts: facts, now: Date()) else { return IntentDialogs.noted }
+            return "C'est noté. \(UntilPayday.title(plan) { JobPerks.euros($0) }) jusqu'à la paie."
         case .tip(let cents):
             let session: SessionFact? = Tips.session(for: now, facts: facts, now: now, calendar: Calendar.current)
             var data: TipsData = TipsData.load()

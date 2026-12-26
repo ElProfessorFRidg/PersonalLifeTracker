@@ -60,6 +60,21 @@ enum NotedActions {
         return { before.save() }
     }
 
+    /// Un frais. Rend de quoi l'enlever.
+    @discardableResult
+    static func expense(_ cents: Int, category: String, now: Date = Date()) -> (() -> Void) {
+        let store: JSONFileStore<ArgentExpensesData> = ArgentStore.file("expenses")
+        let one: ArgentExpense = ArgentExpense(date: now, cents: cents, category: category)
+        var data: ArgentExpensesData = ArgentExpensesData.load()
+        data.expenses.append(one)
+        store.save(data)
+        return {
+            var after: ArgentExpensesData = ArgentExpensesData.load()
+            after.expenses.removeAll { $0.id == one.id }
+            store.save(after)
+        }
+    }
+
     /// Nil sans solde, ou sans jour de paie.
     static func untilPayday(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) -> UntilPayday.Plan? {
         let data: UntilPaydayData = UntilPaydayData.load()

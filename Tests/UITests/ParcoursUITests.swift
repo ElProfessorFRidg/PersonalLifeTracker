@@ -611,7 +611,16 @@ final class ParcoursUITests: XCTestCase {
         picture(app, "gestes-retour")
         XCTAssertTrue(slot.waitForExistence(timeout: 10), "glisser au milieu de l'écran ne revient pas")
 
+        // La catégorie est dite : un seul toucher suffit.
         search(app, "repas 8,50")
+        let meal: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Noter ce frais")).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 10), "le repas écrit n'est pas proposé")
+        meal.tap()
+        let isNoted: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Repas", "Noté")).firstMatch
+        XCTAssertTrue(isNoted.waitForExistence(timeout: 10), "le repas n'est pas noté en un toucher")
+        picture(app, "gestes-repas")
+
+        search(app, "frais 12")
         let expense: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Noter ce frais")).firstMatch
         XCTAssertTrue(expense.waitForExistence(timeout: 10), "le frais écrit n'est pas proposé")
         expense.tap()
