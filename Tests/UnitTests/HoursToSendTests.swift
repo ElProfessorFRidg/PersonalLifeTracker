@@ -52,4 +52,14 @@ final class HoursToSendTests: XCTestCase {
         XCTAssertNil(pick(0, at(2027, 1, 20)))
         XCTAssertEqual(pick(0, at(2027, 1, 1))?.title, "Tes heures de décembre")
     }
+
+    /// Le 1er janvier, Bilans s'ouvre sur décembre et sur 2026.
+    func testTheRecapOpensOnWhatIsFilled() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [3, 10, 18].map { makeDate(calendar, 2026, 12, $0, 10, 0) }.map { SessionFact(start: $0, end: $0.addingTimeInterval(4 * 3600)) }
+        XCTAssertEqual(BilansStats.opening(isYear: false, facts: facts, now: at(2027, 1, 1), calendar: calendar), -1)
+        XCTAssertEqual(BilansStats.opening(isYear: true, facts: facts, now: at(2027, 1, 1), calendar: calendar), -1)
+        XCTAssertEqual(BilansStats.opening(isYear: false, facts: facts, now: at(2026, 12, 20), calendar: calendar), 0)
+        XCTAssertEqual(BilansStats.opening(isYear: false, facts: facts, now: at(2027, 3, 1), calendar: calendar), 0)
+    }
 }

@@ -14,6 +14,7 @@ struct BLHeatmapView: View {
     /// Vrai : les douze quartiers de l'année.
     @State private var isYear: Bool = false
     @State private var year: Int = 0
+    @State private var hasOpened: Bool = false
     @State private var keptYear: Memo<YearKey, [CityDistrict]> = Memo()
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
@@ -24,7 +25,14 @@ struct BLHeatmapView: View {
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
-            page(facts)
+            page(facts).onAppear {
+                if hasOpened { return }
+                hasOpened = true
+                // Début janvier : les douze derniers mois, et la ville de l'année finie.
+                guard BilansStats.opening(isYear: true, facts: facts, now: Date(), calendar: Calendar.current) < 0 else { return }
+                range = 2
+                year = -1
+            }
         }
     }
 

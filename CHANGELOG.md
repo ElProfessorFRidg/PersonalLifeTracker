@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 27 décembre
+- Début janvier, Bilans s'ouvre sur décembre et sur ton année 2026, et la Carte de l'année sur tes douze derniers mois : plus d'écran vide le 1er.
 - « Ma paie va du 21 au 20 » règle ta période d'une phrase. « Tes heures », « Vérifie ta fiche » et le PDF la suivent.
 - Le 1er du mois, le PDF de tes heures s'ouvre sur le mois qui vient de finir, plus sur un mois vide.
 - « Combien d'heures du 1er au 15 janvier ? », « mon planning du 18 au 24 » : une vraie période entre deux dates, en heures, en argent ou en créneaux.

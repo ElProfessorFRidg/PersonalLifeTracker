@@ -5,14 +5,20 @@ struct BLRecapsView: View {
     @Environment(ModuleStore.self) private var modules
     @State private var yearly: Bool = false
     @State private var offset: Int = 0
+    @State private var hasOpened: Bool = false
     @State private var hideSensitive: Bool = false
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts)
-                .onAppear { schedule(facts) }
+                .onAppear {
+                    schedule(facts)
+                    if hasOpened { return }
+                    hasOpened = true
+                    open(facts)
+                }
+                .onChange(of: yearly) { _, _ in open(facts) }
         }
-        .onChange(of: yearly) { _, _ in offset = 0 }
     }
 
     @ViewBuilder
@@ -26,6 +32,10 @@ struct BLRecapsView: View {
                     canGoBack: offset > -24, canGoForward: offset < 0) { (delta: Int) in
             offset = min(0, max(-24, offset + delta))
         }
+    }
+
+    private func open(_ facts: AppFacts) {
+        offset = BilansStats.opening(isYear: yearly, facts: facts.confirmed, now: Date(), calendar: Calendar.current)
     }
 
     private var interval: DateInterval {

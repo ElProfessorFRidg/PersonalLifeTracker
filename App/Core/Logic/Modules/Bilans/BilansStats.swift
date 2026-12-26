@@ -79,6 +79,14 @@ enum BilansStats {
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
     }
 
+    /// Le 1er janvier, janvier est vide : on ouvre sur décembre, et sur l'année qui vient de finir. -1 ou 0.
+    static func opening(isYear: Bool, facts: AppFacts, now: Date, calendar: Calendar) -> Int {
+        func count(_ offset: Int) -> Int {
+            return tracked(facts, in: isYear ? FactPeriods.year(now, calendar: calendar, offset: offset) : FactPeriods.month(now, calendar: calendar, offset: offset)).count
+        }
+        return count(0) < 3 && count(-1) >= 3 ? -1 : 0
+    }
+
     static func tracked(_ facts: AppFacts, in interval: DateInterval) -> [SessionFact] {
         return facts.sessions.filter { (s: SessionFact) -> Bool in
             return (s.activity == .work || s.activity == .education) && s.start >= interval.start && s.start < interval.end
