@@ -192,7 +192,7 @@ struct AskView: View {
         let follow: String? = isLost ? nil : exchanges.first.flatMap { AskChain.next($0.question) }
         let chained: [String] = follow.map { [$0] } ?? []
         let near: [String] = exchanges.first.map { isLost ? AskMoment.closest(to: $0.question) : AskMoment.next(after: $0.question) } ?? []
-        let ready: [String] = AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current)
+        let ready: [String] = AskMoment.suggestions(isWorking: HoursWaiting.asClocked(facts, now: Date(), calendar: Calendar.current).running?.activity == .work, now: Date(), calendar: Calendar.current)
         // Tes habituelles d'abord : elles se reposent d'un toucher.
         let mine: [String] = isLost ? [] : history.usual(now: Date())
         let known: Set<String> = Set(mine.map { AskHistory.key($0) })

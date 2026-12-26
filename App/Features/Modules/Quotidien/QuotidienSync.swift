@@ -80,8 +80,9 @@ enum QuotidienReminders {
         case "morning_brief":
             return brief(facts: facts, settings: QuoStores.brief.load(defaultValue: QuoBriefSettings()), now: now, calendar: calendar)
         case "end_of_day_countdown":
-            guard let s = facts.running, let end = QuoCountdownRules.expectedEnd(for: s, facts: facts.withClassDays(calendar: calendar), calendar: calendar, now: now) else { return [] }
-            return QuoCountdownRules.reminders(end: end.date, enabled: QuoStores.countdownThresholds(), now: now)
+            let known: AppFacts = HoursWaiting.asClocked(facts.withClassDays(from: now, days: 2, calendar: calendar), now: now, calendar: calendar)
+            guard let end = QuoCountdownRules.nextEnd(facts: known, now: now, calendar: calendar) else { return [] }
+            return QuoCountdownRules.reminders(end: end, enabled: QuoStores.countdownThresholds(), now: now)
         case "departure_checklist":
             return QuoChecklistRules.reminders(list: QuoStores.checklist.load(defaultValue: QuoChecklist()),
                                                facts: facts.withClassDays(from: now, days: 8, calendar: calendar), now: now, calendar: calendar)

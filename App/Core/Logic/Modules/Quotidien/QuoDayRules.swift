@@ -368,6 +368,14 @@ enum QuoCountdownRules {
         }
     }
 
+    /// La fin à annoncer : celle de la session en cours, sinon celle du prochain créneau d'ici demain. Si tu ne pointes pas, elle sonne quand même.
+    static func nextEnd(facts: AppFacts, now: Date, calendar: Calendar) -> Date? {
+        if let running = facts.running { return expectedEnd(for: running, facts: facts, calendar: calendar, now: now)?.date }
+        let ahead: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work || $0.activity == .education }
+        guard let next = ShiftChain.merged(ahead).first(where: { $0.start > now }), next.start.timeIntervalSince(now) < 86_400 else { return nil }
+        return next.end
+    }
+
     static func reminders(end: Date, enabled: Set<Int>, now: Date) -> [ModuleReminder] {
         return thresholds
             .filter { enabled.contains($0) }

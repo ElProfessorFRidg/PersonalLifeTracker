@@ -95,4 +95,13 @@ extension AppFacts {
             return !sessions.contains { ShiftChain.covers($0, shift, now: now) }
         }
     }
+
+    /// Une session en cours, du début de ce créneau. Sans lieu noté : le seul lieu de taf, s'il n'y en a qu'un.
+    func clocked(_ shift: ShiftFact) -> AppFacts {
+        let work: [PlaceFact] = places.filter { $0.type == .taf }
+        let place: UUID? = shift.placeID ?? (shift.activity == .work && work.count == 1 ? work[0].id : nil)
+        var known: AppFacts = self
+        known.sessions.append(SessionFact(activity: shift.activity, start: shift.start, end: nil, placeID: place))
+        return known
+    }
 }

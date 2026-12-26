@@ -14,6 +14,12 @@ enum HoursWaiting {
         return facts.unclocked(at: now, skipped: Set(PlannedWorkDismissals.decode(refused).keys), calendar: calendar)
     }
 
+    /// Les mêmes données, avec le créneau de ce moment comme s'il était pointé : pour dire l'heure de fin, jamais pour compter des heures.
+    static func asClocked(_ facts: AppFacts, now: Date, calendar: Calendar, defaults: UserDefaults = UserDefaults.standard) -> AppFacts {
+        guard let shift = unclocked(facts: facts, now: now, calendar: calendar, defaults: defaults) else { return facts }
+        return facts.clocked(shift)
+    }
+
     /// Les mêmes heures, jour par jour : pour les barres de Stats et de Mon contrat.
     static func byDay(facts: AppFacts, in interval: DateInterval, now: Date, calendar: Calendar, defaults: UserDefaults = UserDefaults.standard) -> [Date: Int] {
         let first: Date = PlanningRules.weekStart(for: interval.start, calendar: calendar)

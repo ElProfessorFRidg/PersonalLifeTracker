@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Sans pointer, « Bientôt fini » sonne quand même avant la fin du service, et « Je rentre » connaît ton heure de fin.
 - Messages du chef : « viens dimanche à la place de vendredi, mêmes horaires » déplace le service. « Décale samedi d'une heure », « rajoute 1h samedi » et « viens 15 min avant demain » sont lus aussi.
 - Demande-moi pendant ton service, même pas pointé : « je suis au taf là », « j'ai bossé combien aujourd'hui », « combien je gagne ce soir » répondent sur ce service.
 - Si tu ne pointes pas : pendant ton service, « Fin de journée » lance son sablier et « Gains en direct » remplit son bocal d'après ton planning. Le total de la semaine ne baisse plus en plein service.

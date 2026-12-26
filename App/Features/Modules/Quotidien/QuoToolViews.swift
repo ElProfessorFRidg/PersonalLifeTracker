@@ -258,7 +258,7 @@ private struct GoingHomeContent: View {
 
     private var home: PlaceFact? { return QuoTravelRules.home(facts: facts) }
     private var origin: PlaceFact? {
-        guard let place = QuoTravelRules.currentPlace(facts: facts, now: Date()), place.id != home?.id else { return nil }
+        guard let place = QuoTravelRules.currentPlace(facts: HoursWaiting.asClocked(facts, now: Date(), calendar: Calendar.current), now: Date()), place.id != home?.id else { return nil }
         return place
     }
     private var mode: TravelMode {
@@ -288,7 +288,7 @@ private struct GoingHomeContent: View {
     }
 
     private func content(now: Date) -> some View {
-        let leaving: Date? = QuoTravelRules.leaving(facts: facts.withClassDays(calendar: Calendar.current), now: now, calendar: Calendar.current)
+        let leaving: Date? = QuoTravelRules.leaving(facts: HoursWaiting.asClocked(facts.withClassDays(calendar: Calendar.current), now: now, calendar: Calendar.current), now: now, calendar: Calendar.current)
         let text: String = editedText ?? QuoTravelRules.homeMessage(minutes: minutes, now: now, leaving: leaving, calendar: Calendar.current)
         let binding: Binding<String> = Binding<String>(get: { text }, set: { (t: String) in editedText = t })
         let arrival: Date = (leaving ?? now).addingTimeInterval(Double(minutes) * 60)

@@ -309,7 +309,7 @@ private struct EndOfDayCountdownContent: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     var body: some View {
-        PLTHeroScreen(title: "Fin de journée", tone: facts.running?.activity.tone ?? .neutral) {
+        PLTHeroScreen(title: "Fin de journée", tone: HoursWaiting.asClocked(facts, now: Date(), calendar: Calendar.current).running?.activity.tone ?? .neutral) {
             TimelineView(.periodic(from: Date(), by: 30)) { timeline in
                 remaining(now: timeline.date)
             }
@@ -359,6 +359,9 @@ private struct EndOfDayCountdownContent: View {
         return QuoCountdownRules.expectedEnd(for: session, facts: facts.withClassDays(calendar: Calendar.current), calendar: Calendar.current, now: Date()) == nil
     }
 
+    /// Avec les journées de cours : sans pointer, elles ont une fin aussi.
+    private var known: AppFacts { return facts.withClassDays(from: Date(), days: 1, calendar: Calendar.current) }
+
     @ViewBuilder
     private func remaining(now: Date) -> some View {
         if let session = facts.running {
@@ -367,8 +370,10 @@ private struct EndOfDayCountdownContent: View {
             } else {
                 ToolHeadline("Tu finis à quelle heure ?")
             }
-        } else if let plan = HoursWaiting.unclocked(facts: facts.withClassDays(calendar: Calendar.current), now: now, calendar: Calendar.current) {
-            gauge(SessionFact(activity: plan.activity, start: plan.start, end: nil), end: QuoExpectedEnd(date: plan.end, isPlanned: true), now: now)
+        } else if let session = HoursWaiting.asClocked(known, now: now, calendar: Calendar.current).running,
+                  let end = QuoCountdownRules.expectedEnd(for: session, facts: known, calendar: Calendar.current, now: now) {
+            // Pas pointé, mais le créneau tourne.
+            gauge(session, end: end, now: now)
         } else if let next = facts.nextShift(after: now) {
             PLTHeroCaption(next.activity == .work ? "Ton prochain taf finit à" : (next.activity == .education ? "Tes prochains cours finissent à" : "Prochaine fin à"))
             PLTHeroFigure(Formatting.clock(next.end, calendar: Calendar.current))

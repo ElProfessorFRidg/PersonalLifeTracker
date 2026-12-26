@@ -85,6 +85,13 @@ final class PlanningHorizonTests: XCTestCase {
         XCTAssertEqual(week.gap, HoursGap.even)
         XCTAssertEqual(f.unclocked(at: during, calendar: utc)?.start, at(12, 22, 18))
         XCTAssertNil(f.unclocked(at: at(12, 22, 21, 5), calendar: utc))
+        // L'heure de fin se dit partout comme si c'était pointé.
+        let clocked: AppFacts = f.clocked(f.shifts[0])
+        XCTAssertEqual(QuoCountdownRules.nextEnd(facts: clocked, now: during, calendar: utc), at(12, 22, 21))
+        XCTAssertEqual(QuoTravelRules.leaving(facts: clocked, now: during, calendar: utc), at(12, 22, 21))
+        XCTAssertEqual(OutilsValues.endOfDay(facts: clocked, now: during, calendar: utc)?.text, "21:00")
+        XCTAssertEqual(QuoCountdownRules.nextEnd(facts: f, now: at(12, 26, 9), calendar: utc), at(12, 26, 21), "Le rappel est prêt avant le service.")
+        XCTAssertNil(QuoCountdownRules.nextEnd(facts: f, now: at(12, 22, 22), calendar: utc), "Samedi est encore loin.")
         f.sessions = [SessionFact(start: at(12, 22, 18), end: at(12, 22, 19))]
         XCTAssertNil(f.unclocked(at: during, calendar: utc), "Parti plus tôt : ce service a déjà sa session.")
     }

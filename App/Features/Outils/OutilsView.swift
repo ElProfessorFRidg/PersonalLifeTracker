@@ -464,7 +464,7 @@ private struct OutilsSearchResults: View {
         if tools.isEmpty && found.isEmpty && pages.isEmpty && inactive.isEmpty && reply == nil && secret == nil && wish == nil && till == nil {
             PLTCard { PLTEmptyState(symbol: "magnifyingglass", title: "Aucun résultat") }
             if modules.isActive("ask_assistant") {
-                DOSuggestions(items: AskMoment.suggestions(isWorking: facts.running?.activity == .work, now: Date(), calendar: Calendar.current, limit: 3), action: ask)
+                DOSuggestions(items: AskMoment.suggestions(isWorking: board.running == .work, now: Date(), calendar: Calendar.current, limit: 3), action: ask)
             }
         }
     }
