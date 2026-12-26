@@ -3,7 +3,7 @@ import SwiftUI
 /// Module big_day : ce que t'attends, un éphéméride qui perd ses pages, et ce que le planning met avant.
 struct BigDayView: View {
     var body: some View {
-        ArgentScreen(title: "Le jour J") { (ctx: ArgentContext) in
+        ArgentScreen(title: "Le jour J", needsRate: false) { (ctx: ArgentContext) in
             BigDayBody(ctx: ctx)
         }
     }

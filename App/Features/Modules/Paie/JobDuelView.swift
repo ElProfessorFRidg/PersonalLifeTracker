@@ -4,7 +4,7 @@ import SwiftUI
 
 struct JobDuelView: View {
     var body: some View {
-        ArgentScreen(title: "Deux jobs, lequel ?") { (ctx: ArgentContext) in
+        ArgentScreen(title: "Deux jobs, lequel ?", needsRate: false) { (ctx: ArgentContext) in
             JobDuelBody(ctx: ctx)
         }
     }

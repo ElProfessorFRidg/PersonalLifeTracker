@@ -33,9 +33,12 @@ struct CTCountersView: View {
             }
             .pickerStyle(.segmented)
         }, content: {
-            if ContratWork.workSessions(facts).isEmpty { CTEmpty(symbol: "clock", title: "Aucune session de taf pour l'instant") }
-            CTYearGrid(lines: lines(facts, year: year), current: yearOffset == 0 ? Calendar.current.component(.month, from: Date()) - 1 : nil)
-            rows(c)
+            if ContratWork.workSessions(facts).isEmpty {
+                BLAddSessionButton()
+            } else {
+                CTYearGrid(lines: lines(facts, year: year), current: yearOffset == 0 ? Calendar.current.component(.month, from: Date()) - 1 : nil)
+                rows(c)
+            }
         }, settings: {
             options
         })
