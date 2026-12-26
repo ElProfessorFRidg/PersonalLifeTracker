@@ -92,4 +92,11 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertEqual(ask("quel jour je bosse le plus ?").text, "Le lundi : 7 h en moyenne.")
         XCTAssertEqual(ask("quel jour j'ai le plus bossé ?").text, "Lundi 4 janvier, 8 h.")
     }
+
+    /// Un moment pour réviser se cherche dans les vrais trous.
+    func testStudyTimeAndSmallTalk() {
+        XCTAssertEqual(ask("Je peux réviser quand ?").moduleID, "study_slots")
+        XCTAssertEqual(ask("Quand réviser ?").text, "Aujourd'hui, de 10:00 à 12:00.")
+        for line in ["t'es une ia ?", "j'ai mal dormi", "j'ai la flemme", "quel temps il fait ?"] { XCTAssertTrue(ask(line).understood, line) }
+    }
 }

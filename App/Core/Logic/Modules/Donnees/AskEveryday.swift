@@ -38,12 +38,14 @@ struct AskEveryday {
             let index: Int = abs(calendar.dateComponents([.day], from: Date(timeIntervalSinceReferenceDate: 0), to: now).day ?? 0) + calendar.component(.minute, from: now)
             return reply(AskEveryday.jokes[index % AskEveryday.jokes.count])
         }
-        if says("j en ai marre", "ras le bol", "j en ai ras le bol", "ca me saoule", "ca me soule", "j ai pas envie d y aller", "pas envie d aller bosser", "pas envie de bosser") {
+        if says("j en ai marre", "j ai la flemme", "la flemme d y aller", "flemme d aller bosser", "la flemme de bosser", "ras le bol", "j en ai ras le bol", "ca me saoule", "ca me soule", "j ai pas envie d y aller", "pas envie d aller bosser", "pas envie de bosser") {
             guard let next = nextFreeDay else { return reply("Je comprends. Souffle, ça va passer.") }
             let left: Int = calendar.dateComponents([.day], from: today, to: next).day ?? 0
             return reply("Je comprends. T'es libre \(left == 1 ? "demain" : day(next)).", nil, "rest_alert")
         }
-        if says("meteo", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
+        if says("meteo", "quel temps il fait", "quel temps fait il", "quel temps il va faire", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
+        if says("t es une ia", "tu es une ia", "t es un robot", "tu es un robot", "t es chatgpt", "t es humain") { return reply("Non, juste un carnet qui sait lire. Tout reste sur ton téléphone.") }
+        if says("mal dormi", "pas dormi", "peu dormi") { return reply("Aïe. Je regarde quand tes nuits sont trop courtes.", nil, "short_night") }
         if JobSaying.isForgotten(folded) { return reply("Dis-moi tes heures, par exemple : hier 14h 18h.") }
         if says("bonne nuit", "je vais dormir", "je vais me coucher"), !words.contains("quelle") { return goodNight() }
         if says("je suis fatigue", "je suis fatiguee", "je suis creve", "je suis crevee", "je suis mort", "je suis morte", "j en peux plus", "je suis ko", "je suis epuise", "je suis epuisee") {

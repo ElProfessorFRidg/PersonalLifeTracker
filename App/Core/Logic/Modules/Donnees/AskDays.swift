@@ -23,7 +23,7 @@ struct AskDays {
     private func plus(_ days: Int, _ date: Date) -> Date { return calendar.date(byAdding: .day, value: days, to: date) ?? date }
 
     func answer() -> AskAnswer? {
-        for one in [freeRun, lazyMorning, openingOrClosing, workedDays, breaksTaken, schoolBreak, exam] {
+        for one in [freeRun, lazyMorning, openingOrClosing, workedDays, breaksTaken, schoolBreak, exam, studyTime] {
             if let found = one() { return found }
         }
         return nil
@@ -35,6 +35,16 @@ struct AskDays {
         let shifts: [(start: Date, end: Date, isClass: Bool)] = facts.shifts.filter { $0.activity != .personal && $0.start < end && $0.end > date }.map { (start: $0.start, end: $0.end, isClass: $0.activity == .education) }
         let lessons: [(start: Date, end: Date, isClass: Bool)] = classes.filter { $0.start < end && $0.end > date }.map { (start: $0.start, end: $0.end, isClass: true) }
         return (shifts + lessons).sorted { $0.start < $1.start }
+    }
+
+    // MARK: Réviser
+
+    /// « Je peux réviser quand ? » : le premier vrai trou, taf, cours et rendez-vous retirés.
+    private func studyTime() -> AskAnswer? {
+        guard has("revis", "bosser mes cours") || says("mes devoirs", "etudier"), words.contains("quand") || says("quel moment", "a quelle heure"), !has("prochain", "rendre") else { return nil }
+        let taken: [StudyBusy] = facts.shifts.map { StudyBusy(start: $0.start, end: $0.end) } + classes.map { StudyBusy(start: $0.start, end: $0.end) }
+        guard let slot = StudySlotsRules.slots(now: now, busy: taken, exams: [], config: StudySlotConfig(), calendar: calendar).first else { return reply("Aucun trou assez long cette semaine.", AskDays.basis, "study_slots") }
+        return reply("\(DonneesText.capitalized(StudySlotsRules.dayLabel(slot.start, now: now, calendar: calendar))), de \(Formatting.clock(slot.start, calendar: calendar)) à \(Formatting.clock(slot.end, calendar: calendar)).", AskDays.basis, "study_slots")
     }
 
     // MARK: Les libres
