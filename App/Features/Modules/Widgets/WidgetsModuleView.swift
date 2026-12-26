@@ -121,6 +121,7 @@ struct WidgetsModuleView: View {
     private static let phrases: [(symbol: String, text: String)] = [
         ("play.fill", "Démarre mon taf avec Life Tracker"),
         ("stop.fill", "Arrête ma session avec Life Tracker"),
+        ("square.and.pencil", "Note un truc dans Life Tracker"),
         ("clock", "Mes heures de la semaine avec Life Tracker"),
         ("calendar", "Mon prochain créneau avec Life Tracker"),
         ("eurosign.circle", "Ma paie du mois avec Life Tracker"),

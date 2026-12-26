@@ -37,7 +37,7 @@ enum News {
     static let editions: [NewsEdition] = [
         NewsEdition(title: "26 décembre", items: [
             NewsItem(id: "jobperks", title: "T'as droit à quoi ? Cinq coupons à réclamer", symbol: "ticket.fill", moduleID: "job_perks"),
-            NewsItem(id: "sirinote", title: "Siri : « Note un truc dans Life Tracker »", symbol: "mic.fill", moduleID: "ask_assistant"),
+            NewsItem(id: "sirinote", title: "Siri : « Note un truc dans Life Tracker »", symbol: "mic.fill", moduleID: "live_activity_widgets"),
             NewsItem(id: "saidleave", title: "Écris « malade demain » : le congé se remplit", symbol: "sun.max.fill", moduleID: "ask_assistant"),
             NewsItem(id: "dayoff", title: "En congé, plus aucun rappel ne parle du taf", symbol: "bell.slash.fill", moduleID: "leave"),
             NewsItem(id: "askwork", title: "Demande-moi : malade, démission, pause, chômage", symbol: "bubble.left.and.bubble.right.fill", moduleID: "ask_assistant"),
