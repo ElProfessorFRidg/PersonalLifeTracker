@@ -19,6 +19,9 @@ struct WorkMessageView: View {
     @AppStorage(FirstName.planningKey) private var planningNames: String = ""
     @State private var kind: WorkMessageKind?
     @State private var delay: Int
+    @State private var showsAll: Bool = false
+    /// Le sujet déjà choisi en arrivant.
+    private let arrived: WorkMessageKind?
     @AppStorage(WorkMessageAsk.key) private var asked: String = ""
     @State private var day: Date
     /// Ce que tu as changé toi-même. Nil : le texte suit les choix.
@@ -41,6 +44,7 @@ struct WorkMessageView: View {
         let found: WorkMessageSaid = text.map { WorkMessageSaid.read($0, now: Date(), calendar: calendar) } ?? WorkMessageSaid()
         let dates: DateInterval? = leave ?? found.leave
         said = found
+        arrived = kind
         _delay = State(initialValue: found.delay ?? delay)
         _day = State(initialValue: found.day ?? calendar.date(byAdding: .day, value: 7, to: Date()) ?? Date())
         _kind = State(initialValue: kind)
@@ -122,17 +126,17 @@ struct WorkMessageView: View {
 
     /// Le plus probable en premier.
     private func kinds(likely: WorkMessageKind, shown: WorkMessageKind, special: Set<WorkMessageKind>) -> some View {
-        // Stage, SMIC et contrat à ajuster seulement s'ils te concernent, et alors en tête.
-        let rare: [WorkMessageKind] = [.internship, .minimum, .raiseHours]
-        var list: [WorkMessageKind] = [likely]
-        list += rare.filter { $0 != likely && special.contains($0) }
-        list += WorkMessageKind.allCases.filter { $0 != likely && !rare.contains($0) }
+        let topics: (list: [WorkMessageKind], hidden: Int) = WorkMessage.topics(likely: likely, shown: shown, arrived: arrived, special: special, showsAll: showsAll)
         return DOFlowLayout {
-            ForEach(list) { (one: WorkMessageKind) in
+            ForEach(topics.list) { (one: WorkMessageKind) in
                 DOPill(title: one.title, isOn: one == shown) {
                     typed = nil
                     kind = one
                 }
+            }
+            if topics.hidden > 0 {
+                DOPill(title: "Autres", isOn: false) { withAnimation(.snappy) { showsAll = true } }
+                    .accessibilityLabel(DonneesText.plural(topics.hidden, "autre sujet", "autres sujets"))
             }
         }
     }

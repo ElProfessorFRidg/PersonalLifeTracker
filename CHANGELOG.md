@@ -42,6 +42,7 @@
 - Trois mots suffisent : « casier 42 », « paie 620 euros », « j'ai mis 100 sur mon livret », « j'ai dépensé 12 euros ».
 - Demande-moi sait aussi pour une accusation, une fouille du sac, un planning reçu trop tard ou un exam pendant le taf, avec le lien officiel.
 - « Combien je gagne par mois ? » compte ton contrat, plus le mois en cours.
+- Message au taf : moins de sujets d'un coup, le texte se voit tout de suite.
 - Le message au taf reprend ce que tu viens de dire : le jour, les minutes de retard, les dates de vacances.
 - « Je viens de commencer » et « lance le taf » démarrent la session, « je viens de finir » l'arrête.
 - « Combien j'aurai en juin ? » : sans planning, l'estimation part des heures de ton contrat.

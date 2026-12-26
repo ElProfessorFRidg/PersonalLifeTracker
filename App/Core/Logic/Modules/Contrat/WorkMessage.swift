@@ -140,6 +140,21 @@ struct WorkMessageFacts: Equatable {
 }
 
 enum WorkMessage {
+    /// Les sujets montrés d'abord : un seul quand il est déjà choisi en arrivant, sinon le plus probable et les courants. Le reste attend derrière « Autres ».
+    static func topics(likely: WorkMessageKind, shown: WorkMessageKind, arrived: WorkMessageKind?, special: Set<WorkMessageKind>, showsAll: Bool) -> (list: [WorkMessageKind], hidden: Int) {
+        // Stage, SMIC et contrat à ajuster seulement s'ils te concernent, et alors en tête.
+        let rare: [WorkMessageKind] = [.internship, .minimum, .raiseHours]
+        var all: [WorkMessageKind] = [likely]
+        all += rare.filter { $0 != likely && special.contains($0) }
+        all += WorkMessageKind.allCases.filter { $0 != likely && !rare.contains($0) }
+        if !all.contains(shown) { all.insert(shown, at: 0) }
+        if showsAll { return (all, 0) }
+        if let arrived = arrived, arrived == shown { return ([shown], all.count - 1) }
+        let usual: Set<WorkMessageKind> = [likely, shown, .late, .sick, .dayOff, .schedule]
+        let list: [WorkMessageKind] = all.filter { usual.contains($0) || special.contains($0) }
+        return (list, all.count - list.count)
+    }
+
     /// `formal` : vouvoiement et signature. `day` ne sert qu'à « Un jour libre », `delay` qu'au retard.
     static func text(_ kind: WorkMessageKind, facts: WorkMessageFacts, formal: Bool, delay: Int, day: Date, now: Date, calendar: Calendar) -> String {
         let hello: String = formal ? "Bonjour," : (facts.boss.isEmpty ? "Salut," : "Salut \(facts.boss),")

@@ -193,4 +193,16 @@ final class WorkMessageTests: XCTestCase {
         facts.shift = said("Malade, je viendrai pas samedi").shift(in: shifts, calendar: cal) ?? facts.shift
         XCTAssertTrue(text(.sick, facts, now: now).contains("samedi 19 décembre de 09:00 à 13:00"), text(.sick, facts, now: now))
     }
+
+    /// Le message se voit sans descendre : peu de sujets, et le choisi toujours là.
+    func testTopicsStayShort() {
+        let first = WorkMessage.topics(likely: .sick, shown: .sick, arrived: nil, special: [.minimum], showsAll: false)
+        XCTAssertEqual(first.list, [.sick, .minimum, .late, .dayOff, .schedule])
+        XCTAssertGreaterThan(first.hidden, 5)
+        XCTAssertEqual(WorkMessage.topics(likely: .sick, shown: .leave, arrived: .leave, special: [], showsAll: false).list, [.leave])
+        XCTAssertEqual(WorkMessage.topics(likely: .sick, shown: .internship, arrived: nil, special: [], showsAll: false).list.first, .internship)
+        let all = WorkMessage.topics(likely: .sick, shown: .sick, arrived: .sick, special: [], showsAll: true)
+        XCTAssertEqual(all.hidden, 0)
+        XCTAssertEqual(all.list.count, Set(all.list).count)
+    }
 }
