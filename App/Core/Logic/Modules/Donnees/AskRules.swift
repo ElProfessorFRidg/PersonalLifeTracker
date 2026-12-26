@@ -47,8 +47,9 @@ enum AskRules {
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
                        leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), birth: Date? = nil,
                        pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: (Double) -> String) -> AskAnswer {
-        let words: [String] = DonneesText.words(question)
-        if words.isEmpty { return unknown }
+        let asked: [String] = DonneesText.words(question)
+        if asked.isEmpty { return unknown }
+        let words: [String] = AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked
         let folded: String = words.joined(separator: " ")
         var facts: AppFacts = facts
         facts.shifts = (facts.shifts + Driving.shifts(driving)).sorted { $0.start < $1.start }
@@ -60,6 +61,10 @@ enum AskRules {
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
         if let common = AskEveryday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return common }
+        let number: AskAnswer? = withoutActuallyEscaping(money) { (money: @escaping (Double) -> String) -> AskAnswer? in
+            AskNumbers(words: words, folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer()
+        }
+        if let number = number { return number }
         if let topic = AskTopics(words: words, folded: folded, facts: facts, whole: whole, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
         if let big = AskBigDay(words: words, days: bigDays + Appointments.asBigDays(facts.shifts, now: now, calendar: calendar), facts: facts, now: now, calendar: calendar).answer() { return big }
         if words.contains("rdv") || DonneesText.hasStem(words, ["rendez"]), !words.contains("combien") {
@@ -90,7 +95,7 @@ enum AskRules {
             return AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)
         }
         let asksWhen: Bool = words.contains("quand") || words.contains("prochain") || words.contains("prochaine") || folded.contains("quelle heure")
-        let isMoney: Bool = DonneesText.hasStem(words, ["gagn", "salaire", "brut", "argent", "thune", "paye", "paie", "touch"])
+        let isMoney: Bool = DonneesText.hasStem(words, ["gagn", "salaire", "brut", "argent", "thune", "paye", "paie", "touch"]) || words.contains("net")
         let hoursNamed: Bool = words.contains("heures") || words.contains("heure") || words.contains("h")
         if words.contains("taux") || (isMoney && (folded.contains("par heure") || folded.contains("l heure"))) { return ask.rate(money: money) }
         if DonneesText.hasStem(words, ["contrat"]) {

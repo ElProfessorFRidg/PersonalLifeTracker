@@ -1,0 +1,229 @@
+import Foundation
+
+/// Les questions de chiffres : plus que le mois dernier, ma plus grosse semaine, 3 h ça fait combien, depuis quand. Pur.
+struct AskNumbers {
+    let words: [String]
+    let folded: String
+    let facts: AppFacts
+    let now: Date
+    let calendar: Calendar
+    /// Part du brut gardée en net, en pour cent.
+    let netRatio: Double?
+    let money: (Double) -> String
+
+    private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
+    private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", page: AppPage? = nil) -> AskAnswer {
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, page: page)
+    }
+    private func hours(_ minutes: Int) -> String { return Formatting.duration(minutes: minutes) }
+    private func capital(_ date: Date) -> String { return DonneesText.capitalized(DonneesText.day(date, calendar: calendar)) }
+    private var worked: [SessionFact] { return facts.sessions.filter { $0.activity == .work && $0.start <= now } }
+    private func minutes(_ s: SessionFact) -> Int { return s.countedMinutes(base: facts.base, now: now, calendar: calendar) }
+    private var rate: Double? { return facts.contract(on: now, calendar: calendar).flatMap { facts.hourlyGross(on: now, contract: $0) } }
+    private func pay(_ gross: Double) -> String {
+        guard let ratio = netRatio else { return "\(money(gross)) brut" }
+        return "\(money(gross * ratio / 100)) net (\(money(gross)) brut)"
+    }
+
+    func answer() -> AskAnswer? {
+        for one in [rights, worth, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
+            if let found = one() { return found }
+        }
+        return nil
+    }
+
+    // MARK: Ce que l'app sait dire en une ligne
+
+    private func rights() -> AskAnswer? {
+        if words.contains("964") || words.contains("964h") || (has("etudiant", "etudiante") && has("heure") && has("peux", "droit", "limite", "max")) {
+            return reply("Pas de limite spéciale, sauf si t'as un titre de séjour étudiant : 964 h par an.", "À vérifier", "age_rules")
+        }
+        if has("precarite") {
+            guard let one = facts.contract(on: now, calendar: calendar) else { return reply("10 % de ta paie, à la fin d'un CDD.", "Pas pour un job de vacances. À vérifier", "leaving_job") }
+            return one.kind == .cdd || one.kind == .interim
+                ? reply("10 % de tout ce que t'as gagné, à la fin du contrat.", "Pas pour un job de vacances, ni si tu refuses un CDI. À vérifier", "leaving_job")
+                : reply("Non, elle va avec un CDD ou l'intérim.", "À vérifier", "leaving_job")
+        }
+        if words.contains("apl") || words.contains("bourse") { return reply("Ça dépend de tes revenus : la simulation officielle est sur \(words.contains("apl") ? "caf.fr" : "messervices.etudiant.gouv.fr").", nil) }
+        if has("dispo", "disponibilite"), has("envoy", "donner", "transmet") { return reply("Tes créneaux libres sont prêts à envoyer.", nil, "availability_planner") }
+        if says("vacances scolaires", "les vacances de noel", "les vacances de fevrier", "les vacances de paques", "les vacances de la toussaint", "les grandes vacances") {
+            return reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar")
+        }
+        if says("la nuit", "le dimanche", "les dimanches", "les feries", "un ferie", "le jour ferie"), has("paye", "gagn", "touch", "major"), !words.contains("ai"), !words.contains("mois"), !words.contains("semaine") {
+            return reply("Souvent plus, selon ta convention. Tes majorations se règlent dans Paie.", "À vérifier", "pay")
+        }
+        if says("quoi de neuf") { return reply("Les nouveautés sont dans les Réglages.", nil, page: .settings) }
+        if says("fini mes heures") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
+        return nil
+    }
+
+    /// « Combien je gagne en 3h ? », « 8h de taf ça fait combien ? »
+    private func worth() -> AskAnswer? {
+        guard words.contains("combien"), has("gagn", "touch", "rapport", "fait", "vaut", "paye"), !words.contains("ai"), !says("de plus", "en plus"), !has("sup"),
+              AskRules.period(words, now: now, calendar: calendar) == nil,
+              let found = DonneesText.matches(" (\\d{1,2}) ?(?:h|heures?)(?: ?(\\d{2}))? ", in: " " + folded + " ").first, let whole = Int(found[1]), whole > 0, found.count > 2 else { return nil }
+        // « Si je finis à 18h je gagne combien » : une heure de la journée, pas une durée.
+        if says("a \(found[1])h", "a \(found[1]) h", "a \(found[1]) heures") { return nil }
+        guard let rate = rate else { return nil }
+        let length: Int = whole * 60 + (Int(found[2]) ?? 0)
+        return reply("\(hours(length)), environ \(pay(rate * Double(length) / 60)).", "Sans majoration ni prime.", "simulator")
+    }
+
+    /// Les deux périodes au même point : le 12 du mois se compare au 12 du mois d'avant.
+    private func compare() -> AskAnswer? {
+        guard has("compar") || (words.contains("plus") || words.contains("moins")) && words.contains("que"), has("mois", "semaine", "annee") else { return nil }
+        let isWeek: Bool = has("semaine")
+        let isYear: Bool = !isWeek && has("annee")
+        func period(_ offset: Int) -> DateInterval {
+            if isWeek { return FactPeriods.week(now, calendar: calendar, offset: offset) }
+            return isYear ? FactPeriods.year(now, calendar: calendar, offset: offset) : FactPeriods.month(now, calendar: calendar, offset: offset)
+        }
+        let this: DateInterval = DateInterval(start: period(0).start, end: now)
+        let before: DateInterval = period(-1)
+        let then: DateInterval = DateInterval(start: before.start, end: min(before.end, before.start.addingTimeInterval(this.duration)))
+        func done(_ p: DateInterval) -> Int { return worked.filter { $0.start >= p.start && $0.start < p.end }.reduce(0) { $0 + minutes($1) } }
+        let a: Int = done(this)
+        let b: Int = done(then)
+        let last: String = isWeek ? "la semaine dernière" : (isYear ? "l'année dernière" : "le mois dernier")
+        if a == 0 && b == 0 { return reply("Rien de noté sur les deux.", nil, "self_compare") }
+        let word: String = a == b ? "Pareil" : (a > b ? "Plus" : "Moins")
+        if has("gagn", "touch", "salaire", "argent"), let one = facts.grossEstimate(in: this, now: now, calendar: calendar), let two = facts.grossEstimate(in: then, now: now, calendar: calendar) {
+            return reply("\(one > two ? "Plus" : (one < two ? "Moins" : "Pareil")) : \(pay(one)), contre \(pay(two)) \(last) au même moment.", "Sans majoration ni prime.", "self_compare")
+        }
+        return reply("\(word) : \(a == 0 ? "rien" : hours(a)), contre \(b == 0 ? "rien" : hours(b)) \(last) au même moment.", "Tes heures notées.", "self_compare")
+    }
+
+    /// « Ça fait combien de temps que je bosse là ? », « mon premier jour ? »
+    private func seniority() -> AskAnswer? {
+        guard says("premier jour", "combien de temps que", "depuis combien de temps", "depuis quand") || has("anciennete"), has("boss", "travail", "taf", "jour", "anciennete", "job", "la") else { return nil }
+        guard let start = facts.contract(on: now, calendar: calendar)?.start ?? worked.map({ $0.start }).min() else { return nil }
+        let gap: DateComponents = calendar.dateComponents([.year, .month, .day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now))
+        let parts: [String] = [(gap.year ?? 0) > 0 ? DonneesText.plural(gap.year ?? 0, "an", "ans") : nil, (gap.month ?? 0) > 0 ? "\(gap.month ?? 0) mois" : nil].compactMap { $0 }
+        let age: String = parts.isEmpty ? DonneesText.plural(gap.day ?? 0, "jour", "jours") : parts.joined(separator: " et ")
+        if says("premier jour") { return reply("\(capital(start)), il y a \(age).", nil, "employment") }
+        return reply("\(DonneesText.capitalized(age)), depuis le \(DonneesText.day(start, calendar: calendar)).", nil, "employment")
+    }
+
+    // MARK: Les records
+
+    private func record() -> AskAnswer? {
+        let isRecord: Bool = has("record") || ((words.contains("plus") || has("pire", "meilleur")) && has("grosse", "gros", "longue", "chargee", "pire", "meilleur"))
+        guard isRecord, !has("affile", "suite", "conge", "vacance", "pose", "repos", "pont", "date", "moment") else { return nil }
+        let list: [SessionFact] = worked
+        if list.isEmpty { return nil }
+        let isDay: Bool = has("journee", "jour", "shift", "service")
+        let isMonth: Bool = words.contains("mois")
+        var totals: [Date: Int] = [:]
+        for s in list {
+            let key: Date = isDay ? calendar.startOfDay(for: s.start) : (isMonth ? FactPeriods.month(s.start, calendar: calendar).start : FactPeriods.week(s.start, calendar: calendar).start)
+            totals[key, default: 0] += minutes(s)
+        }
+        guard let best = totals.max(by: { ($0.value, $0.key) < ($1.value, $1.key) }) else { return nil }
+        let year: Int = calendar.component(.year, from: best.key)
+        let day: String = DonneesText.day(best.key, calendar: calendar) + (year == calendar.component(.year, from: now) ? "" : " \(year)")
+        if isDay { return reply("\(hours(best.value)), le \(day).", nil, "day_replay") }
+        if isMonth { return reply("\(hours(best.value)) en \(DonneesText.months[calendar.component(.month, from: best.key) - 1]) \(year).", nil, "recaps") }
+        return reply("\(hours(best.value)), la semaine du \(day).", nil, "recaps")
+    }
+
+    /// « Combien de fois j'ai fini après 21h ? » Une fin après minuit est encore le soir.
+    private func lateNights() -> AskAnswer? {
+        guard words.contains("combien"), words.contains("fois") || words.contains("soirs"), has("fini", "termin", "sort"),
+              let found = DonneesText.matches(" apres (\\d{1,2}) ?h(?: ?(\\d{2}))? ", in: " " + folded + " ").first, let hour = Int(found[1]), hour < 24 else { return nil }
+        let limit: Int = (hour < 5 ? hour + 24 : hour) * 60 + (Int(found[2]) ?? 0)
+        let from: Date = calendar.date(byAdding: .month, value: -3, to: now) ?? now
+        let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: DateInterval(start: from, end: now), label: "en trois mois")
+        let ends: [Int] = worked.filter { $0.start >= period.interval.start && $0.start < period.interval.end }.compactMap { (s: SessionFact) -> Int? in
+            guard let end = s.end else { return nil }
+            let minute: Int = calendar.component(.hour, from: end) * 60 + calendar.component(.minute, from: end)
+            return minute < 5 * 60 ? minute + 24 * 60 : minute
+        }
+        let count: Int = ends.filter { $0 > limit }.count
+        return reply(count == 0 ? "Jamais \(period.label)." : "\(count) fois \(period.label), sur \(DonneesText.plural(ends.count, "session", "sessions")).", nil, "regularity")
+    }
+
+    // MARK: Les habitudes
+
+    /// « Je fais combien d'heures par semaine ? » : une moyenne, pas la semaine en cours.
+    private func perWeek() -> AskAnswer? {
+        guard !has("contrat", "gagn", "paye", "touch", "droit", "max"), !words.contains("ai") else { return nil }
+        if says("par semaine"), has("fais", "boss", "travail", "heure") {
+            return AskContext(words: words + ["moyenne"], folded: folded + " moyenne", facts: facts, now: now, calendar: calendar).special()
+        }
+        guard says("par jour"), has("fais", "boss", "travail", "heure", "moyenne") else { return nil }
+        let from: Date = calendar.date(byAdding: .month, value: -2, to: now) ?? now
+        let list: [SessionFact] = worked.filter { $0.start >= from && $0.end != nil }
+        let days: Int = Set(list.map { calendar.startOfDay(for: $0.start) }).count
+        if days == 0 { return nil }
+        return reply("\(hours(list.reduce(0) { $0 + minutes($1) } / days)) par jour de taf en moyenne.", "Sur tes deux derniers mois.", "regularity")
+    }
+
+    /// « Je finis à quelle heure d'habitude ? » : l'heure du milieu, un soir raté ne la bouge pas.
+    private func usualHours() -> AskAnswer? {
+        guard has("habitude", "generalement", "normalement", "souvent") || says("en general", "en moyenne"), words.contains("heure") else { return nil }
+        let isEnd: Bool = has("fini", "termin", "sort", "debauch")
+        guard isEnd || has("commenc", "arriv", "embauch", "debut") else { return nil }
+        let from: Date = calendar.date(byAdding: .month, value: -3, to: now) ?? now
+        let index: Int? = DonneesText.weekdays.firstIndex { words.contains($0) || words.contains($0 + "s") }
+        let list: [Int] = worked.filter { $0.start >= from && $0.end != nil && (index == nil || calendar.component(.weekday, from: $0.start) == (index ?? 0) + 1) }.map { (s: SessionFact) -> Int in
+            let date: Date = isEnd ? s.end ?? s.start : s.start
+            let minute: Int = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
+            return minute < 5 * 60 ? minute + 24 * 60 : minute
+        }.sorted()
+        if list.count < 3 { return reply("Il me faut au moins trois fois pour te dire.", nil, "regularity") }
+        let middle: Int = Int((Double(list[list.count / 2]) / 5).rounded()) * 5 % (24 * 60)
+        let clock: String = String(format: "%02d:%02d", middle / 60, middle % 60)
+        return reply("Vers \(clock)\(index.map { " le \(DonneesText.weekdays[$0])" } ?? "").", "Sur tes \(list.count) dernières sessions.", isEnd ? "end_prediction" : "regularity")
+    }
+
+    /// « Combien d'heures j'ai fait en tout ? »
+    private func everything() -> AskAnswer? {
+        guard words.contains("combien"), words.contains("ai"), says("en tout", "au total", "depuis le debut"), !words.contains("cours"),
+              AskRules.period(words, now: now, calendar: calendar) == nil, let first = worked.map({ $0.start }).min() else { return nil }
+        let since: String = "depuis le \(DonneesText.day(first, calendar: calendar)) \(calendar.component(.year, from: first))"
+        if has("gagn", "touch") {
+            guard let gross = facts.grossEstimate(in: DateInterval(start: first, end: now), now: now, calendar: calendar) else { return nil }
+            return reply("Environ \(pay(gross)) \(since).", "Sans majoration ni prime.", "recaps")
+        }
+        return reply("\(hours(worked.reduce(0) { $0 + minutes($1) })) de taf \(since).", DonneesText.plural(worked.count, "session notée", "sessions notées") + ".", "recaps")
+    }
+
+    /// « Je bosse le jour férié ? » : le prochain, et ce que dit le planning.
+    private func holiday() -> AskAnswer? {
+        guard has("ferie"), has("boss", "travail", "taf"), !has("paye", "combien", "droit", "gagn"), !words.contains("ai") else { return nil }
+        let year: Int = calendar.component(.year, from: now)
+        let today: Date = calendar.startOfDay(for: now)
+        let all: [PublicHoliday] = [year, year + 1].flatMap { SchoolCalendarRules.publicHolidays(year: $0, calendar: calendar) }.filter { $0.day >= today }
+        guard let next = all.min(by: { $0.day < $1.day }) else { return nil }
+        let name: String = "\(next.name), \(DonneesText.day(next.day, calendar: calendar))"
+        let list: [String] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: next.day) }.map { AskRules.span($0, calendar: calendar) }
+        return reply(list.isEmpty ? "\(name) : rien de prévu en taf." : "\(name) : \(list.joined(separator: ", puis ")).", "D'après ton planning dans l'app.", "holiday_outlook")
+    }
+
+    /// « Je serai riche quand ? » : à ce rythme, l'année du premier million.
+    private func rich() -> AskAnswer? {
+        guard words.contains("riche") || words.contains("millionnaire") || says("un million"), let rate = rate else { return nil }
+        let from: Date = calendar.date(byAdding: .month, value: -3, to: now) ?? now
+        let recent: Int = worked.filter { $0.start >= from }.reduce(0) { $0 + minutes($1) }
+        let yearly: Double = Double(recent) / 60 * 4 * rate
+        guard yearly > 100 else { return reply("Il faudrait déjà bosser un peu.") }
+        let year: Int = calendar.component(.year, from: now) + Int((1_000_000 / yearly).rounded(.up))
+        return reply("À ce rythme, ton premier million tombe en \(year). Patience.", "Sans manger ni dormir, sans dépenser un centime.", "savings")
+    }
+}
+
+/// « Demain », « et dimanche ? », « ma semaine » : trois mots qui veulent dire « j'ai quoi ».
+enum AskShort {
+    static func full(_ words: [String], now: Date, calendar: Calendar) -> String? {
+        let bare: [String] = words.filter { !["et", "ce", "le", "ma", "mon", "la", "alors", "du", "coup", "pour"].contains($0) }
+        guard !bare.isEmpty, bare.count <= 3 else { return nil }
+        if bare == ["resume", "semaine"] || bare == ["bilan", "semaine"] { return "combien j'ai bossé cette semaine" }
+        if bare == ["semaine"], words.contains("ma") { return "j'ai quoi cette semaine" }
+        if bare == ["week", "end"] || bare == ["weekend"] { return "j'ai quoi ce week-end" }
+        if bare == ["programme"] || bare == ["quoi", "programme"] { return "mon programme" }
+        // Un jour tout seul : celui qui vient. « Dimanche dernier » reste un bilan.
+        let isDay: Bool = bare.allSatisfy { ["demain", "apres", "aujourd", "hui", "soir", "prochain"].contains($0) || DonneesText.weekdays.contains($0) }
+        return isDay && bare != ["prochain"] && bare != ["apres"] ? "j'ai quoi \(bare.joined(separator: " "))" : nil
+    }
+}

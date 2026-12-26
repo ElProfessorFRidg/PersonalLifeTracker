@@ -38,6 +38,7 @@ enum News {
         NewsEdition(title: "26 décembre", items: [
             NewsItem(id: "driving", title: "Mon permis : tes heures de conduite sur la route", symbol: "car.fill", moduleID: "driving_licence"),
             NewsItem(id: "appointments", title: "« dentiste jeudi 15h » : posé, avec son rappel", symbol: "calendar.badge.plus", moduleID: "appointments"),
+            NewsItem(id: "asknumbers", title: "« Ma plus grosse semaine ? » : Demande-moi compte", symbol: "trophy.fill", moduleID: "ask_assistant"),
             NewsItem(id: "planchange", title: "Planning en une phrase : « annule samedi »", symbol: "calendar.badge.clock", moduleID: "ask_assistant"),
             NewsItem(id: "askeveryday", title: "« Je peux sortir vendredi ? » : Demande-moi sait", symbol: "bubble.left.and.text.bubble.right.fill", moduleID: "ask_assistant"),
             NewsItem(id: "askweek", title: "Demande-moi : « j'ai quoi cette semaine ? »", symbol: "bubble.left.fill", moduleID: "ask_assistant"),
