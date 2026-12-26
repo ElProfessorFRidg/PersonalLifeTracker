@@ -32,6 +32,7 @@
 - « Rappelle-moi demain d'appeler la banque » s'écrit « Appeler la banque ».
 - Demande-moi n'a pas compris ? Trois questions qui ressemblent à la tienne, même mal tapée.
 - Mes résolutions : un mot le week-end s'il manque une fois, et quand un mois est tenu.
+- Demande-moi répond sur le solde de tout compte, l'attestation France Travail, les congés pas pris, le 13e mois, les jobs de vacances et la rentrée, avec la source officielle.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.

@@ -153,6 +153,13 @@ struct AskDays {
 
     /// « C'est quand les vacances ? » : celles que t'as notées d'abord, sinon les scolaires.
     private func schoolBreak() -> AskAnswer? {
+        // « C'est quand la rentrée ? » : le lendemain du dernier jour sans cours.
+        if words.contains("rentree"), words.contains("quand") || words.contains("date") || words.count <= 3 {
+            guard let school = school, let end = SchoolCalendarRules.parseDay(school.endDay, calendar: calendar), let back = calendar.date(byAdding: .day, value: 1, to: end) else {
+                return reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar")
+            }
+            return reply("\(DonneesText.capitalized(day(back))).", "Après : \(school.name.prefix(1).lowercased() + school.name.dropFirst()).", "school_calendar")
+        }
         guard has("vacance"), words.contains("quand") || has("prochain"), !has("pose", "poser", "boss", "travail", "taf"), !says("mes conges"), let school = school else { return nil }
         if facts.leaves.contains(where: { $0.isVacation && $0.endDay >= today }) && !has("scolaire") { return nil }
         guard let start = SchoolCalendarRules.parseDay(school.startDay, calendar: calendar), let end = SchoolCalendarRules.parseDay(school.endDay, calendar: calendar) else { return nil }

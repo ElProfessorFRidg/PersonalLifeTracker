@@ -35,13 +35,45 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [payslip, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
+        for one in [payslip, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
     }
 
     // MARK: La paie
+
+    /// « Solde de tout compte », « attestation France Travail » : les papiers du dernier jour.
+    private func lastPapers() -> AskAnswer? {
+        let settles: Bool = says("solde de tout compte", "solde tout compte")
+        guard settles || says("attestation france travail", "attestation pole emploi", "attestation employeur", "document d assurance chomage", "papiers de fin de contrat", "documents de fin de contrat") else { return nil }
+        if settles && (has("sign") || asksRight) { return reply("T'es pas obligé de le signer. Si tu signes, t'as 6 mois pour contester.", "À vérifier", "leaving_job", source: "F86") }
+        return settles ? reply("Tout ce que ton taf te verse en partant : dernier salaire, congés pas pris, primes.", "Prêt à la fin du contrat. À vérifier", "leaving_job", source: "F86")
+            : reply("Ton taf doit l'avoir prête à la fin du contrat. Sans elle, pas de chômage.", "À aller chercher sur place, l'envoi n'est pas obligatoire. À vérifier", "leaving_job", source: "F2867")
+    }
+
+    /// Les congés pas pris d'un CDD sont payés à la fin.
+    private func leaveAtTheEnd() -> AskAnswer? {
+        guard has("conge"), !words.contains("reste"), says("fin de contrat", "fin du contrat", "fin de mon contrat", "fin du cdd", "fin de cdd", "fin de mon cdd", "pas pris", "conges non pris", "si je pars", "quand je pars"), !has("pose", "sabbat") else { return nil }
+        let isShort: Bool = contract?.kind == .cdd || says("du cdd", "de cdd", "mon cdd")
+        return isShort ? reply("Ceux que t'as pas pris te sont payés à la fin, au moins 10 % de tout ton brut.", "Sauf si tu passes en CDI : tu les gardes. À vérifier", "leaving_job", source: "F2931")
+            : reply("Ceux que t'as pas pris te sont payés avec ton dernier salaire.", "À vérifier", "leaving_job", source: "F24661")
+    }
+
+    /// « 13e mois », « prime de fin d'année » : jamais dans la loi, souvent dans la convention.
+    private func yearBonus() -> AskAnswer? {
+        guard says("13e mois", "13eme mois", "treizieme mois", "13 e mois", "prime de fin d annee", "prime de noel", "prime d ete", "prime annuelle"), !has("recu", "touche", "eu") || asksRight else { return nil }
+        return reply("Pas obligatoire, sauf si ton contrat, ta convention ou l'habitude de ta boîte le prévoit.", "À vérifier", source: "F2301")
+    }
+
+    /// « Je peux bosser pendant les vacances ? » : à 14 et 15 ans, la moitié au plus.
+    private func holidayJob() -> AskAnswer? {
+        guard has("vacance"), has("boss", "travail", "taf", "job"), says("je peux", "peut on", "on peut", "j ai le droit", "quel age", "a partir de quel age"), !has("pris", "poser", "pose", "refus") else { return nil }
+        if let years = age, years < 14 { return reply("Pas avant 14 ans.", "À vérifier", "age_rules", source: "F1649") }
+        if let years = age, years < 16 { return reply("Oui, si elles durent 14 jours ou plus, et la moitié au maximum.", "Avec l'accord de tes parents et de l'inspection du travail. À vérifier", "age_rules", source: "F1649") }
+        if let years = age, years >= 18 { return reply("Oui, autant que ton contrat et la loi le permettent.", nil, "age_rules") }
+        return reply("Oui, dès 16 ans, avec l'accord de tes parents.", "À 14 et 15 ans : la moitié des vacances au plus. À vérifier", "age_rules", source: "F1649")
+    }
 
     private func payslip() -> AskAnswer? {
         guard has("fiche", "bulletin"), has("paie", "paye", "salaire"), words.contains("pas") || words.contains("jamais") || words.contains("manque"),
@@ -134,7 +166,7 @@ struct AskRights {
     }
 
     private func taxReturn() -> AskAnswer? {
-        guard has("declar"), has("revenu", "impot", "salaire", "paie", "paye", "gagn") else { return nil }
+        guard has("declar"), has("revenu", "impot", "salaire", "paie", "paye", "gagn") || words.contains("dois") && !has("accident", "vol", "perte", "arret", "maladie") else { return nil }
         if let years = age, years < 18 { return reply("Pas toi : tes parents s'en occupent.", "À vérifier", "tax_threshold", source: "F1228") }
         return reply("Oui, sauf si t'es rattaché à tes parents : c'est eux qui déclarent.", "Étudiant de moins de 25 ans : seulement ce qui dépasse le seuil. À vérifier", "tax_threshold", source: "F1228")
     }

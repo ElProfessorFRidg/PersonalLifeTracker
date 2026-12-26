@@ -24,6 +24,31 @@ final class AskRightsTests: XCTestCase {
         XCTAssertNotEqual(ask("Pourquoi j'ai pas été payé ?").message, .payslip)
     }
 
+    /// Les papiers et les sous du dernier jour, le 13e mois, les jobs d'été.
+    func testLeavingAndBonuses() {
+        XCTAssertTrue(ask("solde de tout compte").text.hasPrefix("Tout ce que ton taf te verse"))
+        XCTAssertTrue(ask("Je suis obligé de signer le solde de tout compte ?").text.hasPrefix("T'es pas obligé"))
+        XCTAssertEqual(ask("attestation France Travail").moduleID, "leaving_job")
+        XCTAssertTrue(ask("Mes congés à la fin du CDD ?", kind: .cdd).text.contains("10 %"))
+        XCTAssertFalse(ask("Mes congés pas pris si je pars ?").text.contains("10 %"))
+        for one in ["13e mois", "J'ai droit à une prime de fin d'année ?", "la prime de Noël est obligatoire ?"] { XCTAssertTrue(ask(one).text.hasPrefix("Pas obligatoire"), one) }
+        for one in ["solde de tout compte", "13e mois", "Je peux bosser pendant les vacances ?"] { XCTAssertNotNil(ask(one).source, one) }
+        XCTAssertEqual(ask("J'ai 15 ans, je peux bosser pendant les vacances ?").text, "Oui, si elles durent 14 jours ou plus, et la moitié au maximum.")
+        XCTAssertEqual(ask("J'ai 13 ans, je peux bosser pendant les vacances ?").text, "Pas avant 14 ans.")
+        XCTAssertEqual(ask("Je peux bosser pendant les vacances ?").text, "Oui, dès 16 ans, avec l'accord de tes parents.")
+        XCTAssertEqual(ask("Je dois déclarer ?").moduleID, "tax_threshold")
+    }
+
+    func testSchoolWordsThatMissSomething() {
+        XCTAssertEqual(ask("j'ai une interro demain").text, "De quoi ? Dis « interro de maths demain ».")
+        XCTAssertEqual(ask("mon prof est absent").text, "Lequel ? Dis « prof de maths absent ».")
+        XCTAssertEqual(ask("C'est quand la rentrée ?").moduleID, "school_calendar")
+        let winter: SchoolBreak = SchoolBreak(id: "h", name: "Vacances d'hiver", zone: "A", startDay: "2027-02-13", endDay: "2027-02-28")
+        let back: AskAnswer = AskRules.answer("C'est quand la rentrée ?", facts: AppFacts(), now: now, calendar: calendar, school: winter) { "\($0)" }
+        XCTAssertEqual(back.text, "Lundi 1er mars.")
+        XCTAssertEqual(back.basis, "Après : vacances d'hiver.")
+    }
+
     func testNightDependsOnAge() {
         XCTAssertEqual(ask("J'ai 17 ans, je peux bosser la nuit ?").text, "Non, pas entre 22 h et 6 h.")
         XCTAssertEqual(ask("J'ai 15 ans, je peux bosser la nuit ?").text, "Non, pas entre 20 h et 6 h.")
