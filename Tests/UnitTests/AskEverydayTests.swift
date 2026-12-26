@@ -153,4 +153,21 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertEqual(ask("objectif 1000 euros pour les vacances").moduleID, "savings")
         XCTAssertTrue(ask("je suis au contrat ou pas").text.contains("8 h"))
     }
+
+    func testTheTillAndTheMood() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 18, 0)
+        func ask(_ text: String) -> AskAnswer { return AskRules.answer(text, facts: AppFacts(), now: now, calendar: cal, money: { "\($0)" }) }
+        for text in ["j'ai fait une erreur de caisse", "on peut me retirer le trou de caisse ?", "mon patron veut que je rembourse la caisse", "ils peuvent me faire payer la casse ?"] {
+            XCTAssertEqual(ask(text).source?.title, "Code du travail, L1331-2", text)
+            XCTAssertTrue(ask(text).basis?.contains("À vérifier") ?? false, text)
+        }
+        XCTAssertNil(ask("codes de caisse").source)
+        XCTAssertEqual(ask("mon chef est chiant").moduleID, "rough_day")
+        XCTAssertEqual(ask("je déteste mon boulot").moduleID, "rough_day")
+        XCTAssertNotEqual(ask("le taf c'est quoi mon contrat").moduleID, "rough_day")
+        XCTAssertEqual(ask("j'ai mal au dos").message, .accident)
+        XCTAssertEqual(ask("j'ai dormi 5h").moduleID, "short_night")
+        XCTAssertEqual(ask("combien il fait dehors").text, "J'ai pas la météo.")
+    }
 }

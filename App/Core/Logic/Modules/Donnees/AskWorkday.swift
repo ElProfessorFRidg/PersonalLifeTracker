@@ -21,7 +21,7 @@ struct AskWorkday {
     private var asksRight: Bool { return words.contains("peux") || words.contains("peut") || words.contains("peuvent") || words.contains("puis") || has("droit", "interdit", "autoris", "legal", "oblige", "obligatoire", "normal") }
 
     func answer() -> AskAnswer? {
-        for one in [missingHours, sickOuting, workOnLeave, clothes, phone, readMessages, makeUpHours, calledAtRest, imposedExtra, leavingEmpty, scheduleNotice, smoke, dressing, closed, standing, signing, summerJob, eating, raise] {
+        for one in [missingHours, tillGap, sickOuting, workOnLeave, clothes, phone, readMessages, makeUpHours, calledAtRest, imposedExtra, leavingEmpty, scheduleNotice, smoke, dressing, closed, standing, signing, summerJob, eating, raise] {
             if let found = one() { return found }
         }
         return nil
@@ -41,6 +41,14 @@ struct AskWorkday {
     private func workOnLeave() -> AskAnswer? {
         guard has("bosser", "travailler"), says("pendant mes conges", "pendant les conges", "pendant un conge", "pendant mes vacances", "en conge", "en conges", "pendant mes conges payes"), asksRight else { return nil }
         return reply("Non, pas pendant tes congés payés.", "On peut te réclamer l'argent du congé. À vérifier", source: ContratSource(title: "Code du travail, D3141-2", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039348464"))
+    }
+
+    /// « J'ai fait une erreur de caisse », « on peut me retirer le trou de caisse ? »
+    private func tillGap() -> AskAnswer? {
+        let isTill: Bool = words.contains("caisse") && has("erreur", "trou", "manqu", "ecart", "rembours", "tromp", "retir")
+        let isBroken: Bool = says("j ai casse", "payer la casse", "rembourser la casse") && (isWork || words.contains("casse") && has("payer", "rembours", "retir"))
+        guard isTill || isBroken else { return nil }
+        return reply("Ça arrive. Personne peut te le retirer de ta paie.", "Sauf si c'est fait exprès pour nuire. À vérifier", source: ContratSource(title: "Code du travail, L1331-2", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901446"))
     }
 
     private func clothes() -> AskAnswer? {

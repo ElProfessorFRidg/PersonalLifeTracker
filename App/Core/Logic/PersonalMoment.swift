@@ -16,6 +16,8 @@ struct PersonalMoment: Equatable {
     var later: [Date] = []
     /// Chaque semaine, et pas seulement deux jours cités.
     var isWeekly: Bool = false
+    /// Une semaine sur deux.
+    var isAlternate: Bool = false
     /// Aucune date de fin écrite : quatre semaines.
     var isOpenEnded: Bool = false
 
@@ -32,6 +34,7 @@ struct PersonalMoment: Equatable {
         // Du lundi au dimanche.
         let indexes: Set<Int> = Set(all.map { (calendar.component(.weekday, from: $0.start) + 5) % 7 })
         let days: [String] = indexes.sorted().map { DonneesText.weekdays[($0 + 1) % 7] + "s" }
+        if isAlternate, let day = indexes.min(), indexes.count == 1 { return "\(name), un \(DonneesText.weekdays[(day + 1) % 7]) sur deux" }
         return "\(name), tous les \(DonneesText.joined(days))"
     }
 
@@ -88,6 +91,7 @@ struct PersonalMoment: Equatable {
             // Une fin écrite que l'app n'a pas su lire, ou des heures après elle : rien plutôt qu'à côté.
             if every.until == nil && !ending.isEmpty || !DonneesText.matches("\\d\\s?h", in: ending).isEmpty { return nil }
             spoken = query.replacingOccurrences(of: "\\b(?:tous les|chaque)\\s+", with: "", options: options)
+                .replacingOccurrences(of: "\\b(?:un|1)\\s+([a-z]+di|dimanche)s?\\s+sur\\s+(?:deux|2)\\b", with: "$1", options: options)
                 .replacingOccurrences(of: "\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\b", with: "$1", options: options)
                 .replacingOccurrences(of: "\\s+jusqu.*$", with: "", options: options)
         }
@@ -111,6 +115,7 @@ struct PersonalMoment: Equatable {
         }
         first.later = starts.filter { $0 > first.start }.sorted()
         first.isWeekly = every != nil
+        first.isAlternate = every?.step == 2
         first.isOpenEnded = every != nil && every?.until == nil
         return first
     }
@@ -189,6 +194,7 @@ struct PersonalMoment: Equatable {
 
     /// « 15h », « 9h30 », « 18:45 ».
     private static func minutes(_ word: String) -> Int? {
+        if word == "minuit" { return 0 }
         guard word.range(of: "^\\d{1,2}(?:h(?:\\d{2})?|:\\d{2})$", options: .regularExpression) != nil else { return nil }
         let parts: [Int] = word.split(whereSeparator: { $0 == "h" || $0 == ":" }).compactMap { Int($0) }
         guard let hour = parts.first, hour < 24 else { return nil }

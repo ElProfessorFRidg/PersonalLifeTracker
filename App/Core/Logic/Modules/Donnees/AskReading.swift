@@ -48,6 +48,8 @@ enum AskReading: Equatable {
         if ["fini", "termine", "debauche", "pause"].contains(first), text.contains(where: { $0.isNumber }) { return true }
         let folded: String = " " + words.joined(separator: " ")
         if folded.contains(" c etait ") { return true }
+        // « J'ai cours lundi » parle de ce qui vient.
+        if folded.contains(" j ai cours "), !words.contains("hier") { return false }
         // « Mardi dernier 9h 13h ».
         if words.contains("dernier"), words.contains(where: { DonneesText.weekdays.contains($0) }), DonneesText.matches("\\d{1,2} ?(?:h|:)", in: text.lowercased()).count == 2 { return true }
         let isPast: Bool = words.contains("hier") || [" j ai ", " j etais ", " je suis reste", " je suis arrive", " je suis parti", " je suis la depuis "].contains { folded.contains($0) }

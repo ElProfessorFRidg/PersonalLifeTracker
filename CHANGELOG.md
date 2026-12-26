@@ -15,6 +15,8 @@
 - L'œil qui masque les montants n'apparaît plus là où il n'y en a pas.
 - « Un samedi sur deux 9h 13h », « toute la semaine prochaine 9h 17h », « nuit de samedi à dimanche 22h 6h », « je prends mon vendredi » : lus comme il faut.
 - « Mon loyer 420 par mois » compte dans Jusqu'à la paie. « Resto 13 avec Léa, elle me doit la moitié » note 6,50 €.
+- « J'ai fait une erreur de caisse » : personne peut te la retirer de ta paie, avec l'article de loi.
+- « 18h minuit vendredi » est un créneau, « foot un mardi sur deux 18h 20h » saute bien une semaine.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.

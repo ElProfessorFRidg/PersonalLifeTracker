@@ -210,4 +210,17 @@ final class QuickTypingTests: XCTestCase {
             if case .leave? = read(line) { XCTFail(line) }
         }
     }
+
+    func testMidnightAndEveryOtherWeek() {
+        func slots(_ text: String) -> [DateInterval] {
+            guard case .slots(let list)? = read(text) else { return [] }
+            return list
+        }
+        XCTAssertEqual(slots("18h minuit vendredi"), [DateInterval(start: makeDate(calendar, 2027, 1, 15, 18, 0), end: makeDate(calendar, 2027, 1, 16, 0, 0))])
+        XCTAssertEqual(slots("minuit 6h demain"), [DateInterval(start: makeDate(calendar, 2027, 1, 14, 0, 0), end: makeDate(calendar, 2027, 1, 14, 6, 0))])
+        guard case .moment(let foot)? = read("foot un mardi sur deux 18h 20h") else { return XCTFail("Le foot n'est pas du taf") }
+        XCTAssertEqual(foot.title(calendar: calendar), "Foot, un mardi sur deux")
+        XCTAssertEqual(foot.all.prefix(2).map { calendar.component(.day, from: $0.start) }, [19, 2])
+        if case .change? = AskReading.correction("j'ai cours lundi 8h 12h", facts: AppFacts(), now: now, calendar: calendar) { XCTFail("Le cours est à venir") }
+    }
 }

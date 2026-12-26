@@ -43,9 +43,16 @@ struct AskEveryday {
             let left: Int = calendar.dateComponents([.day], from: today, to: next).day ?? 0
             return reply("Je comprends. T'es libre \(left == 1 ? "demain" : day(next)).", nil, "rest_alert")
         }
-        if says("meteo", "quel temps il fait", "quel temps fait il", "quel temps il va faire", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
+        if says("meteo", "quel temps il fait", "quel temps fait il", "combien il fait dehors", "il fait combien dehors", "quel temps il va faire", "il fait beau", "il va faire beau", "il fait froid", "il fait chaud") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
         if says("t es une ia", "tu es une ia", "t es un robot", "tu es un robot", "t es chatgpt", "t es humain") { return reply("Non, juste un carnet qui sait lire. Tout reste sur ton téléphone.") }
-        if says("mal dormi", "pas dormi", "peu dormi") { return reply("Aïe. Je regarde quand tes nuits sont trop courtes.", nil, "short_night") }
+        if says("mal dormi", "pas dormi", "peu dormi") || !DonneesText.matches(" j ai dormi [2-6] ?h", in: " " + folded).isEmpty { return reply("Aïe. Je regarde quand tes nuits sont trop courtes.", nil, "short_night") }
+        if has("chef", "patron", "manager", "boulot", "taf", "collegue"), has("chiant", "relou", "deteste", "saoul", "insupportable", "mechant") || words.contains("con") || words.contains("conne") {
+            return reply("Aïe. Note ta journée, ça sert si ça recommence.", nil, "rough_day")
+        }
+        if says("j ai mal au dos", "j ai mal aux jambes", "j ai mal au poignet", "j ai mal a la main", "j ai mal a l epaule", "je me suis fait mal") {
+            return reply("Repose-toi. Si c'est arrivé au taf, préviens sous 24 h.", "À vérifier", "work_messages", message: .accident)
+        }
+        if says("j ai une question", "je peux te demander un truc", "je sais pas quoi faire", "je m ennuie") { return reply("Vas-y : tes heures, ton argent, ton planning, tes droits.") }
         if JobSaying.isForgotten(folded) { return reply("Dis-moi tes heures, par exemple : hier 14h 18h.") }
         if says("bonne nuit", "je vais dormir", "je vais me coucher"), !words.contains("quelle") { return goodNight() }
         if says("je suis fatigue", "je suis fatiguee", "je suis creve", "je suis crevee", "je suis mort", "je suis morte", "j en peux plus", "je suis ko", "je suis epuise", "je suis epuisee") {
