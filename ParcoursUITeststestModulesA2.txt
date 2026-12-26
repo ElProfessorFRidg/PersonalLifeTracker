@@ -1,0 +1,12 @@
+ECRAN|place_discovery|1 boutons
+ECRAN|data_trust|12 boutons
+ECRAN|travel_cost|17 boutons
+DESACTIVE|travel_cost|Enregistrer
+ECRAN|voice_corrections|14 boutons
+DEMANDE IOS|voice_corrections|Dicter|Enable Dictation?
+DESACTIVE|voice_corrections|Vérifier
+ECRAN|availability_planner|38 boutons
+ECRAN|self_compare|3 boutons
+ECRAN|break_in|5 boutons
+ECRAN|reliability_center|10 boutons
+ECRAN|work_messages|13 boutons

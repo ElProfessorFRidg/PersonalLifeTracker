@@ -1,0 +1,13 @@
+ECRAN|planning_ocr|5 boutons
+ECRAN|smart_notifications|13 boutons
+DEMANDE IOS|smart_notifications|Autoriser les notifications|“Life Tracker” Would Like to Send You Notifications
+ECRAN|travel_departure|22 boutons
+ECRAN|departure_checklist|16 boutons
+ECRAN|interview_prep|8 boutons
+ECRAN|holiday_outlook|7 boutons
+ECRAN|ask_assistant|10 boutons
+DESACTIVE|ask_assistant|Demander
+MORT|ask_assistant|Corriger à la voix
+ECRAN|day_assistant|6 boutons
+DESACTIVE|day_assistant|Jour suivant
+ECRAN|shopping_list|9 boutons

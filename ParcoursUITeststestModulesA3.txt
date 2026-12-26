@@ -1,0 +1,11 @@
+ECRAN|employment|18 boutons
+ECRAN|undo_safety|6 boutons
+ECRAN|going_home|7 boutons
+ECRAN|weekly_balance|6 boutons
+ECRAN|end_prediction|9 boutons
+ECRAN|blocked_periods|7 boutons
+ECRAN|clock_check|9 boutons
+DEMANDE IOS|clock_check|Autoriser la localisation|Allow “Life Tracker” to use your location?
+ECRAN|wake_alarm|11 boutons
+DEMANDE IOS|wake_alarm|Autoriser le réveil|Allow “Life Tracker” to schedule alarms and timers?
+ECRAN|job_perks|8 boutons
