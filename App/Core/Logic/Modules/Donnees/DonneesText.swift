@@ -74,6 +74,17 @@ enum DonneesText {
         return ordinal(Formatting.dayTitle(date, calendar: calendar))
     }
 
+    /// "aujourd'hui", "hier", "demain", sinon "lundi 16 novembre".
+    static func nearDay(_ date: Date, now: Date = Date(), calendar: Calendar) -> String {
+        let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 99
+        switch days {
+        case 0: return "aujourd'hui"
+        case 1: return "demain"
+        case -1: return "hier"
+        default: return dayTitle(date, calendar: calendar)
+        }
+    }
+
     /// "Du 16 au 22 novembre", "Du 1er au 7 mars".
     static func weekTitle(_ monday: Date, calendar: Calendar) -> String {
         return ordinal(PlanningRules.weekTitle(weekStart: monday, calendar: calendar))

@@ -39,7 +39,7 @@ struct BLReplayView: View {
                                           places: facts.places, now: Date(), calendar: calendar)
         let starts: [Date] = facts.sessions.map { $0.start }
         return FonctionPage(title: "Rejouer ma journée", hero: {
-            DOPeriodNav(title: DonneesText.capitalized(Formatting.dayTitle(day, calendar: calendar)), previousLabel: "Jour précédent", nextLabel: "Jour suivant",
+            DOPeriodNav(title: DonneesText.capitalized(DonneesText.nearDay(day, calendar: calendar)), previousLabel: "Jour précédent", nextLabel: "Jour suivant",
                         canGoBack: neighbour(-1, starts: starts) != nil, canGoForward: neighbour(1, starts: starts) != nil) { (step: Int) in
                 if let next = neighbour(step, starts: starts) { day = next }
             }

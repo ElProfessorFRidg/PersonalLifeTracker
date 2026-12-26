@@ -114,7 +114,7 @@ private struct TipsBody: View {
     }
 
     private func text(_ session: SessionFact) -> String {
-        let day: String = DonneesText.capitalized(DonneesText.dayTitle(session.start, calendar: ctx.calendar))
+        let day: String = DonneesText.capitalized(DonneesText.nearDay(session.start, calendar: ctx.calendar))
         let hours: String = session.end.map { PlanningSupport.range(start: session.start, end: $0) } ?? "en cours"
         return "\(day), \(hours)"
     }
@@ -187,7 +187,7 @@ private struct TipsBody: View {
         return PLTListGroup {
             ForEach(recent) { (tip: Tip) in
                 HStack(spacing: 0) {
-                    PLTRow(title: DonneesText.capitalized(DonneesText.dayTitle(tip.date, calendar: ctx.calendar)), value: money.text(tip.cents), showsSeparator: tip.id != recent.last?.id)
+                    PLTRow(title: DonneesText.capitalized(DonneesText.nearDay(tip.date, calendar: ctx.calendar)), value: money.text(tip.cents), showsSeparator: tip.id != recent.last?.id)
                     CTRowMenu("Pourboires") { Button("Supprimer", role: .destructive) { toDelete = tip } }
                 }
             }

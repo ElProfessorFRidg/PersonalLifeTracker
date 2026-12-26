@@ -164,7 +164,7 @@ private struct DebtsBody: View {
     private func detail(_ person: Debts.Person) -> String {
         let why: String = Debts.reasons(person)
         let since: String? = Debts.sinceText(person, now: ctx.now, calendar: ctx.calendar)
-        if why.isEmpty { return since.map { DonneesText.capitalized($0) } ?? DonneesText.capitalized(DonneesText.dayTitle(person.since, calendar: ctx.calendar)) }
+        if why.isEmpty { return since.map { DonneesText.capitalized($0) } ?? DonneesText.capitalized(DonneesText.nearDay(person.since, calendar: ctx.calendar)) }
         return since.map { "\(why), \($0)" } ?? why
     }
 
@@ -280,7 +280,7 @@ private struct DebtSheet: View {
         let cents: Int? = ArgentParse.cents(part).flatMap { $0 > 0 && $0 <= person.amount ? $0 : nil }
         PLTListGroup {
             ForEach(person.items) { (debt: Debt) in
-                PLTRow(title: debt.why.isEmpty ? (debt.cents > 0 ? "Prêté" : "Emprunté") : debt.why, subtitle: DonneesText.capitalized(DonneesText.dayTitle(debt.date, calendar: calendar)),
+                PLTRow(title: debt.why.isEmpty ? (debt.cents > 0 ? "Prêté" : "Emprunté") : debt.why, subtitle: DonneesText.capitalized(DonneesText.nearDay(debt.date, calendar: calendar)),
                        value: ((debt.cents > 0) == person.isOwed ? "" : "-") + money.text(abs(debt.cents)), showsSeparator: debt.id != person.items.last?.id)
                     .pltSwipeActions([PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) { remove(debt) }])
             }

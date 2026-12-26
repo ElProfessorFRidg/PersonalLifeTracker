@@ -57,7 +57,7 @@ struct CTMultiSiteView: View {
             PLTListGroup {
                 ForEach(trips) { t in
                     PLTRow(title: "\(facts.place(t.fromPlace)?.name ?? "?") vers \(facts.place(t.toPlace)?.name ?? "?")",
-                           subtitle: DonneesText.capitalized(DonneesText.dayTitle(t.day, calendar: Calendar.current)),
+                           subtitle: DonneesText.capitalized(DonneesText.nearDay(t.day, calendar: Calendar.current)),
                            value: Formatting.duration(minutes: t.minutes), showsSeparator: t.id != trips.last?.id)
                 }
             }

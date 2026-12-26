@@ -44,7 +44,7 @@ struct TimeWishCard: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 title(wish.name)
-                Text("\(DonneesText.capitalized(DonneesText.dayTitle(block.start, calendar: calendar))), \(Appointments.hours(block.start, block.end, calendar: calendar))")
+                Text("\(DonneesText.capitalized(DonneesText.nearDay(block.start, calendar: calendar))), \(Appointments.hours(block.start, block.end, calendar: calendar))")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
                     .contentTransition(.numericText())

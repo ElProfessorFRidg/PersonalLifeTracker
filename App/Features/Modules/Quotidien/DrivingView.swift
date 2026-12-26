@@ -120,7 +120,7 @@ private struct DrivingBody: View {
         let warning: String? = clash.map { ($0.activity == .work ? "ton taf tombe dessus" : "t'as cours") }
         return Button { edited = lesson } label: {
             PLTRow(symbol: clash == nil ? "car.fill" : "exclamationmark.triangle.fill", tone: clash == nil ? .accent : .danger,
-                   title: DonneesText.capitalized(DonneesText.dayTitle(lesson.start, calendar: ctx.calendar)), subtitle: [hours, warning].compactMap { $0 }.joined(separator: ", "),
+                   title: DonneesText.capitalized(DonneesText.nearDay(lesson.start, calendar: ctx.calendar)), subtitle: [hours, warning].compactMap { $0 }.joined(separator: ", "),
                    value: Formatting.duration(minutes: lesson.minutes), showsSeparator: !isLast)
         }
         .buttonStyle(.pltRow)

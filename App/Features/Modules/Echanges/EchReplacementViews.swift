@@ -55,7 +55,7 @@ struct EchReplacementView: View {
             PLTSectionHeader(title: "C'était un remplacement ?")
             PLTListGroup {
                 ForEach(list) { s in
-                    PLTRow(symbol: "plus", title: DonneesText.capitalized(DonneesText.dayTitle(s.start, calendar: Calendar.current)),
+                    PLTRow(symbol: "plus", title: DonneesText.capitalized(DonneesText.nearDay(s.start, calendar: Calendar.current)),
                            value: Formatting.duration(minutes: minutes(s, facts: facts)),
                            showsSeparator: s.id != list.last?.id,
                            action: { add(EchReplacement(date: s.start, minutes: minutes(s, facts: facts), sourceID: s.id)) })
@@ -94,7 +94,7 @@ struct EchReplacementView: View {
         if !items.isEmpty {
             PLTListGroup {
                 ForEach(items.sorted { $0.date > $1.date }) { item in
-                    DOMenuRow(title: DonneesText.capitalized(DonneesText.dayTitle(item.date, calendar: Calendar.current)), subtitle: detail(item),
+                    DOMenuRow(title: DonneesText.capitalized(DonneesText.nearDay(item.date, calendar: Calendar.current)), subtitle: detail(item),
                               value: Formatting.duration(minutes: item.minutes)) {
                         if modules.isActive("shift_swaps") && !item.forWhom.isEmpty {
                             Button("Noter dans le carnet d'échanges") { noteSwap(item) }

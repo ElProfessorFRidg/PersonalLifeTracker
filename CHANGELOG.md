@@ -21,6 +21,7 @@
 - Deux jobs : la semaine se compare à la somme des deux contrats (Accueil, Planning, Stats, rétro, Outils), et Mon contrat ne compte que ses heures.
 - Temps plein : plus de phrases évidentes (« 100 % de tes mardis au taf ») ni de « Envoie tes dispos ».
 - « Demande-moi » : RTT, rupture conventionnelle, télétravail, retraite, cotisations, prélèvement à la source, burn-out. Des mots graves donnent d'abord le 3114.
+- Partout : « Hier », « Aujourd'hui », « Demain » à la place de la date complète.
 - « Pour toi » : une carte vue quatre jours sans être touchée laisse sa place à une autre sur l'Accueil ; son écran la garde.
 - Deux jobs : importer le planning de l'un ne touche plus aux créneaux de l'autre. L'app reconnaît le job au nom écrit ou aux heures habituelles, sinon elle demande.
 - Deux jobs : l'écran Paie montre le net de chacun et le total ; l'Accueil, les Outils, le ticket et le détail d'une session prennent le bon taux.

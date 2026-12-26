@@ -10,7 +10,7 @@ struct HorChangeCard: View {
     var body: some View {
         PLTCard {
             HStack(alignment: .firstTextBaseline) {
-                Text(DonneesText.capitalized(DonneesText.dayTitle(track.day, calendar: Calendar.current))).font(.headline)
+                Text(DonneesText.capitalized(DonneesText.nearDay(track.day, calendar: Calendar.current))).font(.headline)
                 Spacer(minLength: Theme.Spacing.s)
                 Text(track.summary).font(.subheadline.weight(.semibold)).foregroundStyle(track.after == nil ? palette.danger : palette.work)
                     .multilineTextAlignment(.trailing)

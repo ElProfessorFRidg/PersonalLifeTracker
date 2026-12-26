@@ -173,8 +173,6 @@ private struct WakeAlarmContent: View {
     }
 
     private func dayName(_ date: Date) -> String {
-        if calendar.isDateInToday(date) { return "Aujourd'hui" }
-        if calendar.isDateInTomorrow(date) { return "Demain" }
-        return DonneesText.capitalized(DonneesText.dayTitle(date, calendar: calendar))
+        return DonneesText.capitalized(DonneesText.nearDay(date, calendar: calendar))
     }
 }

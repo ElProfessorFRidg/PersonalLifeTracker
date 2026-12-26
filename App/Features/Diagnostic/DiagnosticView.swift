@@ -279,7 +279,7 @@ struct DiagnosticView: View {
             } else {
                 ForEach(dayGroups) { group in
                     VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        Text(DonneesText.capitalized(DonneesText.dayTitle(group.day, calendar: Calendar.current)))
+                        Text(DonneesText.capitalized(DonneesText.nearDay(group.day, calendar: Calendar.current)))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.textSecondary)
                             .accessibilityAddTraits(.isHeader)

@@ -60,7 +60,7 @@ struct CTExtraTimeView: View {
         let planned: Int = shift.map { Int($0.end.timeIntervalSince($0.start)) / 60 } ?? 60
         return PLTCard {
             HStack(alignment: .firstTextBaseline) {
-                Text(DonneesText.capitalized(DonneesText.dayTitle(one.session.start, calendar: Calendar.current))).font(.headline)
+                Text(DonneesText.capitalized(DonneesText.nearDay(one.session.start, calendar: Calendar.current))).font(.headline)
                 Spacer(minLength: Theme.Spacing.s)
                 Text("+\(Formatting.duration(minutes: one.minutes))").font(.headline.monospacedDigit()).foregroundStyle(palette.work)
             }
@@ -150,7 +150,7 @@ struct CTExtraTimeView: View {
 
     private func entryRow(_ e: CTExtraEntry, isLast: Bool) -> some View {
         HStack(spacing: 0) {
-            PLTRow(title: e.label, subtitle: DonneesText.capitalized(DonneesText.dayTitle(e.date, calendar: Calendar.current)),
+            PLTRow(title: e.label, subtitle: DonneesText.capitalized(DonneesText.nearDay(e.date, calendar: Calendar.current)),
                    value: Formatting.duration(minutes: e.minutes), showsSeparator: !isLast)
             Menu {
                 Picker("Payé ?", selection: paid(e.id)) {

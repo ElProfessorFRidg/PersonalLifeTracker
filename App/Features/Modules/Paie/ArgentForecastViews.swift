@@ -277,7 +277,7 @@ private struct ArgentLiveBody: View {
             FonctionPage(title: "Gains en direct", hero: {
                 Button { revealed.toggle() } label: {
                     ReponseHero(label: "Ton prochain taf", value: ArgentMoney(settings: settings, hidden: hidden && !revealed).about(worth(next)),
-                                note: "\(DonneesText.capitalized(Formatting.dayTitle(next.start, calendar: ctx.calendar))), \(Formatting.clock(next.start, calendar: ctx.calendar)) à \(Formatting.clock(next.end, calendar: ctx.calendar))")
+                                note: "\(DonneesText.capitalized(DonneesText.nearDay(next.start, calendar: ctx.calendar))), \(Formatting.clock(next.start, calendar: ctx.calendar)) à \(Formatting.clock(next.end, calendar: ctx.calendar))")
                 }
                 .buttonStyle(.pltTap)
                 .accessibilityHint(hidden && !revealed ? "Afficher le montant" : "")

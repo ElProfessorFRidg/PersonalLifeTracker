@@ -422,4 +422,14 @@ final class DonneesModulesTests: XCTestCase {
             XCTAssertEqual(ModuleRegistry.definition(for: id)?.isAvailable, true, id)
         }
     }
+
+    /// La veille à 23 h 50 reste « hier », même dix minutes avant.
+    func testNearDays() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 5, 0, 5)
+        XCTAssertEqual(DonneesText.nearDay(makeDate(cal, 2027, 1, 5, 21, 0), now: now, calendar: cal), "aujourd'hui")
+        XCTAssertEqual(DonneesText.nearDay(makeDate(cal, 2027, 1, 4, 23, 50), now: now, calendar: cal), "hier")
+        XCTAssertEqual(DonneesText.nearDay(makeDate(cal, 2027, 1, 6, 9, 0), now: now, calendar: cal), "demain")
+        XCTAssertEqual(DonneesText.nearDay(makeDate(cal, 2027, 1, 8, 9, 0), now: now, calendar: cal), "vendredi 8 janvier")
+    }
 }

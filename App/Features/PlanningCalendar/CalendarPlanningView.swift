@@ -25,7 +25,7 @@ struct CalendarPlanningView: View {
             } else {
                 PLTHeroFigure("\(coming.count)", suffix: coming.count > 1 ? "créneaux à venir" : "créneau à venir")
                 if let next = coming.first {
-                    PLTHeroCaption("\(DonneesText.dayTitle(next.start, calendar: Calendar.current)), \(HorText.span(next.start, next.end))")
+                    PLTHeroCaption("\(DonneesText.capitalized(DonneesText.nearDay(next.start, calendar: Calendar.current))), \(HorText.span(next.start, next.end))")
                 }
             }
         } content: {

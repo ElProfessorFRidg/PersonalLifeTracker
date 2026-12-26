@@ -126,7 +126,7 @@ struct EchSwapView: View {
         if !swaps.isEmpty {
             PLTListGroup {
                 ForEach(swaps.sorted { $0.date > $1.date }) { swap in
-                    DOMenuRow(title: "\(swap.person), \(DonneesText.dayTitle(swap.date, calendar: Calendar.current))",
+                    DOMenuRow(title: "\(swap.person), \(DonneesText.nearDay(swap.date, calendar: Calendar.current))",
                               subtitle: detail(swap), value: Formatting.duration(minutes: swap.minutes)) {
                         Picker("Statut", selection: statusBinding(swap)) {
                             ForEach(EchSwapStatus.allCases) { Text($0.title).tag($0) }

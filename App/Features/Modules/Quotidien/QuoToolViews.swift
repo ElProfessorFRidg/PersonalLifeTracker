@@ -194,7 +194,7 @@ private struct BadgeReminderContent: View {
             PLTListGroup {
                 ForEach(Array(data.entries.prefix(10))) { (entry: QuoEmployerHours) in
                     HStack(spacing: 0) {
-                        PLTRow(title: QuoText.sentenceCase(Formatting.dayTitle(entry.day, calendar: calendar)),
+                        PLTRow(title: QuoText.sentenceCase(DonneesText.nearDay(entry.day, calendar: calendar)),
                                value: Formatting.duration(minutes: entry.minutes))
                         Button { remove(entry) } label: {
                             Image(systemName: "trash")
@@ -495,7 +495,7 @@ private struct DelayLogContent: View {
 
     private func rowTitle(_ delay: QuoDelay) -> String {
         let cal: Calendar = Calendar.current
-        return "\(QuoText.sentenceCase(Formatting.dayTitle(delay.date, calendar: cal))), \(Formatting.clock(delay.date, calendar: cal))"
+        return "\(QuoText.sentenceCase(DonneesText.nearDay(delay.date, calendar: cal))), \(Formatting.clock(delay.date, calendar: cal))"
     }
 
     private func rowSubtitle(_ delay: QuoDelay) -> String {

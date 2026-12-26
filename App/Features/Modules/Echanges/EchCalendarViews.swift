@@ -91,7 +91,7 @@ struct EchCalendarView: View {
                 if let next = upcoming.first {
                     PLTHeroCaption("Prochain rendez-vous")
                     PLTHeroFigure(next.isAllDay ? "Toute la journée" : Formatting.clock(next.start, calendar: Calendar.current))
-                    PLTHeroCaption("\(DonneesText.dayTitle(next.start, calendar: Calendar.current)), \(next.title)")
+                    PLTHeroCaption("\(DonneesText.capitalized(DonneesText.nearDay(next.start, calendar: Calendar.current))), \(next.title)")
                 } else {
                     ToolHeadline("Aucun rendez-vous dans les 5 prochaines semaines")
                 }

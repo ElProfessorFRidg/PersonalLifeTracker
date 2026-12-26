@@ -77,7 +77,7 @@ private struct MorningBriefContent: View {
     private var preview: some View {
         if let reminder = next {
             let cal: Calendar = Calendar.current
-            PLTHeroCaption(QuoText.sentenceCase(Formatting.dayTitle(reminder.date, calendar: cal)))
+            PLTHeroCaption(QuoText.sentenceCase(DonneesText.nearDay(reminder.date, calendar: cal)))
             PLTHeroFigure(Formatting.clock(reminder.date, calendar: cal))
             Text(reminder.body)
                 .font(.system(.title3, design: .rounded).weight(.semibold))
@@ -370,7 +370,7 @@ private struct EndOfDayCountdownContent: View {
         } else if let next = facts.nextShift(after: now) {
             PLTHeroCaption(next.activity == .work ? "Ton prochain taf finit à" : (next.activity == .education ? "Tes prochains cours finissent à" : "Prochaine fin à"))
             PLTHeroFigure(Formatting.clock(next.end, calendar: Calendar.current))
-            PLTHeroCaption(DonneesText.capitalized(Formatting.dayTitle(next.end, calendar: Calendar.current)))
+            PLTHeroCaption(DonneesText.capitalized(DonneesText.nearDay(next.end, calendar: Calendar.current)))
         } else {
             ToolHeadline("Aucune session en cours")
         }

@@ -178,7 +178,7 @@ private struct PartirMaintenantContent: View {
                     .font(.system(.largeTitle, design: .rounded).weight(.bold))
                     .foregroundStyle(palette.heroOn)
             } else {
-                PLTHeroCaption(calendar.isDate(departure, inSameDayAs: now) ? "Pars à" : "\(DonneesText.capitalized(DonneesText.dayTitle(departure, calendar: calendar))), pars à")
+                PLTHeroCaption(calendar.isDate(departure, inSameDayAs: now) ? "Pars à" : "\(DonneesText.capitalized(DonneesText.nearDay(departure, calendar: calendar))), pars à")
                 PLTHeroFigure(Formatting.clock(departure, calendar: calendar))
             }
             if late > 0 && leaveNow {

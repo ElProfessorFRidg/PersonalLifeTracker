@@ -110,7 +110,7 @@ private struct ArgentPriceBody: View {
         let more: Int = plan.slices.count - shown.count
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             if let date = plan.paidAt {
-                PLTSectionHeader(title: "Payé \(DonneesText.dayTitle(date, calendar: ctx.calendar)) à \(Formatting.clock(date, calendar: ctx.calendar))")
+                PLTSectionHeader(title: "Payé \(DonneesText.nearDay(date, calendar: ctx.calendar)) à \(Formatting.clock(date, calendar: ctx.calendar))")
             } else if plan.slices.isEmpty {
                 PLTSectionHeader(title: "Aucun créneau à venir")
             } else {
@@ -119,7 +119,7 @@ private struct ArgentPriceBody: View {
             if !shown.isEmpty {
                 PLTCard {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { (index: Int, slice: PriceInHours.Slice) in
-                        PriceSliceRow(title: DonneesText.capitalized(DonneesText.dayTitle(slice.shift.start, calendar: ctx.calendar)),
+                        PriceSliceRow(title: DonneesText.capitalized(DonneesText.nearDay(slice.shift.start, calendar: ctx.calendar)),
                                       time: Formatting.clock(slice.shift.start, calendar: ctx.calendar), amount: price(slice.cents), part: slice.part, order: index)
                     }
                     if more > 0 { ArgentNote("Et \(DonneesText.plural(more, "autre créneau", "autres créneaux"))") }

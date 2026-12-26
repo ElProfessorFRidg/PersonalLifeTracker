@@ -193,7 +193,7 @@ struct SchoolTimetableView: View {
     @ViewBuilder
     private func hero(_ next: [CourseOccurrence], hasCourses: Bool) -> some View {
         if let course = next.first(where: { !$0.isCancelled }) {
-            PLTHeroCaption(DonneesText.dayTitle(course.start, calendar: calendar))
+            PLTHeroCaption(DonneesText.capitalized(DonneesText.nearDay(course.start, calendar: calendar)))
             PLTHeroFigure(Formatting.clock(course.start, calendar: calendar))
             PLTHeroCaption("\(course.subject)\(course.room.map { ", " + $0 } ?? ""), jusqu'à \(Formatting.clock(course.end, calendar: calendar))")
         } else {

@@ -48,7 +48,7 @@ struct BLReturnView: View {
             PLTListGroup {
                 ForEach(next) { s in
                     PlanningJourLien(day: s.start, symbol: s.activity.symbolName, tone: s.activity.tone,
-                                     title: DonneesText.capitalized(DonneesText.dayTitle(s.start, calendar: calendar)),
+                                     title: DonneesText.capitalized(DonneesText.nearDay(s.start, calendar: calendar)),
                                      value: Formatting.clock(s.start, calendar: calendar), showsSeparator: s.id != next.last?.id)
                 }
             }

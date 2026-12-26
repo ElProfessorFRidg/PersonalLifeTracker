@@ -72,7 +72,7 @@ struct BLSearchView: View {
                         SessionDetailView(session: session)
                     } label: {
                         PLTRow(symbol: session.activity.symbolName, tone: session.activity.tone, title: session.place?.name ?? session.activity.title,
-                               subtitle: DonneesText.capitalized(DonneesText.dayTitle(session.startDate, calendar: session.calendar)),
+                               subtitle: DonneesText.capitalized(DonneesText.nearDay(session.startDate, calendar: session.calendar)),
                                value: Formatting.clock(session.startDate, calendar: session.calendar),
                                showsChevron: true, showsSeparator: session.uid != latest.last?.uid)
                     }
