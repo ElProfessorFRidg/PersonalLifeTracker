@@ -52,7 +52,9 @@ struct DemoStage {
         func at(_ day: Date, _ hour: Int, _ minute: Int) -> Date {
             return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         }
-        for offset in -42...13 {
+        // Six semaines entières avant celle-ci : une première semaine coupée donnerait des heures « en moins ».
+        let first: Int = -42 - BilansStats.weekdayIndex(today, calendar: calendar) + 1
+        for offset in first...13 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
             let weekday: Int = calendar.component(.weekday, from: day)
             let works: Bool = weekday == 4 || weekday == 6 || weekday == 7

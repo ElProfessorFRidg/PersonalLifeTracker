@@ -45,6 +45,9 @@ final class PlanningHorizonTests: XCTestCase {
         XCTAssertEqual(list.map { $0.doneMinutes }, [240, 0, 240, 0, 0])
         XCTAssertEqual(list.map { $0.waitingMinutes }, [0, 540, 0, 0, 0])
         XCTAssertEqual(list.map { $0.upcomingMinutes }, [0, 0, 300, 540, 240])
+        // Les barres de Stats et de Mon contrat montrent ces heures à leur jour.
+        XCTAssertEqual(list[1].waitingByDay, [at(12, 19): 240, at(12, 20): 300])
+        XCTAssertTrue(list[0].waitingByDay.isEmpty)
         // 4 + 5 sur 13 : il reste 4 h à placer cette semaine, et autant la suivante.
         XCTAssertEqual(list[2].contractMinutes, 780)
         XCTAssertEqual(list[2].freeMinutes, 240)

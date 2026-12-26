@@ -122,6 +122,16 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(short.first?.minutes, 540)
     }
 
+    /// À 18 h, le service de 17 h à 21 h sans pointage reste un jour de taf ; avec une session, il ne compte pas deux fois.
+    func testARunningSlotStillCounts() {
+        let shift: ShiftFact = ShiftFact(start: day(17, 17), end: day(17, 21), activity: .work)
+        let alone: AppFacts = AppFacts(sessions: [], shifts: [shift], base: .exact)
+        XCTAssertEqual(ContratWork.spans(facts: alone, now: day(17, 18), calendar: cal).count, 1)
+        XCTAssertEqual(ContratWork.spans(facts: alone, now: day(17, 22), calendar: cal).count, 0)
+        let clocked: AppFacts = AppFacts(sessions: [SessionFact(start: day(17, 17), end: nil)], shifts: [shift], base: .exact)
+        XCTAssertEqual(ContratWork.spans(facts: clocked, now: day(17, 18), calendar: cal).count, 1)
+    }
+
     func testEmployerTotalsAndOverlap() {
         let a = UUID()
         let b = UUID()

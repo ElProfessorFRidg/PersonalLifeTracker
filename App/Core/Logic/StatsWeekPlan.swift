@@ -11,6 +11,8 @@ struct StatsWeekPlan: Equatable {
     var isLackExcused: Bool = false
     /// Taf passé sans réponse, jamais compté comme fait.
     var waitingSeconds: Int = 0
+    /// Le même, jour par jour. Vide : rien à confirmer.
+    var waitingByDay: [Int] = []
 
     var remainingSeconds: Int { return remainingByDay.reduce(0, +) }
     /// Fait plus encore prévu.

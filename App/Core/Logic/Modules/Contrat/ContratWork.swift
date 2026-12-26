@@ -114,11 +114,14 @@ enum ContratWork {
 
     // MARK: Repos
 
-    /// Sessions faites, plus les créneaux prévus qui n'ont pas encore commencé, congés mis à part.
+    /// Sessions faites, plus les créneaux prévus pas encore finis et sans session, congés mis à part.
     static func spans(facts: AppFacts, now: Date, calendar: Calendar) -> [CTWorkSpan] {
         let done: [CTWorkSpan] = workSessions(facts).map { CTWorkSpan(start: $0.start, end: $0.end ?? now) }
-        let planned: [CTWorkSpan] = facts.shifts.filter {
-            $0.activity == .work && $0.start > now && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar)
+        let planned: [CTWorkSpan] = facts.shifts.filter { (shift: ShiftFact) -> Bool in
+            // Un créneau en cours sans pointage est bien un jour de taf.
+            if shift.activity != .work || shift.end <= now { return false }
+            if shift.start <= now && done.contains(where: { $0.end > shift.start && $0.start < shift.end }) { return false }
+            return !PlanningWeekRules.isOnLeave(shift, leaves: facts.leaves, calendar: calendar)
         }.map { CTWorkSpan(start: $0.start, end: $0.end) }
         return (done + planned).sorted { $0.start < $1.start }
     }

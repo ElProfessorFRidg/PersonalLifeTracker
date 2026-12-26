@@ -28,6 +28,12 @@ struct PlanningWeekSummary: Equatable, Identifiable {
     var id: Date { return week.start }
     var lines: [PlanningWeekLine] { return days.flatMap { $0.lines } }
     var waiting: [PlanningWeekLine] { return lines.filter { $0.isWaiting } }
+    /// Minutes à confirmer, au jour où elles commencent.
+    var waitingByDay: [Date: Int] {
+        return Dictionary(uniqueKeysWithValues: days.map { (day: PlanningWeekDay) -> (Date, Int) in
+            (day.day, day.lines.filter { $0.isWaiting }.reduce(0) { $0 + $1.minutes })
+        }).filter { $0.value > 0 }
+    }
     /// Tout le taf de la semaine, fait ou pas encore.
     var workMinutes: Int { return doneMinutes + waitingMinutes + upcomingMinutes }
 

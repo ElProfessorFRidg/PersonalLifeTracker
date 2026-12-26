@@ -172,8 +172,8 @@ final class DonneesBackupTests: XCTestCase {
         let container: ModelContainer = try AppModelContainer.make(inMemory: true)
         try DemoStage.fill(container.mainContext, now: nov17(12, 0), calendar: TestCalendar.utc)
         let sessions: [WorkSession] = try container.mainContext.fetch(FetchDescriptor<WorkSession>())
-        // Six semaines pleines, 3 jours de taf et 3 jours de cours chacune.
-        XCTAssertEqual(sessions.count, 36)
+        // Six semaines entières, 3 jours de taf et 3 jours de cours chacune, puis le cours de lundi : le 17 novembre est un mardi.
+        XCTAssertEqual(sessions.count, 37)
         XCTAssertTrue(sessions.allSatisfy { $0.endDate != nil })
         XCTAssertEqual(try container.mainContext.fetch(FetchDescriptor<Contract>()).first?.employer?.name, "Épicerie Démo")
     }

@@ -180,7 +180,7 @@ private struct ContractHoursBody: View {
             } else if rep.state != .notStarted {
                 if let mine = facts.contracts.first(where: { $0.id == contract.uid }),
                    let raise = HoursRaise.of(facts, contract: mine, now: now, calendar: calendar) { HoursRaiseCard(raise: raise) }
-                mainContent(rep, waiting)
+                mainContent(rep, waiting, facts)
             }
         })
         .sheet(item: $sheet) { (s: ContratHeuresSheet) in
@@ -214,10 +214,10 @@ private struct ContractHoursBody: View {
     }
 
     @ViewBuilder
-    private func mainContent(_ rep: ContractHoursReport, _ waiting: [Date: Int]) -> some View {
+    private func mainContent(_ rep: ContractHoursReport, _ waiting: [Date: Int], _ facts: AppFacts) -> some View {
         alertBanner(rep)
         if let w = rep.current {
-            BarresCarte(title: "Par jour", items: dayItems(w)) {
+            BarresCarte(title: "Par jour", items: dayItems(w, facts)) {
                 if let note = weekNote(w) {
                     Text(note)
                         .font(.footnote)
@@ -280,16 +280,19 @@ private struct ContractHoursBody: View {
     }
 
     /// Fait en plein, ce qui reste prévu en pointillé (seulement aujourd'hui et après).
-    private func dayItems(_ w: WeekBalance) -> [PLTBarItem] {
+    private func dayItems(_ w: WeekBalance, _ facts: AppFacts) -> [PLTBarItem] {
+        let unsure: [Date: Int] = HoursWaiting.byDay(facts: facts, in: DateInterval(start: w.weekStart, end: w.weekEnd), now: now, calendar: calendar)
         let today: Date = calendar.startOfDay(for: now)
         return (0..<7).map { (i: Int) -> PLTBarItem in
             let day: Date = ContractHoursBalance.addDays(i, to: w.weekStart, calendar: calendar)
             let done: Int = w.dayDone[i]
             let planned: Int = w.dayPlanned[i]
             let left: Int = day >= today ? max(0, planned - done) : 0
-            var words: String = done > 0 || planned == 0 ? ContractHoursText.hours(done) : ""
-            if planned > 0 { words += (words.isEmpty ? "" : ", ") + "prévu \(ContractHoursText.hours(planned))" }
-            return PLTBarItem(id: i, label: BilansStats.weekdayInitials[i], done: Double(done), planned: Double(left),
+            let waiting: Int = unsure[calendar.startOfDay(for: day)] ?? 0
+            var words: String = done > 0 || planned + waiting == 0 ? ContractHoursText.hours(done) : ""
+            if waiting > 0 { words += (words.isEmpty ? "" : ", ") + "\(ContractHoursText.hours(waiting)) à confirmer" }
+            if planned > 0 && waiting == 0 { words += (words.isEmpty ? "" : ", ") + "prévu \(ContractHoursText.hours(planned))" }
+            return PLTBarItem(id: i, label: BilansStats.weekdayInitials[i], done: Double(done), planned: Double(left), waiting: Double(waiting),
                               isCurrent: calendar.isDate(day, inSameDayAs: now), summary: "\(DonneesText.capitalized(BilansStats.weekdayNames[i])), \(words)")
         }
     }

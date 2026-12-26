@@ -150,12 +150,13 @@ private struct LeavingBody: View {
 
     // MARK: Le détail
 
+    /// Comme une fiche de paie : les lignes en brut font le total brut, puis le net.
     private func ticket(_ known: Sums) -> some View {
         PLTTicket(resultLabel: "Net estimé", result: net(known.pay.totalCents)) {
-            PLTTicketLine(label: "Salaire de \(DonneesText.months[ctx.calendar.component(.month, from: lastDay) - 1])", value: net(known.pay.wageCents))
-            if known.pay.bonusCents > 0 { PLTTicketLine(label: "Prime de fin, \(bonusPercent) %", value: net(known.pay.bonusCents)) }
+            PLTTicketLine(label: "Salaire de \(DonneesText.months[ctx.calendar.component(.month, from: lastDay) - 1])", value: money.about(known.pay.wageCents))
+            if known.pay.bonusCents > 0 { PLTTicketLine(label: "Prime de fin, \(bonusPercent) %", value: money.about(known.pay.bonusCents)) }
             if known.pay.leaveCents > 0 {
-                PLTTicketLine(label: "\(CongesFormat.days(choice.daysLeft ?? known.days.left)) de congé pas pris", value: net(known.pay.leaveCents))
+                PLTTicketLine(label: "\(CongesFormat.days(choice.daysLeft ?? known.days.left)) de congé pas pris", value: money.about(known.pay.leaveCents))
             }
             PLTTicketLine(label: "Total brut", value: money.about(known.pay.totalCents))
         }

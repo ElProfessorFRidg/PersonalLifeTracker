@@ -124,7 +124,7 @@ struct StatsView: View {
         let remaining: [Int] = StatsWeekPlan.remaining(days: r.days.map { $0.day }, shifts: coming, activity: activity, now: now, calendar: calendar)
         let done: Int = activity == .work ? r.workSeconds : r.studySeconds
         guard activity == .work, let contract = current, contract.weeklyHours > 0 else {
-            return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: nil)
+            return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: nil, waitingByDay: activity == .work ? waitingDays(r, facts: all, now: now) : [])
         }
         // Même quota que Mon contrat.
         let input: HoursContractInput = ContractHoursInputs.contract(contract)
@@ -135,9 +135,15 @@ struct StatsView: View {
         let target: HoursWeekTarget? = ContractHoursBalance.target(contract: input, week: DateInterval(start: r.start, end: r.end), sessions: days,
                                                                    leave: leave, now: now, calendar: calendar)
         // Ce qui est prévu compte aussi : la semaine n'est courte que s'il manque encore des heures une fois le planning fait.
-        let waiting: Int = period != .week ? 0 : HoursWaiting.byWeek(facts: all, from: r.start, count: 1, now: now, calendar: calendar)[r.start] ?? 0
+        let waiting: [Int] = waitingDays(r, facts: all, now: now)
         return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: target.map { $0.minutes * 60 },
-                             isLackExcused: target?.isLackExcused ?? false, waitingSeconds: waiting * 60)
+                             isLackExcused: target?.isLackExcused ?? false, waitingSeconds: period == .week ? waiting.reduce(0, +) : 0, waitingByDay: waiting)
+    }
+
+    /// Secondes à confirmer, jour par jour.
+    private func waitingDays(_ r: StatsResult, facts: AppFacts, now: Date) -> [Int] {
+        let known: [Date: Int] = HoursWaiting.byDay(facts: facts, in: DateInterval(start: r.start, end: r.end), now: now, calendar: calendar)
+        return known.isEmpty ? [] : r.days.map { (known[$0.day] ?? 0) * 60 }
     }
 
     /// Le mois de paie, nil sans module, contrat ou taux.
@@ -327,9 +333,11 @@ struct StatsView: View {
             let left: Int = plan.remainingByDay.indices.contains(index) ? plan.remainingByDay[index] : 0
             let weekday: String = BilansStats.weekdayNames[BilansStats.weekdayIndex(day.day, calendar: calendar) - 1]
             let name: String = isWeek ? DonneesText.capitalized(weekday) : Formatting.dayTitle(day.day, calendar: calendar)
-            var text: String = done > 0 || left == 0 ? DonneesText.glued(Formatting.duration(seconds: done)) : ""
+            let waiting: Int = plan.waitingByDay.indices.contains(index) ? plan.waitingByDay[index] : 0
+            var text: String = done > 0 || left + waiting == 0 ? DonneesText.glued(Formatting.duration(seconds: done)) : ""
+            if waiting > 0 { text += (text.isEmpty ? "" : ", ") + DonneesText.glued(Formatting.duration(seconds: waiting)) + " à confirmer" }
             if left > 0 { text += (text.isEmpty ? "" : ", ") + "prévu " + DonneesText.glued(Formatting.duration(seconds: left)) }
-            return PLTBarItem(id: index, label: isWeek ? String(weekday.prefix(3)).capitalized : "", done: Double(done), planned: Double(left),
+            return PLTBarItem(id: index, label: isWeek ? String(weekday.prefix(3)).capitalized : "", done: Double(done), planned: Double(left), waiting: Double(waiting),
                               isCurrent: calendar.isDate(day.day, inSameDayAs: now), summary: "\(name), \(text)")
         }
     }

@@ -121,6 +121,8 @@ struct PLTBarItem: Identifiable, Equatable {
     let label: String
     let done: Double
     var planned: Double = 0
+    /// Fait sans réponse : en pointillé orange, comme partout où des heures sont à confirmer.
+    var waiting: Double = 0
     var isCurrent: Bool = false
     /// Une seule barre, plusieurs couleurs : de bas en haut. Vide : la couleur du graphique.
     var parts: [Part] = []
@@ -143,7 +145,7 @@ struct PLTBarChart: View {
     var onSelect: ((Int) -> Void)?
 
     var body: some View {
-        let top: Double = max(items.map { $0.done + $0.planned }.max() ?? 0, 0.01)
+        let top: Double = max(items.map { $0.done + $0.planned + $0.waiting }.max() ?? 0, 0.01)
         return PLTGrow { (growth: Double) in
             HStack(alignment: .bottom, spacing: items.count > 12 ? 3 : 8) {
                 ForEach(items) { (item: PLTBarItem) in
@@ -159,6 +161,7 @@ struct PLTBarChart: View {
         let color: Color = tone.chart(palette)
         let doneHeight: CGFloat = CGFloat(item.done / top) * height * growth
         let plannedHeight: CGFloat = CGFloat(item.planned / top) * height * growth
+        let waitingHeight: CGFloat = CGFloat(item.waiting / top) * height * growth
         let isDimmed: Bool = selectedID != nil && selectedID != item.id
         return VStack(spacing: Theme.Spacing.xs) {
             VStack(spacing: 2) {
@@ -166,6 +169,11 @@ struct PLTBarChart: View {
                 if item.planned > 0 {
                     shape.strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                         .frame(height: max(6, plannedHeight - 2))
+                }
+                if item.waiting > 0 {
+                    shape.fill(palette.warning.opacity(0.16))
+                        .overlay { shape.strokeBorder(palette.warning, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
+                        .frame(height: max(6, waitingHeight - 2))
                 }
                 if item.done > 0 {
                     if item.parts.count > 1 {
@@ -179,7 +187,7 @@ struct PLTBarChart: View {
                     } else {
                         shape.fill(item.parts.first?.tone.chart(palette) ?? color).frame(height: max(6, doneHeight))
                     }
-                } else if item.planned <= 0 {
+                } else if item.planned + item.waiting <= 0 {
                     Capsule().fill(palette.fill).frame(height: 6)
                 }
             }
