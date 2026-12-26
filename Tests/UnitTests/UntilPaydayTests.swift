@@ -96,6 +96,19 @@ final class UntilPaydayTests: XCTestCase {
         XCTAssertNotEqual(say("Combien me doit mon patron ?"), "Rien de noté à ce nom.")
     }
 
+    func testTheWidgetCountsAlone() {
+        let hold: WidgetSnapshot.Payday? = WidgetSnapshotBuilder.payday(rule: rule, plan: plan(2_000, [item("Salle", 3_000, day: 20)]), now: now, calendar: calendar)
+        XCTAssertEqual(hold?.dates.count, 4)
+        XCTAssertEqual(hold?.left(at: now, calendar: calendar), 18)
+        XCTAssertEqual(hold?.coins(at: now, calendar: calendar).filter { $0 }.count, 9, "du 11 au 19")
+        XCTAssertEqual(hold?.left(at: makeDate(calendar, 2027, 1, 29, 9, 0), calendar: calendar), 0)
+        let after: Date = makeDate(calendar, 2027, 1, 30, 9, 0)
+        XCTAssertEqual(hold?.left(at: after, calendar: calendar), 27, "le virement suivant, sans ouvrir l'app")
+        XCTAssertEqual(hold?.coins(at: after, calendar: calendar).contains(false), false)
+        XCTAssertNil(WidgetSnapshotBuilder.payday(rule: nil, plan: nil, now: now, calendar: calendar))
+        XCTAssertEqual(WidgetSnapshot.Payday.title(1), "Paie demain")
+    }
+
     func testCanIBuyIt() {
         func ask(_ cents: Int?) -> String {
             return AskRules.answer("Je peux m'acheter un jeu à 40 € ?", facts: AppFacts(), now: now, calendar: calendar, netRatio: nil, budget: cents.flatMap { plan($0) }, money: { self.money(Int(($0 * 100).rounded())) }).text

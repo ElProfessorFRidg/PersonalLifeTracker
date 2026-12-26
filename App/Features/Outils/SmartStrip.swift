@@ -154,8 +154,7 @@ struct SmartStrip: View {
     /// Nil tant que le jour de paie n'est pas réglé.
     private func payday(_ facts: AppFacts, now: Date) -> Date? {
         let calendar: Calendar = Calendar.current
-        let employer: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
-        return ArgentPayDateData.load().rules[employer].map { UntilPayday.payday(rule: $0, now: now, calendar: calendar) }
+        return NotedActions.paydayRule(facts: facts, now: now, calendar: calendar).map { UntilPayday.payday(rule: $0, now: now, calendar: calendar) }
     }
 
     @ViewBuilder

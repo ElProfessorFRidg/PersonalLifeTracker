@@ -1606,6 +1606,31 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test107WidgetPaie() {
+        let calendar: Calendar = PlanningSupport.calendar
+        let today: Date = calendar.startOfDay(for: Date())
+        func tile(_ left: Int, dry: Int?) -> some View {
+            WidgetPaydayFace(payday: WidgetSnapshot.Payday(dates: [today.addingTimeInterval(Double(left) * 86_400 + 7_200)], dry: dry.map { today.addingTimeInterval(Double($0) * 86_400 + 7_200) }), now: Date(), calendar: calendar)
+                .padding(16)
+                .frame(width: 158, height: 158)
+                .background(Theme.dark.heroWork, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        let page: [ShotResult] = shoot("107-widget-paie", height: 420, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 22) {
+                HStack(spacing: 22) {
+                    tile(18, dry: nil)
+                    tile(12, dry: 7)
+                }
+                HStack(spacing: 22) {
+                    tile(1, dry: nil)
+                    tile(0, dry: nil)
+                }
+            }.padding(.vertical, 30))
+        }
+        XCTAssertEqual(page.count, 1)
+        assertRendered(page)
+    }
+
     func test98WidgetAFaire() {
         let now: Date = Date()
         let calendar: Calendar = PlanningSupport.calendar

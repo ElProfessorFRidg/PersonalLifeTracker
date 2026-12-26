@@ -196,6 +196,15 @@ struct WidgetsModuleView: View {
                 .frame(maxWidth: 364)
                 .frame(maxWidth: .infinity)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                HStack(spacing: Theme.Spacing.m) {
+                    tile(UntilPayday.moduleID, tone: .work, empty: "Jusqu'à la paie", face: payday(facts, now: now, calendar: calendar).map {
+                        WidgetPaydayFace(payday: $0, now: now, calendar: calendar)
+                    })
+                    Color.clear.frame(maxWidth: .infinity).frame(height: 1)
+                }
+                .frame(maxWidth: 364)
+                .frame(maxWidth: .infinity)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 tile("big_day", tone: .neutral, empty: "Le jour J", face: bigDays(now: now, calendar: calendar).map {
                     WidgetBigDayFace(days: $0, now: now, calendar: calendar, isWide: true)
                 })
@@ -231,6 +240,11 @@ struct WidgetsModuleView: View {
     private func exam(_ facts: AppFacts, now: Date, calendar: Calendar) -> WidgetSnapshot.Exam? {
         if !modules.isActive("exam_mode") { return nil }
         return WidgetSnapshotBuilder.exam(ExamModeStore().period(), facts: facts, school: EcoleSnapshotLoader.load(), now: now, calendar: calendar)
+    }
+
+    private func payday(_ facts: AppFacts, now: Date, calendar: Calendar) -> WidgetSnapshot.Payday? {
+        if !modules.isActive(UntilPayday.moduleID) && !modules.isActive("pay_date") { return nil }
+        return WidgetSnapshotBuilder.payday(rule: NotedActions.paydayRule(facts: facts, now: now, calendar: calendar), plan: NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     private func tasks(now: Date, calendar: Calendar) -> [WidgetSnapshot.TodoLine]? {

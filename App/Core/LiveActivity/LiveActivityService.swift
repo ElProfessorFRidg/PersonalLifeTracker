@@ -177,11 +177,13 @@ final class LiveActivityService {
             ? WidgetSnapshotBuilder.bigDays(BigDaysData.load(), now: now, calendar: calendar) : nil
         let tasks: [WidgetSnapshot.TodoLine]? = ModuleStore.isActive(Todos.moduleID, in: defaults)
             ? WidgetSnapshotBuilder.tasks(TodosData.load(), now: now, calendar: calendar) : nil
+        let payday: WidgetSnapshot.Payday? = ModuleStore.isActive(UntilPayday.moduleID, in: defaults) || ModuleStore.isActive("pay_date", in: defaults)
+            ? WidgetSnapshotBuilder.payday(rule: NotedActions.paydayRule(facts: facts, now: now, calendar: calendar), plan: NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), now: now, calendar: calendar) : nil
         let city: WidgetSnapshot.City? = moduleOn && ModuleStore.isActive("heatmap", in: defaults) ? WidgetSnapshotBuilder.city(facts, now: now, calendar: calendar) : nil
         let classes: [ClassSlot] = moduleOn ? EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: SmartPicksReader.active(defaults), from: now,
                                                                  days: WidgetSnapshotBuilder.planDays, calendar: calendar) : []
         publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, picks: picks, jar: jar, exam: exam, bigDays: bigDays,
-                                            city: city, classes: classes, tasks: tasks, now: now, calendar: calendar))
+                                            city: city, classes: classes, tasks: tasks, payday: payday, now: now, calendar: calendar))
 
         let wanted: Bool = moduleOn && LiveActivitySettings.isEnabled(defaults)
         let running: SessionFact? = facts.running

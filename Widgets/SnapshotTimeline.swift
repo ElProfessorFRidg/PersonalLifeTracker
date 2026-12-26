@@ -87,7 +87,8 @@ struct SnapshotProvider: TimelineProvider {
             city: sampleCity(today: today, calendar: calendar),
             tasks: [WidgetSnapshot.TodoLine(id: "1", text: "Rendre les clés", day: today, minutes: 18 * 60),
                     WidgetSnapshot.TodoLine(id: "2", text: "Demander mon planning", cue: "En arrivant au taf"),
-                    WidgetSnapshot.TodoLine(id: "3", text: "Payer le loyer", day: calendar.date(byAdding: .day, value: 1, to: today))])
+                    WidgetSnapshot.TodoLine(id: "3", text: "Payer le loyer", day: calendar.date(byAdding: .day, value: 1, to: today))],
+            payday: WidgetSnapshot.Payday(dates: [calendar.date(byAdding: .day, value: 12, to: today) ?? today]))
     }
 
     /// Un mois d'exemple bien rempli.

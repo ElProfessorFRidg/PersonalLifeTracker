@@ -9,7 +9,7 @@ enum WidgetSnapshotBuilder {
     static let earlyArrival: TimeInterval = 90 * 60
 
     static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [], jar: WidgetSnapshot.Jar? = nil,
-                      exam: WidgetSnapshot.Exam? = nil, bigDays: [WidgetSnapshot.BigDay]? = nil, city: WidgetSnapshot.City? = nil, classes: [ClassSlot] = [], tasks: [WidgetSnapshot.TodoLine]? = nil,
+                      exam: WidgetSnapshot.Exam? = nil, bigDays: [WidgetSnapshot.BigDay]? = nil, city: WidgetSnapshot.City? = nil, classes: [ClassSlot] = [], tasks: [WidgetSnapshot.TodoLine]? = nil, payday: WidgetSnapshot.Payday? = nil,
                       now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
@@ -35,7 +35,7 @@ enum WidgetSnapshotBuilder {
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
                               weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
                               picks: picks, jar: jar, exam: exam, bigDays: bigDays, plan: plan(facts, classes: classes, now: now, calendar: calendar),
-                              city: city, tasks: tasks)
+                              city: city, tasks: tasks, payday: payday)
     }
 
     /// Sans la session en cours : le widget l'ajoute lui-même, à la minute de l'affichage.
@@ -78,6 +78,16 @@ enum WidgetSnapshotBuilder {
     static func tasks(_ data: TodosData, now: Date, calendar: Calendar) -> [WidgetSnapshot.TodoLine] {
         return Todos.groups(data, now: now, calendar: calendar).flatMap { $0.items }.prefix(maximumTasks)
             .map { WidgetSnapshot.TodoLine(id: $0.id, text: $0.text, day: $0.day, minutes: $0.minutes, cue: $0.cue?.title) }
+    }
+
+    /// Quatre virements d'avance. `plan` : ton solde noté, s'il est encore bon.
+    static func payday(rule: ArgentPayDayRule?, plan: UntilPayday.Plan?, now: Date, calendar: Calendar) -> WidgetSnapshot.Payday? {
+        guard let rule = rule else { return nil }
+        var dates: [Date] = [ArgentPayDay.next(after: calendar.startOfDay(for: now), rule: rule, calendar: calendar).date]
+        while dates.count < 4, let last = dates.last { dates.append(UntilPayday.payday(rule: rule, now: last, calendar: calendar)) }
+        // Un virement attendu aujourd'hui passe avant le solde, qui parle du suivant.
+        let dry: Date? = plan?.payday == dates.first ? plan?.days.first { !$0.isHeld }?.date : nil
+        return WidgetSnapshot.Payday(dates: dates, dry: dry)
     }
 
     static let maximumBigDays: Int = 6

@@ -65,6 +65,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var city: City? = nil
     /// Nil : fonction coupée, ou écrit par une version d'avant.
     var tasks: [TodoLine]? = nil
+    /// Nil : jour de paie pas réglé, fonction coupée, ou écrit par une version d'avant.
+    var payday: Payday? = nil
 
     // MARK: Calculs à l'heure de l'affichage
 

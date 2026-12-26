@@ -25,5 +25,6 @@ struct HomeWidgets: WidgetBundle {
         ExamWidget()
         BigDayWidget()
         TodoWidget()
+        PaydayWidget()
     }
 }
