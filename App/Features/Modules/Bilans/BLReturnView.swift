@@ -39,7 +39,7 @@ struct BLReturnView: View {
     @ViewBuilder
     private func upcoming(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
-        let next: [ShiftFact] = Array(facts.shifts.filter { $0.start > Date() }.prefix(5))
+        let next: [ShiftFact] = Array(facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.start > Date() }.prefix(5))
         PLTSectionHeader(title: "Prochains créneaux")
         if next.isEmpty {
             CTNote(text: "Aucun créneau à venir.")

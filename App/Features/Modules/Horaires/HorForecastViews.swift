@@ -17,7 +17,7 @@ struct HorEndView: View {
 
     private func content(_ facts: AppFacts) -> some View {
         let samples: [HorEndSample] = HorEndRules.samples(shifts: facts.shifts, sessions: facts.sessions, now: Date(), calendar: Calendar.current)
-        let upcoming: [ShiftFact] = Array(facts.shifts.filter { $0.activity == .work && $0.end > Date() }.prefix(5))
+        let upcoming: [ShiftFact] = Array(facts.withoutLeaveShifts(calendar: Calendar.current).shifts.filter { $0.activity == .work && $0.end > Date() }.prefix(5))
         let best: Int = upcoming.map { comparable($0, samples: samples).count }.max() ?? 0
         return PLTHeroScreen(title: "Heure de fin") {
             hero(upcoming, samples: samples, best: best)

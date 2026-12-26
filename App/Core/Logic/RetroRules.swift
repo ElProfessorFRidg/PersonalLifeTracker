@@ -269,7 +269,7 @@ enum RetroRules {
 
     private static func nextWeekPage(facts: AppFacts, interval: DateInterval, calendar: Calendar) -> RetroPage? {
         let next: DateInterval = FactPeriods.week(interval.end, calendar: calendar)
-        let shifts: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= next.start && $0.start < next.end }
+        let shifts: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work && $0.start >= next.start && $0.start < next.end }
         guard let first = shifts.first else { return nil }
         let day: String = DonneesText.weekdays[max(0, min(6, calendar.component(.weekday, from: first.start) - 1))]
         let minutes: Int = shifts.reduce(0) { $0 + $1.minutes }

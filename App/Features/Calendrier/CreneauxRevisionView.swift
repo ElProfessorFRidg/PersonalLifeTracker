@@ -158,7 +158,7 @@ struct CreneauxRevisionView: View {
         let today: Date = calendar.startOfDay(for: now)
         let days: [Date] = (0..<StudySlotsRules.defaultHorizonDays).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
         let end: Date = calendar.date(byAdding: .day, value: days.count, to: today) ?? now
-        let shifts: [ShiftFact] = facts.shifts.filter { $0.end > today && $0.start < end }
+        let shifts: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.end > today && $0.start < end }
         let reserved: [ShiftFact] = shifts.filter { $0.note == StudySlotsRules.reservedNote }
         let classes: [ClassSlot] = ClassDayReader.classes(facts: facts, from: now, days: days.count, calendar: calendar)
         let taken: [ShiftFact] = shifts.filter { $0.note != StudySlotsRules.reservedNote && $0.activity != .education && $0.end > $0.start }

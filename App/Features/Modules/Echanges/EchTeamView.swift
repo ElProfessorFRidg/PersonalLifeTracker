@@ -14,7 +14,7 @@ struct EchTeamView: View {
 
     var body: some View {
         FactsReader { facts in
-            screen(facts.shifts.filter { $0.activity == .work && $0.end > Date() })
+            screen(facts.withoutLeaveShifts(calendar: Calendar.current).shifts.filter { $0.activity == .work && $0.end > Date() })
         }
         .onAppear { team = EchStores.team.load(defaultValue: []) }
         .sheet(isPresented: $isAdding) {

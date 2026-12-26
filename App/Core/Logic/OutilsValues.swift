@@ -99,7 +99,7 @@ enum OutilsValues {
     /// Taf prévu la semaine prochaine. Nil si rien n'est planifié.
     static func nextWeekLoad(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
-        let total: Int = HorLoadRules.load(shifts: facts.shifts.filter { $0.activity == .work }, monday: week.start, calendar: calendar).total
+        let total: Int = HorLoadRules.load(shifts: facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work }, monday: week.start, calendar: calendar).total
         if total == 0 { return nil }
         return OutilsValue(text: ContractHoursText.hours(total), caption: "la semaine prochaine", activity: .work)
     }

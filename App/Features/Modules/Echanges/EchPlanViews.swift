@@ -99,7 +99,7 @@ struct EchProposalView: View {
     private func week(_ p: EchProposal, facts: AppFacts, monday: Date) -> some View {
         let calendar: Calendar = Calendar.current
         let days: [Date] = PlanningRules.days(ofWeekStarting: monday, calendar: calendar)
-        let load: [Int] = HorLoadRules.load(shifts: facts.shifts.filter { $0.activity == .work }, monday: monday, calendar: calendar).days
+        let load: [Int] = HorLoadRules.load(shifts: facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work }, monday: monday, calendar: calendar).days
         let items: [PLTBarItem] = days.indices.map { (i: Int) -> PLTBarItem in
             let known: Int = load.indices.contains(i) ? load[i] : 0
             let added: Int = p.slots.filter { calendar.isDate($0.start, inSameDayAs: days[i]) }

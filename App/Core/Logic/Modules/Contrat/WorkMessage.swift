@@ -91,7 +91,7 @@ struct WorkMessageFacts: Equatable {
 
     /// Un créneau commencé depuis moins de deux heures, sans session, est celui où tu es attendu.
     static func make(facts: AppFacts, boss: String, me: String, now: Date, calendar: Calendar) -> WorkMessageFacts {
-        let work: [ShiftFact] = facts.shifts.filter { $0.activity == .work }.sorted { $0.start < $1.start }
+        let work: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work }.sorted { $0.start < $1.start }
         let shift: ShiftFact? = work.first { (s: ShiftFact) -> Bool in
             if s.start > now { return true }
             return now < min(s.end, s.start.addingTimeInterval(7_200))

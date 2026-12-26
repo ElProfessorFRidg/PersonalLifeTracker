@@ -94,7 +94,8 @@ struct Habitudes {
         let now0: Day = Habitudes.days(facts: facts, sessions: all, from: today, to: tomorrow, now: now, calendar: calendar).first
             ?? Day(date: today, weekday: calendar.component(.weekday, from: today), kind: .rest)
         self.today = now0
-        let slots: [ShiftFact] = facts.shifts.filter { $0.start < tomorrow && $0.end > today && $0.start >= today }
+        let expected: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts
+        let slots: [ShiftFact] = expected.filter { $0.start < tomorrow && $0.end > today && $0.start >= today }
         let running: ActivityType? = facts.running?.activity
         isLive = running != nil
         hasWorkToday = now0.kind.hasWork || running == .work || slots.contains(where: { $0.activity == .work })
@@ -105,8 +106,8 @@ struct Habitudes {
         let lastPlanned: Date? = facts.shifts.map { $0.start }.max()
         self.lastPlanned = lastPlanned
         isPlanned = lastPlanned.map { $0 >= today } ?? false
-        busyAhead = Set(facts.shifts.filter { $0.start >= tomorrow }.map { calendar.startOfDay(for: $0.start) })
-        workAhead = Set(facts.shifts.filter { $0.start >= tomorrow && $0.activity == .work }.map { calendar.startOfDay(for: $0.start) })
+        busyAhead = Set(expected.filter { $0.start >= tomorrow }.map { calendar.startOfDay(for: $0.start) })
+        workAhead = Set(expected.filter { $0.start >= tomorrow && $0.activity == .work }.map { calendar.startOfDay(for: $0.start) })
 
         let month: DateInterval = FactPeriods.month(now, calendar: calendar)
         let year: DateInterval = FactPeriods.year(now, calendar: calendar)
