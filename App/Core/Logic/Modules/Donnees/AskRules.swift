@@ -56,9 +56,10 @@ enum AskRules {
         facts = facts.withoutLeaveShifts(calendar: calendar)
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
-        if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) {
+        if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) {
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
+        if let common = AskEveryday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return common }
         if let topic = AskTopics(words: words, folded: folded, facts: facts, whole: whole, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
         if let big = AskBigDay(words: words, days: bigDays + Appointments.asBigDays(facts.shifts, now: now, calendar: calendar), facts: facts, now: now, calendar: calendar).answer() { return big }
         if words.contains("rdv") || DonneesText.hasStem(words, ["rendez"]), !words.contains("combien") {

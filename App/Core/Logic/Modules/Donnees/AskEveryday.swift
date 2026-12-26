@@ -1,0 +1,189 @@
+import Foundation
+
+/// Les questions de tous les jours : sortir, se reposer, enchaîner, poser un jour. Ta réponse d'abord, jamais la définition d'un mot. Pur.
+struct AskEveryday {
+    let words: [String]
+    let folded: String
+    let facts: AppFacts
+    let now: Date
+    let calendar: Calendar
+
+    private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
+    private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil) -> AskAnswer {
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message)
+    }
+    private func day(_ date: Date) -> String { return DonneesText.day(date, calendar: calendar) }
+    private var ask: AskContext { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar) }
+    private var today: Date { return calendar.startOfDay(for: now) }
+
+    func answer() -> AskAnswer? {
+        // « Combien de jours d'affilée j'ai le droit » : la règle, dans AskTopics.
+        if has("droit", "legal", "obligatoire", "interdit", "maximum") || words.contains("max") { return nil }
+        for one in [small, unpaid, extraRate, paidBreak, dayToPose, streak, rest, goingOut, usualDay] {
+            if let found = one() { return found }
+        }
+        return nil
+    }
+
+    // MARK: Trois mots
+
+    private func small() -> AskAnswer? {
+        if ["aide", "help", "aide moi"].contains(folded) || says("tu sais faire quoi", "tu peux faire quoi", "tu fais quoi", "que sais tu faire") {
+            return reply("Tes heures, ton argent, ton planning, tes droits. Demande comme tu parles.")
+        }
+        if says("quelle heure il est", "il est quelle heure", "quelle heure est il") { return reply("\(Formatting.clock(now, calendar: calendar)).") }
+        if says("on est quel jour", "quel jour on est", "quel jour sommes nous", "on est le combien", "quelle date on est") { return reply("\(DonneesText.capitalized(day(now))).") }
+        if says("meteo") || (words.count <= 5 && has("pleut", "pleuvoir")) { return reply("J'ai pas la météo.") }
+        if says("bonne nuit", "je vais dormir", "je vais me coucher"), !words.contains("quelle") { return goodNight() }
+        if says("je suis fatigue", "je suis fatiguee", "je suis creve", "je suis crevee", "je suis mort", "je suis morte", "j en peux plus", "je suis ko", "je suis epuise", "je suis epuisee") {
+            guard let next = nextFreeDay else { return reply("Souffle un peu.", nil, "rest_alert") }
+            return reply("Tiens bon. Ton prochain jour libre : \(day(next)).", nil, "rest_alert")
+        }
+        return nil
+    }
+
+    /// Demain, dit au moment de se coucher. Après minuit, la nuit est déjà celle d'aujourd'hui.
+    private func goodNight() -> AskAnswer {
+        let isLate: Bool = calendar.component(.hour, from: now) < 5
+        let next: Date = isLate ? today : calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        let first: ShiftFact? = facts.shifts.filter { calendar.isDate($0.start, inSameDayAs: next) && $0.start > now }.min { $0.start < $1.start }
+        let name: String = isLate ? "Tout à l'heure" : "Demain"
+        guard let shift = first else { return reply("Bonne nuit. Rien de prévu \(name.lowercased()).") }
+        return reply("Bonne nuit. \(name) : \(AskContext.name(shift)) \(AskRules.span(shift, calendar: calendar)).", nil, "wake_alarm")
+    }
+
+    // MARK: L'argent
+
+    private func unpaid() -> AskAnswer? {
+        guard says("paie pas", "paye pas", "payes pas", "paient pas", "pas paye", "pas payee", "pas ete paye", "pas ete payee", "pas recu ma paie", "pas recu mon salaire"), !has("pause", "ferie", "conge", "trajet") else { return nil }
+        return reply("Réclame par écrit, le message est prêt. Tes heures notées font preuve.", nil, "work_messages", message: .pay)
+    }
+
+    /// « Les heures sup sont payées combien ? » : le tarif, pas ta paie du mois.
+    private func extraRate() -> AskAnswer? {
+        guard words.contains("sup") || has("supplementaire", "complementaire"), has("paye", "major", "taux", "pourcent"), !has("gagn", "touch"), !words.contains("ai") else { return nil }
+        let isPartTime: Bool = (facts.contract(on: now, calendar: calendar)?.weeklyHours).map { $0 > 0 && $0 < 35 } ?? false
+        if isPartTime || has("complementaire") {
+            return reply("+10 % jusqu'à un dixième de ton contrat, +25 % au-delà.", "Temps partiel, sauf accord. À vérifier", "pay")
+        }
+        return reply("+25 % les huit premières de la semaine, +50 % ensuite.", "Au-delà de 35 h, sauf accord. À vérifier", "pay")
+    }
+
+    private func paidBreak() -> AskAnswer? {
+        guard has("pause"), has("paye"), !words.contains("combien"), !words.contains("ai") else { return nil }
+        return reply("Seulement si tu restes à la disposition du taf, ou si ta convention le prévoit.", "À vérifier", "breaks")
+    }
+
+    // MARK: Les jours
+
+    /// « Je peux poser le 20 ? » : ce qu'il y a ce jour-là, et le message.
+    private func dayToPose() -> AskAnswer? {
+        guard words.contains("poser") || words.contains("pose") || words.contains("prendre") || words.contains("demander"),
+              has("conge", "repos") || words.contains("jour") || words.contains("poser") || onlyAsksForADay, !words.contains("combien"), !words.contains("quand"),
+              let target = AskContext.nextDay(words, now: now, calendar: calendar) else { return nil }
+        if facts.isDayOff(target, calendar: calendar) { return reply("T'es déjà en congé \(day(target)).", nil, "leave") }
+        let work: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: target) }
+        if work.isEmpty { return reply("Pas besoin, rien de prévu en taf \(day(target)).", "D'après ton planning dans l'app.") }
+        return reply("Tu bosses \(work.map { AskRules.span($0, calendar: calendar) }.joined(separator: ", puis ")) \(day(target)). Le message est prêt.", nil, "work_messages", message: .dayOff)
+    }
+
+    /// « Je peux prendre mon vendredi ? » : rien d'autre dans la phrase, sinon « prendre le train jeudi » y passerait.
+    private var onlyAsksForADay: Bool {
+        let small: Set<String> = ["je", "peux", "pourrais", "on", "peut", "prendre", "demander", "mon", "ma", "le", "la", "journee", "de", "du", "demain", "apres"]
+        return words.allSatisfy { small.contains($0) || DonneesText.weekdays.contains($0) || Int($0) != nil }
+    }
+
+    /// Les jours de taf, faits et prévus.
+    private var workDays: Set<Date> {
+        return Set(facts.sessions.filter { $0.activity == .work && $0.start <= now }.map { calendar.startOfDay(for: $0.start) }
+            + facts.shifts.filter { $0.activity == .work && $0.end > now }.map { calendar.startOfDay(for: $0.start) })
+    }
+
+    private func streak() -> AskAnswer? {
+        guard has("affile", "enchain") || says("de suite", "a la suite"), has("jour", "boss", "taf", "travail"), !has("repos", "libre") else { return nil }
+        let days: Set<Date> = workDays
+        if words.contains("ai") || has("record") || says("le plus") {
+            let best: Int = ContratWork.longestStreak(days: days.filter { $0 <= today }, calendar: calendar)
+            return best == 0 ? nil : reply("\(DonneesText.plural(best, "jour", "jours")) d'affilée au plus.", "D'après tes heures notées.", "rest_alert")
+        }
+        guard let first = days.filter({ $0 >= today }).min() else { return reply("Aucun jour de taf prévu.", nil, "rest_alert") }
+        var last: Date = first
+        while let next = calendar.date(byAdding: .day, value: 1, to: last), days.contains(next) { last = next }
+        var start: Date = first
+        while let before = calendar.date(byAdding: .day, value: -1, to: start), days.contains(before) { start = before }
+        let count: Int = (calendar.dateComponents([.day], from: start, to: last).day ?? 0) + 1
+        if count == 1 { return reply("Un seul : \(day(first)).", "D'après ton planning dans l'app.", "rest_alert") }
+        return reply("\(count) jours, du \(day(start)) au \(day(last)).", "D'après ton planning dans l'app.", "rest_alert")
+    }
+
+    private func isBusy(_ date: Date) -> Bool {
+        let end: Date = calendar.date(byAdding: .day, value: 1, to: date) ?? date
+        return facts.shifts.contains { $0.activity != .personal && $0.start < end && $0.end > date }
+    }
+
+    /// Après le dernier créneau connu, un jour vide peut juste être un planning pas encore arrivé.
+    private var nextFreeDay: Date? {
+        guard let last = facts.shifts.filter({ $0.activity != .personal }).map({ $0.start }).max(), last > now else { return nil }
+        return (1..<21).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.first { $0 < last && !isBusy($0) }
+    }
+
+    /// « C'est quoi mon prochain jour de repos ? », « mon dernier jour de repos ? »
+    private func rest() -> AskAnswer? {
+        if says("jours off", "jours libres", "jours de repos"), !has("prochain") { return restDays() }
+        guard says("jour de repos", "jour libre", "jour off", "repos", "jour de conge") || has("repose"), !has("combien") else { return nil }
+        if says("dernier jour", "dernier repos") {
+            let days: Set<Date> = Set(facts.sessions.filter { $0.activity == .work }.map { calendar.startOfDay(for: $0.start) })
+            guard let oldest = days.min() else { return nil }
+            let free: Date? = (1..<60).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }.first { $0 > oldest && !days.contains($0) }
+            return free.map { reply("\(DonneesText.capitalized(day($0))).", "Aucune heure de taf notée ce jour-là.", "rest_alert") }
+        }
+        if has("prochain") || words.contains("quand") {
+            guard let next = nextFreeDay else { return ask.free() }
+            let left: Int = calendar.dateComponents([.day], from: today, to: next).day ?? 0
+            return reply("\(DonneesText.capitalized(day(next))), \(left == 1 ? "demain" : "dans \(left) jours").", "D'après ton planning dans l'app.", "rest_alert")
+        }
+        return nil
+    }
+
+    /// « Combien de jours de repos cette semaine ? » : les jours de la semaine sans taf ni cours.
+    private func restDays() -> AskAnswer? {
+        let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")
+        guard period.interval.duration < 8 * 86_400 else { return nil }
+        let worked: Set<Date> = Set(facts.sessions.filter { $0.activity != .personal }.map { calendar.startOfDay(for: $0.start) })
+        var free: [Date] = []
+        var cursor: Date = calendar.startOfDay(for: period.interval.start)
+        while cursor < period.interval.end {
+            if !worked.contains(cursor) && !isBusy(cursor) { free.append(cursor) }
+            cursor = calendar.date(byAdding: .day, value: 1, to: cursor) ?? period.interval.end
+        }
+        if free.isEmpty { return reply("Aucun jour libre \(period.label).", nil, "rest_alert") }
+        let names: String = free.map { DonneesText.weekdays[calendar.component(.weekday, from: $0) - 1] }.joined(separator: ", ")
+        return reply("\(DonneesText.plural(free.count, "jour libre", "jours libres")) \(period.label) : \(names).", "D'après tes heures et ton planning.", "rest_alert")
+    }
+
+    /// « Je peux sortir vendredi ? », « dispo samedi soir ? », « je peux aller au ciné ce soir ? »
+    private func goingOut() -> AskAnswer? {
+        guard !words.contains("combien"), !words.contains("heure"), !words.contains("quand") else { return nil }
+        if words.contains("dispo") || has("disponible") { return ask.free() }
+        let canGo: Bool = (words.contains("peux") || words.contains("peut") || says("j ai le temps", "moyen de")) &&
+            ["sortir", "aller", "venir", "voir", "manger", "boire", "jouer", "chiller", "inviter", "dormir"].contains(where: { words.contains($0) })
+        guard canGo || says("je sors"), AskContext.nextDay(words, now: now, calendar: calendar) != nil || ask.weekend != nil else { return nil }
+        return ask.free()
+    }
+
+    /// « Quel jour je bosse le plus ? » : une habitude. « J'ai le plus bossé » reste une date.
+    private func usualDay() -> AskAnswer? {
+        guard folded.contains("quel jour"), says("le plus"), !words.contains("ai"), has("boss", "travail", "taf") else { return nil }
+        let from: Date = calendar.date(byAdding: .day, value: -84, to: today) ?? today
+        var minutes: [Int: Int] = [:]
+        var days: [Int: Set<Date>] = [:]
+        for s in facts.sessions where s.activity == .work && s.start >= from && s.start <= now {
+            let index: Int = calendar.component(.weekday, from: s.start) - 1
+            minutes[index, default: 0] += s.countedMinutes(base: facts.base, now: now, calendar: calendar)
+            days[index, default: []].insert(calendar.startOfDay(for: s.start))
+        }
+        guard let best = minutes.max(by: { ($0.value, -$0.key) < ($1.value, -$1.key) }), let seen = days[best.key]?.count, seen >= 2 else { return nil }
+        return reply("Le \(DonneesText.weekdays[best.key]) : \(Formatting.duration(minutes: best.value / seen)) en moyenne.", "Sur tes trois derniers mois.", "heatmap")
+    }
+}

@@ -42,7 +42,7 @@ final class AskDaysTests: XCTestCase {
         XCTAssertEqual(ask("je suis libre samedi à 14h ?"), "Non : avec Léa de 14:00 à 16:00.")
         XCTAssertEqual(ask("je suis libre samedi à 16h30 ?"), "Oui, t'es libre samedi 16 janvier à 16:30.")
         XCTAssertEqual(ask("je suis libre samedi matin ?"), "Oui, t'es libre samedi 16 janvier le matin.")
-        XCTAssertEqual(ask("je suis libre demain soir ?"), "Pas tout du long : taf de 17:00 à 21:00.")
+        XCTAssertEqual(ask("je suis libre demain soir ?"), "À partir de 21:00 : taf de 17:00 à 21:00.")
     }
 
     /// Avant, « après-demain » répondait pour demain et « demain soir » pour ce soir.

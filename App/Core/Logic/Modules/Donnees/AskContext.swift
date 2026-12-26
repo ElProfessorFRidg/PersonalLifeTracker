@@ -284,8 +284,22 @@ struct AskContext {
         return nil
     }
 
-    private func free() -> AskAnswer {
+    /// « Ce week-end », « le week-end prochain ». Nil : la question n'en parle pas.
+    var weekend: AskPeriod? {
+        return folded.contains("week end") || folded.contains("weekend") ? AskRules.period(words, now: now, calendar: calendar) : nil
+    }
+
+    func free() -> AskAnswer {
         let basis: String = "D'après ton planning dans l'app."
+        if let period = weekend {
+            let days: [Date] = [period.interval.start, calendar.date(byAdding: .day, value: 1, to: period.interval.start) ?? period.interval.start].filter { $0 >= today }
+            let lines: [String] = days.map { (day: Date) -> String in
+                let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
+                let list: [String] = facts.shifts.filter { $0.start < interval.end && $0.end > interval.start }.map { "\(Self.name($0)) \(AskRules.span($0, calendar: calendar))" }
+                return "\(DonneesText.capitalized(DonneesText.weekdays[calendar.component(.weekday, from: day) - 1])) : \(list.isEmpty ? "libre" : list.joined(separator: ", "))"
+            }
+            return AskAnswer(text: lines.joined(separator: "\n"), basis: basis, understood: true)
+        }
         if let day = Self.nextDay(words, now: now, calendar: calendar) {
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
             let list: [ShiftFact] = facts.shifts.filter { $0.start < interval.end && $0.end > interval.start }
@@ -296,7 +310,20 @@ struct AskContext {
                 let all: String = DonneesText.capitalized(name) + " : " + list.map { "\(Self.name($0)) \(AskRules.span($0, calendar: calendar))" }.joined(separator: ", ") + "."
                 if taken.isEmpty { return AskAnswer(text: "Oui, t'es libre \(name) \(part.label).", basis: all, understood: true) }
                 let what: String = taken.map { "\(Self.name($0)) \(AskRules.span($0, calendar: calendar))" }.joined(separator: ", ")
-                return AskAnswer(text: "\(part.isWide ? "Pas tout du long" : "Non") : \(what).", basis: "\(DonneesText.capitalized(name)). \(basis)", understood: true)
+                // Un seul bloc qui laisse du temps avant ou après : l'heure où t'es libre, d'abord.
+                let start: Date = taken.map { $0.start }.min() ?? from
+                let end: Date = taken.map { $0.end }.max() ?? to
+                let answer: String
+                if !part.isWide || (start <= from && end >= to) {
+                    answer = "Non"
+                } else if start <= from, end <= to.addingTimeInterval(-1800) {
+                    answer = "À partir de \(Formatting.clock(end, calendar: calendar))"
+                } else if end >= to, start >= from.addingTimeInterval(1800) {
+                    answer = "Jusqu'à \(Formatting.clock(start, calendar: calendar))"
+                } else {
+                    answer = "Pas tout du long"
+                }
+                return AskAnswer(text: "\(answer) : \(what).", basis: "\(DonneesText.capitalized(name)). \(basis)", understood: true)
             }
             let spans: String = list.map { "\(Self.name($0)) \(AskRules.span($0, calendar: calendar))" }.joined(separator: ", ")
             return AskAnswer(text: "Pas toute la journée : \(spans).", basis: "\(DonneesText.capitalized(name)). \(basis)", understood: true)
