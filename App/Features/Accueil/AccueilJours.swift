@@ -168,12 +168,14 @@ struct AccueilFete: View {
     @Environment(\.pltReduceAnimations) private var reducesAnimations
     @Environment(\.modelContext) private var context
     @State private var start: Date?
+    /// L'année vient de changer sous tes yeux.
+    @State private var isMidnight: Bool = false
     @MainActor private static var hasPlayed: Bool = false
     private static let seconds: Double = 8
 
     var body: some View {
         ZStack {
-            if let start = start, let fete = Fete.of(now, calendar: calendar) {
+            if let start = start, let fete = isMidnight ? Fete.fireworks : Fete.of(now, calendar: calendar) {
                 TimelineView(.animation) { timeline in
                     FeteFrame(fete: fete, time: timeline.date.timeIntervalSince(start))
                 }
@@ -182,6 +184,8 @@ struct AccueilFete: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .sensoryFeedback(.success, trigger: isMidnight) { (_: Bool, isNow: Bool) in isNow }
+        .task { await waitForMidnight() }
         .task {
             if isQuiet || AccueilFete.hasPlayed || reducesMotion || reducesAnimations || Fete.of(now, calendar: calendar) == nil || isAway { return }
             // L'écran d'abord, la fête ensuite : elle ne ralentit pas l'ouverture.
@@ -192,6 +196,21 @@ struct AccueilFete: View {
             try? await Task.sleep(for: .seconds(AccueilFete.seconds))
             start = nil
         }
+    }
+
+    /// L'app est ouverte le 31 au soir : le feu d'artifice part à minuit pile.
+    @MainActor
+    private func waitForMidnight() async {
+        guard !isQuiet, !reducesMotion, !reducesAnimations, let midnight = Fete.midnight(after: Date(), calendar: calendar), !isAway else { return }
+        try? await Task.sleep(for: .seconds(midnight.timeIntervalSinceNow))
+        // Rouverte plus tard dans la nuit : c'est passé.
+        if Task.isCancelled || Date().timeIntervalSince(midnight) > 30 { return }
+        AccueilFete.hasPlayed = true
+        isMidnight = true
+        start = Date()
+        try? await Task.sleep(for: .seconds(AccueilFete.seconds))
+        start = nil
+        isMidnight = false
     }
 
     /// En arrêt, ou en congé pour un proche.

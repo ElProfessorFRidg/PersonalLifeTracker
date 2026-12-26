@@ -28,6 +28,7 @@
 - Notifications : « Taf 11:30 à 15:00 et 18:30 à 23:00 » au lieu de répéter, le nom du job quand t'en as deux, et le sac du taf rappelé le matin quand tu y vas direct après les cours.
 - Badgeuse : s'ouvre sur ton dernier jour de taf pas encore pointé. Deux jobs, lequel : demande ce que paie l'offre au lieu d'annoncer « pareil ». Un bouton éteint ne laisse plus voir la liste derrière lui.
 - « Demande-moi » connaît l'intérim et le stage : fin de ta mission, renouvellement, refus, essai, IFM, impôts, congés. Et aussi le froid ou la chaleur au taf, « 52 h c'est légal ? », « combien de samedis avant mars ? ».
+- Nouvel An : l'app ouverte le 31 au soir lance un feu d'artifice à minuit pile (NON TESTÉ sur un vrai iPhone).
 - Nouvel An : le compte à rebours à 23 h, un mot si tu bosses à minuit, et ton année entière en chiffre du jour le 31 et le 1er. Passé minuit, l'Accueil t'envoie dormir.
 - Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».

@@ -254,6 +254,13 @@ enum UpcomingRules {
 enum Fete: CaseIterable {
     case snow, confetti, hearts, petals, eggs, bats, fireworks
 
+    /// Le 31 décembre : l'instant où l'année change. Nil les autres jours.
+    static func midnight(after now: Date, calendar: Calendar) -> Date? {
+        let c: DateComponents = calendar.dateComponents([.month, .day], from: now)
+        guard c.month == 12, c.day == 31 else { return nil }
+        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+    }
+
     static func of(_ now: Date, calendar: Calendar) -> Fete? {
         switch FeastKind.today(now, calendar: calendar) {
         case .tree: return .snow

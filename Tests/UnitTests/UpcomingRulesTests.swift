@@ -128,4 +128,11 @@ final class UpcomingRulesTests: XCTestCase {
         // Un 11 novembre se respecte, sans rien qui tombe.
         XCTAssertNil(Fete.of(makeDate(cal, 2027, 11, 11, 12, 0), calendar: cal))
     }
+
+    func testMidnightOfNewYearsEve() {
+        let paris: Calendar = TestCalendar.paris
+        XCTAssertEqual(Fete.midnight(after: makeDate(paris, 2026, 12, 31, 23, 40), calendar: paris), makeDate(paris, 2027, 1, 1, 0, 0))
+        XCTAssertNil(Fete.midnight(after: makeDate(paris, 2027, 1, 1, 0, 1), calendar: paris))
+        XCTAssertNil(Fete.midnight(after: makeDate(paris, 2026, 12, 30, 23, 40), calendar: paris))
+    }
 }
