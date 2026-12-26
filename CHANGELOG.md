@@ -26,6 +26,7 @@
 - Deux services dans la journée : l'Accueil a un mot pour ta coupure, et « Demande-moi » en dit l'heure, la règle, le repas, les pourboires, les extras et ta prochaine nuit.
 - « Demande-moi » pour l'alternance (salaire selon ton âge et ton année, jours de CFA payés, semaine école ou entreprise, rupture), l'intérim, la bourse et les allocs de tes parents.
 - Notifications : « Taf 11:30 à 15:00 et 18:30 à 23:00 » au lieu de répéter, le nom du job quand t'en as deux, et le sac du taf rappelé le matin quand tu y vas direct après les cours.
+- Badgeuse : s'ouvre sur ton dernier jour de taf pas encore pointé. Deux jobs, lequel : demande ce que paie l'offre au lieu d'annoncer « pareil ». Un bouton éteint ne laisse plus voir la liste derrière lui.
 - Taf de week-end ou journées toutes pareilles : plus de phrases ni de « record » qui n'apprennent rien.
 - « Pour toi » : une carte vue quatre jours sans être touchée laisse sa place à une autre sur l'Accueil ; son écran la garde.
 - Deux jobs : importer le planning de l'un ne touche plus aux créneaux de l'autre. L'app reconnaît le job au nom écrit ou aux heures habituelles, sinon elle demande.

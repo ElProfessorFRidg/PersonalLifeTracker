@@ -79,16 +79,16 @@ struct WeeklyReviewView: View {
     }
 
     private func subtitle(for session: WorkSession) -> String {
-        let date = PlanningSupport.dayShort(session.startDate)
         let calendar = session.calendar
+        let date = DonneesText.capitalized(DonneesText.nearDay(session.startDate, calendar: calendar))
         let start = Formatting.clock(session.startDate, calendar: calendar)
         let times = session.endDate.map { end in
             let clock = Formatting.clock(end, calendar: calendar)
             if calendar.isDate(end, inSameDayAs: session.startDate) { return "\(start) à \(clock)" }
             return "\(start) à \(PlanningSupport.dayShort(end)) \(clock)"
         } ?? start
-        let reason = session.activity == .unknown ? "Activité à choisir"
-            : (session.hasUnresolvedDoubt ? "Horaires à vérifier" : "Session à confirmer")
-        return "\(date), \(times)\n\(reason)"
+        // « À vérifier » est déjà dit en haut : seulement ce qui manque.
+        let reason: String = session.activity == .unknown ? "\nActivité à choisir" : (session.hasUnresolvedDoubt ? "\nHoraires à vérifier" : "")
+        return "\(date), \(times)\(reason)"
     }
 }

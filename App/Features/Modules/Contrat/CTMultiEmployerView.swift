@@ -72,7 +72,7 @@ struct CTMultiEmployerView: View {
         let week: Int = facts.minutes(in: FactPeriods.week(now, calendar: Calendar.current), activity: .work, now: now, calendar: Calendar.current)
         ForEach(overlaps.prefix(5)) { o in
             PLTBanner(kind: .warning, title: o.planned ? "Deux créneaux se chevauchent" : "Deux sessions se chevauchent",
-                      message: "\(Formatting.dayTitle(o.start, calendar: Calendar.current)) à \(Formatting.clock(o.start, calendar: Calendar.current)), pendant \(Formatting.duration(minutes: o.minutes)).")
+                      message: "\(DonneesText.capitalized(DonneesText.nearDay(o.start, calendar: Calendar.current))) à \(Formatting.clock(o.start, calendar: Calendar.current)), pendant \(Formatting.duration(minutes: o.minutes)).")
         }
         if week >= ContratLaw.adultWeeklyAverageMaxHours * 60 {
             PLTBanner(kind: .warning, title: "Grosse semaine : \(Formatting.duration(minutes: week))",

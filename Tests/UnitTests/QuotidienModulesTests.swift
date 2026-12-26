@@ -220,6 +220,17 @@ final class QuotidienModulesTests: XCTestCase {
 
     // MARK: Badgeuse
 
+    /// Jour de repos : la badgeuse s'ouvre sur ton dernier jour de taf pas encore pointé.
+    func testBadgeOpensOnTheLastWorkedDay() {
+        var facts = AppFacts()
+        facts.sessions = [work(nov(13, 9, 0), nov(13, 13, 0)), work(nov(14, 9, 0), nov(14, 13, 0))]
+        let now: Date = nov(16, 12, 0)
+        XCTAssertEqual(QuoBadgeRules.startDay(facts: facts, entries: [], now: now, calendar: utc), nov(14, 0, 0))
+        let entry: QuoEmployerHours = QuoEmployerHours(day: nov(14, 0, 0), minutes: 240)
+        XCTAssertEqual(QuoBadgeRules.startDay(facts: facts, entries: [entry], now: now, calendar: utc), nov(13, 0, 0))
+        XCTAssertEqual(QuoBadgeRules.startDay(facts: AppFacts(), entries: [], now: now, calendar: utc), nov(16, 0, 0))
+    }
+
     func testBadgeComparisonAndRecurringGap() {
         XCTAssertEqual(QuoBadgeRules.comparison(app: 390, employer: 375), "Selon l'app 6 h 30, selon ton employeur 6 h 15, écart 15 min.")
         XCTAssertNil(QuoBadgeRules.recurringGap([15, 10, 0]))

@@ -36,6 +36,12 @@ final class JobDuelTests: XCTestCase {
         XCTAssertEqual(JobDuel.Round(kind: .month, mine: -300, offer: 0).share(-300), 0)
     }
 
+    func testAnOfferIsBlankUntilSomethingIsTyped() {
+        XCTAssertTrue(JobDuel.isBlank(JobOffer()))
+        XCTAssertTrue(JobDuel.isBlank(JobOffer(name: "Boulangerie")))
+        XCTAssertFalse(JobDuel.isBlank(JobOffer(rateCents: 1300)))
+    }
+
     func testAFewCentsDoNotMakeAWinner() {
         XCTAssertEqual(JobDuel.Round(kind: .hour, mine: 846, offer: 847).winner, 0)
         XCTAssertEqual(JobDuel.Round(kind: .hour, mine: 846, offer: 851).winner, 1)

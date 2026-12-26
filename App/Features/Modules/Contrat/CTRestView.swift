@@ -78,7 +78,7 @@ struct CTRestView: View {
         if isEmpty { CTNote(text: "Aucune session ni créneau de taf.") }
         ForEach(short, id: \.restart) { item in
             PLTBanner(kind: .warning, title: "Repos court : \(Formatting.duration(minutes: item.minutes))",
-                      message: "Reprise le \(Formatting.dayTitle(item.restart, calendar: Calendar.current)). Repère : \(band.dailyRestMinutes / 60) h, des dérogations existent.")
+                      message: "Reprise \(DonneesText.nearDay(item.restart, calendar: Calendar.current)). Repère : \(band.dailyRestMinutes / 60) h, des dérogations existent.")
         }
     }
 }

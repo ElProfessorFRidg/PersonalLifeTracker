@@ -64,10 +64,10 @@ struct BLReturnView: View {
         if added > 0 { PLTBanner(kind: .info, title: "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés")) pendant ton absence") }
         ForEach(facts.contracts) { c in
             if let end = c.end, end >= now, end <= soon {
-                PLTBanner(kind: .warning, title: "Fin de contrat le \(Formatting.dayTitle(end, calendar: calendar))")
+                PLTBanner(kind: .warning, title: "Fin de contrat \(DonneesText.nearDay(end, now: now, calendar: calendar))")
             }
             if let trial = c.trialEnd, trial >= now, trial <= soon {
-                PLTBanner(kind: .warning, title: "Fin de période d'essai le \(Formatting.dayTitle(trial, calendar: calendar))")
+                PLTBanner(kind: .warning, title: "Fin de période d'essai \(DonneesText.nearDay(trial, now: now, calendar: calendar))")
             }
         }
     }

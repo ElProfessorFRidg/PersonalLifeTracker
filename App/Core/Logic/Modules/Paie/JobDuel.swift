@@ -34,6 +34,13 @@ struct JobDuelData: Codable, Equatable {
 
 /// Deux jobs face à face : ce qu'ils rapportent, ce qu'ils prennent, et ce qui reste d'une heure une fois le trajet compté. Pur.
 enum JobDuel {
+    /// Rien de saisi sur l'offre, à part son nom : les deux jobs sont encore pareils, « pareil par mois » n'apprend rien.
+    static func isBlank(_ offer: JobOffer) -> Bool {
+        var one: JobOffer = offer
+        one.name = nil
+        return one == JobOffer()
+    }
+
     struct Score: Equatable {
         /// Net par mois, frais retirés.
         let monthCents: Int

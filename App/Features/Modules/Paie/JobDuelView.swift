@@ -47,7 +47,11 @@ private struct JobDuelBody: View {
         let right: JobDuel.Score = JobDuel.score(offer, netRatio: ratio)
         let isUnder: Bool = JobDuel.isUnderMinimum(editsOffer ? data.offer : data.mine, on: ctx.now, calendar: ctx.calendar)
         FonctionPage(title: "Deux jobs, lequel ?", hero: {
-            ReponseHero(label: offer.name ?? "", value: gapText(right.monthCents - left.monthCents), note: JobDuel.timeText(mine: left, offer: right))
+            if JobDuel.isBlank(data.offer) {
+                ToolHeadline("L'offre paie combien ?")
+            } else {
+                ReponseHero(label: offer.name ?? "", value: gapText(right.monthCents - left.monthCents), note: JobDuel.timeText(mine: left, offer: right))
+            }
         }, content: {
             PLTCard {
                 JobDuelBars(names: (mine.name ?? "", offer.name ?? ""), rounds: JobDuel.rounds(mine: left, offer: right), money: { money($0) })

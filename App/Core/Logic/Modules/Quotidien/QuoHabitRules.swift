@@ -164,6 +164,16 @@ enum QuoBadgeRules {
             .reduce(0) { $0 + $1.exactMinutes(now: now) }
     }
 
+    /// Le jour à pointer : aujourd'hui si tu bosses, sinon le dernier jour de taf de la semaine passée qui n'a pas de pointage.
+    static func startDay(facts: AppFacts, entries: [QuoEmployerHours], now: Date, calendar: Calendar) -> Date {
+        let today: Date = calendar.startOfDay(for: now)
+        for back in 0..<7 {
+            guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
+            if appMinutes(day: day, facts: facts, now: now, calendar: calendar) > 0 && !entries.contains(where: { $0.day == day }) { return day }
+        }
+        return today
+    }
+
     /// "Selon l'app 6 h 30, selon ton employeur 6 h 15, écart 15 min."
     static func comparison(app: Int, employer: Int) -> String {
         let gap: Int = abs(app - employer)

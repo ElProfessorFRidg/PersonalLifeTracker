@@ -78,7 +78,7 @@ enum ContratModules: ModuleGroup {
                 result.append(ModuleNudge(id: "multi_employer-\(Int(first.start.timeIntervalSince1970))", moduleID: "multi_employer",
                                           priority: 70, symbol: "exclamationmark.triangle", tone: .danger,
                                           title: "Créneaux qui se chevauchent",
-                                          message: "Le \(Formatting.dayTitle(first.start, calendar: calendar)), deux créneaux de taf se marchent dessus."))
+                                          message: "\(DonneesText.capitalized(DonneesText.nearDay(first.start, now: now, calendar: calendar))), deux créneaux de taf se marchent dessus."))
             }
         }
         if active.contains("age_rules"), let birth = CTPrefs.birthDate(),

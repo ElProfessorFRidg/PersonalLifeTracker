@@ -110,6 +110,7 @@ private struct BadgeReminderContent: View {
     let facts: AppFacts
     @Binding var data: QuoBadgeData
     @State private var day: Date = Date()
+    @State private var hasChosenDay: Bool = false
     /// Saisie en cours, nil tant que l'utilisateur n'a rien changé.
     @State private var typed: Int? = nil
 
@@ -126,7 +127,7 @@ private struct BadgeReminderContent: View {
 
     var body: some View {
         PLTHeroScreen(title: "Badgeuse") {
-            PLTHeroCaption(QuoText.sentenceCase(Formatting.dayTitle(dayStart, calendar: calendar)))
+            PLTHeroCaption(DonneesText.capitalized(DonneesText.nearDay(dayStart, calendar: calendar)))
             PLTHeroFigure(Formatting.duration(minutes: appMinutes), suffix: "dans l'app")
             BadgeReader(time: Formatting.duration(minutes: employerMinutes), isSaved: isSaved, isGuess: !hasEntry) { record() }
             if hasEntry { PLTHeroCaption(QuoBadgeRules.comparison(app: appMinutes, employer: employerMinutes)) }
@@ -143,6 +144,11 @@ private struct BadgeReminderContent: View {
         .onChange(of: data) { (_: QuoBadgeData, value: QuoBadgeData) in
             QuoStores.badge.save(value)
             Task { await QuotidienReminders.sync("badge_reminder", facts: facts) }
+        }
+        .onAppear {
+            if hasChosenDay { return }
+            hasChosenDay = true
+            day = QuoBadgeRules.startDay(facts: facts, entries: data.entries, now: Date(), calendar: calendar)
         }
         // Le sélecteur réécrit l'heure du même jour : seule une autre date efface la saisie.
         .onChange(of: dayStart) { (_: Date, _: Date) in typed = nil }
