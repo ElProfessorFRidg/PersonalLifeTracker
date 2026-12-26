@@ -96,7 +96,7 @@ enum QuoBriefRules {
         }
         if settings.showsWeekTotal {
             let week: DateInterval = FactPeriods.week(day, calendar: calendar)
-            let minutes: Int = facts.shifts
+            let minutes: Int = facts.withoutLeaveShifts(calendar: calendar).shifts
                 .filter { $0.activity == .work && $0.start >= week.start && $0.start < week.end }
                 .reduce(0) { $0 + $1.minutes }
             if minutes > 0 { text += " Taf prévu cette semaine : \(Formatting.duration(minutes: minutes))." }

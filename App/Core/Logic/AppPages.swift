@@ -67,7 +67,7 @@ enum AppPage: String, CaseIterable, Identifiable {
 
     /// La semaine à envoyer : celle du prochain créneau, sinon celle d'aujourd'hui.
     static func weekToShare(_ facts: AppFacts, now: Date, calendar: Calendar) -> Date {
-        let next: Date? = facts.shifts.filter { $0.end > now }.map { $0.start }.min()
+        let next: Date? = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.end > now }.map { $0.start }.min()
         return PlanningRules.weekStart(for: next ?? now, calendar: calendar)
     }
 

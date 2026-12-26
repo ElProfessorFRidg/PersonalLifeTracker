@@ -44,7 +44,7 @@ enum HorairesModules: ModuleGroup {
 
     static func blockedNudge(_ blocks: [HorBlock], facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
         let limit: Date = now.addingTimeInterval(14 * 86_400)
-        let hit: [ShiftFact] = HorBlockedRules.conflicts(blocks, shifts: facts.shifts, now: now, calendar: calendar).filter { $0.start < limit }
+        let hit: [ShiftFact] = HorBlockedRules.conflicts(blocks, shifts: facts.withoutLeaveShifts(calendar: calendar).shifts, now: now, calendar: calendar).filter { $0.start < limit }
         guard let first = hit.first else { return nil }
         return ModuleNudge(id: "blocked_periods-\(first.id.uuidString)", moduleID: "blocked_periods", priority: 70,
                            symbol: "calendar.badge.exclamationmark", tone: .danger, title: "Créneau pendant un blocage",
@@ -64,8 +64,10 @@ enum HorairesModules: ModuleGroup {
 
     static func loadNudge(facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
         let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: now, calendar: calendar), by: 1, calendar: calendar)
-        let total: Int = HorLoadRules.load(shifts: facts.shifts, monday: monday, calendar: calendar).total
-        let average: Int? = HorLoadRules.average(shifts: facts.shifts, before: monday, calendar: calendar)
+        // En congé, le créneau reste au planning mais tu n'y vas pas.
+        let shifts: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts
+        let total: Int = HorLoadRules.load(shifts: shifts, monday: monday, calendar: calendar).total
+        let average: Int? = HorLoadRules.average(shifts: shifts, before: monday, calendar: calendar)
         let maxHours: Int = UserDefaults.standard.integer(forKey: "plt.load_forecast.maxHours")
         guard total > 0, HorLoadRules.isHeavy(total: total, average: average, maximum: maxHours > 0 ? maxHours * 60 : nil) else { return nil }
         return ModuleNudge(id: "load_forecast-\(Int(monday.timeIntervalSince1970))", moduleID: "load_forecast", priority: 40,

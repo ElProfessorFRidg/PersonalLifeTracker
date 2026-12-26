@@ -106,7 +106,7 @@ enum ExamPath {
         let last: Date = papers.max() ?? calendar.startOfDay(for: period.startDay)
         let count: Int = (calendar.dateComponents([.day], from: today, to: last).day ?? -1) + 1
         if count < 1 || count > longest { return [] }
-        let work: Set<Date> = Set(facts.shifts.filter { $0.activity == .work && $0.end > now }.map { calendar.startOfDay(for: $0.start) })
+        let work: Set<Date> = Set(facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work && $0.end > now }.map { calendar.startOfDay(for: $0.start) })
         let lead: Int = (calendar.component(.weekday, from: today) + 5) % 7
         var result: [ExamPathDay] = Array(repeating: .none, count: lead)
         for offset in 0..<count {

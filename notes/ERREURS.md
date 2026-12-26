@@ -143,3 +143,7 @@ Soixante vrais messages de responsable essayés au banc : « les 16, 23 et 30 ja
 ## 2026-12-26 : « Grosse journée mardi » affichée toute la semaine
 
 L'habitude se lisait dans les sessions badgées. Les cours ne se badgent pas : une journée cours puis taf n'était jamais « habituelle ». Trouvé en rejouant une semaine heure par heure au banc. À retenir : rejouer une semaine complète montre ce qu'un test à une heure donnée ne montre pas, la répétition.
+
+## 2026-12-26 : un créneau posé pendant un congé, annoncé quand même
+
+Le widget (« Prochain »), la charge à venir, le week-end, les places pour réviser, le retard, le carnet d'échanges et la semaine à envoyer lisaient `facts.shifts` sans retirer les jours de congé. À retenir : tout ce qui parle d'un taf à venir lit `facts.withoutLeaveShifts(calendar:)`. Garde : `ShiftsOnLeaveTests`.

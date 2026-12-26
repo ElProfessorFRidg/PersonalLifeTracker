@@ -252,7 +252,7 @@ enum RetroRules {
 
     /// Le même écart que Mon contrat. Rien tant qu'il reste du taf prévu dans la semaine.
     private static func contractPage(facts: AppFacts, interval: DateInterval, now: Date, calendar: Calendar) -> RetroPage? {
-        if facts.shifts.contains(where: { $0.activity == .work && $0.end > now && $0.start < interval.end }) { return nil }
+        if facts.withoutLeaveShifts(calendar: calendar).shifts.contains(where: { $0.activity == .work && $0.end > now && $0.start < interval.end }) { return nil }
         guard let target = ContractHoursInputs.target(facts: facts, week: interval, now: now, calendar: calendar) else { return nil }
         let kept: [SessionFact] = facts.sessions.filter { $0.activity == .work && $0.start >= interval.start && $0.start < interval.end }
         let inputs: [HoursSessionInput] = ContractHoursInputs.sessions(kept, base: facts.base, now: now, calendar: calendar)

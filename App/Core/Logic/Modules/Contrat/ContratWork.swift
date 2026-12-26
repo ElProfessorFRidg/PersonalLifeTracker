@@ -88,9 +88,9 @@ enum ContratWork {
     }
 
     /// Chevauchements entre sessions de taf, et entre créneaux de taf prévus, qui finissent après `since`.
-    static func overlaps(facts: AppFacts, since: Date, now: Date) -> [CTOverlap] {
+    static func overlaps(facts: AppFacts, since: Date, now: Date, calendar: Calendar = Calendar.current) -> [CTOverlap] {
         let done: [CTWorkSpan] = workSessions(facts).map { CTWorkSpan(start: $0.start, end: $0.end ?? now) }
-        let planned: [CTWorkSpan] = facts.shifts.filter { $0.activity == .work }.map { CTWorkSpan(start: $0.start, end: $0.end) }
+        let planned: [CTWorkSpan] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work }.map { CTWorkSpan(start: $0.start, end: $0.end) }
         return pairs(done, since: since, planned: false) + pairs(planned, since: since, planned: true)
     }
 

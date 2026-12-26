@@ -112,7 +112,7 @@ struct EchOfferView: View {
         let isPlanned: Bool = c.work.contains(offered)
         c.work.removeAll { $0 == offered }
         let conflict: Bool = c.all.contains { $0.start < offered.end && offered.start < $0.end }
-        let others: [ShiftFact] = facts.shifts(in: week, activity: .work).filter { $0.start != offered.start || $0.end != offered.end }
+        let others: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts(in: week, activity: .work).filter { $0.start != offered.start || $0.end != offered.end }
         let before: Int = others.reduce(0) { $0 + $1.minutes }
         let minutes: Int = Int(offered.end.timeIntervalSince(offered.start)) / 60
         return PLTHeroScreen(title: "Demande de dernière minute") {

@@ -13,7 +13,7 @@ enum PhraseExamples {
         if let category = categories.first { all.append("\(category) 12,50") }
         // Un créneau à venir : il se corrige aussi d'une phrase.
         let end: Date = calendar.date(byAdding: .day, value: 6, to: calendar.startOfDay(for: now)) ?? now
-        if let next = facts.shifts.filter({ $0.activity == .work && $0.start > now && $0.start < end && !calendar.isDate($0.start, inSameDayAs: now) }).min(by: { $0.start < $1.start }) {
+        if let next = facts.withoutLeaveShifts(calendar: calendar).shifts.filter({ $0.activity == .work && $0.start > now && $0.start < end && !calendar.isDate($0.start, inSameDayAs: now) }).min(by: { $0.start < $1.start }) {
             all.append("Décale \(DonneesText.weekdays[calendar.component(.weekday, from: next.start) - 1]) d'une heure")
         } else {
             all.append("\(DonneesText.capitalized(day(3))) 14h 18h")

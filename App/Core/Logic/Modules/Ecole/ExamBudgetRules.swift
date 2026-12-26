@@ -63,7 +63,7 @@ enum ExamBudgetRules {
     /// Travail de la semaine : ce qui est fait plus ce qui est prévu et pas encore commencé.
     static func workMinutes(facts: AppFacts, week: DateInterval, now: Date, calendar: Calendar) -> Int {
         let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
-        let planned: Int = facts.shifts
+        let planned: Int = facts.withoutLeaveShifts(calendar: calendar).shifts
             .filter { $0.activity == .work && $0.start > now && $0.start >= week.start && $0.start < week.end }
             .reduce(0) { (sum: Int, s: ShiftFact) -> Int in return sum + s.minutes }
         return done + planned

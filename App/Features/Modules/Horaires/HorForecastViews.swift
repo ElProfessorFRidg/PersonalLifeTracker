@@ -91,8 +91,9 @@ struct HorLoadView: View {
         }
     }
 
-    private func content(_ facts: AppFacts) -> some View {
+    private func content(_ all: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
+        let facts: AppFacts = all.withoutLeaveShifts(calendar: calendar)
         let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: offset, calendar: calendar)
         let load: HorWeekLoad = HorLoadRules.load(shifts: facts.shifts, monday: monday, calendar: calendar)
         let average: Int? = HorLoadRules.average(shifts: facts.shifts, before: monday, calendar: calendar)

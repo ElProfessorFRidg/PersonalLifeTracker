@@ -72,7 +72,7 @@ enum EcoleNudges {
         guard ExamBudgetRules.isApproaching(s.examPeriod, now: now, calendar: calendar),
               let period = s.examPeriod,
               !ExamModeRules.isSkipped(skippedDay: s.examSkippedDay, now: now, calendar: calendar) else { return nil }
-        var busy: [StudyBusy] = facts.shifts.map { StudyBusy(start: $0.start, end: $0.end) }
+        var busy: [StudyBusy] = facts.withoutLeaveShifts(calendar: calendar).shifts.map { StudyBusy(start: $0.start, end: $0.end) }
         busy += facts.sessions.map { StudyBusy(start: $0.start, end: $0.end ?? now) }
         busy += classes.map { StudyBusy(start: $0.start, end: $0.end) }
         var config: StudySlotConfig = StudySlotConfig()

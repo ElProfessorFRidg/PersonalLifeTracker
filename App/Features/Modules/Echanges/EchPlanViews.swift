@@ -130,8 +130,9 @@ struct EchProposalView: View {
     }
 
     private func emptyText(_ facts: AppFacts, monday: Date, target: Int) -> String {
-        let week: DateInterval = FactPeriods.week(monday, calendar: Calendar.current)
-        let already: Int = facts.shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
+        let calendar: Calendar = Calendar.current
+        let week: DateInterval = FactPeriods.week(monday, calendar: calendar)
+        let already: Int = facts.withoutLeaveShifts(calendar: calendar).shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
         return already >= target * 60 ? "\(target) h déjà prévues" : "Aucune place libre"
     }
 
@@ -140,7 +141,7 @@ struct EchProposalView: View {
         let week: DateInterval = FactPeriods.week(monday, calendar: calendar)
         let range: DateInterval = DateInterval(start: week.start.addingTimeInterval(-86_400), end: week.end.addingTimeInterval(86_400))
         let c: EchConstraints = EchConstraints.make(facts: facts, active: modules.enabledIDs, range: range, calendar: calendar)
-        let already: Int = facts.shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
+        let already: Int = facts.withoutLeaveShifts(calendar: calendar).shifts(in: week, activity: .work).reduce(0) { $0 + $1.minutes }
         let usual: PlanningHabitHours = usualHours(facts)
         var request: EchPlanRequest = EchPlanRequest(monday: monday, targetMinutes: target * 60 - already, shiftMinutes: length > 0 ? length * 60 : usual.lengthMinutes,
                                                      startHour: startHour > 0 ? startHour : usual.startMinutes / 60, avoidedDays: avoids(facts) ? [6] : [])

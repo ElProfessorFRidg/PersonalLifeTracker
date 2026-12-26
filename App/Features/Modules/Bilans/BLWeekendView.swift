@@ -22,8 +22,9 @@ struct BLWeekendView: View {
     }
 
     @ViewBuilder
-    private func page(_ facts: AppFacts) -> some View {
+    private func page(_ all: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
+        let facts: AppFacts = all.withoutLeaveShifts(calendar: calendar)
         let block: [Date] = BilansStats.nextBlock(selected: selected, from: Date(), calendar: calendar)
         let planned: Int = plannedMinutes(block, facts)
         FonctionPage(title: "Ta fin de semaine", hero: {
@@ -42,7 +43,7 @@ struct BLWeekendView: View {
                                          showsSeparator: day != block.last)
                     }
                 }
-                if facts.shifts.isEmpty { BLImportPlanningLink() }
+                if all.shifts.isEmpty { BLImportPlanningLink() }
             }
         }, settings: {
             settingsCard

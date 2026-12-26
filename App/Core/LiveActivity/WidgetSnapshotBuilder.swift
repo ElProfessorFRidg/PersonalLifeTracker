@@ -33,7 +33,7 @@ enum WidgetSnapshotBuilder {
                                              start: s.start, plannedEnd: plannedEnd(for: s, shifts: facts.shifts, now: now))
         }
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
-                              weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
+                              weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.withoutLeaveShifts(calendar: calendar).shifts, now: now),
                               picks: picks, jar: jar, exam: exam, bigDays: bigDays, plan: plan(facts, classes: classes, now: now, calendar: calendar),
                               city: city, tasks: tasks, payday: payday)
     }

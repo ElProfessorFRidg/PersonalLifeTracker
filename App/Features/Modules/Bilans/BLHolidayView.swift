@@ -112,7 +112,7 @@ struct BLHolidayView: View {
     private func planned(_ h: BLHoliday, _ facts: AppFacts) -> String? {
         let calendar: Calendar = Calendar.current
         let day: DateInterval = FactPeriods.day(h.date, calendar: calendar)
-        if let s = facts.shifts(in: day, activity: .work).first {
+        if let s = facts.withoutLeaveShifts(calendar: calendar).shifts(in: day, activity: .work).first {
             return "Prévu au taf de \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock(s.end, calendar: calendar))."
         }
         return nil

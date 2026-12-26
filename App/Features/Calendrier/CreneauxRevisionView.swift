@@ -121,7 +121,7 @@ struct CreneauxRevisionView: View {
         let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: snapshot, active: ecoleActiveIDs(modules),
                                                       from: now, days: config.horizonDays, calendar: calendar)
-        var busy: [StudyBusy] = facts.shifts.map { StudyBusy(start: $0.start, end: $0.end) }
+        var busy: [StudyBusy] = facts.withoutLeaveShifts(calendar: calendar).shifts.map { StudyBusy(start: $0.start, end: $0.end) }
         busy += facts.sessions.map { StudyBusy(start: $0.start, end: $0.end ?? now) }
         busy += classes.map { StudyBusy(start: $0.start, end: $0.end) }
         var exams: [StudyExam] = []

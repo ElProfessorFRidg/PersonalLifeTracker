@@ -18,7 +18,7 @@ enum Starters {
     /// Carnet d'échanges : tes prochains créneaux de taf, ceux qu'un collègue peut prendre.
     static func swaps(facts: AppFacts, now: Date, calendar: Calendar) -> [Starter] {
         let end: Date = now.addingTimeInterval(21 * 86_400)
-        return facts.shifts.filter { $0.activity == .work && $0.start > now && $0.start < end }
+        return facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work && $0.start > now && $0.start < end }
             .sorted { $0.start < $1.start }.prefix(limit)
             .map { (s: ShiftFact) -> Starter in
                 Starter(id: s.id.uuidString, title: title(s.start, calendar: calendar), detail: hours(s.start, s.end, calendar: calendar),

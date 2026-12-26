@@ -434,7 +434,7 @@ private struct DepartureChecklistContent: View {
     @State private var isFilling: Bool = false
 
     private var nextShift: ShiftFact? {
-        return facts.shifts.first(where: { $0.start > Date() && ($0.activity == .work || $0.activity == .education) })
+        return facts.withoutLeaveShifts(calendar: Calendar.current).shifts.first(where: { $0.start > Date() && ($0.activity == .work || $0.activity == .education) })
     }
 
     /// Choix de l'utilisateur, sinon l'activité du prochain créneau.

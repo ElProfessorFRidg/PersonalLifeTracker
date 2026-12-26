@@ -154,7 +154,7 @@ struct WidgetsModuleView: View {
             let picks: [WidgetPick] = SmartPicksReader.picks(spot: .home, facts: facts, active: active, now: now, calendar: calendar)
                 .prefix(WidgetSnapshotBuilder.maximumPicks)
                 .map { WidgetSnapshotBuilder.pick($0, symbol: ModuleIcons.symbol(for: $0.moduleID)) }
-            let slot: WidgetSnapshot.Slot? = WidgetSnapshotBuilder.upcoming(facts.shifts, now: now).first
+            let slot: WidgetSnapshot.Slot? = WidgetSnapshotBuilder.upcoming(facts.withoutLeaveShifts(calendar: calendar).shifts, now: now).first
             VStack(alignment: .leading, spacing: 12) {
                 PLTSectionHeader(title: "Aperçu")
                 WidgetPlanFace(slots: WidgetSnapshotBuilder.plan(facts, classes: EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active, from: now,

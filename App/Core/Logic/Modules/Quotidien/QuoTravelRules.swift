@@ -108,8 +108,8 @@ enum QuoDelayRules {
     static let causes: [String] = ["Transport", "Trafic", "Panne", "Autre"]
 
     /// Créneau concerné : le prochain dans les 3 h, ou celui commencé depuis moins de 2 h.
-    static func shift(facts: AppFacts, now: Date) -> ShiftFact? {
-        return facts.shifts.first(where: { (s: ShiftFact) -> Bool in
+    static func shift(facts: AppFacts, now: Date, calendar: Calendar = Calendar.current) -> ShiftFact? {
+        return facts.withoutLeaveShifts(calendar: calendar).shifts.first(where: { (s: ShiftFact) -> Bool in
             s.start > now.addingTimeInterval(-2 * 3600) && s.start <= now.addingTimeInterval(3 * 3600) && s.end > now
         })
     }
