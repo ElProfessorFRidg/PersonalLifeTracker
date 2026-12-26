@@ -446,7 +446,7 @@ enum Lexique {
         ]) { (h: Habitudes) -> Fait? in
             let m: Int = h.yearMinutes
             guard m >= 100 * 60, h.yearDays >= 10 else { return nil }
-            return Fait(["h": hours(m / 60 * 60), "d": "\(m / 1440)", "w": "\(m / 2100)", "n": "\(h.yearDays)"],
+            return Fait(["h": hours(m / 60 * 60), "d": DonneesText.roundDays(m), "w": "\((m + 1050) / 2100)", "n": "\(h.yearDays)"],
                         h.calendar.component(.month, from: h.now) == 12 ? .now : .any)
         },
         LexiqueTheme(id: "moyenne", phrases: [

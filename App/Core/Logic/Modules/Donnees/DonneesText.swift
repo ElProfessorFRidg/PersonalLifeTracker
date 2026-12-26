@@ -2,6 +2,12 @@ import Foundation
 
 /// Petits outils de texte partagés par les modules Données.
 enum DonneesText {
+    /// Des minutes en jours de 24 h : « 2 », ou « presque 3 » aux deux tiers du suivant.
+    static func roundDays(_ minutes: Int) -> String {
+        let whole: Int = minutes / 1440
+        return minutes % 1440 >= 960 ? "presque \(whole + 1)" : "\(whole)"
+    }
+
     /// « lundi, mardi et jeudi ».
     static func joined(_ parts: [String]) -> String {
         guard parts.count > 1, let last = parts.last else { return parts.first ?? "" }

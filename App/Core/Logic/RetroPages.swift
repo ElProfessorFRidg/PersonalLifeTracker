@@ -217,8 +217,7 @@ enum RetroPages {
 
     static func total(_ f: RetroFigures, change: String?, waiting: Int) -> RetroPage {
         var text: String = "En **\(DonneesText.plural(f.mainDays.count, "jour", "jours"))**\(change.map { ", \($0)" } ?? "")."
-        let whole: Int = f.mainMinutes / 1440
-        if whole >= 2 { text += " Mis bout à bout, ça fait **\(whole) jours et nuits**." }
+        if f.mainMinutes >= 2 * 1440 { text += " Mis bout à bout, ça fait **\(DonneesText.roundDays(f.mainMinutes)) jours et nuits**." }
         if waiting == 1 { text += " 1 session à confirmer n'est pas comptée." }
         if waiting > 1 { text += " \(waiting) sessions à confirmer ne sont pas comptées." }
         return RetroPage(id: "total", look: .total, art: .pile(f.main, f.pieces(f.mainMinutes), isGold: false), kicker: f.isWork ? "Tu as bossé" : "Tu as eu cours",

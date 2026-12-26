@@ -273,6 +273,8 @@ final class RetroRulesTests: XCTestCase {
     /// 13 fois 4 h = 52 h, soit deux jours et nuits pleins.
     func testLongTotalsAreSaidInDays() {
         XCTAssertEqual(text(year((1...13).map { taf(10, $0, hours: 4) }), "total"), "En **13 jours**. Mis bout à bout, ça fait **2 jours et nuits**.")
+        // 17 fois 4 h = 68 h : plus près de trois que de deux.
+        XCTAssertEqual(text(year((1...17).map { taf(10, $0, hours: 4) }), "total"), "En **17 jours**. Mis bout à bout, ça fait **presque 3 jours et nuits**.")
     }
 
     /// Sans taf, tout parle des cours.

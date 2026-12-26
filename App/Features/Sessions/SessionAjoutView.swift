@@ -120,6 +120,13 @@ private struct SessionAjoutForm: View {
             selectedPlaceID = places.contains(where: { $0.uid == shift.placeID }) ? shift.placeID : usualPlace(for: shift.activity)
             return
         }
+        // Service en cours pas pointé : parti plus tôt, il va de son début à maintenant.
+        if let shift = HoursWaiting.unclocked(facts: facts, now: now, calendar: calendar), endTime.timeIntervalSince(shift.start) >= 900 {
+            show(start: shift.start, end: endTime)
+            activity = shift.activity
+            selectedPlaceID = places.contains(where: { $0.uid == shift.placeID }) ? shift.placeID : usualPlace(for: shift.activity)
+            return
+        }
         if let last = lastAdded, last.activity == .work || last.activity == .education {
             activity = last.activity
         }
