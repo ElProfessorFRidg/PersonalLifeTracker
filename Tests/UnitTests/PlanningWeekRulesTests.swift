@@ -237,4 +237,16 @@ final class PlanningWeekRulesTests: XCTestCase {
         XCTAssertEqual(PlanningWeekRules.plannedMinutes(.work, busy: busy, week: week), 420)
         XCTAssertEqual(PlanningWeekRules.plannedMinutes(.education, busy: busy, week: week), 120)
     }
+
+    /// Dimanche 22 h à lundi 2 h : deux heures chaque semaine, comme dans Mon contrat.
+    func testASundayNightIsSharedBetweenTwoWeeks() {
+        let paris: Calendar = TestCalendar.paris
+        let monday: Date = makeDate(paris, 2026, 12, 14, 0, 0)
+        let week: DateInterval = FactPeriods.week(monday, calendar: paris)
+        let next: DateInterval = FactPeriods.week(monday, calendar: paris, offset: 1)
+        let night: ShiftFact = ShiftFact(start: makeDate(paris, 2026, 12, 20, 22, 0), end: makeDate(paris, 2026, 12, 21, 2, 0), activity: .work)
+        let busy: [PlanningBusy] = PlanningWeekRules.busy(shifts: [night], classes: [], leaves: [], calendar: paris)
+        XCTAssertEqual(PlanningWeekRules.upcomingMinutes(.work, busy: busy, week: week, now: monday), 120)
+        XCTAssertEqual(PlanningWeekRules.upcomingMinutes(.work, busy: busy, week: next, now: monday), 120)
+    }
 }

@@ -121,14 +121,15 @@ final class PlanningHorizonTests: XCTestCase {
     }
 
     /// Nuit du dimanche 27 à 22 h au lundi 28 à 6 h : une seule ligne, dans la semaine du 21, et 8 h une seule fois dans le mois.
-    func testSundayNightBelongsToOneWeekOnly() {
+    /// Les heures à venir se partagent à minuit, comme celles déjà faites : le même total que Mon contrat et l'Accueil.
+    func testSundayNightIsOneLineSharedBetweenTwoWeeks() {
         var f: AppFacts = AppFacts()
         f.shifts = [ShiftFact(start: at(12, 27, 22), end: at(12, 28, 6), activity: .work), ShiftFact(start: at(12, 13, 22), end: at(12, 14, 6), activity: .work)]
         let list: [PlanningWeekSummary] = PlanningHorizon.weeks(from: at(12, 7), count: 4, facts: f, classes: [], visits: { _ in [] }, skipped: [],
                                                                 ignoredConflicts: [], now: now, calendar: utc)
         XCTAssertEqual(list.map { $0.lines.count }, [1, 0, 1, 0])
         XCTAssertEqual(list.map { $0.waitingMinutes }, [480, 0, 0, 0])
-        XCTAssertEqual(list.map { $0.upcomingMinutes }, [0, 0, 480, 0])
+        XCTAssertEqual(list.map { $0.upcomingMinutes }, [0, 0, 120, 360])
         let month: PlanningMonthSummary = PlanningHorizon.month(of: now, weeks: list, facts: f, now: now, calendar: utc)
         XCTAssertEqual(month, PlanningMonthSummary(doneMinutes: 0, waitingMinutes: 480, upcomingMinutes: 480))
     }
