@@ -75,7 +75,7 @@ enum PlanningMessageParser {
     }
 
     private static let legendPattern: NSRegularExpression? = try? NSRegularExpression(
-        pattern: "(?<![\\p{L}\\d])([A-Z][A-Z\\d]?)\\s*=\\s*((?:de\\s+)?\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?\\s?(?:-|–|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)?(?:\\d{2})?|repos|off)(?![\\p{L}\\d])\\s*[,;]?")
+        pattern: "(?<![\\p{L}\\d])([A-Z][A-Z\\d]?|(?i:matin|soir|nuit|apr[eè]s-midi|aprem|ouverture|fermeture|journ[ée]e))\\s*=\\s*((?:de\\s+)?\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?\\s?(?:-|–|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)?(?:\\d{2})?|repos|off)(?![\\p{L}\\d])\\s*[,;]?")
 
     /// « 18/01 M, 19/01 S (M = 6h-14h, S = 14h-22h) » : chaque code devient ses heures.
     private static func legend(_ text: String) -> String {
@@ -91,9 +91,9 @@ enum PlanningMessageParser {
         }
         rest = rest.replacingOccurrences(of: "\\(\\s*\\)", with: "", options: .regularExpression)
         // Un code suit un jour ou une date : un « M » seul reste un mardi.
-        let before: String = "((?i:\\d{1,2}/\\d{1,2}|(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?(?:\\s+\\d{1,2})?)\\s*:?\\s*)"
+        let before: String = "((?i:\\d{1,2}/\\d{1,2}|(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?(?:\\s+\\d{1,2})?|\\b[lmjvsd]\\s*\\d{1,2})\\s*:?\\s*)"
         return hours.reduce(rest) { (line: String, one: (code: String, text: String)) -> String in
-            line.replacingOccurrences(of: before + one.code + "(?![\\p{L}\\d])", with: "$1" + one.text, options: .regularExpression)
+            line.replacingOccurrences(of: before + one.code + "(?![\\p{L}\\d])", with: "$1" + one.text, options: one.code.count > 2 ? [.regularExpression, .caseInsensitive] : .regularExpression)
         }
     }
 
@@ -249,7 +249,7 @@ enum PlanningMessageParser {
             ("(?im)^(\\W*)\(time)([^\\n\\d]{1,40}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1 $3 $2-$4"),
             ("(?i)\\bà\\s+\(time)((?:(?!\(day))[^\\n\\d]){1,30}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1-$3 $2"),
             // « Mardi même horaire » : idem.
-            ("(?i)(\(weekday))\\s*:?\\s*(?:aux\\s+|les\\s+)?m[eê]mes?\\s+(?:horaires?|heures?)\\b(?!\\s+que)", "$1 idem"),
+            ("(?i)(\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH])(?:/\\d{1,2}|\\s+\(month))?)?)\\s*:?\\s*(?:aux\\s+|les\\s+)?m[eê]mes?\\s+(?:horaires?|heures?)\\b(?!\\s+que)", "$1 idem"),
             // « 9-13/14-18 » : deux plages, pas le 13/14.
             ("(?<![\\d/:h-])(\\d{1,2}-\\d{1,2})/(?=\\d{1,2}-\\d{1,2}(?![\\d/]))", "$1 et "),
             // Un jour entre les deux heures ne compte que s'il est le seul de la ligne.
@@ -327,7 +327,7 @@ enum PlanningMessageParser {
             output.isHabit = true
             return output
         }
-        let text: String = withoutOldHours(spelled(PlanningLines.joined(PastedTable.flattened(raw))), known: known, calendar: calendar)
+        let text: String = withoutOldHours(spelled(PlanningLines.joined(PlanningBySlot.byPerson(PastedTable.flattened(raw)))), known: known, calendar: calendar)
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }

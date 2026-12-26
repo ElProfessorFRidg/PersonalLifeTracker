@@ -84,7 +84,7 @@ struct MessageScanner {
     private static let phone = make("(?:\\+33\\s?|0)\\d(?:[ .-]?\\d{2}){4}\\b")
     private static let pauseAfter = make("pauses?\\b(?:\\s+(?:dej\\w*|repas|midi))?\\s*(?:de|:|=|entre)?\\s*(?:\\d{1,2}\\s?(?:[h:]\\s?\\d{0,2})?\\s*(?:-|a|et)\\s*\\d{1,2}\\s?(?:[h:]\\s?\\d{0,2})?|\\d{1,2}\\s?h\\s?\\d{0,2}|\\d+\\s?m\\w*)?")
     private static let pauseBefore = make("\\d{1,2}\\s?(?:h\\s?\\d{0,2}|m\\w*)\\s*(?:de\\s+)?pause\\b")
-    private static let total = make("(?:total|soit|=)\\s*:?\\s*(?:de\\s+)?\\d{1,3}(?:[.,]\\d+)?\\s?(?:h(?:eures?)?\\s?\\d{0,2})?")
+    private static let total = make("(?:total|soit|=)\\s*[:|]?\\s*(?:de\\s+)?\\d{1,3}(?:[.,]\\d+)?\\s?(?:h(?:eures?)?\\s?\\d{0,2})?")
     private static let weekNamed = make("semaine\\s+(pro\\b|prochaine|suivante|d'apres)|(cette)\\s+semaine|la\\s+(semaine)\\s+(?:en cours)")
     private static let weekFrom = make("sem(?:aine)?\\.?\\s+du\\s+(?:lundi\\s+|lun\\.?\\s+)?(\\d{1,2})(?:er)?(?:\\s*[/.]\\s*(\\d{1,2}))?(?:\\s*[/.]\\s*(\\d{4}|\\d{2}))?(?:\\s+\(month))?(?:\\s*(?:au|-)\\s*(?:dimanche\\s+|dim\\.?\\s+|samedi\\s+)?(\\d{1,2})(?:\\s*[/.]\\s*(\\d{1,2}))?(?:\\s*[/.]\\s*(?:\\d{4}|\\d{2}))?(?:\\s+\(month))?)?")
     private static let weekNumbered = make("(?:sem(?:aine)?\\.?\\s*(?:n\\s*o?\\s*)?|s)(\\d{1,2})(?:\\s*/\\s*(\\d{4}))?\\b(?!\\s*[h:]\\s*\\d|\\s*h|\\s*-\\s*\\d)")

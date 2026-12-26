@@ -4,7 +4,35 @@ import Foundation
 enum PlanningLines {
     static func joined(_ text: String) -> String {
         if !text.contains("\n") { return text }
-        return clocks(months(text.components(separatedBy: "\n"))).joined(separator: "\n")
+        // « Heure de début : 18:00 », puis « Heure de fin : 23:30 ».
+        let time: String = "(\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?)"
+        let text: String = text.replacingOccurrences(
+            of: "(?im)^[^\\p{L}\\d\\n]*(?:heure\\s+(?:de\\s+)?)?(?:d[ée]but|arriv[ée]e|prise\\s+de\\s+(?:poste|service))\\s*:?\\s*\(time)[^\\S\\n]*\\n[^\\p{L}\\d\\n]*(?:heure\\s+(?:de\\s+)?)?(?:fin|d[ée]part|fin\\s+de\\s+(?:poste|service))\\s*:?\\s*\(time)[^\\S\\n]*$",
+            with: "$1-$2", options: .regularExpression)
+        return clocks(months(dated(text).components(separatedBy: "\n"))).joined(separator: "\n")
+    }
+
+    /// « L 18 6h-13h », « M20 : repos » : la lettre et sa date font le jour. Deux lignes au moins, sinon « L 9 14h » serait une date.
+    private static func dated(_ text: String) -> String {
+        let pattern: String = "(?m)^([^\\p{L}\\d\\n]*)([LMJVSD])[ \\t]*(\\d{1,2})[ \\t]*:?[ \\t]*(?=(?:de[ \\t]+)?\\d{1,2}[ \\t]?(?:h|:)?[ \\t]?(?:[0-5]\\d)?[ \\t]?(?:-|–|→|/|à)[ \\t]?\\d|(?i:repos|off|rh|matin|soir|nuit|aprem|apr[eè]s-midi|ouverture|fermeture|journ[ée]e)\\b)"
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
+        let names: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+        let sure: [String: Int] = ["L": 0, "J": 3, "V": 4, "S": 5, "D": 6]
+        var found: [(range: Range<String.Index>, letter: String, day: Int)] = []
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let letter = Range(match.range(at: 2), in: text), let day = Range(match.range(at: 3), in: text), let number = Int(text[day]), (1...31).contains(number) else { return text }
+            found.append((range: letter.lowerBound..<day.upperBound, letter: String(text[letter]), day: number))
+        }
+        // Un « M » ne se devine qu'avec un autre jour à côté.
+        guard found.count > 1, let anchor = found.first(where: { sure[$0.letter] != nil }), let start = sure[anchor.letter] else { return text }
+        var result: String = text
+        for one in found.reversed() {
+            let index: Int = ((start + one.day - anchor.day) % 7 + 7) % 7
+            // Les dates ne suivent pas les lettres : on ne touche à rien.
+            if one.letter != names[index].prefix(1).uppercased() { return text }
+            result.replaceSubrange(one.range, with: "\(names[index]) \(one.day)")
+        }
+        return result
     }
 
     private static func matches(_ line: String, _ pattern: String) -> Bool {

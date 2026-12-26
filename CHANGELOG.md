@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
+- Planning collé rangé par créneau (« ouverture 9h-15h : Léa, Tom ») : tes services sont trouvés avec ton prénom. Lus aussi : « Heure de début / Heure de fin » sur deux lignes, « L18, M19, M20 », « matin = 6h-13h », « aux mêmes horaires ».
 - Demande-moi répond à « je finis tard quel jour », « combien d'heures entre samedi et mardi », « c'est quoi mon salaire annuel », « j'ai fini mon contrat, je fais quoi ».
 - Widget : pendant un service prévu et pas pointé, il dit « Taf jusqu'à 21:00 » au lieu du service suivant.
 - Sans pointer, « Bientôt fini » sonne quand même avant la fin du service, et « Je rentre » connaît ton heure de fin.

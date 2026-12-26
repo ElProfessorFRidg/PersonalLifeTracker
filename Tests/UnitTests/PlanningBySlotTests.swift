@@ -1,0 +1,50 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Le planning rangé par créneau, le SMS de l'intérim, la légende sur une ligne. Mercredi 13 janvier 2027.
+final class PlanningBySlotTests: XCTestCase {
+    private let calendar: Calendar = TestCalendar.paris
+
+    private func read(_ text: String, names: [String] = []) -> PlanningMessageParser.Result {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        let week: Date = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+        return PlanningMessageParser.read(text, week: week, calendar: calendar, now: now, guessesWeek: true, names: names)
+    }
+
+    private func days(_ result: PlanningMessageParser.Result) -> [String] {
+        return result.entries.sorted { $0.day < $1.day }.map { (entry: PlanningMessageParser.Entry) -> String in
+            "\(calendar.component(.day, from: entry.day)) " + entry.ranges.map { "\($0.startMinutes / 60)-\($0.endMinutes / 60)" }.joined(separator: " ")
+        }
+    }
+
+    private let team: String = "Vendredi 15\n- ouverture (9h-15h) : Léa, Tom\n- fermeture (15h-22h) : Aubin, Karim\nSamedi 16\n- ouverture (9h-15h) : Aubin, Tom\n- fermeture (15h-22h) : Léa, Karim"
+
+    func testEachOneFindsTheirSlots() {
+        XCTAssertEqual(days(read(team, names: ["Aubin"])), ["15 15-22", "16 9-15"])
+        XCTAssertEqual(days(read(team, names: ["Léa"])), ["15 9-15", "16 15-22"])
+        XCTAssertTrue(read(team, names: ["Aubin"]).skippedLines.isEmpty)
+    }
+
+    func testAJobIsNotSomeone() {
+        XCTAssertEqual(days(read("Lundi 18\n9h-15h : Caisse\nMardi 19\n9h-15h : Rayon", names: ["Aubin"])), ["18 9-15", "19 9-15"])
+        XCTAssertEqual(PlanningBySlot.byPerson("Lundi 18\n9h-15h : Caisse"), "Lundi 18\n9h-15h : Caisse")
+    }
+
+    func testStartAndEndOnTwoLines() {
+        XCTAssertEqual(days(read("Shift confirmé\nDate : 16/01/2027\nHeure de début : 18:00\nHeure de fin : 23:00\nLieu : Entrepôt B")), ["16 18-23"])
+        XCTAssertEqual(days(read("Date : 16/01/2027\nPrise de poste : 6h\nFin de poste : 14h")), ["16 6-14"])
+    }
+
+    func testALetterAndItsDate() {
+        XCTAssertEqual(days(read("L 18 6h-13h\nM 19 6h-13h\nM 20 13h-20h")), ["18 6-13", "19 6-13", "20 13-20"])
+        XCTAssertEqual(days(read("L18 6h-13h\nM20 13h-20h")), ["18 6-13", "20 13-20"])
+    }
+
+    func testAWordLegend() {
+        XCTAssertEqual(days(read("Mon planning\nL 18 : matin\nM 19 : matin\nM 20 : soir\n(matin = 6h-13h, soir = 13h-20h)")), ["18 6-13", "19 6-13", "20 13-20"])
+    }
+
+    func testTheSameHoursOnADatedDay() {
+        XCTAssertEqual(days(read("Présence le samedi 16 janvier de 7h à 14h ainsi que le dimanche 17 janvier aux mêmes horaires")), ["16 7-14", "17 7-14"])
+    }
+}
