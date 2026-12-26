@@ -87,7 +87,7 @@ struct MessageScanner {
     private static let total = make("(?:total|soit|=)\\s*[:|]?\\s*(?:de\\s+)?\\d{1,3}(?:[.,]\\d+)?\\s?(?:h(?:eures?)?\\s?\\d{0,2})?")
     private static let weekNamed = make("semaine\\s+(pro\\b|prochaine|suivante|d'apres)|(cette)\\s+semaine|la\\s+(semaine)\\s+(?:en cours)")
     private static let weekFrom = make("sem(?:aine)?\\.?\\s+du\\s+(?:lundi\\s+|lun\\.?\\s+)?(\\d{1,2})(?:er)?(?:\\s*[/.]\\s*(\\d{1,2}))?(?:\\s*[/.]\\s*(\\d{4}|\\d{2}))?(?:\\s+\(month))?(?:\\s*(?:au|-)\\s*(?:dimanche\\s+|dim\\.?\\s+|samedi\\s+)?(\\d{1,2})(?:\\s*[/.]\\s*(\\d{1,2}))?(?:\\s*[/.]\\s*(?:\\d{4}|\\d{2}))?(?:\\s+\(month))?)?")
-    private static let weekNumbered = make("(?:sem(?:aine)?\\.?\\s*(?:n\\s*o?\\s*)?|s)(\\d{1,2})(?:\\s*/\\s*(\\d{4}))?\\b(?!\\s*[h:]\\s*\\d|\\s*h|\\s*-\\s*\\d)")
+    private static let weekNumbered = make("(?:sem(?:aine)?\\.?\\s*(?:n\\s*o?\\s*)?|s)(\\d{1,2})(?:\\s*/\\s*(\\d{4}))?\\b(?!\\s*:\\d|\\s*h|\\s*-\\s*\\d)")
     private static let weekOrdinal = make("(?:(\\d)\\s?(?:ere|er|eme|em|nde|nd|e)|(premiere)|(deuxieme|seconde)|(troisieme)|(quatrieme))\\s+sem(?:aine)?\\b")
     private static let everyDay = make("tous\\s+les\\s+jours|toute\\s+la\\s+semaine")
     private static let monthDate = make("(\\d{1,2})(?:er)?\\s+\(month)(?:\\s+(\\d{4}))?")
@@ -387,7 +387,10 @@ struct MessageScanner {
                                                  "ecole", "cours", "cfa", "formation"]
     private static let secondWords: Set<String> = ["tu", "toi", "te", "t'es", "t'as", "ton", "tes"]
     private static let withWords: Set<String> = ["avec", "remplace", "remplaces", "remplacer", "remplacement", "chez", "par", "pour", "que", "a", "de", "d'"]
-    private static let greetings: Set<String> = ["salut", "bonjour", "coucou", "hello", "bonsoir", "hey", "cc", "slt", "bjr", "merci", "bisous", "yo", "bon", "bonne"]
+    private static let greetings: Set<String> = ["salut", "bonjour", "coucou", "hello", "bonsoir", "hey", "cc", "slt", "bjr", "merci", "bisous", "yo", "bon", "bonne",
+                                                  // « Finalement samedi repos » : personne ne s'appelle Finalement.
+                                                  "finalement", "exceptionnellement", "desole", "desolee", "normalement", "apparemment", "malheureusement", "donc", "alors", "super", "nickel",
+                                                  "imprevu", "correction", "erreur", "modif", "modification", "tiens", "ecoute", "bref", "parfait", "cool", "top", "dommage"]
     private static let known: Set<String> = [
         "caisse", "drive", "rayon", "accueil", "reserve", "salle", "cuisine", "bar", "plonge", "ouverture", "fermeture", "livraison",
         "boutique", "magasin", "stock", "mise", "service", "inventaire", "reunion", "matin", "soir", "midi", "aprem", "apres-midi", "journee",

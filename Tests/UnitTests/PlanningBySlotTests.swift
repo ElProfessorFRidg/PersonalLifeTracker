@@ -107,4 +107,33 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(late?.range.startMinutes, 600)
         XCTAssertEqual(late?.range.endMinutes, 780)
     }
+
+    /// « Du 15 au 22 février », reçu en janvier : une semaine, pas cinq.
+    func testAMonthSaidOnceCountsForBothEnds() {
+        func off(_ text: String) -> [Date] { return read(text).cancelled.sorted() }
+        XCTAssertEqual(off("Vacances du 15 au 22 février").first, makeDate(calendar, 2027, 2, 15, 0, 0))
+        XCTAssertEqual(off("Vacances du 15 au 22 février").count, 8)
+        XCTAssertEqual(off("Congé accepté du 1er au 5 février").count, 5)
+        XCTAssertEqual(off("Congés du lundi 15 au vendredi 19 février").count, 5)
+        XCTAssertEqual(off("Congés du 28 au 3 février").first, makeDate(calendar, 2027, 1, 28, 0, 0))
+        XCTAssertEqual(read("Du 1er au 5 février 9h-17h").entries.count, 5)
+    }
+
+    func testTheWeekNumberCountsWhereverItIs() {
+        for text in ["Horaires semaine 4 : 9h-17h du lundi au vendredi", "9h-17h du lundi au vendredi semaine 4"] {
+            XCTAssertEqual(days(read(text)), ["25 9-17", "26 9-17", "27 9-17", "28 9-17", "29 9-17"], text)
+        }
+        XCTAssertEqual(days(read("Lundi 9h-17h, mardi 10h-18h (semaine 4)")), ["25 9-17", "26 10-18"])
+    }
+
+    func testTrainingIsWorkAndNobodyIsCalledFinally() {
+        XCTAssertEqual(days(read("Formation le 20/01 de 9h à 17h au siège")), ["20 9-17"])
+        XCTAssertTrue(read("Formation le 20/01 de 9h à 17h au siège").cancelled.isEmpty)
+        XCTAssertTrue(read("Mercredi : formation").entries.isEmpty)
+        for text in ["Finalement samedi c'est repos pour toi", "Désolé samedi repos", "J'ai enlevé ton samedi", "J'ai enlevé ton samedi 9h-15h", "Je t'enlève de samedi"] {
+            XCTAssertEqual(read(text).cancelled.map { calendar.component(.day, from: $0) }, [16], text)
+            XCTAssertTrue(read(text).entries.isEmpty, text)
+        }
+        XCTAssertEqual(read("Absence validée le 22/01").cancelled.map { calendar.component(.day, from: $0) }, [22])
+    }
 }

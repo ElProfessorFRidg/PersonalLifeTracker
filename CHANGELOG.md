@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 27 décembre
+- « Combien d'heures du 1er au 15 janvier ? », « mon planning du 18 au 24 » : une vraie période entre deux dates, en heures, en argent ou en créneaux.
+- Message collé : « vacances du 15 au 22 février » écrit en janvier prend bien une semaine, pas cinq. « Semaine 4 » compte où qu'elle soit écrite. « Finalement samedi c'est repos » et « formation 9h-17h » sont compris.
 - « On m'a prolongé jusqu'à 20h », « mets ma pause à 45 min », « je suis rentré », « quels devoirs pour demain » : compris.
 - « Le 1er janvier » dit mi-janvier parle de celui qui vient de passer, plus de l'année d'après.
 - Écris-le : « ajoute lait pain œufs aux courses », « mon taux passe à 13,20 », « j'ai oublié ma pause hier 30 min », « le wifi du taf c'est azerty12 ».

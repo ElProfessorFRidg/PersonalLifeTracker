@@ -64,6 +64,7 @@ enum QuickTyping {
         ("^(?:je suis plus au taf|je ne suis plus au taf|je suis rentr[eé]e?(?: du taf| chez moi)?|je suis sortie? du taf|j['’]ai quitt[eé] le taf)$", "je sors du taf"),
         ("^(?:mes )?d[eé]penses (?:de la|cette) semaine$", "combien j'ai dépensé cette semaine"),
         ("^(?:mes )?d[eé]penses (?:du|ce|de ce) mois(?:-ci)?$", "combien j'ai dépensé ce mois-ci"),
+        ("^(?:mes )?(?:frais|d[eé]penses) (du \\d.+|en .+|d['’]hier)$", "combien j'ai dépensé $1"),
         ("^(?:mes |quels |les )?devoirs (?:pour|de) (demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|la semaine prochaine)$", "j'ai quoi comme devoirs $1"),
         ("^j['’]ai oubli[eé] de (?:pointer|badger)(?: ce matin| aujourd['’]hui)?,? (?:j['’]ai commenc[eé]|je suis arriv[eé]e?) [aà] (\\d{1,2} ?h ?\\d{0,2})$", "ce matin j'ai commencé à $1")
     ]

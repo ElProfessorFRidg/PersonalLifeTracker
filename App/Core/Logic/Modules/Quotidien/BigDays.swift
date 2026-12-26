@@ -34,7 +34,7 @@ enum BigDays {
         ("car.fill", ["permis", "conduite", "code", "voiture", "scooter"]),
         ("heart.fill", ["mariage", "rdv", "rencard", "couple", "saint-valentin"]),
         ("sportscourt.fill", ["match", "tournoi", "competition", "course", "finale", "ski"]),
-        ("graduationcap.fill", ["bac", "examen", "partiel", "diplome", "resultats", "oral", "rentree"]),
+        ("graduationcap.fill", ["bac", "examen", "examens", "partiel", "partiels", "diplome", "resultats", "oral", "rentree"]),
         ("gamecontroller.fill", ["jeu", "gta", "console", "sortie", "drop"]),
         ("tent.fill", ["camping", "rando", "scout", "colo"])
     ]

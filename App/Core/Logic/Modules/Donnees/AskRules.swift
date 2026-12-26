@@ -256,6 +256,7 @@ enum AskRules {
         let isLast: Bool = text.contains(" dernier") || text.contains(" passe")
         let isNext: Bool = text.contains(" prochain") || text.contains(" suivant") || text.contains(" pro ")
         if let since = AskContext.since(words, now: now, calendar: calendar) { return since }
+        if let span = AskSpan.read(words, now: now, calendar: calendar) { return span }
         if text.contains(" avant hier ") {
             let day: Date = calendar.date(byAdding: .day, value: -2, to: now) ?? now
             return AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: "avant-hier")
@@ -435,7 +436,9 @@ enum AskRules {
         let isStudy: Bool = activity(words) == .education
         let kind: ActivityType = isStudy ? .education : .work
         let what: String = isStudy ? "cours" : "taf"
-        var day: Date? = AskContext.nextDay(words, now: now, calendar: calendar)
+        let between: AskPeriod? = AskSpan.read(words, now: now, calendar: calendar)
+        if let gone = between, gone.interval.end <= now { return hours(words, facts: facts, now: now, calendar: calendar) }
+        var day: Date? = between == nil ? AskContext.nextDay(words, now: now, calendar: calendar) : nil
         // Le 4 janvier, « le 1er janvier » est celui de la semaine d'avant, pas celui dans un an.
         if let far = day, far.timeIntervalSince(now) > 300 * 86_400, let near = AskContext.namedDay(words, now: now, calendar: calendar, future: false), now.timeIntervalSince(near) < 45 * 86_400 { day = near }
         let asksWhere: Bool = words.contains("ou") || Set(facts.places.filter { $0.type.defaultActivity == .work }.map { $0.id }).count > 1
@@ -456,10 +459,14 @@ enum AskRules {
             return AskAnswer(text: "\(String(name.prefix(1)).uppercased())\(String(name.dropFirst())) : \(spans).", basis: "D'après ton planning dans l'app.", understood: true)
         }
         let week: String = " " + words.joined(separator: " ") + " "
-        if week.contains(" semaine") || week.contains(" week end ") || week.contains(" weekend ") || words.contains("planning"),
+        if between != nil || week.contains(" semaine") || week.contains(" week end ") || week.contains(" weekend ") || words.contains("planning"),
            let p = period(words, now: now, calendar: calendar) ?? period(["semaine"], now: now, calendar: calendar) {
             let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.end > now && $0.start >= p.interval.start && $0.start < p.interval.end }
             if list.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
+            // Trois semaines de créneaux ne se lisent pas dans une bulle.
+            if between != nil, list.count > 10 {
+                return AskAnswer(text: "\(DonneesText.plural(list.count, "créneau", "créneaux")) de \(what) \(p.label), \(Formatting.duration(minutes: list.reduce(0) { $0 + $1.minutes })).", basis: "D'après ton planning dans l'app.", understood: true)
+            }
             let lines: [String] = list.map { "\(DonneesText.capitalized(DonneesText.day($0.start, calendar: calendar))) : \(span($0, calendar: calendar))\(place($0))" }
             return AskAnswer(text: lines.joined(separator: "\n"), basis: "D'après ton planning dans l'app.", understood: true)
         }

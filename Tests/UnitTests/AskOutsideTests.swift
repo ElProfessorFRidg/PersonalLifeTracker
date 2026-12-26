@@ -107,4 +107,32 @@ final class AskOutsideTests: XCTestCase {
         XCTAssertEqual(change?.moved?.end, makeDate(calendar, 2027, 1, 13, 20, 0))
         XCTAssertNotNil(PlanChange.read(QuickTyping.fixed("je reste jusqu'à 21h30 ce soir"), facts: facts, now: now, calendar: calendar))
     }
+
+    func testTwoDatesMakeAPeriod() {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        func label(_ text: String) -> String? { return AskSpan.read(DonneesText.words(text), now: now, calendar: calendar)?.label }
+        func first(_ text: String) -> Date? { return AskSpan.read(DonneesText.words(text), now: now, calendar: calendar)?.interval.start }
+        XCTAssertEqual(label("combien d'heures du 1er au 15 janvier"), "du 1er au 15 janvier")
+        XCTAssertEqual(label("combien d'heures du 15 décembre au 10 janvier"), "du 15 décembre au 10 janvier")
+        XCTAssertEqual(first("combien d'heures du 15 décembre au 10 janvier"), makeDate(calendar, 2026, 12, 15, 0, 0))
+        XCTAssertEqual(label("combien entre le 1er et le 10 janvier"), "du 1er au 10 janvier")
+        XCTAssertEqual(label("combien du 28 au 3 février"), "du 28 janvier au 3 février")
+        XCTAssertEqual(first("mon planning du 5 au 10"), makeDate(calendar, 2027, 2, 5, 0, 0))
+        XCTAssertEqual(first("combien j'ai bossé du 20 au 25"), makeDate(calendar, 2026, 12, 20, 0, 0))
+        XCTAssertEqual(first("combien d'heures du 1er au 28 février 2026"), makeDate(calendar, 2026, 2, 1, 0, 0))
+        for other in ["de 9 à 17", "de 9h à 17h", "du 40 au 50 janvier", "du 31 au 35", "du taf au lit"] { XCTAssertNil(label(other), other) }
+    }
+
+    func testHoursBetweenTwoDates() {
+        let calendar: Calendar = TestCalendar.paris
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [2, 5, 9, 12].map { SessionFact(start: makeDate(calendar, 2027, 1, $0, 10, 0), end: makeDate(calendar, 2027, 1, $0, 14, 0)) }
+        let answer: AskAnswer = AskRules.answer("combien d'heures du 1er au 9 janvier", facts: facts, now: now, calendar: calendar, money: { "\($0)" })
+        XCTAssertEqual(answer.text, "12 h de taf du 1er au 9 janvier.")
+        XCTAssertNotNil(LeaveWish.read("absent du 20 au 22", now: now, calendar: calendar))
+        XCTAssertNil(LeaveWish.read("Karim absent samedi", now: now, calendar: calendar))
+        XCTAssertEqual(BigDays.read("partiels du 1er au 5 février", now: now, calendar: calendar)?.date, makeDate(calendar, 2027, 2, 1, 0, 0))
+    }
 }
