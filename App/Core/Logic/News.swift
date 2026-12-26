@@ -51,7 +51,8 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "27 décembre", items: [
-            NewsItem(id: "two_dates", title: "« Mes heures du 1er au 15 ? » : la réponse est là", symbol: "calendar.badge.clock", moduleID: "ask_assistant"),
+            NewsItem(id: "pay_span", title: "« Ma paie va du 21 au 20 » : réglé d'une phrase", symbol: "calendar.badge.clock", moduleID: "pay_period"),
+            NewsItem(id: "two_dates", title: "« Mes heures du 1er au 15 ? » : la réponse est là", symbol: "calendar", moduleID: "ask_assistant"),
             NewsItem(id: "split_shift", title: "« 11h-23h, coupure 15h-18h » : deux services", symbol: "rectangle.split.2x1.fill", moduleID: "planning_text"),
             NewsItem(id: "next_ones", title: "« Mes prochains créneaux » : la liste d'un coup", symbol: "list.bullet.rectangle.fill", moduleID: "ask_assistant"),
             NewsItem(id: "minor_rules", title: "Moins de 18 ans : ton SMIC et ton heure limite", symbol: "person.badge.clock.fill", moduleID: "ask_assistant")

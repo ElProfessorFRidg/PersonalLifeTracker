@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 27 décembre
+- « Ma paie va du 21 au 20 » règle ta période d'une phrase. « Tes heures », « Vérifie ta fiche » et le PDF la suivent.
+- Le 1er du mois, le PDF de tes heures s'ouvre sur le mois qui vient de finir, plus sur un mois vide.
 - « Combien d'heures du 1er au 15 janvier ? », « mon planning du 18 au 24 » : une vraie période entre deux dates, en heures, en argent ou en créneaux.
 - Message collé : « vacances du 15 au 22 février » écrit en janvier prend bien une semaine, pas cinq. « Semaine 4 » compte où qu'elle soit écrite. « Finalement samedi c'est repos » et « formation 9h-17h » sont compris.
 - « On m'a prolongé jusqu'à 20h », « mets ma pause à 45 min », « je suis rentré », « quels devoirs pour demain » : compris.

@@ -108,8 +108,9 @@ struct TamperLogView: View {
 @MainActor
 struct ProofPackView: View {
     @Environment(\.palette) private var palette
-    @State private var start: Date = FactPeriods.month(Date(), calendar: Calendar.current).start
-    @State private var end: Date = Date()
+    @State private var start: Date = HoursToSend.interval(now: Date(), closingDay: 0, calendar: Calendar.current).start
+    @State private var end: Date = ProofPackView.lastDay(HoursToSend.interval(now: Date(), closingDay: 0, calendar: Calendar.current))
+    @State private var isPlaced: Bool = false
     @State private var onlyConfirmed: Bool = false
     @State private var showsPlaces: Bool = true
     @State private var name: String = ""
@@ -121,9 +122,25 @@ struct ProofPackView: View {
 
     var body: some View {
         FactsReader { facts in
-            content(facts)
+            content(facts).onAppear { place(facts) }
         }
         .onChange(of: signature) { (_: String, _: String) in pdf = nil }
+    }
+
+    private static func lastDay(_ interval: DateInterval) -> Date {
+        return min(Date(), interval.end.addingTimeInterval(-60))
+    }
+
+    /// Une paie du 21 au 20 : les dates le savent.
+    private func place(_ facts: AppFacts) {
+        if isPlaced { return }
+        isPlaced = true
+        let calendar: Calendar = Calendar.current
+        let closing: Int = ArgentPeriodData.load().closingDay(ArgentJob.from(facts: facts, now: Date(), calendar: calendar).employerKey)
+        guard closing > 0, ModuleStore.live?.isActive("pay_period") == true else { return }
+        let period: DateInterval = HoursToSend.interval(now: Date(), closingDay: closing, calendar: calendar)
+        start = period.start
+        end = ProofPackView.lastDay(period)
     }
 
     private func report(_ facts: AppFacts) -> ProofReport {

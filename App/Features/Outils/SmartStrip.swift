@@ -42,7 +42,8 @@ enum SmartPicksReader {
                                                  needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden),
                                                  ignored: spot == .home ? IgnoredPicks.tired(defaults.string(forKey: IgnoredPicks.key) ?? "", now: now, calendar: calendar) : [], night: night,
                                                  leaveIdeas: spot == .home && active.contains("leave") ? LeaveIdeasReader.upcoming(facts: facts, now: now, calendar: calendar) : [],
-                                                 hasWidget: spot != .home || WidgetPresence.isLikely(defaults: defaults))
+                                                 hasWidget: spot != .home || WidgetPresence.isLikely(defaults: defaults),
+                                                 closingDay: active.contains("pay_period") ? ArgentPeriodData.load().closingDay(ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey) : 0)
         let nudges: [ModuleNudge] = nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
         return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
             .filter { !said.contains($0.moduleID) }

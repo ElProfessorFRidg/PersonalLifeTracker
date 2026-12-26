@@ -118,6 +118,11 @@ struct QuickWishCard: View {
             noting("banknote.fill", title: "\(amount(cents)) reçus", detail: "Paie de \(ArgentPeriod.monthTitle(month, calendar: Calendar.current))", done: "Noté") { receive(cents) }
         case .hourly(let cents):
             hourly(cents)
+        case .payPeriod(let day):
+            let known: Int? = ModuleStore.live?.isActive("pay_period") == true ? ArgentPeriodData.load().closingDays[payer] : nil
+            noting(known == day ? "checkmark" : "calendar.badge.clock", title: HoursToSend.closingTitle(day), detail: known == day ? "Déjà réglé" : "Régler ma période", done: "Réglé") {
+                if known != day { close(on: day) }
+            }
         case .memo(let text):
             if let place = JobSaying.memoPlace(facts) {
                 noting("note.text", title: text, detail: facts.place(place).map { "Mémo, \($0.name)" } ?? "Mémo", done: "Collé") { keep(text) }
@@ -259,6 +264,16 @@ struct QuickWishCard: View {
             back()
             noted = nil
         }
+    }
+
+    private var payer: String { return ArgentJob.from(facts: facts, now: Date(), calendar: Calendar.current).employerKey }
+
+    private func close(on day: Int) {
+        let store: JSONFileStore<ArgentPeriodData> = ArgentStore.file("pay_period")
+        var data: ArgentPeriodData = store.load(defaultValue: ArgentPeriodData())
+        data.closingDays[payer] = day
+        store.save(data)
+        ModuleStore.turnOn("pay_period")
     }
 
     /// Le taux du contrat suivi : depuis son début s'il n'en avait pas, sinon à partir d'aujourd'hui.

@@ -113,6 +113,8 @@ struct SmartContext {
     var leaveIdeas: [LeaveIdea] = []
     /// Un widget a déjà lu les données.
     var hasWidget: Bool = true
+    /// Jour de clôture de la paie, 0 pour le mois entier.
+    var closingDay: Int = 0
 }
 
 /// Choisit quoi proposer, quand et pourquoi. Pur : les mêmes données donnent toujours la même liste.
@@ -121,7 +123,7 @@ enum SmartPicks {
 
     /// Les messages des fonctions d'abord, puis ce que tes données suggèrent, une seule fois par fonction.
     static func list(spot: SmartSpot, facts: AppFacts, nudges: [ModuleNudge], context: SmartContext, now: Date, calendar: Calendar) -> [SmartPick] {
-        let moment: SmartMoment = SmartMoment(facts: facts, now: now, calendar: calendar)
+        let moment: SmartMoment = SmartMoment(facts: facts, closingDay: context.closingDay, now: now, calendar: calendar)
         var all: [SmartPick] = nudges.map { SmartPick($0) }
         all += moment.picks(exam: context.exam)
         if let night = context.night, let sleep = moment.bedtime(night) { all.append(sleep) }
@@ -159,6 +161,7 @@ struct SmartMoment {
     let facts: AppFacts
     let now: Date
     let calendar: Calendar
+    let closingDay: Int
 
     private let hour: Int
     private let day: Int
@@ -167,8 +170,9 @@ struct SmartMoment {
     private let monthDays: Int
     private let work: [ShiftFact]
 
-    init(facts: AppFacts, now: Date, calendar: Calendar) {
+    init(facts: AppFacts, closingDay: Int, now: Date, calendar: Calendar) {
         self.facts = facts
+        self.closingDay = closingDay
         self.now = now
         self.calendar = calendar
         hour = calendar.component(.hour, from: now)
@@ -411,18 +415,19 @@ struct SmartMoment {
     private var payslip: SmartPick? {
         guard day > 1, day <= 15, worksForMoney else { return nil }
         let before: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
-        let done: Int = facts.minutes(in: before, activity: .work, now: now, calendar: calendar)
+        // Une paie du 21 au 20 : la fiche de décembre compte du 21 novembre au 20 décembre.
+        let done: Int = facts.minutes(in: ArgentPeriod.interval(closingMonth: before.start, closingDay: closingDay, calendar: calendar), activity: .work, now: now, calendar: calendar)
         if done == 0 { return nil }
         return SmartPick("payslip_check", key: monthKey(before.start), title: "Vérifie ta fiche \(ofMonth(before.start))", reason: "\(hours(done)) comptées",
                          score: day <= 10 ? 62 : 50, tone: .work)
     }
 
     private var sendHours: SmartPick? {
-        guard day >= monthDays - 1 || day == 1, worksForMoney else { return nil }
-        let month: DateInterval = FactPeriods.month(now, calendar: calendar, offset: day == 1 ? -1 : 0)
+        guard worksForMoney, HoursToSend.isTime(now: now, closingDay: closingDay, calendar: calendar) else { return nil }
+        let month: DateInterval = HoursToSend.interval(now: now, closingDay: closingDay, calendar: calendar)
         let done: Int = facts.minutes(in: month, activity: .work, now: now, calendar: calendar)
         if done == 0 { return nil }
-        return SmartPick("proof_pack", key: monthKey(month.start), title: "Tes heures \(ofMonth(month.start))", reason: "\(hours(done)), prêtes à envoyer", score: 60, tone: .work)
+        return SmartPick("proof_pack", key: monthKey(month.start), title: "Tes heures \(HoursToSend.span(month, calendar: calendar) ?? ofMonth(month.start))", reason: "\(hours(done)), prêtes à envoyer", score: 60, tone: .work)
     }
 
     private var monthEnd: SmartPick? {

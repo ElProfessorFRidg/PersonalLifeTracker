@@ -20,7 +20,7 @@ struct AskOutside {
     }
 
     func answer() -> AskAnswer? {
-        for one in [inspection, civicService, youngEnd, youngWage, taxOn, hiring, letter, lateCost, gapAllowed, lastDayOfWeek, newTerms, saving, given, roadTime, leaving, cancelPause, goals] {
+        for one in [inspection, civicService, youngEnd, youngWage, taxOn, hiring, letter, lateCost, gapAllowed, lastDayOfWeek, newTerms, saving, given, roadTime, leaving, cancelPause, goals, payPeriod] {
             if let found = one() { return found }
         }
         return nil
@@ -132,6 +132,12 @@ struct AskOutside {
     private func cancelPause() -> AskAnswer? {
         guard ["annule ma pause", "enleve ma pause", "supprime ma pause", "retire ma pause"].contains(folded) else { return nil }
         return reply("Tes pauses se corrigent ici.", nil, "breaks")
+    }
+
+    /// « C'est quoi ma période de paie ? »
+    private func payPeriod() -> AskAnswer? {
+        guard says("periode de paie", "periode de paye"), !words.contains("combien") else { return nil }
+        return reply("Elle se règle ici, ou dis « ma paie va du 21 au 20 ».", nil, "pay_period")
     }
 
     /// « C'est quoi mon objectif ? »
