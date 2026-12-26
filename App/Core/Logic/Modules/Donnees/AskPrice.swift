@@ -21,6 +21,8 @@ enum AskPrice {
 
     /// « Je veux gagner 300 € de plus », « il me manque 50 euros » : une somme à aller chercher.
     static func isGoal(_ words: [String]) -> Bool {
+        // « Partir en vacances avec 600 € » : la somme à avoir en poche.
+        if words.contains("partir"), words.contains("avec") { return true }
         return words.contains("manque") || DonneesText.hasStem(words, ["gagner"]) && DonneesText.hasStem(words, ["veux", "voudrais", "aimerais", "besoin"])
     }
 

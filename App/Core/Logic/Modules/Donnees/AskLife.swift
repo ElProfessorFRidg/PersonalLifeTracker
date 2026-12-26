@@ -92,7 +92,7 @@ struct AskLife {
 
     /// « Je veux partir en vacances en août ».
     private func wantsHoliday() -> AskAnswer? {
-        guard says("je veux partir", "je voudrais partir", "j aimerais partir", "on veut partir", "je pars", "je veux des", "je voudrais des", "je veux mes", "je voudrais mes"), has("vacance", "conge"), !words.contains("combien") else { return nil }
+        guard says("je veux partir", "je voudrais partir", "j aimerais partir", "on veut partir", "je pars", "je veux des", "je voudrais des", "je veux mes", "je voudrais mes"), has("vacance", "conge"), !words.contains("combien"), !has("euro", "balle"), !folded.contains("€") else { return nil }
         return reply("Demande-les tôt, le message est prêt.", nil, "work_messages", message: .leave)
     }
 
