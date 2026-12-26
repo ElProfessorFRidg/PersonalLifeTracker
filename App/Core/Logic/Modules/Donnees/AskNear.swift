@@ -16,7 +16,7 @@ struct AskNear {
     private var today: Date { return calendar.startOfDay(for: now) }
 
     func answer() -> AskAnswer? {
-        for one in [clock, resume, beforeWork, nextLongDay, inARow, busiestWeek, ending, freeWeekend, holiday, tracked, usualWeek, weekNumber, team, money, things] {
+        for one in [clock, resume, beforeWork, nextLongDay, inARow, busiestWeek, gap, ending, freeWeekend, holiday, tracked, usualWeek, weekNumber, team, money, things] {
             if let found = one() { return found }
         }
         return nil
@@ -82,6 +82,18 @@ struct AskNear {
         let weeks: [Date: Int] = coming.reduce(into: [:]) { (sum: inout [Date: Int], one: ShiftFact) in sum[FactPeriods.week(one.start, calendar: calendar).start, default: 0] += one.minutes }
         guard let best = weeks.max(by: { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }) else { return reply("Rien de prévu en taf.", "D'après ton planning dans l'app.") }
         return reply("Celle du \(DonneesText.day(best.key, calendar: calendar)) : \(Formatting.duration(minutes: best.value)).", "D'après ton planning dans l'app.")
+    }
+
+    /// « Combien de temps entre mes deux tafs demain ? »
+    private func gap() -> AskAnswer? {
+        guard says("entre mes"), words.contains("combien"), has("taf", "shift", "creneau", "service", "boulot", "job"), let day = AskContext.nextDay(words, now: now, calendar: calendar) ?? Optional(today) else { return nil }
+        let list: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }.sorted { $0.start < $1.start }
+        let name: String = DonneesText.day(day, calendar: calendar)
+        guard list.count > 1 else { return reply(list.isEmpty ? "Rien de prévu en taf \(name)." : "Un seul créneau \(name).", "D'après ton planning dans l'app.") }
+        let gaps: [String] = zip(list, list.dropFirst()).map { (a: ShiftFact, b: ShiftFact) -> String in
+            "\(Formatting.duration(minutes: max(0, Int((b.start.timeIntervalSince(a.end) / 60).rounded())))), de \(Formatting.clock(a.end, calendar: calendar)) à \(Formatting.clock(b.start, calendar: calendar))"
+        }
+        return reply(DonneesText.capitalized(gaps.joined(separator: ", puis ")) + ".", DonneesText.capitalized(name))
     }
 
     /// « Je finis dans combien de temps ? » : la fin du créneau en cours, sinon du prochain aujourd'hui.

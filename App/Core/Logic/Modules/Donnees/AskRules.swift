@@ -62,7 +62,8 @@ enum AskRules {
         facts = facts.withoutLeaveShifts(calendar: calendar)
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
-        if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) {
+        let isLeftover: Bool = DonneesText.hasStem(words, ["rest"]) && DonneesText.hasStem(words, ["loyer", "apres"])
+        if !isLeftover, let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) {
             let asksCan: Bool = words.contains("peux") && !DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"])
             if asksCan, let text = UntilPayday.afford(price, plan: budget, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: "Estimation, d'après ton solde noté.", understood: true, moduleID: UntilPayday.moduleID) }
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)

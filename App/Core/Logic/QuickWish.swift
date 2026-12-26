@@ -298,7 +298,8 @@ enum QuickWish: Equatable {
 
     /// « samedi 14h 18h » en vraies dates, à venir seulement. Nil dès qu'un bout ne se lit pas.
     static func hours(_ query: String, now: Date, calendar: Calendar) -> [DateInterval]? {
-        if DonneesText.words(query).contains("dernier") { return nil }
+        // « Combien si je bosse dimanche de 9h à 13h » demande un montant.
+        if !Set(DonneesText.words(query)).isDisjoint(with: ["dernier", "combien"]) { return nil }
         let read: PlanningMessageParser.Result = PlanningMessageParser.read(query, week: now, calendar: calendar, now: now, guessesWeek: true)
         let found: [DateInterval] = read.entries.flatMap { (entry: PlanningMessageParser.Entry) -> [DateInterval] in
             entry.ranges.map { (range: ShiftTimeRange) -> DateInterval in

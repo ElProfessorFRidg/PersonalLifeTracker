@@ -99,4 +99,29 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertEqual(ask("Quand réviser ?").text, "Aujourd'hui, de 10:00 à 12:00.")
         for line in ["t'es une ia ?", "j'ai mal dormi", "j'ai la flemme", "quel temps il fait ?"] { XCTAssertTrue(ask(line).understood, line) }
     }
+
+    /// Des questions qui avaient une réponse, mais à côté.
+    func testAnswersThatMissedThePoint() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 18, 0)
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 11, 2, 0, 0), end: makeDate(cal, 2027, 2, 28, 0, 0), weeklyHours: 8, hourlyGross: 12.5)]
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 9, 14, 0), end: makeDate(cal, 2027, 1, 9, 18, 0), placeID: nil)]
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 14, 9, 0), end: makeDate(cal, 2027, 1, 14, 12, 0)), ShiftFact(start: makeDate(cal, 2027, 1, 14, 17, 0), end: makeDate(cal, 2027, 1, 14, 21, 0))]
+        func ask(_ text: String) -> AskAnswer { return AskRules.answer(text, facts: facts, now: now, calendar: cal, money: { "\(Int($0.rounded())) €" }) }
+        XCTAssertEqual(ask("combien il me reste après mon loyer de 100").text, "Environ 38 €, sur 138 € brut ce mois-ci.")
+        XCTAssertEqual(ask("combien il me reste après 400 € de loyer").text, "Il manque environ 263 € : ton mois fait 138 € brut.")
+        XCTAssertTrue(ask("c'est quand mon dernier jour de taf").text.contains("28 février"))
+        XCTAssertEqual(ask("combien je touche si je bosse un dimanche de 9h à 13h").text, "Environ 50 € brut, pour 4 h.")
+        XCTAssertEqual(ask("combien d'heures entre mes deux tafs demain").text, "5 h, de 12:00 à 17:00.")
+        XCTAssertEqual(ask("est ce que mes heures de nuit sont majorées").moduleID, "pay")
+        XCTAssertEqual(ask("combien d'heures je dois faire par semaine").text, "8 h par semaine dans ton contrat.")
+        XCTAssertEqual(ask("on m'a changé mon planning la veille").moduleID, "notice_check")
+        XCTAssertEqual(ask("je dois prévenir combien de temps avant pour partir").moduleID, "leaving_job")
+        XCTAssertEqual(ask("je veux changer mon jour de repos").message, .dayOff)
+        XCTAssertEqual(ask("je peux poser une semaine en février").message, .leave)
+        XCTAssertEqual(ask("rappelle moi de badger").moduleID, "badge_reminder")
+        XCTAssertTrue(ask("j'ai fini plus tard hier").text.contains("19h"))
+        XCTAssertNil(QuickWish.read("combien si je bosse samedi 14h 18h", categories: [], isRunning: false, now: now, calendar: cal))
+    }
 }

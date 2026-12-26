@@ -27,7 +27,7 @@ struct AskNumbers {
     }
 
     func answer() -> AskAnswer? {
-        for one in [rights, ifIWork, worth, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
+        for one in [rights, afterBill, lastDay, ifHours, ifIWork, worth, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
             if let found = one() { return found }
         }
         return nil
@@ -50,7 +50,7 @@ struct AskNumbers {
         if says("vacances scolaires", "les vacances de noel", "les vacances de fevrier", "les vacances de paques", "les vacances de la toussaint", "les grandes vacances") {
             return reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar")
         }
-        if says("la nuit", "le dimanche", "les dimanches", "les feries", "un ferie", "le jour ferie"), has("paye", "gagn", "touch", "major"), !words.contains("ai"), !words.contains("mois"), !words.contains("semaine") {
+        if says("la nuit", "heures de nuit", "heure de nuit", "travail de nuit", "heures du dimanche", "le dimanche", "les dimanches", "les feries", "un ferie", "le jour ferie"), has("paye", "gagn", "touch", "major"), !words.contains("ai"), !words.contains("mois"), !words.contains("semaine") {
             return reply("Souvent plus, selon ta convention. Tes majorations se règlent dans Paie.", "À vérifier", "pay")
         }
         if says("l heure", "de l heure"), has("augment", "maintenant", "desormais", "passe"), folded.contains(where: { $0.isNumber }) { return reply("Ton nouveau taux se note dans Paie.", nil, "pay") }
@@ -59,6 +59,42 @@ struct AskNumbers {
         if says("quoi de neuf") { return reply("Les nouveautés sont dans les Réglages.", nil, page: .settings) }
         if says("fini mes heures") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
         return nil
+    }
+
+    /// « Il me reste combien après mon loyer de 400 ? » : le mois, fait et prévu, moins ce qui part.
+    private func afterBill() -> AskAnswer? {
+        guard words.contains("combien"), has("rest"), has("apres", "loyer"), let rate = rate,
+              let bill = words.compactMap({ Double($0) }).filter({ $0 >= 10 && $0 < 100_000 }).max() else { return nil }
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+        let ahead: Int = facts.shifts.filter { $0.activity == .work && $0.start > now && $0.start < month.end }.reduce(0) { $0 + $1.minutes }
+        let gross: Double = (facts.grossEstimate(in: month, now: now, calendar: calendar) ?? 0) + rate * Double(ahead) / 60
+        let earned: Double = netRatio.map { gross * $0 / 100 } ?? gross
+        if earned <= 0 { return nil }
+        let left: Double = earned - bill
+        let kind: String = netRatio == nil ? "brut" : "net"
+        return reply(left >= 0 ? "Environ \(money(left)), sur \(money(earned)) \(kind) ce mois-ci." : "Il manque environ \(money(-left)) : ton mois fait \(money(earned)) \(kind).",
+                     "Estimation, avec ton planning du mois.", "month_forecast")
+    }
+
+    /// « C'est quand mon dernier jour de taf ? » : la fin du contrat, pas le prochain créneau.
+    private func lastDay() -> AskAnswer? {
+        guard says("dernier jour"), has("taf", "travail", "boulot", "job", "contrat", "boss"), !words.contains("mois"), !words.contains("semaine"), let contract = facts.contract(on: now, calendar: calendar) else { return nil }
+        guard let end = contract.end else { return reply("Ton contrat n'a pas de fin notée.", nil, page: .employment) }
+        let left: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 0
+        return reply("\(capital(end))\(left > 0 ? ", dans \(DonneesText.plural(left, "jour", "jours"))" : "").", "La fin de ton contrat.", page: .employment)
+    }
+
+    /// « Combien si je bosse dimanche de 9h à 13h ? » : les heures dites, à ton taux.
+    private func ifHours() -> AskAnswer? {
+        guard words.contains("combien"), !words.contains("ai"), has("gagn", "touch", "paye", "rapport", "fait", "boss", "travail"), let rate = rate,
+              let found = DonneesText.matches(" (\\d{1,2}) ?h(?: ?(\\d{2}))? (?:a |jusqu a )?(\\d{1,2}) ?h(?: ?(\\d{2}))? ", in: " " + folded + " ").first, found.count > 4,
+              let from = Int(found[1]), let to = Int(found[3]), from < 24, to <= 24 else { return nil }
+        let start: Int = from * 60 + (Int(found[2]) ?? 0)
+        let end: Int = to * 60 + (Int(found[4]) ?? 0)
+        let length: Int = end > start ? end - start : end + 24 * 60 - start
+        guard length > 0, length <= 14 * 60 else { return nil }
+        let isSpecial: Bool = words.contains("dimanche") || has("ferie") || end < start
+        return reply("Environ \(pay(rate * Double(length) / 60)), pour \(hours(length)).", isSpecial ? "Sans ta majoration, qui s'ajoute." : "Sans majoration ni prime.", "simulator")
     }
 
     /// « Combien je vais toucher si je bosse samedi ? » : tes heures prévues ce jour-là, sinon une journée habituelle.
@@ -183,6 +219,9 @@ struct AskNumbers {
                 return reply("Environ \(money(mean / 60 * rate)) brut, pour \(hours(Int(mean.rounded()))).", "Ta journée moyenne sur deux mois, sans majoration.", "pay")
             }
         }
+        if says("par semaine"), says("je dois faire", "je dois bosser", "je suis cense faire", "je dois travailler") {
+            return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractHours()
+        }
         guard !has("contrat", "gagn", "paye", "touch", "droit", "max"), !words.contains("ai") else { return nil }
         if says("par semaine"), has("fais", "boss", "travail", "heure") {
             return AskContext(words: words + ["moyenne"], folded: folded + " moyenne", facts: facts, now: now, calendar: calendar).special()
@@ -215,7 +254,7 @@ struct AskNumbers {
 
     /// « Combien d'heures j'ai fait en tout ? »
     private func everything() -> AskAnswer? {
-        guard words.contains("combien"), words.contains("ai"), says("en tout", "au total", "depuis le debut", "depuis que je bosse", "depuis que je travaille", "depuis que je suis ici", "depuis que je suis la"), !words.contains("cours"),
+        guard words.contains("combien"), words.contains("ai"), says("en tout", "au total", "depuis le debut", "depuis que je bosse", "depuis que je travaille", "depuis que je suis ici", "depuis que j ai commence", "depuis mon arrivee", "depuis mon premier jour", "depuis que je suis la"), !words.contains("cours"),
               AskRules.period(words, now: now, calendar: calendar) == nil, let first = worked.map({ $0.start }).min() else { return nil }
         let since: String = "depuis le \(DonneesText.day(first, calendar: calendar)) \(calendar.component(.year, from: first))"
         if has("gagn", "touch") {

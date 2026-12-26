@@ -226,6 +226,11 @@ struct AskTopics {
             let isMany: Bool = words.contains("jours") || has("conge", "vacance")
             return reply(isMany ? "Demande-les, le message est prêt." : "Demande-le, le message est prêt.", nil, "work_messages", message: isMany ? .leave : .dayOff)
         }
+        if has("poser", "prendre"), says("une semaine", "deux semaines", "2 semaines"), words.contains("peux") || words.contains("puis") || words.contains("comment") {
+            return reply("Demande-la, le message est prêt.", nil, "work_messages", message: .leave)
+        }
+        if says("jour de repos", "jours de repos"), has("change", "echang", "deplace"), has("veux", "voudrais", "peux", "comment") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .dayOff) }
+        if says("de trou", "un trou"), !has("combien") { return reply("Tes trous sont dans Créneaux de révision.", nil, "study_slots") }
         if has("demand"), has("conge", "vacance") { return reply("Le message est prêt, avec tes dates.", nil, "work_messages", message: .leave) }
         // Le taf est trouvé : c'est le contrat qui s'ajoute.
         if says("j ai trouve", "je commence mon nouveau", "j ai signe", "je suis pris", "je suis prise", "j ai ete pris", "j ai ete prise"), has("taf", "job", "boulot", "travail", "contrat", "cdi", "cdd"), !words.contains("pas") {

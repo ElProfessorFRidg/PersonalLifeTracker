@@ -87,6 +87,13 @@ struct AskWorkday {
         if says("la veille", "au dernier moment", "le jour meme", "la veille pour le lendemain"), has("prevenir", "prevenu", "previen", "change", "appel"), asksRight, isWork {
             return reply("Non pour un changement d'horaires : 7 jours ouvrés avant, 3 au moins si un accord le prévoit.", "Temps partiel. À vérifier", "notice_check", source: official("F876"))
         }
+        // « On m'a changé mon planning la veille » raconte la même chose sans poser la question.
+        if says("la veille", "au dernier moment"), has("change", "modifi"), has("planning", "horaire") {
+            return reply("Pas normal sans accord : 7 jours ouvrés avant, 3 au moins si un accord le prévoit.", "Temps partiel. À vérifier", "notice_check", source: official("F876"))
+        }
+        if has("prevenir", "previen"), says("pour partir", "avant de partir", "pour quitter", "pour demissionner", "avant de demissionner", "pour arreter") {
+            return reply("Ton préavis dépend de ton contrat et de ton ancienneté.", "À vérifier", "leaving_job")
+        }
         guard says("a l avance", "en avance", "avant"), has("planning", "horaire", "prevenir", "prevenu"), says("combien de temps", "combien de jours", "quand on doit", "quel delai"), !has("train", "bus", "trajet") else { return nil }
         return reply("7 jours ouvrés avant un changement. 3 au moins si un accord le prévoit.", "Temps partiel. À vérifier", "notice_check", source: official("F876"))
     }

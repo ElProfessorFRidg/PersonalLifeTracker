@@ -10,6 +10,7 @@
 - « Foot tous les mardis et jeudis 18h 20h » se note chaque semaine, dans tes rendez-vous et plus jamais en taf.
 - Codes de caisse : tape ou photographie ta liste (« banane 4011 »), retrouve un code d'un mot, et apprends-les sur un pavé comme en caisse. « Code banane 4011 » se note aussi depuis la recherche ou Siri.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
+- Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.
 - « J'arrête le foot » ou « annule tous les foots » enlève toutes les fois à venir. Dans Mes rendez-vous, ce qui revient se replie.
 - « Fac lundi 8h 12h », « repas de famille dimanche » ou « jeux avec Tom samedi » ne comptent plus comme des heures de taf.

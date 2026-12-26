@@ -17,6 +17,10 @@ enum AskMiss {
         if has("salaire", "taux"), says("a augmente", "a change", "a monte", "a ete augmente") { return reply("Dis-moi le nouveau, « je gagne 12,80 de l'heure ».", page: .employment) }
         let isDated: Bool = words.contains { (word: String) -> Bool in Int(word) != nil || DonneesText.months.contains { DonneesText.fold($0) == word } }
         if words.contains("contrat"), isDated, has("termine", "fini", "arrete", "prolong", "renouvel") { return reply("Mets la date dans ton contrat.", page: .employment) }
+        if has("badg"), has("rappel") { return reply("Allume la Badgeuse, elle sonne à l'heure.", "badge_reminder") }
+        if says("plus tard", "plus tot"), says("j ai fini", "j ai commence", "je suis parti", "je suis arrive") {
+            return reply("Dis-moi l'heure, « j'ai \(says("j ai commence", "je suis arrive") ? "commencé à 9h" : "fini à 19h") hier ».")
+        }
         // « J'ai bossé 6h lundi » : il manque de quelle heure à quelle heure.
         if says("j ai bosse", "j ai fait", "j ai travaille"), let day = words.first(where: { DonneesText.weekdays.contains($0) || $0 == "hier" }), DonneesText.matches("(?i)\\b\\d{1,2} ?h", in: question).count == 1 {
             return reply("De quelle heure à quelle heure ? Dis « \(day) 14h 20h ».")
