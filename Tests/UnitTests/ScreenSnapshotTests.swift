@@ -1822,13 +1822,14 @@ final class ScreenSnapshotTests: XCTestCase {
 
     /// Les mêmes écrans dans une app juste installée (`mv-`) : rien ne doit rester blanc ni montrer un chiffre inventé.
     /// À part des autres : lancé par « Captures extrêmes ».
-    func test23SansDonnees() { extremes("mv", .empty) }
+    func test23SansDonnees() { XCTAssertGreaterThan(extremes("mv", .empty), 90) }
 
     /// Et avec un an de taf et des noms interminables (`ml-`).
-    func test24NomsInterminables() { extremes("ml", .heavy) }
+    func test24NomsInterminables() { XCTAssertGreaterThan(extremes("ml", .heavy), 90) }
 
-    private func extremes(_ prefix: String, _ kind: ScreenSeedKind) {
+    private func extremes(_ prefix: String, _ kind: ScreenSeedKind) -> Int {
         seeding = kind
+        var count: Int = 0
         for name in ScreenSnapshotTests.tightScreens {
             let results: [ShotResult] = shoot("\(prefix)-ecran-\(name)", height: 1300, themes: [ShotTheme.dark], navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
                 return self.tightScreen(name)
@@ -1841,7 +1842,9 @@ final class ScreenSnapshotTests: XCTestCase {
             }
             assertRendered(results)
             for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+            count += results.count
         }
+        return count
     }
 
     // MARK: Lieux repérés
