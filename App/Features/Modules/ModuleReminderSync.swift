@@ -4,7 +4,25 @@ import Foundation
 /// Lancé par `QuotidienSync` quand les données changent ou que l'app revient au premier plan.
 @MainActor
 enum ModuleReminderSync {
+    /// Tes prochains créneaux et cours : un rappel tranquille les évite.
+    private static var busy: [ShiftFact] = []
+
+    private static var known: AppFacts?
+
+    /// Les mêmes données ne sont pas relues pour chaque fonction.
+    private static func know(_ facts: AppFacts, isFresh: Bool = false, now: Date, calendar: Calendar) {
+        if !isFresh, known == facts { return }
+        known = facts
+        busy = facts.withoutLeaveShifts(calendar: calendar).withClassDays(from: now, days: 16, calendar: calendar).shifts.filter { $0.end > now.addingTimeInterval(-86_400) }
+    }
+
+    /// Comme `ModuleReminderScheduler.replace`, sans tomber en plein service.
+    private static func calmly(_ moduleID: String, _ reminders: [ModuleReminder], canBeEarlier: Bool = true, now: Date, calendar: Calendar) async {
+        await ModuleReminderScheduler.replace(moduleID: moduleID, with: ReminderMoment.free(reminders, shifts: busy, canBeEarlier: canBeEarlier, now: now, calendar: calendar), now: now, calendar: calendar)
+    }
+
     static func run(facts: AppFacts, now: Date, calendar: Calendar) async {
+        know(facts, isFresh: true, now: now, calendar: calendar)
         await ModuleReminderScheduler.removeDisabled()
         await syncShortNight(facts: facts, now: now, calendar: calendar)
         await syncTravel(facts: facts, now: now, calendar: calendar)
@@ -28,8 +46,7 @@ enum ModuleReminderSync {
 
     static func parcoursup(now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled("parcoursup") else { return }
-        await ModuleReminderScheduler.replace(moduleID: "parcoursup", with: Parcoursup.reminders(data: ParcoursupData.load(), now: now, calendar: calendar),
-                                              now: now, calendar: calendar)
+        await calmly("parcoursup", Parcoursup.reminders(data: ParcoursupData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     static func homework(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
@@ -41,22 +58,24 @@ enum ModuleReminderSync {
 
     static func jobHunt(now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled("job_hunt") else { return }
-        await ModuleReminderScheduler.replace(moduleID: "job_hunt", with: JobHunt.reminders(JobHuntData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
+        await calmly("job_hunt", JobHunt.reminders(JobHuntData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     static func bigDay(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled("big_day") else { return }
-        await ModuleReminderScheduler.replace(moduleID: "big_day", with: BigDays.reminders(BigDaysData.load(), facts: facts, now: now, calendar: calendar), now: now, calendar: calendar)
+        know(facts, now: now, calendar: calendar)
+        await calmly("big_day", BigDays.reminders(BigDaysData.load(), facts: facts, now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     static func subscriptions(now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled(Subscriptions.moduleID) else { return }
-        await ModuleReminderScheduler.replace(moduleID: Subscriptions.moduleID, with: Subscriptions.reminders(SubscriptionsData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
+        await calmly(Subscriptions.moduleID, Subscriptions.reminders(SubscriptionsData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     static func driving(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
         guard ModuleFlag.isEnabled(Driving.moduleID) else { return }
-        await ModuleReminderScheduler.replace(moduleID: Driving.moduleID, with: Driving.reminders(DrivingData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
+        know(facts, now: now, calendar: calendar)
+        await calmly(Driving.moduleID, Driving.reminders(DrivingData.load(), now: now, calendar: calendar), now: now, calendar: calendar)
     }
 
     static func todos(facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async {
@@ -100,7 +119,13 @@ enum ModuleReminderSync {
         let full: AppFacts = facts.withClassDays(from: now, days: 16, calendar: calendar)
         let list: [ModuleReminder] = [WeekAheadRules.weekend(facts: full, selected: selected, hour: hour, now: now, calendar: calendar),
                                       isWeekOn ? WeekAheadRules.week(facts: full, hour: hour, now: now, calendar: calendar) : nil].compactMap { $0 }
-        await ModuleReminderScheduler.replace(moduleID: "weekend_preview", with: list, now: now, calendar: calendar)
+        // Une heure réglée à la main reste la tienne.
+        if defaults.object(forKey: "plt.weekend_preview.hour") != nil {
+            await ModuleReminderScheduler.replace(moduleID: "weekend_preview", with: list, now: now, calendar: calendar)
+            return
+        }
+        know(facts, now: now, calendar: calendar)
+        await calmly("weekend_preview", list, now: now, calendar: calendar)
     }
 
     /// Le dimanche et le dernier jour du mois à 18 h. Un seul rappel le dimanche : celui des week-ends dit déjà la semaine qui vient.
@@ -108,7 +133,9 @@ enum ModuleReminderSync {
         let weekendSaysIt: Bool = ModuleFlag.isEnabled("weekend_preview") && (defaults.object(forKey: "plt.weekend_preview.week") as? Bool) ?? true
         let list: [ModuleReminder] = RetroRules.reminders(facts: facts.withClassDays(from: now, days: 16, calendar: calendar),
                                                           announcesWeek: !weekendSaysIt, now: now, calendar: calendar)
-        await ModuleReminderScheduler.replace(moduleID: "recaps", with: list, now: now, calendar: calendar)
+        know(facts, now: now, calendar: calendar)
+        // La rétro s'ouvre à 18 h : jamais avant.
+        await calmly("recaps", list, canBeEarlier: false, now: now, calendar: calendar)
     }
 
     /// Trois jours avant chaque férié, à midi.
@@ -121,6 +148,7 @@ enum ModuleReminderSync {
             return ModuleReminder(key: "\(Int(h.date.timeIntervalSince1970))", date: date, title: "Férié bientôt : \(h.name)",
                                   body: WeekAheadRules.holiday(h.date, facts: facts, calendar: calendar))
         }
-        await ModuleReminderScheduler.replace(moduleID: "holiday_outlook", with: list, now: now, calendar: calendar)
+        know(facts, now: now, calendar: calendar)
+        await calmly("holiday_outlook", list, now: now, calendar: calendar)
     }
 }

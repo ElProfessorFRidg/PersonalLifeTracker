@@ -38,6 +38,7 @@ enum News {
         NewsEdition(title: "26 décembre", items: [
             NewsItem(id: "latehours", title: "Arrivée ratée : la vraie heure est retrouvée après", symbol: "clock.arrow.circlepath", moduleID: "missing_hours"),
             NewsItem(id: "nightreminders", title: "Fin de service à 23 h 30 ? Le rappel sonne", symbol: "bell.badge.fill", moduleID: "end_of_day_countdown"),
+            NewsItem(id: "calmafterwork", title: "Les rappels attendent la fin de ton service", symbol: "bell.and.waves.left.and.right.fill", moduleID: "smart_notifications"),
             NewsItem(id: "newjobday", title: "Premier jour, nuit, fin de contrat : le bon mot", symbol: "hand.wave.fill", moduleID: "employment"),
             NewsItem(id: "closinghour", title: "« 14h-fermeture » : l'app connaît l'heure", symbol: "door.left.hand.closed", moduleID: "planning_text"),
             NewsItem(id: "pastedtable", title: "Planning collé : tableau et « sauf jeudi » compris", symbol: "tablecells", moduleID: "planning_text"),
