@@ -19,6 +19,8 @@ private struct AppointmentsBody: View {
 
     @State private var line: String = ""
     @State private var added: Int = 0
+    /// Les séries dépliées.
+    @State private var opened: Set<String> = []
     @State private var edited: AppointmentDraft? = nil
     @FocusState private var isTyping: Bool
 
@@ -41,8 +43,14 @@ private struct AppointmentsBody: View {
         } content: {
             entry(facts: facts, isEmpty: list.isEmpty)
             if !list.isEmpty {
+                let lines: [Appointments.Line] = Appointments.lines(list, opened: opened) { Appointments.clash(id: $0.id, start: $0.start, end: $0.end, facts: facts, calendar: ctx.calendar) != nil }
                 PLTListGroup {
-                    ForEach(list) { (one: ShiftFact) in row(one, facts: facts, isLast: one.id == list.last?.id) }
+                    ForEach(lines) { (line: Appointments.Line) in
+                        switch line {
+                        case .one(let one): row(one, facts: facts, isLast: line.id == lines.last?.id)
+                        case .more(let name, let count, let last): more(name, count: count, last: last, isLast: line.id == lines.last?.id)
+                        }
+                    }
                 }
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     PLTSectionHeader(title: "Rappel")
@@ -54,7 +62,7 @@ private struct AppointmentsBody: View {
         }
         .sensoryFeedback(.success, trigger: added)
         .onChange(of: lead) { (_: Int, _: Int) in Task { await ModuleReminderSync.appointments(facts: ctx.facts) } }
-        .sheet(item: $edited) { (draft: AppointmentDraft) in AppointmentSheet(draft: draft, save: save, remove: { remove(draft.id) }) }
+        .sheet(item: $edited) { (draft: AppointmentDraft) in AppointmentSheet(draft: draft, save: save, count: series(draft.id).count, remove: { (isAll: Bool) in remove(draft.id, isAll: isAll) }) }
     }
 
     // MARK: Une phrase
@@ -130,6 +138,18 @@ private struct AppointmentsBody: View {
         .pltSwipeActions([PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) { remove(one.id) }])
     }
 
+    private func more(_ name: String, count: Int, last: Date, isLast: Bool) -> some View {
+        Button { withAnimation(.snappy) { _ = opened.insert(DonneesText.fold(name)) } } label: {
+            PLTRow(symbol: "chevron.down", tone: .neutral, title: "\(name), encore \(count)", subtitle: "Jusqu'au \(DonneesText.day(last, calendar: ctx.calendar))", showsSeparator: !isLast)
+        }
+        .buttonStyle(.pltRow)
+    }
+
+    private func series(_ id: UUID) -> [ShiftFact] {
+        guard let one = ctx.facts.shifts.first(where: { $0.id == id }) else { return [] }
+        return Appointments.series(of: one, in: ctx.facts.shifts, now: ctx.now)
+    }
+
     private func save(_ draft: AppointmentDraft) {
         guard let shift = PlanningActions.shift(draft.id, context: context) else { return }
         shift.note = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -138,8 +158,13 @@ private struct AppointmentsBody: View {
         context.saveOrReport()
     }
 
-    private func remove(_ id: UUID) {
+    private func remove(_ id: UUID, isAll: Bool = false) {
         guard let shift = PlanningActions.shift(id, context: context) else { return }
+        if isAll {
+            let all: [PlannedShift] = series(id).compactMap { PlanningActions.shift($0.id, context: context) }
+            PlanningActions.delete(all, message: "\(shift.note), \(all.count) fois supprimées", context: context, undo: undoCenter)
+            return
+        }
         PlanningActions.delete(shift, context: context, undo: undoCenter)
     }
 }
@@ -156,11 +181,14 @@ private struct AppointmentSheet: View {
     @State private var draft: AppointmentDraft
     @State private var isRemoving: Bool = false
     let save: (AppointmentDraft) -> Void
-    let remove: () -> Void
+    /// Combien de fois ce moment revient, celle-là comprise.
+    let count: Int
+    let remove: (Bool) -> Void
 
-    init(draft: AppointmentDraft, save: @escaping (AppointmentDraft) -> Void, remove: @escaping () -> Void) {
+    init(draft: AppointmentDraft, save: @escaping (AppointmentDraft) -> Void, count: Int, remove: @escaping (Bool) -> Void) {
         _draft = State(initialValue: draft)
         self.save = save
+        self.count = count
         self.remove = remove
     }
 
@@ -184,9 +212,15 @@ private struct AppointmentSheet: View {
                 Button("Supprimer", role: .destructive) { isRemoving = true }
                     .buttonStyle(.pltText)
                     .confirmationDialog("Supprimer ce rendez-vous ?", isPresented: $isRemoving, titleVisibility: .visible) {
-                        Button("Supprimer", role: .destructive) {
-                            remove()
+                        Button(count > 1 ? "Seulement celui-là" : "Supprimer", role: .destructive) {
+                            remove(false)
                             dismiss()
+                        }
+                        if count > 1 {
+                            Button("Les \(count) à venir", role: .destructive) {
+                                remove(true)
+                                dismiss()
+                            }
                         }
                     }
             }

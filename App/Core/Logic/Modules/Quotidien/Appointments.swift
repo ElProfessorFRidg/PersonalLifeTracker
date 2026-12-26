@@ -33,6 +33,41 @@ enum Appointments {
         return shifts.filter { $0.activity == .personal && !$0.note.isEmpty && $0.end > now && $0.source != Driving.moduleID }.sorted { $0.start < $1.start }
     }
 
+    // MARK: Ce qui revient
+
+    enum Line: Equatable, Identifiable {
+        case one(ShiftFact)
+        /// « Foot, encore 6 » : les fois suivantes, repliées.
+        case more(name: String, count: Int, last: Date)
+
+        var id: String {
+            switch self {
+            case .one(let shift): return shift.id.uuidString
+            case .more(let name, _, _): return "more-" + name
+            }
+        }
+    }
+
+    /// Foot chaque mardi : les deux prochains se voient, la suite se déplie. Un moment qui tombe sur autre chose ne se cache jamais.
+    static func lines(_ list: [ShiftFact], opened: Set<String>, isClash: (ShiftFact) -> Bool) -> [Line] {
+        let shown: Int = 2
+        let groups: [String: [ShiftFact]] = Dictionary(grouping: list) { DonneesText.fold($0.note) }
+        var hidden: Set<UUID> = []
+        var after: [UUID: Line] = [:]
+        for (key, all) in groups where all.count > shown + 1 && !opened.contains(key) {
+            let folded: [ShiftFact] = all.dropFirst(shown).filter { !isClash($0) }
+            guard folded.count > 1, let last = folded.last else { continue }
+            hidden.formUnion(folded.map { $0.id })
+            after[all[shown - 1].id] = .more(name: all[0].note, count: folded.count, last: last.start)
+        }
+        return list.filter { !hidden.contains($0.id) }.flatMap { (one: ShiftFact) -> [Line] in [.one(one)] + (after[one.id].map { [$0] } ?? []) }
+    }
+
+    /// Toutes les fois à venir du même moment, celle-là comprise.
+    static func series(of one: ShiftFact, in shifts: [ShiftFact], now: Date) -> [ShiftFact] {
+        return upcoming(shifts, now: now).filter { DonneesText.fold($0.note) == DonneesText.fold(one.note) && $0.source == one.source }
+    }
+
     /// Le taf, le cours ou l'autre rendez-vous qui tombe dessus.
     static func clash(id: UUID?, start: Date, end: Date, facts: AppFacts, calendar: Calendar) -> ShiftFact? {
         return facts.shifts.filter { $0.id != id && $0.start < end && $0.end > start && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar) }

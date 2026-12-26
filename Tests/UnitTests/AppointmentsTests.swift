@@ -83,4 +83,31 @@ final class AppointmentsTests: XCTestCase {
         XCTAssertEqual(Appointments.when(facts.shifts[0], now: at(14, 14, 20), calendar: cal), "Dans 40 min")
         XCTAssertEqual(QuoBriefRules.sentence(day: at(14, 0), facts: facts, calendar: cal), "Dentiste 15:00 à 16:00.")
     }
+
+    /// Foot chaque semaine : deux fois visibles, la suite repliée, et tout s'arrête d'une phrase.
+    func testARepeatedMomentFoldsAndStops() throws {
+        let foots: [ShiftFact] = [13, 20, 27].map { moment($0, 18, "Foot") } + [moment(28, 18, "Foot"), moment(31, 18, "Foot")]
+        let dentist: ShiftFact = moment(22, 15, "Dentiste")
+        let list: [ShiftFact] = Appointments.upcoming(foots + [dentist], now: now)
+        func names(_ opened: Set<String>, clash: UUID? = nil) -> [String] {
+            return Appointments.lines(list, opened: opened) { $0.id == clash }.map { (line: Appointments.Line) -> String in
+                switch line {
+                case .one(let one): return "\(one.note) \(cal.component(.day, from: one.start))"
+                case .more(let name, let count, let last): return "\(name) +\(count) \(cal.component(.day, from: last))"
+                }
+            }
+        }
+        XCTAssertEqual(names([]), ["Foot 13", "Foot 20", "Foot +3 31", "Dentiste 22"])
+        XCTAssertEqual(names(["foot"]).count, 6)
+        XCTAssertEqual(names([], clash: foots[2].id), ["Foot 13", "Foot 20", "Foot +2 31", "Dentiste 22", "Foot 27"])
+        var known: AppFacts = AppFacts()
+        known.shifts = list + [ShiftFact(start: at(16, 14), end: at(16, 18), activity: .work)]
+        for line in ["annule tous les foot", "Annule tous les foots", "j'arrête le foot", "plus de foot"] {
+            let change: PlanChange = try XCTUnwrap(PlanChange.read(line, facts: known, now: now, calendar: cal), line)
+            XCTAssertEqual(change.shifts.count, 5, line)
+            XCTAssertEqual(change.title(calendar: cal), "Foot, 5 fois, jusqu'au dimanche 31 janvier")
+        }
+        XCTAssertEqual(PlanChange.read("annule le foot", facts: known, now: now, calendar: cal)?.shifts.count, 1)
+        for line in ["plus de pain", "j'arrête Netflix", "plus de dentiste", "j'arrête le taf"] { XCTAssertNil(PlanChange.read(line, facts: known, now: now, calendar: cal), line) }
+    }
 }

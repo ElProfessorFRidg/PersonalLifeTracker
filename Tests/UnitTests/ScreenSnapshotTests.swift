@@ -894,7 +894,8 @@ final class ScreenSnapshotTests: XCTestCase {
         XCTAssertEqual(clocks.count, 2)
         assertRendered(clocks)
         let full: [ShotResult] = shoot("95b-rendez-vous-rempli", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (handles: ScreenSnapshotSeedHandles) -> AnyView in
-            let days: [(day: Int, hour: Int, name: String, minutes: Int)] = [(2, 15, "Dentiste", 60), (4, 20, "Resto avec Léa", 120), (9, 18, "Foot", 90)]
+            let days: [(day: Int, hour: Int, name: String, minutes: Int)] = [(2, 15, "Dentiste", 60), (4, 20, "Resto avec Léa", 120), (9, 18, "Foot", 90),
+                                                                                    (16, 18, "Foot", 90), (23, 18, "Foot", 90), (30, 18, "Foot", 90), (37, 18, "Foot", 90)]
             // Le contenu peut être construit deux fois : les rendez-vous ne sont posés qu'une fois.
             let known: [PlannedShift] = (try? handles.tafPlace.modelContext?.fetch(FetchDescriptor<PlannedShift>())) ?? []
             if known.contains(where: { $0.activity == .personal }) { return AnyView(AppointmentsView()) }

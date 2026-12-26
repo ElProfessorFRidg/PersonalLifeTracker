@@ -139,4 +139,18 @@ final class PlanningRulesTests: XCTestCase {
         XCTAssertFalse(PlanningRules.leaveCovers(day: makeDate(utc, 2026, 11, 19, 0, 0), startDay: start, endDay: end, calendar: utc))
         XCTAssertFalse(PlanningRules.leaveCovers(day: makeDate(utc, 2026, 11, 15, 23, 59), startDay: start, endDay: end, calendar: utc))
     }
+
+    /// Le raccourci rend la même chose que le calendrier, heure par heure, autour des deux changements d'heure.
+    func testLeaveShortcutMatchesTheCalendar() {
+        let paris: Calendar = TestCalendar.paris
+        for (month, day) in [(3, 28), (10, 24), (7, 10)] {
+            let start: Date = makeDate(paris, 2026, month, day, 9, 30)
+            let end: Date = start.addingTimeInterval(24 * 3600)
+            for hour in -80...80 {
+                let date: Date = start.addingTimeInterval(Double(hour) * 3600)
+                let expected: Bool = paris.startOfDay(for: date) >= paris.startOfDay(for: start) && paris.startOfDay(for: date) <= paris.startOfDay(for: end)
+                XCTAssertEqual(PlanningRules.leaveCovers(day: date, startDay: start, endDay: end, calendar: paris), expected, "\(month) \(hour)")
+            }
+        }
+    }
 }

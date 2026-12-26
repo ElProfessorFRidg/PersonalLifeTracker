@@ -37,8 +37,18 @@ struct PlanChange: Equatable {
         let text: String = old.map { said.replacingOccurrences(of: $0[0], with: " ") } ?? said
 
         if cancels.contains(where: { text.contains($0) }) {
+            // « Annule tous les foots » : toute la série.
+            if text.contains(" tous les ") || text.contains(" toutes les "), AskContext.nextDay(words, now: now, calendar: calendar) == nil {
+                let all: [ShiftFact] = series(words, facts: facts, now: now)
+                if !all.isEmpty { return PlanChange(shifts: all, moved: nil) }
+            }
             let found: [ShiftFact] = targets(text, facts: facts, now: now, calendar: calendar)
             return found.isEmpty ? nil : PlanChange(shifts: found, moved: nil)
+        }
+        // « J'arrête le foot », « plus de guitare » : ce qui revient s'arrête.
+        if text.hasPrefix(" j arrete ") || text.hasPrefix(" j ai arrete ") || text.hasPrefix(" plus de "), words.count <= 6 {
+            let all: [ShiftFact] = series(words, facts: facts, now: now)
+            if all.count > 1 { return PlanChange(shifts: all, moved: nil) }
         }
         let isSlide: Bool = slides.contains { text.contains($0) }
         var setsStart: Bool = DonneesText.hasStem(words, ["commenc", "debut", "embauch"])
@@ -67,6 +77,13 @@ struct PlanChange: Equatable {
         guard let new = interval(one, text: rest, newDay: newDay, isSlide: isSlide, setsStart: setsStart, setsEnd: setsEnd, calendar: calendar) else { return nil }
         if new == DateInterval(start: one.start, end: one.end) || new.end <= now { return nil }
         return PlanChange(shifts: [one], moved: new)
+    }
+
+    private static func series(_ words: [String], facts: AppFacts, now: Date) -> [ShiftFact] {
+        let named: ShiftFact? = Appointments.upcoming(facts.shifts, now: now).first { (one: ShiftFact) -> Bool in
+            DonneesText.words(one.note).contains { (part: String) -> Bool in part.count >= 3 && (words.contains(part) || words.contains(part + "s")) }
+        }
+        return named.map { Appointments.series(of: $0, in: facts.shifts, now: now) } ?? []
     }
 
     /// Le créneau que la phrase nomme : par son nom (« le dentiste »), sinon par son jour. Rien de nommé : rien à changer.
@@ -155,6 +172,7 @@ struct PlanChange: Equatable {
     private func hours(_ start: Date, _ end: Date, calendar: Calendar) -> String { return Appointments.hours(start, end, calendar: calendar) }
 
     func title(calendar: Calendar) -> String {
+        if let last = shifts.last, !calendar.isDate(last.start, inSameDayAs: one.start) { return "\(name), \(shifts.count) fois, jusqu'au \(DonneesText.day(last.start, calendar: calendar))" }
         let start: Date = moved?.start ?? one.start
         let times: String = moved.map { hours($0.start, $0.end, calendar: calendar) } ?? shifts.map { hours($0.start, $0.end, calendar: calendar) }.joined(separator: ", ")
         return "\(name), \(DonneesText.day(start, calendar: calendar)), \(times)"

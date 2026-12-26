@@ -211,6 +211,9 @@ enum PlanningRules {
 
     /// Vrai si `day` est entre `startDay` et `endDay` inclus (comparaison par jour).
     static func leaveCovers(day: Date, startDay: Date, endDay: Date, calendar: Calendar) -> Bool {
+        // Un jour dure 25 h au plus : plus loin que ça, pas besoin du calendrier. Des années de créneaux passent par ici.
+        let far: TimeInterval = 26 * 3600
+        if day.timeIntervalSince(startDay) < -far || day.timeIntervalSince(endDay) > far { return false }
         let d: Date = calendar.startOfDay(for: day)
         let s: Date = calendar.startOfDay(for: startDay)
         let e: Date = calendar.startOfDay(for: endDay)
