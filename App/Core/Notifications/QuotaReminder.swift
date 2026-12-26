@@ -5,9 +5,11 @@ import SwiftData
 enum QuotaReminder {
     static let moduleID: String = "contract_hours"
 
-    static func list(facts: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {
-        guard ModuleFlag.isEnabled(moduleID), facts.running?.activity == .work,
-              let contract = facts.contract(on: now, calendar: calendar), let employer = contract.employerID else { return [] }
+    static func list(facts all: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {
+        guard ModuleFlag.isEnabled(moduleID), let running = all.running, running.activity == .work,
+              let contract = all.contract(on: now, placeID: running.placeID, calendar: calendar), let employer = contract.employerID else { return [] }
+        // Deux jobs : les heures de celui où tu es, face à son contrat.
+        let facts: AppFacts = all.only(contract, on: now, calendar: calendar)
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
         // Même limite que Mon contrat : les créneaux tombés sur un congé ne sont plus à faire.
@@ -35,13 +37,13 @@ enum QuotaReminder {
         facts.base = AppSettings().calculationBase
         facts.sessions = ((try? context.fetch(sessions)) ?? []).map { (s: WorkSession) -> SessionFact in
             SessionFact(id: s.uid, activity: s.activity, start: s.startDate, end: s.endDate, chosenStart: s.chosenStart,
-                        chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed, unpaid: unpaid[s.uid] ?? [])
+                        chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed, placeID: s.place?.uid, unpaid: unpaid[s.uid] ?? [])
         }
         facts.contracts = ((try? context.fetch(FetchDescriptor<Contract>())) ?? []).map { (c: Contract) -> ContractFact in
-            ContractFact(id: c.uid, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, employerID: c.employer?.uid)
+            ContractFact(id: c.uid, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, employerID: c.employer?.uid, placeIDs: c.placeUIDs)
         }
         facts.shifts = ((try? context.fetch(FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.end > week }))) ?? [])
-            .map { (s: PlannedShift) -> ShiftFact in ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, employerID: s.employerUID) }
+            .map { (s: PlannedShift) -> ShiftFact in ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID, employerID: s.employerUID) }
         facts.leaves = ((try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? []).map { (l: LeaveEntry) -> LeaveFact in
             LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID)
         }

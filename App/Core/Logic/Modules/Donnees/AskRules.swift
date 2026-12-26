@@ -3,7 +3,7 @@ import Foundation
 struct AskAnswer: Equatable {
     let text: String
     /// Sur quoi le calcul s'appuie.
-    let basis: String?
+    var basis: String?
     let understood: Bool
     /// L'écran qui va avec. Nil : celui que la question laisse deviner. Vide : aucun.
     var moduleID: String? = nil
@@ -54,15 +54,31 @@ enum AskRules {
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
                        leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), codes: TillCodesData = TillCodesData(), resolutions: ResolutionsData = ResolutionsData(), letters: WeekLetters = WeekLetters(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil,
-                       pay: ((DateInterval, Bool) -> ArgentEstimate?)? = nil, money: @escaping (Double) -> String) -> AskAnswer {
+                       pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)? = nil, money: @escaping (Double) -> String) -> AskAnswer {
         let question: String = QuickTyping.fixed(typed)
         let asked: [String] = DonneesText.words(question)
         if asked.isEmpty { return unknown }
         let words: [String] = AskReading.turned(AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked)
         let folded: String = words.joined(separator: " ")
         var facts: AppFacts = facts
+        let given: AppFacts = facts
         facts.shifts = (facts.shifts + Driving.shifts(driving)).sorted { $0.start < $1.start }
         let whole: AppFacts = facts
+        let jobs: [AskJob] = AskJobs.split(given, now: now, calendar: calendar)
+        if jobs.count > 1 {
+            func again(_ text: String, _ one: AskJob) -> AskAnswer {
+                return answer(text, facts: one.facts, now: now, calendar: calendar, netRatio: netRatio, payday: payday, classes: classes, team: team, wake: wake, travel: travel,
+                              marginMinutes: marginMinutes, grades: grades, exam: exam, leave: leave, bigDays: bigDays, homework: homework, driving: driving, todos: todos, marks: marks,
+                              debts: debts, cards: cards, codes: codes, resolutions: resolutions, letters: letters, school: school, subscriptions: subscriptions, budget: budget,
+                              purse: purse, birth: birth, pay: pay, money: money)
+            }
+            if let one = AskJobs.named(words, in: jobs) {
+                var found: AskAnswer = again(typed, one)
+                if found.understood { found.basis = found.basis.map { "\(one.name). \($0)" } ?? "\(one.name)." }
+                return found
+            }
+            if let each = AskJobs.perJob(words, folded: folded), let all = AskJobs.joined(jobs.map { ($0.name, again(each, $0)) }) { return all }
+        }
         facts = facts.withoutLeaveShifts(calendar: calendar)
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
@@ -162,7 +178,7 @@ enum AskRules {
             // « Je suis payé le 25 ? » demande la date, pas un montant.
             let namesPeriod: Bool = words.contains("combien") && !words.contains("quand") && (words.contains("semaine") || words.contains("mois"))
             if asksWhen && !namesPeriod || words.contains("bientot") && !words.contains("combien") || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
-            return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, money: money)
+            return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, jobs: jobs, whole: whole, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),
            folded.contains("combien de \(DonneesText.weekdays[index])") || folded.contains("combien de fois") && words.contains("ai") && folded.contains("le \(DonneesText.weekdays[index])") && !words.contains("dernier") {
@@ -308,7 +324,7 @@ enum AskRules {
     }
 
     private static func earned(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?,
-                               pay: ((DateInterval, Bool) -> ArgentEstimate?)?, money: (Double) -> String) -> AskAnswer {
+                               pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)?, jobs: [AskJob], whole: AppFacts, money: (Double) -> String) -> AskAnswer {
         var p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
         // « Combien je gagne samedi » parle du samedi qui vient, « j'ai gagné samedi » du dernier.
         if !words.contains("ai"), !words.contains("dernier"), let day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) {
@@ -316,7 +332,16 @@ enum AskRules {
         }
         // Le même montant que l'écran Paie, majorations et primes comprises.
         let isAhead: Bool = p.interval.end > now && (AskContext.isAhead(words) || p.interval.start > now)
-        if let found = pay?(p.interval, isAhead), found.netCents > 0 {
+        // Deux jobs : la paie de chacun, puis le total.
+        let parts: [(name: String, found: ArgentEstimate)] = jobs.compactMap { (one: AskJob) in pay?(one.facts, p.interval, isAhead).map { (one.name, $0) } }.filter { $0.1.netCents > 0 }
+        if parts.count > 1 {
+            let net: Int = parts.reduce(0) { $0 + $1.found.netCents }
+            let gross: Int = parts.reduce(0) { $0 + $1.found.grossCents }
+            let text: String = "Environ \(money(Double(net) / 100)) net (\(money(Double(gross) / 100)) brut) \(p.label)"
+            return AskAnswer(text: text + (isAhead ? ", avec ton planning." : "."),
+                             basis: parts.map { "\($0.name) : \(money(Double($0.found.netCents) / 100))" }.joined(separator: ", ") + ". Ta fiche de paie fait foi.", understood: true)
+        }
+        if let found = parts.first?.found ?? pay?(whole, p.interval, isAhead), found.netCents > 0 {
             let text: String = "Environ \(money(Double(found.netCents) / 100)) net (\(money(Double(found.grossCents) / 100)) brut) \(p.label)"
             return AskAnswer(text: text + (isAhead ? ", avec ton planning." : "."), basis: "Même calcul que Paie. Ta fiche de paie fait foi.", understood: true)
         }
@@ -329,7 +354,7 @@ enum AskRules {
             let next: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= max(now, p.interval.start) && $0.start < p.interval.end }
             var ahead: Double = 0
             for shift in next {
-                guard let c = facts.contract(on: shift.start, calendar: calendar), let rate = facts.hourlyGross(on: shift.start, contract: c) else { continue }
+                guard let c = facts.contract(on: shift.start, placeID: shift.placeID, employerID: shift.employerID, calendar: calendar), let rate = facts.hourlyGross(on: shift.start, contract: c) else { continue }
                 ahead += Double(shift.minutes) / 60 * rate
             }
             let done: Double = facts.grossEstimate(in: p.interval, now: now, calendar: calendar) ?? 0

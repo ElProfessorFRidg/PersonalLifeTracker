@@ -30,7 +30,7 @@ enum OutilsValues {
         switch id {
         case "pay": return hasRate ? nil : "Ajoute ton taux"
         case "contract_hours":
-            let hours: Double = facts.contract(on: now, calendar: calendar)?.weeklyHours ?? 0
+            let hours: Double = facts.weekContract(on: now, calendar: calendar)?.weeklyHours ?? 0
             return hours > 0 ? nil : "Ajoute ton contrat"
         case "school_timetable": return hasClasses ? nil : "Ajoute tes cours"
         default: return nil
@@ -39,8 +39,8 @@ enum OutilsValues {
 
     /// Heures du contrat cette semaine : fait sur quota. Les sessions à confirmer sont dites, jamais comptées. Nil sans contrat en cours.
     static func contractHours(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
-        guard let contract = facts.contract(on: now, calendar: calendar), contract.weeklyHours > 0 else { return nil }
-        let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, employerID: contract.employerID, calendar: calendar)
+        guard let contract = facts.weekContract(on: now, calendar: calendar), contract.weeklyHours > 0 else { return nil }
+        let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, contract: contract, calendar: calendar)
         let report: ContractHoursReport = ContractHoursBalance.report(
             contract: ContractHoursInputs.contract(contract),
             sessions: ContractHoursInputs.sessions(facts.sessions, base: facts.base, now: now, calendar: calendar),

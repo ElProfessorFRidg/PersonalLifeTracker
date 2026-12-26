@@ -91,7 +91,7 @@ struct AskNear {
     /// « Combien de temps entre mes deux tafs demain ? »
     private func gap() -> AskAnswer? {
         let asksGap: Bool = says("entre mes") && has("taf", "shift", "creneau", "service", "boulot", "job") || says("de trou") && !has("cours")
-        guard asksGap, words.contains("combien"), let day = AskContext.nextDay(words, now: now, calendar: calendar) ?? Optional(today) else { return nil }
+        guard asksGap, words.contains("combien") || says("le temps"), let day = AskContext.nextDay(words, now: now, calendar: calendar) ?? Optional(today) else { return nil }
         let list: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }.sorted { $0.start < $1.start }
         let name: String = DonneesText.day(day, calendar: calendar)
         guard list.count > 1 else { return reply(list.isEmpty ? "Rien de prévu en taf \(name)." : "Un seul créneau \(name).", "D'après ton planning dans l'app.") }
@@ -179,6 +179,8 @@ struct AskNear {
         // Avec une équipe, `AskTeam` donne les noms.
         if knowsTeam { return nil }
         if words.contains("remplacer") || words.contains("remplace"), words.contains("qui") || words.contains("quelqu") { return reply("Ajoute ton équipe, et je te dirai qui est libre.", nil, "team_swaps") }
+        // « Je bosse chez qui demain ? » demande l'endroit.
+        if says("chez qui"), has("boss", "travail", "taf") { return AskRules.planning(words + ["ou"], facts: facts, now: now, calendar: calendar) }
         if says("y a qui", "il y a qui", "qui est la", "avec qui") { return reply("Ajoute ton équipe, et je te dirai qui est là.", nil, "team_swaps") }
         return nil
     }

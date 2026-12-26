@@ -115,7 +115,9 @@ private struct ContractHoursBody: View {
 
     // MARK: Calcul
 
-    private func report(_ facts: AppFacts) -> ContractHoursReport {
+    private func report(_ all: AppFacts) -> ContractHoursReport {
+        // Deux jobs : ce contrat ne compte que ses heures.
+        let facts: AppFacts = all.contracts.first(where: { $0.id == contract.uid }).map { all.only($0, on: now, calendar: calendar) } ?? all
         let inputs: [HoursSessionInput] = facts.sessions
             .filter { (s: SessionFact) -> Bool in s.activity == .work }
             .map { (s: SessionFact) -> HoursSessionInput in

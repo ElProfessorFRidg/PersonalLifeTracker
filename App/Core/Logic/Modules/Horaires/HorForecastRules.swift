@@ -120,13 +120,13 @@ struct HorLowWeek: Equatable, Identifiable {
 enum HorLowRules {
     static func weeks(facts: AppFacts, blocks: [HorBlock], from monday: Date, count: Int, calendar: Calendar) -> [HorLowWeek] {
         var result: [HorLowWeek] = []
-        guard let base = facts.contract(on: monday, calendar: calendar), base.weeklyHours > 0 else { return [] }
+        guard let base = facts.weekContract(on: monday, calendar: calendar), base.weeklyHours > 0 else { return [] }
         for offset in 0..<max(0, count) {
             let week: Date = PlanningRules.shiftWeek(monday, by: offset, calendar: calendar)
-            let contract: ContractFact? = facts.contract(on: week, calendar: calendar)
+            let contract: ContractFact? = facts.weekContract(on: week, calendar: calendar)
             let days: [Date] = PlanningRules.days(ofWeekStarting: week, calendar: calendar)
             let parts = ContractHoursInputs.split(shifts: facts.shifts(in: FactPeriods.week(week, calendar: calendar), activity: .work),
-                                                  leaves: facts.leaves, employerID: contract?.employerID, calendar: calendar)
+                                                  leaves: facts.leaves, employerID: contract?.employerID, isSum: contract?.isSum ?? false, calendar: calendar)
             let leave: Int = days.filter { (day: Date) -> Bool in parts.leave.days.contains(where: { $0.start <= day && $0.end > day }) }.count
             let blocked: Int = days.filter { (day: Date) -> Bool in
                 let next: Date = calendar.date(byAdding: .day, value: 1, to: day) ?? day

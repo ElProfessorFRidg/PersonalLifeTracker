@@ -253,7 +253,8 @@ struct HorLowView: View {
     }
 
     private func money(_ week: HorLowWeek, facts: AppFacts) -> Double? {
-        guard let contract = facts.contract(on: week.monday, calendar: Calendar.current),
+        // Deux jobs : on ne sait pas lequel donnera les heures.
+        guard facts.weekContract(on: week.monday, calendar: Calendar.current)?.isSum != true, let contract = facts.contract(on: week.monday, calendar: Calendar.current),
               let rate = facts.hourlyGross(on: week.monday, contract: contract) else { return nil }
         return Double(week.shortfallMinutes) / 60 * rate
     }

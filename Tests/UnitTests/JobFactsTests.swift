@@ -1,0 +1,72 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Deux contrats en même temps : la semaine se compare aux deux, Mon contrat au sien.
+final class JobFactsTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.paris
+    private let shop: UUID = UUID()
+    private let bakery: UUID = UUID()
+    private let shopPlace: UUID = UUID()
+    private let bakeryPlace: UUID = UUID()
+    private var now: Date { return makeDate(cal, 2027, 1, 13, 12, 0) }
+
+    private func facts(isBakeryUsed: Bool = true) -> AppFacts {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 11, 1, 0, 0), weeklyHours: 8, employerID: bakery, employerName: "Boulangerie", placeIDs: [bakeryPlace]),
+                           ContractFact(start: makeDate(cal, 2026, 12, 1, 0, 0), weeklyHours: 14, employerID: shop, employerName: "Monop", placeIDs: [shopPlace])]
+        facts.sessions = [SessionFact(start: makeDate(cal, 2027, 1, 11, 17, 0), end: makeDate(cal, 2027, 1, 11, 20, 0), placeID: shopPlace)]
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 15, 17, 0), end: makeDate(cal, 2027, 1, 15, 21, 0), placeID: shopPlace, employerID: shop)]
+        if isBakeryUsed {
+            facts.sessions.append(SessionFact(start: makeDate(cal, 2027, 1, 12, 7, 0), end: makeDate(cal, 2027, 1, 12, 9, 0), placeID: bakeryPlace))
+            facts.shifts.append(ShiftFact(start: makeDate(cal, 2027, 1, 16, 7, 0), end: makeDate(cal, 2027, 1, 16, 12, 0), placeID: bakeryPlace, employerID: bakery))
+        }
+        return facts
+    }
+
+    func testTheWeekIsMeasuredAgainstBothContracts() {
+        let week: AccueilWeek = AccueilRules.week(facts: facts(), confirmed: [], now: now, calendar: cal)
+        XCTAssertEqual(week.doneMinutes, 5 * 60)
+        XCTAssertEqual(week.plannedMinutes, 9 * 60)
+        XCTAssertEqual(week.quotaMinutes, 22 * 60)
+        XCTAssertEqual(ContractHoursInputs.target(facts: facts(), week: FactPeriods.week(now, calendar: cal), now: now, calendar: cal)?.minutes, 22 * 60)
+    }
+
+    /// Un ancien job resté sans date de fin ne gonfle pas le quota.
+    func testAForgottenContractDoesNotCount() {
+        let known: AppFacts = facts(isBakeryUsed: false)
+        XCTAssertEqual(known.liveJobs(on: now, calendar: cal).map { $0.employerID }, [shop])
+        XCTAssertEqual(known.weekContract(on: now, calendar: cal)?.weeklyHours, 14)
+        XCTAssertEqual(known.weekContract(on: now, calendar: cal)?.isSum, false)
+    }
+
+    func testAnAmendmentReplacesTheOldContract() {
+        var known: AppFacts = facts(isBakeryUsed: false)
+        known.contracts.append(ContractFact(start: makeDate(cal, 2027, 1, 4, 0, 0), weeklyHours: 20, employerID: shop, employerName: "Monop", placeIDs: [shopPlace]))
+        XCTAssertEqual(known.weekContract(on: now, calendar: cal)?.weeklyHours, 20)
+    }
+
+    func testOneJobKeepsOnlyItsHours() throws {
+        let known: AppFacts = facts()
+        let own: AppFacts = known.only(try XCTUnwrap(known.contracts.first), on: now, calendar: cal)
+        XCTAssertEqual(own.sessions.map { $0.placeID }, [bakeryPlace])
+        XCTAssertEqual(own.shifts.map { $0.employerID }, [bakery])
+    }
+
+    /// Des heures de contrat inconnues : pas de quota plutôt qu'un quota faux.
+    func testAnUnknownContractGivesNoTarget() {
+        var known: AppFacts = facts()
+        known.contracts[0].weeklyHours = 0
+        XCTAssertNil(ContractHoursInputs.target(facts: known, week: FactPeriods.week(now, calendar: cal), now: now, calendar: cal))
+    }
+
+    /// Un congé d'un seul job garde le reste de la semaine.
+    func testALeaveFromOneJobKeepsTheOther() throws {
+        var known: AppFacts = facts()
+        known.leaves = [LeaveFact(startDay: makeDate(cal, 2027, 1, 16, 0, 0), endDay: makeDate(cal, 2027, 1, 16, 0, 0), employerID: bakery)]
+        let sum: ContractFact = try XCTUnwrap(known.weekContract(on: now, calendar: cal))
+        let parts = ContractHoursInputs.split(shifts: known.shifts, leaves: known.leaves, contract: sum, calendar: cal)
+        XCTAssertEqual(parts.planned.count, 1)
+        XCTAssertEqual(parts.leave.shifts.count, 1)
+        XCTAssertTrue(parts.leave.days.isEmpty)
+    }
+}

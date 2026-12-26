@@ -63,7 +63,7 @@ struct ClassWorkView: View {
 
     private func gains(_ c: ClassWorkConflict, facts: AppFacts, now: Date) -> String {
         var parts: [String] = [Formatting.duration(minutes: c.shift.minutes)]
-        if let contract = facts.contract(on: c.shift.start, calendar: calendar),
+        if let contract = facts.contract(on: c.shift.start, placeID: c.shift.placeID, employerID: c.shift.employerID, calendar: calendar),
            let rate = facts.hourlyGross(on: c.shift.start, contract: contract) {
             let gross: Double = Double(c.shift.minutes) / 60 * rate
             let net: Double = gross * PayPreferences.netRatio(defaults: UserDefaults.standard)
@@ -71,7 +71,7 @@ struct ClassWorkView: View {
         } else {
             parts.append("salaire inconnu")
         }
-        if let contract = facts.contract(on: c.shift.start, calendar: calendar), contract.weeklyHours > 0 {
+        if let contract = facts.weekContract(on: c.shift.start, calendar: calendar), contract.weeklyHours > 0 {
             let week: DateInterval = FactPeriods.week(c.shift.start, calendar: calendar)
             let total: Int = ExamBudgetRules.workMinutes(facts: facts, week: week, now: now, calendar: calendar)
             parts.append("semaine à \(Formatting.duration(minutes: total)) pour \(Formatting.duration(minutes: Int(contract.weeklyHours * 60))) au contrat")

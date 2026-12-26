@@ -311,7 +311,7 @@ struct SmartMoment {
 
     private var nextWeek: (minutes: Int, quota: Int, week: DateInterval)? {
         let next: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
-        guard let contract = facts.contract(on: next.start, calendar: calendar), contract.weeklyHours > 0, !isAway(next) else { return nil }
+        guard let contract = facts.weekContract(on: next.start, calendar: calendar), contract.weeklyHours > 0, !isAway(next) else { return nil }
         let planned: Int = minutes(next)
         return planned > 0 ? (planned, Int(contract.weeklyHours * 60), next) : nil
     }
@@ -326,7 +326,7 @@ struct SmartMoment {
 
     /// Bien plus que le contrat, et de plus en plus : le contrat ne correspond plus.
     private var tooManyHours: SmartPick? {
-        guard let contract = facts.contract(on: now, calendar: calendar), contract.weeklyHours > 0 else { return nil }
+        guard let contract = facts.weekContract(on: now, calendar: calendar), contract.weeklyHours > 0 else { return nil }
         let quota: Int = Int(contract.weeklyHours * 60)
         let weeks: [Int] = (1...6).map { (back: Int) -> Int in
             facts.minutes(in: FactPeriods.week(now, calendar: calendar, offset: -back), activity: .work, now: now, calendar: calendar)

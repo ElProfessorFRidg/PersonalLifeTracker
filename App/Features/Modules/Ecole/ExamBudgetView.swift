@@ -33,7 +33,7 @@ struct ExamBudgetView: View {
         let revisionDone: Int = ExamBudgetRules.revisionDoneMinutes(facts: facts, week: week, now: now, calendar: calendar)
         let room: Int = ExamBudgetRules.room(classes: classes, revisionDone: revisionDone, plannedMinutes: max(0, work - done), settings: settings,
                                              week: week, now: now, calendar: calendar)
-        let contract: Int = Int(((facts.contract(on: now, calendar: calendar)?.weeklyHours ?? 0) * 60).rounded())
+        let contract: Int = Int(((facts.weekContract(on: now, calendar: calendar)?.weeklyHours ?? 0) * 60).rounded())
         let isNear: Bool = ExamBudgetRules.isApproaching(snapshot.examPeriod, now: now, calendar: calendar)
         return PLTHeroScreen(title: "Bac en approche") {
             if isNear {

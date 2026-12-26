@@ -178,7 +178,7 @@ struct HorBlockedView: View {
     private func gross(_ shifts: [ShiftFact], facts: AppFacts) -> Double? {
         var total: Double = 0
         for s in shifts {
-            guard let contract = facts.contract(on: s.start, calendar: Calendar.current),
+            guard let contract = facts.contract(on: s.start, placeID: s.placeID, employerID: s.employerID, calendar: Calendar.current),
                   let rate = facts.hourlyGross(on: s.start, contract: contract) else { continue }
             total += Double(s.minutes) / 60 * rate
         }

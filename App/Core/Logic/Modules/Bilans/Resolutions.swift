@@ -297,7 +297,7 @@ enum Resolutions {
         let sunday: Int? = average(months.map { sundays(past.worked, in: $0, calendar: calendar) })
         let free: Int? = average(months.map { weekends(past, in: $0, now: now, calendar: calendar).done })
         let late: Int? = average(months.map { (one: DateInterval) -> Int in past.lateDays.filter { $0 >= one.start && $0 < one.end }.count })
-        let weekly: Int? = facts.contract(on: now, calendar: calendar).flatMap { $0.weeklyHours > 0 ? Int($0.weeklyHours.rounded()) : nil }
+        let weekly: Int? = facts.weekContract(on: now, calendar: calendar).flatMap { $0.weeklyHours > 0 ? Int($0.weeklyHours.rounded()) : nil }
         var result: [Offer] = []
         if let sunday = sunday, sunday > 0 { result.append(Offer(kind: .sundays, target: sunday - 1, basis: "\(sunday) par mois en ce moment")) }
         if let free = free, free < 4 { result.append(Offer(kind: .freeWeekends, target: free + 1, basis: free == 0 ? "Aucun en ce moment" : "\(free) par mois en ce moment")) }

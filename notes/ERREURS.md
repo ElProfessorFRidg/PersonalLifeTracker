@@ -155,3 +155,7 @@ Nuits, resto en coupure, contrat fini, nouveau taf, congé, arrêt : rejoués jo
 ## 2026-12-26 : des rappels de créneau avalés par les heures calmes
 
 « Pars maintenant » avant 5 h, la fin de pause et la fin de service après 22 h étaient jetés sans rien dire : le filtre des heures calmes ne regardait pas à quoi servait le rappel. Trouvé en rejouant une semaine de nuits. À retenir : un rappel collé à un créneau sonne toujours (`NotificationCoordinator.whileAwake`). NON TESTÉ sur un vrai iPhone.
+
+## 2026-12-26 : deux jobs, un seul taux
+
+`AppFacts.grossEstimate` prenait le contrat le plus récent pour toutes les sessions : avec deux employeurs, le brut de « Demande-moi » et de la rétro était faux. Trouvé en jouant une étudiante à deux jobs. À retenir : une session a son contrat, trouvé par le lieu ou l'employeur (`contract(on:placeID:employerID:)`), jamais « le contrat du jour ». Même oubli pour les heures : le total des deux jobs était comparé à un seul contrat, et Mon contrat comptait aussi les heures de l'autre. Une semaine se compare à `weekContract`, un contrat à `only(contract)`.

@@ -153,7 +153,7 @@ struct EchOfferView: View {
     /// La semaine avec ce créneau, comparée au contrat, et ce qu'il rapporte.
     private func impact(_ facts: AppFacts, date: Date, minutes: Int, before: Int) -> some View {
         let contract: ContractFact? = facts.contract(on: date, calendar: Calendar.current)
-        let quota: Int = Int((contract?.weeklyHours ?? 0) * 60)
+        let quota: Int = Int((facts.weekContract(on: date, calendar: Calendar.current)?.weeklyHours ?? 0) * 60)
         let after: Int = before + minutes
         let gross: Double? = contract.flatMap { facts.hourlyGross(on: date, contract: $0) }.map { Double(minutes) / 60 * $0 }
         return PLTCard {

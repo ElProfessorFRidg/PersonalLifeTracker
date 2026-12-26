@@ -251,7 +251,7 @@ enum Trophees {
         }
         return order.compactMap { (item: (week: Int, day: Date)) -> Date? in
             let done: Int = minutes[item.week] ?? 0
-            guard let contract = facts.contract(on: item.day, calendar: calendar), contract.weeklyHours > 0 else { return nil }
+            guard let contract = facts.weekContract(on: item.day, calendar: calendar), contract.weeklyHours > 0 else { return nil }
             let week: DateInterval = FactPeriods.week(item.day, calendar: calendar)
             guard week.end <= now else { return nil }
             if done >= Int((contract.weeklyHours * 60).rounded()) { return week.start }

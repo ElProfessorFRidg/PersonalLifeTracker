@@ -109,26 +109,16 @@ struct StatsView: View {
     }
 
     /// Contrat du jour regardé : aujourd'hui, ou le dernier jour d'une semaine passée.
-    private func contract(on day: Date) -> Contract? {
-        let start: Date = calendar.startOfDay(for: day)
-        return contracts.first(where: { (c: Contract) -> Bool in
-            if calendar.startOfDay(for: c.startDate) > start { return false }
-            guard let end = c.endDate else { return true }
-            return calendar.startOfDay(for: end) >= start
-        })
-    }
-
     private func plan(_ r: StatsResult, activity: ActivityType, facts all: AppFacts, now: Date) -> StatsWeekPlan {
         let lastDay: Date = calendar.date(byAdding: .day, value: -1, to: r.end) ?? now
         let day: Date = min(now, lastDay)
-        let current: Contract? = activity == .work ? contract(on: day) : nil
-        let employerUID: UUID? = current?.employer?.uid
+        let current: ContractFact? = activity == .work ? all.weekContract(on: day, calendar: calendar) : nil
         let away: [LeaveFact] = all.leaves
         let facts: [ShiftFact] = all.shifts
             .filter { (s: ShiftFact) -> Bool in s.end > r.start && s.start < r.end }
             .filter { (s: ShiftFact) -> Bool in
                 // Taf d'un autre employeur : pas dans ce contrat.
-                return activity != .work || current == nil || s.employerID == nil || s.employerID == employerUID
+                return activity != .work || current?.isSum != false || s.employerID == nil || s.employerID == current?.employerID
             }
         let coming: [ShiftFact] = facts.filter { !PlanningWeekRules.isOnLeave($0, leaves: away, calendar: calendar) }
         let remaining: [Int] = StatsWeekPlan.remaining(days: r.days.map { $0.day }, shifts: coming, activity: activity, now: now, calendar: calendar)
@@ -137,12 +127,11 @@ struct StatsView: View {
             return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: nil)
         }
         // Même quota que Mon contrat.
-        let input: HoursContractInput = HoursContractInput(weeklyMinutes: Int((contract.weeklyHours * 60).rounded()),
-                                                           start: contract.startDate, end: contract.endDate)
+        let input: HoursContractInput = ContractHoursInputs.contract(contract)
         let days: [HoursSessionInput] = r.days.filter { $0.workSeconds > 0 }.map { (d: StatsDay) -> HoursSessionInput in
             HoursSessionInput(start: d.day, end: d.day.addingTimeInterval(60), minutes: d.workSeconds / 60)
         }
-        let leave: HoursLeave = ContractHoursInputs.split(shifts: facts, leaves: away, employerID: employerUID, calendar: calendar).leave
+        let leave: HoursLeave = ContractHoursInputs.split(shifts: facts, leaves: away, contract: contract, calendar: calendar).leave
         let target: HoursWeekTarget? = ContractHoursBalance.target(contract: input, week: DateInterval(start: r.start, end: r.end), sessions: days,
                                                                    leave: leave, now: now, calendar: calendar)
         // Ce qui est prévu compte aussi : la semaine n'est courte que s'il manque encore des heures une fois le planning fait.

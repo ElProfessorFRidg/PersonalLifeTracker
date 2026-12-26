@@ -21,16 +21,21 @@ enum ContractHoursInputs {
         let day: Date = now >= week.start && now < week.end ? now : week.start
         // Semaine finie : un contrat commencé après le lundi est bien celui de cette semaine-là.
         let days: [Date] = week.end > now ? [day] : (0..<7).map { ContractHoursBalance.addDays($0, to: week.start, calendar: calendar) }
-        guard let c = days.lazy.compactMap({ facts.contract(on: $0, calendar: calendar) }).first, c.weeklyHours > 0 else { return nil }
+        guard let c = days.lazy.compactMap({ facts.weekContract(on: $0, calendar: calendar) }).first, c.weeklyHours > 0 else { return nil }
         let kept: [SessionFact] = facts.sessions.filter { $0.start >= week.start && $0.start < week.end }
         let shifts: [ShiftFact] = facts.shifts.filter { $0.end > week.start && $0.start < week.end }
         return ContractHoursBalance.target(contract: contract(c), week: week,
                                            sessions: sessions(kept, base: facts.base, now: now, calendar: calendar),
-                                           leave: split(shifts: shifts, leaves: facts.leaves, employerID: c.employerID, calendar: calendar).leave,
+                                           leave: split(shifts: shifts, leaves: facts.leaves, contract: c, calendar: calendar).leave,
                                            now: now, calendar: calendar)
     }
 
-    static func split(shifts: [ShiftFact], leaves: [LeaveFact], employerID: UUID?, calendar: Calendar) -> (planned: [HoursPlannedShift], leave: HoursLeave) {
+    static func split(shifts: [ShiftFact], leaves: [LeaveFact], contract: ContractFact, calendar: Calendar) -> (planned: [HoursPlannedShift], leave: HoursLeave) {
+        return split(shifts: shifts, leaves: leaves, employerID: contract.employerID, isSum: contract.isSum, calendar: calendar)
+    }
+
+    /// Somme de plusieurs jobs : tous les créneaux comptent, et seul un congé posé partout enlève ses jours.
+    static func split(shifts: [ShiftFact], leaves: [LeaveFact], employerID: UUID?, isSum: Bool = false, calendar: Calendar) -> (planned: [HoursPlannedShift], leave: HoursLeave) {
         let away: [LeaveFact] = leaves.filter { $0.employerID == nil || $0.employerID == employerID }
         var planned: [HoursPlannedShift] = []
         var leave: HoursLeave = HoursLeave(days: away.map { (l: LeaveFact) -> DateInterval in
@@ -38,9 +43,10 @@ enum ContractHoursInputs {
             let last: Date = max(start, calendar.startOfDay(for: l.endDay))
             return DateInterval(start: start, end: calendar.date(byAdding: .day, value: 1, to: last) ?? last.addingTimeInterval(86_400))
         })
-        for s in shifts where s.activity == .work && s.end > s.start && (s.employerID == nil || s.employerID == employerID) {
+        for s in shifts where s.activity == .work && s.end > s.start && (isSum || s.employerID == nil || s.employerID == employerID) {
             let shift: HoursPlannedShift = HoursPlannedShift(start: s.start, end: s.end)
-            if PlanningWeekRules.isOnLeave(s, leaves: away, calendar: calendar) {
+            let own: [LeaveFact] = isSum ? leaves.filter { $0.employerID == nil || $0.employerID == s.employerID } : away
+            if PlanningWeekRules.isOnLeave(s, leaves: own, calendar: calendar) {
                 leave.shifts.append(shift)
             } else {
                 planned.append(shift)

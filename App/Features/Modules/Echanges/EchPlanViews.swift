@@ -35,7 +35,7 @@ struct EchProposalView: View {
 
     private func settings(_ facts: AppFacts) -> some View {
         let start: Date = targetMonday()
-        let quota: Int = Int(facts.contract(on: start, calendar: Calendar.current)?.weeklyHours ?? 0)
+        let quota: Int = Int(facts.weekContract(on: start, calendar: Calendar.current)?.weeklyHours ?? 0)
         let suggested: Int = suggestion(facts, monday: start, quota: quota)
         return settingsCard(facts, quota: quota, suggested: suggested, target: hours > 0 ? hours : suggested)
     }
@@ -44,7 +44,7 @@ struct EchProposalView: View {
     private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let monday: Date = targetMonday()
-        let quota: Int = Int(facts.contract(on: monday, calendar: calendar)?.weeklyHours ?? 0)
+        let quota: Int = Int(facts.weekContract(on: monday, calendar: calendar)?.weeklyHours ?? 0)
         let suggested: Int = suggestion(facts, monday: monday, quota: quota)
         let target: Int = hours > 0 ? hours : suggested
         let proposals: [EchProposal] = make(facts, monday: monday, target: target)

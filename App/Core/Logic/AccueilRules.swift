@@ -220,12 +220,12 @@ enum AccueilRules {
 
     /// Même calcul que l'écran Heures du contrat. Sans contrat : le total confirmé de la semaine, comme les Stats.
     static func week(facts: AppFacts, confirmed: [DaySessionInput], now: Date, calendar: Calendar) -> AccueilWeek {
-        if let contract = facts.contract(on: now, calendar: calendar), contract.weeklyHours > 0 {
+        if let contract = facts.weekContract(on: now, calendar: calendar), contract.weeklyHours > 0 {
             let period: DateInterval = FactPeriods.week(now, calendar: calendar)
             let sessions: [HoursSessionInput] = ContractHoursInputs.sessions(facts.sessions.filter { $0.overlaps(period, now: now) },
                                                                              base: facts.base, now: now, calendar: calendar)
             let parts = ContractHoursInputs.split(shifts: facts.shifts.filter { $0.end > period.start }, leaves: facts.leaves,
-                                                  employerID: contract.employerID, calendar: calendar)
+                                                  contract: contract, calendar: calendar)
             let report: ContractHoursReport = ContractHoursBalance.report(contract: ContractHoursInputs.contract(contract), sessions: sessions,
                                                                          planned: parts.planned, leave: parts.leave, today: now, rule: .unknown,
                                                                          trackedSince: period.start, calendar: calendar)

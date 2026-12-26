@@ -65,7 +65,7 @@ final class AskWeekTests: XCTestCase {
     func testEarningsComeFromThePayScreen() {
         var asked: [Bool] = []
         func answer(_ question: String) -> AskAnswer {
-            return AskRules.answer(question, facts: AppFacts(), now: at(18, 12), calendar: cal, pay: { (_: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
+            return AskRules.answer(question, facts: AppFacts(), now: at(18, 12), calendar: cal, pay: { (_: AppFacts, _: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                 asked.append(withPlanning)
                 return ArgentEstimate(grossCents: 45_000, netCents: withPlanning ? 40_000 : 35_550)
             }, money: { "\($0)" })

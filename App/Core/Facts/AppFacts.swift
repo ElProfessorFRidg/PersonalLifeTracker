@@ -92,6 +92,8 @@ struct ContractFact: Identifiable, Equatable {
     var employerID: UUID? = nil
     var employerName: String? = nil
     var placeIDs: [UUID] = []
+    /// La somme de plusieurs jobs (`weekContract`), jamais un vrai contrat.
+    var isSum: Bool = false
 }
 
 struct RateFact: Equatable {
@@ -168,6 +170,20 @@ struct AppFacts: Equatable {
 
     /// Contrat en cours ce jour-là (le plus récent s'il y en a plusieurs).
     func contract(on day: Date, calendar: Calendar) -> ContractFact? {
+        return contracts(on: day, calendar: calendar).max(by: { $0.start < $1.start })
+    }
+
+    /// Celui d'une session ou d'un créneau : l'employeur, sinon le lieu, sinon le plus récent.
+    func contract(on day: Date, placeID: UUID?, employerID: UUID? = nil, calendar: Calendar) -> ContractFact? {
+        let active: [ContractFact] = contracts(on: day, calendar: calendar)
+        if active.count > 1 {
+            if let employer = employerID, let found = active.last(where: { $0.employerID == employer }) { return found }
+            if let place = placeID, let found = active.last(where: { $0.placeIDs.contains(place) }) { return found }
+        }
+        return active.max(by: { $0.start < $1.start })
+    }
+
+    func contracts(on day: Date, calendar: Calendar) -> [ContractFact] {
         let d: Date = calendar.startOfDay(for: day)
         return contracts
             .filter { (c: ContractFact) -> Bool in
@@ -175,7 +191,6 @@ struct AppFacts: Equatable {
                 guard let end = c.end else { return true }
                 return calendar.startOfDay(for: end) >= d
             }
-            .max(by: { $0.start < $1.start })
     }
 
     /// Taux horaire brut connu ce jour-là pour ce contrat : historique des taux, sinon celui du contrat, sinon nil (on n'invente rien).
@@ -191,7 +206,7 @@ struct AppFacts: Equatable {
         var total: Double = 0
         var found: Bool = false
         for s in sessions where s.activity == .work && s.start >= interval.start && s.start < interval.end {
-            guard let c = contract(on: s.start, calendar: calendar), let rate = hourlyGross(on: s.start, contract: c) else { continue }
+            guard let c = contract(on: s.start, placeID: s.placeID, calendar: calendar), let rate = hourlyGross(on: s.start, contract: c) else { continue }
             found = true
             total += Double(s.countedMinutes(base: base, now: now, calendar: calendar)) / 60 * rate
         }
