@@ -278,12 +278,13 @@ enum RetroScenery {
         }
         let dashes: [Path] = (0..<46).map { (i: Int) -> Path in RetroDraw.trait(spot((Double(i) + 0.2) / 46), spot((Double(i) + 0.65) / 46)) }
         brush.stroke(RetroDraw.many(dashes), tint(look, 0.16), width: 3 * k, 1)
+        // Il passe derrière le texte : aussi pâle que le reste du décor.
         let now: Double = wrap(0.34 + time * 0.035)
         let here: CGPoint = spot(now)
         let next: CGPoint = spot(min(1.01, now + 0.012))
         let place: CGAffineTransform = CGAffineTransform(translationX: here.x, y: here.y).rotated(by: atan2(Double(next.y - here.y), Double(next.x - here.x))).scaledBy(x: 17 * k, y: 17 * k)
-        brush.fill(RetroDraw.shape([RetroDraw.at(1.3, 0), RetroDraw.at(-1, -0.95), RetroDraw.at(-0.55, 0), RetroDraw.at(-1, 0.95)]).applying(place), RetroPaint.mix(look.background, look.ink, 0.5), 1)
-        brush.fill(RetroDraw.shape([RetroDraw.at(1.3, 0), RetroDraw.at(-0.55, 0), RetroDraw.at(-1, 0.95)]).applying(place), RetroPaint.mix(look.background, look.ink, 0.32), 1)
+        brush.fill(RetroDraw.shape([RetroDraw.at(1.3, 0), RetroDraw.at(-1, -0.95), RetroDraw.at(-0.55, 0), RetroDraw.at(-1, 0.95)]).applying(place), RetroPaint.mix(look.background, look.ink, 0.24), 1)
+        brush.fill(RetroDraw.shape([RetroDraw.at(1.3, 0), RetroDraw.at(-0.55, 0), RetroDraw.at(-1, 0.95)]).applying(place), RetroPaint.mix(look.background, look.ink, 0.14), 1)
     }
 
     private static func party<Brush: RetroBrush>(_ look: RetroLook, _ w: Double, _ h: Double, _ k: Double, _ time: Double, _ brush: Brush) {
