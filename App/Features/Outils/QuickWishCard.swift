@@ -41,16 +41,16 @@ struct QuickWishCard: View {
                      detail: isPlanned ? "Déjà au planning" : "Ajouter au planning", opens: true)
             }
             .buttonStyle(.pltTap)
-        case .expense(let cents, let category?):
-            noting("creditcard", title: "\(category), \(amount(cents))", detail: "Noter ce frais", done: balanceDone) {
-                let back: () -> Void = NotedActions.expense(cents, category: category)
+        case .expense(let cents, let category?, let day):
+            noting("creditcard", title: "\(category), \(amount(cents))", detail: day.map { "Noter ce frais, \(DonneesText.nearDay($0, calendar: Calendar.current))" } ?? "Noter ce frais", done: balanceDone) {
+                let back: () -> Void = NotedActions.expense(cents, category: category, now: day ?? Date())
                 turnOn("expenses")
                 undoCenter?.register(message: "Frais noté") {
                     back()
                     noted = nil
                 }
             }
-        case .expense(let cents, let category):
+        case .expense(let cents, let category, _):
             NavigationLink {
                 ArgentExpensesView(typed: (cents: cents, category: category))
                     // Noter un frais, c'est se servir de la fonction.
@@ -59,8 +59,8 @@ struct QuickWishCard: View {
                 face("creditcard", tone: .work, title: "\(category ?? "Frais"), \(ArgentParse.text(cents: cents)) €", detail: "Noter ce frais", opens: true)
             }
             .buttonStyle(.pltTap)
-        case .tip(let cents):
-            noting("centsign.circle.fill", title: "Pourboires, \(settings.formatMoney(PayMath.units(fromCents: cents)))", detail: tipDetail, done: "Dans le verre") { tip(cents) }
+        case .tip(let cents, let day):
+            noting("centsign.circle.fill", title: "Pourboires, \(settings.formatMoney(PayMath.units(fromCents: cents)))", detail: tipDetail(day), done: "Dans le verre") { tip(cents, day: day) }
         case .price(let cents):
             NavigationLink {
                 ArgentPriceView(typed: cents)
@@ -424,16 +424,19 @@ struct QuickWishCard: View {
         }
     }
 
-    private var tipDetail: String {
+    private func tipDetail(_ day: Date?) -> String {
         let now: Date = Date()
-        guard let session = Tips.session(for: now, facts: facts, now: now, calendar: Calendar.current) else { return "À noter aujourd'hui" }
+        guard let session = Tips.session(for: Tips.spot(day, now: now, calendar: Calendar.current), facts: facts, now: now, calendar: Calendar.current) else {
+            return "À noter \(DonneesText.nearDay(day ?? now, calendar: Calendar.current))"
+        }
         return "À noter pour \(DonneesText.dayTitle(session.start, calendar: Calendar.current))"
     }
 
-    private func tip(_ cents: Int) {
+    private func tip(_ cents: Int, day: Date?) {
         let now: Date = Date()
-        let session: SessionFact? = Tips.session(for: now, facts: facts, now: now, calendar: Calendar.current)
-        let tip: Tip = Tip(date: session?.end ?? now, cents: cents, sessionID: session?.id)
+        let spot: Date = Tips.spot(day, now: now, calendar: Calendar.current)
+        let session: SessionFact? = Tips.session(for: spot, facts: facts, now: now, calendar: Calendar.current)
+        let tip: Tip = Tip(date: session?.end ?? spot, cents: cents, sessionID: session?.id)
         var data: TipsData = TipsData.load()
         data.tips.append(tip)
         data.save()

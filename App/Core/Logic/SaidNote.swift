@@ -7,8 +7,8 @@ enum SaidNote: Equatable {
     case unsure(String)
     case slots([DateInterval])
     case leave(LeaveWish)
-    case expense(cents: Int, category: String)
-    case tip(cents: Int)
+    case expense(cents: Int, category: String, day: Date? = nil)
+    case tip(cents: Int, day: Date? = nil)
     case groceries([GroceryItem])
     /// La phrase, sans « rappelle-moi ».
     case homework(String)
@@ -40,8 +40,8 @@ enum SaidNote: Equatable {
         }
         switch QuickWish.read(line, categories: categories, subjects: subjects, facts: facts, noted: noted, isRunning: facts.running != nil, now: now, calendar: calendar) {
         case .slots(let slots): return .slots(slots)
-        case .expense(let cents, let category): return .expense(cents: cents, category: category ?? categories.first ?? "Repas")
-        case .tip(let cents): return .tip(cents: cents)
+        case .expense(let cents, let category, let day): return .expense(cents: cents, category: category ?? categories.first ?? "Repas", day: day)
+        case .tip(let cents, let day): return .tip(cents: cents, day: day)
         case .homework: return .homework(QuickWish.bare(line))
         case .flashcard(let front, let back): return .flashcard(front: front, back: back)
         case .groceries(let items): return .groceries(items)
@@ -81,10 +81,10 @@ enum SaidNote: Equatable {
             return IntentDialogs.askShifts(slots, clash: clash, calendar: calendar)
         case .leave(let leave):
             return "\(leave.title(calendar: calendar)). Je le note ?"
-        case .expense(let cents, let category):
-            return "\(category), \(JobPerks.euros(cents)). Je le note ?"
-        case .tip(let cents):
-            return "\(JobPerks.euros(cents)) de pourboires. Je les note ?"
+        case .expense(let cents, let category, let day):
+            return "\(category), \(JobPerks.euros(cents))\(day.map { ", " + DonneesText.day($0, calendar: calendar) } ?? ""). Je le note ?"
+        case .tip(let cents, let day):
+            return "\(JobPerks.euros(cents)) de pourboires\(day.map { ", " + DonneesText.day($0, calendar: calendar) } ?? ""). Je les note ?"
         case .bigDay(let name, let date):
             return "\(name), \(DonneesText.day(date, calendar: calendar)). Je le note ?"
         case .driving(let lesson):

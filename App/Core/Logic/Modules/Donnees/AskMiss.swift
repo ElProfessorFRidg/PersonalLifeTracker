@@ -10,7 +10,7 @@ enum AskMiss {
         func says(_ parts: String...) -> Bool { return parts.contains { text.contains(" \($0) ") } }
         func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
         func reply(_ text: String, _ moduleID: String = "", page: AppPage? = nil) -> AskAnswer { return AskAnswer(text: text, basis: nil, understood: true, moduleID: moduleID, page: page) }
-        if says("j ai change de taf", "j ai change de job", "j ai change de boulot", "j ai change de travail", "j ai un nouvel employeur", "j ai change d employeur") {
+        if says("j ai change de taf", "j ai change de job", "j ai change de boulot", "j ai change de travail", "j ai un nouvel employeur", "je commence un nouveau taf", "je commence un nouveau job", "je commence un nouveau boulot", "j ai un nouveau taf", "j ai un nouveau job", "j ai trouve un taf", "j ai trouve un job", "j ai change d employeur") {
             return reply("Une photo du nouveau contrat le remplit.", page: .employment)
         }
         if has("chef", "patron", "manager", "responsable", "gerant"), says("s appelle") || has("numero") { return reply("Garde son nom et son numéro ici.", "work_contacts") }
@@ -48,6 +48,8 @@ enum AskMiss {
         if says("mot de passe", "code wifi", "code du wifi"), has("wifi", "wi") { return reply("Note-le, « wifi du taf : azerty12 ».", "place_memos") }
         if says("j ai perdu mes heures", "j ai perdu mes donnees", "mes heures ont disparu", "mes donnees ont disparu", "tout a disparu") { return reply("Une copie les remet, si t'en as une.", page: .backup) }
         if says("en anglais", "en espagnol", "en arabe"), has("mets", "passe", "parle", "change") { return reply("Je parle que français.") }
+        if words.first == "rappelle", words.count <= 6, says("rappelle moi"), !has("badg") { return reply("De quoi ? Dis « rappelle-moi d'appeler Léa demain 14h ».", Todos.moduleID) }
+        if says("je gagne", "je suis paye", "je suis payee"), says("par mois"), isDated { return reply("Mets-le dans Paie, à la ligne Salaire.", "pay") }
         if has("couleur", "theme"), has("change", "mets", "modifi") { return reply("Clair ou sombre, dans les Réglages.", page: .settings) }
         if says("rembourse moi", "rends moi", "rend moi") { return reply("Dis « Léa me doit 10 € », je m'en souviens.", Debts.moduleID) }
         if has("revise", "revisons", "interroge"), says("avec moi", "moi") { return reply("Tes fiches t'attendent.", "flashcards") }

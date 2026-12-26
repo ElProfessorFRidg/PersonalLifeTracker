@@ -246,7 +246,7 @@ struct AskTopics {
         if says("j ai trouve", "je commence mon nouveau", "j ai signe", "je suis pris", "je suis prise", "j ai ete pris", "j ai ete prise"), has("taf", "job", "boulot", "travail", "contrat", "cdi", "cdd"), !words.contains("pas") {
             return reply("Bravo. Une photo du contrat le remplit.", nil, nil, page: .employment)
         }
-        if says("nouveau job", "autre job", "changer de job", "changer de taf", "changer de travail", "cherche un job", "trouver un job", "nouveau taf") { return reply("Suis tes candidatures au même endroit.", nil, "job_hunt") }
+        if says("nouveau job", "autre job", "changer de job", "changer de taf", "changer de travail", "cherche un job", "trouver un job") || folded == "nouveau taf" { return reply("Suis tes candidatures au même endroit.", nil, "job_hunt") }
         if words.contains("rib") || words.contains("iban") { return reply("Donne le nouveau à ton taf par écrit, avant la prochaine paie.", nil, nil) }
         if words.contains("min") || words.contains("minutes"), says("pour aller au taf", "pour aller bosser", "pour rentrer", "pour venir", "de trajet"), says("j ai mis", "je mets") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }

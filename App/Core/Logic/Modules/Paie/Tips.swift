@@ -34,6 +34,11 @@ enum Tips {
         return tips.reduce(0) { $0 + ($1.date >= period.start && $1.date < period.end ? $1.cents : 0) }
     }
 
+    /// D'où chercher le service : maintenant, ou la fin d'un jour passé.
+    static func spot(_ day: Date?, now: Date, calendar: Calendar) -> Date {
+        return day.flatMap { calendar.date(bySettingHour: 23, minute: 59, second: 0, of: $0) } ?? now
+    }
+
     /// Le service qui vient de finir ou qui tourne, sinon le dernier du même jour.
     static func session(for date: Date, facts: AppFacts, now: Date, calendar: Calendar) -> SessionFact? {
         let work: [SessionFact] = facts.sessions.filter { $0.activity == .work && $0.start <= date }

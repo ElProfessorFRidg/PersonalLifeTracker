@@ -4,10 +4,10 @@ import Foundation
 enum QuickWish: Equatable {
     /// Horaires lus. Ils se relisent dans l'import avant d'aller au planning.
     case slots([DateInterval])
-    /// Catégorie nil : non précisée.
-    case expense(cents: Int, category: String?)
+    /// Catégorie nil : non précisée. `day` : un jour passé, midi. Nil : maintenant.
+    case expense(cents: Int, category: String?, day: Date? = nil)
     /// « pourboire 14 ».
-    case tip(cents: Int)
+    case tip(cents: Int, day: Date? = nil)
     /// « 120 € » : combien d'heures de taf.
     case price(cents: Int)
     /// « maths ex 12 pour jeudi ». Date nil : le prochain cours de la matière.
@@ -112,6 +112,7 @@ enum QuickWish: Equatable {
             return PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar).map { .moment($0) }
         }
         if let wish = expense(clean, categories: categories) { return wish }
+        if let wish = pastExpense(clean, categories: categories, now: now, calendar: calendar) { return wish }
         // Deux heures sans mot connu : un créneau de taf, s'il se lit comme tel.
         if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar),
            moment.isGuessedEnd || PersonalMoment.isSure(moment.name) || hours(query, now: now, calendar: calendar) == nil { return .moment(moment) }
@@ -271,6 +272,31 @@ enum QuickWish: Equatable {
 
     /// « 120 € », « 120 euros en heures » : la devise est écrite, et rien d'autre ne l'accompagne.
     private static let priceWords: Set<String> = ["combien", "heure", "heures", "taf", "travail", "boulot", "c", "est", "ca", "fait", "en", "prix", "coute", "vaut", "achat", "acheter"]
+
+    /// « Taxi 18,50 hier », « pourboire 20 samedi » : le même frais, au bon jour. Un samedi seul est celui qui vient de passer.
+    private static func pastExpense(_ text: String, categories: [String], now: Date, calendar: Calendar) -> QuickWish? {
+        guard let pattern = try? NSRegularExpression(pattern: "(?:^|\\s)(avant[- ]hier|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?:\\s+(?:dernier|matin|midi|soir|aprem))?(?=\\s|$)") else { return nil }
+        let found: [NSTextCheckingResult] = pattern.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        guard found.count == 1, let one = found.first, let whole = Range(one.range, in: text), let name = Range(one.range(at: 1), in: text) else { return nil }
+        let said: String = String(text[name])
+        let rest: String = text.replacingCharacters(in: whole, with: " ").trimmingCharacters(in: .whitespaces)
+        // « Resto samedi 20 » peut être ce soir-là à 20 h : il faut un vrai prix.
+        let words: [String] = rest.split(separator: " ").map { String($0) }
+        let isPrice: Bool = rest.contains("€") || rest.contains("euro") || rest.range(of: "\\d[.,]\\d{2}(?!\\d)", options: .regularExpression) != nil
+            || words.contains { paidWords.contains($0) || tipWords.contains($0) || expenseWords.contains($0) }
+        guard isPrice, let wish = expense(rest, categories: categories) else { return nil }
+        var back: Int = said == "hier" ? 1 : 2
+        if let index = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"].firstIndex(of: said) {
+            back = ((calendar.component(.weekday, from: now) + 5) % 7 - index + 7) % 7
+        }
+        guard let date = calendar.date(byAdding: .day, value: -back, to: now), let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) else { return nil }
+        let day: Date? = back == 0 ? nil : noon
+        switch wish {
+        case .expense(let cents, let category?, _): return .expense(cents: cents, category: category, day: day)
+        case .tip(let cents, _): return .tip(cents: cents, day: day)
+        default: return nil
+        }
+    }
 
     /// Un seul montant, et rien d'autre que « frais », une catégorie et des petits mots : « repas 8,50 », « frais parking 3 € ».
     private static func expense(_ text: String, categories: [String]) -> QuickWish? {

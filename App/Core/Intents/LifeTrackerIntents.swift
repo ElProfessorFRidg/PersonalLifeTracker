@@ -230,14 +230,15 @@ enum IntentActions {
             guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
             PlanningActions.addLeave(from: leave.first, to: leave.last, kind: leave.kind.rawValue, message: "", context: context, undo: nil)
             return IntentDialogs.noted
-        case .expense(let cents, let category):
-            NotedActions.expense(cents, category: category, now: now)
+        case .expense(let cents, let category, let day):
+            NotedActions.expense(cents, category: category, now: day ?? now)
             guard let plan = NotedActions.untilPayday(facts: facts, now: Date()) else { return IntentDialogs.noted }
             return "C'est noté. \(UntilPayday.title(plan) { JobPerks.euros($0) }) jusqu'à la paie."
-        case .tip(let cents):
-            let session: SessionFact? = Tips.session(for: now, facts: facts, now: now, calendar: Calendar.current)
+        case .tip(let cents, let day):
+            let spot: Date = Tips.spot(day, now: now, calendar: Calendar.current)
+            let session: SessionFact? = Tips.session(for: spot, facts: facts, now: now, calendar: Calendar.current)
             var data: TipsData = TipsData.load()
-            data.tips.append(Tip(date: session?.end ?? now, cents: cents, sessionID: session?.id))
+            data.tips.append(Tip(date: session?.end ?? spot, cents: cents, sessionID: session?.id))
             data.save()
             return IntentDialogs.noted
         case .bigDay(let name, let date):

@@ -282,4 +282,19 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertEqual(ask("mémos de lieu").moduleID, "place_memos")
         XCTAssertFalse(ask("patate douce").understood)
     }
+
+    /// « Taxi 18,50 hier » : le frais va au bon jour.
+    func testPastExpenses() {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 18, 0)
+        func wish(_ text: String) -> QuickWish? { return QuickWish.read(text, categories: ["Repas", "Transport"], isRunning: false, now: now, calendar: calendar) }
+        let tuesday: Date = makeDate(calendar, 2027, 1, 12, 12, 0)
+        let saturday: Date = makeDate(calendar, 2027, 1, 9, 12, 0)
+        XCTAssertEqual(wish("taxi 18,50 hier"), .expense(cents: 1_850, category: "Transport", day: tuesday))
+        XCTAssertEqual(wish("hier soir kebab 9€"), .expense(cents: 900, category: "Repas", day: tuesday))
+        XCTAssertEqual(wish("uber 12 samedi"), .expense(cents: 1_200, category: "Transport", day: saturday))
+        XCTAssertEqual(wish("pourboire 20 samedi"), .tip(cents: 2_000, day: saturday))
+        XCTAssertEqual(wish("essence 40 avant-hier"), .expense(cents: 4_000, category: "Transport", day: makeDate(calendar, 2027, 1, 11, 12, 0)))
+        XCTAssertNil(wish("ciné 20 samedi"))
+        XCTAssertNotEqual(wish("taf samedi 9h 13h"), .expense(cents: 900, category: nil))
+    }
 }
