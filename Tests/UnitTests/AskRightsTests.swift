@@ -49,6 +49,32 @@ final class AskRightsTests: XCTestCase {
         XCTAssertEqual(back.basis, "Après : vacances d'hiver.")
     }
 
+    func testWhenItGoesWrong() {
+        XCTAssertTrue(ask("On m'accuse de vol").text.hasPrefix("Une sanction s'écrit"))
+        XCTAssertTrue(ask("Je suis convoqué à un entretien disciplinaire").understood)
+        XCTAssertEqual(ask("Ils peuvent fouiller mon sac ?").text, "Pas sans te prévenir, ni sans ton accord.")
+        XCTAssertTrue(ask("Mon chef peut ouvrir mon casier ?").text.contains("règlement intérieur"))
+        XCTAssertTrue(ask("Je peux bosser à 17 ans ?").text.contains("35 h par semaine"))
+        XCTAssertTrue(ask("Je peux bosser à 15 ans ?").text.hasPrefix("Pendant les vacances"))
+        XCTAssertEqual(ask("Mon planning a changé sans prévenir").moduleID, "notice_check")
+        XCTAssertEqual(ask("J'ai pas eu mon planning").message, .schedule)
+        XCTAssertEqual(ask("J'ai un exam pendant mon taf").message, .dayOff)
+        XCTAssertEqual(ask("Prime de fin de contrat").moduleID, "leaving_job")
+        XCTAssertTrue(ask("Différence CDD CDI").text.hasPrefix("Un CDD a une date de fin"))
+        XCTAssertTrue(ask("J'ai oublié mon badge").understood)
+    }
+
+    func testMoreShortAsks() {
+        XCTAssertTrue(ask("il manque 20 euros dans ma caisse").text.hasPrefix("Ça arrive"))
+        XCTAssertEqual(ask("préviens mon chef").moduleID, "work_messages")
+        XCTAssertEqual(ask("j'ai pas pris ma pause").moduleID, "breaks")
+        XCTAssertEqual(ask("supprime mon lieu").page, .places)
+        XCTAssertEqual(ask("c'est quoi les nouveautés").page, .settings)
+        XCTAssertEqual(ask("mode vacances").moduleID, "vacation_mode")
+        XCTAssertEqual(ask("change mon contrat").page, .employment)
+        XCTAssertTrue(ask("Combien je gagne par semaine ?", hours: 12).text.contains("12 h de ton contrat"), ask("Combien je gagne par semaine ?", hours: 12).text)
+    }
+
     /// S'asseoir, le Navigo, la pause d'une journée de 6 h, les cotisations.
     func testEverydayRights() {
         XCTAssertTrue(ask("Je peux m'asseoir ?").text.hasPrefix("Ton taf doit mettre un siège"))

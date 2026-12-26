@@ -37,10 +37,59 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [payslip, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
+        for one in [payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
+    }
+
+    // MARK: Quand ça se passe mal
+
+    /// « On m'accuse de vol. » : la procédure, sans juger.
+    private func accused() -> AskAnswer? {
+        let isSummoned: Bool = says("convoque a un entretien", "convoquee a un entretien", "entretien disciplinaire", "entretien prealable", "un avertissement", "mise a pied")
+        guard has("accus", "soupconn") || isSummoned else { return nil }
+        return reply("Une sanction s'écrit et se motive. Si elle est lourde, on te convoque avant, et tu peux venir avec un collègue.", "Garde tes heures et les dates notées. À vérifier", "notes", source: "F2234")
+    }
+
+    /// « Ils peuvent fouiller mon sac ? »
+    private func bagSearch() -> AskAnswer? {
+        guard has("fouill", "ouvrir mon casier") || words.contains("casier") && has("ouvrir", "ouvert") && asksRight else { return nil }
+        if words.contains("casier") { return reply("Seulement si le règlement intérieur le prévoit, et en te prévenant.", "À vérifier", source: "F32041") }
+        guard has("sac", "poche", "affaire", "veste", "voiture") else { return nil }
+        return reply("Pas sans te prévenir, ni sans ton accord.", "Par exemple pour chercher un objet volé. À vérifier", source: "F32041")
+    }
+
+    /// « Je peux bosser à 17 ans ? » : l'âge est dans la question, ou c'est le tien.
+    private func youngWorker() -> AskAnswer? {
+        guard asksRight || words.contains("combien"), words.contains("ans") || has("mineur"), has("boss", "travail", "taf", "job", "heure"), !words.contains("nuit"), !has("vacance", "deux", "pause", "paye", "gagn"), let years = age, years < 18 else { return nil }
+        if years < 16 { return reply("Pendant les vacances seulement, la moitié au plus.", "Avec l'accord de tes parents et de l'inspection du travail. À vérifier", "age_rules", source: "F1649") }
+        return reply("Oui : 8 h par jour et 35 h par semaine au plus, 2 jours de repos d'affilée, pas après 22 h.", "Avec l'accord de tes parents. À vérifier", "age_rules", source: "F2216")
+    }
+
+    /// « Mon planning a changé sans prévenir », « j'ai pas eu mon planning ».
+    private func noNotice() -> AskAnswer? {
+        guard has("planning", "horaire") else { return nil }
+        if says("sans prevenir", "sans me prevenir", "sans me le dire", "sans mon accord"), has("chang", "modifi") {
+            return reply("Pas normal : 7 jours ouvrés avant, 3 au moins si un accord le prévoit.", "Temps partiel. À vérifier", "notice_check", source: "F876")
+        }
+        if says("pas eu mon", "pas eu le", "pas recu mon", "pas recu le", "toujours pas mon", "toujours pas le", "j ai pas mon", "pas encore mon"), !words.contains("ou") {
+            return reply("Demande-le, le message est prêt.", "Une fois reçu, prends-le en photo.", "work_messages", message: .schedule)
+        }
+        return nil
+    }
+
+    /// « J'ai un exam pendant mon taf. »
+    private func examAndWork() -> AskAnswer? {
+        guard has("exam", "partiel", "bac", "epreuve", "controle", "interro"), !says("temps partiel"), words.contains("pendant") || says("en meme temps", "tombe sur", "le meme jour"), has("taf", "boulot", "travail", "service", "shift", "creneau"), !words.contains("combien") else { return nil }
+        return reply("Préviens-les dès que t'as la date, le message est prêt.", "Tu peux aussi avoir des jours de révision.", "work_messages", message: .dayOff)
+    }
+
+    /// « Prime de fin de contrat ».
+    private func endBonus() -> AskAnswer? {
+        guard says("prime de fin de contrat", "indemnite de fin de contrat", "prime fin de contrat", "prime a la fin du contrat", "prime a la fin de mon contrat") else { return nil }
+        guard let one = contract, one.kind == .cdd || one.kind == .interim else { return reply(contract == nil ? "10 % de ta paie, à la fin d'un CDD." : "Non, elle va avec un CDD ou l'intérim.", "Pas pour un job de vacances. À vérifier", "leaving_job") }
+        return reply("10 % de tout ce que t'as gagné, à la fin du contrat.", "Pas pour un job de vacances, ni si tu refuses un CDI. À vérifier", "leaving_job")
     }
 
     // MARK: Ce qu'on te doit au quotidien

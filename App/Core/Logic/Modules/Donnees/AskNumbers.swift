@@ -213,6 +213,11 @@ struct AskNumbers {
 
     /// « Je fais combien d'heures par semaine ? » : une moyenne, pas la semaine en cours.
     private func perWeek() -> AskAnswer? {
+        // « Je gagne combien par semaine ? » : ton contrat, pas la semaine en cours.
+        if says("par semaine", "par mois", "par an"), has("gagn", "touch", "paye"), !words.contains("ai"), !words.contains(where: { Int($0) != nil }), let one = facts.contract(on: now, calendar: calendar), one.weeklyHours > 0, let rate = facts.hourlyGross(on: now, contract: one) {
+            let weeks: Double = says("par semaine") ? 1 : (says("par mois") ? 52.0 / 12 : 52)
+            return reply("Environ \(pay(one.weeklyHours * rate * weeks)), avec les \(hours(Int((one.weeklyHours * 60).rounded()))) de ton contrat.", "Sans majoration ni heures en plus. Estimation", "pay")
+        }
         // « Je gagne combien par jour ? » : ta journée moyenne, à ton taux.
         if says("par jour", "par journee", "en une journee"), has("gagn", "touch"), !words.contains("ai"), let one = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: one) {
             let since: Date = calendar.date(byAdding: .month, value: -2, to: now) ?? now

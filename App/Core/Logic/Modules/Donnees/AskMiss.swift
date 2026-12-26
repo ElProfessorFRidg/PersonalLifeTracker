@@ -28,6 +28,12 @@ enum AskMiss {
         }
         if says("efface tout", "tout effacer", "supprime tout", "tout supprimer", "supprime mes donnees", "efface mes donnees") { return reply("C'est tout en bas des Réglages.", page: .settings) }
         if says("compare ma fiche", "verifie ma fiche", "analyse ma fiche", "scanne ma fiche", "lis ma fiche") { return reply("Prends-la en photo, je la compare à tes heures.", "payslip_check") }
+        if says("previens mon chef", "previens mon patron", "previens mon manager", "previens mon taf", "previens mon boss", "previens les") { return reply("Dis ce que t'as à leur dire, le message est déjà écrit.", "work_messages") }
+        if says("pas pris ma pause", "pas pris de pause", "pas eu ma pause", "pas eu de pause", "saute ma pause") { return reply("Enlève-la de ta session : ce temps-là compte.", "breaks") }
+        if words.contains("lieu") || words.contains("lieux"), has("supprim", "enlev", "effac") { return reply("Ouvre-le dans Lieux, c'est tout en bas.", page: .places) }
+        if ["nouveautes", "les nouveautes", "quoi de neuf", "c est quoi les nouveautes", "nouveaute", "il y a quoi de nouveau", "quoi de nouveau"].contains(text.trimmingCharacters(in: .whitespaces)) { return reply("Tout est dans « Quoi de neuf », en bas des Réglages.", page: .settings) }
+        if says("mode vacances") { return reply("Il coupe tout le suivi, le temps qu'il faut.", "vacation_mode") }
+        if words.contains("contrat"), has("chang", "modif", "nouveau", "ajout"), words.count <= 5 { return reply("Il se note dans Emploi, avec sa date.", page: .employment) }
         if says("moins d heures"), has("veux", "voudrais", "aimerais") { return reply("Ça se demande par écrit, et ça change ton contrat.", "work_messages") }
         if words.first == "je", says("je pose", "je prends", "je veux poser"), says("une semaine", "deux semaines", "quelques jours", "des conges") { return reply("Quels jours ? Dis « congé du 8 au 14 février ».", "leave") }
         if says("je passe a", "je suis passe a", "je suis passee a"), says("par semaine", "la semaine"), isDated || DonneesText.matches("\\d{1,2} ?h", in: question).count == 1 { return reply("Change-le dans ton contrat, avec sa date.", page: .employment) }
@@ -44,6 +50,8 @@ enum AskMiss {
         if has("couleur", "theme"), has("change", "mets", "modifi") { return reply("Clair ou sombre, dans les Réglages.", page: .settings) }
         if says("rembourse moi", "rends moi", "rend moi") { return reply("Dis « Léa me doit 10 € », je m'en souviens.", Debts.moduleID) }
         if has("revise", "revisons", "interroge"), says("avec moi", "moi") { return reply("Tes fiches t'attendent.", "flashcards") }
+        if says("oublie mon badge", "oublie ma tenue", "oublie mon uniforme", "oublie mes cles") { return reply("Préviens en arrivant. Tes heures, l'app les note quand même.") }
+        if words.contains("cdd"), words.contains("cdi"), has("differ", "mieux", "choisir") || words.count <= 3 { return reply("Un CDD a une date de fin, un CDI n'en a pas. En CDI tu pars quand tu veux, avec un préavis.") }
         if says("j ai perdu") {
             if words.contains("carte"), !has("identite", "etudiant", "fidelite", "cantine", "vitale") { return reply("Ta carte bancaire ? Bloque-la tout de suite dans l'app de ta banque.") }
             if has("etudiant") { return reply("Ta scolarité t'en refait une.") }

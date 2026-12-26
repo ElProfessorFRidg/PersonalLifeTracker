@@ -20,6 +20,7 @@ final class QuickWishTests: XCTestCase {
         XCTAssertEqual(read("paie 620 euros"), .paid(cents: 62_000))
         XCTAssertNotEqual(read("paie 2027"), .paid(cents: 202_700))
         XCTAssertNil(read("paie du 12"))
+        XCTAssertNil(read("il manque 20 euros dans ma caisse"))
         XCTAssertEqual(read("j'ai mis 100 sur mon livret"), .saving(cents: 10_000, goal: ""))
         XCTAssertEqual(read("j'ai dépensé 12 euros"), .expense(cents: 1_200, category: nil))
         XCTAssertNotEqual(read("j'ai dépensé 12 euros hier"), .expense(cents: 1_200, category: nil))

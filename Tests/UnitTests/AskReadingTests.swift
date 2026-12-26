@@ -99,7 +99,8 @@ final class AskReadingTests: XCTestCase {
         XCTAssertEqual(said("Quand est-ce que j'ai fini le plus tard ?").text, "00:30, le samedi 5 décembre.")
         XCTAssertEqual(said("Je suis au SMIC ?").text, "Oui, pile au SMIC.")
         XCTAssertEqual(said("Combien je gagne si je bosse 4h de plus ?").text, "Environ 50,04\u{00A0}€ brut de plus.")
-        XCTAssertTrue(said("Je gagne combien par mois ?").text.hasPrefix("Environ 125"))
+        // 13 h par semaine à 12,51 € : le contrat, pas le mois en cours.
+        XCTAssertTrue(said("Je gagne combien par mois ?").text.hasPrefix("Environ 704"))
         XCTAssertEqual(said("Je fais combien d'heures vendredi ?").text, "6 h de taf prévues vendredi 18 décembre.")
         XCTAssertEqual(said("Je peux avoir un acompte ?").message, .advance)
         XCTAssertEqual(said("Comment je change l'icône ?").page, .settings)
