@@ -134,7 +134,7 @@ enum PlanningWeekRules {
             let asClass: Bool = classes.contains(where: { $0.start == s.start && $0.end == s.end })
             if s.activity == .education && asClass { continue }
             result.append(PlanningBusy(shiftID: s.id, start: s.start, end: s.end, activity: s.activity, placeID: s.placeID,
-                                       title: s.activity.title))
+                                       title: s.activity == .personal && !s.note.isEmpty ? s.note : s.activity.title))
         }
         for c in classes where c.end > c.start {
             let own: ShiftFact? = shifts.first(where: { $0.activity == .education && $0.start == c.start && $0.end == c.end })

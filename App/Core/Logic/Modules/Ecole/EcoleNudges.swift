@@ -10,7 +10,11 @@ enum EcoleNudges {
         var result: [ModuleNudge?] = []
         if active.contains("school_calendar") { result.append(calendarNudge(snapshot, now, calendar)) }
         if active.contains("exam_mode") { result.append(examNudge(snapshot, now, calendar)) }
-        if active.contains("study_slots") { result.append(studyNudge(facts, snapshot, classes, now, calendar)) }
+        if active.contains("study_slots") {
+            var taken: AppFacts = facts
+            if active.contains(Driving.moduleID) { taken.shifts += Driving.shifts(DrivingData.load()) }
+            result.append(studyNudge(taken, snapshot, classes, now, calendar))
+        }
         if active.contains("short_night") { result.append(nightNudge(facts, snapshot, classes, now, calendar)) }
         if active.contains("breaks") { result.append(breakNudge(facts, snapshot, now, calendar)) }
         if active.contains("travel_departure") { result.append(travelNudge(facts, snapshot, classes, now, calendar)) }

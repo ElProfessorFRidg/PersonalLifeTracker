@@ -132,6 +132,11 @@ enum Driving {
         return found
     }
 
+    /// Les leçons comme des moments pris.
+    static func shifts(_ data: DrivingData) -> [ShiftFact] {
+        return data.lessons.map { ShiftFact(start: $0.start, end: $0.end, activity: .personal, source: moduleID, note: "Conduite") }
+    }
+
     // MARK: Tapé ou dit
 
     /// « conduite mardi à 14h », « leçon de conduite 14/01 10h 12h », « 2h de conduite samedi 9h ». Sans fin : une heure.

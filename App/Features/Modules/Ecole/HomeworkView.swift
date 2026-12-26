@@ -16,6 +16,8 @@ private struct HomeworkBody: View {
 
     @State private var data: HomeworkData = HomeworkData.load()
     @State private var classes: [ClassSlot] = []
+    /// Les leçons de conduite, déjà prises.
+    @State private var lessons: [ShiftFact] = []
     @State private var line: String = ""
     @State private var subject: String? = nil
     @State private var due: Date? = nil
@@ -57,6 +59,7 @@ private struct HomeworkBody: View {
         }
         .onAppear {
             classes = ClassDayReader.classes(facts: facts, from: now, days: Homeworks.horizonDays, calendar: calendar)
+            lessons = AppFacts().withLessons().shifts
             // Un devoir a pu être coché depuis la concentration.
             data = Homeworks.trimmed(HomeworkData.load(), now: now)
         }
@@ -87,7 +90,7 @@ private struct HomeworkBody: View {
                 PLTRow(symbol: "checkmark.circle.fill", title: Homeworks.momentText(DateInterval(start: booked.start, end: booked.end), now: now, calendar: calendar),
                        value: "Réservé", showsSeparator: false)
             }
-        } else if let free = Homeworks.moments([item], shifts: facts.shifts, classes: classes, now: now, calendar: calendar)[item.id] {
+        } else if let free = Homeworks.moments([item], shifts: facts.shifts + lessons, classes: classes, now: now, calendar: calendar)[item.id] {
             PLTListGroup {
                 focus(item)
                 Button { reserve(item, free) } label: {

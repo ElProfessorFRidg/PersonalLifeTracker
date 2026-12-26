@@ -27,7 +27,7 @@ private struct MeetUpBody: View {
 
     var body: some View {
         let now: Date = Date()
-        let mine: MeetCode = MeetReader.mine(facts: facts, name: name ?? "", active: modules.enabledIDs, now: now, calendar: calendar)
+        let mine: MeetCode = MeetReader.mine(facts: facts.withLessons(), name: name ?? "", active: modules.enabledIDs, now: now, calendar: calendar)
         let friends: [MeetFriend] = data.friends.filter { $0.isOn && !$0.isOver(now: now, calendar: calendar) }
         let codes: [MeetCode] = friends.compactMap { $0.code }
         let isKnown: Bool = mine.days.contains { $0 != nil }

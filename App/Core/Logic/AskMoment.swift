@@ -14,7 +14,7 @@ enum AskMoment {
         if day > length - 6 || day <= 5 { first += ["C'est quand la paie ?", "Combien je vais gagner ce mois-ci ?"] }
         // Du jeudi au samedi midi, on pense au week-end. Le dimanche, à la semaine d'après.
         if weekday == 5 || weekday == 6 { first.append("Je suis libre samedi ?") }
-        if weekday == 1 || weekday >= 5 { first.append("Mon planning de la semaine prochaine") }
+        if weekday == 1 || weekday >= 5 { first.append("J'ai quoi la semaine prochaine ?") }
         // « Je finis à quelle heure ? » ne sert à rien chez toi.
         let rest: [String] = AskRules.suggestions.filter { !first.contains($0) && (isWorking || $0 != "Je finis à quelle heure ?") }
         return Array((first + rest).prefix(limit))
@@ -31,7 +31,7 @@ enum AskMoment {
         (["pause"], ["C'est légal de bosser 7 jours de suite ?", "Je finis à quelle heure ?"]),
         (["gagn", "paie", "paye", "salaire"], ["Combien je vais gagner ce mois-ci ?", "Combien je gagne par mois en moyenne ?", "C'est quand la paie ?"]),
         (["demain", "leve", "couch"], ["Je me lève à quelle heure demain ?", "Je me couche à quelle heure ?", "Je pars à quelle heure demain ?"]),
-        (["samedi", "dimanche", "week"], ["Je suis libre dimanche ?", "Combien de week-ends j'ai bossé ?"]),
+        (["samedi", "dimanche", "week"], ["J'ai quoi ce week-end ?", "Je suis libre dimanche ?", "Combien de week-ends j'ai bossé ?"]),
         (["bosse", "taf", "heures"], ["Combien d'heures il me manque ?", "Combien d'heures sup ce mois-ci ?", "Quel jour je bosse le plus ?"])
     ]
 

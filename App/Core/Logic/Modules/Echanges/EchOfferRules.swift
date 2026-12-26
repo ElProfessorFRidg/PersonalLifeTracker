@@ -57,7 +57,7 @@ enum EchOfferParser {
     private static func readDay(_ text: String, now: Date, calendar: Calendar) -> Date? {
         let today: Date = calendar.startOfDay(for: now)
         func plus(_ n: Int) -> Date? { return calendar.date(byAdding: .day, value: n, to: today) }
-        if text.contains("après-demain") || text.contains("apres-demain") || text.contains("après demain") { return plus(2) }
+        if text.contains("après-demain") || text.contains("apres-demain") || text.contains("après demain") || text.contains("apres demain") { return plus(2) }
         if text.contains("demain") { return plus(1) }
         if text.contains("aujourd'hui") || text.contains("ce soir") || text.contains("cet aprem") { return today }
         if let g = groups(text, dated), g.count == 2, let d = Int(g[0] ?? ""), let m = Int(g[1] ?? "") {

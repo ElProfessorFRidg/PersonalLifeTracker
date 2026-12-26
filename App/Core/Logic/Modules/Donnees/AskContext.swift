@@ -137,7 +137,7 @@ struct AskContext {
     }
 
     private var nextNamedDay: Date? {
-        if words.contains("demain") { return calendar.date(byAdding: .day, value: 1, to: today) }
+        if words.contains("demain") { return Self.nextDay(words, now: now, calendar: calendar) }
         return Self.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true)
     }
 
@@ -250,26 +250,64 @@ struct AskContext {
                          basis: s.placeName, understood: true)
     }
 
+    /// Le jour à venir que la question nomme : « après-demain », « demain soir », « samedi », « le 16 ». « Ce soir » tout seul : aujourd'hui.
+    static func nextDay(_ words: [String], now: Date, calendar: Calendar) -> Date? {
+        let today: Date = calendar.startOfDay(for: now)
+        if let index = words.firstIndex(of: "demain") {
+            return calendar.date(byAdding: .day, value: index > 0 && words[index - 1] == "apres" ? 2 : 1, to: today)
+        }
+        if words.contains("aujourd") { return today }
+        if let named = namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) { return named }
+        return ["soir", "aprem", "tantot"].contains(where: { words.contains($0) }) ? today : nil
+    }
+
+    /// « taf », « cours », « avec Léa », « conduite ».
+    static func name(_ shift: ShiftFact) -> String {
+        if shift.activity == .work { return "taf" }
+        if shift.activity == .education { return "cours" }
+        return shift.note.isEmpty ? "perso" : shift.note.prefix(1).lowercased() + shift.note.dropFirst()
+    }
+
+    /// « à 14h », « le matin », « samedi aprem », « ce soir ». Une heure seule compte pour une heure.
+    private var partOfDay: (from: Int, to: Int, label: String, isWide: Bool)? {
+        for (index, word) in words.enumerated() {
+            let parts: [String] = word.components(separatedBy: "h")
+            let isAlone: Bool = index + 1 < words.count && words[index + 1] == "h"
+            guard parts.count == 2 || isAlone, let hour = Int(parts[0]), hour < 24 else { continue }
+            let from: Int = hour * 60 + (parts.count == 2 ? Int(parts[1]) ?? 0 : 0)
+            return (from, from + 60, "à \(Formatting.clock(today.addingTimeInterval(Double(from) * 60), calendar: calendar))", false)
+        }
+        if words.contains("matin") { return (6 * 60, 12 * 60, "le matin", true) }
+        if words.contains("aprem") || folded.contains("apres midi") { return (12 * 60, 18 * 60, "l'après-midi", true) }
+        if words.contains("midi") { return (12 * 60, 14 * 60, "à midi", true) }
+        if words.contains("soir") || words.contains("soiree") { return (18 * 60, 24 * 60, "le soir", true) }
+        return nil
+    }
+
     private func free() -> AskAnswer {
         let basis: String = "D'après ton planning dans l'app."
-        var day: Date? = Self.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true)
-        if words.contains("demain") { day = calendar.date(byAdding: .day, value: 1, to: today) }
-        if words.contains("aujourd") || words.contains("soir") { day = today }
-        if let day = day {
+        if let day = Self.nextDay(words, now: now, calendar: calendar) {
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
             let list: [ShiftFact] = facts.shifts.filter { $0.start < interval.end && $0.end > interval.start }
             let name: String = DonneesText.day(day, calendar: calendar)
             if list.isEmpty { return AskAnswer(text: "Oui, rien de prévu \(name).", basis: basis, understood: true) }
-            let spans: String = list.map { "\($0.activity == .work ? "taf" : "cours") \(AskRules.span($0, calendar: calendar))" }.joined(separator: ", ")
+            if let part = partOfDay, let from = calendar.date(byAdding: .minute, value: part.from, to: interval.start), let to = calendar.date(byAdding: .minute, value: part.to, to: interval.start) {
+                let taken: [ShiftFact] = list.filter { $0.start < to && $0.end > from }
+                let all: String = DonneesText.capitalized(name) + " : " + list.map { "\(Self.name($0)) \(AskRules.span($0, calendar: calendar))" }.joined(separator: ", ") + "."
+                if taken.isEmpty { return AskAnswer(text: "Oui, t'es libre \(name) \(part.label).", basis: all, understood: true) }
+                let what: String = taken.map { "\(Self.name($0)) \(AskRules.span($0, calendar: calendar))" }.joined(separator: ", ")
+                return AskAnswer(text: "\(part.isWide ? "Pas tout du long" : "Non") : \(what).", basis: "\(DonneesText.capitalized(name)). \(basis)", understood: true)
+            }
+            let spans: String = list.map { "\(Self.name($0)) \(AskRules.span($0, calendar: calendar))" }.joined(separator: ", ")
             return AskAnswer(text: "Pas toute la journée : \(spans).", basis: "\(DonneesText.capitalized(name)). \(basis)", understood: true)
         }
-        guard let last = facts.shifts.map({ $0.start }).max(), last > now else {
+        guard let last = facts.shifts.filter({ $0.activity != .personal }).map({ $0.start }).max(), last > now else {
             return AskAnswer(text: "Ajoute ton planning et je te réponds.", basis: nil, understood: true)
         }
         // Après le dernier créneau connu, un jour vide peut juste être un planning pas encore arrivé.
         let days: [Date] = (0..<14).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.filter { (d: Date) -> Bool in
             let interval: DateInterval = FactPeriods.day(d, calendar: calendar)
-            return d < last && !facts.shifts.contains { $0.start < interval.end && $0.end > interval.start }
+            return d < last && !facts.shifts.contains { $0.activity != .personal && $0.start < interval.end && $0.end > interval.start }
         }
         guard let first = days.first else { return AskAnswer(text: "Aucun jour libre jusqu'au \(DonneesText.day(last, calendar: calendar)).", basis: basis, understood: true) }
         let names: String = days.prefix(3).map { DonneesText.day($0, calendar: calendar) }.joined(separator: ", ")

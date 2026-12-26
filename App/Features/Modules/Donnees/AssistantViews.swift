@@ -12,9 +12,9 @@ enum AskSource {
         let calendar: Calendar = Calendar.current
         let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
         let payday: Date? = ArgentPayDateData.load().rules[job.employerKey].map { ArgentPayDay.next(after: now, rule: $0, calendar: calendar).date }
-        let driving: DrivingData = DrivingData.load()
+        let driving: DrivingData = ModuleStore.isActive(Driving.moduleID, in: UserDefaults.standard) ? DrivingData.load() : DrivingData()
         var bigDays: [BigDay] = ModuleStore.isActive("big_day", in: UserDefaults.standard) ? BigDaysData.load().days : []
-        if ModuleStore.isActive(Driving.moduleID, in: UserDefaults.standard) { bigDays += Driving.asBigDays(driving, now: now, calendar: calendar) }
+        bigDays += Driving.asBigDays(driving, now: now, calendar: calendar)
         let answer: AskAnswer = AskRules.answer(text, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard) * 100, payday: payday,
                                classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),

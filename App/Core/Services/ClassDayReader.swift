@@ -37,6 +37,15 @@ extension AppFacts {
         return result
     }
 
+    /// Avec les leçons de conduite : on ne révise pas et on ne voit personne à ce moment-là.
+    func withLessons() -> AppFacts {
+        let lessons: [ShiftFact] = ModuleFlag.isEnabled(Driving.moduleID) ? Driving.shifts(DrivingData.load()) : []
+        if lessons.isEmpty { return self }
+        var result: AppFacts = self
+        result.shifts = (shifts + lessons).sorted { $0.start < $1.start }
+        return result
+    }
+
     /// Pour dire « rien de noté » : les cours ne comptent que si un lieu de cours est suivi.
     func withTrackedClassDay(_ day: Date, calendar: Calendar) -> AppFacts {
         return places.contains(where: { $0.type == .cours }) ? withClassDays(from: day, days: 1, calendar: calendar) : self

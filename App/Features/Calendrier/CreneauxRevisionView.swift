@@ -77,7 +77,7 @@ struct CreneauxRevisionView: View {
 
     private func content(facts: AppFacts) -> some View {
         let now: Date = Date()
-        let slots: [StudySlot] = computeSlots(facts: facts, now: now)
+        let slots: [StudySlot] = computeSlots(facts: facts.withLessons(), now: now)
         let groups: [DayGroup] = group(slots, now: now)
         let first: StudySlot? = slots.first
         return PLTHeroScreen(title: "Créneaux de révision", tone: .neutral) {

@@ -5,6 +5,7 @@ struct AskClasses {
     let words: [String]
     let classes: [ClassSlot]
     let facts: AppFacts
+    var bigDays: [BigDay] = []
     let now: Date
     let calendar: Calendar
 
@@ -37,16 +38,51 @@ struct AskClasses {
         if let day = day, words.contains("quoi") || (isAboutClasses && (words.contains("quels") || words.contains("programme"))) {
             return program(day, onlyClasses: isAboutClasses)
         }
+        if day == nil, !isAboutClasses, asksForAll, let p = AskRules.period(words, now: now, calendar: calendar) ?? later { return program(p) }
         return nil
+    }
+
+    /// « J'ai quoi cette semaine ? », « quoi de prévu ce week-end ? », « mon programme ».
+    private var asksForAll: Bool {
+        let text: String = " " + words.joined(separator: " ") + " "
+        return text.contains(" ai quoi ") || text.contains(" quoi de prevu ") || words.contains("programme")
+    }
+
+    /// Sans période : les sept prochains jours.
+    private var later: AskPeriod? {
+        let today: Date = calendar.startOfDay(for: now)
+        return calendar.date(byAdding: .day, value: 7, to: today).map { AskPeriod(interval: DateInterval(start: today, end: $0), label: "ces sept prochains jours") }
+    }
+
+    /// Une ligne par jour où il se passe quelque chose.
+    private func program(_ p: AskPeriod) -> AskAnswer? {
+        var day: Date = max(calendar.startOfDay(for: now), calendar.startOfDay(for: p.interval.start))
+        var lines: [String] = []
+        while day < p.interval.end, lines.count < 14 {
+            let parts: [String] = summary(day)
+            if !parts.isEmpty { lines.append("\(DonneesText.capitalized(DonneesText.day(day, calendar: calendar))) : \(parts.joined(separator: ", "))") }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        if p.interval.end <= now { return nil }
+        return AskAnswer(text: lines.isEmpty ? "Rien de prévu \(p.label)." : lines.joined(separator: "\n"), basis: "D'après ton planning dans l'app.", understood: true)
+    }
+
+    /// Les cours d'un jour tiennent en une fois, du premier au dernier.
+    private func summary(_ day: Date) -> [String] {
+        var parts: [String] = bigDays.filter { calendar.isDate($0.date, inSameDayAs: day) }.map { $0.name }
+        if facts.isDayOff(day, calendar: calendar) { parts.append("congé") }
+        var timed: [(start: Date, text: String)] = facts.shifts.filter { $0.activity != .education && calendar.isDate($0.start, inSameDayAs: day) }
+            .map { ($0.start, "\(AskContext.name($0)) de \(span($0.start, $0.end))") }
+        let lessons: [ClassSlot] = classes.filter { calendar.isDate($0.start, inSameDayAs: day) }
+        if let first = lessons.map({ $0.start }).min(), let last = lessons.map({ $0.end }).max() { timed.append((first, "cours de \(span(first, last))")) }
+        return parts + timed.sorted { $0.start < $1.start }.map { $0.text }
     }
 
     private var none: AskAnswer { return AskAnswer(text: "J'ai aucun cours à venir.", basis: "Ajoute ton emploi du temps et je te réponds.", understood: true) }
 
     private var day: Date? {
-        let today: Date = calendar.startOfDay(for: now)
-        if words.contains("demain") { return calendar.date(byAdding: .day, value: words.contains("apres") ? 2 : 1, to: today) }
-        if words.contains("aujourd") || words.contains("soir") || words.contains("aprem") { return today }
-        return AskContext.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true)
+        return AskContext.nextDay(words, now: now, calendar: calendar)
     }
 
     /// « maths » trouve « Mathématiques », « svt » trouve « SVT ».
@@ -74,7 +110,9 @@ struct AskClasses {
     private func program(_ day: Date, onlyClasses: Bool) -> AskAnswer {
         var lines: [(start: Date, text: String)] = classes.filter { calendar.isDate($0.start, inSameDayAs: day) }.map { ($0.start, "\(span($0.start, $0.end)) : \($0.title)") }
         if !onlyClasses {
-            lines += facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }.map { ($0.start, "\(span($0.start, $0.end)) : Taf") }
+            lines += facts.shifts.filter { $0.activity != .education && calendar.isDate($0.start, inSameDayAs: day) }
+                .map { ($0.start, "\(span($0.start, $0.end)) : \(DonneesText.capitalized(AskContext.name($0)))") }
+            lines += bigDays.filter { calendar.isDate($0.date, inSameDayAs: day) }.map { (day, $0.name) }
         }
         let name: String = DonneesText.day(day, calendar: calendar)
         if lines.isEmpty { return AskAnswer(text: onlyClasses ? "Aucun cours \(name)." : "Rien de prévu \(name).", basis: "D'après ton planning dans l'app.", understood: true) }

@@ -23,7 +23,7 @@ struct AskPeriod: Equatable {
 enum AskRules {
     static let suggestions: [String] = [
         "Combien j'ai bossé cette semaine ?",
-        "Mon planning de la semaine prochaine",
+        "J'ai quoi la semaine prochaine ?",
         "Combien je vais gagner ce mois-ci ?",
         "J'ai quoi demain ?",
         "Je finis à quelle heure ?",
@@ -50,8 +50,10 @@ enum AskRules {
         let words: [String] = DonneesText.words(question)
         if words.isEmpty { return unknown }
         let folded: String = words.joined(separator: " ")
+        var facts: AppFacts = facts
+        facts.shifts = (facts.shifts + Driving.shifts(driving)).sorted { $0.start < $1.start }
         let whole: AppFacts = facts
-        let facts: AppFacts = facts.withoutLeaveShifts(calendar: calendar)
+        facts = facts.withoutLeaveShifts(calendar: calendar)
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
         if let price = AskPrice.cents(in: question), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) {
@@ -70,7 +72,7 @@ enum AskRules {
         if let team = team, let mates = AskTeam(words: words, team: team, facts: facts, now: now, calendar: calendar).answer() { return mates }
         if let trip = AskDeparture(words: words, settings: wake, facts: facts, now: now, calendar: calendar, travel: travel,
                                    marginMinutes: marginMinutes).answer() { return trip }
-        if let course = AskClasses(words: words, classes: classes, facts: facts, now: now, calendar: calendar).answer() { return course }
+        if let course = AskClasses(words: words, classes: classes, facts: facts, bigDays: bigDays.filter { (one: BigDay) -> Bool in !driving.lessons.contains { $0.id == one.id } }, now: now, calendar: calendar).answer() { return course }
         if (words.contains("quoi") && words.contains("fait")) || DonneesText.hasStem(words, ["raconte"]) {
             let asked: AskPeriod = period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.day(now, calendar: calendar), label: "aujourd'hui")
             // Un seul jour se raconte. Une semaine se compte : la suite répond.
@@ -110,7 +112,7 @@ enum AskRules {
         let past: Bool = (words.contains("ai") || words.contains("etais")) && !words.contains("demain")
         let topic: Bool = words.contains("cours") || DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "fac", "etudi", "revis", "fini", "termin", "commenc"])
         let isFollowUp: Bool = ask.onlyNamesAPeriod
-        if words.contains("combien") || (hoursNamed && !asksWhen) || (past && topic) || isFollowUp {
+        if words.contains("combien") || (hoursNamed && !asksWhen) || (past && (topic || words.contains("fait"))) || isFollowUp {
             // « Combien j'ai mangé » : aucun mot connu, donc pas de réponse à côté.
             if !topic && !hoursNamed && !isFollowUp && !words.contains("fait") { return unknown }
             return hours(words, facts: facts, now: now, calendar: calendar)
@@ -281,10 +283,7 @@ enum AskRules {
         let isStudy: Bool = activity(words) == .education
         let kind: ActivityType = isStudy ? .education : .work
         let what: String = isStudy ? "cours" : "taf"
-        var day: Date? = nil
-        if words.contains("demain") { day = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) }
-        else if words.contains("aujourd") || words.contains("soir") { day = calendar.startOfDay(for: now) }
-        else { day = AskContext.namedDay(words, now: now, calendar: calendar, future: true) ?? DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) }
+        let day: Date? = AskContext.nextDay(words, now: now, calendar: calendar)
         let asksWhere: Bool = words.contains("ou") || Set(facts.places.filter { $0.type.defaultActivity == .work }.map { $0.id }).count > 1
         func place(_ s: ShiftFact) -> String { return asksWhere ? (facts.place(s.placeID).map { ", \($0.name)" } ?? "") : "" }
         if let day = day {
