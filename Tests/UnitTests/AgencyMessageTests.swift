@@ -5,9 +5,9 @@ import XCTest
 final class AgencyMessageTests: XCTestCase {
     private let cal: Calendar = TestCalendar.paris
 
-    private func read(_ text: String) -> [String] {
+    private func read(_ text: String, names: [String] = ["Léa"]) -> [String] {
         let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
-        let result: PlanningMessageParser.Result = PlanningMessageParser.read(text, week: now, calendar: cal, now: now, guessesWeek: true, names: ["Léa"])
+        let result: PlanningMessageParser.Result = PlanningMessageParser.read(text, week: now, calendar: cal, now: now, guessesWeek: true, names: names)
         return result.entries.map { (entry: PlanningMessageParser.Entry) -> String in
             let hours: [String] = entry.ranges.map { "\(Double($0.startMinutes) / 60)-\(Double($0.endMinutes) / 60)" }
             return "\(cal.component(.day, from: entry.day)) " + hours.joined(separator: " ")
@@ -63,5 +63,33 @@ final class AgencyMessageTests: XCTestCase {
         XCTAssertEqual(read("Dimanche ouverture 8h30, fermeture 13h"), ["17 8.5-13.0"])
         XCTAssertEqual(read("RDV à 9h samedi pour l'inventaire jusqu'à 14h"), ["16 9.0-14.0"])
         XCTAssertEqual(read("T'es en repos mercredi et jeudi, sinon 10h-18h toute la semaine prochaine"), ["18 10.0-18.0", "19 10.0-18.0", "22 10.0-18.0", "20 repos", "21 repos"])
+    }
+
+    // MARK: Plusieurs lignes
+
+    func testSharedHoursBelongToEveryone() {
+        XCTAssertEqual(read("Samedi : Léa et Tom 9h-13h, Marc 13h-19h"), ["16 9.0-13.0"])
+        XCTAssertEqual(read("Samedi : Tom, Marc et Léa 9h-13h"), ["16 9.0-13.0"])
+        XCTAssertEqual(read("Samedi : Marc 9h-13h, Léa 13h-19h"), ["16 13.0-19.0"], "Marc a déjà ses heures")
+        XCTAssertEqual(read("Samedi 9h-13h Léa, Tom 13h-19h"), ["16 9.0-13.0"])
+    }
+
+    func testMyRestUnderMyName() {
+        XCTAssertEqual(read("Semaine 3\nLéa\nLundi 9h-17h\nMardi repos\nTom\nMercredi repos"), ["18 9.0-17.0", "19 repos"])
+    }
+
+    func testAnAnswerInTheNextMessage() {
+        let chat: String = "[13/01/2027 10:02] Karim: Tu peux bosser samedi ?\n[13/01/2027 10:05] Léa: oui à quelle heure ?\n[13/01/2027 10:06] Karim: 9h-17h"
+        XCTAssertEqual(read(chat), ["16 9.0-17.0"])
+    }
+
+    func testAMonthAsATitle() {
+        XCTAssertEqual(read("Janvier\n16 : 10h-18h\n17 : 10h-18h\n23 : off\n24 : 12h-20h"), ["16 10.0-18.0", "17 10.0-18.0", "24 12.0-20.0", "23 repos"])
+        XCTAssertEqual(read("Planning de janvier\n16 10h-18h"), ["16 10.0-18.0"])
+    }
+
+    func testStartAboveEnd() {
+        XCTAssertEqual(read("Sam 16\n10:00\n18:00\nDim 17\n11:00\n19:00"), ["16 10.0-18.0", "17 11.0-19.0"])
+        XCTAssertEqual(PlanningLines.joined("a\n9h\n12h\n14h"), "a\n9h\n12h\n14h", "Trois heures : on ne devine pas")
     }
 }

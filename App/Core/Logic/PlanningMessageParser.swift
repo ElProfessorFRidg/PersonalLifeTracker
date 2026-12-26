@@ -264,7 +264,7 @@ enum PlanningMessageParser {
             output.isHabit = true
             return output
         }
-        let text: String = withoutOldHours(spelled(PastedTable.flattened(raw)))
+        let text: String = withoutOldHours(spelled(PlanningLines.joined(PastedTable.flattened(raw))))
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }
@@ -330,13 +330,35 @@ enum PlanningMessageParser {
         return result
     }
 
+    /// « Tu peux samedi ? », puis « 9h-17h » : les heures vont au jour demandé juste avant.
+    private static func answered(_ chat: [PlanningChatLog.Message]) -> [PlanningChatLog.Message] {
+        var asked: (day: String, index: Int)? = nil
+        return chat.enumerated().map { (index: Int, message: PlanningChatLog.Message) -> PlanningChatLog.Message in
+            let tokens: [MessageToken] = MessageScanner.tokens(spelled(message.text))
+            let days: Int = tokens.filter { $0.isDay }.count
+            let hasHours: Bool = tokens.contains { $0.isRange || $0.isHour }
+            if days == 1, !hasHours, !tokens.contains(.rest) {
+                asked = (day: message.text, index: index)
+                return message
+            }
+            guard let found = asked, days == 0, tokens.contains(where: { $0.isRange }), index - found.index <= 4 else {
+                if days > 0 { asked = nil }
+                return message
+            }
+            asked = nil
+            var whole: PlanningChatLog.Message = message
+            whole.text = found.day.replacingOccurrences(of: "[?!.]", with: " ", options: .regularExpression) + " " + message.text
+            return whole
+        }
+    }
+
     /// Chaque message est lu à sa date. Un message plus récent remplace ce qu'un ancien disait du même jour, sauf « en plus ».
     private static func conversation(_ chat: [PlanningChatLog.Message], week: Date, calendar: Calendar, now: Date, guessesWeek: Bool,
                                      names: [String], known: [DateInterval]) -> Result {
         var ranges: [Date: [ShiftTimeRange]] = [:]
         var guessed: Set<Date> = []
         var result: Result = Result()
-        for message in chat {
+        for message in answered(chat) {
             let sent: Date = message.sent.map { min($0, now) } ?? now
             let one: Result = read(message.text, week: guessesWeek ? sent : week, calendar: calendar, now: sent, guessesWeek: guessesWeek, names: names, known: known)
             let adds: Bool = DonneesText.words(message.text).contains("aussi") || DonneesText.fold(message.text).contains("en plus")
@@ -429,7 +451,8 @@ enum PlanningMessageParser {
             result.skippedLines.append(line)
         }
         // Le repos d'un collègue n'est pas le tien.
-        if result.people.isEmpty { result.cancelled = reader.cancelled.filter { (d: Date) -> Bool in !order.contains(d) }.sorted() }
+        let mineFree: [Date] = reader.freed.filter { ScheduleTextParser.nameScore(rowName: $0.owner, variants: names) >= 0.6 }.map { $0.day }
+        if result.people.isEmpty { result.cancelled = reader.cancelled.union(mineFree).filter { (d: Date) -> Bool in !order.contains(d) }.sorted() }
         if reader.isShifted || reader.namesWeek { result.week = reader.countsWeeks ? reader.base : reader.monday }
         return result
     }
@@ -484,6 +507,8 @@ struct MessageReader {
     private(set) var withHours: Set<Int> = []
     /// Jours dits sans taf, sans prénom de collègue sur la ligne.
     private(set) var cancelled: Set<Date> = []
+    /// Les repos écrits sous un prénom : les tiens comptent, pas ceux des autres.
+    private(set) var freed: [(day: Date, owner: String)] = []
     private(set) var namesWeek: Bool = false
     private(set) var usesWeekday: Bool = false
     var isShifted: Bool = false
@@ -572,7 +597,9 @@ struct MessageReader {
             attachBuffered(&state, line)
         case .rest:
             state.restLeads = days.isEmpty || isOpen
-            if !isOpen && state.names.isEmpty && heading == nil { cancelled.formUnion(days) }
+            if !isOpen && state.names.isEmpty {
+                if let heading { freed += days.map { (day: $0, owner: heading) } } else { cancelled.formUnion(days) }
+            }
             days = []
             isOpen = false
         case .range(let range): attach(range, &state, line)
@@ -675,7 +702,9 @@ struct MessageReader {
             state.replaced = []
         }
         if state.excludes || state.restLeads {
-            if state.names.isEmpty && heading == nil { cancelled.insert(day) }
+            if state.names.isEmpty {
+                if let heading { freed.append((day: day, owner: heading)) } else { cancelled.insert(day) }
+            }
             if state.excludes {
                 days.removeAll { $0 == day }
                 state.waiting.removeAll { $0 == day }
@@ -872,6 +901,14 @@ struct MessageReader {
                 return [close.last(where: { $0.2 < position }) ?? close.first].compactMap { $0?.0 }
             }
             var names: [String] = close.map { $0.0 }
+            // « Aubin et Léa 9h-13h » : tous ceux nommés juste avant, sauf s'ils ont déjà leurs heures.
+            if let first = close.first, let range = ranges.first(where: { $0.0 == chunk }), first.2 < range.1 {
+                var spot: Int = first.2
+                while spot >= 2, tokens[spot - 1] == .and || tokens[spot - 1] == .comma, let before = allNames.first(where: { $0.2 == spot - 2 }), !ranges.contains(where: { $0.0 == before.1 }) {
+                    names.append(before.0)
+                    spot -= 2
+                }
+            }
             var next: Int = chunk + 1
             while !busyChunks.contains(next), let more = allNames.first(where: { $0.1 == next }) {
                 names.append(more.0)

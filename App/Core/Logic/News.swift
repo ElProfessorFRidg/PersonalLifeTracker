@@ -38,6 +38,7 @@ enum News {
         NewsEdition(title: "26 décembre", items: [
             NewsItem(id: "midnight", title: "Le 31 à minuit, garde l'app ouverte", symbol: "sparkles", moduleID: "resolutions"),
             NewsItem(id: "past_expense", title: "« Taxi 18,50 hier » va au bon jour", symbol: "creditcard.fill", moduleID: "expenses"),
+            NewsItem(id: "chat_answer", title: "Le jour dans un message, l'heure dans l'autre : lu", symbol: "bubble.left.and.bubble.right.fill", moduleID: "planning_text"),
             NewsItem(id: "roster_codes", title: "« M = 6h-14h » : les codes d'équipe sont lus", symbol: "tablecells.badge.ellipsis", moduleID: "planning_text"),
             NewsItem(id: "agency_sms", title: "Colle le SMS de ton agence, il est lu", symbol: "text.bubble.fill", moduleID: "planning_text"),
             NewsItem(id: "comeback", title: "Reprise après un arrêt ou des congés : le bon mot", symbol: "arrow.uturn.forward.circle.fill", moduleID: "leave"),
