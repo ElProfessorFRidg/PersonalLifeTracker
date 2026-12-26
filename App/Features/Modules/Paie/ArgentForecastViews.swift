@@ -40,12 +40,18 @@ private struct ArgentForecastBody: View {
         return ArgentSavings.monthlyTotalCents(ArgentSavingsData.load().goals)
     }
 
+    private var subscriptionsCents: Int {
+        guard modules.isActive(Subscriptions.moduleID) else { return 0 }
+        return Subscriptions.charged(SubscriptionsData.load(), in: interval, calendar: ctx.calendar)
+    }
+
     var body: some View {
         let period: DateInterval = interval
+        let monthly: Int = subscriptionsCents
         let expenses: Int = expensesCents
         let savings: Int = savingsCents
         let forecast: ArgentForecast = ArgentForecast.compute(job: ctx.job, config: ctx.config, base: ctx.base, interval: period,
-                                                              deductionsCents: expenses + savings + extraCents,
+                                                              deductionsCents: expenses + savings + monthly + extraCents,
                                                               now: ctx.now, calendar: ctx.calendar)
         let low: String = money.text(forecast.lowCents)
         let high: String = money.text(forecast.highCents)
@@ -56,7 +62,7 @@ private struct ArgentForecastBody: View {
             if let curve = EarningsCurve.make(forecast, job: ctx.job, config: ctx.config, base: ctx.base, interval: period, now: ctx.now, calendar: ctx.calendar) {
                 EarningsCurveView(curve: curve, labels: (shortDay(period.start), "Aujourd'hui", shortDay(period.end.addingTimeInterval(-3600))))
             }
-            details(forecast, expenses: expenses, savings: savings)
+            details(forecast, expenses: expenses, savings: savings, monthly: monthly)
             received(period)
             extraCard
             ArgentNote("Estimation avant impôt.")
@@ -80,7 +86,7 @@ private struct ArgentForecastBody: View {
         .onAppear { if extraCents > 0 { extraText = ArgentParse.text(cents: extraCents) } }
     }
 
-    private func details(_ f: ArgentForecast, expenses: Int, savings: Int) -> some View {
+    private func details(_ f: ArgentForecast, expenses: Int, savings: Int, monthly: Int) -> some View {
         PLTTicket(resultLabel: "Reste estimé", result: money.about(f.likelyCents)) {
             PLTTicketLine(label: f.isMonthly ? "Salaire du mois (net)" : "Déjà fait (net)", value: money.about(f.realisedNetCents))
             if f.usualNetCents < f.toComeNetCents || (f.toComeNetCents == 0 && !f.isMonthly) {
@@ -91,6 +97,9 @@ private struct ArgentForecastBody: View {
             }
             if modules.isActive("expenses"), expenses != 0 {
                 PLTTicketLine(label: "Frais notés", value: money.text(-expenses))
+            }
+            if monthly != 0 {
+                PLTTicketLine(label: "Abonnements", value: money.text(-monthly))
             }
             if modules.isActive("savings"), savings != 0 {
                 PLTTicketLine(label: "Mis de côté", value: money.text(-savings))

@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### 26 décembre
-- Mes abonnements : « Spotify 5,99 par mois », le total en heures de taf dans un seau percé, un rappel avant qu'un essai devienne payant ou qu'une année reparte, et le message pour résilier.
+- Mes abonnements : « Spotify 5,99 par mois », le total en heures de taf dans un seau percé, un rappel avant qu'un essai devienne payant ou qu'une année reparte, et le message pour résilier. « Fin de mois » les enlève tout seul.
 - Mes cartes : scanne ta carte de fidélité, d'étudiant ou de bibliothèque une fois, ou prends-la sur une photo, et elle reste dans l'app. Dans un magasin suivi, la bonne s'affiche toute seule. Touche-la : l'écran passe à fond pour la caisse. La notification d'arrivée l'annonce, et la toucher ouvre ta liste ou ta carte. Son nom la trouve aussi dans la recherche de l'iPhone.
 - Demande-moi sur la vie au taf : la tenue, le téléphone, sortir pendant un arrêt, les heures à rattraper, le siège à la caisse, l'habillage, les appels pendant tes repos, avec le lien officiel. « Il manque des heures sur ma paie » prépare le message.
 - Demande-moi connaît tes jours : deux jours libres d'affilée, la prochaine grasse mat, l'ouverture ou la fermeture, les jours bossés la semaine dernière, Pâques, les vacances scolaires et ce que tu gagnes par jour.

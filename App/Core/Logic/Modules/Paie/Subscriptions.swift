@@ -111,6 +111,20 @@ enum Subscriptions {
         return nil
     }
 
+    /// Ce qui part vraiment entre deux dates. Sans jour connu : la part d'un mois.
+    static func charged(_ data: SubscriptionsData, in interval: DateInterval, calendar: Calendar) -> Int {
+        return open(data).reduce(0) { (sum: Int, item: Subscription) -> Int in
+            guard item.anchor != nil else { return sum + (item.isTrial ? 0 : monthly(item)) }
+            var count: Int = 0
+            var day: Date = interval.start
+            while let date = next(item, now: day, calendar: calendar), date < interval.end, let after = calendar.date(byAdding: .day, value: 1, to: date) {
+                count += 1
+                day = after
+            }
+            return sum + count * item.cents
+        }
+    }
+
     private static func moved(_ date: Date, by count: Int, _ rhythm: SubscriptionRhythm, calendar: Calendar) -> Date? {
         switch rhythm {
         case .week: return calendar.date(byAdding: .day, value: 7 * count, to: date)

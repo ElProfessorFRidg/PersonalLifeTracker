@@ -74,6 +74,18 @@ final class SubscriptionsTests: XCTestCase {
         XCTAssertEqual(Subscriptions.total(data, now: makeDate(calendar, 2027, 1, 15, 9, 0), calendar: calendar), 600 + 583 + 433 + 999, "l'essai fini compte")
     }
 
+    func testWhatLeavesThisMonth() {
+        let month: DateInterval = DateInterval(start: makeDate(calendar, 2027, 1, 1, 0, 0), end: makeDate(calendar, 2027, 2, 1, 0, 0))
+        func charged(_ item: Subscription) -> Int { return Subscriptions.charged(SubscriptionsData(items: [item]), in: month, calendar: calendar) }
+        XCTAssertEqual(charged(item("Spotify", 600)), 600)
+        XCTAssertEqual(charged(item("Forfait", 900, .month, makeDate(calendar, 2026, 10, 31, 0, 0))), 900)
+        XCTAssertEqual(charged(item("Presse", 100, .week, makeDate(calendar, 2026, 12, 28, 0, 0))), 400)
+        XCTAssertEqual(charged(item("Prime", 6990, .year, makeDate(calendar, 2026, 3, 3, 0, 0))), 0, "l'année repart en mars")
+        XCTAssertEqual(charged(item("Prime", 6990, .year, makeDate(calendar, 2026, 1, 20, 0, 0))), 6990)
+        XCTAssertEqual(charged(item("Disney+", 999, .month, makeDate(calendar, 2027, 2, 3, 0, 0), isTrial: true)), 0, "payant le mois d'après")
+        XCTAssertEqual(charged(item("Disney+", 999, isTrial: true)), 0)
+    }
+
     func testNextDateKeepsTheThirtyFirst() {
         let end: Subscription = item("Forfait", 900, .month, makeDate(calendar, 2026, 10, 31, 0, 0))
         XCTAssertEqual(Subscriptions.next(end, now: now, calendar: calendar), makeDate(calendar, 2027, 1, 31, 0, 0))

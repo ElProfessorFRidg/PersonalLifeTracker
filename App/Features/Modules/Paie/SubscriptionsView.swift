@@ -270,7 +270,7 @@ struct SubscriptionSheet: View {
                     dismiss()
                 }
                 .buttonStyle(.pltText)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 44)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
@@ -296,8 +296,9 @@ struct SubscriptionSheet: View {
                 }
             }
             Toggle("Essai gratuit", isOn: $isTrial)
+                .frame(minHeight: 44)
                 .onChange(of: isTrial) { (_: Bool, isOn: Bool) in if isOn { hasDate = true } }
-            if !isTrial { Toggle("Je connais le jour", isOn: $hasDate) }
+            if !isTrial { Toggle("Je connais le jour", isOn: $hasDate).frame(minHeight: 44) }
             if hasDate { PLTDateRow(isTrial ? "Payant le" : "Ça part le", date: $date) }
         }
         .animation(.snappy(duration: 0.25), value: hasDate)
