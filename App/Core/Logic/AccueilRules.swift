@@ -89,6 +89,12 @@ enum AccueilRules {
         return facts.places.contains { $0.type == .cours } || facts.sessions.contains { $0.activity == .education && now.timeIntervalSince($0.start) < 30 * 86_400 }
     }
 
+    /// Il y avait cours aujourd'hui, et le dernier est passé.
+    static func isAfterClasses(_ slots: [AccueilSlot], now: Date, calendar: Calendar) -> Bool {
+        let lessons: [AccueilSlot] = slots.filter { $0.activity == .education && calendar.isDate($0.start, inSameDayAs: now) }
+        return !lessons.isEmpty && lessons.allSatisfy { $0.end <= now }
+    }
+
     static func idle(slots: [AccueilSlot], sessions: [SessionFact], workSeconds: Int, studySeconds: Int, tracksClasses: Bool = true,
                      now: Date, calendar: Calendar) -> AccueilIdle {
         let lastEnd: Date? = sessions.compactMap { $0.end }.filter { $0 <= now }.max()

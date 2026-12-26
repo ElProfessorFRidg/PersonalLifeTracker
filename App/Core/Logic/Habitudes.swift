@@ -78,6 +78,8 @@ struct Habitudes {
     /// Écart avec le mois d'avant à la même date. Nil s'il n'est pas suivi en entier.
     let monthDelta: Int?
     let hasSickLeave: Bool
+    /// Des cours avant 10 h ces jours-ci : pas de grasse mat, même si le taf commence l'après-midi.
+    let hasMorningClasses: Bool
 
     /// Nil tant qu'il n'y a pas trois semaines suivies et six sessions de taf : une habitude ne s'invente pas.
     init?(facts: AppFacts, now: Date, calendar: Calendar) {
@@ -130,6 +132,9 @@ struct Habitudes {
         } else {
             monthDelta = nil
         }
+        let around: DateInterval = DateInterval(start: today.addingTimeInterval(-14 * 86_400), end: today.addingTimeInterval(14 * 86_400))
+        let mornings: [ShiftFact] = facts.shifts.filter { $0.activity == .education && around.contains($0.start) && calendar.component(.hour, from: $0.start) < 10 }
+        hasMorningClasses = Set(mornings.map { calendar.startOfDay(for: $0.start) }).count >= 3
         hasSickLeave = facts.leaves.contains(where: { $0.isDelicate && $0.endDay >= start && $0.startDay <= today })
     }
 

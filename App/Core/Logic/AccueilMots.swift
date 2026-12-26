@@ -18,6 +18,8 @@ struct MotsInput {
     var doneMinutes: Int = 0
     /// Un premier service déjà fait aujourd'hui. Une matinée de cours n'en est pas un.
     var isBetweenServices: Bool = false
+    /// Le dernier cours du jour est passé.
+    var isAfterClasses: Bool = false
     var weekGap: HoursGap? = nil
     /// Congé en cours aujourd'hui.
     var leave: LeaveFact? = nil
@@ -72,6 +74,8 @@ enum MotsMoment: Equatable {
     /// En cours, sans rien à démarrer.
     case inClass(until: String)
     case debut(NewJobDay)
+    /// Cours du jour finis, que l'app les compte ou non.
+    case classesOver(isLastOfWeek: Bool)
     case holiday
     /// Férié demain : `at`, l'heure du taf ou des cours s'il y en a quand même.
     case holidayTomorrow(at: String?)
@@ -215,6 +219,7 @@ enum AccueilMots {
         if isHolidayTomorrow { return .holidayTomorrow(at: days == 1 ? i.next.map { clock($0.start, i) } : nil) }
         if let finished = i.finished, finished.isAfterLastService { return .contractOver(minutes: finished.minutes, isEarly: true) }
         if i.doneMinutes > 0 { return .done(minutes: i.doneMinutes, gap: i.weekGap) }
+        if i.isAfterClasses { return .classesOver(isLastOfWeek: i.calendar.component(.weekday, from: i.now) == 6 && days != 1) }
         if SchoolCalendarRules.isPublicHoliday(i.now, calendar: i.calendar) { return .holiday }
         if let finished = i.finished, finished.days <= FinishedContract.farewellDays { return .contractOver(minutes: finished.minutes, isEarly: false) }
         guard let slot = i.next, let wait = days else { return .nothing }
@@ -337,6 +342,12 @@ enum AccueilMots {
         case .contractOver(let minutes, let isEarly):
             var list: [String] = [isEarly ? "Dernier service fait. Range le badge, bien joué." : "Contrat fini, bien joué.", "Un taf de plus au compteur. Souffle un peu."]
             if minutes >= 10 * 60 { list.append("\(ContractHoursText.hours(minutes / 60 * 60)) dans ce contrat. Ça se raconte sur un CV.") }
+            return list
+        case .classesOver(let isLastOfWeek):
+            var list: [String] = ["Cours finis. Ton cerveau a droit à une pause.", "Plus de cours aujourd'hui. Pose ton sac.", "Journée de cours pliée, le reste est à toi.",
+                                  "C'est sorti. Mange un truc avant les devoirs."]
+            if isLastOfWeek { list[0] = "Cours finis, place au week-end." }
+            if isEvening { list[3] = "Cours finis. Le sac de demain, et t'es tranquille." }
             return list
         case .holiday:
             return ["C'est férié aujourd'hui, profite.", "Jour férié, rien ne presse.", "Férié et rien de prévu, la belle vie."]

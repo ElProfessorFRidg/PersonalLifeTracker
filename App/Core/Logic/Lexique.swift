@@ -246,7 +246,7 @@ enum Lexique {
         ]) { (h: Habitudes) -> Fait? in
             let part: Part = h.working { $0.from > 12 * 60 && !$0.isNight }
             let lessons: Int = h.days.filter { $0.studyFrom != nil }.count
-            return part.percent >= 50 && part.count >= 3 && lessons * 5 < h.days.count ? Fait(share(part), h.hour < 12 ? .now : .any) : nil
+            return part.percent >= 50 && part.count >= 3 && !h.hasMorningClasses && lessons * 5 < h.days.count ? Fait(share(part), h.hour < 12 ? .now : .any) : nil
         },
         LexiqueTheme(id: "matinLibre", phrases: [
             "Rien ce matin. La grasse mat, c'est maintenant.",

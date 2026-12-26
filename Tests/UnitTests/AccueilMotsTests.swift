@@ -223,6 +223,20 @@ final class AccueilMotsTests: XCTestCase {
         XCTAssertNil(FinishedContract.last(facts, now: after, calendar: cal))
     }
 
+    /// 17 h après une journée de cours : la journée n'a pas été « à toi ».
+    func testAfterClassesTheDayWasNotFree() {
+        let slots: [AccueilSlot] = [AccueilSlot(start: nov16(8, 0), end: nov16(12, 0), activity: .education), AccueilSlot(start: nov16(13, 0), end: nov16(17, 0), activity: .education)]
+        XCTAssertFalse(AccueilRules.isAfterClasses(slots, now: nov16(12, 30), calendar: cal))
+        XCTAssertTrue(AccueilRules.isAfterClasses(slots, now: nov16(17, 5), calendar: cal))
+        XCTAssertFalse(AccueilRules.isAfterClasses([AccueilSlot(start: nov16(8, 0), end: nov16(12, 0), activity: .work)], now: nov16(17, 5), calendar: cal))
+        var i: MotsInput = MotsInput(now: nov16(17, 5), calendar: cal)
+        i.next = AccueilSlot(start: nov17(8, 0), end: nov17(12, 0), activity: .education)
+        i.isAfterClasses = true
+        XCTAssertEqual(AccueilMots.moment(i), .classesOver(isLastOfWeek: false))
+        i.doneMinutes = 480
+        XCTAssertNotEqual(AccueilMots.moment(i), .classesOver(isLastOfWeek: false), "Cours comptés : le total suffit")
+    }
+
     /// Le dernier service d'un contrat : dit le jour même, avant et pendant, jamais si le planning s'arrête bien avant la fin.
     func testTheLastServiceOfAContractGetsAWord() {
         var facts: AppFacts = AppFacts()
@@ -288,7 +302,7 @@ final class AccueilMotsTests: XCTestCase {
                                   .missed(from: "18:00"), .inClass(until: "10:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .leaveAhead(days: 1, from: "demain"), .leaveAhead(days: 9, from: "lundi"), .soon(minutes: 45),
                                   .earlyTomorrow(at: "07:00"), .holiday, .holidayTomorrow(at: nil), .holidayTomorrow(at: "08:00"),
                                   .nothing, .nightDone, .debut(.done), .debut(.eve(at: "17:00", place: "Boulangerie du Lac")), .debut(.today(at: "17:00", minutes: 300, place: "Boulangerie du Lac")),
-                                  .debut(.today(at: "17:00", minutes: 40, place: nil)), .contractOver(minutes: 85 * 60, isEarly: false), .contractOver(minutes: 60, isEarly: false), .free(days: 12, until: "le 12 septembre"),
+                                  .debut(.today(at: "17:00", minutes: 40, place: nil)), .contractOver(minutes: 85 * 60, isEarly: false), .classesOver(isLastOfWeek: true), .classesOver(isLastOfWeek: false), .lastService(at: "18:00", isRunning: true), .lastService(at: "18:00", isRunning: false), .contractOver(minutes: 60, isEarly: false), .free(days: 12, until: "le 12 septembre"),
                                   .anniversary(years: 2, employer: nil), .fete("Bon réveillon ce soir !", hasShift: true)]
         for minutes in [20, 155] {
             for half in [true, false] { list.append(.remaining(minutes: minutes, end: "21:00", isPastHalf: half)) }
