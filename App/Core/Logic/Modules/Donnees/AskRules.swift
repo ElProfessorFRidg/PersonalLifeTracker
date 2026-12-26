@@ -76,6 +76,12 @@ enum AskRules {
         if let text = Resolutions.answer(words, data: resolutions, facts: facts, now: now, calendar: calendar) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Resolutions.moduleID) }
         if let week = letters.answer(words, now: now, calendar: calendar) { return week }
         if let feast = AskFeasts(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return feast }
+        // « Combien il me reste après le loyer ? » : le loyer déjà noté.
+        if words.contains("loyer"), words.contains("combien"), DonneesText.hasStem(words, ["rest"]), !words.contains(where: { Double($0) != nil }) {
+            guard let rent = Subscriptions.open(subscriptions).first(where: { Subscriptions.isRent($0) }) else { return AskAnswer(text: "Dis-moi « loyer 400 par mois », et je compte.", basis: nil, understood: true, moduleID: Subscriptions.moduleID) }
+            let monthly: Int = Subscriptions.monthly(rent) / 100
+            if let left = AskNumbers(words: words + ["\(monthly)"], folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer() { return left }
+        }
         if let life = AskLife(words: words, folded: folded).answer() { return life }
         if let text = Debts.answer(words, data: debts, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Debts.moduleID) }
         if let text = UntilPayday.answer(words, plan: budget, calendar: calendar, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: UntilPayday.moduleID) }

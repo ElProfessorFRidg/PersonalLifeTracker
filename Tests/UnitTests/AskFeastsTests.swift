@@ -176,4 +176,15 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertTrue(ask("Mon planning est faux").text.contains("samedi 14h 18h"))
         XCTAssertEqual(ask("Je peux arriver plus tard demain ?").message, .schedule)
     }
+
+    /// Le loyer noté une fois sert à la question d'après.
+    func testRentIsRemembered() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(cal, 2026, 1, 1, 0, 0), end: nil, weeklyHours: 12, hourlyGross: 10, trialEnd: nil, employerID: nil, employerName: nil, placeIDs: [])]
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 20, 9, 0), end: makeDate(cal, 2027, 1, 20, 19, 0), activity: .work)]
+        let rent: SubscriptionsData = SubscriptionsData(items: [Subscription(name: "Loyer", cents: 40000, anchor: now, made: now)])
+        let known: AskAnswer = AskRules.answer("Combien il me reste après le loyer ?", facts: facts, now: now, calendar: cal, subscriptions: rent, money: { "\($0)" })
+        XCTAssertTrue(known.text.hasPrefix("Il manque environ 300"), known.text)
+        XCTAssertEqual(ask("Combien il me reste après le loyer ?", facts).moduleID, "subscriptions")
+    }
 }
