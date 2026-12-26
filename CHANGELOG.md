@@ -20,6 +20,7 @@
 - « Carte de l'année » : passe de « Mois » à « Année » et vois tes douze quartiers d'un coup. Touche un mois pour y entrer, ou envoie l'année en image.
 - Heures du contrat : plus de créneau impossible proposé (« 15 h, soit un créneau »), et les semaines mini et maxi en heures et minutes. Rodage terminé : la suite est proposée.
 - « Demande-moi » répond aux questions du taf : malade, accident, en retard, démission, chômage, mutuelle, pause, nombre de jours de suite, impôts. Avec la réponse, l'écran ou le message déjà prêt. Une question pas comprise mène à la bonne fonction.
+- Il sait aussi dire si t'es au SMIC, ce que rapportent 4 h de plus, ta moyenne par mois, ton nombre de week-ends travaillés et ton soir le plus tardif.
 - « Le jour J » et « Deux jobs, lequel ? » marchent sans contrat.
 
 ### 25 décembre

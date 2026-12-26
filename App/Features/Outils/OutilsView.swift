@@ -494,7 +494,7 @@ private struct OutilsSearchResults: View {
             PLTListGroup {
                 ForEach(pages) { (page: AppPage) in
                     NavigationLink {
-                        screen(of: page)
+                        AppPageScreen(page: page)
                     } label: {
                         PLTRow(symbol: page.symbol, title: page.title, showsChevron: true, showsSeparator: page != pages.last)
                     }
@@ -504,20 +504,6 @@ private struct OutilsSearchResults: View {
         }
     }
 
-    @ViewBuilder
-    private func screen(of page: AppPage) -> some View {
-        switch page {
-        case .settings: ReglagesView()
-        case .features: FonctionnalitesView()
-        case .setup: SetupAssistantView()
-        case .employment: EmploiView()
-        case .planningImport: PlanningImportView()
-        case .places: LieuxView()
-        case .diagnostic: DiagnosticView()
-        case .snapshots: InstantanesView()
-        case .backup: FolderBackupView()
-        }
-    }
 
     /// Un appui allume la fonction : elle passe tout de suite en premier résultat.
     private func inactiveList(_ list: [ModuleDefinition]) -> some View {
@@ -644,5 +630,24 @@ struct ModuleScreenHost: View {
         .environment(\.pltRelated, related)
         .onAppear { RecentTools.record(moduleID) }
         .userActivity(ToolSpotlight.activityType) { (activity: NSUserActivity) in ToolSpotlight.describe(activity, moduleID: moduleID) }
+    }
+}
+
+/// L'écran d'une page qui n'est pas une fonction.
+struct AppPageScreen: View {
+    let page: AppPage
+
+    var body: some View {
+        switch page {
+        case .settings: ReglagesView()
+        case .features: FonctionnalitesView()
+        case .setup: SetupAssistantView()
+        case .employment: EmploiView()
+        case .planningImport: PlanningImportView()
+        case .places: LieuxView()
+        case .diagnostic: DiagnosticView()
+        case .snapshots: InstantanesView()
+        case .backup: FolderBackupView()
+        }
     }
 }

@@ -5,10 +5,12 @@ struct AskAnswer: Equatable {
     /// Sur quoi le calcul s'appuie.
     let basis: String?
     let understood: Bool
-    /// L'écran qui va avec. Nil : celui que la question laisse deviner.
+    /// L'écran qui va avec. Nil : celui que la question laisse deviner. Vide : aucun.
     var moduleID: String? = nil
     /// Le message au taf déjà choisi.
     var message: WorkMessageKind? = nil
+    /// Un écran qui n'est pas une fonction : Réglages, Emploi, import.
+    var page: AppPage? = nil
 }
 
 struct AskPeriod: Equatable {
@@ -100,7 +102,7 @@ enum AskRules {
             return weekdayCount(index, words, facts: facts, now: now, calendar: calendar)
         }
         if let special = ask.special() { return special }
-        let past: Bool = words.contains("ai") || words.contains("etais")
+        let past: Bool = (words.contains("ai") || words.contains("etais")) && !words.contains("demain")
         let topic: Bool = DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "cours", "fac", "etudi", "revis", "fini", "termin", "commenc"])
         let isFollowUp: Bool = ask.onlyNamesAPeriod
         if words.contains("combien") || (hoursNamed && !asksWhen) || (past && topic) || isFollowUp {
@@ -189,7 +191,7 @@ enum AskRules {
         let p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
         if p.interval.start > now || AskContext.isAhead(words) { return planned(p, kind: kind, facts: facts, now: now) }
         // « Combien de temps je bosse samedi » parle du samedi qui vient.
-        if !words.contains("ai"), !words.contains("fait"), words.contains("bosse") || words.contains("travaille"),
+        if !words.contains("ai"), !words.contains("fait"), words.contains("bosse") || words.contains("travaille") || words.contains("fais"),
            let day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) {
             return planned(AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: DonneesText.day(day, calendar: calendar)), kind: kind, facts: facts, now: now)
         }

@@ -13,8 +13,8 @@ struct AskTopics {
     private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
     private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
 
-    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String?, message: WorkMessageKind? = nil) -> AskAnswer {
-        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message)
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String?, message: WorkMessageKind? = nil, page: AppPage? = nil) -> AskAnswer {
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID ?? "", message: message, page: page)
     }
 
     private var contract: ContractFact? { return facts.contract(on: now, calendar: calendar) }
@@ -26,7 +26,11 @@ struct AskTopics {
     func answer() -> AskAnswer? {
         if let polite = SecretWords.reply(to: folded), !polite.isRain { return reply(polite.text, nil, nil) }
         if says("t es qui", "tu es qui", "qui es tu") { return reply("Ton carnet de bord. Rien ne sort de ton téléphone.", nil, nil) }
-        return perk() ?? trouble() ?? leaving() ?? rules() ?? money() ?? daily()
+        let topics: [() -> AskAnswer?] = [perk, trouble, leaving, rules, money, app, records, wondering, daily]
+        for topic in topics {
+            if let found = topic() { return found }
+        }
+        return nil
     }
 
     // MARK: Les droits en plus
@@ -115,6 +119,25 @@ struct AskTopics {
         if says("il me manque", "il manque", "me manque t il"), words.contains("heures") || words.contains("heure") {
             return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft()
         }
+        if words.contains("smic"), !says("c est quoi"), let floor = SmicReference.hourlyGross(on: now, calendar: calendar) {
+            let least: Double = NSDecimalNumber(decimal: floor).doubleValue
+            let value: String = "Le SMIC : \(euros(least)) brut de l'heure."
+            guard words.contains("suis") || words.contains("mon"), let one = contract, let mine = facts.hourlyGross(on: now, contract: one) else {
+                return reply(value, "À vérifier", "pay")
+            }
+            let gap: Double = mine - least
+            if abs(gap) < 0.005 { return reply("Oui, pile au SMIC.", "\(euros(least)) brut de l'heure. À vérifier", "pay") }
+            return reply(gap > 0 ? "Non, \(euros(gap)) de plus par heure." : "T'es \(euros(-gap)) en dessous.", "\(value) Moins possible avant 18 ans ou en alternance. À vérifier", "pay")
+        }
+        if has("acompte", "avance") && !says("en avance", "a l avance", "d avance") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .advance) }
+        if says("plus d heures"), has("avoir", "veux", "voudrais", "demander", "comment") { return reply("Demande-les, le message est prêt.", nil, "work_messages", message: .moreHours) }
+        if says("de plus", "en plus"), let extra = extraHours, let one = contract, let rate = facts.hourlyGross(on: now, contract: one) {
+            return reply("Environ \(euros(extra * rate)) brut de plus.", "Sans majoration.", "simulator")
+        }
+        if has("fiche", "bulletin", "paie", "paye"), has("erreur", "juste", "fausse", "faux", "correct", "bizarre") {
+            return reply("Prends ta fiche en photo, je la compare à tes heures.", nil, "payslip_check")
+        }
+        if has("ferie", "janvier", "mai", "noel"), has("paye"), !has("combien", "quand", "gagn") { return reply("Ça dépend du jour et de ton planning.", nil, "holiday_outlook") }
         if says("mis de cote", "mettre de cote", "mes economies", "mon epargne") { return reply("Tes objectifs et leurs dates sont là.", nil, "savings") }
         if says("m acheter", "me payer", "m offrir") { return reply("Donne-moi le prix, je le compte en heures de taf.", nil, "price_tag") }
         return nil
@@ -127,6 +150,75 @@ struct AskTopics {
         if says("mon cv", "un cv", "mon curriculum") { return reply("Il se remplit tout seul avec tes jobs.", nil, "experience_log") }
         if says("les courses", "ma liste", "liste de courses"), !asksPast, !has("combien", "heure") { return reply("Ta liste est rangée par rayon.", nil, "shopping_list") }
         if !knowsTeam, words.contains("qui"), has("boss", "travail", "taf") { return reply("Ajoute ton équipe, et je te dirai qui est là.", nil, "team_swaps") }
+        return nil
+    }
+
+    /// « 4 h de plus », « 4h de plus ».
+    private var extraHours: Double? {
+        for (index, word) in words.enumerated() {
+            if word.hasSuffix("h"), let hours = Double(word.dropLast()) { return hours }
+            if index + 1 < words.count, words[index + 1].hasPrefix("h"), let hours = Double(word) { return hours }
+        }
+        return nil
+    }
+
+    private func euros(_ value: Double) -> String { return JobPerks.euros(Int((value * 100).rounded())) }
+
+    // MARK: L'app elle-même
+
+    private func app() -> AskAnswer? {
+        if has("icone") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
+        if has("import", "scann"), has("planning", "horaire", "photo") { return reply("Une photo, un fichier ou un message suffit.", nil, nil, page: .planningImport) }
+        if has("sauvegard", "backup") { return reply("Tout tient dans un fichier.", nil, nil, page: .backup) }
+        if has("detect", "gps", "localis"), has("pas", "pourquoi", "marche", "arrive") { return reply("Le diagnostic te dit ce qui bloque.", nil, nil, page: .diagnostic) }
+        if has("session", "pointage"), has("fauss", "faux", "corrig", "modifi") { return reply("Dis-moi la bonne heure, je corrige.", "« J'ai fini à 21 h 30 hier »", "voice_corrections") }
+        if has("ajout", "supprim", "enlev", "annul"), has("creneau", "shift") { 
+            return has("ajout") ? reply("Écris-le ici, je l'ajoute.", "« Samedi 10 h 19 h »", "planning_text") : reply("Touche-le dans Planning, puis « Supprimer ».", nil, nil)
+        }
+        return nil
+    }
+
+    // MARK: Ce que tes heures racontent
+
+    private func records() -> AskAnswer? {
+        let done: [SessionFact] = facts.sessions.filter { $0.activity == .work && $0.start <= now }
+        if folded.contains("week end") || folded.contains("weekend"), folded.contains("combien de week") {
+            let period: AskPeriod = AskRules.period(words.filter { !["week", "end", "ends", "weekend", "weekends"].contains($0) }, now: now, calendar: calendar)
+                ?? AskPeriod(interval: FactPeriods.year(now, calendar: calendar), label: "cette année")
+            let mine: [SessionFact] = done.filter { $0.start >= period.interval.start && $0.start < period.interval.end && [1, 7].contains(calendar.component(.weekday, from: $0.start)) }
+            let count: Int = Set(mine.map { FactPeriods.week($0.start, calendar: calendar).start }).count
+            return reply(count == 0 ? "Aucun week-end travaillé \(period.label)." : "\(DonneesText.plural(count, "week-end travaillé", "week-ends travaillés")) \(period.label).", "Samedi, dimanche ou les deux.", "weekly_balance")
+        }
+        if folded.contains("le plus tard"), has("fini", "termin", "sort") {
+            // Après minuit, c'est encore le soir de la veille.
+            func hour(_ end: Date) -> Int { return (calendar.component(.hour, from: end) + 19) % 24 * 60 + calendar.component(.minute, from: end) }
+            let ended: [(start: Date, end: Date)] = done.compactMap { (s: SessionFact) in s.end.map { (start: s.start, end: $0) } }
+            guard let latest = ended.max(by: { hour($0.end) < hour($1.end) }) else { return nil }
+            return reply("\(Formatting.clock(latest.end, calendar: calendar)), le \(DonneesText.day(latest.start, calendar: calendar)).", nil, "day_replay")
+        }
+        if has("gagn", "touch", "salaire", "paie"), has("moyenne") || says("par mois") {
+            let months: [DateInterval] = (1...6).map { FactPeriods.month(now, calendar: calendar, offset: -$0) }
+            let earned: [Double] = months.compactMap { facts.grossEstimate(in: $0, now: now, calendar: calendar) }.filter { $0 > 0 }
+            if earned.isEmpty { return nil }
+            return reply("Environ \(JobPerks.euros(Int((earned.reduce(0, +) / Double(earned.count)).rounded()) * 100)) brut par mois.",
+                         "Moyenne sur \(DonneesText.plural(earned.count, "mois fini", "mois finis")), sans majoration.", "recaps")
+        }
+        return nil
+    }
+
+    /// « Où j'étais lundi ? », la période d'essai, un jour à poser : l'écran qui le montre.
+    private func wondering() -> AskAnswer? {
+        if says("periode d essai") {
+            guard let one = contract, let end = one.trialEnd else { return reply("Sa date de fin n'est pas notée.", nil, nil, page: .employment) }
+            let day: String = DonneesText.day(end, calendar: calendar)
+            return reply(calendar.startOfDay(for: end) < calendar.startOfDay(for: now) ? "Finie depuis le \(day)." : "Jusqu'au \(day).", nil, nil, page: .employment)
+        }
+        if words.contains("ou"), says("j etais", "etais je") { return reply("Ta journée rejouée te le montre.", nil, "day_replay") }
+        if says("ete paye", "ete payee", "recu ma paie"), !has("combien") { return reply("Compare ce que t'as reçu avec tes heures.", nil, "pay_reconciliation") }
+        if has("poser", "pose"), words.contains("jour") || words.contains("jours"), !has("combien", "quand") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .dayOff) }
+        if says("nouveau job", "autre job", "cherche un job", "trouver un job", "nouveau taf") { return reply("Suis tes candidatures au même endroit.", nil, "job_hunt") }
+        if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }
+        if says("combien de temps"), says("pour aller", "le trajet", "de trajet") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         return nil
     }
 

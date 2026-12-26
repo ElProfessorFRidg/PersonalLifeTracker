@@ -71,6 +71,14 @@ struct AskView: View {
                     .buttonStyle(.pltRow)
                 }
                 .transition(.move(edge: .top).combined(with: .opacity))
+            } else if let page = exchanges.first?.answer?.page {
+                PLTListGroup {
+                    NavigationLink { AppPageScreen(page: page) } label: {
+                        PLTRow(symbol: page.symbol, title: page.title, showsChevron: true, showsSeparator: false)
+                    }
+                    .buttonStyle(.pltRow)
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
             suggestions(facts)
             ForEach(exchanges.dropFirst().filter { $0.answer != nil }) { (item: Exchange) in
@@ -90,6 +98,7 @@ struct AskView: View {
     /// L'écran qui va avec la dernière réponse.
     private var followUp: ModuleDefinition? {
         guard let last = exchanges.first, let answer = last.answer else { return nil }
+        if answer.page != nil { return nil }
         if let known = answer.moduleID { return ModuleRegistry.definition(for: known) }
         if !answer.understood { return nil }
         let id: String? = AskLinks.module(last.question, active: Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) }))

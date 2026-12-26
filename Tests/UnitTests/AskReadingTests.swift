@@ -70,6 +70,29 @@ final class AskReadingTests: XCTestCase {
         XCTAssertEqual(said("Combien j'ai mangé ?"), AskRules.unknown)
     }
 
+    func testMoreRealLifeQuestions() {
+        var known: AppFacts = AppFacts()
+        known.contracts = [ContractFact(kind: .cdi, start: makeDate(calendar, 2026, 9, 7, 0, 0), weeklyHours: 13, hourlyGross: 12.51)]
+        known.sessions = [SessionFact(activity: .work, start: makeDate(calendar, 2026, 12, 5, 18, 0), end: makeDate(calendar, 2026, 12, 6, 0, 30)),
+                          SessionFact(activity: .work, start: makeDate(calendar, 2026, 12, 6, 9, 0), end: makeDate(calendar, 2026, 12, 6, 13, 0)),
+                          SessionFact(activity: .work, start: makeDate(calendar, 2026, 11, 3, 13, 0), end: makeDate(calendar, 2026, 11, 3, 23, 0))]
+        known.shifts = [ShiftFact(start: makeDate(calendar, 2026, 12, 18, 14, 0), end: makeDate(calendar, 2026, 12, 18, 20, 0), activity: .work)]
+        func said(_ text: String) -> AskAnswer {
+            return AskRules.answer(text, facts: known, now: makeDate(calendar, 2026, 12, 16, 15, 0), calendar: calendar, money: { "\($0) €" })
+        }
+        XCTAssertEqual(said("Combien de week-ends j'ai bossé ?").text, "1 week-end travaillé cette année.")
+        XCTAssertEqual(said("Quand est-ce que j'ai fini le plus tard ?").text, "00:30, le samedi 5 décembre.")
+        XCTAssertEqual(said("Je suis au SMIC ?").text, "Oui, pile au SMIC.")
+        XCTAssertEqual(said("Combien je gagne si je bosse 4h de plus ?").text, "Environ 50,04\u{00A0}€ brut de plus.")
+        XCTAssertTrue(said("Je gagne combien par mois ?").text.hasPrefix("Environ 125"))
+        XCTAssertEqual(said("Je fais combien d'heures vendredi ?").text, "6 h de taf prévues vendredi 18 décembre.")
+        XCTAssertEqual(said("Je peux avoir un acompte ?").message, .advance)
+        XCTAssertEqual(said("Comment je change l'icône ?").page, .settings)
+        XCTAssertEqual(said("Comment j'importe mon planning ?").page, .planningImport)
+        XCTAssertEqual(said("Je suis en période d'essai ?").page, .employment)
+        XCTAssertFalse(said("J'ai cours demain ?").text.contains("ce mois-ci"))
+    }
+
     func testTheRightScreenFollowsTheAnswer() {
         let all: Set<String> = Set(ModuleCatalog.themeByID.keys)
         XCTAssertEqual(AskLinks.module("Je me lève à quelle heure demain ?", active: all), "wake_alarm")
