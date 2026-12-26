@@ -8,7 +8,7 @@ enum AskMoment {
         let day: Int = calendar.component(.day, from: now)
         let length: Int = calendar.range(of: .day, in: .month, for: now)?.count ?? 30
         var first: [String] = []
-        if isWorking { first.append("Je finis à quelle heure ?") }
+        if isWorking { first += ["Je finis à quelle heure ?", "J'ai droit à une pause ?"] }
         if hour >= 17 || hour < 4 { first += ["J'ai quoi demain ?", "Je me lève à quelle heure demain ?"] }
         if hour >= 20 || hour < 4 { first.append("Je me couche à quelle heure ?") }
         if day > length - 6 || day <= 5 { first += ["C'est quand la paie ?", "Combien je vais gagner ce mois-ci ?"] }

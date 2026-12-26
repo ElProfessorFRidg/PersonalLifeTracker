@@ -21,6 +21,7 @@ struct AskContext {
     static func isQuestion(_ text: String) -> Bool {
         if AskRules.suggestions.contains(text) { return true }
         let words: [String] = DonneesText.words(text)
+        if words.count >= 2 && text.contains("?") { return true }
         let marks: Set<String> = ["je", "j", "combien", "quand", "quel", "quelle", "quels"]
         return words.count >= 2 && words.contains { marks.contains($0) }
     }

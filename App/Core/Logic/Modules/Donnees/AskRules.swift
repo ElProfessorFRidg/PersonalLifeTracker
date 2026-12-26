@@ -28,7 +28,10 @@ enum AskRules {
         "Je me lève à quelle heure demain ?", "Je me couche à quelle heure ?",
         "C'est quand la paie ?",
         "Je suis libre samedi ?",
-        "Je pose mes congés quand ?"
+        "Je pose mes congés quand ?",
+        "Je suis malade, je fais quoi ?",
+        "J'ai droit au chômage ?",
+        "J'ai droit à une pause ?"
     ]
 
     static let unknown: AskAnswer = AskAnswer(
