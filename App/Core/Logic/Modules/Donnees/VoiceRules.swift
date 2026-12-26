@@ -78,6 +78,7 @@ enum VoiceRules {
         guard let first = clocks.first else {
             return .failure(isEnd || isStart ? "À quelle heure ? Ajoute l'heure, par exemple « à 21 h 30 »." : help)
         }
+        if clocks.count == 1, let minutes = spent(text, words: words) { return last(minutes, words: words, facts: facts, now: now, calendar: calendar) }
         let isRange: Bool = clocks.count >= 2 && (isStart == isEnd)
         if isRange { return create(from: first, to: clocks[1], words: words, facts: facts, now: now, calendar: calendar, pause: pause) }
         if isEnd == isStart { return .failure(help) }
@@ -171,6 +172,40 @@ enum VoiceRules {
         guard times(text).count < 2,
               let m = DonneesText.matches("\\b(r?ajoute|enleve|retire)r?(?:[- ]moi)? (\(length))(?! ?\\d)\\b", in: text).first else { return nil }
         return moved(m[2] + (m[1].hasSuffix("ajoute") ? " de plus" : " de moins"))
+    }
+
+    private static let spentWords: Set<String> = ["j", "ai", "fait", "bosse", "travaille", "taffe", "que", "n", "seulement", "hier", "avant", "dernier", "ce", "matin", "soir", "aprem", "midi", "aujourd", "hui",
+                                                  "au", "de", "taf", "travail", "boulot", "h", "heure", "heures", "et", "demi", "demie", "une"]
+
+    /// « J'ai fait 5h hier », « j'ai bossé que 3h30 samedi » : une durée, pas une heure. Un mot de trop (« 2h de maths ») parle d'autre chose.
+    private static func spent(_ text: String, words: [String]) -> Int? {
+        guard let m = DonneesText.matches("\\b(?:fait|bosse|travaille|taffe) (?:que |seulement )?(\\d{1,2}|une) ?h(?:eures?)?(?: ?([0-5]\\d)| et (demie?))?\\b", in: text).first,
+              words.allSatisfy({ (word: String) -> Bool in spentWords.contains(word) || DonneesText.weekdays.contains(word) || word.allSatisfy { $0.isNumber || $0 == "h" } }) else { return nil }
+        let minutes: Int = (m[1] == "une" ? 1 : Int(m[1]) ?? 0) * 60 + (Int(m[2]) ?? 0) + (m[3].isEmpty ? 0 : 30)
+        return minutes > 0 ? minutes : nil
+    }
+
+    /// Le début reste le bon : celui de la session, sinon celui du créneau prévu ce jour-là.
+    private static func last(_ minutes: Int, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
+        let length: TimeInterval = TimeInterval(minutes * 60)
+        if let s = target(words, facts: facts, now: now, calendar: calendar) {
+            guard let old = s.end else { return .failure("Ta session n'est pas finie. Dis-moi l'heure.") }
+            let end: Date = s.start.addingTimeInterval(length)
+            if abs(old.timeIntervalSince(end)) < 60 { return .failure("C'est déjà noté comme ça.") }
+            if !isCredible(start: s.start, end: end, now: now) { return .failure("Cette heure ne colle pas avec ta session.") }
+            if !isFree(start: s.start, end: end, except: s.id, facts: facts, now: now) { return .failure("Ça chevaucherait une autre session. Corrige-la d'abord.") }
+            return .change(VoiceChange(sessionID: s.id, action: .setEnd(end),
+                                       summary: "Je mets la fin de ta session de \(s.activity.title.lowercased()) du \(DonneesText.day(s.start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar)) ?"))
+        }
+        let day: Date = namedDay(words, now: now, calendar: calendar) ?? calendar.startOfDay(for: now)
+        guard let slot = facts.shifts.first(where: { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }) else {
+            return .failure("À partir de quelle heure ? Dis par exemple « j'ai bossé de 14 h à 19 h ».")
+        }
+        let end: Date = slot.start.addingTimeInterval(length)
+        if !isCredible(start: slot.start, end: end, now: now) { return .failure("Cette session finirait dans le futur. Précise le jour, par exemple « hier ».") }
+        if !isFree(start: slot.start, end: end, except: nil, facts: facts, now: now) { return .failure("T'as déjà une session à ces heures-là. Corrige-la plutôt.") }
+        return .change(VoiceChange(sessionID: nil, action: .create(start: slot.start, end: end, activity: .work),
+                                   summary: "J'ajoute une session de taf le \(DonneesText.day(slot.start, calendar: calendar)), de \(Formatting.clock(slot.start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar)) ?"))
     }
 
     private static func move(by minutes: Int, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
