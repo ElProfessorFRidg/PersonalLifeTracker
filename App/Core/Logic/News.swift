@@ -41,6 +41,7 @@ enum News {
             NewsItem(id: "appointments", title: "« dentiste jeudi 15h » : posé, avec son rappel", symbol: "calendar.badge.plus", moduleID: "appointments"),
             NewsItem(id: "asknumbers", title: "« Ma plus grosse semaine ? » : réponse en barres", symbol: "chart.bar.fill", moduleID: "ask_assistant"),
             NewsItem(id: "planchange", title: "Planning en une phrase : « annule samedi »", symbol: "calendar.badge.clock", moduleID: "ask_assistant"),
+            NewsItem(id: "noted", title: "« J'ai rendu les clés » : c'est coché", symbol: "checkmark.circle.fill", moduleID: "ask_assistant"),
             NewsItem(id: "sameweek", title: "« Pareil que la semaine dernière » : c'est posé", symbol: "doc.on.doc.fill", moduleID: "ask_assistant"),
             NewsItem(id: "askeveryday", title: "« Je peux sortir vendredi ? » : Demande-moi sait", symbol: "bubble.left.and.text.bubble.right.fill", moduleID: "ask_assistant"),
             NewsItem(id: "askweek", title: "Demande-moi : « j'ai quoi cette semaine ? »", symbol: "bubble.left.fill", moduleID: "ask_assistant"),

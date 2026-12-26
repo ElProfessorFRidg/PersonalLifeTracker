@@ -40,6 +40,7 @@ struct OutilsView: View {
     @State private var openThemes: Set<String> = []
     @State private var visit: Int = 0
     @State private var cache: OutilsCache = OutilsCache()
+    @State private var hold: NotedHold = NotedHold()
     @Namespace private var zoom
 
     init(searchCall: Int = 0, query: String = "") {
@@ -414,7 +415,7 @@ private struct OutilsSearchResults: View {
         let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).prefix(3))
         // « J'ai fini à 21 h 30 hier » : la correction d'abord, elle attend un oui.
         let told: VoiceResult? = AskReading.correction(query, facts: facts, now: Date(), calendar: Calendar.current)
-        let wish: QuickWish? = told != nil ? nil : QuickWish.read(query, categories: ArgentExpensesData.load().categories, subjects: board.subjects, facts: facts, isRunning: facts.running != nil,
+        let wish: QuickWish? = told != nil ? nil : QuickWish.read(query, categories: ArgentExpensesData.load().categories, subjects: board.subjects, facts: facts, noted: hold.things(for: query), isRunning: facts.running != nil,
                                               now: Date(), calendar: Calendar.current)
         let reply: AskAnswer? = wish == nil && told == nil ? answer : nil
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2

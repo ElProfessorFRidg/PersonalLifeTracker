@@ -17,19 +17,20 @@ enum SaidNote: Equatable {
     case moment(PersonalMoment)
     case plan(PlanChange)
     case todo(Todo)
+    case noted(NotedChange)
     case flashcard(front: String, back: String)
     case start
     case stop
 
     /// Même ordre que la recherche : la correction, puis ce qui se note. Nil : une question, ou rien de lisible.
-    static func read(_ line: String, facts: AppFacts, categories: [String], subjects: [String], now: Date, calendar: Calendar) -> SaidNote? {
+    static func read(_ line: String, facts: AppFacts, categories: [String], subjects: [String], noted: NotedThings = NotedThings(), now: Date, calendar: Calendar) -> SaidNote? {
         if line.contains("?") || AskReading.asks(line) { return nil }
         switch AskReading.correction(line, facts: facts, now: now, calendar: calendar) {
         case .change(let change): return .change(change)
         case .choose(let text, _): return .unsure(text)
         case .failure, nil: break
         }
-        switch QuickWish.read(line, categories: categories, subjects: subjects, facts: facts, isRunning: facts.running != nil, now: now, calendar: calendar) {
+        switch QuickWish.read(line, categories: categories, subjects: subjects, facts: facts, noted: noted, isRunning: facts.running != nil, now: now, calendar: calendar) {
         case .slots(let slots): return .slots(slots)
         case .expense(let cents, let category): return .expense(cents: cents, category: category ?? categories.first ?? "Repas")
         case .tip(let cents): return .tip(cents: cents)
@@ -42,6 +43,7 @@ enum SaidNote: Equatable {
         case .moment(let moment): return .moment(moment)
         case .plan(let change): return .plan(change)
         case .todo(let todo): return .todo(todo)
+        case .noted(let change): return .noted(change)
         case .start: return .start
         case .stop: return .stop
         case .price, .theme, .amounts, .wallpaper, .animations, nil: break
@@ -71,6 +73,8 @@ enum SaidNote: Equatable {
             return "Conduite, \(DonneesText.day(lesson.start, calendar: calendar)), \(Driving.lessonText(lesson, calendar: calendar)). Je la note ?"
         case .moment(let moment):
             return "\(moment.name), \(DonneesText.day(moment.start, calendar: calendar)), \(Formatting.clock(moment.start, calendar: calendar)). Je le note ?"
+        case .noted(let change):
+            return change.question(calendar: calendar)
         case .todo(let todo):
             return "\(todo.text). \(Todos.summary(todo, facts: facts, now: Date(), calendar: calendar)). Je le note ?"
         case .unsure, .groceries, .homework, .flashcard, .start, .stop:

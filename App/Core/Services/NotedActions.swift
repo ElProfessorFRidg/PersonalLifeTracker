@@ -1,0 +1,80 @@
+import Foundation
+
+/// Ce qui était noté quand la phrase a été tapée : la carte reste là après le toucher, avec sa coche.
+@MainActor
+final class NotedHold {
+    private var query: String? = nil
+    private var kept: NotedThings = NotedThings()
+
+    func things(for query: String) -> NotedThings {
+        if self.query != query {
+            self.query = query
+            kept = NotedActions.things()
+        }
+        return kept
+    }
+}
+
+/// Coche ou enlève ce qu'une phrase a retrouvé. Le même chemin pour la recherche, « Demande-moi » et Siri.
+@MainActor
+enum NotedActions {
+    static func things() -> NotedThings {
+        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons)
+    }
+
+    /// Rend de quoi revenir en arrière.
+    @discardableResult
+    static func run(_ change: NotedChange, facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async -> (() -> Void) {
+        switch change {
+        case .done(let todo):
+            let before: TodosData = TodosData.load()
+            return await todos(Todos.finish(todo.id, in: before, now: now, calendar: calendar), before: before, facts: facts)
+        case .dropTodo(let todo):
+            let before: TodosData = TodosData.load()
+            var data: TodosData = before
+            data.items.removeAll { $0.id == todo.id }
+            return await todos(data, before: before, facts: facts)
+        case .doneHomework(let homework):
+            let before: HomeworkData = HomeworkData.load()
+            var data: HomeworkData = before
+            for index in data.items.indices where data.items[index].id == homework.id { data.items[index].doneAt = now }
+            data.save()
+            await ModuleReminderSync.homework(facts: facts)
+            return {
+                before.save()
+                Task { await ModuleReminderSync.homework(facts: facts) }
+            }
+        case .dropBigDay(let day):
+            let before: BigDaysData = BigDaysData.load()
+            var data: BigDaysData = before
+            data.days.removeAll { $0.id == day.id }
+            data.save()
+            LiveActivityService.shared?.sync()
+            await ModuleReminderSync.bigDay(facts: facts)
+            return {
+                before.save()
+                LiveActivityService.shared?.sync()
+                Task { await ModuleReminderSync.bigDay(facts: facts) }
+            }
+        case .dropLesson(let lesson):
+            let before: DrivingData = DrivingData.load()
+            var data: DrivingData = before
+            data.lessons.removeAll { $0.id == lesson.id }
+            data.save()
+            await ModuleReminderSync.driving(facts: facts)
+            return {
+                before.save()
+                Task { await ModuleReminderSync.driving(facts: facts) }
+            }
+        }
+    }
+
+    private static func todos(_ data: TodosData, before: TodosData, facts: AppFacts) async -> (() -> Void) {
+        data.save()
+        await TodoReminder.changed(facts: facts)
+        return {
+            before.save()
+            Task { await TodoReminder.changed(facts: facts) }
+        }
+    }
+}

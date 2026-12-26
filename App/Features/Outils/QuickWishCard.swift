@@ -76,6 +76,8 @@ struct QuickWishCard: View {
         case .todo(let todo):
             noting("checklist.unchecked", title: todo.text, detail: Todos.summary(todo, facts: facts.withClassDays(from: Date(), days: 15, calendar: Calendar.current), now: Date(), calendar: Calendar.current),
                    done: todo.day == nil && todo.cue == nil ? "Dans ta liste" : "Je te le rappelle") { remember(todo) }
+        case .noted(let change):
+            noting(change.symbol, title: change.title(calendar: Calendar.current), detail: change.detail(calendar: Calendar.current), done: change.doneText) { run(change) }
         case .driving(let lesson):
             noting("car.fill", title: "Conduite, \(DonneesText.day(lesson.start, calendar: Calendar.current))", detail: drivingDetail(lesson), done: "Sur la route du permis") { drive(lesson) }
         case .leave(let leave):
@@ -162,6 +164,16 @@ struct QuickWishCard: View {
             current.save()
             noted = nil
             Task { await TodoReminder.changed(facts: facts) }
+        }
+    }
+
+    private func run(_ change: NotedChange) {
+        Task { @MainActor in
+            let back: () -> Void = await NotedActions.run(change, facts: facts)
+            undoCenter?.register(message: change.doneText) {
+                back()
+                noted = nil
+            }
         }
     }
 

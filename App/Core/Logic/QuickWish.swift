@@ -24,6 +24,8 @@ enum QuickWish: Equatable {
     case moment(PersonalMoment)
     /// « rappelle-moi de rendre les clés vendredi ».
     case todo(Todo)
+    /// « j'ai rendu les clés », « annule la conduite de mardi ».
+    case noted(NotedChange)
     /// « annule mon taf de samedi », « décale le dentiste à 16h ».
     case plan(PlanChange)
     /// « congé du 10 au 15 février ».
@@ -38,7 +40,7 @@ enum QuickWish: Equatable {
 
     /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
     /// `subjects` : les matières de l'emploi du temps, en plus des plus courantes.
-    static func read(_ query: String, categories: [String], subjects: [String] = [], facts: AppFacts = AppFacts(), isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+    static func read(_ query: String, categories: [String], subjects: [String] = [], facts: AppFacts = AppFacts(), noted: NotedThings = NotedThings(), isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
         let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
         if clean.count < 2 || clean.count > 200 { return nil }
@@ -46,6 +48,9 @@ enum QuickWish: Equatable {
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
         let todo: Todo? = Todos.typed(query, now: now, calendar: calendar)
+        // « Rappelle-moi d'annuler mon abonnement » se note, « annule la conduite » s'enlève.
+        if todo == nil || PlanChange.isCancel(query) && !Todos.isAsked(query, hasMoment: false),
+           let change = NotedChange.read(query, in: noted, now: now, calendar: calendar) { return .noted(change) }
         if PlanChange.isCancel(query) { return Todos.isAsked(query, hasMoment: false) ? todo.map { .todo($0) } : nil }
         if let lesson = Driving.read(query, now: now, calendar: calendar) { return .driving(lesson) }
         if let leave = LeaveWish.read(query, now: now, calendar: calendar) { return .leave(leave) }

@@ -198,7 +198,7 @@ enum IntentActions {
     static func read(_ line: String) -> (note: SaidNote, facts: AppFacts)? {
         guard let context = try? IntentStore.sharedContainer().mainContext,
               let facts = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase),
-              let note = SaidNote.read(line, facts: facts, categories: ArgentExpensesData.load().categories, subjects: [], now: Date(), calendar: Calendar.current) else { return nil }
+              let note = SaidNote.read(line, facts: facts, categories: ArgentExpensesData.load().categories, subjects: [], noted: NotedActions.things(), now: Date(), calendar: Calendar.current) else { return nil }
         return (note, facts)
     }
 
@@ -255,6 +255,9 @@ enum IntentActions {
             ModuleStore.turnOn(Todos.moduleID)
             await TodoReminder.changed(facts: facts)
             return IntentDialogs.noted
+        case .noted(let change):
+            await NotedActions.run(change, facts: facts)
+            return "\(change.doneText) : \(change.title(calendar: Calendar.current))."
         case .driving(let lesson):
             var data: DrivingData = DrivingData.load()
             data.lessons.append(lesson)
