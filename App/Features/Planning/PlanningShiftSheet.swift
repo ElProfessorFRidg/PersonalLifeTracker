@@ -92,7 +92,7 @@ struct PlanningShiftSheet: View {
                 }
             }
             .confirmationDialog("Pourquoi pas ?", isPresented: $asksReason, titleVisibility: .visible) {
-                ForEach(PlanningAbsence.allCases) { (reason: PlanningAbsence) in
+                ForEach(PlanningAbsence.choices(on: shift.start)) { (reason: PlanningAbsence) in
                     Button(reason.rawValue) { answer(reason) }
                 }
                 Button("Annuler", role: .cancel) { }

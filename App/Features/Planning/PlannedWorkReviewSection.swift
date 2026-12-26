@@ -74,7 +74,7 @@ struct PlannedWorkReviewSection: View {
                                 isPresented: Binding<Bool>(get: { return answering != nil },
                                                            set: { (shown: Bool) in if !shown { answering = nil } }),
                                 titleVisibility: .visible, presenting: answering) { (item: Suggestion) in
-                ForEach(PlanningAbsence.allCases) { (reason: PlanningAbsence) in
+                ForEach(PlanningAbsence.choices(on: item.shift.start)) { (reason: PlanningAbsence) in
                     Button(reason.rawValue) { answer(item, reason) }
                 }
                 Button("Annuler", role: .cancel) {}

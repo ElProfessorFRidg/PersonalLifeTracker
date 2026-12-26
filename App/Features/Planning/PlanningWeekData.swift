@@ -123,6 +123,7 @@ struct PlanningWeekData {
 
 /// Pourquoi le créneau n'a pas été fait.
 enum PlanningAbsence: String, CaseIterable, Identifiable {
+    case closed = "Magasin fermé, férié"
     case leave = "En congé"
     case sick = "Malade"
     case cancelled = "Créneau annulé"
@@ -130,6 +131,11 @@ enum PlanningAbsence: String, CaseIterable, Identifiable {
     case other = "Autre raison"
 
     var id: String { return rawValue }
+
+    /// « Magasin fermé » seulement un jour férié.
+    static func choices(on day: Date) -> [PlanningAbsence] {
+        return SchoolCalendarRules.isPublicHoliday(day, calendar: Calendar.current) ? allCases : allCases.filter { $0 != .closed }
+    }
 }
 
 /// Changements du planning, tous annulables.
@@ -336,6 +342,15 @@ enum PlanningActions {
     static func markAbsent(_ target: PlannedShift, reason: PlanningAbsence, context: ModelContext, undo: UndoCenter?) {
         let day: Date = PlanningSupport.calendar.startOfDay(for: target.start)
         switch reason {
+        case .closed:
+            let contracts: [ContractFact] = ((try? context.fetch(FetchDescriptor<Contract>())) ?? []).map { PaieData.fact($0) }
+            let own: ContractFact? = contracts.last { (c: ContractFact) -> Bool in
+                (target.employerUID == nil || c.employerID == target.employerUID) && c.start <= target.start && (c.end ?? Date.distantFuture) >= day
+            }
+            let isPaid: Bool = own.map { ClosedHolidays.paidFrom(day, contract: $0, contracts: contracts, calendar: PlanningSupport.calendar) == nil } ?? true
+            let kind: LeaveKindChoice = isPaid ? .holiday : .unpaid
+            addLeave(from: day, to: day, kind: kind.rawValue, note: isPaid ? "" : "Férié, fermé", employerUID: target.employerUID, message: "Férié noté",
+                     context: context, undo: undo)
         case .leave:
             addLeave(from: day, to: day, kind: "paid", employerUID: target.employerUID, message: "Congé posé", context: context, undo: undo)
         case .sick:

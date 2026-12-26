@@ -107,7 +107,7 @@ struct PlanningSheetHost: ViewModifier {
                 get: { return route.absent != nil },
                 set: { (shown: Bool) in if !shown { route.absent = nil } }
             ), titleVisibility: .visible, presenting: route.absent) { (shift: PlannedShift) in
-                ForEach(PlanningAbsence.allCases) { (reason: PlanningAbsence) in
+                ForEach(PlanningAbsence.choices(on: shift.start)) { (reason: PlanningAbsence) in
                     Button(reason.rawValue) {
                         PlanningActions.markAbsent(shift, reason: reason, context: context, undo: undoCenter)
                         refresh()

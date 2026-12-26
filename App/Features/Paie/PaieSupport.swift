@@ -31,7 +31,7 @@ struct PaieRulesContext {
 /// Entrées de la paie pour un contrat (même règle que les outils Argent : `ArgentWorkedRules`).
 enum PaieData {
     static func fact(_ c: Contract) -> ContractFact {
-        return ContractFact(id: c.uid, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, employerID: c.employer?.uid, placeIDs: c.placeUIDs)
+        return ContractFact(id: c.uid, kind: c.kind, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, employerID: c.employer?.uid, placeIDs: c.placeUIDs)
     }
 
     /// Créneaux passés pendant un congé payé : payés, mais pas travaillés. Le relevé d'heures ne les compte pas.

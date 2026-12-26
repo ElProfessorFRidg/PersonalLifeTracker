@@ -241,7 +241,7 @@ private struct QuoMissedAnswers: View {
                 SessionAjoutView(plannedShift: shift, suggestedInterval: missed.hours)
             }
             .confirmationDialog("Pourquoi pas ?", isPresented: $asksReason, titleVisibility: .visible) {
-                ForEach(PlanningAbsence.allCases) { (reason: PlanningAbsence) in
+                ForEach(PlanningAbsence.choices(on: shift.start)) { (reason: PlanningAbsence) in
                     Button(reason.rawValue) { PlanningActions.markAbsent(shift, reason: reason, context: context, undo: undoCenter) }
                 }
                 Button("Annuler", role: .cancel) {}
