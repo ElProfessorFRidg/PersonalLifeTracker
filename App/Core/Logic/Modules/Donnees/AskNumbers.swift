@@ -13,8 +13,8 @@ struct AskNumbers {
 
     private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
     private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
-    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", page: AppPage? = nil) -> AskAnswer {
-        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, page: page)
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", page: AppPage? = nil, bars: [AskBar] = []) -> AskAnswer {
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, page: page, bars: bars)
     }
     private func hours(_ minutes: Int) -> String { return Formatting.duration(minutes: minutes) }
     private func capital(_ date: Date) -> String { return DonneesText.capitalized(DonneesText.day(date, calendar: calendar)) }
@@ -86,12 +86,17 @@ struct AskNumbers {
         let a: Int = done(this)
         let b: Int = done(then)
         let last: String = isWeek ? "la semaine dernière" : (isYear ? "l'année dernière" : "le mois dernier")
+        let name: String = isWeek ? "cette semaine" : (isYear ? "cette année" : "ce mois-ci")
+        func pair(_ one: Double, _ two: Double, _ text: (Double) -> String) -> [AskBar] {
+            return [AskBar(label: name, spoken: name, value: one, text: text(one), isMain: true), AskBar(label: last, spoken: last, value: two, text: text(two))]
+        }
         if a == 0 && b == 0 { return reply("Rien de noté sur les deux.", nil, "self_compare") }
         let word: String = a == b ? "Pareil" : (a > b ? "Plus" : "Moins")
         if has("gagn", "touch", "salaire", "argent"), let one = facts.grossEstimate(in: this, now: now, calendar: calendar), let two = facts.grossEstimate(in: then, now: now, calendar: calendar) {
-            return reply("\(one > two ? "Plus" : (one < two ? "Moins" : "Pareil")) : \(pay(one)), contre \(pay(two)) \(last) au même moment.", "Sans majoration ni prime.", "self_compare")
+            return reply("\(one > two ? "Plus" : (one < two ? "Moins" : "Pareil")) : \(pay(one)), contre \(pay(two)) \(last) au même moment.", "Sans majoration ni prime.", "self_compare",
+                         bars: pair(one, two, { (value: Double) -> String in money(netRatio.map { value * $0 / 100 } ?? value) }))
         }
-        return reply("\(word) : \(a == 0 ? "rien" : hours(a)), contre \(b == 0 ? "rien" : hours(b)) \(last) au même moment.", "Tes heures notées.", "self_compare")
+        return reply("\(word) : \(a == 0 ? "rien" : hours(a)), contre \(b == 0 ? "rien" : hours(b)) \(last) au même moment.", "Tes heures notées.", "self_compare", bars: pair(Double(a), Double(b), { hours(Int($0)) }))
     }
 
     /// « Ça fait combien de temps que je bosse là ? », « mon premier jour ? »
@@ -119,12 +124,19 @@ struct AskNumbers {
             let key: Date = isDay ? calendar.startOfDay(for: s.start) : (isMonth ? FactPeriods.month(s.start, calendar: calendar).start : FactPeriods.week(s.start, calendar: calendar).start)
             totals[key, default: 0] += minutes(s)
         }
-        guard let best = totals.max(by: { ($0.value, $0.key) < ($1.value, $1.key) }) else { return nil }
+        let ranked: [(key: Date, value: Int)] = totals.sorted { ($0.value, $0.key) > ($1.value, $1.key) }
+        guard let best = ranked.first else { return nil }
+        // Le podium : les trois premières, la meilleure en haut.
+        let podium: [AskBar] = ranked.count < 2 ? [] : ranked.prefix(3).enumerated().map { (index: Int, one: (key: Date, value: Int)) -> AskBar in
+            let name: String = isMonth ? "\(DonneesText.months[calendar.component(.month, from: one.key) - 1]) \(calendar.component(.year, from: one.key))"
+                : "\(isDay ? "" : "semaine du ")\(DonneesText.day(one.key, calendar: calendar))"
+            return AskBar(label: name, spoken: name, value: Double(one.value), text: hours(one.value), isMain: index == 0)
+        }
         let year: Int = calendar.component(.year, from: best.key)
         let day: String = DonneesText.day(best.key, calendar: calendar) + (year == calendar.component(.year, from: now) ? "" : " \(year)")
-        if isDay { return reply("\(hours(best.value)), le \(day).", nil, "day_replay") }
-        if isMonth { return reply("\(hours(best.value)) en \(DonneesText.months[calendar.component(.month, from: best.key) - 1]) \(year).", nil, "recaps") }
-        return reply("\(hours(best.value)), la semaine du \(day).", nil, "recaps")
+        if isDay { return reply("\(hours(best.value)), le \(day).", nil, "day_replay", bars: podium) }
+        if isMonth { return reply("\(hours(best.value)) en \(DonneesText.months[calendar.component(.month, from: best.key) - 1]) \(year).", nil, "recaps", bars: podium) }
+        return reply("\(hours(best.value)), la semaine du \(day).", nil, "recaps", bars: podium)
     }
 
     /// « Combien de fois j'ai fini après 21h ? » Une fin après minuit est encore le soir.

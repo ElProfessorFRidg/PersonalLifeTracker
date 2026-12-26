@@ -801,6 +801,26 @@ final class ScreenSnapshotTests: XCTestCase {
         }
     }
 
+    /// Une réponse en chiffres se dessine : jours, semaines, mois, comparaison, podium.
+    func test96DemandeEnBarres() {
+        for (index, question) in ["Combien j'ai bossé cette semaine ?", "Combien j'ai bossé le mois dernier ?", "Compare avec le mois dernier", "Ma plus grosse semaine ?"].enumerated() {
+            let page: [ShotResult] = shoot("96-demande-barres-\(index + 1)", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+                _ = addPlanningHistory(h)
+                return AnyView(AskView(asked: question))
+            }
+            XCTAssertEqual(page.count, 2)
+            assertRendered(page)
+        }
+        let year: [AskBar] = AskBars.marked([42, 38, 51, 47, 0, 63, 104, 98, 40, 44, 36, 52].enumerated().map { (index: Int, hours: Int) -> AskBar in
+            AskBar(label: String(DonneesText.months[index].prefix(1)).uppercased(), spoken: DonneesText.months[index], value: Double(hours * 60), text: hours == 0 ? "" : "\(hours) h")
+        })
+        let drawn: [ShotResult] = shoot("96b-barres-annee", height: 420, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { PLTHero(tone: .neutral) { AskBarsView(bars: year) }.padding(16) })
+        }
+        XCTAssertEqual(drawn.count, 2)
+        assertRendered(drawn)
+    }
+
     /// Les cinq coupons dépliés, le premier tamponné.
     func test92Coupons() {
         let cal: Calendar = Calendar.current

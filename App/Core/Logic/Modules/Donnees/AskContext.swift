@@ -216,7 +216,8 @@ struct AskContext {
             .map { facts.minutes(in: $0, activity: kind, now: now, calendar: calendar) }.filter { $0 > 0 }
         if weeks.isEmpty { return AskAnswer(text: "Il me faut au moins une semaine complète.", basis: nil, understood: true) }
         return AskAnswer(text: "\(Formatting.duration(minutes: weeks.reduce(0, +) / weeks.count)) par semaine en moyenne.",
-                         basis: weeks.count > 1 ? "Sur \(weeks.count) semaines notées, deux mois au plus." : "Sur une seule semaine notée.", understood: true)
+                         basis: weeks.count > 1 ? "Sur \(weeks.count) semaines notées, deux mois au plus." : "Sur une seule semaine notée.", understood: true,
+                         bars: AskBars.weeks(kind: kind, facts: facts, now: now, calendar: calendar))
     }
 
     /// Au-dessus du contrat, semaine par semaine.

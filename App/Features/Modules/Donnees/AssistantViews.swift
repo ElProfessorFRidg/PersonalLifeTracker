@@ -145,6 +145,7 @@ struct AskView: View {
             if let answer = item.answer {
                 if answer.understood {
                     ToolHeadline(answer.text)
+                    if !answer.bars.isEmpty { AskBarsView(bars: answer.bars) }
                 } else {
                     Text(answer.text).font(.body)
                 }

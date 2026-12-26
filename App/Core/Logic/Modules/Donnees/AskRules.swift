@@ -11,6 +11,8 @@ struct AskAnswer: Equatable {
     var message: WorkMessageKind? = nil
     /// Un écran qui n'est pas une fonction : Réglages, Emploi, import.
     var page: AppPage? = nil
+    /// Les mêmes chiffres en dessin. Vide : la phrase suffit.
+    var bars: [AskBar] = []
 }
 
 struct AskPeriod: Equatable {
@@ -217,7 +219,8 @@ enum AskRules {
         if count == 0 { return AskAnswer(text: "J'ai aucune heure de \(what) notée \(p.label).", basis: nil, understood: true) }
         let minutes: Int = facts.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
         return AskAnswer(text: "\(Formatting.duration(minutes: minutes)) de \(what) \(p.label).",
-                         basis: "Calculé sur \(DonneesText.plural(count, "session", "sessions")), base : \(facts.base.title.lowercased()).", understood: true)
+                         basis: "Calculé sur \(DonneesText.plural(count, "session", "sessions")), base : \(facts.base.title.lowercased()).", understood: true,
+                         bars: AskBars.hours(p.interval, kind: kind, facts: facts, now: now, calendar: calendar))
     }
 
     /// « Taf et cours », « en tout avec les cours ».

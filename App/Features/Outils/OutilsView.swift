@@ -481,6 +481,7 @@ private struct OutilsSearchResults: View {
                 Text(reply.text)
                     .font(.system(.title3, design: .rounded).weight(.bold))
                     .foregroundStyle(palette.textPrimary)
+                if !reply.bars.isEmpty { AskBarsView(bars: reply.bars) }
                 if let basis = reply.basis {
                     Text(basis)
                         .font(.footnote)

@@ -40,6 +40,21 @@ final class AskNumbersTests: XCTestCase {
         XCTAssertTrue(ask("combien d'heures j'ai fait en tout ?").text.contains("de taf depuis le"))
     }
 
+    /// Une semaine en jours, un mois en semaines, une année en mois ; un seul jour rempli ne se dessine pas.
+    func testAnswersAreDrawn() {
+        let month: [AskBar] = ask("combien j'ai bossé en décembre ?").bars
+        XCTAssertEqual(month.map { $0.label }, ["1/12", "7/12", "14/12", "21/12", "28/12"])
+        XCTAssertEqual(month.reduce(0) { $0 + $1.value }, 52 * 60)
+        XCTAssertEqual(month.filter { $0.isMain }.count, 1)
+        XCTAssertEqual(ask("combien j'ai bossé en 2026 ?").bars.count, 12)
+        XCTAssertTrue(ask("combien j'ai bossé cette semaine ?").bars.isEmpty)
+        XCTAssertEqual(ask("combien j'ai bossé la semaine du 4 janvier ?").bars.isEmpty, ask("combien j'ai bossé la semaine dernière ?").bars.isEmpty)
+        XCTAssertEqual(ask("ma plus grosse semaine ?").bars.map { $0.text }, ["13 h", "13 h", "13 h"])
+        XCTAssertEqual(ask("compare avec le mois dernier").bars.map { $0.text }, ["28 h", "18 h"])
+        XCTAssertEqual(ask("combien d'heures je fais par semaine ?").bars.count, 8)
+        XCTAssertTrue(ask("j'ai quoi demain ?").bars.isEmpty)
+    }
+
     func testAnHourIsWorthItsPrice() {
         XCTAssertEqual(ask("combien je gagne en 3h ?").text, "3 h, environ 36 € brut.")
         XCTAssertEqual(ask("8h30 de taf ça fait combien ?").text, "8 h 30, environ 102 € brut.")
