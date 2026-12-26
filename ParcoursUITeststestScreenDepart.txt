@@ -1,0 +1,2 @@
+ECRAN|travel_departure|24 boutons
+DEMANDE IOS|travel_departure|Recalculer|Allow “Life Tracker” to use your location?
