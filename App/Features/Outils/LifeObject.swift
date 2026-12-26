@@ -131,7 +131,7 @@ private struct LifeDrawing: View, Animatable {
     }
 
     private static func pram(_ pen: FeastPen, _ g: Double) {
-        pen.at(60, 62, turn: -14 * (1 - g), scale: 1.2) { (pram: FeastPen) in
+        pen.at(60, 54, turn: -14 * (1 - g), scale: 1.2) { (pram: FeastPen) in
             pram.dot(8, -3, 11, 0xFFD9B8)
             pram.dot(4.5, -3, 1.6, 0x3A2A1E)
             pram.dot(11.5, -3, 1.6, 0x3A2A1E)
