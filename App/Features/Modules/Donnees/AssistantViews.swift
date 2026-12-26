@@ -187,7 +187,7 @@ struct AskView: View {
         let clean: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if clean.isEmpty { return }
         let reading: AskReading = AskReading.read(clean, facts: facts, categories: ArgentExpensesData.load().categories,
-                                                  subjects: SchoolTimetableStore.shared.timetable.courses.map { $0.subject }.filter { !$0.isEmpty } + NotedActions.gradeSubjects(), noted: NotedActions.things(), now: Date(), calendar: Calendar.current)
+                                                  subjects: SchoolTimetableStore.shared.timetable.courses.map { $0.subject }.filter { !$0.isEmpty } + NotedActions.gradeSubjects(), noted: NotedActions.things(for: clean), now: Date(), calendar: Calendar.current)
         let answer: AskAnswer? = reading == .question ? AskSource.answer(clean, facts: facts, settings: settings) : nil
         withAnimation(.snappy) { exchanges.insert(Exchange(question: clean, reading: reading, answer: answer), at: 0) }
         question = ""
