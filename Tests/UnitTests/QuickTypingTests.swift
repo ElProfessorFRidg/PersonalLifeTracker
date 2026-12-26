@@ -223,4 +223,13 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertEqual(foot.all.prefix(2).map { calendar.component(.day, from: $0.start) }, [19, 2])
         if case .change? = AskReading.correction("j'ai cours lundi 8h 12h", facts: AppFacts(), now: now, calendar: calendar) { XCTFail("Le cours est à venir") }
     }
+
+    func testASubjectWithItsHoursIsAClass() {
+        for line in ["maths lundi 8h 10h", "anglais demain 13h-15h", "philo mardi de 10h à 12h"] {
+            guard case .moment(let one)? = read(line) else { XCTFail(line); continue }
+            XCTAssertFalse(one.isGuessedEnd, line)
+        }
+        guard case .slots? = read("lundi 8h 10h") else { return XCTFail("Sans nom, c'est du taf") }
+        if case .moment? = read("maths lundi") { XCTFail("Un jour ne suffit pas") }
+    }
 }
