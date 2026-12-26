@@ -76,6 +76,8 @@ struct QuickWishCard: View {
         case .todo(let todo):
             noting("checklist.unchecked", title: todo.text, detail: Todos.summary(todo, facts: facts.withClassDays(from: Date(), days: 15, calendar: Calendar.current), now: Date(), calendar: Calendar.current),
                    done: todo.day == nil && todo.cue == nil ? "Dans ta liste" : "Je te le rappelle") { remember(todo) }
+        case .grade(let grade):
+            noting("chart.xyaxis.line", title: "\(Grades.text(grade)) en \(grade.subject)", detail: "Ajouter à tes moyennes", done: gradeDone(grade)) { mark(grade) }
         case .noted(let change):
             noting(change.symbol, title: change.title(calendar: Calendar.current), detail: change.detail(calendar: Calendar.current), done: change.doneText) { run(change) }
         case .driving(let lesson):
@@ -164,6 +166,22 @@ struct QuickWishCard: View {
             current.save()
             noted = nil
             Task { await TodoReminder.changed(facts: facts) }
+        }
+    }
+
+    private func gradeDone(_ grade: Grade) -> String {
+        let own: [Grade] = Grades.current(GradesData.load()).filter { $0.subject == grade.subject }
+        return Grades.average(own).map { "\(Grades.text($0)) de moyenne en \(grade.subject)" } ?? "Dans tes moyennes"
+    }
+
+    private func mark(_ grade: Grade) {
+        NotedActions.add(grade)
+        turnOn(Grades.moduleID)
+        undoCenter?.register(message: "Note ajoutée") {
+            var current: GradesData = GradesData.load()
+            current.items.removeAll { $0.id == grade.id }
+            current.save()
+            noted = nil
         }
     }
 

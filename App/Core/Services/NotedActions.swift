@@ -22,6 +22,17 @@ enum NotedActions {
         return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons)
     }
 
+    /// Une note de plus, dans le trimestre en cours.
+    static func add(_ grade: Grade) {
+        var data: GradesData = GradesData.load()
+        var next: Grade = grade
+        next.term = data.term
+        data.items.append(next)
+        data.save()
+    }
+
+    static func gradeSubjects() -> [String] { return Grades.subjects(GradesData.load().items).map { $0.name } }
+
     /// Rend de quoi revenir en arrière.
     @discardableResult
     static func run(_ change: NotedChange, facts: AppFacts, now: Date = Date(), calendar: Calendar = Calendar.current) async -> (() -> Void) {

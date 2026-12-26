@@ -1,0 +1,262 @@
+import Foundation
+
+/// Une note écrite en centièmes : 13,5 sur 20 vaut 1350 sur 2000.
+struct Grade: Codable, Equatable, Identifiable {
+    var id: String = UUID().uuidString
+    var subject: String
+    var value: Int
+    var outOf: Int = Grades.full
+    /// Coefficient en centièmes : 0,5 compte la moitié.
+    var weight: Int = 100
+    var date: Date
+    /// Le trimestre ou le semestre, à partir de 1.
+    var term: Int = 1
+
+    /// Ramenée sur 20.
+    var on20: Double { return outOf <= 0 ? 0 : Double(value) * 20 / Double(outOf) }
+}
+
+struct GradesData: Codable, Equatable {
+    var items: [Grade] = []
+    var term: Int = 1
+    var isSemester: Bool = false
+    /// Le coefficient d'une matière dans la moyenne générale. Absent : 1.
+    var weights: [String: Int] = [:]
+    /// La moyenne visée par matière, en centièmes.
+    var targets: [String: Int] = [:]
+
+    private static let file: JSONFileStore<GradesData> = JSONFileStore<GradesData>(fileName: "module_grades.json")
+
+    static func load() -> GradesData { return file.load(defaultValue: GradesData()) }
+    func save() { GradesData.file.save(self) }
+
+    var termName: String { return isSemester ? "Semestre" : "Trimestre" }
+}
+
+/// Module grades : « 14 en maths », la moyenne et ce qu'il faut au prochain contrôle. Pur.
+enum Grades {
+    static let moduleID: String = "grades"
+    static let full: Int = 2000
+
+    // MARK: Lire
+
+    struct Reading: Equatable {
+        var value: Int
+        var outOf: Int
+        var weight: Int
+        var subject: String?
+        /// Dite sans ambiguïté : « /20 », « j'ai eu », « en maths ».
+        var isSure: Bool
+    }
+
+    private static let small: Set<String> = ["j", "ai", "eu", "un", "une", "au", "a", "l", "la", "le", "les", "en", "de", "d", "du", "des", "controle", "ds", "dm", "interro", "eval", "evaluation", "oral", "devoir", "note", "moi", "nouvelle", "mon", "ma",
+                                             "ajoute", "sur", "recu", "obtenu", "dernier", "derniere", "test", "tp", "exam", "examen", "partiel", "points", "pts"]
+
+    static func read(_ line: String, subjects: [String]) -> Reading? {
+        if line.contains("?") || line.contains("€") || line.contains("=") || line.contains("\n") || line.count > 80 { return nil }
+        var text: String = " " + ModuleCatalog.normalize(line).replacingOccurrences(of: "\u{2019}", with: "'") + " "
+        func take(_ pattern: String) -> [String]? {
+            guard let found = DonneesText.matches(pattern, in: text).first else { return nil }
+            text = text.replacingOccurrences(of: found[0], with: " ")
+            return found
+        }
+        // « 2I2D » : les chiffres de la matière ne sont pas la note.
+        var subject: String? = nil
+        for name in subjects where name.rangeOfCharacter(from: .decimalDigits) != nil {
+            let folded: String = " " + ModuleCatalog.normalize(name) + " "
+            if subject == nil && text.contains(folded) {
+                subject = name
+                text = text.replacingOccurrences(of: folded, with: " ")
+            }
+        }
+        let weight: Int = take("\\s\\(?coef(?:f|ficient)?\\.?\\s*(\\d{1,2}(?:[.,]\\d{1,2})?)\\)?(?=\\s)").flatMap { cents($0[1]) } ?? 100
+        var value: Int? = nil
+        var outOf: Int = full
+        var isSure: Bool = false
+        if let found = take("\\s(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*(?:/|sur)\\s*(\\d{1,3})(?=[\\s,.])") {
+            value = cents(found[1])
+            outOf = cents(found[2]) ?? 0
+            isSure = true
+        } else if let found = take("\\s(\\d{1,2}(?:[.,]\\d{1,2})?)(?=\\s)") {
+            value = cents(found[1])
+        }
+        // Un autre nombre : un exercice, une heure, une date.
+        guard let value = value, weight > 0, outOf >= 500, value <= outOf, text.rangeOfCharacter(from: .decimalDigits) == nil else { return nil }
+        let words: [String] = text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { String($0) }
+        var isKnown: Bool = subject != nil
+        var left: [String] = []
+        for word in words where !small.contains(word) {
+            if let known = Homeworks.subject(word, among: subjects), subject == nil || subject == known {
+                subject = known
+                isKnown = true
+            } else { left.append(word) }
+        }
+        if subject == nil {
+            if !left.isEmpty { subject = DonneesText.capitalized(typedName(left, in: line)) }
+        } else if !left.isEmpty {
+            return nil
+        }
+        let folded: String = " " + words.joined(separator: " ") + " "
+        return Reading(value: value, outOf: outOf, weight: weight, subject: subject, isSure: isKnown && (isSure || folded.contains(" j ai eu ") || folded.contains(" en ") || words.contains("note")))
+    }
+
+    /// Dans la recherche ou avec Siri : seulement une matière connue, et une phrase qui parle bien d'une note.
+    static func typed(_ line: String, subjects: [String], now: Date) -> Grade? {
+        guard let reading = read(line, subjects: subjects), reading.isSure, let subject = reading.subject else { return nil }
+        return Grade(subject: subject, value: reading.value, outOf: reading.outOf, weight: reading.weight, date: now)
+    }
+
+    /// Avec ses accents, comme écrite.
+    private static func typedName(_ folded: [String], in line: String) -> String {
+        let typed: [String] = line.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "-" }).map { String($0) }.filter { folded.contains(ModuleCatalog.normalize($0)) }
+        return typed.isEmpty ? folded.joined(separator: " ") : typed.joined(separator: " ")
+    }
+
+    private static func cents(_ text: String) -> Int? {
+        return Double(text.replacingOccurrences(of: ",", with: ".")).map { Int(($0 * 100).rounded()) }
+    }
+
+    // MARK: Compter
+
+    static func current(_ data: GradesData) -> [Grade] { return items(data, term: data.term) }
+
+    static func items(_ data: GradesData, term: Int) -> [Grade] {
+        return data.items.filter { $0.term == term }.enumerated().sorted { $0.element.date == $1.element.date ? $0.offset < $1.offset : $0.element.date < $1.element.date }.map { $0.element }
+    }
+
+    static func average(_ items: [Grade]) -> Double? {
+        let weight: Double = items.reduce(0) { $0 + Double($1.weight) }
+        return weight <= 0 ? nil : items.reduce(0) { $0 + $1.on20 * Double($1.weight) } / weight
+    }
+
+    struct Subject: Identifiable, Equatable {
+        let name: String
+        let items: [Grade]
+        let average: Double
+        var id: String { return name }
+    }
+
+    /// Les matières notées, la dernière note d'abord.
+    static func subjects(_ items: [Grade]) -> [Subject] {
+        var names: [String] = []
+        for item in items.reversed() where !names.contains(item.subject) { names.append(item.subject) }
+        return names.compactMap { (name: String) -> Subject? in
+            let own: [Grade] = items.filter { $0.subject == name }
+            return average(own).map { Subject(name: name, items: own, average: $0) }
+        }
+    }
+
+    /// La moyenne des matières, comme sur un bulletin : dix notes en maths ne pèsent pas dix fois.
+    static func overall(_ items: [Grade], weights: [String: Int]) -> Double? {
+        let list: [Subject] = subjects(items)
+        let total: Double = list.reduce(0) { $0 + Double(weights[$1.name] ?? 1) }
+        return total <= 0 ? nil : list.reduce(0) { $0 + $1.average * Double(weights[$1.name] ?? 1) } / total
+    }
+
+    /// Ce que la dernière note a changé.
+    static func change(_ items: [Grade], weights: [String: Int]) -> Double? {
+        guard let now = overall(items, weights: weights), let before = overall(Array(items.dropLast()), weights: weights) else { return nil }
+        return now - before
+    }
+
+    /// La moyenne après chaque note : le tracé de la matière.
+    static func path(_ items: [Grade]) -> [Double] {
+        return items.indices.compactMap { average(Array(items[0...$0])) }
+    }
+
+    /// La moyenne générale après chaque note, trente points au plus.
+    static func overallPath(_ items: [Grade], weights: [String: Int]) -> [Double] {
+        return items.indices.suffix(30).compactMap { overall(Array(items[0...$0]), weights: weights) }
+    }
+
+    // MARK: Viser
+
+    /// Le point au-dessus, jamais plus de 20.
+    static func usualTarget(_ average: Double) -> Int { return min(full, (Int(average + 0.0001) + 1) * 100) }
+
+    enum Need: Equatable {
+        case reached
+        /// La note à avoir, au dixième supérieur.
+        case one(Double)
+        /// Une note ne suffit pas : combien à cette note-là, coefficient égal.
+        case several(count: Int, at: Double)
+        case never
+    }
+
+    /// Même 0 ne descend pas sous la cible : c'est acquis.
+    static func need(_ items: [Grade], target: Int, weight: Int = 100) -> Need {
+        let goal: Double = Double(target) / 100
+        let known: Double = items.reduce(0) { $0 + Double($1.weight) }
+        let points: Double = items.reduce(0) { $0 + $1.on20 * Double($1.weight) }
+        func at(_ count: Int) -> Double {
+            let added: Double = Double(weight * count)
+            return (((goal * (known + added) - points) / added - 0.000_001) * 10).rounded(.up) / 10
+        }
+        if at(1) <= 0 { return .reached }
+        if at(1) <= 20 { return .one(at(1)) }
+        return (2...6).first { at($0) <= 20 }.map { .several(count: $0, at: at($0)) } ?? .never
+    }
+
+    static func needText(_ need: Need, target: Int) -> String {
+        let goal: String = text(Double(target) / 100)
+        switch need {
+        case .reached: return "\(goal) assuré, même avec un 0"
+        case .one(let note): return "\(text(note)) au prochain pour avoir \(goal)"
+        case .several(let count, let note): return "\(count) fois \(text(note)) pour avoir \(goal)"
+        case .never: return "\(goal), c'est trop loin pour l'instant"
+        }
+    }
+
+    // MARK: Dire
+
+    /// « 13,45 », « 14 ». Au centième le plus proche, comme les bulletins.
+    static func text(_ value: Double) -> String {
+        let cents: Int = Int((value * 100).rounded())
+        if cents % 100 == 0 { return "\(cents / 100)" }
+        let part: Int = abs(cents) % 100
+        return "\(cents / 100)," + (part % 10 == 0 ? "\(part / 10)" : (part < 10 ? "0\(part)" : "\(part)"))
+    }
+
+    /// Comme écrite : « 14 », « 7,5/10 ».
+    static func text(_ grade: Grade) -> String {
+        let value: String = text(Double(grade.value) / 100)
+        return grade.outOf == full ? value : "\(value)/\(text(Double(grade.outOf) / 100))"
+    }
+
+    static func changeText(_ change: Double) -> String {
+        let cents: Int = Int((abs(change) * 100).rounded())
+        return cents == 0 ? "Moyenne stable" : "\(change > 0 ? "+" : "-")\(text(Double(cents) / 100)) avec la dernière"
+    }
+
+    private static let comments: [(from: Double, texts: [String])] = [
+        (19.5, ["Parfait !", "Rien à redire", "Bravo !"]), (16, ["Excellent travail", "Très bien !", "Continue comme ça"]), (14, ["Bon travail", "C'est bien", "Belle copie"]),
+        (12, ["Assez bien", "Bon ensemble", "Ça vient bien"]), (10, ["Correct", "Tu peux viser plus", "Pas mal"]), (7, ["C'est pas loin", "À revoir ensemble", "Courage"]), (0, ["Ça arrive", "On remonte ça", "La prochaine sera mieux"])
+    ]
+
+    /// L'appréciation en rouge. Un toucher passe à la suivante.
+    static func comment(_ grade: Grade, turn: Int = 0) -> String {
+        let texts: [String] = comments.first { grade.on20 >= $0.from }?.texts ?? ["Courage"]
+        let start: Int = grade.id.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % 97 }
+        return texts[(start + max(0, turn)) % texts.count]
+    }
+
+    // MARK: Répondre
+
+    /// « Ma moyenne en maths ? », « il me faut combien en anglais pour avoir 14 ? ». Nil : la question parle d'autre chose.
+    static func answer(_ words: [String], data: GradesData) -> String? {
+        let items: [Grade] = current(data)
+        if items.isEmpty || words.contains("bac") || DonneesText.hasStem(words, ["heure", "gagn", "boss", "travail", "taf", "dors", "sommeil", "semaine", "mois", "jour", "paie", "euro"]) { return nil }
+        let list: [Subject] = subjects(items)
+        let subject: Subject? = words.lazy.compactMap { Homeworks.subject($0, among: list.map { $0.name }) }.first.flatMap { (name: String) in list.first { $0.name == name } }
+        let asksNeed: Bool = words.contains("faut")
+        let asksAverage: Bool = DonneesText.hasStem(words, ["moyenne", "note"])
+        guard asksAverage || (asksNeed && subject != nil) else { return nil }
+        if let subject = subject {
+            let target: Int = words.compactMap { Int($0) }.first { (1...20).contains($0) }.map { $0 * 100 } ?? data.targets[subject.name] ?? usualTarget(subject.average)
+            return "\(text(subject.average)) en \(subject.name). \(DonneesText.capitalized(needText(need(subject.items, target: target), target: target)))."
+        }
+        guard asksAverage, let all = overall(items, weights: data.weights) else { return nil }
+        guard list.count > 1, let best = list.max(by: { $0.average < $1.average }), let low = list.min(by: { $0.average < $1.average }) else { return "\(text(all)) de moyenne." }
+        return "\(text(all)) de moyenne générale. En tête, \(best.name) à \(text(best.average)). \(low.name) à \(text(low.average))."
+    }
+}

@@ -38,7 +38,7 @@ enum ToolSpot: CaseIterable {
         case .runningWork: return ["end_of_day_countdown", "going_home"]
         case .endedWork: return ["day_replay", "tips", "extra_time"]
         case .contract: return ["job_perks", "contract_journal", "work_messages", "work_contacts"]
-        case .timetable: return ["homework", "flashcards", "study_slots", "exam_mode"]
+        case .timetable: return ["homework", "grades", "flashcards", "exam_mode"]
         }
     }
 }

@@ -196,6 +196,10 @@ enum OutilsValues {
         return BigDays.next(data, now: now, calendar: calendar).map { OutilsValue(text: inDays(BigDays.daysLeft($0, now: now, calendar: calendar)), caption: $0.name, activity: nil) }
     }
 
+    static func grades(_ data: GradesData) -> OutilsValue? {
+        return Grades.overall(Grades.current(data), weights: data.weights).map { OutilsValue(text: Grades.text($0), caption: "de moyenne", activity: nil) }
+    }
+
     /// Ce qui presse, sinon tout ce qui attend.
     static func todos(_ data: TodosData, now: Date, calendar: Calendar) -> OutilsValue? {
         let today: Date = calendar.startOfDay(for: now)

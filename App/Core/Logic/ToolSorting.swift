@@ -10,7 +10,7 @@ enum ToolSorting {
         "holiday_outlook", "leaving_job", "tips", "expenses", "going_home", "regularity", "heatmap", "load_forecast", "trophees", "meet_up", "shopping_list", "driving_licence", "appointments", "todos", "shift_swaps", "last_minute_offer", "work_messages",
         "day_replay", "travel_cost", "self_compare", "work_contacts", "experience_log", "contract_check", "job_perks", "job_duel", "simulator", "glossary"
     ]
-    static let school: [String] = ["flashcards", "study_slots", "bac_grade", "exam_budget", "class_work_tradeoff", "school_calendar"]
+    static let school: [String] = ["flashcards", "study_slots", "grades", "bac_grade", "exam_budget", "class_work_tradeoff", "school_calendar"]
 
     /// Les prochaines cartes. Celles qui sonnent ont leur interrupteur ailleurs, celles déjà vues ne reviennent pas.
     static func next(pinned: [String], seen: Set<String>, recent: [String], active: Set<String>, isStudent: Bool) -> [String] {

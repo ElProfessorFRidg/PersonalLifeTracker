@@ -922,6 +922,21 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(full)
     }
 
+    /// Un trimestre rempli : le tableau, les matières et ce qu'il faut au prochain contrôle.
+    func test99Moyennes() {
+        let now: Date = Date()
+        let marks: [(String, Int, Int, Int)] = [("Maths", 1100, 2000, 100), ("Anglais", 1500, 2000, 100), ("Maths", 1350, 2000, 200), ("Philo", 900, 2000, 100), ("Physique-chimie", 1625, 2000, 100), ("Philo", 750, 1000, 50), ("Maths", 1600, 2000, 100)]
+        var data: GradesData = GradesData()
+        data.items = marks.enumerated().map { (index: Int, one: (String, Int, Int, Int)) -> Grade in
+            return Grade(subject: one.0, value: one.1, outOf: one.2, weight: one.3, date: now.addingTimeInterval(Double(index - 7) * 5 * 86_400))
+        }
+        data.save()
+        defer { GradesData().save() }
+        let full: [ShotResult] = shoot("99-moyennes", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(GradesView()) }
+        XCTAssertEqual(full.count, 2)
+        assertRendered(full)
+    }
+
     /// Congé pour un événement de famille : les jours de la loi et le message.
     func test91Famille() {
         let day: Date = Calendar.current.startOfDay(for: Date())

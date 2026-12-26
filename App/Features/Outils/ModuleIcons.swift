@@ -30,6 +30,7 @@ enum ModuleIcons {
         "school_timetable": ("tablecells", "Emploi du temps"),
         "exam_budget": ("hourglass", "Bac en approche"),
         "homework": ("pencil.and.list.clipboard", "Devoirs"),
+        "grades": ("chart.xyaxis.line", "Mes moyennes"),
         "flashcards": ("rectangle.on.rectangle.angled", "Fiches"),
         "parcoursup": ("signpost.right.fill", "Parcoursup"),
         "bac_grade": ("medal.fill", "Ma note au bac"),

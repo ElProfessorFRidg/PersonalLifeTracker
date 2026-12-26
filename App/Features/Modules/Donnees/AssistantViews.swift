@@ -24,7 +24,7 @@ enum AskSource {
                                grades: BacRules.filled(BacGrades.load(), from: ExamModeStore().period()), exam: ExamModeStore().period(),
                                leave: LeaveIdeasReader.ask(facts: facts, now: now, calendar: calendar),
                                bigDays: bigDays,
-                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, todos: TodosData.load(), birth: CTPrefs.birthDate(),
+                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, todos: TodosData.load(), marks: GradesData.load(), birth: CTPrefs.birthDate(),
                                pay: { (interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    if !job.hasRate { return nil }
                                    return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,
@@ -183,7 +183,7 @@ struct AskView: View {
         let clean: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if clean.isEmpty { return }
         let reading: AskReading = AskReading.read(clean, facts: facts, categories: ArgentExpensesData.load().categories,
-                                                  subjects: SchoolTimetableStore.shared.timetable.courses.map { $0.subject }.filter { !$0.isEmpty }, noted: NotedActions.things(), now: Date(), calendar: Calendar.current)
+                                                  subjects: SchoolTimetableStore.shared.timetable.courses.map { $0.subject }.filter { !$0.isEmpty } + NotedActions.gradeSubjects(), noted: NotedActions.things(), now: Date(), calendar: Calendar.current)
         let answer: AskAnswer? = reading == .question ? AskSource.answer(clean, facts: facts, settings: settings) : nil
         withAnimation(.snappy) { exchanges.insert(Exchange(question: clean, reading: reading, answer: answer), at: 0) }
         question = ""

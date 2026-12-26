@@ -17,6 +17,7 @@ enum SaidNote: Equatable {
     case moment(PersonalMoment)
     case plan(PlanChange)
     case todo(Todo)
+    case grade(Grade)
     case noted(NotedChange)
     case flashcard(front: String, back: String)
     case start
@@ -43,6 +44,7 @@ enum SaidNote: Equatable {
         case .moment(let moment): return .moment(moment)
         case .plan(let change): return .plan(change)
         case .todo(let todo): return .todo(todo)
+        case .grade(let grade): return .grade(grade)
         case .noted(let change): return .noted(change)
         case .start: return .start
         case .stop: return .stop
@@ -73,6 +75,8 @@ enum SaidNote: Equatable {
             return "Conduite, \(DonneesText.day(lesson.start, calendar: calendar)), \(Driving.lessonText(lesson, calendar: calendar)). Je la note ?"
         case .moment(let moment):
             return "\(moment.name), \(DonneesText.day(moment.start, calendar: calendar)), \(Formatting.clock(moment.start, calendar: calendar)). Je le note ?"
+        case .grade(let grade):
+            return "\(Grades.text(Double(grade.value) / 100)) sur \(grade.outOf / 100) en \(grade.subject). Je la note ?"
         case .noted(let change):
             return change.question(calendar: calendar)
         case .todo(let todo):

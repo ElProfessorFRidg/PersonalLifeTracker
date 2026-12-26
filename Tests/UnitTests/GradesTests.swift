@@ -1,0 +1,87 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class GradesTests: XCTestCase {
+    private let now: Date = Date(timeIntervalSince1970: 1_800_000_000)
+    private let known: [String] = ["Maths", "Anglais", "Physique-chimie", "Philo", "Histoire-géo", "2I2D"]
+
+    private func grade(_ subject: String, _ value: Double, over: Int = 20, weight: Double = 1) -> Grade {
+        return Grade(subject: subject, value: Int((value * 100).rounded()), outOf: over * 100, weight: Int((weight * 100).rounded()), date: now)
+    }
+
+    func testReads() {
+        func read(_ line: String) -> String? {
+            return Grades.typed(line, subjects: known, now: now).map { "\($0.subject) \($0.value)/\($0.outOf) x\($0.weight)" }
+        }
+        let expected: [(String, String)] = [
+            ("14 en maths", "Maths 1400/2000 x100"), ("j'ai eu 12,5 en anglais", "Anglais 1250/2000 x100"), ("15/20 en physique coef 2", "Physique-chimie 1500/2000 x200"),
+            ("7,5/10 philo", "Philo 750/1000 x100"), ("J'ai eu 14.25 au DS de maths", "Maths 1425/2000 x100"), ("18 sur 20 en histoire", "Histoire-géo 1800/2000 x100"), ("note : 9 en philo coef 0,5", "Philo 900/2000 x50"), ("13 en 2i2d coef 3", "2I2D 1300/2000 x300")
+        ]
+        for (line, text) in expected { XCTAssertEqual(read(line), text, line) }
+        for line in ["maths ex 12", "maths ex 12 pour jeudi", "14h maths", "maths 14h 16h", "14 euros en maths", "14 en maths ?", "25 en maths", "samedi 14 18", "12 en physique jeudi", "frais 12", "maths 14", "j'ai eu 14 en pâtisserie"] {
+            XCTAssertNil(read(line), line)
+        }
+        // Sur son écran, une matière nouvelle se crée.
+        XCTAssertEqual(Grades.read("14 pâtisserie", subjects: known)?.subject, "Pâtisserie")
+        XCTAssertNil(Grades.read("14", subjects: known)?.subject)
+        XCTAssertEqual(Grades.read("14", subjects: known)?.value, 1400)
+    }
+
+    func testSearchAndQuestions() {
+        func wish(_ line: String) -> QuickWish? { return QuickWish.read(line, categories: ["Repas"], isRunning: false, now: now, calendar: TestCalendar.paris) }
+        guard case .grade(let mark)? = wish("14 en maths"), case .homework? = wish("maths ex 12 pour jeudi"), case .expense? = wish("repas 14") else { return XCTFail("Une phrase part au mauvais endroit") }
+        XCTAssertEqual(mark.on20, 14)
+        var data: GradesData = GradesData()
+        data.items = [grade("Maths", 12), grade("Anglais", 16)]
+        let answer: AskAnswer = AskRules.answer("ma moyenne en anglais ?", facts: AppFacts(), now: now, calendar: TestCalendar.paris, marks: data, money: { _ in "" })
+        XCTAssertEqual(answer.moduleID, Grades.moduleID)
+        XCTAssertEqual(OutilsValues.grades(data)?.text, "14")
+        data.term = 2
+        XCTAssertNil(OutilsValues.grades(data))
+        XCTAssertEqual(SaidNote.read("j'ai eu 7,5 sur 10 en philo", facts: AppFacts(), categories: [], subjects: [], now: now, calendar: TestCalendar.paris)?.question(facts: AppFacts(), calendar: TestCalendar.paris),
+                       "7,5 sur 10 en Philo. Je la note ?")
+    }
+
+    func testAverages() {
+        let items: [Grade] = [grade("Maths", 10), grade("Maths", 16, weight: 2), grade("Anglais", 8, over: 10)]
+        XCTAssertEqual(Grades.average(Array(items.prefix(2))) ?? 0, 14, accuracy: 0.0001)
+        XCTAssertEqual(Grades.overall(items, weights: [:]) ?? 0, 15, accuracy: 0.0001)
+        XCTAssertEqual(Grades.overall(items, weights: ["Maths": 3]) ?? 0, 14.5, accuracy: 0.0001)
+        XCTAssertEqual(Grades.change(items, weights: [:]) ?? 0, 1, accuracy: 0.0001)
+        XCTAssertEqual(Grades.path(Array(items.prefix(2))), [10, 14])
+        XCTAssertNil(Grades.overall([], weights: [:]))
+        XCTAssertEqual(Grades.subjects(items).map { $0.name }, ["Anglais", "Maths"])
+    }
+
+    func testNeed() {
+        let items: [Grade] = [grade("Maths", 12), grade("Maths", 13)]
+        XCTAssertEqual(Grades.usualTarget(12.5), 1300)
+        XCTAssertEqual(Grades.usualTarget(13), 1400)
+        XCTAssertEqual(Grades.need(items, target: 1300), .one(14))
+        XCTAssertEqual(Grades.need(items, target: 1300, weight: 200), .one(13.5))
+        XCTAssertEqual(Grades.need(items, target: 1600), .several(count: 2, at: 19.5))
+        XCTAssertEqual(Grades.need([grade("Maths", 18), grade("Maths", 18)], target: 1200), .reached)
+        XCTAssertEqual(Grades.need([grade("Maths", 5, weight: 9)], target: 2000), .never)
+        // La note annoncée suffit vraiment.
+        for target in stride(from: 1000, through: 1800, by: 50) {
+            if case .one(let note) = Grades.need(items, target: target) {
+                XCTAssertGreaterThanOrEqual((Grades.average(items + [grade("Maths", note)]) ?? 0) + 0.0001, Double(target) / 100)
+            }
+        }
+    }
+
+    func testTexts() {
+        XCTAssertEqual([13.45, 14, 13.5, 13.05, 9.999].map { Grades.text($0) }, ["13,45", "14", "13,5", "13,05", "10"])
+        XCTAssertEqual(Grades.text(grade("Philo", 7.5, over: 10)), "7,5/10")
+        XCTAssertEqual(Grades.changeText(-0.35), "-0,35 avec la dernière")
+        var data: GradesData = GradesData()
+        data.items = [grade("Maths", 12), grade("Maths", 13), grade("Anglais", 16)]
+        XCTAssertEqual(Grades.answer(DonneesText.words("ma moyenne en maths ?"), data: data), "12,5 en Maths. 14 au prochain pour avoir 13.")
+        XCTAssertEqual(Grades.answer(DonneesText.words("il me faut combien en maths pour avoir 14 ?"), data: data), "12,5 en Maths. 17 au prochain pour avoir 14.")
+        XCTAssertEqual(Grades.answer(DonneesText.words("c'est quoi ma moyenne générale"), data: data), "14,25 de moyenne générale. En tête, Anglais à 16. Maths à 12,5.")
+        XCTAssertNil(Grades.answer(DonneesText.words("combien d'heures en moyenne"), data: data))
+        XCTAssertNil(Grades.answer(DonneesText.words("il me faut combien de moyenne pour le bac"), data: data))
+        let one: Grade = grade("Maths", 20)
+        XCTAssertNotEqual(Grades.comment(one, turn: 0), Grades.comment(one, turn: 1))
+    }
+}

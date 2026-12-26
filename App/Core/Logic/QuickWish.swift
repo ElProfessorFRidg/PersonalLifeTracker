@@ -12,6 +12,8 @@ enum QuickWish: Equatable {
     case price(cents: Int)
     /// « maths ex 12 pour jeudi ». Date nil : le prochain cours de la matière.
     case homework(subject: String, text: String, due: Date?)
+    /// « 14 en maths ».
+    case grade(Grade)
     /// « mitose = division d'une cellule ».
     case flashcard(front: String, back: String)
     /// « acheter du lait et du pain ».
@@ -52,6 +54,7 @@ enum QuickWish: Equatable {
         if todo == nil || PlanChange.isCancel(query) && !Todos.isAsked(query, hasMoment: false),
            let change = NotedChange.read(query, in: noted, now: now, calendar: calendar) { return .noted(change) }
         if PlanChange.isCancel(query) { return Todos.isAsked(query, hasMoment: false) ? todo.map { .todo($0) } : nil }
+        if let grade = Grades.typed(query, subjects: subjects + usualSubjects, now: now) { return .grade(grade) }
         if let lesson = Driving.read(query, now: now, calendar: calendar) { return .driving(lesson) }
         if let leave = LeaveWish.read(query, now: now, calendar: calendar) { return .leave(leave) }
         if let wish = flashcard(query) { return wish }

@@ -198,7 +198,7 @@ enum IntentActions {
     static func read(_ line: String) -> (note: SaidNote, facts: AppFacts)? {
         guard let context = try? IntentStore.sharedContainer().mainContext,
               let facts = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase),
-              let note = SaidNote.read(line, facts: facts, categories: ArgentExpensesData.load().categories, subjects: [], noted: NotedActions.things(), now: Date(), calendar: Calendar.current) else { return nil }
+              let note = SaidNote.read(line, facts: facts, categories: ArgentExpensesData.load().categories, subjects: NotedActions.gradeSubjects(), noted: NotedActions.things(), now: Date(), calendar: Calendar.current) else { return nil }
         return (note, facts)
     }
 
@@ -255,6 +255,11 @@ enum IntentActions {
             ModuleStore.turnOn(Todos.moduleID)
             await TodoReminder.changed(facts: facts)
             return IntentDialogs.noted
+        case .grade(let grade):
+            NotedActions.add(grade)
+            ModuleStore.turnOn(Grades.moduleID)
+            let own: [Grade] = Grades.current(GradesData.load()).filter { $0.subject == grade.subject }
+            return Grades.average(own).map { "C'est noté. \(Grades.text($0)) de moyenne en \(grade.subject)." } ?? IntentDialogs.noted
         case .noted(let change):
             await NotedActions.run(change, facts: facts)
             return "\(change.doneText) : \(change.title(calendar: Calendar.current))."
