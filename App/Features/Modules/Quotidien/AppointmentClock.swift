@@ -32,7 +32,7 @@ struct AppointmentClock: View {
             Image(systemName: symbol)
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(palette.textSecondary)
-                .offset(y: Self.size * 0.2)
+                .offset(iconPlace)
             hand(length: 52, width: 7, color: palette.textPrimary).rotationEffect(.degrees(shown / 2))
             hand(length: 76, width: 4, color: palette.accent).rotationEffect(.degrees(shown * 6))
             Circle().fill(palette.textPrimary).frame(width: 12, height: 12)
@@ -46,6 +46,21 @@ struct AppointmentClock: View {
         .onAppear { isSet = true }
         .sensoryFeedback(.impact(weight: .light), trigger: turns)
         .accessibilityHidden(true)
+    }
+
+    /// En bas, sinon le côté le plus loin des deux aiguilles.
+    private var iconPlace: CGSize {
+        let hands: [Double] = [Double(startMinutes % 720) / 2, Double(startMinutes % 60) * 6]
+        func gap(_ side: Double) -> Double {
+            return hands.map { (hand: Double) -> Double in
+                let turn: Double = abs(side - hand).truncatingRemainder(dividingBy: 360)
+                return min(turn, 360 - turn)
+            }.min() ?? 0
+        }
+        let sides: [Double] = [180, 0, 90, 270]
+        let side: Double = gap(180) >= 45 ? 180 : (sides.max { gap($0) < gap($1) } ?? 180)
+        let reach: CGFloat = Self.size * 0.2
+        return side == 180 ? CGSize(width: 0, height: reach) : (side == 0 ? CGSize(width: 0, height: -reach) : CGSize(width: side == 90 ? reach : -reach, height: 0))
     }
 
     private var ticks: some View {

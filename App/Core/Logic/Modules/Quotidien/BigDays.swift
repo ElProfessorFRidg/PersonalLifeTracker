@@ -82,6 +82,22 @@ enum BigDays {
         return (DonneesText.capitalized(name), date)
     }
 
+    /// « anniv de Léa samedi », « concert demain soir » : le prochain, sans chiffre.
+    static func near(_ line: String, now: Date, calendar: Calendar) -> (name: String, date: Date)? {
+        if line.contains("?") { return nil }
+        let days: String = DonneesText.weekdays.joined(separator: "|")
+        guard let found = DonneesText.matches("(?i)^\\s*(\\S.*?)\\s+(?:c'est\\s+|ce\\s+)?(\(days)|demain|apr[eè]s[- ]demain)(?:\\s+(?:prochain|soir|midi|matin|apr[eè]s[- ]midi))?[\\s.!]*$", in: line).first else { return nil }
+        let name: String = found[1]
+        guard name.count >= 3, name.count <= 40, name.rangeOfCharacter(from: .decimalDigits) == nil, guess(name) != "star.fill" else { return nil }
+        let today: Date = calendar.startOfDay(for: now)
+        let word: String = ModuleCatalog.normalize(found[2])
+        var ahead: Int = word == "demain" ? 1 : 2
+        if let index = DonneesText.weekdays.firstIndex(of: word) { ahead = (index + 1 - calendar.component(.weekday, from: today) + 7) % 7 }
+        // « Samedi » dit un samedi : le suivant.
+        if ahead == 0 { ahead = 7 }
+        return calendar.date(byAdding: .day, value: ahead, to: today).map { (DonneesText.capitalized(name), $0) }
+    }
+
     static func daysLeft(_ day: BigDay, now: Date, calendar: Calendar) -> Int {
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: day.date)).day ?? 0
     }

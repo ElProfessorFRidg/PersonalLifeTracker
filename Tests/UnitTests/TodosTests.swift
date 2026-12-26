@@ -119,6 +119,19 @@ final class TodosTests: XCTestCase {
         XCTAssertEqual(answer.text, "Vendredi 15 janvier : Rendre les clés")
     }
 
+    /// « Anniv de Léa samedi » : un jour J, sans chiffre.
+    func testBigDayWithAWeekday() {
+        func big(_ line: String) -> (String, Date)? {
+            guard case .bigDay(let name, let date)? = QuickWish.read(line, categories: [], facts: facts, isRunning: false, now: now, calendar: cal) else { return nil }
+            return (name, date)
+        }
+        XCTAssertEqual(big("anniv de Léa samedi")?.0, "Anniv de Léa")
+        XCTAssertEqual(big("anniv de Léa samedi")?.1, cal.date(byAdding: .day, value: (7 - cal.component(.weekday, from: now) + 7) % 7, to: cal.startOfDay(for: now)))
+        XCTAssertEqual(big("concert demain soir")?.1, cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)))
+        XCTAssertNil(big("je bosse samedi"))
+        XCTAssertNil(big("concert samedi ?"))
+    }
+
     /// Dans la recherche, seulement ce qui demande vraiment à être rappelé.
     func testTypedAnywhere() {
         for line in ["rappelle-moi de rendre les clés vendredi", "payer le loyer le 5", "je dois appeler la banque demain", "faut que je renvoie le colis"] {

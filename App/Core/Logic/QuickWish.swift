@@ -57,7 +57,7 @@ enum QuickWish: Equatable {
             if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar), PersonalMoment.isSure(moment.name) { return .moment(moment) }
             return .todo(todo)
         }
-        if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return nil }
+        if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil { return BigDays.near(query, now: now, calendar: calendar).map { .bigDay(name: $0.name, date: $0.date) } }
         if let wish = expense(clean, categories: categories) { return wish }
         // Deux heures sans mot connu : un créneau de taf, s'il se lit comme tel.
         if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar),
