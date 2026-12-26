@@ -37,6 +37,7 @@
 - Demande-moi fait la calculette : « 12 h à 13 euros », « 7h30 en décimal », ta paie à la minute ou à l'année.
 - Demande-moi répond sur le droit de t'asseoir, l'abonnement de transport remboursé et la pause d'une longue journée.
 - Avant et maintenant compare dès deux semaines de taf, plus besoin d'attendre six.
+- Temps de trajet : ton bus, ta voiture ou toi à pied faites la route. Touche, ça repart dans l'autre sens.
 - Anciens plannings s'ouvre sur ton dernier mois rempli.
 - Demande-moi : ce qu'il te reste après ton loyer, combien si tu bosses dimanche de 9h à 13h, ton dernier jour de contrat, le trou entre deux créneaux.
 - « J'ai changé de taf », « je suis payé 12,80 », « mon chef s'appelle Karim » : l'app sait où ça va.
