@@ -90,9 +90,9 @@ struct RetroFigures {
         self.calendar = calendar
         self.recap = recap
         theme = RetroTheme.of(kind, interval, calendar: calendar)
-        sessions = BilansStats.tracked(facts, in: interval)
+        sessions = BilansStats.tracked(facts, in: interval).filter { kind != .job || $0.activity == .work }
         main = recap.workMinutes > 0 ? .work : .education
-        errands = facts.sessions.filter { $0.activity == .shopping && $0.start >= interval.start && $0.start < interval.end }
+        errands = kind == .job ? 0 : facts.sessions.filter { $0.activity == .shopping && $0.start >= interval.start && $0.start < interval.end }
             .reduce(0) { $0 + $1.countedMinutes(base: facts.base, now: now, calendar: calendar) }
         unit = RetroCount.unit([recap.workMinutes, recap.studyMinutes, errands])
     }
@@ -168,9 +168,9 @@ enum RetroPages {
             return pages
         }
         if let page = share(f) { pages.append(page) }
-        let month: RetroPage? = f.kind == .year ? months(f) : nil
+        let month: RetroPage? = f.kind == .year ? months(f) : f.kind == .job ? stretch(f) : nil
         let day: RetroPage? = weekdays(f)
-        if month != nil, let riddle = monthRiddle(f) {
+        if month != nil, let riddle = f.kind == .job ? stretchRiddle(f) : monthRiddle(f) {
             pages.append(riddle)
         }
         if let page = month { pages.append(page) }
@@ -200,14 +200,19 @@ enum RetroPages {
     static func opening(_ f: RetroFigures) -> RetroPage {
         let c: DateComponents = f.calendar.dateComponents([.year, .month], from: f.interval.start)
         let big: [String]
+        var count: String = DonneesText.plural(f.sessions.count, "session", "sessions")
         switch f.kind {
         case .week: big = ["Semaine", "\(f.week)"]
         case .month: big = [DonneesText.capitalized(DonneesText.months[(c.month ?? 1) - 1]), "\(c.year ?? 0)"]
         case .year: big = ["\(c.year ?? 0)"]
+        case .job:
+            big = ["Clap", "de fin"]
+            let last: Date = f.calendar.date(byAdding: .day, value: -1, to: f.interval.end) ?? f.interval.end
+            count = "Du\u{00A0}\(date(f.interval.start, f)) au\u{00A0}\(date(last, f)), \(count)"
         }
         let activities: [(kind: ActivityType, minutes: Int)] = [(.work, f.recap.workMinutes), (.education, f.recap.studyMinutes), (.shopping, f.errands)]
         return RetroPage(id: "debut", look: .opening, art: .opening(activities.filter { $0.minutes > 0 }.map { $0.kind }), big: big,
-                         text: "\(DonneesText.plural(f.sessions.count, "session", "sessions")).\n\(f.theme.promise)")
+                         text: "\(count).\n\(f.theme.promise)")
     }
 
     static func total(_ f: RetroFigures, change: String?, waiting: Int) -> RetroPage {
@@ -257,6 +262,21 @@ enum RetroPages {
         return RetroPage(id: "mois", look: .month, art: .columns(f.stacks(values, f.main), peak: top, unfinished: current == top ? nil : current, isLeading: false),
                          kicker: "\(DonneesText.capitalized(DonneesText.months[top])), ton plus gros mois", big: [hours(values[top])], minutes: values[top],
                          axis: monthLetters, peak: top, text: quiet.map { "Le plus calme : **\(DonneesText.months[$0])**, \(hours(values[$0]))." } ?? "")
+    }
+
+    /// Un contrat, semaine par semaine ou mois par mois.
+    static func stretch(_ f: RetroFigures) -> RetroPage? {
+        guard let all = RetroJob.columns(f), let top = best(all.values) else { return nil }
+        let quiet: Int? = all.values.indices.filter { all.values[$0] > 0 && $0 != top }.min(by: { all.values[$0] < all.values[$1] })
+        let calm: String = quiet.map { "\(all.isMonths ? "Le plus calme" : "La plus calme") : **\(all.names[$0].prefix(1).lowercased() + all.names[$0].dropFirst())**, \(hours(all.values[$0]))." } ?? ""
+        return RetroPage(id: "mois", look: .month, art: .columns(f.stacks(all.values, f.main), peak: top, unfinished: nil, isLeading: false),
+                         kicker: "\(all.names[top]), \(all.isMonths ? "ton plus gros mois" : "ta plus grosse")", big: [hours(all.values[top])], minutes: all.values[top],
+                         axis: all.axis, peak: top, text: calm)
+    }
+
+    static func stretchRiddle(_ f: RetroFigures) -> RetroPage? {
+        guard let all = RetroJob.columns(f) else { return nil }
+        return riddle(f, all.isMonths ? "Ton plus gros mois ?" : "Ta plus grosse semaine ?", values: all.values, names: all.names)
     }
 
     static func weekdays(_ f: RetroFigures) -> RetroPage? {
@@ -458,6 +478,7 @@ enum RetroPages {
         case .week: caption = "\(what), semaine \(f.week)"
         case .month: caption = "\(what), \(DonneesText.months[max(0, min(11, (c.month ?? 1) - 1))]) \(year)"
         case .year: caption = "\(what) en \(year)"
+        case .job: caption = "\(what) en \(RetroJob.span(f.interval, calendar: f.calendar))"
         }
         var lines: [RetroLine] = hasBoth ? [RetroLine(title: "Taf", value: round(f.recap.workMinutes)), RetroLine(title: "Cours", value: round(f.recap.studyMinutes))]
                                          : [RetroLine(title: f.isWork ? "Jours de taf" : "Jours de cours", value: "\(f.mainDays.count)")]

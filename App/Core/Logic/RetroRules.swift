@@ -1,10 +1,11 @@
 import Foundation
 
-/// Une rétro se regarde page par page : une semaine, un mois ou une année.
+/// Une rétro se regarde page par page : une semaine, un mois, une année ou un contrat entier.
 enum RetroKind: String, Equatable {
     case week
     case month
     case year
+    case job
 }
 
 struct Retro: Identifiable, Equatable {
@@ -94,8 +95,11 @@ enum RetroRules {
 
     /// La première pas encore ouverte qui a de quoi raconter. Toutes ouvertes : la plus rare reste là, à revoir.
     static func offer(facts: AppFacts, opened: Set<String>, hidden: Set<String>, now: Date, calendar: Calendar) -> RetroOffer? {
+        let job: Retro? = RetroJob.ending(facts, now: now, calendar: calendar).flatMap { make(contract: $0, facts: facts, gross: nil, now: now, calendar: calendar) }
+            .flatMap { hidden.contains($0.id) ? nil : $0 }
         let shown: [(kind: RetroKind, interval: DateInterval)] = offered(now: now, calendar: calendar).filter { !hidden.contains(Retro.id($0.kind, $0.interval)) }
         for isOpened in [false, true] {
+            if let job, opened.contains(job.id) == isOpened { return RetroOffer(retro: job, isOpened: isOpened) }
             for item in shown where opened.contains(Retro.id(item.kind, item.interval)) == isOpened {
                 if let retro = make(item.kind, interval: item.interval, facts: facts, gross: nil, now: now, calendar: calendar) {
                     return RetroOffer(retro: retro, isOpened: isOpened)
@@ -144,6 +148,11 @@ enum RetroRules {
             list.append(ModuleReminder(key: "month\(offset)", date: date, title: "\(name) en chiffres",
                                        body: isDecember ? yearLine(month, facts: facts, now: now, calendar: calendar) : monthLine(month, facts: facts, now: now, calendar: calendar)))
         }
+        if let job = RetroJob.reminder(facts, now: now, calendar: calendar) {
+            // Un seul par soir : la fin d'un contrat n'arrive pas tous les mois.
+            list.removeAll { calendar.isDate($0.date, inSameDayAs: job.date) }
+            list.append(job)
+        }
         if !announcesWeek { return list }
         for offset in 0...1 {
             let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: offset)
@@ -173,27 +182,41 @@ enum RetroRules {
 
     /// Nil quand il n'y a pas assez de sessions. `gross` : brut estimé déjà écrit, nil si la Paie est coupée ou les montants masqués.
     static func make(_ kind: RetroKind, interval: DateInterval, facts all: AppFacts, gross: String?, now: Date, calendar: Calendar) -> Retro? {
+        return make(kind, interval: interval, contract: nil, facts: all, gross: gross, now: now, calendar: calendar)
+    }
+
+    /// Un contrat entier, avec les heures de ce job seulement.
+    static func make(contract: ContractFact, facts: AppFacts, gross: String?, now: Date, calendar: Calendar) -> Retro? {
+        guard let interval = RetroJob.interval(contract, calendar: calendar) else { return nil }
+        return make(.job, interval: interval, contract: contract, facts: RetroJob.facts(contract, in: facts, calendar: calendar), gross: gross, now: now, calendar: calendar)
+    }
+
+    private static func make(_ kind: RetroKind, interval: DateInterval, contract: ContractFact?, facts all: AppFacts, gross: String?, now: Date, calendar: Calendar) -> Retro? {
         let facts: AppFacts = all.confirmed
-        let r: BLRecap = BilansStats.recap(facts: facts, in: interval, now: now, calendar: calendar)
+        // Un contrat ne raconte que le taf : les cours restent pour compter les vrais jours de repos.
+        var told: AppFacts = facts
+        if kind == .job { told.sessions = facts.sessions.filter { $0.activity == .work } }
+        let r: BLRecap = BilansStats.recap(facts: told, in: interval, now: now, calendar: calendar)
         let minimum: Int = kind == .week ? weekMinimum : kind == .month ? monthMinimum : yearMinimum
         if r.sessionCount < minimum { return nil }
 
         let figures: RetroFigures = RetroFigures(kind: kind, interval: interval, facts: facts, recap: r, now: now, calendar: calendar)
-        let waiting: Int = BilansStats.tracked(all, in: interval).filter { !$0.isConfirmed }.count
+        let waiting: Int = BilansStats.tracked(all, in: interval).filter { !$0.isConfirmed && (kind != .job || $0.activity == .work) }.count
         let change: String? = comparison(kind, activity: figures.main, minutes: figures.mainMinutes, facts: facts, interval: interval, now: now,
                                          calendar: calendar)
         let isWeek: Bool = kind == .week
         let pages: [RetroPage] = RetroPages.all(figures, change: change, waiting: waiting,
                                                 contract: isWeek ? contractPage(facts: all, interval: interval, now: now, calendar: calendar) : nil,
                                                 next: isWeek ? nextWeekPage(facts: facts, interval: interval, calendar: calendar) : nil,
-                                                gross: isWeek ? nil : gross, ending: ending(kind, interval: interval, now: now, calendar: calendar))
+                                                gross: isWeek ? nil : gross,
+                                                ending: contract.map { RetroJob.ending($0.kind) } ?? ending(kind, interval: interval, now: now, calendar: calendar))
         let looks: [RetroLook] = figures.theme.looks(pages.map { ($0.art, $0.look) })
         let dressed: [RetroPage] = zip(pages, looks).map { (page: RetroPage, look: RetroLook) -> RetroPage in
             var page: RetroPage = page
             page.look = look
             return page
         }
-        return Retro(kind: kind, interval: interval, title: title(kind, interval: interval, calendar: calendar), pages: dressed,
+        return Retro(kind: kind, interval: interval, title: contract.map { RetroJob.title($0.kind) } ?? title(kind, interval: interval, calendar: calendar), pages: dressed,
                      jar: RetroPages.jar(figures))
     }
 
@@ -215,6 +238,7 @@ enum RetroRules {
             let isVowel: Bool = month.first.map { "aeiou".contains($0) } ?? false
             return "Ton mois \(isVowel ? "d'" : "de ")\(month)"
         case .year: return "Ton année \(c.year ?? 0)"
+        case .job: return RetroJob.title(.autre)
         }
     }
 
@@ -235,6 +259,8 @@ enum RetroRules {
         case .year:
             before = FactPeriods.year(interval.start, calendar: calendar, offset: -1)
             name = "l'année d'avant"
+        case .job:
+            return nil
         }
         guard isOver(interval, now: now, calendar: calendar), let first = facts.sessions.first(where: { $0.activity == activity })?.start,
               first < before.start else { return nil }
@@ -284,6 +310,7 @@ enum RetroRules {
         case .year:
             if interval.end > now { return "Bien joué. L'année n'est pas finie, profites-en." }
             return "Bien joué. Belle année \(calendar.component(.year, from: interval.start) + 1) à toi."
+        case .job: return RetroJob.ending(ContractKind.autre)
         }
     }
 

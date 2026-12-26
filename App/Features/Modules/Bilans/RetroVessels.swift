@@ -101,6 +101,13 @@ enum RetroVessels {
             pen.fill(inside, look.soft)
         case .decembre:
             fir(pen, h)
+        case .valise:
+            pen.fill(RetroDraw.many([RetroDraw.slab(0.16, h + 0.05, 0.055, 0.04, 0.03), RetroDraw.slab(0.84, h + 0.05, 0.055, 0.04, 0.03)]), 0x2B2320)
+            pen.line(RetroDraw.slab(0.5, -0.06, 0.16, 0.13, 0.07), 0x5A2413, 0.055)
+            pen.fill(RetroDraw.slab(0.5, -0.19, 0.1, 0.036, 0.03), 0x8A4A24)
+            pen.fill(inside, look.soft)
+            // La doublure.
+            for i in 0..<30 { pen.fill(RetroDraw.oval(0.07 + 0.86 * RetroPlan.spread(i, 0.7549), h * (0.08 + 0.84 * RetroPlan.spread(i, 0.5698)), 0.008, 0.008), 0xDDBE86) }
         }
     }
 
@@ -215,6 +222,13 @@ enum RetroVessels {
             pen.fill(RetroDraw.oval(0.24, h + 0.13, 0.03, 0.03), 0x2B2723)
         case .decembre:
             break
+        case .valise:
+            pen.line(inside, 0xA5491F, 0.075)
+            pen.line(inside, 0xFFD9A8, 0.008, 0.9)
+            for (x, y) in [(0.0, 0.0), (1.0, 0.0), (0.0, h), (1.0, h)] {
+                pen.fill(RetroDraw.slab(x + (x < 0.5 ? 0.025 : -0.025), y + (y < 0.1 ? 0.025 : -0.025), 0.068, 0.068, 0.045), 0x5A2413)
+                pen.fill(RetroDraw.oval(x + (x < 0.5 ? 0.02 : -0.02), y + (y < 0.1 ? 0.02 : -0.02), 0.014, 0.014), 0xF0C14B)
+            }
         }
         if closing > 0 { finish(theme, pen, h, closing) }
     }
@@ -305,6 +319,18 @@ enum RetroVessels {
         case .decembre:
             pen.fill(RetroDraw.rounded(RetroDraw.star(5, 0.13, 0.058, x: 0.5, y: -0.05), cut: 0.02), 0xFFD23F)
             pen.fill(RetroDraw.oval(0.47, -0.08, 0.014, 0.014), 0xFFF6CC)
+        case .valise:
+            for x in [0.17, 0.83] {
+                pen.fill(RetroDraw.slab(x, h / 2, 0.042, h / 2 + 0.045, 0.012), 0x5A2413)
+                pen.line(RetroDraw.trait(at(x, 0.02), at(x, h - 0.02)), 0x8A4A24, 0.008)
+                pen.fill(RetroDraw.slab(x, h * 0.2, 0.062, 0.046, 0.014), 0xF0C14B)
+                pen.fill(RetroDraw.slab(x, h * 0.2, 0.036, 0.022, 0.006), 0x5A2413)
+            }
+            // Un autocollant de voyage.
+            pen.fill(RetroDraw.oval(0.69, 0.15, 0.1, 0.1), 0xFFF9EC)
+            pen.fill(RetroDraw.oval(0.69, 0.15, 0.084, 0.084), 0x2E8C87)
+            pen.fill(RetroDraw.oval(0.69, 0.135, 0.034, 0.034), 0xFFD23F)
+            pen.fill(RetroDraw.soft([at(0.615, 0.18), at(0.66, 0.16), at(0.71, 0.18), at(0.765, 0.165), at(0.74, 0.21), at(0.69, 0.228), at(0.64, 0.21)]), 0xFFF4DC)
         }
     }
 
@@ -336,6 +362,7 @@ enum RetroVessels {
         case .octobre: return Tag(x: 0.5, y: h * 0.54, width: 0.64, angle: 0.04, paper: 0xF1DDA8, ink: 0x3A1212)
         case .novembre: return Tag(x: 0.5, y: h * 0.52, width: 0.56, angle: -0.03, paper: 0xE2B77C, ink: 0x35200E)
         case .decembre: return Tag(x: 0.5, y: h * 0.77, width: 0.6, angle: -0.05, paper: 0xFFF3DA, ink: 0x8F1622)
+        case .valise: return Tag(x: 0.5, y: h * 0.62, width: 0.56, angle: -0.045, paper: 0xFFF9EC, ink: 0x8E2A10)
         }
     }
 
@@ -390,7 +417,19 @@ enum RetroVessels {
             pen.fill(RetroDraw.slab(0, 0, 0.5, half, 0.02), tag.paper)
             pen.line(RetroDraw.many([RetroDraw.curve(at(-0.48, -half * 0.62), at(0, -half * 0.8), at(0.48, -half * 0.66)), RetroDraw.curve(at(-0.48, half * 0.76), at(0.1, half * 0.6), at(0.48, half * 0.78))]), 0xB98A50, 0.01)
             pen.fill(RetroDraw.many([RetroDraw.oval(-0.46, 0, 0.014, 0.014), RetroDraw.oval(0.46, 0, 0.014, 0.014)]), 0x6B4A28)
+        case .valise:
+            pen.fill(RetroDraw.shape(ticket(half)), tag.paper)
+            pen.fill(RetroDraw.many([RetroDraw.slab(0, -half + 0.03, 0.44, 0.012, 0.006), RetroDraw.slab(0, half - 0.03, 0.44, 0.012, 0.006)]), 0xE4572E)
         }
+    }
+
+    /// Un billet, avec ses deux encoches.
+    private static func ticket(_ half: Double) -> [CGPoint] {
+        var points: [CGPoint] = [at(-0.5, -half), at(0.5, -half)]
+        for i in 0...8 { points.append(at(0.5 - sin(Double(i) * Double.pi / 8) * 0.045, -0.045 + 0.09 * Double(i) / 8)) }
+        points += [at(0.5, half), at(-0.5, half)]
+        for i in 0...8 { points.append(at(-0.5 + sin(Double(i) * Double.pi / 8) * 0.045, 0.045 - 0.09 * Double(i) / 8)) }
+        return points
     }
 
     /// Un vieux papier déchiré.

@@ -4,7 +4,7 @@ import XCTest
 /// Un univers par mois : tous différents, lisibles, et le compte est toujours juste dedans.
 final class RetroThemeTests: XCTestCase {
     private let calendar: Calendar = TestCalendar.utc
-    private let months: [RetroTheme] = RetroTheme.allCases.filter { $0 != .bocal }
+    private let months: [RetroTheme] = RetroTheme.allCases.filter { $0 != .bocal && $0 != .valise }
 
     func testEachMonthHasItsOwnWorld() throws {
         for month in 1...12 {
@@ -27,14 +27,14 @@ final class RetroThemeTests: XCTestCase {
     /// Pas seulement une autre couleur : le récipient, les mots et le papier changent chaque fois.
     func testNoTwoMonthsLookAlike() {
         let all: [RetroTheme] = RetroTheme.allCases
-        XCTAssertEqual(Set(all.map { $0.promise }).count, 13)
-        XCTAssertEqual(Set(all.map { $0.keep }).count, 13)
-        XCTAssertEqual(Set(all.map { $0.cover.background }).count, 13)
-        XCTAssertEqual(Set(all.map { "\($0.vessel)" }).count, 13)
+        XCTAssertEqual(Set(all.map { $0.promise }).count, 14)
+        XCTAssertEqual(Set(all.map { $0.keep }).count, 14)
+        XCTAssertEqual(Set(all.map { $0.cover.background }).count, 14)
+        XCTAssertEqual(Set(all.map { "\($0.vessel)" }).count, 14)
     }
 
     func testEveryPaperIsReadable() {
-        for theme in months {
+        for theme in months + [.valise] {
             for look in theme.looks {
                 XCTAssertGreaterThanOrEqual(RetroLook.contrast(look.background, look.ink), 4.5, "\(theme) \(String(look.background, radix: 16))")
                 // Le récipient et les maisons n'ont pas de texte ; le reste, si.
@@ -53,7 +53,7 @@ final class RetroThemeTests: XCTestCase {
     /// Rien ne manque et rien ne dépasse, quelle que soit la forme du récipient.
     func testEverythingFitsInEachVessel() throws {
         let zone: RetroZone = RetroZone(width: 390, top: 110, bottom: 690, floor: 844, screen: 844)
-        for theme in months {
+        for theme in months + [.valise] {
             for (work, study) in [(40, 30), (4, 0)] {
                 let list: [RetroStack] = [RetroStack(.work, work), RetroStack(.education, study)].filter { $0.count > 0 }
                 let scene: RetroScene = RetroPlan.scene(.jar(list), in: zone, theme: theme)

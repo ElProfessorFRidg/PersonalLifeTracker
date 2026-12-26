@@ -814,6 +814,17 @@ enum RetroMoney {
                                now: now, calendar: calendar)
     }
 
+    /// Un contrat entier, avec sa paie.
+    @MainActor
+    static func retro(_ contract: ContractFact, facts: AppFacts, settings: AppSettings, modules: ModuleStore) -> Retro? {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        guard let interval = RetroJob.interval(contract, calendar: calendar) else { return nil }
+        let own: AppFacts = RetroJob.facts(contract, in: facts, calendar: calendar)
+        return RetroRules.make(contract: contract, facts: facts, gross: gross(own, interval: interval, settings: settings, isPayActive: modules.isActive("pay"), now: now, calendar: calendar),
+                               now: now, calendar: calendar)
+    }
+
     static func gross(_ facts: AppFacts, interval: DateInterval, settings: AppSettings, isPayActive: Bool, now: Date, calendar: Calendar) -> String? {
         if !isPayActive || UserDefaults.standard.bool(forKey: PayPreferences.Key.hideAmounts) { return nil }
         guard let amount = facts.confirmed.grossEstimate(in: interval, now: now, calendar: calendar), amount > 0 else { return nil }

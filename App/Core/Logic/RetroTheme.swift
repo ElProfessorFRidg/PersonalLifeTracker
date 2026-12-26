@@ -1,6 +1,6 @@
 import Foundation
 
-// Un univers par mois : ses objets, ses couleurs, son écriture, son décor et ce qu'on remplit à la fin. L'année a son bocal, la semaine prend le mois où elle tombe.
+// Un univers par mois : ses objets, ses couleurs, son écriture, son décor et ce qu'on remplit à la fin. L'année a son bocal, la fin d'un contrat sa valise, la semaine prend le mois où elle tombe.
 // Partout, le taf est l'objet carré, les cours l'objet rond et les courses l'objet pointu.
 
 /// L'écriture d'un récap. Toutes sont déjà dans l'iPhone.
@@ -52,10 +52,13 @@ enum RetroTheme: Int, CaseIterable, Equatable {
     case octobre
     case novembre
     case decembre
+    /// La fin d'un contrat.
+    case valise
 
     /// L'année garde le bocal. Une semaine à cheval sur deux mois suit son jeudi, comme son numéro.
     static func of(_ kind: RetroKind, _ interval: DateInterval, calendar: Calendar) -> RetroTheme {
         if kind == .year { return .bocal }
+        if kind == .job { return .valise }
         let day: Date = kind == .week ? calendar.date(byAdding: .day, value: 3, to: interval.start) ?? interval.start : interval.start
         return RetroTheme(rawValue: calendar.component(.month, from: day)) ?? .bocal
     }
@@ -63,7 +66,13 @@ enum RetroTheme: Int, CaseIterable, Equatable {
     // MARK: Mots
 
     /// « Mars » ; « Année » pour le bocal.
-    var name: String { return self == .bocal ? "Année" : DonneesText.capitalized(DonneesText.months[rawValue - 1]) }
+    var name: String {
+        switch self {
+        case .bocal: return "Année"
+        case .valise: return "Contrat"
+        default: return DonneesText.capitalized(DonneesText.months[rawValue - 1])
+        }
+    }
 
     /// La promesse de la première page.
     var promise: String {
@@ -81,6 +90,7 @@ enum RetroTheme: Int, CaseIterable, Equatable {
         case .octobre: return "On remplit ton chaudron."
         case .novembre: return "On remplit ta brouette."
         case .decembre: return "On décore ton sapin."
+        case .valise: return "On remplit ta valise."
         }
     }
 
@@ -100,6 +110,7 @@ enum RetroTheme: Int, CaseIterable, Equatable {
         case .octobre: return "Garder mon chaudron"
         case .novembre: return "Garder ma brouette"
         case .decembre: return "Garder mon sapin"
+        case .valise: return "Garder ma valise"
         }
     }
 
@@ -120,6 +131,7 @@ enum RetroTheme: Int, CaseIterable, Equatable {
         case .octobre: return isDisc ? "œil" : "citrouille"
         case .novembre: return isDisc ? "marron" : "feuille"
         case .decembre: return isDisc ? "boule" : "cadeau"
+        case .valise: return isDisc ? "chaussette" : "tee-shirt"
         }
     }
 
@@ -131,7 +143,7 @@ enum RetroTheme: Int, CaseIterable, Equatable {
         case .fevrier, .novembre: return .serif
         case .mars, .mai: return .plain
         case .avril, .juin, .decembre: return .wide
-        case .juillet, .octobre: return .tight
+        case .juillet, .octobre, .valise: return .tight
         case .septembre: return .hand
         }
     }
@@ -171,6 +183,7 @@ enum RetroTheme: Int, CaseIterable, Equatable {
         case .octobre: return RetroVessel(height: 0.86, head: 0.22, foot: 0.24, corner: 0.42, glass: 0.05, most: 0.78, fill: 0.9)
         case .novembre: return RetroVessel(height: 0.66, head: 0.12, foot: 0.3, corner: 0.08, taper: 0.17, glass: 0.035, most: 0.7, fill: 0.86)
         case .decembre: return RetroVessel(height: 1.24, head: 0.18, foot: 0.17, most: 0.84)
+        case .valise: return RetroVessel(height: 0.76, head: 0.24, foot: 0.09, corner: 0.09, dome: 0.09, glass: 0.05, most: 0.84, fill: 0.9)
         }
     }
 
@@ -240,6 +253,8 @@ enum RetroTheme: Int, CaseIterable, Equatable {
         .novembre: Papers(opening: RetroLook(0xEBDDC2, 0x3A2012), night: RetroLook(0x2F3A3F, 0xF6E7CC), jar: RetroLook(0xC9D3CF, 0x26302C, soft: 0x3F5B52),
                           others: [RetroLook(0x7E3219, 0xFFE9CC, soft: 0x9C4B2C), RetroLook(0xEBDDC2, 0x3A2012, soft: 0xFBF5E6), RetroLook(0xC9D3CF, 0x26302C, soft: 0xF1F5F3)]),
         .decembre: Papers(opening: RetroLook(0xB01C2B, 0xFFF3DA), night: RetroLook(0x122A47, 0xFFF3DA), jar: RetroLook(0xB01C2B, 0xFFF3DA, soft: 0x12633F),
-                          others: [RetroLook(0x0F5438, 0xFFF3DA, soft: 0x22734F), RetroLook(0xFFF3DA, 0x0E4630, soft: 0xFFFFFF), RetroLook(0xB01C2B, 0xFFF3DA, soft: 0xBF3140)])
+                          others: [RetroLook(0x0F5438, 0xFFF3DA, soft: 0x22734F), RetroLook(0xFFF3DA, 0x0E4630, soft: 0xFFFFFF), RetroLook(0xB01C2B, 0xFFF3DA, soft: 0xBF3140)]),
+        .valise: Papers(opening: RetroLook(0xE9A62B, 0x2A1600), night: RetroLook(0x10343A, 0xFFE9BF), jar: RetroLook(0x86C5BC, 0x0B2F2B, soft: 0xF6E3BE),
+                        others: [RetroLook(0x1B6663, 0xFFF4DC, soft: 0x24726F), RetroLook(0xF7E9CC, 0x2C1A0C, soft: 0xFFF9EC), RetroLook(0xA83A22, 0xFFF1DC, soft: 0xB3452C)])
     ]
 }

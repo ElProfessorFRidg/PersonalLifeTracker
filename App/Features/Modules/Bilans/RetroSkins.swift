@@ -166,11 +166,34 @@ enum RetroSkins {
         case .octobre: return spooky(shape)
         case .novembre: return leaves(shape)
         case .decembre: return gifts(shape)
+        case .valise: return luggage(shape)
         }
     }
 
     private static func at(_ x: Double, _ y: Double) -> CGPoint { return CGPoint(x: x, y: y) }
     private static let wedge: [CGPoint] = [at(0, -1.34), at(1.18, 0.67), at(-1.18, 0.67)]
+
+    // MARK: Fin de contrat
+
+    private static func luggage(_ shape: RetroShape) -> [[RetroLayer]] {
+        switch shape {
+        case .square:
+            let shirt: Path = RetroDraw.rounded([at(-0.34, -0.92), at(0.34, -0.92), at(1.06, -0.62), at(1.02, 0.02), at(0.7, 0.0), at(0.72, 0.96), at(-0.72, 0.96), at(-0.7, 0.0), at(-1.02, 0.02), at(-1.06, -0.62)], cut: 0.12)
+            return [(0xE4572E, 0xFFE3B8, 0x8E2A10), (0x2E8C87, 0xFFF1D2, 0x12504C), (0xF2B632, 0x7A3A10, 0x9A6508)].map { (hex: UInt32, band: UInt32, dark: UInt32) -> [RetroLayer] in
+                [RetroLayer(path: shirt, hex: hex), RetroLayer(path: RetroDraw.many([RetroDraw.slab(0, 0.2, 0.7, 0.1, 0.01), RetroDraw.slab(0, 0.52, 0.7, 0.1, 0.01)]), hex: band),
+                 RetroLayer(path: RetroDraw.arc(0, -0.98, 0.32, 0.2, Double.pi - 0.2), hex: dark, line: 0.13), RetroLayer(path: shirt, hex: dark, line: 0.07)]
+            }
+        case .disc:
+            return [(0xF7F0DF, 0xE4572E, 0xA08E6C), (0x3E6FB0, 0xFFE3B8, 0x1C3D6B), (0xD98FA8, 0xFFF4F0, 0x8A3E58)].map { (hex: UInt32, band: UInt32, dark: UInt32) -> [RetroLayer] in
+                [RetroLayer(path: RetroDraw.oval(0, 0, 0.96, 0.96), hex: hex), RetroLayer(path: RetroDraw.arc(0, 0, 0.74, 0.3, 5.2), hex: band, line: 0.17),
+                 RetroLayer(path: RetroDraw.arc(0.04, 0.02, 0.38, 1.4, 6.6), hex: dark, line: 0.1), RetroLayer(path: RetroDraw.oval(0, 0, 0.96, 0.96), hex: dark, line: 0.07)]
+            }
+        case .triangle:
+            // Un cintre.
+            return [[RetroLayer(path: RetroDraw.arc(0.04, -1.5, 0.24, 2.6, 7.6), hex: 0x6E7F8C, line: 0.12), RetroLayer(path: RetroDraw.rounded(wedge, cut: 0.4), hex: 0xC98A45),
+                     RetroLayer(path: RetroDraw.rounded([at(0, -0.62), at(0.62, 0.36), at(-0.62, 0.36)], cut: 0.18), hex: 0x7A4A1E), RetroLayer(path: RetroDraw.rounded(wedge, cut: 0.4), hex: 0x7A4A1E, line: 0.07)]]
+        }
+    }
 
     // MARK: Janvier
 

@@ -217,6 +217,12 @@ struct AccueilView: View {
     /// La même, avec le brut quand la Paie est active.
     private func open(_ retro: Retro, facts: AppFacts) {
         let now: Date = Date()
+        if retro.kind == .job {
+            let contract: ContractFact? = facts.contracts.first(where: { RetroJob.interval($0, calendar: calendar) == retro.interval })
+            shownRetro = contract.flatMap { RetroMoney.retro($0, facts: facts, settings: settings, modules: modules) } ?? retro
+            openedRetros = RetroSeen.adding(retro.id, to: openedRetros)
+            return
+        }
         let gross: String? = RetroMoney.gross(facts, interval: retro.interval, settings: settings, isPayActive: modules.isActive("pay"),
                                               now: now, calendar: calendar)
         shownRetro = RetroRules.make(retro.kind, interval: retro.interval, facts: facts, gross: gross, now: now, calendar: calendar) ?? retro

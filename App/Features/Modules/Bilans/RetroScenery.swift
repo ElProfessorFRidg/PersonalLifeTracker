@@ -32,6 +32,7 @@ enum RetroScenery {
         case .octobre: haunted(look, w, h, k, time, brush)
         case .novembre: storm(look, w, h, k, time, brush)
         case .decembre: party(look, w, h, k, time, brush)
+        case .valise: journey(look, w, h, k, time, brush)
         }
     }
 
@@ -257,6 +258,32 @@ enum RetroScenery {
         }
         brush.stroke(RetroDraw.many(drops), tint(look, 0.13), width: 1.8 * k, 1)
         for (x, y, size) in [(0.16, 0.05, 80.0), (0.62, 0.02, 110.0), (0.96, 0.07, 76.0)] { brush.fill(cloud(x * w + sin(time * 0.2 + x * 9) * 10, y * h, size * k), tint(look, 0.09), 1) }
+    }
+
+    /// Une route en pointillés qui fait une boucle, et l'avion en papier qui la suit.
+    private static func journey<Brush: RetroBrush>(_ look: RetroLook, _ w: Double, _ h: Double, _ k: Double, _ time: Double, _ brush: Brush) {
+        for (x, y, r) in [(0.88, 0.13, 46.0), (0.1, 0.52, 34.0), (0.84, 0.8, 40.0)] {
+            let center: CGPoint = RetroDraw.at(x * w, y * h)
+            var stamp: [Path] = [RetroDraw.oval(Double(center.x), Double(center.y), r * k, r * k), RetroDraw.oval(Double(center.x), Double(center.y), r * 0.7 * k, r * 0.7 * k)]
+            for i in -1...1 {
+                let level: Double = Double(center.y) + Double(i) * r * 0.32 * k
+                stamp.append(RetroDraw.curve(RetroDraw.at(Double(center.x) - r * 2.1 * k, level), RetroDraw.at(Double(center.x) - r * 1.6 * k, level - 12 * k), RetroDraw.at(Double(center.x) - r * 1.1 * k, level)))
+            }
+            brush.stroke(RetroDraw.many(stamp), tint(look, 0.1), width: 2.6 * k, 1)
+        }
+        func spot(_ t: Double) -> CGPoint {
+            let turn: Double = max(0, min(1, (t - 0.38) / 0.24)) * 2 * Double.pi
+            let loop: Double = min(w, h) * 0.11
+            return RetroDraw.at((-0.08 + 1.16 * t) * w + sin(turn) * loop, h * (0.74 - 0.5 * t) + (1 - cos(turn)) * -loop + sin(t * 7) * 10 * k)
+        }
+        let dashes: [Path] = (0..<46).map { (i: Int) -> Path in RetroDraw.trait(spot((Double(i) + 0.2) / 46), spot((Double(i) + 0.65) / 46)) }
+        brush.stroke(RetroDraw.many(dashes), tint(look, 0.16), width: 3 * k, 1)
+        let now: Double = wrap(0.34 + time * 0.035)
+        let here: CGPoint = spot(now)
+        let next: CGPoint = spot(min(1.01, now + 0.012))
+        let place: CGAffineTransform = CGAffineTransform(translationX: here.x, y: here.y).rotated(by: atan2(Double(next.y - here.y), Double(next.x - here.x))).scaledBy(x: 17 * k, y: 17 * k)
+        brush.fill(RetroDraw.shape([RetroDraw.at(1.3, 0), RetroDraw.at(-1, -0.95), RetroDraw.at(-0.55, 0), RetroDraw.at(-1, 0.95)]).applying(place), RetroPaint.mix(look.background, look.ink, 0.5), 1)
+        brush.fill(RetroDraw.shape([RetroDraw.at(1.3, 0), RetroDraw.at(-0.55, 0), RetroDraw.at(-1, 0.95)]).applying(place), RetroPaint.mix(look.background, look.ink, 0.32), 1)
     }
 
     private static func party<Brush: RetroBrush>(_ look: RetroLook, _ w: Double, _ h: Double, _ k: Double, _ time: Double, _ brush: Brush) {

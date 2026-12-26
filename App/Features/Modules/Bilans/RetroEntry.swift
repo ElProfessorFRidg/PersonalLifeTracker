@@ -12,6 +12,8 @@ struct RetroEntry: View {
     let kind: RetroKind
     let interval: DateInterval
     let facts: AppFacts
+    /// Pour le récap d'un contrat.
+    var contract: ContractFact? = nil
 
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
@@ -31,11 +33,15 @@ struct RetroEntry: View {
 
     private var ready: Retro? {
         let key: RetroEntryKey = RetroEntryKey(facts: facts, kind: kind, interval: interval, revision: DataRevision.shared.current)
-        return memo(key) { modules.isActive("recaps") ? RetroMoney.retro(kind, interval, facts: facts, settings: settings, modules: modules) : nil }
+        return memo(key) {
+            if !modules.isActive("recaps") { return nil }
+            if let contract { return RetroMoney.retro(contract, facts: facts, settings: settings, modules: modules) }
+            return RetroMoney.retro(kind, interval, facts: facts, settings: settings, modules: modules)
+        }
     }
 }
 
-/// Tous les récaps d'une année : le grand, puis un par mois. Chacun montre ce qu'il remplit.
+/// Tous les récaps d'une année : le grand, un par contrat fini, puis un par mois. Chacun montre ce qu'il remplit.
 struct RetroGallery: View {
     let year: DateInterval
     let facts: AppFacts
@@ -52,6 +58,9 @@ struct RetroGallery: View {
         let columns: Int = max(1, min(typeSize.isAccessibilitySize ? 2 : 3, months.count))
         VStack(spacing: Theme.Spacing.s) {
             RetroEntry(kind: .year, interval: year, facts: facts)
+            ForEach(RetroJob.finished(in: year, facts: facts, now: Date(), calendar: Calendar.current).prefix(4)) { (one: ContractFact) in
+                if let interval = RetroJob.interval(one, calendar: Calendar.current) { RetroEntry(kind: .job, interval: interval, facts: facts, contract: one) }
+            }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Spacing.s), count: columns), spacing: Theme.Spacing.s) {
                 ForEach(months, id: \.start) { (month: DateInterval) in
                     RetroMonthCard(theme: RetroTheme.of(.month, month, calendar: Calendar.current), title: RetroRules.title(.month, interval: month, calendar: Calendar.current)) {

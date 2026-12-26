@@ -14,6 +14,15 @@ enum RetroSample {
                                now: makeDate(calendar, 2026, 12, 24, 9, 0), calendar: calendar)
     }
 
+    /// Un été de saison, du 15 juin au 30 août.
+    static func job(_ calendar: Calendar) -> Retro? {
+        return RetroRules.make(contract: season(calendar), facts: facts(calendar), gross: "≈\u{00A0}3\u{00A0}412\u{00A0}€", now: makeDate(calendar, 2026, 8, 31, 9, 0), calendar: calendar)
+    }
+
+    static func season(_ calendar: Calendar) -> ContractFact {
+        return ContractFact(kind: .saisonnier, start: makeDate(calendar, 2026, 6, 15, 0, 0), end: makeDate(calendar, 2026, 8, 30, 0, 0), weeklyHours: 24, hourlyGross: 12.31)
+    }
+
     static func facts(_ calendar: Calendar) -> AppFacts {
         func at(_ day: Date, _ hour: Int, _ minute: Int) -> Date { return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day }
         let start: Date = makeDate(calendar, 2026, 1, 1, 0, 0)

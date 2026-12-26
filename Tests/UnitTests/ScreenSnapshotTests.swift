@@ -2332,6 +2332,19 @@ final class ScreenSnapshotTests: XCTestCase {
             }.padding())
         }
         assertRendered(entry)
+        // Un contrat fini : la valise.
+        let job: Retro = try XCTUnwrap(RetroSample.job(TestCalendar.utc))
+        for i in [0, 1, 3, job.pages.count - 1] {
+            let results: [ShotResult] = shoot("25-retro-valise-\(job.pages[i].id)", height: 844, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                return AnyView(RetroView(retro: job, page: i, isStill: true))
+            }
+            assertRendered(results)
+            for r in results { XCTAssertFalse(r.looksBlank, "\(r.fileName) : écran vide") }
+        }
+        let suitcase: [ShotResult] = shoot("25-retro-valise-entree", height: 260, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(RetroCover(retro: job, action: {}).padding())
+        }
+        assertRendered(suitcase)
         for month in 1...12 {
             let own: Retro = try XCTUnwrap(RetroSample.month(month, TestCalendar.utc))
             for (name, page) in [("debut", 0), ("fin", own.pages.count - 1)] {
