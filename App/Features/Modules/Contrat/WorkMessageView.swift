@@ -168,7 +168,7 @@ struct WorkMessageView: View {
                         .accessibilityHint("Corrige ton taux dans l'app")
                 }
             }
-        case .schedule, .pay, .missingHours, .moreHours, .certificate, .transport, .advance, .internship, .raiseHours:
+        case .schedule, .pay, .payslip, .missingHours, .moreHours, .certificate, .transport, .advance, .internship, .raiseHours:
             EmptyView()
         }
     }

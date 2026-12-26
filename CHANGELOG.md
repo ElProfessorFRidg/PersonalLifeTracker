@@ -9,6 +9,9 @@
 - « Rappelle-moi d'acheter du pain » va aux courses, « exam d'anglais le 25 » dans les devoirs, et « du lundi au vendredi 9h-17h » écrit un mardi garde les jours qui restent.
 - Nouvelle fonction « Qui doit quoi » : écris « Paul me doit 15 € », « je dois 10 à Tom » ou « pizza 45 € à partager avec Paul et Léa ». Une balance penche du côté le plus lourd, le message pour relancer est déjà écrit, et « Paul m'a remboursé » range tout. Aussi dans la recherche, « Demande-moi » et Siri.
 - Une phrase suffit aussi pour : « resto vendredi soir », « faut que j'appelle la CAF », « mets 50 de côté pour la moto », « focus 25 min », « en retard de 10 min », « RTT vendredi », « mercredi j'y vais pas », « virement reçu 612,40 », « je gagne 12,50 de l'heure », « code du casier 4512 », « j'ai oublié de pointer ».
+- Demande-moi : les vraies questions du taf ont une vraie réponse, avec le lien officiel. Refuser un créneau ou des heures en plus, deux jobs, être viré, contrat pas signé, fiche de paie pas reçue, nuit avant 18 ans, tickets resto, déclaration de revenus, formation, férié payé double.
+- Demande-moi compte tes heures de nuit, te dit si t'as droit à une pause aujourd'hui, et compare ta semaine à d'habitude.
+- Message au taf : « Fiche de paie », prêt à envoyer.
 - Date de paie : tes dernières paies en barres, le reçu à côté de l'attendu. Touche un mois pour le lire ou le corriger, et le total de l'année est en haut.
 - Lieux : plus jamais « Tu y es » sans heure quand ta position est lue.
 - « Annuler » marche aussi une fois l'écran quitté, ou depuis l'historique (à faire, courses, devoirs, notes, retards, candidatures…).

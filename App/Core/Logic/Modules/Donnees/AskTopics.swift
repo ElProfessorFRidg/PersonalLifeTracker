@@ -42,7 +42,7 @@ struct AskTopics {
         else if has("cpf") || says("compte formation", "compte personnel de formation") { kind = .training }
         else if says("prime d activite", "prime activite", "la caf") { kind = .bonus }
         else if (has("visite") && has("medic", "medecin")) || says("medecine du travail", "medecin du travail") { kind = .checkup }
-        else if has("revis", "partiel", "examen"), has("droit", "conge", "jour"), !has("combien", "quand") { kind = .studyLeave }
+        else if has("revis", "partiel", "exam"), has("droit", "conge", "jour"), !has("combien", "quand") { kind = .studyLeave }
         else { return nil }
         guard let contract = contract, let perk = JobPerks.list(contract: contract, facts: facts, birth: birth, nets: [], now: now, calendar: calendar).first(where: { $0.kind == kind }) else {
             return reply("Ça dépend de ton contrat.", nil, contract == nil ? "employment" : "job_perks")
@@ -224,7 +224,7 @@ struct AskTopics {
         if has("demand"), has("conge", "vacance") { return reply("Le message est prêt, avec tes dates.", nil, "work_messages", message: .leave) }
         if says("nouveau job", "autre job", "cherche un job", "trouver un job", "nouveau taf") { return reply("Suis tes candidatures au même endroit.", nil, "job_hunt") }
         if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }
-        if says("combien de temps"), says("pour aller", "le trajet", "de trajet") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
+        if says("combien de temps"), says("pour aller", "le trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         return nil
     }
 

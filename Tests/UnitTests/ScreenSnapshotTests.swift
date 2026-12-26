@@ -994,6 +994,15 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(shots)
     }
 
+    /// Une question de droit : la règle, « À vérifier » et le lien officiel.
+    func test103Droit() {
+        let shots: [ShotResult] = shoot("103-droit", height: 1000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(AskView(asked: "Je peux refuser des heures sup ?"))
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// Date de paie : les paies reçues à côté de l'attendu, un mois en moins, et le dernier à remplir.
     func test102PaiesRecues() {
         let calendar: Calendar = Calendar.current

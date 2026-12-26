@@ -1,0 +1,262 @@
+import Foundation
+
+/// « Je peux refuser ? », « on peut me virer ? », « j'ai pas eu ma fiche de paie » : la règle en une phrase, avec sa source.
+/// Service-public et Code du travail, lus le 26 décembre 2026. Pur.
+struct AskRights {
+    let words: [String]
+    let folded: String
+    let facts: AppFacts
+    var birth: Date? = nil
+    let now: Date
+    let calendar: Calendar
+
+    private static let site: String = "https://www.service-public.gouv.fr/particuliers/vosdroits/"
+
+    private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
+    private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "", message: WorkMessageKind? = nil, page: AppPage? = nil, source: String? = nil) -> AskAnswer {
+        let known: ContratSource? = source.map { ContratSource(title: "service-public \($0)", url: AskRights.site + $0) }
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID, message: message, page: page, source: known)
+    }
+
+    private var contract: ContractFact? { return facts.contract(on: now, calendar: calendar) }
+    private var weekly: Double { return contract?.weeklyHours ?? 0 }
+    /// « Je peux », « on peut », « j'ai le droit », « c'est autorisé ».
+    private var asksRight: Bool { return words.contains("peux") || words.contains("peut") || words.contains("peuvent") || has("droit", "interdit", "autoris", "legal", "oblige") }
+    private var asksPast: Bool { return words.contains("combien") && words.contains("ai") && !words.contains("droit") }
+
+    /// L'âge dit dans la question, sinon celui de la date de naissance.
+    private var age: Int? {
+        for index in words.indices.dropLast() where words[index + 1] == "ans" {
+            if let years = Int(words[index]), (13...99).contains(years) { return years }
+        }
+        if has("mineur") { return 17 }
+        return JobPerks.age(birth: birth, on: now, calendar: calendar)
+    }
+
+    func answer() -> AskAnswer? {
+        for one in [payslip, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, aboutTheApp] {
+            if let found = one() { return found }
+        }
+        return nil
+    }
+
+    // MARK: La paie
+
+    private func payslip() -> AskAnswer? {
+        guard has("fiche", "bulletin"), has("paie", "paye", "salaire"), words.contains("pas") || words.contains("jamais") || words.contains("manque"),
+              words.contains("eu") || has("recu", "recois", "donne", "envoy", "manque"), !has("erreur", "juste", "correct", "compri") else { return nil }
+        let text: String = "On te la doit à chaque paie. Le message est prêt."
+        return AskAnswer(text: text, basis: "À vérifier", understood: true, moduleID: "work_messages", message: .payslip,
+                         source: ContratSource(title: "Code du travail, L3243-2", url: "https://www.legifrance.gouv.fr/codes/id/LEGISCTA000006178028"))
+    }
+
+    /// « J'ai pas signé de contrat » : un temps partiel ou un contrat avec une fin s'écrit toujours.
+    private func unsigned() -> AskAnswer? {
+        guard has("contrat"), has("sign", "ecrit") || says("pas de contrat", "sans contrat", "pas eu de contrat", "pas recu mon contrat", "pas recu de contrat"),
+              words.contains("pas") || words.contains("sans") || words.contains("jamais") || asksRight || has("obligatoire") else { return nil }
+        if let one = contract, one.kind == .cdi, weekly >= HorNoticeLaw.fullTimeWeeklyHours {
+            return reply("Un CDI à temps plein peut se faire sans écrit. Demande-le quand même.", "Ta convention peut l'exiger. À vérifier", page: .employment, source: "F15635")
+        }
+        return reply("Il doit être écrit. Demande-le, et garde tes heures notées.", "CDD ou temps partiel. À vérifier", page: .employment, source: "F15635")
+    }
+
+    /// « C'est payé double un férié ? »
+    private func holidayPay() -> AskAnswer? {
+        let isMay: Bool = says("1er mai", "1 mai", "premier mai")
+        guard has("ferie") || isMay, has("paye", "major", "double"), !words.contains("combien"), !words.contains("quand") else { return nil }
+        if has("ferme", "chome") || says("pas bosse", "pas travaille", "bosse pas", "travaille pas") {
+            return reply("Si c'est un jour où tu bosses d'habitude, oui.", "Dès trois mois de contrat, et tout de suite le 1er mai. À vérifier", "holiday_outlook", source: "F2405")
+        }
+        if isMay { return reply("Oui, le 1er mai est payé double si tu bosses.", "À vérifier", "holiday_outlook", source: "F2405") }
+        return reply("Le 1er mai, oui, double. Les autres, c'est ta convention qui décide.", "À vérifier", "holiday_outlook", source: "F2405")
+    }
+
+    /// « Ma paie en avance », « je suis payé en retard », « le virement est arrivé ? »
+    private func latePay() -> AskAnswer? {
+        if has("paie", "paye", "salaire"), says("en avance"), words.contains("avoir") || words.contains("demander") { return reply("Demande un acompte, le message est prêt.", nil, "work_messages", message: .advance) }
+        if has("paie", "paye", "salaire", "virement"), says("en retard") { return reply("Réclame par écrit, le message est prêt.", nil, "work_messages", message: .pay) }
+        if words.contains("virement"), has("arrive", "recu", "tombe"), !folded.contains(where: { $0.isNumber }) { return reply("Regarde ton compte, puis note ce que t'as reçu.", nil, "pay_date") }
+        return nil
+    }
+
+    private func training() -> AskAnswer? {
+        guard has("formation"), has("paye", "remuner"), !has("compte", "cpf") else { return nil }
+        return reply("Si ton taf te l'impose, oui, comme du taf.", "À vérifier", source: "F11267")
+    }
+
+    /// Un essai avant l'embauche n'est pas la période d'essai.
+    private func trialShift() -> AskAnswer? {
+        guard has("essai"), !words.contains("fini"), !words.contains("quand"), has("paye", "remuner", "gratuit") else { return nil }
+        if words.contains("periode") { return reply("Oui, au prix de ton contrat.", "À vérifier", source: "F1643") }
+        return reply("Un test court avant l'embauche, souvent pas payé. Si tu fais le vrai taf, c'est du taf.", "La période d'essai, elle, est toujours payée. À vérifier", source: "F309")
+    }
+
+    private func paidLeave() -> AskAnswer? {
+        guard has("conge", "vacance"), has("paye"), says("pendant mes conges", "pendant les conges", "pendant mes vacances", "en conge", "en conges", "en vacances", "mes conges sont", "les conges sont"),
+              !words.contains("combien"), !has("quoi") else { return nil }
+        return reply("Oui, tes congés payés sont payés comme si tu bossais, ou un peu mieux.", "Pas un congé sans solde. À vérifier", "leave", source: "F2258")
+    }
+
+    /// « J'ai bossé combien de nuits ? », « combien d'heures la nuit ? » : de 21 h à 6 h, comme la loi.
+    private func nightHours() -> AskAnswer? {
+        guard words.contains("nuit") || words.contains("nuits"), words.contains("combien"), !has("paye", "gagn", "touch", "dorm", "major", "couch"), !asksRight else { return nil }
+        let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
+        var total: Double = 0
+        var evenings: Set<Date> = []
+        for one in facts.sessions where one.activity == .work && one.start >= period.interval.start && one.start < min(period.interval.end, now) {
+            let end: Date = min(one.end ?? now, now)
+            let day: Date = calendar.startOfDay(for: one.start)
+            for offset in -1...1 {
+                guard let eve = calendar.date(byAdding: .day, value: offset, to: day), let next = calendar.date(byAdding: .day, value: 1, to: eve),
+                      let from = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: eve), let until = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: next) else { continue }
+                let length: Double = min(end, until).timeIntervalSince(max(one.start, from))
+                if length > 0 {
+                    total += length
+                    evenings.insert(eve)
+                }
+            }
+        }
+        if evenings.isEmpty { return reply("Aucune heure de nuit \(period.label).", "Entre 21 h et 6 h.", "day_replay") }
+        return reply("\(Formatting.duration(minutes: Int((total / 60).rounded()))) de nuit \(period.label), sur \(DonneesText.plural(evenings.count, "soir", "soirs")).", "Entre 21 h et 6 h, pauses comprises.", "day_replay")
+    }
+
+    private func internship() -> AskAnswer? {
+        guard has("stage"), has("paye", "gratif", "gagn", "touch", "remuner", "salaire"), !asksPast else { return nil }
+        let rate: Int = InternPay.rateCents(on: now, calendar: calendar)
+        return AskAnswer(text: "Au moins \(WorkMessage.euros(rate)) de l'heure, si ton stage dépasse deux mois.", basis: "En dessous, ton entreprise choisit. À vérifier",
+                         understood: true, moduleID: "", source: InternPay.source)
+    }
+
+    private func mealTickets() -> AskAnswer? {
+        guard has("ticket", "titre", "cheque"), has("resto", "restau", "dejeuner") else { return nil }
+        return reply("Ton taf choisit d'en donner ou pas. S'il en donne : un par repas compris dans tes horaires.", "Temps partiel compris. À vérifier", source: "F21059")
+    }
+
+    private func taxReturn() -> AskAnswer? {
+        guard has("declar"), has("revenu", "impot", "salaire", "paie", "paye", "gagn") else { return nil }
+        if let years = age, years < 18 { return reply("Pas toi : tes parents s'en occupent.", "À vérifier", "tax_threshold", source: "F1228") }
+        return reply("Oui, sauf si t'es rattaché à tes parents : c'est eux qui déclarent.", "Étudiant de moins de 25 ans : seulement ce qui dépasse le seuil. À vérifier", "tax_threshold", source: "F1228")
+    }
+
+    // MARK: Les horaires
+
+    /// « J'ai 17 ans, je peux bosser la nuit ? » : jamais un total d'heures.
+    private func night() -> AskAnswer? {
+        guard words.contains("nuit") || words.contains("nuits"), asksRight, let years = age, years < 18 else { return nil }
+        return reply("Non, pas entre \(years < 16 ? "20" : "22") h et 6 h.", "Rares exceptions, par métier. À vérifier", "age_rules", source: "F1688")
+    }
+
+    private func yearlyLeave() -> AskAnswer? {
+        guard has("conge"), words.contains("combien"), says("par an", "par annee", "par mois", "droit a combien", "droit de conges"), !words.contains("reste") else { return nil }
+        return reply("2,5 jours par mois de taf, 30 pour un an complet.", "Du lundi au samedi, même à temps partiel. À vérifier", "leave", source: "F2258")
+    }
+
+    private func refusal() -> AskAnswer? {
+        guard has("refus") || says("dire non"), asksRight || says("dire non") else { return nil }
+        let isExtra: Bool = words.contains("sup") || has("supplementaire", "complementaire") || says("plus d heures", "heures en plus")
+        let isSchedule: Bool = has("creneau", "horaire", "planning", "changement", "shift", "remplac", "dimanche", "samedi", "taf", "bosser", "travail", "venir")
+        guard isExtra || isSchedule else { return nil }
+        let isFull: Bool = weekly >= HorNoticeLaw.fullTimeWeeklyHours
+        if isFull { return reply("Ça dépend de ton contrat et de ta convention.", "Temps plein. À vérifier", page: .employment) }
+        if isExtra {
+            return reply("Oui, si on te prévient moins de 3 jours avant, ou si ça dépasse la limite de ton contrat.", "Temps partiel. À vérifier", source: "F32428")
+        }
+        return reply("Oui, si le changement tombe sur tes cours, un autre job ou une obligation familiale.", "Temps partiel : dis-le à ton taf. À vérifier", "notice_check", source: "F876")
+    }
+
+    private func twoJobs() -> AskAnswer? {
+        let isTwo: Bool = says("deux jobs", "2 jobs", "deux tafs", "2 tafs", "deux boulots", "2 boulots", "deux emplois", "2 emplois", "deux contrats", "2 contrats", "deuxieme job", "deuxieme taf", "second job", "autre job en meme temps", "deux employeurs") || has("cumul")
+        guard isTwo, asksRight else { return nil }
+        if let years = age, years < 18 { return reply("Oui, mais 8 h par jour et 35 h par semaine en tout.", "Avant 18 ans. À vérifier", "age_rules", source: "F1945") }
+        return reply("Oui, mais 10 h par jour et 48 h par semaine en tout.", "44 h en moyenne sur 12 semaines. Regarde si ton contrat a une clause d'exclusivité. À vérifier", "age_rules", source: "F1945")
+    }
+
+    private func leaveEarly() -> AskAnswer? {
+        guard says("partir plus tot", "finir plus tot", "sortir plus tot"), words.contains("peux") || words.contains("puis") else { return nil }
+        let today: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: now) && $0.end > now }
+        guard let last = today.max(by: { $0.end < $1.end }) else { return reply("Demande avant de partir.") }
+        return reply("Tu finis à \(Formatting.clock(last.end, calendar: calendar)). Demande avant de partir.")
+    }
+
+    private func overContract() -> AskAnswer? {
+        guard has("contrat"), has("depass"), weekly > 0 else { return nil }
+        return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft()
+    }
+
+    /// « J'ai une pause aujourd'hui ? » : la longueur du taf du jour répond.
+    private func todayBreak() -> AskAnswer? {
+        guard has("pause"), words.contains("aujourd") || says("ce soir", "demain"), !words.contains("fait"), !words.contains("pris") else { return nil }
+        let wanted: Date = words.contains("demain") ? calendar.date(byAdding: .day, value: 1, to: now) ?? now : now
+        guard let shift = facts.shifts.filter({ $0.activity == .work && calendar.isDate($0.start, inSameDayAs: wanted) }).max(by: { $0.end.timeIntervalSince($0.start) < $1.end.timeIntervalSince($1.start) }) else {
+            return reply(words.contains("demain") ? "Pas de taf prévu demain." : "Pas de taf prévu aujourd'hui.")
+        }
+        let length: Int = Int(shift.end.timeIntervalSince(shift.start) / 60)
+        let isYoung: Bool = age.map { $0 < 18 } ?? false
+        let isDue: Bool = length >= (isYoung ? 270 : 360)
+        let time: String = Formatting.duration(minutes: length)
+        return reply(isDue ? "Oui, \(isYoung ? 30 : 20) minutes au moins : t'as \(time) de taf." : "Pas obligatoire : t'as \(time) de taf.",
+                     isYoung ? "Avant 18 ans, dès 4 h 30. À vérifier" : "Dès 6 h de taf. À vérifier", "breaks")
+    }
+
+    /// « Je bosse trop ? » : ta semaine à côté de ta moyenne, sans juger.
+    private func workload() -> AskAnswer? {
+        guard words.contains("trop"), has("boss", "travail", "taf"), !words.contains("tard"), !words.contains("tot") else { return nil }
+        func done(_ offset: Int) -> Int { return facts.minutes(in: FactPeriods.week(now, calendar: calendar, offset: offset), activity: .work, now: now, calendar: calendar) }
+        let past: [Int] = (1...4).map { done(-$0) }.filter { $0 > 0 }
+        let week: Int = done(0)
+        guard !past.isEmpty else { return week > 0 ? reply("\(Formatting.duration(minutes: week)) cette semaine.", nil, "weekly_balance") : nil }
+        let usual: Int = past.reduce(0, +) / past.count
+        return reply("\(Formatting.duration(minutes: week)) cette semaine, \(Formatting.duration(minutes: usual)) d'habitude.", "Moyenne de tes dernières semaines de taf.", "weekly_balance")
+    }
+
+    private func sleep() -> AskAnswer? {
+        guard has("dormi", "dors", "sommeil"), words.contains("combien") else { return nil }
+        return reply("Je vois ton taf, pas ton sommeil.")
+    }
+
+    private func swap() -> AskAnswer? {
+        if has("remplac", "echang"), has("collegue", "pote", "quelqu", "copain", "copine", "ami") || words.contains("me") || has("cherch", "trouv"), !has("refus"), !words.contains("qui") {
+            return reply("Mettez-vous d'accord, puis demande à ton taf.", "Garde la trace de l'échange dans l'app.", "team_swaps")
+        }
+        if says("on me demande de", "on me propose de", "ils me demandent de"), has("rest", "ven", "remplac", "boss") { return reply("Regarde ce que ça te rapporte avant de répondre.", nil, "last_minute_offer") }
+        return nil
+    }
+
+    // MARK: Les ennuis
+
+    private func pregnant() -> AskAnswer? {
+        guard has("enceinte", "grossesse", "maternite") else { return nil }
+        return reply("Rien ne t'oblige à le dire. Une fois ton taf prévenu, t'as une protection contre le licenciement.", "Les rendez-vous obligatoires sont payés comme du taf. À vérifier", source: "F1144")
+    }
+
+    private func fired() -> AskAnswer? {
+        if says("fait virer", "ete vire", "ete viree", "m a vire", "m ont vire", "m a licencie", "ete licencie", "ete licenciee") {
+            return reply("Garde tout par écrit. Ta dernière paie et tes papiers sont à vérifier.", nil, "leaving_job")
+        }
+        guard has("vire", "licenci", "renvoy"), asksRight || says("me faire virer", "etre vire", "etre viree"), !words.contains("argent"), !has("virement") else { return nil }
+        if let end = contract?.trialEnd, calendar.startOfDay(for: end) >= calendar.startOfDay(for: now) {
+            return reply("Pendant ta période d'essai, oui, en te prévenant avant.", "24 h la première semaine, puis plus. À vérifier", source: "F1643")
+        }
+        if let one = contract, LeavingJob.hasTerm(one.kind) {
+            return reply("Avant la fin, surtout pour une faute grave.", "Ou avec ton accord. À vérifier", source: "F40")
+        }
+        return reply("Il faut une vraie raison, et un entretien avant.", "Après la période d'essai. À vérifier", source: "F2835")
+    }
+
+    private func badBoss() -> AskAnswer? {
+        let isPerson: Bool = has("patron", "chef", "manager", "responsable", "collegue", "gerant")
+        guard has("harcel", "humili", "insult") || (isPerson && has("crie", "hurle", "engueul", "menace", "rabaiss")) else { return nil }
+        return reply("C'est pas normal. Note ce qui se passe, avec les dates, et parles-en à quelqu'un de confiance.",
+                     "Si ça se répète, c'est interdit : médecin du travail ou inspection du travail. À vérifier", "notes", source: "F2354")
+    }
+
+    // MARK: L'app
+
+    private func aboutTheApp() -> AskAnswer? {
+        if says("mes donnees", "mes infos"), !has("sauvegard", "export") { return reply("Sur ton téléphone, nulle part ailleurs.", page: .backup) }
+        if words.contains("theme") || says("mode sombre", "mode clair", "mode nuit") { return reply("Dans les Réglages.", page: .settings) }
+        if has("ajout", "mettre", "enregistr"), words.contains("lieu") || words.contains("adresse") { return reply("Dans Lieux, avec le « + ».", page: .places) }
+        return nil
+    }
+}

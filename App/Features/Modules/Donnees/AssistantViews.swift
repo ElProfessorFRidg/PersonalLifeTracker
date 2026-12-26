@@ -150,25 +150,29 @@ struct AskView: View {
                     Text(answer.text).font(.body)
                 }
                 if let basis = answer.basis { PLTHeroCaption(basis) }
+                if let source = answer.source { CTSourceLink(source: source) }
             }
         }
     }
 
     private func card(_ item: Exchange, answer: AskAnswer) -> some View {
         PLTCard {
-            Text(item.question)
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-            Text(answer.text)
-                .font(answer.understood ? .title3.weight(.semibold) : .body)
-                .foregroundStyle(palette.textPrimary)
-            if let basis = answer.basis {
-                Text(basis)
-                    .font(.footnote)
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                Text(item.question)
+                    .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
+                Text(answer.text)
+                    .font(answer.understood ? .title3.weight(.semibold) : .body)
+                    .foregroundStyle(palette.textPrimary)
+                if let basis = answer.basis {
+                    Text(basis)
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
+                }
             }
+            .accessibilityElement(children: .combine)
+            if let source = answer.source { CTSourceLink(source: source) }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func suggestions(_ facts: AppFacts) -> some View {

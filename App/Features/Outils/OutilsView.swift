@@ -500,8 +500,9 @@ private struct OutilsSearchResults: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            if let source = reply.source { CTSourceLink(source: source) }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func pageList(_ pages: [AppPage]) -> some View {

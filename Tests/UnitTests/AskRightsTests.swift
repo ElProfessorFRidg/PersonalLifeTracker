@@ -1,0 +1,111 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Les droits au taf, demandés comme on parle : une phrase, une source.
+final class AskRightsTests: XCTestCase {
+    private let calendar: Calendar = TestCalendar.paris
+    private var now: Date { return makeDate(calendar, 2027, 1, 13, 15, 0) }
+
+    private func ask(_ question: String, kind: ContractKind = .cdi, hours: Double = 12, trialEnd: Date? = nil, birth: Date? = nil) -> AskAnswer {
+        var facts: AppFacts = AppFacts()
+        let job: UUID = UUID()
+        facts.contracts = [ContractFact(id: UUID(), kind: kind, start: makeDate(calendar, 2026, 9, 1, 0, 0), end: kind == .cdd ? makeDate(calendar, 2027, 6, 30, 0, 0) : nil,
+                                        weeklyHours: hours, hourlyGross: 12.51, trialEnd: trialEnd, employerID: job, employerName: "Supérette", placeIDs: [])]
+        facts.shifts = [ShiftFact(start: makeDate(calendar, 2027, 1, 13, 14, 0), end: makeDate(calendar, 2027, 1, 13, 18, 0), activity: .work)]
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 12, 14, 0), end: makeDate(calendar, 2027, 1, 12, 18, 0))]
+        return AskRules.answer(question, facts: facts, now: now, calendar: calendar, birth: birth) { (value: Double) -> String in "\(Int(value)) €" }
+    }
+
+    func testPayslipIsNotAnAmount() {
+        for one in ["J'ai pas eu ma fiche de paie", "J'ai toujours pas reçu mon bulletin de salaire", "Ils m'ont pas donné ma fiche de paie"] {
+            XCTAssertEqual(ask(one).message, .payslip, one)
+        }
+        XCTAssertNotEqual(ask("Ma fiche de paie est juste ?").message, .payslip)
+        XCTAssertNotEqual(ask("Pourquoi j'ai pas été payé ?").message, .payslip)
+    }
+
+    func testNightDependsOnAge() {
+        XCTAssertEqual(ask("J'ai 17 ans, je peux bosser la nuit ?").text, "Non, pas entre 22 h et 6 h.")
+        XCTAssertEqual(ask("J'ai 15 ans, je peux bosser la nuit ?").text, "Non, pas entre 20 h et 6 h.")
+        XCTAssertEqual(ask("J'ai le droit de bosser la nuit ?", birth: makeDate(calendar, 2010, 1, 1, 0, 0)).text, "Non, pas entre 22 h et 6 h.")
+        XCTAssertNil(ask("J'ai 19 ans, je peux bosser la nuit ?").source)
+    }
+
+    func testRefusing() {
+        XCTAssertTrue(ask("Je peux refuser des heures sup ?").text.contains("moins de 3 jours"))
+        XCTAssertTrue(ask("Je peux refuser un créneau ?").text.contains("tes cours"))
+        XCTAssertNil(ask("Je peux refuser des heures sup ?", hours: 35).source, "temps plein : pas de règle sûre")
+    }
+
+    func testBeingFiredDependsOnTheContract() {
+        XCTAssertTrue(ask("On peut me virer ?").text.contains("vraie raison"))
+        XCTAssertTrue(ask("On peut me virer ?", kind: .cdd).text.contains("faute grave"))
+        XCTAssertTrue(ask("On peut me virer ?", trialEnd: makeDate(calendar, 2027, 1, 20, 0, 0)).text.contains("période d'essai"))
+        XCTAssertEqual(ask("Je me suis fait virer").moduleID, "leaving_job")
+    }
+
+    func testEveryRuleHasItsPage() {
+        for one in ["Je peux avoir deux jobs ?", "J'ai droit à combien de congés par an ?", "J'ai droit aux tickets resto ?", "Je dois déclarer mes revenus ?",
+                    "Mon patron me crie dessus", "Je suis en stage, je suis payé combien ?", "J'ai pas eu ma fiche de paie"] {
+            let answer: AskAnswer = ask(one)
+            XCTAssertTrue(answer.source?.url.hasPrefix("https://www.") ?? false, one)
+            XCTAssertTrue(answer.basis?.contains("À vérifier") ?? false, one)
+        }
+    }
+
+    func testTheRestStillCounts() {
+        XCTAssertEqual(ask("C'est quoi mon taux ?").text, "12 € brut de l'heure.")
+        XCTAssertTrue(ask("Je dépasse mon contrat ?").basis?.contains("faites") ?? false)
+        XCTAssertEqual(ask("Je peux partir plus tôt ?").text, "Tu finis à 18:00. Demande avant de partir.")
+        XCTAssertNil(ask("Combien d'heures j'ai bossé cette semaine ?").source)
+        XCTAssertNil(ask("Je bosse samedi ?").source)
+    }
+
+    func testBreakToday() {
+        XCTAssertEqual(ask("J'ai une pause aujourd'hui ?").text, "Pas obligatoire : t'as 4 h de taf.")
+    }
+
+    func testLatePay() {
+        XCTAssertEqual(ask("Je suis payé en retard").message, .pay)
+        XCTAssertEqual(ask("Je suis en retard").message, .late)
+        XCTAssertEqual(ask("Je peux avoir ma paie en avance ?").message, .advance)
+    }
+
+    func testTheApp() {
+        XCTAssertEqual(ask("Comment je change le thème ?").page, .settings)
+        XCTAssertEqual(ask("Comment j'ajoute un lieu ?").page, .places)
+        XCTAssertEqual(ask("Tu gardes mes données où ?").page, .backup)
+    }
+}
+
+/// Les heures de nuit et le contrat, à part : ils lisent les sessions.
+final class AskNightTests: XCTestCase {
+    private let calendar: Calendar = TestCalendar.paris
+
+    func testNightHoursAreCounted() {
+        let now: Date = makeDate(calendar, 2027, 1, 20, 12, 0)
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 12, 18, 0), end: makeDate(calendar, 2027, 1, 12, 23, 0)),
+                          SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 13, 5, 0), end: makeDate(calendar, 2027, 1, 13, 10, 0)),
+                          SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 15, 22, 0), end: makeDate(calendar, 2027, 1, 16, 2, 30)),
+                          SessionFact(activity: .work, start: makeDate(calendar, 2027, 1, 18, 9, 0), end: makeDate(calendar, 2027, 1, 18, 17, 0))]
+        func ask(_ question: String) -> String { return AskRules.answer(question, facts: facts, now: now, calendar: calendar) { (value: Double) -> String in "\(Int(value)) €" }.text }
+        XCTAssertEqual(ask("J'ai fait combien de nuits ce mois-ci ?"), "7 h 30 de nuit ce mois-ci, sur 2 soirs.")
+        XCTAssertEqual(ask("Je bosse combien d'heures la nuit ?"), "7 h 30 de nuit ce mois-ci, sur 2 soirs.")
+        XCTAssertEqual(ask("Combien d'heures de nuit le mois dernier ?"), "Aucune heure de nuit le mois dernier.")
+    }
+
+    func testUnsignedContract() {
+        let now: Date = makeDate(calendar, 2027, 1, 20, 12, 0)
+        func ask(_ question: String, hours: Double) -> AskAnswer {
+            var facts: AppFacts = AppFacts()
+            facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(calendar, 2026, 9, 1, 0, 0), end: nil, weeklyHours: hours, hourlyGross: 12.51, trialEnd: nil,
+                                            employerID: nil, employerName: "Supérette", placeIDs: [])]
+            return AskRules.answer(question, facts: facts, now: now, calendar: calendar) { (value: Double) -> String in "\(Int(value)) €" }
+        }
+        XCTAssertTrue(ask("J'ai pas signé de contrat", hours: 12).text.contains("doit être écrit"))
+        XCTAssertTrue(ask("J'ai pas signé de contrat", hours: 35).text.contains("temps plein"))
+        XCTAssertNil(ask("Mon contrat finit quand ?", hours: 12).source)
+        XCTAssertNil(ask("Il me reste combien d'heures dans mon contrat ?", hours: 12).source)
+    }
+}

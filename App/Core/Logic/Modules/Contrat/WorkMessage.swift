@@ -9,6 +9,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
     case leave
     case schedule
     case pay
+    case payslip
     case missingHours
     case moreHours
     case certificate
@@ -28,6 +29,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .leave: return "Des congés"
         case .schedule: return "Le planning"
         case .pay: return "Paie pas reçue"
+        case .payslip: return "Fiche de paie"
         case .missingHours: return "Heures manquantes"
         case .moreHours: return "Plus d'heures"
         case .certificate: return "Attestation"
@@ -48,6 +50,7 @@ enum WorkMessageKind: String, CaseIterable, Identifiable {
         case .leave: return "sun.max.fill"
         case .schedule: return "calendar.badge.clock"
         case .pay: return "eurosign.circle.fill"
+        case .payslip: return "doc.plaintext.fill"
         case .missingHours: return "clock.badge.questionmark"
         case .moreHours: return "plus.circle.fill"
         case .certificate: return "doc.text.fill"
@@ -154,6 +157,7 @@ enum WorkMessage {
         case .leave: return "Est-ce que je pourrais avoir mes congés\(off(facts, calendar: calendar)) ? Dis-moi si ça te va. Merci !"
         case .schedule: return "Tu aurais le planning\(week(facts, calendar: calendar)) ? C'est pour m'organiser. Merci !"
         case .pay: return "Je n'ai pas encore reçu ma paie \(ofMonth(facts, calendar: calendar)). Tu peux regarder ? Merci !"
+        case .payslip: return "Je n'ai pas reçu ma fiche de paie \(ofMonth(facts, calendar: calendar)). Tu peux me l'envoyer ? Merci !"
         case .missingHours: return "Je crois qu'il manque des heures sur ma paie \(ofMonth(facts, calendar: calendar)).\(noted(facts)) On peut regarder ensemble ?"
         case .moreHours: return "Si tu as besoin de monde, je peux faire plus d'heures en ce moment. Dis-moi !"
         case .certificate: return "J'ai besoin d'une attestation de travail. Tu peux me la faire ? Merci !"
@@ -174,6 +178,7 @@ enum WorkMessage {
         case .leave: return "Je souhaiterais prendre mes congés payés\(off(facts, calendar: calendar)). Pourriez-vous me confirmer que c'est possible ? Merci d'avance."
         case .schedule: return "Pourriez-vous m'envoyer le planning\(week(facts, calendar: calendar)) ? Merci d'avance."
         case .pay: return "Je n'ai pas encore reçu ma paie \(ofMonth(facts, calendar: calendar)). Pourriez-vous vérifier ? Merci d'avance."
+        case .payslip: return "Je n'ai pas reçu ma fiche de paie \(ofMonth(facts, calendar: calendar)). Pourriez-vous me l'envoyer ? Merci d'avance."
         case .missingHours: return "Je pense qu'il manque des heures sur ma paie \(ofMonth(facts, calendar: calendar)).\(noted(facts)) Pourrions-nous vérifier ensemble ?"
         case .moreHours: return "Je suis disponible pour faire plus d'heures en ce moment, si vous avez besoin. Bonne journée."
         case .certificate: return "J'aurais besoin d'une attestation de travail. Pourriez-vous me l'envoyer ? Merci d'avance."

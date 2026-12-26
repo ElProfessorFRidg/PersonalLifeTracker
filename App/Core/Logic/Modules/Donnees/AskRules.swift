@@ -13,6 +13,8 @@ struct AskAnswer: Equatable {
     var page: AppPage? = nil
     /// Les mêmes chiffres en dessin. Vide : la phrase suffit.
     var bars: [AskBar] = []
+    /// La page officielle d'une règle de droit.
+    var source: ContratSource? = nil
 }
 
 struct AskPeriod: Equatable {
@@ -63,6 +65,7 @@ enum AskRules {
             return AskPrice.answer(cents: price, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)
         }
         if let text = Debts.answer(words, data: debts, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: nil, understood: true, moduleID: Debts.moduleID) }
+        if let right = AskRights(words: words, folded: folded, facts: facts, birth: birth, now: now, calendar: calendar).answer() { return right }
         if let common = AskEveryday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return common }
         let number: AskAnswer? = withoutActuallyEscaping(money) { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskNumbers(words: words, folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer()
@@ -97,9 +100,11 @@ enum AskRules {
                 return AskAnswer(text: story ?? "Rien de noté \(asked.label).", basis: nil, understood: true)
             }
         }
-        if (folded.contains("c est quoi") && !AskContext.namesPlanning(words) && !DonneesText.hasStem(words, ["meilleur"])) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
+        if (folded.contains("c est quoi") && !words.contains("taux") && !AskContext.namesPlanning(words) && !DonneesText.hasStem(words, ["meilleur"])) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }
-            return AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)
+            var answer: AskAnswer = AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)
+            answer.source = term.sourceURL.map { ContratSource(title: $0.contains("legifrance") ? "Légifrance" : "service-public", url: $0) }
+            return answer
         }
         let asksWhen: Bool = words.contains("quand") || words.contains("prochain") || words.contains("prochaine") || folded.contains("quelle heure")
         let isMoney: Bool = DonneesText.hasStem(words, ["gagn", "salaire", "brut", "argent", "thune", "paye", "paie", "touch"]) || words.contains("net")
