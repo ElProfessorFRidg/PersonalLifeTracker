@@ -92,4 +92,25 @@ final class AgencyMessageTests: XCTestCase {
         XCTAssertEqual(read("Sam 16\n10:00\n18:00\nDim 17\n11:00\n19:00"), ["16 10.0-18.0", "17 11.0-19.0"])
         XCTAssertEqual(PlanningLines.joined("a\n9h\n12h\n14h"), "a\n9h\n12h\n14h", "Trois heures : on ne devine pas")
     }
+
+    // MARK: Sans heures
+
+    /// « Lundi matin » prend l'heure que tu fais d'habitude le matin, à vérifier.
+    func testAMomentTakesYourUsualHours() {
+        let calendar: Calendar = TestCalendar.paris
+        func slot(_ day: Int, _ from: Int, _ to: Int) -> DateInterval { return DateInterval(start: makeDate(calendar, 2027, 1, day, from, 0), end: makeDate(calendar, 2027, 1, day, to, 0)) }
+        let known: [DateInterval] = [slot(4, 9, 13), slot(5, 14, 20), slot(6, 9, 13), slot(8, 14, 20), slot(9, 9, 18), slot(2, 9, 18)]
+        func hours(_ text: String) -> [String] {
+            let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+            return PlanningMessageParser.read(text, week: now, calendar: calendar, now: now, guessesWeek: true, known: known).entries.map { (entry: PlanningMessageParser.Entry) -> String in
+                "\(calendar.component(.day, from: entry.day)) " + entry.ranges.map { "\($0.startMinutes / 60)-\($0.endMinutes / 60)" }.joined(separator: " ") + (entry.isGuessed ? " ?" : "")
+            }
+        }
+        XCTAssertEqual(hours("jeudi matin, vendredi aprem, samedi journée"), ["14 9-13 ?", "15 14-20 ?", "16 9-18 ?"])
+        XCTAssertEqual(hours("Jeudi 21 : matin\nSamedi 23 : journée"), ["21 9-13 ?", "23 9-18 ?"])
+        XCTAssertEqual(hours("lundi matin 8h-12h, mardi aprem"), ["18 8-12", "19 14-20 ?"], "Une heure écrite passe avant")
+        XCTAssertEqual(hours("samedi matin repos"), [])
+        XCTAssertEqual(hours("tu peux venir samedi matin ?"), [], "Une question n'est pas un planning")
+        XCTAssertEqual(hours("samedi soir on mange chez mamie"), [], "Jamais bossé le soir : rien à deviner")
+    }
 }

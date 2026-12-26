@@ -260,7 +260,10 @@ enum PlanningMessageParser {
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
         let raw: String = PlanningChatLog.recent(raw, calendar: calendar)
-        let habit: ClosingHours.Filled = ClosingHours.filled(raw, known: known, calendar: calendar)
+        let closing: ClosingHours.Filled = ClosingHours.filled(raw, known: known, calendar: calendar)
+        var habit: ClosingHours.Filled = MomentHours.filled(closing.text, known: known, calendar: calendar)
+        habit.starts.formUnion(closing.starts)
+        habit.ends.formUnion(closing.ends)
         if !habit.isEmpty {
             var output: Result = read(habit.text, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names)
             let isGuess: (ShiftTimeRange) -> Bool = { habit.ends.contains($0.endMinutes) || habit.starts.contains($0.startMinutes) }
