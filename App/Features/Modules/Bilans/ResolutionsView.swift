@@ -48,7 +48,8 @@ struct ResolutionsView: View {
             PLTHeroFigure("\(days)", suffix: days > 1 ? "jours avant de commencer" : "jour avant de commencer")
         } else {
             let held: Int = Resolutions.standing(data, past: past, now: now, calendar: calendar)
-            PLTHeroFigure("\(held) sur \(data.items.count)", suffix: held > 1 ? "tenues" : "tenue")
+            // « Tenue » attend la fin de la semaine : à 0 séance sur 2, rien n'est encore tenu.
+            PLTHeroFigure("\(held) sur \(data.items.count)", suffix: "en course")
         }
     }
 
