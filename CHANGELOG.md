@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### 26 décembre
+- Notifications rangées par thème : « Tout couper » ou « Tout remettre » d'un toucher.
+- Gains en direct, sans taf en cours, montre ce que vaut ton prochain créneau. Fin de journée dit à quelle heure il finit.
+- Rejouer ma journée s'ouvre sur le temps total de la journée, plus sur « 24:00 ».
+- Deux jobs : quelques centimes d'écart ne font plus un gagnant.
+- Un nombre et ce qu'il compte ne se séparent plus en fin de ligne : « 1 session », « 4 sur 5 ».
+- Revue de la semaine, rappel d'envoi des heures et instantanés proposent aussi la suite en bas de l'écran.
 - Écris comme tu parles : « jdois 20 balles a lea », « mcdo 11,50 », « ctrl maths vendredi », « ajd 9h 13h ». « Taf demain 14h » suffit, la fin vient de tes journées d'habitude.
 - « Prof d'anglais absent jeudi » : le cours s'annule d'un geste, ta semaine type ne bouge pas.
 - « Envoie mon planning » ouvre l'affiche de ta semaine, prête à partager.

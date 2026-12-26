@@ -61,11 +61,17 @@ final class SpeedTests: XCTestCase {
     }
 
     func testNumbersKeepTheirUnit() {
-        XCTAssertEqual(DonneesText.kept("Jeudi 24 décembre, 7 h 35"), "Jeudi 24 décembre, 7\u{00A0}h\u{00A0}35")
+        XCTAssertEqual(DonneesText.kept("Jeudi 24 décembre, 7 h 35"), "Jeudi 24\u{00A0}décembre, 7\u{00A0}h\u{00A0}35")
         XCTAssertEqual(DonneesText.kept("Détection, à 12 m près"), "Détection, à 12\u{00A0}m près")
         XCTAssertEqual(DonneesText.kept("Encore 1 637,20 € brut"), "Encore 1 637,20\u{00A0}€ brut")
         XCTAssertEqual(DonneesText.kept("environ 20 min)."), "environ 20\u{00A0}min).")
         XCTAssertEqual(DonneesText.kept("Rien de prévu"), "Rien de prévu")
+        XCTAssertEqual(DonneesText.kept("Départ à 16:30. 1 session à confirmer"), "Départ à 16:30. 1\u{00A0}session à confirmer")
+        XCTAssertEqual(DonneesText.kept("correspondance 4 sur 5"), "correspondance 4\u{00A0}sur\u{00A0}5")
+        XCTAssertEqual(DonneesText.kept("Libre dès samedi 21:00 et dimanche"), "Libre dès samedi 21:00 et dimanche")
+        XCTAssertEqual(DonneesText.kept("Le 4 et le 5 à pied"), "Le 4 et le 5 à pied")
+        XCTAssertEqual(DonneesText.kept("Quelle question ?"), "Quelle question\u{00A0}?")
+        XCTAssertEqual(DonneesText.kept("Choisis « Toujours »"), "Choisis «\u{00A0}Toujours\u{00A0}»")
         XCTAssertEqual(DonneesText.kept(""), "")
     }
 

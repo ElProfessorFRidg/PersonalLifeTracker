@@ -16,6 +16,7 @@ enum ToolLinks {
         "pay_date": ["until_payday", "payslip_check", "month_forecast"],
         "savings": ["price_tag", "subscriptions", "month_forecast"],
         "price_tag": ["savings", "true_hourly_rate", "simulator"],
+        "send_hours_reminder": ["proof_pack", "pay_reconciliation", "work_messages"],
         "pay_period": ["pay_date", "payslip_check", "month_forecast"],
         "payslip_check": ["pay_reconciliation", "proof_pack", "glossary"],
         "pay_reconciliation": ["payslip_check", "proof_pack", "extra_time"],
@@ -30,6 +31,8 @@ enum ToolLinks {
         "simulator": ["month_forecast", "premium_planner", "tax_threshold"],
         // Planning
         "blocked_periods": ["availability_planner", "study_slots", "leave"],
+        "weekly_review": ["data_trust", "day_replay", "recaps"],
+        "missing_hours": ["data_trust", "day_replay", "recaps"],
         "pattern_detection": ["schedule_rotation", "end_prediction", "regularity"],
         "schedule_archive": ["planning_diff", "pattern_detection", "notice_check"],
         "schedule_rotation": ["pattern_detection", "plan_proposals", "load_forecast"],
@@ -127,6 +130,7 @@ enum ToolLinks {
         "icloud": ["folder_backup", "undo_safety", "privacy_shield"],
         "privacy_shield": ["biometric_lock", "folder_backup"],
         "biometric_lock": ["privacy_shield", "folder_backup"],
+        "undo_safety": ["folder_backup", "icloud", "tamper_log"],
         "tamper_log": ["proof_pack", "data_trust", "folder_backup"],
         "backup_signals": ["nfc", "badge_reminder", "data_trust"],
         "nfc": ["backup_signals", "badge_reminder", "data_trust"]

@@ -135,7 +135,7 @@ struct CTNote: View {
     let text: String
 
     var body: some View {
-        Text(DonneesText.label(text)).font(.footnote).foregroundStyle(palette.textSecondary)
+        Text(DonneesText.kept(DonneesText.label(text))).font(.footnote).foregroundStyle(palette.textSecondary)
     }
 }
 

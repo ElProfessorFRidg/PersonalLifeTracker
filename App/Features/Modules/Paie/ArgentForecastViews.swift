@@ -272,11 +272,32 @@ private struct ArgentLiveBody: View {
                 }
                 ArgentNote("Estimation avant impôt.")
             })
+        } else if let next = ctx.facts.nextShift(after: ctx.now, activity: .work), worth(next) > 0 {
+            // Rien en cours : ce que le prochain créneau va remplir.
+            FonctionPage(title: "Gains en direct", hero: {
+                Button { revealed.toggle() } label: {
+                    ReponseHero(label: "Ton prochain taf", value: ArgentMoney(settings: settings, hidden: hidden && !revealed).about(worth(next)),
+                                note: "\(DonneesText.capitalized(Formatting.dayTitle(next.start, calendar: ctx.calendar))), \(Formatting.clock(next.start, calendar: ctx.calendar)) à \(Formatting.clock(next.end, calendar: ctx.calendar))")
+                }
+                .buttonStyle(.pltTap)
+                .accessibilityHint(hidden && !revealed ? "Afficher le montant" : "")
+            }, content: {
+                PLTCoinJar(savedCents: 0, targetCents: worth(next), symbol: settings.currency.symbol)
+                    .frame(width: 190)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Theme.Spacing.m)
+                ArgentNote("Net estimé, sans les majorations.")
+            })
         } else {
             PLTScreen(title: "Gains en direct") {
                 CTEmpty(symbol: "timer", title: "Aucune session de taf en cours")
             }
         }
+    }
+
+    /// Un créneau entier, au net de l'heure.
+    private func worth(_ shift: ShiftFact) -> Int {
+        return shift.minutes * PriceInHours.netHourlyCents(job: ctx.job, config: ctx.config, now: ctx.now, calendar: ctx.calendar) / 60
     }
 
     /// Le bocal est plein à la fin du créneau prévu. Sans créneau : une pièce par euro.

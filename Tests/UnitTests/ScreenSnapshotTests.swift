@@ -980,6 +980,15 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(first + second + third)
     }
 
+    /// Des écrans qui ne disaient rien sans session en cours, et les notifications par thème.
+    func test115EcransMoinsVides() {
+        let first: [ShotResult] = shoot("115-gains-a-venir", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(ArgentLiveView()) }
+        let second: [ShotResult] = shoot("115-prochaine-fin", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(EndOfDayCountdownView()) }
+        let third: [ShotResult] = shoot("115-notifications", height: 2000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(SmartNotificationsView()) }
+        XCTAssertEqual(first.count + second.count + third.count, 6)
+        assertRendered(first + second + third)
+    }
+
     /// Le haut de l'Accueil trois jours de fête : le dessin à droite de la phrase.
     func test112AccueilDesFetes() {
         let calendar: Calendar = TestCalendar.utc

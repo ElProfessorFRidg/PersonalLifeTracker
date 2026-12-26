@@ -32,6 +32,12 @@ final class DayFilmTests: XCTestCase {
         XCTAssertEqual(day.opening, 7.5)
     }
 
+    func testTheTotalCountsEachHourOnce() throws {
+        XCTAssertEqual(try XCTUnwrap(film([session(shop, nov17(9, 0), nov17(12, 30)), session(shop, nov17(13, 0), nov17(16, 0))], now: nov17(23, 0))).minutes, 390)
+        XCTAssertEqual(try XCTUnwrap(film([session(school, nov17(8, 0), nov17(12, 0), .education), session(shop, nov17(11, 0), nov17(13, 0))], now: nov17(23, 0))).minutes, 300)
+        XCTAssertEqual(try XCTUnwrap(film([session(school, nov17(8, 0), nov17(12, 0), .education), session(shop, nov17(9, 0), nov17(10, 0))], now: nov17(23, 0))).minutes, 240)
+    }
+
     func testNorthIsUpAndPlacesNeverOverlap() throws {
         let day: DayFilm = try XCTUnwrap(film([session(shop, nov17(8, 0), nov17(9, 0)), session(school, nov17(10, 0), nov17(11, 0)),
                                                session(market, nov17(12, 0), nov17(13, 0))], now: nov17(23, 0)))

@@ -91,7 +91,7 @@ private struct JobDuelBody: View {
     /// Moins de cinq euros d'écart sur un mois estimé : autant dire rien.
     private func gapText(_ cents: Int) -> String {
         if hidden { return "••••" }
-        if abs(cents) < 500 { return "Pareil par mois" }
+        if abs(cents) <= JobDuel.sameMonth { return "Pareil par mois" }
         return "\(cents > 0 ? "+" : "−")\(settings.roughMoney(PayMath.units(fromCents: abs(cents)))) par mois"
     }
 

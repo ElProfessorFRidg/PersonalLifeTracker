@@ -139,7 +139,7 @@ enum JobPerks {
         let day: String = DonneesText.day(limit, calendar: calendar)
         let isLate: Bool = limit < calendar.startOfDay(for: now)
         let isNear: Bool = ArgentPeriod.addDays(-30, to: limit, calendar: calendar) <= now
-        let value: String = limit == start ? "Avant ton premier jour" : (isLate ? "Elle était à faire avant le \(day)" : "Avant le \(day)")
+        let value: String = limit == start ? "Avant ton premier jour" : (isLate ? "Elle était à faire avant le \(day)" : (calendar.isDate(limit, inSameDayAs: now) ? "Dernier jour aujourd'hui" : "Avant le \(day)"))
         return JobPerk(kind: .checkup, value: value, detail: "Payée comme du taf. Une visite de moins de 5 ans pour le même genre de poste peut suffire.",
                        isOpen: isNear, source: ContratSource(title: "Visite d'information (service-public F34061)", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F34061"))
     }

@@ -40,8 +40,8 @@ struct SmartNotificationsView: View {
             }
         } content: {
             NotificationAccessBanner(title: "Aucune notification ne part")
-            typesCard
             quietCard
+            ForEach(NotificationGroups.make(knownTypes, title: { QuoNotificationTypes.title($0) })) { (group: NotificationGroups.Group) in themeCard(group) }
         }
         .onChange(of: preferences) { (_: NotificationPreferences, value: NotificationPreferences) in
             NotificationPreferencesStore().save(value)
@@ -73,11 +73,17 @@ struct SmartNotificationsView: View {
         }
     }
 
-    private var typesCard: some View {
-        PLTCard {
-            ForEach(knownTypes, id: \.self) { (type: String) in
-                Toggle(QuoNotificationTypes.title(type), isOn: binding(type))
-                    .frame(minHeight: 44)
+    private func themeCard(_ group: NotificationGroups.Group) -> some View {
+        let isRinging: Bool = group.isRinging(muted: preferences.mutedTypes)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: group.theme, actionTitle: group.types.count > 1 ? (isRinging ? "Tout couper" : "Tout remettre") : nil) {
+                withAnimation(.snappy) { for type in group.types { preferences.setMuted(type, isRinging) } }
+            }
+            PLTCard {
+                ForEach(group.types, id: \.self) { (type: String) in
+                    Toggle(QuoNotificationTypes.title(type), isOn: binding(type))
+                        .frame(minHeight: 44)
+                }
             }
         }
     }

@@ -140,6 +140,17 @@ struct DayFilm: Equatable {
         return list
     }
 
+    /// Tout le temps passé quelque part, en minutes. Deux lieux en même temps ne comptent qu'une fois.
+    var minutes: Int {
+        var total: Double = 0
+        var reached: Double = 0
+        for stay in stays.sorted(by: { $0.from < $1.from }) {
+            total += max(0, stay.to - max(stay.from, reached))
+            reached = max(reached, stay.to)
+        }
+        return Int((total * 60).rounded())
+    }
+
     /// Le film commence une demi-heure avant le premier lieu.
     var opening: Double { return max(0, (stays.first?.from ?? 0) - 0.5) }
 

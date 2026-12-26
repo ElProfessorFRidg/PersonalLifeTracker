@@ -106,11 +106,11 @@ struct PLTBanner: View {
                 .foregroundStyle(foreground)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text(DonneesText.label(title))
+                Text(DonneesText.kept(DonneesText.label(title)))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(foreground)
                 if let message = message {
-                    Text(DonneesText.label(message))
+                    Text(DonneesText.kept(DonneesText.label(message)))
                         .font(.footnote)
                         .foregroundStyle(foreground)
                 }

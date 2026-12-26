@@ -16,5 +16,6 @@ final class ToolLinksTests: XCTestCase {
     func testUnknownScreensStayQuiet() {
         XCTAssertTrue(ToolLinks.after("core").isEmpty)
         XCTAssertEqual(ToolLinks.after("wake_alarm").first, "travel_departure")
+        XCTAssertEqual(ToolLinks.after("weekly_review").first, "data_trust")
     }
 }

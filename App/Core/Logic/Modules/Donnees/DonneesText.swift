@@ -85,8 +85,14 @@ enum DonneesText {
     }
 
     private static let units: Set<String> = ["h", "min", "m", "km", "€", "%"]
+    private static let marks: Set<String> = [":", "?", "!", ";", "»"]
+    /// Après un nombre, ces mots commencent autre chose : la ligne peut couper là.
+    private static let links: Set<String> = [
+        "à", "et", "ou", "puis", "contre", "de", "des", "du", "dans", "avant", "après", "par", "en", "pour", "avec", "sans", "le", "la", "les",
+        "au", "aux", "chez", "dès", "si", "mais", "sur", "sous", "que", "qui", "net", "nets", "brut", "bruts", "près"
+    ]
 
-    /// Un nombre et son unité restent ensemble dans une phrase : « 7 h 35 », « 12 m ».
+    /// Un nombre et ce qu'il compte restent ensemble dans une phrase : « 7 h 35 », « 1 session », « 4 sur 5 ». Un « ? » ne part jamais seul à la ligne.
     static func kept(_ text: String) -> String {
         if !text.contains(" ") { return text }
         let words: [Substring] = text.split(separator: " ", omittingEmptySubsequences: false)
@@ -95,9 +101,18 @@ enum DonneesText {
             let isAfterNumber: Bool = words[i - 1].last?.isNumber ?? false
             let isUnit: Bool = isAfterNumber && units.contains(words[i].trimmingCharacters(in: .punctuationCharacters.subtracting(CharacterSet(charactersIn: "%"))))
             let isMinutes: Bool = i > 1 && words[i - 1] == "h" && (words[i - 2].last?.isNumber ?? false) && (words[i].first?.isNumber ?? false)
-            result += (isUnit || isMinutes ? "\u{00A0}" : " ") + words[i]
+            let isCounted: Bool = isAfterNumber && words[i - 1].allSatisfy { $0.isNumber } && isCountedWord(words[i])
+            let isShare: Bool = isAfterNumber && words[i] == "sur" && i + 1 < words.count && (words[i + 1].first?.isNumber ?? false)
+            let isShareEnd: Bool = i > 1 && words[i - 1] == "sur" && (words[i - 2].last?.isNumber ?? false) && (words[i].first?.isNumber ?? false)
+            let isMark: Bool = marks.contains(String(words[i])) || words[i - 1] == "«"
+            result += (isUnit || isMinutes || isCounted || isShare || isShareEnd || isMark ? "\u{00A0}" : " ") + words[i]
         }
         return result
+    }
+
+    private static func isCountedWord(_ word: Substring) -> Bool {
+        guard let first = word.first, first.isLetter else { return false }
+        return word.count <= 12 && !links.contains(word.lowercased())
     }
 
     private static let shortWords: Set<String> = [

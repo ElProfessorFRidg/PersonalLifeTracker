@@ -43,7 +43,12 @@ enum JobDuel {
         let hourCents: Int
     }
 
-    enum Kind: String, CaseIterable { case month, hour, time }
+    enum Kind: String, CaseIterable {
+        case month, hour, time
+    }
+
+    /// En dessous de 5 € par mois, les deux jobs paient pareil.
+    static let sameMonth: Int = 499
 
     struct Round: Equatable, Identifiable {
         let kind: Kind
@@ -53,8 +58,17 @@ enum JobDuel {
 
         /// -1 : le tien. 1 : l'offre. 0 : pareil. Pour le temps, le plus petit gagne.
         var winner: Int {
-            if mine == offer { return 0 }
+            if abs(offer - mine) <= slack { return 0 }
             return (offer > mine) == (kind != .time) ? 1 : -1
+        }
+
+        /// Un centime d'écart ne fait pas un gagnant.
+        private var slack: Int {
+            switch kind {
+            case .month: return JobDuel.sameMonth
+            case .hour: return 4
+            case .time: return 0
+            }
         }
 
         /// De 0 à 1, la barre du plus grand des deux est pleine.

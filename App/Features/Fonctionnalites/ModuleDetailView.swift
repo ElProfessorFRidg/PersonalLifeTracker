@@ -65,6 +65,10 @@ struct ModuleDetailView: View {
                 }
                 .buttonStyle(.pltPrimary)
             }
+            if let page = AppPage.home(of: module.id), isOn {
+                NavigationLink { AppPageScreen(page: page) } label: { Text("Ouvrir \(page.title)") }
+                    .buttonStyle(.pltPrimary)
+            }
             relationSection(title: "Ce qu'il lui faut", items: requirements)
             relationSection(title: "Se coupe avec elle", items: dependents)
             if module.id == "place_discovery" {

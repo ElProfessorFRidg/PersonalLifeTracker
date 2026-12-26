@@ -81,6 +81,8 @@ struct CTJournalView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(e.title).font(.body.weight(.medium)).foregroundStyle(palette.textPrimary)
                 Text(detail(e, facts)).font(.footnote).foregroundStyle(palette.textSecondary)
+                // Un long message tient en trois lignes : le toucher l'ouvre en entier.
+                if !e.note.isEmpty { Text(isOwn ? CTJournalView.short(e.note) : e.note).font(.footnote).foregroundStyle(palette.textSecondary).lineLimit(isOwn ? 3 : nil) }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -98,8 +100,12 @@ struct CTJournalView: View {
         let day: String = PaieFormat.longDate(e.date, calendar: Calendar.current)
         // « Début : Magasin » dit déjà le contrat et l'employeur.
         let employer: String = employerName(e.employerID, facts)
-        let head: String = [day, e.kind == "Contrat" ? "" : e.kind, e.title.contains(employer) ? "" : employer].filter { !$0.isEmpty }.joined(separator: " · ")
-        return e.note.isEmpty ? head : "\(head)\n\(e.note)"
+        return [day, e.kind == "Contrat" ? "" : e.kind, e.title.contains(employer) ? "" : employer].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// Les retours à la ligne d'un message prendraient toute la place.
+    private static func short(_ note: String) -> String {
+        return note.split(whereSeparator: { $0.isNewline }).joined(separator: " ")
     }
 
     private func employerName(_ id: UUID?, _ facts: AppFacts) -> String {

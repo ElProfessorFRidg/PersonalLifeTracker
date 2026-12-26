@@ -70,8 +70,8 @@ struct CTExperienceView: View {
         return PLTHeroScreen(title: "Mon CV") {
             ToolHeadline(sheet.missing.map { "Il manque \($0)" } ?? "Prêt à envoyer")
         } content: {
-            CVPreview(sheet: sheet) { (touched: CVPart) in part = touched }
             inks
+            CVPreview(sheet: sheet) { (touched: CVPart) in part = touched }
             if failed { PLTBanner(kind: .error, title: "Le PDF n'a pas pu être créé") }
             jobs(sheet)
             schools(sheet)

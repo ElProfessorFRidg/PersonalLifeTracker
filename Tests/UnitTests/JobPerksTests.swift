@@ -48,6 +48,13 @@ final class JobPerksTests: XCTestCase {
         XCTAssertEqual(list(one, birth: day(2009, 5, 1), nets: [200_000, 200_000, 200_000], now: day(2026, 12, 26))[.bonus]?.value, "Dès 18 ans")
     }
 
+    func testTheLastCheckupDayIsSaid() {
+        let one: ContractFact = contract(.cdi, start: day(2026, 9, 26), hours: 12)
+        XCTAssertEqual(list(one, now: day(2026, 12, 25))[.checkup]?.value.hasPrefix("Avant le "), true)
+        XCTAssertEqual(list(one, now: day(2026, 12, 26))[.checkup]?.value, "Dernier jour aujourd'hui")
+        XCTAssertEqual(list(one, now: day(2026, 12, 27))[.checkup]?.value.hasPrefix("Elle était à faire"), true)
+    }
+
     /// Trois mois, deux en alternance, avant le premier jour quand on est mineur. Un renouvellement ne remet rien à zéro.
     func testTheCheckupDate() {
         let employer: UUID = UUID()

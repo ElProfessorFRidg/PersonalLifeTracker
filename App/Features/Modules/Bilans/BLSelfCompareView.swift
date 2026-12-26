@@ -32,7 +32,8 @@ struct BLSelfCompareView: View {
     }
 
     private func percentText(_ c: BLComparison) -> String {
-        return (c.percent > 0 ? "+" : (c.percent < 0 ? "-" : "")) + "\(abs(c.percent)) %"
+        if c.percent == 0 { return "Pareil" }
+        return (c.percent > 0 ? "+" : "-") + "\(abs(c.percent)) %"
     }
 
     /// L'écart et les heures sont déjà en grand au-dessus : ici, seulement le jour qui l'explique.

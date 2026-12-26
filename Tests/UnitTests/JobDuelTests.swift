@@ -36,6 +36,14 @@ final class JobDuelTests: XCTestCase {
         XCTAssertEqual(JobDuel.Round(kind: .month, mine: -300, offer: 0).share(-300), 0)
     }
 
+    func testAFewCentsDoNotMakeAWinner() {
+        XCTAssertEqual(JobDuel.Round(kind: .hour, mine: 846, offer: 847).winner, 0)
+        XCTAssertEqual(JobDuel.Round(kind: .hour, mine: 846, offer: 851).winner, 1)
+        XCTAssertEqual(JobDuel.Round(kind: .month, mine: 51_350, offer: 51_392).winner, 0)
+        XCTAssertEqual(JobDuel.Round(kind: .month, mine: 51_900, offer: 51_392).winner, -1)
+        XCTAssertEqual(JobDuel.Round(kind: .time, mine: 840, offer: 841).winner, -1)
+    }
+
     func testTheTimeGapIsSaid() {
         func score(_ minutes: Int) -> JobDuel.Score { return JobDuel.Score(monthCents: 0, weekMinutes: minutes, hourCents: 0) }
         XCTAssertEqual(JobDuel.timeText(mine: score(900), offer: score(1020)), "2 h de plus par semaine, trajets compris")

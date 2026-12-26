@@ -367,6 +367,10 @@ private struct EndOfDayCountdownContent: View {
             } else {
                 ToolHeadline("Tu finis à quelle heure ?")
             }
+        } else if let next = facts.nextShift(after: now) {
+            PLTHeroCaption(next.activity == .work ? "Ton prochain taf finit à" : (next.activity == .education ? "Tes prochains cours finissent à" : "Prochaine fin à"))
+            PLTHeroFigure(Formatting.clock(next.end, calendar: Calendar.current))
+            PLTHeroCaption(DonneesText.capitalized(Formatting.dayTitle(next.end, calendar: Calendar.current)))
         } else {
             ToolHeadline("Aucune session en cours")
         }

@@ -43,7 +43,7 @@ struct BLReplayView: View {
                         canGoBack: neighbour(-1, starts: starts) != nil, canGoForward: neighbour(1, starts: starts) != nil) { (step: Int) in
                 if let next = neighbour(step, starts: starts) { day = next }
             }
-            ReponseHero(label: film?.caption(at: cursor) ?? "Il est", value: Formatting.clock(hour: cursor))
+            clock(film)
             if let film = film {
                 DayFilmView(film: film, hour: cursor)
                     .animation(.linear(duration: BLReplayView.tick), value: cursor)
@@ -79,6 +79,18 @@ struct BLReplayView: View {
         .onChange(of: calendar.startOfDay(for: day)) { _, _ in
             playing = false
             cursor = lastHour
+        }
+    }
+
+    /// L'heure du film. Un jour fini et au repos dit son total : « 24:00 » n'apprend rien.
+    @ViewBuilder
+    private func clock(_ film: DayFilm?) -> some View {
+        if playing || cursor < 24 {
+            ReponseHero(label: film?.caption(at: cursor) ?? "Il est", value: Formatting.clock(hour: cursor))
+        } else if let film = film {
+            ReponseHero(label: "Journée finie", value: Formatting.duration(minutes: film.minutes))
+        } else {
+            ToolHeadline("Rien ce jour-là")
         }
     }
 

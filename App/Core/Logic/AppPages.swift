@@ -15,6 +15,11 @@ enum AppPage: String, CaseIterable, Identifiable {
 
     var id: String { return rawValue }
 
+    /// La page où travaille une fonction qui n'a pas d'écran à elle.
+    static func home(of moduleID: String) -> AppPage? {
+        return ["place_calibration", "place_discovery"].contains(moduleID) ? .places : nil
+    }
+
     var title: String {
         switch self {
         case .settings: return "Réglages"
