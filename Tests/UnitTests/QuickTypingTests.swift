@@ -89,6 +89,25 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertEqual(message.entries.flatMap { $0.ranges }.count, 2)
     }
 
+    /// Le sport du mardi n'est pas du taf.
+    func testEveryWeekIsPersonalToo() throws {
+        guard case .moment(let foot)? = read("foot tous les mardis 18h 20h") else { return XCTFail("Le foot se note en créneau de taf") }
+        XCTAssertEqual(foot.title(calendar: calendar), "Foot, tous les mardis")
+        XCTAssertEqual(foot.all.map { calendar.component(.day, from: $0.start) }, [19, 26, 2, 9])
+        XCTAssertEqual(foot.repeatText(calendar: calendar), "4 fois, jusqu'au mardi 9 février")
+        guard case .moment(let guitar)? = read("Cours de guitare chaque mercredi 17h jusqu'au 10 février") else { return XCTFail("Rien de lu") }
+        XCTAssertEqual(guitar.name, "Cours de guitare")
+        XCTAssertEqual(guitar.all.count, 4)
+        guard case .slots(let work)? = read("tous les samedis 14h 18h") else { return XCTFail("Le taf ne se répète plus") }
+        XCTAssertEqual(work.count, 4)
+        guard case .moment(let once)? = read("foot mardi 18h 20h") else { return XCTFail("Une seule fois") }
+        XCTAssertNil(once.repeatText(calendar: calendar))
+        guard case .groceries(let items)? = read("pain lait oeufs") else { return XCTFail("Trois articles") }
+        XCTAssertEqual(items.map { $0.name }, ["Pain", "Lait", "Oeufs"])
+        guard case .leave(let day)? = read("j'ai posé mon vendredi") else { return XCTFail("Un congé") }
+        XCTAssertEqual(calendar.component(.day, from: day.first), 15)
+    }
+
     func testSmallTalk() {
         for line in ["t'es nul", "T’es nul !", "je t'aime", "ça va ?"] { XCTAssertNotNil(SecretWords.reply(to: line), line) }
         XCTAssertNotNil(SecretWords.reply(to: "je t aime"))

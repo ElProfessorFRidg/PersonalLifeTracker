@@ -88,7 +88,8 @@ enum SaidNote: Equatable {
         case .driving(let lesson):
             return "Conduite, \(DonneesText.day(lesson.start, calendar: calendar)), \(Driving.lessonText(lesson, calendar: calendar)). Je la note ?"
         case .moment(let moment):
-            return "\(moment.name), \(DonneesText.day(moment.start, calendar: calendar)), \(Formatting.clock(moment.start, calendar: calendar)). Je le note ?"
+            let times: String = moment.repeatText(calendar: calendar).map { ", \($0)" } ?? ""
+            return "\(moment.title(calendar: calendar)), \(Formatting.clock(moment.start, calendar: calendar))\(times). Je le note ?"
         case .grades(let grades):
             guard grades.count == 1, let grade = grades.first else { return "\(Grades.title(grades)). Je les note ?" }
             return "\(Grades.text(Double(grade.value) / 100)) sur \(grade.outOf / 100) en \(grade.subject). Je la note ?"

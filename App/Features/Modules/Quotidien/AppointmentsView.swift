@@ -83,7 +83,7 @@ private struct AppointmentsBody: View {
                 .accessibilityLabel("Ajouter le rendez-vous")
             }
             if let moment = read {
-                Label("\(moment.name), \(DonneesText.day(moment.start, calendar: ctx.calendar)), \(Appointments.hours(moment.start, moment.end, calendar: ctx.calendar))",
+                Label("\(moment.title(calendar: ctx.calendar)), \(Appointments.hours(moment.start, moment.end, calendar: ctx.calendar))",
                       systemImage: PersonalMoment.symbol(moment.name))
                     .font(.subheadline)
                     .foregroundStyle(palette.textPrimary)
@@ -111,7 +111,7 @@ private struct AppointmentsBody: View {
     private func add(_ moment: PersonalMoment?) {
         guard let moment = moment else { return }
         ModuleStore.turnOn(Appointments.moduleID)
-        PlanningActions.add([moment.shift], message: "\(moment.name) au planning", context: context, undo: undoCenter)
+        PlanningActions.add(moment.shifts, message: "\(moment.name) au planning", context: context, undo: undoCenter)
         line = ""
         added += 1
         ModulePermissions.ask(for: Appointments.moduleID)

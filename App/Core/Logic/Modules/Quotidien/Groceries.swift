@@ -235,6 +235,9 @@ enum Groceries {
         }
         let missing: String = "(?i)^\\s*(?:(?:j['’]ai|je n['’]ai|on a|on n['’]a|y a|il y a|il n['’]y a)\\s+plus\\s+(?:de\\s+|d['’]\\s*)|(?:r?ajoute|note|prends|pense à acheter)\\s+)(\\S.*)$"
         let rest: String? = DonneesText.matches(missing, in: query).first?[1]
+        // « Pain lait œufs » : sans virgule, chaque mot doit être un article.
+        let bare: [Substring] = rest == nil && !query.contains(",") ? query.split(separator: " ") : []
+        if (3...12).contains(bare.count), bare.allSatisfy({ $0.count >= 3 && aisle(String($0)) != .other }) { return bare.map { GroceryItem(name: DonneesText.capitalized(String($0))) } }
         let items: [GroceryItem] = read(rest ?? query)
         // Une énumération sans verbe : deux articles au moins.
         if items.isEmpty || (rest == nil && items.count < 2) { return nil }

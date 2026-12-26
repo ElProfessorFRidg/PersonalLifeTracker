@@ -19,7 +19,7 @@ struct LeaveWish: Equatable {
     static func read(_ text: String, now: Date, calendar: Calendar) -> LeaveWish? {
         if text.contains("?") { return nil }
         let words: [String] = DonneesText.words(text)
-        let poses: Bool = words.prefix(2) == ["je", "pose"]
+        let poses: Bool = words.prefix(2) == ["je", "pose"] || words.prefix(3) == ["j", "ai", "pose"]
         guard poses || words.contains(where: { names.contains($0) }), words.allSatisfy({ isKnown($0) }) else { return nil }
         guard let dates = range(words, now: now, calendar: calendar) else { return nil }
         let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : (words.contains("rtt") || words.contains("recup") ? .other : .paid))

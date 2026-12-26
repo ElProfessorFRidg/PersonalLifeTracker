@@ -497,4 +497,9 @@ enum PlanningActions {
 extension PersonalMoment {
     /// Perso : sans lieu ni employeur, jamais compté comme du taf.
     var shift: PlannedShift { return PlannedShift(start: start, end: end, activity: .personal, source: Appointments.source, note: name) }
+
+    /// Une fois par semaine s'il revient.
+    var shifts: [PlannedShift] {
+        return all.map { PlannedShift(start: $0.start, end: $0.end, activity: .personal, source: Appointments.source, note: name) }
+    }
 }

@@ -173,8 +173,9 @@ struct AskTopics {
         if has("notif"), has("activ", "allum", "coupe", "desactiv", "regl", "change", "enlev") { return reply("Tu choisis lesquelles et quand.", nil, "smart_notifications") }
         if has("envoy", "envoi", "partag"), words.contains("planning") || words.contains("horaires"), !has("recu", "mail") { return reply("Ta semaine est prête à envoyer.", nil, nil, page: .shareWeek) }
         if has("export", "envoy", "envoi", "partag"), has("heure"), !has("mail") { return reply("Ton résumé est prêt à partager.", nil, "share_summary") }
+        if says("une alarme", "un reveil", "le reveil", "reveille moi", "mon reveil"), has("mets", "mettre", "regle", "reveille", "change", "active") { return reply("Ton réveil se règle ici.", nil, "wake_alarm") }
         if has("icone") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
-        if has("import", "scann"), has("planning", "horaire", "photo") { return reply("Une photo, un fichier ou un message suffit.", nil, nil, page: .planningImport) }
+        if has("import", "scann") || words.contains("photo"), has("planning", "horaire", "import", "scann") { return reply("Une photo, un fichier ou un message suffit.", nil, nil, page: .planningImport) }
         if has("sauvegard", "backup") { return reply("Tout tient dans un fichier.", nil, nil, page: .backup) }
         if has("detect", "gps", "localis"), has("pas", "pourquoi", "marche", "arrive") { return reply("Le diagnostic te dit ce qui bloque.", nil, nil, page: .diagnostic) }
         if has("session", "pointage"), has("fauss", "faux", "corrig", "modifi") { return reply("Dis-moi la bonne heure, je corrige.", "« J'ai fini à 21 h 30 hier »", "voice_corrections") }

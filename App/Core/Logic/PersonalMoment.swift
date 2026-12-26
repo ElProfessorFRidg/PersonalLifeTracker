@@ -12,6 +12,28 @@ struct PersonalMoment: Equatable {
     let end: Date
     /// La fin n'est pas écrite : durée habituelle de ce genre de moment.
     var isGuessedEnd: Bool = false
+    /// « Tous les mardis » : le début des fois suivantes, celle de `start` non comprise.
+    var later: [Date] = []
+    /// Aucune date de fin écrite : quatre semaines.
+    var isOpenEnded: Bool = false
+
+    /// Chaque fois, dans l'ordre. L'heure reste la même au changement d'heure.
+    var all: [DateInterval] {
+        let length: TimeInterval = end.timeIntervalSince(start)
+        return ([start] + later).map { DateInterval(start: $0, duration: length) }
+    }
+
+    /// « Foot, mardi 19 janvier », « Foot, tous les mardis ».
+    func title(calendar: Calendar) -> String {
+        if later.isEmpty { return "\(name), \(DonneesText.day(start, calendar: calendar))" }
+        return "\(name), tous les \(DonneesText.weekdays[calendar.component(.weekday, from: start) - 1])s"
+    }
+
+    /// « 4 fois, jusqu'au mardi 9 février ». Nil : une seule fois.
+    func repeatText(calendar: Calendar) -> String? {
+        guard let last = later.last else { return nil }
+        return "\(later.count + 1) fois, jusqu'au \(DonneesText.day(last, calendar: calendar))"
+    }
 
     /// Ce qui n'est jamais du taf, avec sa durée habituelle en minutes et son dessin.
     private static let kinds: [(stems: [String], minutes: Int, symbol: String)] = [
@@ -47,6 +69,24 @@ struct PersonalMoment: Equatable {
 
     /// `jobs` : tes employeurs et tes lieux de taf. Leur nom devant une heure, c'est un créneau.
     static func read(_ query: String, jobs: [String] = [], subjects: [String] = [], now: Date, calendar: Calendar) -> PersonalMoment? {
+        guard let every = PlanningEvery.find(query, now: now, calendar: calendar) else { return once(query, jobs: jobs, subjects: subjects, now: now, calendar: calendar) }
+        // Deux jours par semaine se notent en deux phrases. Le nom garde ses accents : seul le début de la répétition s'enlève.
+        guard every.days.count == 1, !query.contains("?") else { return nil }
+        let spoken: String = query.replacingOccurrences(of: "\\b(?:tous les|chaque)\\s+", with: "", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: "\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\b", with: "$1", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: "\\s+jusqu.*$", with: "", options: [.regularExpression, .caseInsensitive])
+        let ending: String = query.range(of: "\\s+jusqu.*$", options: [.regularExpression, .caseInsensitive]).map { String(query[$0]) } ?? ""
+        // Une fin écrite que l'app n'a pas su lire, ou des heures après elle : rien plutôt qu'à côté.
+        if every.until == nil && !ending.isEmpty || !DonneesText.matches("\\d\\s?h", in: ending).isEmpty { return nil }
+        guard var one = once(spoken, jobs: jobs, subjects: subjects, now: now, calendar: calendar) else { return nil }
+        let time: DateComponents = calendar.dateComponents([.hour, .minute], from: one.start)
+        one.later = every.dates(from: one.start, now: now, calendar: calendar)
+            .compactMap { calendar.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0, of: $0) }.filter { $0 > one.start }
+        one.isOpenEnded = every.until == nil
+        return one
+    }
+
+    private static func once(_ query: String, jobs: [String], subjects: [String], now: Date, calendar: Calendar) -> PersonalMoment? {
         if query.contains("?") || query.contains("€") || query.contains("=") || query.contains("\n") || query.count > 90 { return nil }
         // « J'ai le temps d'aller à la salle ce soir » est une question, même sans son point.
         if (" " + DonneesText.words(query).joined(separator: " ") + " ").contains(" j ai le temps ") { return nil }

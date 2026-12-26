@@ -78,9 +78,9 @@ struct QuickWishCard: View {
         case .bigDay(let name, let date):
             noting(BigDays.guess(name), title: name, detail: bigDayDetail(date), done: "Le compte à rebours est lancé") { note(name, date: date) }
         case .moment(let moment):
-            noting(PersonalMoment.symbol(moment.name), title: "\(moment.name), \(DonneesText.day(moment.start, calendar: Calendar.current))", detail: momentDetail(moment), done: "Au planning") {
+            noting(PersonalMoment.symbol(moment.name), title: moment.title(calendar: Calendar.current), detail: momentDetail(moment), done: "Au planning") {
                 turnOn(Appointments.moduleID)
-                PlanningActions.add([moment.shift], message: "\(moment.name) au planning", context: context, undo: undoCenter)
+                PlanningActions.add(moment.shifts, message: "\(moment.name) au planning", context: context, undo: undoCenter)
             }
         case .time(let time):
             TimeWishCard(wish: time, facts: facts).id(query)
@@ -188,6 +188,7 @@ struct QuickWishCard: View {
     private func momentDetail(_ moment: PersonalMoment) -> String {
         let calendar: Calendar = Calendar.current
         let hours: String = Appointments.hours(moment.start, moment.end, calendar: calendar)
+        if let times = moment.repeatText(calendar: calendar) { return "\(hours), \(times)" }
         let known: AppFacts = facts.withClassDays(from: moment.start, days: 1, calendar: calendar)
         let clash: ShiftFact? = Appointments.clash(id: nil, start: moment.start, end: moment.end, facts: known, calendar: calendar)
         return clash.map { "\(hours), \(Appointments.clashText($0))" } ?? "Noter au planning, \(hours)"

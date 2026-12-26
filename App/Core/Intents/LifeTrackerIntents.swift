@@ -246,7 +246,7 @@ enum IntentActions {
             return IntentDialogs.noted
         case .moment(let moment):
             guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
-            PlanningActions.add([moment.shift], message: "", context: context, undo: nil)
+            PlanningActions.add(moment.shifts, message: "", context: context, undo: nil)
             ModuleStore.turnOn(Appointments.moduleID)
             if let fresh = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase) { await ModuleReminderSync.appointments(facts: fresh) }
             return IntentDialogs.noted
