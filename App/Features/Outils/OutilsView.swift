@@ -423,6 +423,8 @@ private struct OutilsSearchResults: View {
         if let wish = wish { QuickWishCard(wish: wish, query: query, facts: facts) }
         if let reply = reply {
             replyCard(reply)
+            // Le message, la page ou l'écran qui règle la question, avant la liste des fonctions.
+            if reply.message != nil || reply.page != nil || reply.moduleID != nil { AskFollowUp(question: query, answer: reply) }
         }
         if let best = tools.first {
             bestResult(best, value: board.values[best.id])

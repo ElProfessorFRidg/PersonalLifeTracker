@@ -790,6 +790,17 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page + message)
     }
 
+    /// Une vraie question : la réponse, le message prêt et la question d'après.
+    func test93Demande() {
+        for (index, question) in ["Je suis malade, je fais quoi ?", "J'ai droit au chômage ?", "Comment j'échange mon créneau ?"].enumerated() {
+            let page: [ShotResult] = shoot("93-demande-\(index + 1)", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+                return AnyView(AskView(asked: question))
+            }
+            XCTAssertEqual(page.count, 2)
+            assertRendered(page)
+        }
+    }
+
     /// Les cinq coupons dépliés, le premier tamponné.
     func test92Coupons() {
         let cal: Calendar = Calendar.current

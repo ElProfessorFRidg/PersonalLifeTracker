@@ -33,6 +33,45 @@ enum AskSource {
     }
 }
 
+/// L'écran qui va avec une réponse : une fonction, une page de l'app ou le message au taf déjà écrit.
+struct AskFollowUp: View {
+    let question: String
+    let answer: AskAnswer
+    @Environment(ModuleStore.self) private var modules
+
+    private var module: ModuleDefinition? {
+        if let known = answer.moduleID { return ModuleRegistry.definition(for: known) }
+        if !answer.understood { return nil }
+        let id: String? = AskLinks.module(question, active: Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) }))
+        return ModuleRegistry.all.first { $0.id == id }
+    }
+
+    var body: some View {
+        if let page = answer.page {
+            PLTListGroup {
+                NavigationLink { AppPageScreen(page: page) } label: { row(page.symbol, page.title) }.buttonStyle(.pltRow)
+            }
+        } else if let module = module {
+            PLTListGroup {
+                NavigationLink { screen(module) } label: {
+                    row(ModuleIcons.symbol(for: module.id), answer.message == nil ? ModuleIcons.shortTitle(for: module) : "Le message")
+                }
+                .buttonStyle(.pltRow)
+            }
+        }
+    }
+
+    private func row(_ symbol: String, _ title: String) -> some View {
+        return PLTRow(symbol: symbol, title: title, showsChevron: true, showsSeparator: false)
+    }
+
+    /// Malade, en retard, accident : le message s'ouvre déjà écrit.
+    @ViewBuilder
+    private func screen(_ module: ModuleDefinition) -> some View {
+        if let message = answer.message { WorkMessageView(kind: message) } else { ModuleScreenHost(moduleID: module.id) }
+    }
+}
+
 /// Écran `ask_assistant` : une question, une réponse calculée sur tes données. Une correction ou un ajout se fait aussi d'ici.
 struct AskView: View {
     private struct Exchange: Identifiable {
@@ -43,15 +82,22 @@ struct AskView: View {
         let answer: AskAnswer?
     }
 
+    /// Posée dès l'ouverture.
+    private let asked: String?
+
     @Environment(AppSettings.self) private var settings
-    @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
     @State private var question: String = ""
     @State private var exchanges: [Exchange] = []
 
+    init(asked: String? = nil) {
+        self.asked = asked
+    }
+
     var body: some View {
         FactsReader { facts in
             content(facts)
+                .onAppear { if let asked = asked, exchanges.isEmpty { ask(asked, facts: facts) } }
         }
     }
 
@@ -63,22 +109,10 @@ struct AskView: View {
                 ToolHeadline("Quelle question ?")
             }
         } content: {
-            if let module = followUp {
-                PLTListGroup {
-                    NavigationLink { followUpScreen(module) } label: {
-                        PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), showsChevron: true, showsSeparator: false)
-                    }
-                    .buttonStyle(.pltRow)
-                }
-                .transition(.move(edge: .top).combined(with: .opacity))
-            } else if let page = exchanges.first?.answer?.page {
-                PLTListGroup {
-                    NavigationLink { AppPageScreen(page: page) } label: {
-                        PLTRow(symbol: page.symbol, title: page.title, showsChevron: true, showsSeparator: false)
-                    }
-                    .buttonStyle(.pltRow)
-                }
-                .transition(.move(edge: .top).combined(with: .opacity))
+            if let last = exchanges.first, let answer = last.answer {
+                AskFollowUp(question: last.question, answer: answer)
+                    .id(last.id)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             suggestions(facts)
             ForEach(exchanges.dropFirst().filter { $0.answer != nil }) { (item: Exchange) in
@@ -93,22 +127,6 @@ struct AskView: View {
                 .buttonStyle(.pltPrimary)
                 .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
-    }
-
-    /// L'écran qui va avec la dernière réponse.
-    private var followUp: ModuleDefinition? {
-        guard let last = exchanges.first, let answer = last.answer else { return nil }
-        if answer.page != nil { return nil }
-        if let known = answer.moduleID { return ModuleRegistry.definition(for: known) }
-        if !answer.understood { return nil }
-        let id: String? = AskLinks.module(last.question, active: Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) }))
-        return ModuleRegistry.all.first { $0.id == id }
-    }
-
-    /// Malade, en retard, accident : le message s'ouvre déjà écrit.
-    @ViewBuilder
-    private func followUpScreen(_ module: ModuleDefinition) -> some View {
-        if let message = exchanges.first?.answer?.message { WorkMessageView(kind: message) } else { ModuleScreenHost(moduleID: module.id) }
     }
 
     /// La dernière réponse, en grand. Une question pas comprise reste en taille normale.
