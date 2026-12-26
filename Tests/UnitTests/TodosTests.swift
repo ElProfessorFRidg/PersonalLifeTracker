@@ -90,6 +90,9 @@ final class TodosTests: XCTestCase {
         XCTAssertNil(Todos.nudge(TodosData(items: [late]), now: now, calendar: cal))
         guard let keys = read("rendre les clés vendredi") else { return XCTFail("Lu") }
         XCTAssertEqual(Todos.summary(keys, facts: facts, now: now, calendar: cal), "Vendredi 15 janvier, rappel à 17:10")
+        var overdue: Todo = keys
+        overdue.day = cal.date(byAdding: .day, value: -1, to: cal.startOfDay(for: now))
+        XCTAssertEqual(Todos.summary(overdue, facts: facts, now: now, calendar: cal).components(separatedBy: "janvier").count, 2, "Le jour prévu s'écrit une fois")
         let rung: [ModuleReminder] = Todos.reminders(data, facts: facts, now: now, calendar: cal)
         XCTAssertEqual(rung.map { $0.title }, ["Demander mon planning", "Appeler le patron", "Rendre les clés"])
         XCTAssertEqual(rung.map { $0.isAsked }, [false, true, false])

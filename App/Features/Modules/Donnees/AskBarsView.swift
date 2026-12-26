@@ -38,7 +38,7 @@ struct AskBarsView: View {
             Capsule()
                 .fill(ink.opacity(bar.isMain ? 0.85 : 0.3))
                 .frame(height: 10)
-                .scaleEffect(x: max(0.03, bar.value / top) * growth, anchor: .leading)
+                .scaleEffect(x: (bar.value <= 0 ? 0.0001 : max(0.03, bar.value / top)) * growth, anchor: .leading)
         }
         .foregroundStyle(ink)
         .accessibilityElement(children: .combine)

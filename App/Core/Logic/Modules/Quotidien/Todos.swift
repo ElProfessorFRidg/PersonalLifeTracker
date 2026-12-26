@@ -337,7 +337,7 @@ enum Todos {
         var parts: [String] = []
         if let cue = item.cue {
             parts.append(cue.title)
-            if let ring = ring(item, facts: facts, now: now, calendar: calendar) { parts.append("\(DonneesText.day(ring, calendar: calendar)) à \(Formatting.clock(ring, calendar: calendar))") }
+            if let ring = ring(item, facts: facts, now: now, calendar: calendar) { parts.append("\(dayText(calendar.startOfDay(for: ring), now: now, calendar: calendar).lowercased()) à \(Formatting.clock(ring, calendar: calendar))") }
         } else if let ring = ring(item, facts: facts, now: now, calendar: calendar) {
             if let day = item.day, day < calendar.startOfDay(for: now) { parts.append("Prévu \(DonneesText.day(day, calendar: calendar))") } else { parts.append("Rappel à \(Formatting.clock(ring, calendar: calendar))") }
         }
@@ -348,7 +348,8 @@ enum Todos {
     /// « Vendredi 15 janvier, rappel à 17:10 » : relu avant de noter.
     static func summary(_ item: Todo, facts: AppFacts, now: Date, calendar: Calendar) -> String {
         guard item.day != nil || item.cue != nil else { return "Sans date" }
-        let day: String? = item.cue != nil && item.day == nil ? nil : item.day.map { dayText($0, now: now, calendar: calendar) }
+        // En retard, le détail dit déjà le jour prévu.
+        let day: String? = item.day.flatMap { $0 < calendar.startOfDay(for: now) ? nil : $0 }.map { dayText($0, now: now, calendar: calendar) }
         return [day, detail(item, facts: facts, now: now, calendar: calendar).map { day == nil ? $0 : $0.lowercased() }].compactMap { $0 }.joined(separator: ", ")
     }
 

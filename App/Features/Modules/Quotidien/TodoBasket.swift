@@ -32,12 +32,17 @@ struct TodoBasket: View {
                     .id(next.id + "\(next.day?.timeIntervalSince1970 ?? 0)")
                     .transition(.asymmetric(insertion: .offset(y: -190).combined(with: .opacity), removal: .scale(scale: 0.2).combined(with: .opacity)))
             }
-            basket
-                .contentShape(Rectangle())
-                .onTapGesture { shakes += 1 }
-            if !isStill { TodoThrow(count: throwCount) }
+            ZStack {
+                basket
+                    .contentShape(Rectangle())
+                    .onTapGesture { shakes += 1 }
+                if !isStill { TodoThrow(count: throwCount) }
+            }
+            // Sans feuille, la corbeille prend le milieu.
+            .offset(x: next == nil ? -104 : 0)
         }
         .frame(width: TodoBasket.size.width, height: TodoBasket.size.height)
+        .frame(height: next == nil ? 104 : TodoBasket.size.height, alignment: .bottom)
         .frame(maxWidth: .infinity)
         .sensoryFeedback(.impact(weight: .light), trigger: shakes)
         .accessibilityHidden(true)
@@ -209,9 +214,14 @@ private struct BasketMesh: Shape {
             let part: CGFloat = CGFloat(index) / CGFloat(count)
             let high: CGFloat = Basket.left + (Basket.right - Basket.left) * part
             let low: CGFloat = Basket.left + Basket.inset + (Basket.right - Basket.left - 2 * Basket.inset) * part
-            let other: CGFloat = Basket.left + Basket.inset + (Basket.right - Basket.left - 2 * Basket.inset) * (1 - part)
-            path.addLines([CGPoint(x: high, y: Basket.top + 7), CGPoint(x: (low + other) / 2 + (low - other) * 0.32, y: Basket.bottom + 2)])
             path.addLines([CGPoint(x: high, y: Basket.top + 7), CGPoint(x: low, y: Basket.bottom + 2)])
+        }
+        // Les fils qui se croisent, deux mailles plus loin.
+        for index in 0...(count - 2) {
+            func high(_ step: Int) -> CGFloat { return Basket.left + (Basket.right - Basket.left) * CGFloat(step) / CGFloat(count) }
+            func low(_ step: Int) -> CGFloat { return Basket.left + Basket.inset + (Basket.right - Basket.left - 2 * Basket.inset) * CGFloat(step) / CGFloat(count) }
+            path.addLines([CGPoint(x: high(index), y: Basket.top + 7), CGPoint(x: low(index + 2), y: Basket.bottom + 2)])
+            path.addLines([CGPoint(x: high(index + 2), y: Basket.top + 7), CGPoint(x: low(index), y: Basket.bottom + 2)])
         }
         return path
     }
