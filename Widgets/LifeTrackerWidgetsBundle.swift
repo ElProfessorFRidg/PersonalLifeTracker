@@ -24,5 +24,6 @@ struct HomeWidgets: WidgetBundle {
         JarWidget()
         ExamWidget()
         BigDayWidget()
+        TodoWidget()
     }
 }

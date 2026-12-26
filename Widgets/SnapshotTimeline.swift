@@ -84,7 +84,10 @@ struct SnapshotProvider: TimelineProvider {
                     return WidgetSnapshot.Slot(start: day.addingTimeInterval(Double(item.1) * 3600), end: day.addingTimeInterval(Double(item.2) * 3600),
                                                activityRaw: item.3.rawValue)
                 },
-            city: sampleCity(today: today, calendar: calendar))
+            city: sampleCity(today: today, calendar: calendar),
+            tasks: [WidgetSnapshot.TodoLine(id: "1", text: "Rendre les clés", day: today, minutes: 18 * 60),
+                    WidgetSnapshot.TodoLine(id: "2", text: "Demander mon planning", cue: "En arrivant au taf"),
+                    WidgetSnapshot.TodoLine(id: "3", text: "Payer le loyer", day: calendar.date(byAdding: .day, value: 1, to: today))])
     }
 
     /// Un mois d'exemple bien rempli.

@@ -190,6 +190,12 @@ struct WidgetsModuleView: View {
                 }
                 .frame(maxWidth: 364)
                 .frame(maxWidth: .infinity)
+                tile(Todos.moduleID, tone: .neutral, empty: "À faire", face: tasks(now: now, calendar: calendar).map {
+                    WidgetTodoFace(tasks: $0, now: now, calendar: calendar, size: .medium).allowsHitTesting(false)
+                })
+                .frame(maxWidth: 364)
+                .frame(maxWidth: .infinity)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 tile("big_day", tone: .neutral, empty: "Le jour J", face: bigDays(now: now, calendar: calendar).map {
                     WidgetBigDayFace(days: $0, now: now, calendar: calendar, isWide: true)
                 })
@@ -225,6 +231,12 @@ struct WidgetsModuleView: View {
     private func exam(_ facts: AppFacts, now: Date, calendar: Calendar) -> WidgetSnapshot.Exam? {
         if !modules.isActive("exam_mode") { return nil }
         return WidgetSnapshotBuilder.exam(ExamModeStore().period(), facts: facts, school: EcoleSnapshotLoader.load(), now: now, calendar: calendar)
+    }
+
+    private func tasks(now: Date, calendar: Calendar) -> [WidgetSnapshot.TodoLine]? {
+        if !modules.isActive(Todos.moduleID) { return nil }
+        let tasks: [WidgetSnapshot.TodoLine] = WidgetSnapshotBuilder.tasks(TodosData.load(), now: now, calendar: calendar)
+        return tasks.isEmpty ? nil : tasks
     }
 
     private func bigDays(now: Date, calendar: Calendar) -> [WidgetSnapshot.BigDay]? {

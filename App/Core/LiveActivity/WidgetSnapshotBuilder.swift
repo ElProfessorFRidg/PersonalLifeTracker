@@ -9,7 +9,7 @@ enum WidgetSnapshotBuilder {
     static let earlyArrival: TimeInterval = 90 * 60
 
     static func build(facts: AppFacts, moduleEnabled: Bool, showPlace: Bool, picks: [WidgetPickMoment] = [], jar: WidgetSnapshot.Jar? = nil,
-                      exam: WidgetSnapshot.Exam? = nil, bigDays: [WidgetSnapshot.BigDay]? = nil, city: WidgetSnapshot.City? = nil, classes: [ClassSlot] = [],
+                      exam: WidgetSnapshot.Exam? = nil, bigDays: [WidgetSnapshot.BigDay]? = nil, city: WidgetSnapshot.City? = nil, classes: [ClassSlot] = [], tasks: [WidgetSnapshot.TodoLine]? = nil,
                       now: Date, calendar: Calendar) -> WidgetSnapshot {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let inputs: [DaySessionInput] = facts.sessions
@@ -35,7 +35,7 @@ enum WidgetSnapshotBuilder {
         return WidgetSnapshot(generatedAt: now, moduleEnabled: moduleEnabled, running: running,
                               weekStart: week.start, weekEnd: week.end, days: days, upcoming: upcoming(facts.shifts, now: now),
                               picks: picks, jar: jar, exam: exam, bigDays: bigDays, plan: plan(facts, classes: classes, now: now, calendar: calendar),
-                              city: city)
+                              city: city, tasks: tasks)
     }
 
     /// Sans la session en cours : le widget l'ajoute lui-même, à la minute de l'affichage.
@@ -70,6 +70,14 @@ enum WidgetSnapshotBuilder {
                                                 now: now, calendar: calendar).filter { $0 != .none }
         if days.isEmpty { return nil }
         return WidgetSnapshot.Exam(name: period.title, firstDay: calendar.startOfDay(for: now), path: days.map { $0.rawValue }.joined())
+    }
+
+    static let maximumTasks: Int = 20
+
+    /// Dans l'ordre de l'écran : en retard, aujourd'hui, puis la suite.
+    static func tasks(_ data: TodosData, now: Date, calendar: Calendar) -> [WidgetSnapshot.TodoLine] {
+        return Todos.groups(data, now: now, calendar: calendar).flatMap { $0.items }.prefix(maximumTasks)
+            .map { WidgetSnapshot.TodoLine(id: $0.id, text: $0.text, day: $0.day, minutes: $0.minutes, cue: $0.cue?.title) }
     }
 
     static let maximumBigDays: Int = 6

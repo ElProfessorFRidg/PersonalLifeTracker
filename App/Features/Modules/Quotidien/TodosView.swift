@@ -59,7 +59,7 @@ private struct TodosBody: View {
         }
         .onChange(of: data) { (_: TodosData, value: TodosData) in
             if value != TodosData.load() { value.save() }
-            Task { await ModuleReminderSync.todos(facts: facts) }
+            Task { await TodoReminder.changed(facts: facts) }
         }
         .sheet(item: $edited) { (item: Todo) in
             TodoEditSheet(item: item, save: { (next: Todo) in

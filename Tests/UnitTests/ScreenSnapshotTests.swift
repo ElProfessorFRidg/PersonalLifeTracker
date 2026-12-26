@@ -1433,6 +1433,33 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    func test98WidgetAFaire() {
+        let now: Date = Date()
+        let calendar: Calendar = PlanningSupport.calendar
+        let day: Date = calendar.startOfDay(for: now)
+        let tasks: [WidgetSnapshot.TodoLine] = [WidgetSnapshot.TodoLine(id: "1", text: "Rendre le livre de philo", day: day.addingTimeInterval(-86_400)), WidgetSnapshot.TodoLine(id: "2", text: "Appeler le garage", day: day, minutes: 14 * 60),
+                                            WidgetSnapshot.TodoLine(id: "3", text: "Demander mon planning", cue: "En arrivant au taf"), WidgetSnapshot.TodoLine(id: "4", text: "Payer le loyer", day: day.addingTimeInterval(4 * 86_400)),
+                                            WidgetSnapshot.TodoLine(id: "5", text: "Changer l'ampoule de la salle de bain")]
+        func tile(_ tasks: [WidgetSnapshot.TodoLine], _ size: WidgetTodoFace.Size) -> some View {
+            WidgetTodoFace(tasks: tasks, now: now, calendar: calendar, size: size)
+                .padding(16)
+                .frame(width: size == .small ? 158 : 338, height: size == .large ? 354 : 158)
+                .background(Theme.dark.heroNeutral, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        let page: [ShotResult] = shoot("98-widget-a-faire", height: 800, themes: [ShotTheme.light], navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(VStack(spacing: 22) {
+                HStack(spacing: 22) {
+                    tile(tasks, .small)
+                    tile([], .small)
+                }
+                tile(tasks, .medium)
+                tile(tasks, .large)
+            }.padding(.vertical, 30))
+        }
+        XCTAssertEqual(page.count, 1)
+        assertRendered(page)
+    }
+
     func test60Tri() {
         let page: [ShotResult] = shoot("60-tri", height: 844, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ToolSortView(isStudent: true))

@@ -175,11 +175,13 @@ final class LiveActivityService {
             ? WidgetSnapshotBuilder.exam(ExamModeStore().period(), facts: facts, school: EcoleSnapshotLoader.load(), now: now, calendar: calendar) : nil
         let bigDays: [WidgetSnapshot.BigDay]? = ModuleStore.isActive("big_day", in: defaults)
             ? WidgetSnapshotBuilder.bigDays(BigDaysData.load(), now: now, calendar: calendar) : nil
+        let tasks: [WidgetSnapshot.TodoLine]? = ModuleStore.isActive(Todos.moduleID, in: defaults)
+            ? WidgetSnapshotBuilder.tasks(TodosData.load(), now: now, calendar: calendar) : nil
         let city: WidgetSnapshot.City? = moduleOn && ModuleStore.isActive("heatmap", in: defaults) ? WidgetSnapshotBuilder.city(facts, now: now, calendar: calendar) : nil
         let classes: [ClassSlot] = moduleOn ? EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: SmartPicksReader.active(defaults), from: now,
                                                                  days: WidgetSnapshotBuilder.planDays, calendar: calendar) : []
         publish(WidgetSnapshotBuilder.build(facts: facts, moduleEnabled: moduleOn, showPlace: showPlace, picks: picks, jar: jar, exam: exam, bigDays: bigDays,
-                                            city: city, classes: classes, now: now, calendar: calendar))
+                                            city: city, classes: classes, tasks: tasks, now: now, calendar: calendar))
 
         let wanted: Bool = moduleOn && LiveActivitySettings.isEnabled(defaults)
         let running: SessionFact? = facts.running

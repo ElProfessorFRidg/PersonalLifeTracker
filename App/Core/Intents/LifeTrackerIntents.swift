@@ -253,7 +253,7 @@ enum IntentActions {
             data.items.append(todo)
             data.save()
             ModuleStore.turnOn(Todos.moduleID)
-            await ModuleReminderSync.todos(facts: facts)
+            await TodoReminder.changed(facts: facts)
             return IntentDialogs.noted
         case .driving(let lesson):
             var data: DrivingData = DrivingData.load()

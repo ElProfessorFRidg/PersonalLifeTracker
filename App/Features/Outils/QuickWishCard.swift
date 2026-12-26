@@ -155,13 +155,13 @@ struct QuickWishCard: View {
         data.items.append(todo)
         data.save()
         turnOn(Todos.moduleID)
-        Task { await ModuleReminderSync.todos(facts: facts) }
+        Task { await TodoReminder.changed(facts: facts) }
         undoCenter?.register(message: "Noté dans À faire") {
             var current: TodosData = TodosData.load()
             current.items.removeAll { $0.id == todo.id }
             current.save()
             noted = nil
-            Task { await ModuleReminderSync.todos(facts: facts) }
+            Task { await TodoReminder.changed(facts: facts) }
         }
     }
 

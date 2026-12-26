@@ -119,6 +119,19 @@ final class TodosTests: XCTestCase {
         XCTAssertEqual(answer.text, "Vendredi 15 janvier : Rendre les clés")
     }
 
+    /// Le widget garde les dates : « demain » reste juste le lendemain.
+    func testWidgetTasks() {
+        guard let keys = read("rendre les clés jeudi 14 à 18h"), let ask = read("demander mon planning en arrivant au taf"), let bulb = read("changer l'ampoule") else { return XCTFail("Lu") }
+        let tasks: [WidgetSnapshot.TodoLine] = WidgetSnapshotBuilder.tasks(TodosData(items: [bulb, keys, ask]), now: now, calendar: cal)
+        XCTAssertEqual(tasks.count, 3)
+        guard let task = tasks.first(where: { $0.id == keys.id }) else { return XCTFail("Perdu") }
+        XCTAssertEqual(task.when(at: at(13, 9), calendar: cal), "Demain 18:00")
+        XCTAssertEqual(task.when(at: at(14, 9), calendar: cal), "Aujourd'hui 18:00")
+        XCTAssertEqual(task.when(at: at(15, 9), calendar: cal), "En retard")
+        XCTAssertEqual(tasks.first(where: { $0.id == ask.id })?.when(at: now, calendar: cal), "En arrivant au taf")
+        XCTAssertNil(tasks.first(where: { $0.id == bulb.id })?.when(at: now, calendar: cal))
+    }
+
     /// « Anniv de Léa samedi » : un jour J, sans chiffre.
     func testBigDayWithAWeekday() {
         func big(_ line: String) -> (String, Date)? {

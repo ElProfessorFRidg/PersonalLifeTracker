@@ -63,6 +63,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var plan: [Slot]? = nil
     /// Nil : fonction coupée, ou écrit par une version d'avant.
     var city: City? = nil
+    /// Nil : fonction coupée, ou écrit par une version d'avant.
+    var tasks: [TodoLine]? = nil
 
     // MARK: Calculs à l'heure de l'affichage
 
