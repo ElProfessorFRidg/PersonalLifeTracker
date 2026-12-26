@@ -256,4 +256,16 @@ final class AskFeastsTests: XCTestCase {
         facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(cal, 2026, 1, 1, 0, 0), end: nil, weeklyHours: 12, hourlyGross: 10, trialEnd: nil, employerID: nil, employerName: nil, placeIDs: [])]
         XCTAssertEqual(ask("Combien j'aurai en juin ?", facts).text, "Environ 520.0 brut en juin 2027, avec les 12 h de ton contrat.")
     }
+
+    /// Ce qu'on dit en arrivant, en partant, ou quand le planning bouge.
+    func testWhatIsSaidAtWork() {
+        XCTAssertEqual(QuickWish.read("Je viens de commencer", categories: [], isRunning: false, now: now, calendar: cal), .start)
+        XCTAssertEqual(QuickWish.read("Je viens de finir", categories: [], isRunning: true, now: now, calendar: cal), .stop)
+        XCTAssertEqual(ask("Il manque un dimanche sur ma paie").message, .pay)
+        XCTAssertEqual(ask("On m'a appelé pour bosser ce soir").moduleID, "last_minute_offer")
+        XCTAssertEqual(ask("Je veux acheter un iPhone").moduleID, "price_tag")
+        XCTAssertEqual(ask("Je veux partir en vacances en août").message, .leave)
+        XCTAssertEqual(ask("Ils ont changé mon planning").page, .planningImport)
+        XCTAssertTrue(ask("Je remplace Emma samedi").text.hasPrefix("À quelle heure ? Dis « samedi"))
+    }
 }

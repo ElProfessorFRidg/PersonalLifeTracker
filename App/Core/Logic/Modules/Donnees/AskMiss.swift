@@ -42,7 +42,7 @@ enum AskMiss {
         if says("je suis ou") { return reply("Regarde dans Lieux.", page: .places) }
         if words.first == "silence" || says("mode silencieux", "chut") { return reply("Choisis tes heures de silence.", "smart_notifications") }
         if says("mets en pause", "met en pause", "mets l app en pause", "arrete le suivi", "coupe le suivi") { return reply("Le mode vacances coupe tout le suivi.", "vacation_mode") }
-        if ["j ai fini", "fini", "fin", "arrete", "je pars", "je m en vais", "j ai termine", "je debauche", "termine"].contains(text.trimmingCharacters(in: .whitespaces)) { return reply("Aucune session en cours.") }
+        if ["j ai fini", "fini", "fin", "arrete", "je pars", "je m en vais", "j ai termine", "je debauche", "termine", "je termine", "je viens de finir", "je viens de terminer", "je sors du taf", "je pars du taf", "arrete le taf", "stop le taf"].contains(text.trimmingCharacters(in: .whitespaces)) { return reply("Aucune session en cours.") }
         if says("mes pourboires", "mes tips"), !words.contains("combien") { return reply("Ils sont tous là, mois par mois.", "tips") }
         if has("pourboire", "tips"), words.contains("hier") || words.contains(where: { DonneesText.weekdays.contains($0) }) { return reply("Le jour se choisit dans Pourboires.", "tips") }
         if says("mot de passe", "code wifi", "code du wifi"), has("wifi", "wi") { return reply("Note-le, « wifi du taf : azerty12 ».", "place_memos") }

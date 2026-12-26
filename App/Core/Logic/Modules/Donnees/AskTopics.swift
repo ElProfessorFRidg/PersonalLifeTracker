@@ -183,6 +183,8 @@ struct AskTopics {
         if says("mes stats", "mes statistiques", "mes recaps", "mes bilans"), !has("combien", "partag", "envoy", "export") { return reply("Tes chiffres sont là.", nil, "recaps") }
         if has("prenom"), has("change", "modifi", "mettre", "comment") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
         if has("icone") { return reply("Dans les Réglages.", nil, nil, page: .settings) }
+        // « J'ai eu mon planning », « ils ont changé mon planning » : il faut le remettre à jour.
+        if has("planning", "horaire"), says("j ai eu", "j ai recu", "ont change", "a change", "a ete change", "est sorti", "est tombe", "est arrive"), !words.contains("pas"), !words.contains("quand") { return reply("Une photo, un fichier ou un message, et il est à jour.", nil, nil, page: .planningImport) }
         if has("import", "scann") || words.contains("photo"), has("planning", "horaire", "import", "scann") { return reply("Une photo, un fichier ou un message suffit.", nil, nil, page: .planningImport) }
         if has("sauvegard", "backup") { return reply("Tout tient dans un fichier.", nil, nil, page: .backup) }
         if has("detect", "gps", "localis"), has("pas", "pourquoi", "marche", "arrive") { return reply("Le diagnostic te dit ce qui bloque.", nil, nil, page: .diagnostic) }

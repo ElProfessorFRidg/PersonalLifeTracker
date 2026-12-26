@@ -21,7 +21,7 @@ struct AskLife {
     }
 
     func answer() -> AskAnswer? {
-        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam, cannotCome, saving, bonuses, bankCard, broke, rent, paper, wrongPlan] {
+        for one in [loss, wedding, birth, moving, stuck, weather, unwell, exam, cannotCome, calledIn, missingPay, wantsHoliday, wantsThing, saving, bonuses, bankCard, broke, rent, paper, wrongPlan] {
             if let found = one() { return found }
         }
         return nil
@@ -77,6 +77,30 @@ struct AskLife {
     }
 
     // MARK: Les sous
+
+    /// « On m'a appelé pour bosser ce soir ».
+    private func calledIn() -> AskAnswer? {
+        guard says("on m a appele", "ils m ont appele", "on me rappelle", "on m appelle", "ils m appellent", "mon chef m a appele", "ma cheffe m a appele", "on m a demande de venir", "ils me demandent de venir"), has("boss", "taf", "travail", "ven", "remplac") else { return nil }
+        return reply("Regarde ce que ça te rapporte avant de répondre.", "T'as le droit de dire non si c'est pas à ton planning. À vérifier", "last_minute_offer")
+    }
+
+    /// « Il manque un dimanche sur ma paie ».
+    private func missingPay() -> AskAnswer? {
+        guard words.contains("manque"), has("paie", "paye", "fiche", "bulletin", "salaire"), has("heure", "jour", "prime", "major", "ferie", "nuit") || words.contains(where: { DonneesText.weekdays.contains($0) }) else { return nil }
+        return reply("Compare avec les heures que t'as notées. Le message est prêt.", "T'as 3 ans pour réclamer. À vérifier", "work_messages", message: .pay)
+    }
+
+    /// « Je veux partir en vacances en août ».
+    private func wantsHoliday() -> AskAnswer? {
+        guard says("je veux partir", "je voudrais partir", "j aimerais partir", "on veut partir", "je pars"), has("vacance", "conge"), !words.contains("combien") else { return nil }
+        return reply("Demande-les tôt, le message est prêt.", nil, "work_messages", message: .leave)
+    }
+
+    /// « Je veux acheter un iPhone », sans le prix.
+    private func wantsThing() -> AskAnswer? {
+        guard says("je veux acheter", "je voudrais acheter", "j aimerais acheter", "je veux m acheter", "je vais acheter", "je veux me payer"), !folded.contains(where: { $0.isNumber }) else { return nil }
+        return reply("Combien ? Donne le prix, je te le dis en heures de taf.", nil, "price_tag")
+    }
 
     /// « Comment économiser ? »
     private func saving() -> AskAnswer? {

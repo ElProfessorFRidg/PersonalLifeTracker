@@ -187,8 +187,10 @@ enum QuickWish: Equatable {
         case "fond d'ecran", "fond ecran", "fonds d'ecran", "wallpaper", "fond": return .wallpaper
         case "animation", "animations", "reduire les animations": return .animations
         case "demarrer", "demarre", "commencer", "commence", "go", "je commence", "j'arrive", "start", "pointer", "je commence le taf", "je commence a bosser", "je suis au taf", "je suis arrive", "je suis arrivee", "lance une session",
-             "lancer une session", "demarre une session", "demarrer une session", "c'est parti": return isRunning ? nil : .start
-        case "arreter", "arrete", "stop", "fin", "termine", "j'ai termine", "je finis", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session": return isRunning ? .stop : nil
+             "lancer une session", "demarre une session", "demarrer une session", "c'est parti", "je commence maintenant", "je viens de commencer", "je viens d'arriver", "je viens d'arriver au taf", "lance le taf", "lance la session", "demarre le taf", "je pointe",
+             "je prends mon poste", "j'embauche", "je suis au boulot", "je suis au travail", "je commence le boulot", "je commence le travail": return isRunning ? nil : .start
+        case "arreter", "arrete", "stop", "fin", "termine", "j'ai termine", "je finis", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session", "je termine", "je viens de finir", "je viens de terminer", "je debauche", "j'ai fini le boulot", "j'ai fini le travail",
+             "je sors du boulot", "je pars du boulot", "stop le taf", "arrete le taf", "je m'en vais": return isRunning ? .stop : nil
         case "pause", "en pause", "je suis en pause", "je pars en pause", "je prends ma pause", "je vais en pause", "debut de pause", "je mange", "pause clope", "pause dej", "pause dejeuner", "je fais une pause":
             // Sans session, « pause » cherche la fonction.
             return isRunning ? .pause(isOver: false) : nil
