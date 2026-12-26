@@ -113,7 +113,7 @@ private struct AppointmentsBody: View {
                 }
             }
         }
-        .animation(.snappy, value: read)
+        .pltAnimation(.snappy, value: read)
     }
 
     private func add(_ moment: PersonalMoment?) {

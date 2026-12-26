@@ -36,7 +36,7 @@ struct TripDotsView: View {
             .font(.caption)
             .foregroundStyle(palette.textSecondary)
         }
-        .animation(.spring(duration: 0.5, bounce: 0.35), value: estimate)
+        .pltAnimation(.spring(duration: 0.5, bounce: 0.35), value: estimate)
         .accessibilityHidden(true)
     }
 

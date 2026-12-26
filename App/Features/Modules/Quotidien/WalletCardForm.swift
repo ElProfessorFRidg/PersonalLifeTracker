@@ -65,7 +65,7 @@ struct WalletCardForm: View {
                 .buttonStyle(.pltPrimary)
                 .disabled(next == nil)
             }
-            .animation(.snappy(duration: 0.25), value: next == nil)
+            .pltAnimation(.snappy(duration: 0.25), value: next == nil)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } } }
         }
         .sensoryFeedback(.success, trigger: reads)

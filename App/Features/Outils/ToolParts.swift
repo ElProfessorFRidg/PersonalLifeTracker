@@ -236,7 +236,7 @@ struct ToolSearchField: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .clipped()
-        .animation(.spring(duration: 0.5, bounce: 0.1), value: text)
+        .pltAnimation(.spring(duration: 0.5, bounce: 0.1), value: text)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

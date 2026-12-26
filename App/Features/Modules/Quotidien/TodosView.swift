@@ -112,8 +112,8 @@ private struct TodosBody: View {
                 }
             }
         }
-        .animation(.snappy, value: read == nil)
-        .animation(.snappy, value: isDated)
+        .pltAnimation(.snappy, value: read == nil)
+        .pltAnimation(.snappy, value: isDated)
     }
 
     private func add(_ item: Todo?) {
@@ -291,8 +291,8 @@ private struct TodoEditSheet: View {
                         }
                     }
                 }
-                .animation(.snappy, value: moment)
-                .animation(.snappy, value: hasHour)
+                .pltAnimation(.snappy, value: moment)
+                .pltAnimation(.snappy, value: hasHour)
                 Button("Enregistrer") {
                     save(result)
                     dismiss()

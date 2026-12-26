@@ -47,6 +47,7 @@ extension EnvironmentValues {
 struct PLTThemeModifier: ViewModifier {
     @Environment(AppSettings.self) private var settings
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     private var systemIsDark: Bool { return systemScheme == .dark }
 
@@ -60,12 +61,17 @@ struct PLTThemeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let palette: Palette = Theme.palette(settings.themeChoice.themeMode(systemIsDark: systemIsDark))
+        let isStill: Bool = reducesMotion || settings.reduceAnimations
         return content
             .environment(\.palette, palette)
             // L'app est écrite en français : dates et sélecteurs aussi, quelle que soit la langue du téléphone.
             .environment(\.locale, Locale(identifier: "fr_FR"))
             .environment(\.pltDensity, settings.density)
             .environment(\.pltReduceAnimations, settings.reduceAnimations)
+            // Un seul endroit pour les deux réglages : aucun `withAnimation` de l'app ne passe outre.
+            .transaction { (change: inout Transaction) in
+                if isStill { change.animation = nil }
+            }
             .preferredColorScheme(preferredScheme)
             .tint(palette.accent)
             .toggleStyle(PLTToggleStyle(tint: palette.toggleOn))

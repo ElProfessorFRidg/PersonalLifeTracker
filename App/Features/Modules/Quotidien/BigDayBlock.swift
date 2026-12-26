@@ -153,7 +153,7 @@ private struct BigDayFall<Page: View>: View {
             .rotationEffect(.degrees(isDown ? -34 : 0), anchor: .topTrailing)
             .offset(x: isDown ? -50 : 0, y: isDown ? 420 : 0)
             .opacity(isDown ? 0 : 1)
-            .animation(.easeIn(duration: 0.5), value: isDown)
+            .pltAnimation(.easeIn(duration: 0.5), value: isDown)
             .onAppear { isDown = true }
             .allowsHitTesting(false)
     }
