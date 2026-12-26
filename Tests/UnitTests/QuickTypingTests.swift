@@ -120,6 +120,16 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertEqual(calendar.component(.day, from: day.first), 15)
     }
 
+    /// La pause se dit pendant une session, et cherche la fonction le reste du temps.
+    func testBreaksAreSaid() {
+        func said(_ line: String, isRunning: Bool) -> QuickWish? { return QuickWish.read(line, categories: [], isRunning: isRunning, now: now, calendar: calendar) }
+        for line in ["Je suis en pause", "pause", "je prends ma pause"] {
+            XCTAssertEqual(said(line, isRunning: true), .pause(isOver: false), line)
+            XCTAssertNil(said(line, isRunning: false), line)
+        }
+        for line in ["fin de pause", "J’ai fini ma pause", "je reprends"] { XCTAssertEqual(said(line, isRunning: true), .pause(isOver: true), line) }
+    }
+
     func testSmallTalk() {
         for line in ["t'es nul", "T’es nul !", "je t'aime", "ça va ?"] { XCTAssertNotNil(SecretWords.reply(to: line), line) }
         XCTAssertNotNil(SecretWords.reply(to: "je t aime"))

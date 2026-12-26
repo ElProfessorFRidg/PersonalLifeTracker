@@ -20,6 +20,7 @@ enum AskMiss {
         }
         if text == " mes notes " || text == " mes notes en cours " { return reply("Dis-moi « 14 en maths », je compte la suite.", Grades.moduleID) }
         if has("stage"), words.contains(where: { $0.contains(where: { $0.isNumber }) }) || DonneesText.months.contains(where: { words.contains(DonneesText.fold($0)) }) { return reply("Tes dates de stage vont dans son carnet.", "internship_log") }
+        if [" je suis en pause ", " je pars en pause ", " je prends ma pause ", " fin de pause ", " j ai fini ma pause "].contains(text) { return reply("Aucune session en cours.", "breaks") }
         let isClassOff: Bool = DonneesText.hasStem(words, ["prof"]) && DonneesText.hasStem(words, ["absent"]) || text.contains(" pas de ") || text.contains(" pas d ") || PlanChange.isCancel(question)
         if isClassOff, !AskReading.asks(question), words.contains(where: { $0.count >= 4 && Homeworks.subject($0, among: QuickWish.usualSubjects) != nil }) {
             return reply("Ce cours n'est pas dans ton emploi du temps.", "school_timetable")

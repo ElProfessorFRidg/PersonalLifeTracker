@@ -218,6 +218,9 @@ enum IntentActions {
         case .homework(let said): return await addHomework(said)
         case .start: return startWork(option: nil)
         case .stop: return stopSession()
+        case .pause(let isOver):
+            guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }
+            return NotedActions.pause(isOver: isOver, context: context, undo: nil) ?? (isOver ? "Pause finie." : "Bonne pause.")
         case .unsure(let text): return "\(text) Redis-le en le précisant."
         case .change(let change):
             guard let context = try? IntentStore.sharedContainer().mainContext else { return IntentDialogs.storeUnavailable }

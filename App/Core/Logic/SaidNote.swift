@@ -28,6 +28,7 @@ enum SaidNote: Equatable {
     case flashcard(front: String, back: String)
     case start
     case stop
+    case pause(isOver: Bool)
 
     /// Même ordre que la recherche : la correction, puis ce qui se note. Nil : une question, ou rien de lisible.
     static func read(_ line: String, facts: AppFacts, categories: [String], subjects: [String], noted: NotedThings = NotedThings(), now: Date, calendar: Calendar) -> SaidNote? {
@@ -59,6 +60,7 @@ enum SaidNote: Equatable {
         case .balance(let cents): return .balance(cents: cents)
         case .start: return .start
         case .stop: return .stop
+        case .pause(let isOver): return .pause(isOver: isOver)
         case .saving(let cents, let goal): return .saving(cents: cents, goal: goal)
         case .paid(let cents): return .paid(cents: cents)
         case .memo(let text): return .memo(text)
@@ -109,7 +111,7 @@ enum SaidNote: Equatable {
             return change.question(calendar: calendar)
         case .todo(let todo):
             return "\(todo.text). \(Todos.summary(todo, facts: facts, now: Date(), calendar: calendar)). Je le note ?"
-        case .unsure, .groceries, .homework, .flashcard, .start, .stop:
+        case .unsure, .groceries, .homework, .flashcard, .start, .stop, .pause:
             return nil
         }
     }

@@ -35,6 +35,14 @@ enum NotedActions {
             .filter { !$0.isCancelled }
     }
 
+    /// La pause de la session en cours. Rend la raison d'un refus, nil si c'est fait.
+    static func pause(isOver: Bool, context: ModelContext, undo: UndoCenter?) -> String? {
+        guard let running = (try? SessionService(context: context).runningSession()) ?? nil else { return "Aucune session en cours." }
+        if isOver { return SessionBreaks.stop(running, undo: undo) }
+        ModuleStore.turnOn("breaks")
+        return SessionBreaks.start(running, undo: undo)
+    }
+
     /// Ces cours n'ont pas lieu : l'emploi du temps le retient, et leurs créneaux déjà au planning partent. Rend de quoi revenir en arrière.
     private static func skip(_ classes: [CourseOccurrence], context: ModelContext, calendar: Calendar) -> (() -> Void) {
         let keys: [String] = classes.map { SchoolTimetableRules.cancelKey(courseID: $0.courseID, day: $0.start, calendar: calendar) }

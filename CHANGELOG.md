@@ -9,6 +9,7 @@
 - Une tâche, un devoir, une leçon ou un rendez-vous ajouté sonne tout de suite : plus besoin de toucher « Activer » avant.
 - « Foot tous les mardis et jeudis 18h 20h » se note chaque semaine, dans tes rendez-vous et plus jamais en taf.
 - « Fac lundi 8h 12h », « repas de famille dimanche » ou « jeux avec Tom samedi » ne comptent plus comme des heures de taf.
+- « Je suis en pause » et « fin de pause » marchent pendant une session, à l'écrit et avec Siri.
 - « Pain lait œufs », sans virgule, part dans ta liste de courses.
 - « Samedi 14h-18h au lieu de 13h-17h » corrige le créneau, au lieu d'en ajouter un deuxième. Aussi dans un message collé.
 - « Courses 32,40 », « loyer 420 € », « 2 pizzas 24 € » : la catégorie se choisit toute seule.

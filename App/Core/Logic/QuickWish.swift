@@ -59,6 +59,8 @@ enum QuickWish: Equatable {
     case animations
     case start
     case stop
+    /// « Je suis en pause », « fin de pause ».
+    case pause(isOver: Bool)
 
     /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
     /// `subjects` : les matières de l'emploi du temps, en plus des plus courantes.
@@ -182,6 +184,10 @@ enum QuickWish: Equatable {
         case "demarrer", "commencer", "je commence", "j'arrive", "start", "pointer", "je commence le taf", "je commence a bosser", "je suis au taf", "je suis arrive", "je suis arrivee", "lance une session",
              "lancer une session", "demarre une session", "demarrer une session", "c'est parti": return isRunning ? nil : .start
         case "arreter", "stop", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session": return isRunning ? .stop : nil
+        case "pause", "en pause", "je suis en pause", "je pars en pause", "je prends ma pause", "je vais en pause", "debut de pause", "je mange", "pause clope", "pause dej", "pause dejeuner", "je fais une pause":
+            // Sans session, « pause » cherche la fonction.
+            return isRunning ? .pause(isOver: false) : nil
+        case "fin de pause", "fin de la pause", "pause finie", "ma pause est finie", "j'ai fini ma pause", "je reprends", "je reprends le taf", "je reviens de pause", "retour de pause": return isRunning ? .pause(isOver: true) : nil
         default: return nil
         }
     }

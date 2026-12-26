@@ -14,6 +14,8 @@ struct QuickWishCard: View {
     @State private var notedQuery: String = ""
     /// La feuille du congé, dates déjà remplies.
     @State private var isPosing: Bool = false
+    /// Pourquoi la pause n'a pas démarré, ou fini.
+    @State private var pauseRefusal: String? = nil
     let wish: QuickWish
     let query: String
     let facts: AppFacts
@@ -148,6 +150,10 @@ struct QuickWishCard: View {
             button("play.fill", title: "Démarrer une session", isDone: false) { AppEntry.shared.action = .start }
         case .stop:
             button("stop.fill", title: "Arrêter la session", isDone: false) { AppEntry.shared.action = .stop }
+        case .pause(let isOver):
+            noting(isOver ? "play.fill" : "cup.and.saucer.fill", title: isOver ? "Fin de pause" : "Pause", detail: isOver ? "Reprendre maintenant" : "Démarrer maintenant", done: pauseRefusal ?? (isOver ? "C'est reparti" : "Bonne pause")) {
+                pauseRefusal = NotedActions.pause(isOver: isOver, context: context, undo: undoCenter)
+            }
         }
     }
 
