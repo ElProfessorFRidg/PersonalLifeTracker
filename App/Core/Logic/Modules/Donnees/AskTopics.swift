@@ -243,7 +243,7 @@ struct AskTopics {
         }
         if says("nouveau job", "autre job", "cherche un job", "trouver un job", "nouveau taf") { return reply("Suis tes candidatures au même endroit.", nil, "job_hunt") }
         if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }
-        if says("combien de temps"), says("pour aller", "le trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
+        if says("combien de temps"), says("pour aller", "le trajet", "mon trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         return nil
     }
 

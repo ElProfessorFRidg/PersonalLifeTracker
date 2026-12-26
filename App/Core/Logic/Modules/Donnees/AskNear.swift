@@ -109,7 +109,7 @@ struct AskNear {
 
     /// « C'est quand mon prochain week-end libre ? » : samedi et dimanche sans rien, tant que le planning est connu.
     private func freeWeekend() -> AskAnswer? {
-        guard says("week end", "weekend", "week ends"), has("libre", "repos", "off"), words.contains("prochain") && has("libre", "repos", "off") || words.contains("quand") else { return nil }
+        guard says("week end", "weekend", "week ends"), has("libre", "repos", "off") || words.contains("partir"), words.contains("prochain") && has("libre", "repos", "off") || words.contains("quand") else { return nil }
         let known: [ShiftFact] = facts.shifts.filter { $0.activity != .personal && $0.end > now }
         guard let last = known.map({ $0.start }).max() else { return reply("Rien de prévu : le prochain est libre.", "D'après ton planning dans l'app.") }
         let toSaturday: Int = (7 - calendar.component(.weekday, from: today)) % 7

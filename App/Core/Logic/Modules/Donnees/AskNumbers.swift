@@ -300,6 +300,7 @@ enum AskShort {
         guard !bare.isEmpty, bare.count <= 3 else { return nil }
         if bare == ["resume", "semaine"] || bare == ["bilan", "semaine"] { return "combien j'ai bossé cette semaine" }
         if bare == ["resume", "mois"] || bare == ["bilan", "mois"] { return "combien j'ai bossé ce mois" }
+        if bare == ["journee"], words.contains("ma") { return "j'ai quoi aujourd'hui" }
         if bare == ["semaine"], words.contains("ma") { return "j'ai quoi cette semaine" }
         if bare == ["week", "end"] || bare == ["weekend"] { return "j'ai quoi ce week-end" }
         if bare == ["programme"] || bare == ["quoi", "programme"] { return "mon programme" }

@@ -187,7 +187,7 @@ final class AskFreeDaysTests: XCTestCase {
                                ("J'ai combien de moyenne en maths ?", "grades"), ("J'ai quoi comme devoirs ?", "homework"), ("C'est quoi ma semaine type ?", "pattern_detection")] {
             XCTAssertEqual(ask(question).moduleID, id, question)
         }
-        XCTAssertEqual(ask("On est quelle semaine ?").text, "Semaine 2.")
+        XCTAssertEqual(ask("On est quelle semaine ?").text, "Semaine 2, paire.")
         XCTAssertTrue(ask("Résume mon mois").understood)
     }
 

@@ -26,6 +26,22 @@ enum ClassDayReader {
         let active: Set<String> = Set(EcoleModules.ids.filter { ModuleFlag.isEnabled($0) })
         return EcoleClasses.slots(facts: facts, snapshot: EcoleSnapshotLoader.load(), active: active, from: from, days: days, calendar: calendar)
     }
+
+    /// La lettre de la semaine, en cours et au taf. Lue seulement si on la demande.
+    nonisolated static func letters(calendar: Calendar) -> WeekLetters {
+        return WeekLetters(classes: { (day: Date) -> String? in
+            if !ModuleFlag.isEnabled("school_timetable") { return nil }
+            let active: Set<String> = Set(EcoleModules.ids.filter { ModuleFlag.isEnabled($0) })
+            let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
+            let isOff: (Date) -> Bool = EcoleClasses.offTest(snapshot: snapshot, active: active, calendar: calendar)
+            guard let position = SchoolTimetableRules.position(snapshot.timetable, on: day, isOff: isOff, calendar: calendar) else { return nil }
+            return WeekCycleRules.letter(SchoolTimetableRules.sequence(snapshot.timetable)[position])
+        }, work: { (day: Date) -> String? in
+            if !ModuleFlag.isEnabled("schedule_rotation") { return nil }
+            let rotation: HorRotation = HorStores.rotation.load(defaultValue: HorRotation(anchor: day, weeks: []))
+            return HorRotationRules.weekIndex(rotation, monday: PlanningRules.weekStart(for: day, calendar: calendar), calendar: calendar).map { WeekCycleRules.letter($0) }
+        })
+    }
 }
 
 extension AppFacts {
